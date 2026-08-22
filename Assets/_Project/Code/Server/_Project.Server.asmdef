@@ -1,0 +1,25 @@
+{
+    "name": "_Project.Server",
+    "rootNamespace": "_Project.Code.Server",
+    "references": [
+        "SaintsField.Runtime",
+        "_Project.Shared",
+        "Zenject",
+        "FishNet.Runtime",
+        "UniTask",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

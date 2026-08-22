@@ -1,0 +1,28 @@
+{
+    "name": "_Project.Editor",
+    "rootNamespace": "_Project.Code.Editor",
+    "references": [
+        "_Project.Shared",
+        "_Project.Client",
+        "_Project.Server",
+        "_Project.EntryPoint",
+        "Zenject",
+        "FishNet.Runtime",
+        "UniTask",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

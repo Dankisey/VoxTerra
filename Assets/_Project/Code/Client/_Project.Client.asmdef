@@ -1,0 +1,30 @@
+{
+    "name": "_Project.Client",
+    "rootNamespace": "_Project.Code.Client",
+    "references": [
+        "SaintsField.Runtime",
+        "_Project.Shared",
+        "Zenject",
+        "FishNet.Runtime",
+        "UniTask",
+        "R3.Unity",
+        "PrimeTween.Runtime",
+        "Unity.InputSystem",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.Burst",
+        "Unity.Collections",
+        "Unity.Mathematics"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -112,3 +112,17 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Jenny: Roslyn-плагины кодогенератора.
+# Мы генерируем через рефлексионные провайдеры, эти сборки не используются и весят ~14 МБ.
+# Локально их можно держать (Jenny работает и без них); в репозиторий не кладём.
+# Понадобятся только при переходе на Roslyn-провайдеры — берутся из релиза Entitas 1.14.1 (Jenny.zip).
+Jenny/Jenny/Plugins/Jenny/Microsoft.CodeAnalysis*.dll
+Jenny/Jenny/Plugins/Jenny/Microsoft.Build.Locator.dll
+Jenny/Jenny/Plugins/Jenny/Microsoft.Bcl.AsyncInterfaces.dll
+Jenny/Jenny/Plugins/Jenny/System.Composition.*.dll
+Jenny/Jenny/Plugins/Jenny/System.IO.Pipelines.dll
+Jenny/Jenny/Plugins/Jenny/Humanizer.dll
+Jenny/Jenny/Plugins/Jenny/DesperateDevs.Roslyn.dll
+Jenny/Jenny/Plugins/Jenny/Jenny.Plugins.Roslyn.dll
+Jenny/Jenny/Plugins/Entitas/Entitas.Roslyn.CodeGeneration.Plugins.dll

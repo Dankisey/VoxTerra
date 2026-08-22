@@ -1,0 +1,24 @@
+{
+    "name": "_Project.EntryPoint",
+    "rootNamespace": "_Project.Code.EntryPoint",
+    "references": [
+        "_Project.Shared",
+        "_Project.Client",
+        "_Project.Server",
+        "Zenject",
+        "FishNet.Runtime",
+        "UniTask",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
