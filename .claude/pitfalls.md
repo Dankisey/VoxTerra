@@ -81,6 +81,14 @@ unity command eval --code 'UnityEditor.PackageManager.Client.Resolve();'
 
 ---
 
+### `unity command eval` не принимает директивы `using`
+
+**Симптом.** Скрипт для `eval` / `eval_file`, начинающийся с `using UnityEditor;`, падает с `'UnityEditor' is a namespace but is used like a type` и `You must provide an initializer in a fixed or using statement declaration`.
+
+**Причина.** Код выполняется как тело метода, а не как файл. `using` в теле метода — это оператор `using`, требующий переменной.
+
+**Что делать.** Не писать `using` вовсе, а квалифицировать типы полностью: `UnityEditor.AssetDatabase.SaveAssets()`, `UnityEngine.GameObject.CreatePrimitive(...)`. Заодно снимается вторая частая ошибка — `Object is an ambiguous reference between UnityEngine.Object and object`.
+
 ## Кодогенерация Entitas (Jenny)
 
 ### Jenny не запускается: требует .NET 6
@@ -166,6 +174,14 @@ unity command eval --code 'UnityEditor.PackageManager.Client.Resolve();'
 **Причина.** Компилятор имеет право свернуть `a * b + c` в одну FMA-инструкцию, у которой другое округление.
 
 **Что делать.** В коде, от которого требуется воспроизводимость, ставить строгий режим float (`FloatMode.Strict`) и не включать fast-math.
+
+### Окно Entitas сыплет ошибками GUI, когда состояние меняют извне
+
+**Симптом.** В консоли появляются `ArgumentException: Getting control 0's position in a group with only 0 controls when doing repaint` и `NullReferenceException` со стеком через `DesperateDevs.Unity.Editor.EditorLayout.SearchTextField`.
+
+**Причина.** Инспектор Entitas Visual Debugging рисует выбранную сущность и не переживает изменения её состава компонентов посреди перерисовки. Случается, когда сущность правят из `unity command eval` или из отладчика при открытом окне Entitas.
+
+**Что делать.** Игнорировать: к игровому коду отношения не имеет. Чтобы проверить, что консоль действительно чистая, снять выделение с сущности в окне Entitas (или закрыть его) и перезайти в Play mode.
 
 ## Сторонние библиотеки
 

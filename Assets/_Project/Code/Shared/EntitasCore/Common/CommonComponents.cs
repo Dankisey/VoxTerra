@@ -1,0 +1,118 @@
+using _Project.Code.Shared.Net;
+using Entitas;
+using Entitas.CodeGeneration.Attributes;
+using Unity.Mathematics;
+
+namespace _Project.Code.Shared.EntitasCore.Common
+{
+    // Компоненты — только данные: ни методов, ни свойств с логикой, ни ссылок на Unity-объекты.
+    // Состояние симуляции обязано целиком сниматься снапшотом и восстанавливаться обратно,
+    // иначе не будет ни отката предсказания, ни сохранения мира.
+    //
+    // Векторы — Unity.Mathematics (float3, а не Vector3): то же представление в памяти,
+    // но векторизуется Burst'ом, который понадобится воксельному слою.
+    //
+    // Все компоненты проекта объявляются только в сборке _Project.Shared: Jenny сканирует
+    // именно её, и компонент, объявленный в Client или Server, в кодогенерацию не попадёт.
+
+    /// <summary>
+    /// Стабильный идентификатор сетевой сущности. Выдаётся авторитетной стороной.
+    /// </summary>
+    /// <remarks>
+    /// В локальном срезе выглядит лишним, но нужен уже сейчас по двум причинам.
+    /// Первая: по нему сортируются сущности в системах, результат которых зависит от порядка
+    /// обхода, — Entitas отдаёт группу в порядке создания, а он на сервере и на клиенте разный.
+    /// Вторая: <c>creationIndex</c> из Entitas локален для контекста и на роль общего
+    /// идентификатора не годится.
+    /// </remarks>
+    [Game]
+    public sealed class NetworkIdComponent : IComponent
+    {
+        [PrimaryEntityIndex] public uint Value;
+    }
+
+    /// <summary>
+    /// Счётчик следующего свободного <see cref="NetworkIdComponent"/>.
+    /// Живёт в состоянии, а не в поле сервиса: сервисы игрового состояния не хранят,
+    /// а при сохранении мира счётчик обязан сохраниться вместе с сущностями.
+    /// </summary>
+    [Game, Unique]
+    public sealed class NextNetworkIdComponent : IComponent
+    {
+        public uint Value;
+    }
+
+    [Game]
+    public sealed class PositionComponent : IComponent
+    {
+        public float3 Value;
+    }
+
+    [Game]
+    public sealed class RotationComponent : IComponent
+    {
+        public quaternion Value;
+    }
+
+    /// <summary>Скорость в единицах мира за секунду.</summary>
+    [Game]
+    public sealed class VelocityComponent : IComponent
+    {
+        public float3 Value;
+    }
+
+    /// <summary>Желаемое направление движения в плоскости XZ, длина не больше единицы.</summary>
+    [Game]
+    public sealed class DirectionComponent : IComponent
+    {
+        public float3 Value;
+    }
+
+    [Game]
+    public sealed class SpeedComponent : IComponent
+    {
+        public float Value;
+    }
+
+    /// <summary>Стартовая вертикальная скорость прыжка.</summary>
+    [Game]
+    public sealed class JumpSpeedComponent : IComponent
+    {
+        public float Value;
+    }
+
+    /// <summary>Команда ввода, по которой сущность действует в текущем тике.</summary>
+    /// <remarks>
+    /// На клиенте её заполняет чтение клавиатуры, на сервере — пакет от владельца,
+    /// при переигрывании предсказания — запись из <see cref="InputHistory"/>.
+    /// Симуляция во всех трёх случаях читает одно и то же поле и потому не знает,
+    /// откуда ввод пришёл.
+    /// </remarks>
+    [Game]
+    public sealed class InputComponent : IComponent
+    {
+        public InputCommand Value;
+    }
+
+    [Game]
+    public sealed class GroundedComponent : IComponent
+    {
+    }
+
+    /// <summary>Однотиковый флаг: в этом тике запрошен прыжок. Снимается системой очистки.</summary>
+    [Game]
+    public sealed class JumpRequestComponent : IComponent
+    {
+    }
+
+    [Game]
+    public sealed class PlayerComponent : IComponent
+    {
+    }
+
+    /// <summary>Игрок, которым управляет этот клиент. На сервере такой сущности нет.</summary>
+    [Game]
+    public sealed class LocalPlayerComponent : IComponent
+    {
+    }
+}

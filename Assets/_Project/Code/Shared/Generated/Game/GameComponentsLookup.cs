@@ -8,15 +8,54 @@
 //------------------------------------------------------------------------------
 public static class GameComponentsLookup {
 
+    public const int Direction = 0;
+    public const int Grounded = 1;
+    public const int Input = 2;
+    public const int JumpRequest = 3;
+    public const int JumpSpeed = 4;
+    public const int LocalPlayer = 5;
+    public const int NetworkId = 6;
+    public const int NextNetworkId = 7;
+    public const int Player = 8;
+    public const int Position = 9;
+    public const int Rotation = 10;
+    public const int Speed = 11;
+    public const int Velocity = 12;
+    public const int SimulationTick = 13;
 
-
-    public const int TotalComponents = 0;
+    public const int TotalComponents = 14;
 
     public static readonly string[] componentNames = {
-
+        "Direction",
+        "Grounded",
+        "Input",
+        "JumpRequest",
+        "JumpSpeed",
+        "LocalPlayer",
+        "NetworkId",
+        "NextNetworkId",
+        "Player",
+        "Position",
+        "Rotation",
+        "Speed",
+        "Velocity",
+        "SimulationTick"
     };
 
     public static readonly System.Type[] componentTypes = {
-
+        typeof(_Project.Code.Shared.EntitasCore.Common.DirectionComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.GroundedComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.InputComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.JumpRequestComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.JumpSpeedComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.LocalPlayerComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.NetworkIdComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.NextNetworkIdComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.PlayerComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.PositionComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.RotationComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.SpeedComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.VelocityComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.SimulationTick.SimulationTickComponent)
     };
 }
