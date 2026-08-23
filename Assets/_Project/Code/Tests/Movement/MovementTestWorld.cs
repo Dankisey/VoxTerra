@@ -1,12 +1,20 @@
+using System;
+using System.Collections.Generic;
 using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
+using _Project.Code.Shared.World.Chunks;
+using _Project.Code.Shared.World.Generation;
 using Entitas;
+using Unity.Collections;
+using Unity.Jobs;
 using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Movement
 {
     /// <summary>
-    /// Минимальная симуляция движения для тестов: контекст, конвейер систем и один тик.
+    /// Минимальная симуляция движения для тестов: воксельный мир, контекст,
+    /// конвейер систем и один тик.
     /// </summary>
     /// <remarks>
     /// Ни сцены, ни игрока, ни Unity-объектов здесь нет, и это главная выгода от того,
@@ -14,14 +22,33 @@ namespace _Project.Code.Tests.Movement
     /// тики и смотрит на числа. Такой тест идёт доли секунды и остаётся единственной
     /// реальной страховкой от расхождений, когда в вехе M5 клиент начнёт переигрывать тики.
     ///
+    /// Мир — настоящий: то же хранилище чанков и тот же генератор, что и в игре, только
+    /// генератор плоский. Пол на фиксированной высоте нужен потому, что нулевой высоты
+    /// у воксельного мира нет: ниже нуля мир отвечает камнем, и «пол на y = 0» означал бы
+    /// персонажа, замурованного в камне.
+    ///
     /// Порядок систем повторяет MovementFeature. Меняешь порядок там — меняй и здесь,
     /// иначе тесты перестанут проверять то, что реально выполняется в игре.
     /// </remarks>
-    public sealed class MovementTestWorld
+    public sealed class MovementTestWorld : IWorld, IDisposable
     {
-        public const float CHARACTER_RADIUS = 0.5f;
+        /// <summary>Высота верхнего блока пола.</summary>
+        public const int FLAT_SURFACE_HEIGHT = 10;
+
+        /// <summary>Высота, на которой стоят ступни персонажа: верхняя грань блока пола.</summary>
+        public const float GROUND_HEIGHT = FLAT_SURFACE_HEIGHT + 1;
+
+        public const float CHARACTER_RADIUS = 0.4f;
         public const float CHARACTER_HEIGHT = 2f;
 
+        /// <summary>Радиус сетки чанков вокруг начала координат. Больше тестам не нужно.</summary>
+        private const int GRID_RADIUS_CHUNKS = 1;
+
+        /// <summary>Слотов чанков с запасом: тестовая сетка занимает девять.</summary>
+        private const int SLOT_CAPACITY = 32;
+
+        private readonly ChunkStore _store = new ChunkStore(SLOT_CAPACITY);
+        private readonly Dictionary<int3, BlockType> _placedBlocks = new Dictionary<int3, BlockType>();
         private readonly Systems _systems;
 
         private uint _nextNetworkId = 1;
@@ -29,16 +56,16 @@ namespace _Project.Code.Tests.Movement
         public MovementTestWorld()
         {
             Contexts = new Contexts();
+            BuildGround();
 
             _systems = new Systems();
             _systems.Add(new ApplyInputToMovementSystem(Contexts));
             _systems.Add(new ApplyMoveDirectionSystem(Contexts));
             _systems.Add(new ApplyJumpSystem(Contexts));
             _systems.Add(new ApplyGravitySystem(Contexts));
-            _systems.Add(new MovePositionSystem(Contexts));
-            _systems.Add(new ResolveGroundCollisionSystem(Contexts));
+            _systems.Add(new MoveWithVoxelCollisionSystem(Contexts, this));
             _systems.Add(new ResolveCapsuleOverlapsSystem(Contexts));
-            _systems.Add(new MarkGroundedSystem(Contexts));
+            _systems.Add(new MarkGroundedSystem(Contexts, this));
             _systems.Add(new RotateTowardsMoveDirectionSystem(Contexts));
             _systems.Add(new CleanupJumpRequestSystem(Contexts));
             _systems.Initialize();
@@ -47,6 +74,65 @@ namespace _Project.Code.Tests.Movement
         public Contexts Contexts { get; }
 
         public GameContext Game => Contexts.game;
+
+        /// <summary>Точка на полу: ступни персонажа, стоящего на блоке пола.</summary>
+        public static float3 GroundPosition(float x, float z)
+        {
+            return new float3(x, GROUND_HEIGHT, z);
+        }
+
+        public BlockType GetBlock(int3 worldPosition)
+        {
+            return _store.GetBlock(worldPosition);
+        }
+
+        public bool IsSolid(int3 worldPosition)
+        {
+            return BlockProperties.IsSolid[(int)_store.GetBlock(worldPosition)];
+        }
+
+        public bool IsResident(int3 chunkCoordinate)
+        {
+            return _store.IsResident(chunkCoordinate);
+        }
+
+        /// <summary>Ставит блок поверх плоского пола и перестраивает его чанк.</summary>
+        /// <remarks>
+        /// Правки блока в хранилище пока нет — она появится вехой M4 вместе с дельтами.
+        /// До тех пор чанк проще пересобрать целиком: тестам это ничего не стоит.
+        /// </remarks>
+        public void PlaceBlock(int3 worldPosition, BlockType blockType)
+        {
+            _placedBlocks[worldPosition] = blockType;
+            RebuildChunk(ChunkCoordinates.ToChunk(worldPosition));
+        }
+
+        /// <summary>Заполняет блоками прямоугольный объём — стену, столб или ступеньку теста.</summary>
+        /// <remarks>
+        /// Затронутые чанки пересобираются по одному разу, а не на каждый блок: пересборка
+        /// чанка стоит целой генерации, и стена из двадцати блоков заметно тормозила бы тест.
+        /// </remarks>
+        public void PlaceWall(int3 from, int3 to, BlockType blockType)
+        {
+            HashSet<int3> touchedChunks = new HashSet<int3>();
+
+            for (int y = from.y; y <= to.y; y++)
+            {
+                for (int z = from.z; z <= to.z; z++)
+                {
+                    for (int x = from.x; x <= to.x; x++)
+                    {
+                        int3 position = new int3(x, y, z);
+
+                        _placedBlocks[position] = blockType;
+                        touchedChunks.Add(ChunkCoordinates.ToChunk(position));
+                    }
+                }
+            }
+
+            foreach (int3 chunkCoordinate in touchedChunks)
+                RebuildChunk(chunkCoordinate);
+        }
 
         public GameEntity CreateCharacter(float3 position, float speed, float jumpSpeed, bool isGrounded)
         {
@@ -79,6 +165,61 @@ namespace _Project.Code.Tests.Movement
             {
                 _systems.Execute();
                 _systems.Cleanup();
+            }
+        }
+
+        public void Dispose()
+        {
+            _store.Dispose();
+        }
+
+        private void BuildGround()
+        {
+            for (int x = -GRID_RADIUS_CHUNKS; x <= GRID_RADIUS_CHUNKS; x++)
+            {
+                for (int z = -GRID_RADIUS_CHUNKS; z <= GRID_RADIUS_CHUNKS; z++)
+                    RebuildChunk(new int3(x, 0, z));
+            }
+        }
+
+        /// <remarks>
+        /// Задание генерации выполняется через <c>Run</c>, то есть прямо на вызывающем потоке,
+        /// а не планируется. Тесту нужен результат немедленно, и планировщик заданий здесь
+        /// не даёт ничего, кроме лишней зависимости от состояния редактора.
+        /// </remarks>
+        private void RebuildChunk(int3 chunkCoordinate)
+        {
+            NativeArray<byte> blocks = new NativeArray<byte>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);
+
+            try
+            {
+                FlatWorldGenerationJob job = new FlatWorldGenerationJob
+                {
+                    ChunkCoordinate = chunkCoordinate,
+                    SurfaceHeight = FLAT_SURFACE_HEIGHT,
+                    Blocks = blocks
+                };
+
+                job.Run();
+                ApplyPlacedBlocks(chunkCoordinate, blocks);
+                _store.StoreGenerated(chunkCoordinate, blocks);
+            }
+            finally
+            {
+                blocks.Dispose();
+            }
+        }
+
+        private void ApplyPlacedBlocks(int3 chunkCoordinate, NativeArray<byte> blocks)
+        {
+            int3 origin = ChunkCoordinates.ToWorldOrigin(chunkCoordinate);
+
+            foreach (KeyValuePair<int3, BlockType> placed in _placedBlocks)
+            {
+                if (math.all(ChunkCoordinates.ToChunk(placed.Key) == chunkCoordinate) == false)
+                    continue;
+
+                blocks[PackedVoxels.IndexOf(placed.Key - origin)] = (byte)placed.Value;
             }
         }
     }

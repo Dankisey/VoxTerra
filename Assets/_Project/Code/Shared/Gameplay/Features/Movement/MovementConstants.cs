@@ -16,9 +16,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Предел скорости падения: без него после долгого падения персонаж проскакивает сквозь землю за один тик.</summary>
         public const float TERMINAL_FALL_SPEED = -50f;
 
-        /// <summary>Высота земли в вертикальном срезе. В вехе M3 её заменит опрос воксельной сетки.</summary>
-        public const float GROUND_HEIGHT = 0f;
-
         /// <summary>Доля разницы углов, отрабатываемая за тик при развороте на ходу.</summary>
         public const float TURN_RESPONSIVENESS = 20f;
 
@@ -37,7 +34,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// </summary>
         public const float MIN_SEPARATION_DISTANCE = 0.0001f;
 
-        /// <summary>Допуск по высоте, в пределах которого персонаж считается стоящим на земле.</summary>
-        public const float GROUND_CONTACT_TOLERANCE = 0.001f;
+        /// <summary>
+        /// Наибольшая длина одного подшага перемещения. Меньше блока: иначе движение
+        /// перескакивает через блок целиком, и персонаж, падающий с горы, уходит сквозь пол.
+        /// </summary>
+        public const float MAX_SUBSTEP = 0.9f;
+
+        /// <summary>
+        /// На столько коробка персонажа сжимается по горизонтали перед проверкой блоков.
+        /// Без сжатия персонаж, стоящий вплотную к стене, пересекает её нулевым объёмом
+        /// и каждый тик разрешает несуществующее столкновение.
+        /// </summary>
+        public const float COLLISION_EPSILON = 0.001f;
+
+        /// <summary>
+        /// Глубина щупа, которым ищется опора под ногами. Заметно больше погрешности
+        /// приземления и заметно меньше того, что персонаж успевает пролететь за тик.
+        /// </summary>
+        public const float GROUND_PROBE_DEPTH = 0.02f;
     }
 }

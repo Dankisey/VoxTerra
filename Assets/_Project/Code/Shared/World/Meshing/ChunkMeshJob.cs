@@ -1,0 +1,176 @@
+using _Project.Code.Shared.World.Chunks;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace _Project.Code.Shared.World.Meshing
+{
+    /// <summary>
+    /// Строит геометрию одного чанка: на входе воксели мира, на выходе вершины и индексы.
+    /// </summary>
+    /// <remarks>
+    /// Задание живёт в <c>Shared</c>, потому что тестовая сборка ссылается только на неё,
+    /// а проверять тут есть что: граничные грани, затенение углов и выбор диагонали
+    /// глазами не ловятся и всплывают через неделю как «странный шов».
+    ///
+    /// <c>FloatMode.Strict</c> здесь сознательно не нужен: меширование не входит
+    /// в симуляцию и не обязано совпадать между машинами побитово. Оно обязано быть
+    /// одинаковым только с самим собой.
+    ///
+    /// Сосед берётся <b>через мировую координату</b>, а не по локальной с проверкой границы:
+    /// тогда край чанка обрабатывается тем же кодом, что и середина. Следствие, о котором
+    /// надо помнить: нерезидентный сосед отвечает камнем, то есть непрозрачен, то есть грань
+    /// на границе будет отброшена. <b>Чанк, замешированный раньше своих соседей, получится
+    /// с дырой в стене</b>, и сама она не зарастёт — нужно перемеширование.
+    /// </remarks>
+    [BurstCompile]
+    public struct ChunkMeshJob : IJob
+    {
+        public int3 ChunkCoordinate;
+
+        [ReadOnly] public ChunkStoreView World;
+        [ReadOnly] public NativeArray<bool> IsOpaque;
+        [ReadOnly] public NativeArray<Color32> BlockColors;
+
+        public NativeList<ChunkVertex> Vertices;
+        public NativeList<int> Indices;
+
+        public void Execute()
+        {
+            int3 origin = ChunkCoordinates.ToWorldOrigin(ChunkCoordinate);
+
+            for (int y = 0; y < WorldConstants.CHUNK_SIZE; y++)
+            {
+                for (int z = 0; z < WorldConstants.CHUNK_SIZE; z++)
+                {
+                    for (int x = 0; x < WorldConstants.CHUNK_SIZE; x++)
+                    {
+                        int3 local = new int3(x, y, z);
+                        BlockType block = World.GetBlock(origin + local);
+
+                        if (block == BlockType.Air)
+                            continue;
+
+                        for (int direction = 0; direction < ChunkFaces.DIRECTION_COUNT; direction++)
+                            TryEmitFace(local, origin + local, block, direction);
+                    }
+                }
+            }
+        }
+
+        private void TryEmitFace(int3 local, int3 world, BlockType block, int direction)
+        {
+            ChunkFaces.BasisOf(direction, out int3 normal, out int3 right, out int3 up);
+            BlockType neighbor = World.GetBlock(world + normal);
+
+            if (IsFaceVisible(block, neighbor) == false)
+                return;
+
+            float3 faceCenter = local + new float3(0.5f, 0.5f, 0.5f) + (float3)normal * 0.5f;
+            Color32 blockColor = BlockColors[(int)block];
+            int firstVertex = Vertices.Length;
+            float4 occlusion = float4.zero;
+
+            for (int corner = 0; corner < ChunkFaces.CORNER_COUNT; corner++)
+            {
+                int rightStep = ChunkFaces.RightStepOf(corner);
+                int upStep = ChunkFaces.UpStepOf(corner);
+                float multiplier = OcclusionAt(world + normal, right, up, rightStep, upStep);
+
+                occlusion[corner] = multiplier;
+
+                Vertices.Add(new ChunkVertex
+                {
+                    Position = faceCenter + (float3)right * (rightStep - 0.5f) + (float3)up * (upStep - 0.5f),
+                    Normal = normal,
+                    Color = Shade(blockColor, multiplier)
+                });
+            }
+
+            AddTriangles(firstVertex, occlusion);
+        }
+
+        /// <summary>
+        /// Правило отбрасывания граней. Сформулировано через непрозрачность, а не через
+        /// «сосед не воздух»: иначе с появлением воды в вехе M4 исчезнет дно под ней.
+        /// </summary>
+        private bool IsFaceVisible(BlockType block, BlockType neighbor)
+        {
+            if (IsOpaque[(int)block])
+                return IsOpaque[(int)neighbor] == false;
+
+            return block == BlockType.Water && neighbor == BlockType.Air;
+        }
+
+        private float OcclusionAt(int3 outward, int3 right, int3 up, int rightStep, int upStep)
+        {
+            int3 sideRight = rightStep == 1 ? right : -right;
+            int3 sideUp = upStep == 1 ? up : -up;
+
+            bool isRightBlocked = IsOpaqueAt(outward + sideRight);
+            bool isUpBlocked = IsOpaqueAt(outward + sideUp);
+            bool isCornerBlocked = IsOpaqueAt(outward + sideRight + sideUp);
+
+            // Два боковых соседа сразу — это глухой угол: угловой блок отсюда уже не виден,
+            // и смотреть на него незачем.
+            if (isRightBlocked && isUpBlocked)
+                return ChunkFaces.OcclusionMultiplierOf(0);
+
+            int blockedCount = CountOf(isRightBlocked) + CountOf(isUpBlocked) + CountOf(isCornerBlocked);
+
+            return ChunkFaces.OcclusionMultiplierOf(ChunkFaces.BRIGHTEST_OCCLUSION_LEVEL - blockedCount);
+        }
+
+        private bool IsOpaqueAt(int3 worldPosition)
+        {
+            return IsOpaque[(int)World.GetBlock(worldPosition)];
+        }
+
+        /// <summary>
+        /// Режет квад на два треугольника, выбирая диагональ по затенению углов.
+        /// </summary>
+        /// <remarks>
+        /// Без выбора диагонали на плоской стене появляется заметный «ёлочный» шов:
+        /// затенение интерполируется вдоль случайно выбранной диагонали, и соседние квады
+        /// светлеют в разные стороны. Причину этого шва потом ищут долго.
+        /// </remarks>
+        private void AddTriangles(int firstVertex, float4 occlusion)
+        {
+            bool isFlipped = occlusion[0] + occlusion[2] > occlusion[1] + occlusion[3];
+
+            if (isFlipped)
+            {
+                AddTriangle(firstVertex + 1, firstVertex + 2, firstVertex + 3);
+                AddTriangle(firstVertex + 1, firstVertex + 3, firstVertex + 0);
+
+                return;
+            }
+
+            AddTriangle(firstVertex + 0, firstVertex + 1, firstVertex + 2);
+            AddTriangle(firstVertex + 0, firstVertex + 2, firstVertex + 3);
+        }
+
+        private void AddTriangle(int first, int second, int third)
+        {
+            Indices.Add(first);
+            Indices.Add(second);
+            Indices.Add(third);
+        }
+
+        private static Color32 Shade(Color32 color, float multiplier)
+        {
+            return new Color32(
+                (byte)(color.r * multiplier),
+                (byte)(color.g * multiplier),
+                (byte)(color.b * multiplier),
+                0);
+        }
+
+        private static int CountOf(bool isBlocked)
+        {
+            return isBlocked ? 1 : 0;
+        }
+    }
+}

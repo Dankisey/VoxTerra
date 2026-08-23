@@ -1,11 +1,17 @@
 using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.Presentation;
+using _Project.Code.Client.World;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
+using _Project.Code.Shared.World.Chunks;
+using _Project.Code.Shared.World.Generation;
+using _Project.Code.Shared.World.Meshing;
 using FishNet;
 using FishNet.Managing;
+using UnityEngine;
 using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers
@@ -24,9 +30,12 @@ namespace _Project.Code.EntryPoint.Installers
     /// </remarks>
     public sealed class GameplayInstaller : MonoInstaller
     {
+        [SerializeField] private WorldSettings _worldSettings;
+
         public override void InstallBindings()
         {
             BindSimulation();
+            BindWorld();
             BindServer();
             BindInput();
             BindPresentation();
@@ -48,6 +57,38 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<NetworkManager>().FromMethod(_ => InstanceFinder.NetworkManager).AsSingle();
             Container.BindInterfacesAndSelfTo<NetworkSimulationClock>().AsSingle();
             Container.BindInterfacesAndSelfTo<NetworkLauncher>().AsSingle();
+        }
+
+        /// <remarks>
+        /// Мир биндится в контекст сцены, а не проекта: он принадлежит сессии, а не приложению.
+        /// Экземпляр один на процесс — в host-билде серверная и клиентская половины смотрят
+        /// в один и тот же мир.
+        ///
+        /// Сервисы с нативной памятью биндятся через <c>BindInterfacesAndSelfTo</c>. При
+        /// обычном <c>Bind</c> Zenject не увидит <c>IDisposable</c>, и при выходе из play mode
+        /// Unity напишет «A Native Collection has not been disposed».
+        ///
+        /// Приёмник геометрии выбирается сборкой, а не проверкой в рантайме: у выделенного
+        /// сервера нет ни материалов, ни рендерера, а решать это по состоянию сети поздно —
+        /// мир строится до того, как соединение поднято.
+        /// </remarks>
+        private void BindWorld()
+        {
+            Container.Bind<WorldSettings>().FromInstance(_worldSettings).AsSingle();
+            Container.BindInterfacesAndSelfTo<ChunkStore>().AsSingle();
+            Container.BindInterfacesAndSelfTo<BlockPropertyTables>().AsSingle();
+            Container.Bind<IChunkGenerator>().To<TerrainGenerator>().AsSingle();
+
+#if UNITY_SERVER
+            Container.Bind<IChunkMeshSink>().To<NullChunkMeshSink>().AsSingle();
+#else
+            Container.BindInterfacesAndSelfTo<ChunkViewPool>().AsSingle();
+#endif
+
+            Container.BindInterfacesAndSelfTo<WorldService>().AsSingle();
+
+            // Мир строится раньше всего остального: системам симуляции он нужен уже готовым.
+            Container.BindExecutionOrder<WorldService>(-100);
         }
 
         private void BindServer()

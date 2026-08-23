@@ -1,5 +1,6 @@
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
 
@@ -12,6 +13,19 @@ namespace _Project.Code.Tests.Movement
         private const float JUMP_SPEED = 9f;
         private const float TOLERANCE = 0.0001f;
 
+        /// <summary>На сколько метров над полом появляется персонаж в тестах падения.</summary>
+        private static readonly float3 AIRBORNE_HEIGHT = new float3(0f, 10f, 0f);
+
+        /// <summary>Зазор до пола, с которого персонаж успевает приземлиться за несколько тиков.</summary>
+        private static readonly float3 LANDING_GAP = new float3(0f, 0.05f, 0f);
+
+        /// <summary>Нижний и верхний блок стен в тестах: ровно на высоте персонажа.</summary>
+        private const int WALL_BOTTOM = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+        private const int WALL_TOP = WALL_BOTTOM + 1;
+
+        /// <summary>Центр блока по горизонтали. Персонаж шириной 0.8 помещается в блок только отсюда.</summary>
+        private const float BLOCK_CENTER = 0.5f;
+
         private MovementTestWorld _world;
 
         [SetUp]
@@ -20,10 +34,16 @@ namespace _Project.Code.Tests.Movement
             _world = new MovementTestWorld();
         }
 
+        [TearDown]
+        public void TearDown()
+        {
+            _world.Dispose();
+        }
+
         [Test]
         public void Gravity_WhenAirborne_AccumulatesFallSpeed()
         {
-            GameEntity character = _world.CreateCharacter(new float3(0f, 10f, 0f), SPEED, JUMP_SPEED, isGrounded: false);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f) + AIRBORNE_HEIGHT, SPEED, JUMP_SPEED, isGrounded: false);
 
             _world.RunTicks(1);
 
@@ -34,7 +54,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Gravity_WhenGrounded_LeavesVerticalSpeedAtZero()
         {
-            GameEntity character = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
 
             _world.RunTicks(10);
 
@@ -45,7 +65,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Jump_FromGround_LiftsCharacterAndClearsGroundedFlag()
         {
-            GameEntity character = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             _world.SetInput(character, float2.zero, isJumpRequested: true);
 
             _world.RunTicks(1);
@@ -57,7 +77,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Jump_WhileAirborne_IsIgnored()
         {
-            GameEntity character = _world.CreateCharacter(new float3(0f, 10f, 0f), SPEED, JUMP_SPEED, isGrounded: false);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f) + AIRBORNE_HEIGHT, SPEED, JUMP_SPEED, isGrounded: false);
             _world.SetInput(character, float2.zero, isJumpRequested: true);
 
             _world.RunTicks(1);
@@ -69,11 +89,11 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Landing_ClampsToGroundAndStopsFalling()
         {
-            GameEntity character = _world.CreateCharacter(new float3(0f, 0.05f, 0f), SPEED, JUMP_SPEED, isGrounded: false);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f) + LANDING_GAP, SPEED, JUMP_SPEED, isGrounded: false);
 
             _world.RunTicks(5);
 
-            Assert.That(character.position.Value.y, Is.EqualTo(MovementConstants.GROUND_HEIGHT).Within(TOLERANCE));
+            Assert.That(character.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
             Assert.That(character.velocity.Value.y, Is.EqualTo(0f).Within(TOLERANCE));
             Assert.That(character.isGrounded, Is.True);
         }
@@ -81,7 +101,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Jump_ReturnsToGroundAndStaysThere()
         {
-            GameEntity character = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             _world.SetInput(character, float2.zero, isJumpRequested: true);
 
             _world.RunTicks(1);
@@ -89,13 +109,13 @@ namespace _Project.Code.Tests.Movement
             _world.RunTicks(SimulationTime.TICK_RATE * 2);
 
             Assert.That(character.isGrounded, Is.True);
-            Assert.That(character.position.Value.y, Is.EqualTo(MovementConstants.GROUND_HEIGHT).Within(TOLERANCE));
+            Assert.That(character.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
         }
 
         [Test]
         public void MoveDirection_LongerThanUnit_IsClampedByTheSimulation()
         {
-            GameEntity character = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             _world.SetInput(character, new float2(100f, 100f), isJumpRequested: false);
 
             _world.RunTicks(1);
@@ -106,7 +126,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Movement_AdvancesBySpeedPerTick()
         {
-            GameEntity character = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             _world.SetInput(character, new float2(0f, 1f), isJumpRequested: false);
 
             _world.RunTicks(SimulationTime.TICK_RATE);
@@ -119,7 +139,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void JumpRequest_IsClearedAtTheEndOfTheTick()
         {
-            GameEntity character = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             _world.SetInput(character, float2.zero, isJumpRequested: true);
 
             _world.RunTicks(1);
@@ -130,7 +150,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void MoveAxis_IsRotatedByLookDirection()
         {
-            GameEntity character = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             // Игрок смотрит на девяносто градусов вправо и жмёт «вперёд»:
             // в мире это должно стать движением вдоль оси X.
             _world.SetInput(character, new float2(0f, 1f), isJumpRequested: false, yaw: math.radians(90f));
@@ -145,7 +165,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Rotation_TurnsTowardsMoveDirection()
         {
-            GameEntity character = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             _world.SetInput(character, new float2(1f, 0f), isJumpRequested: false);
 
             _world.RunTicks(SimulationTime.TICK_RATE);
@@ -159,8 +179,8 @@ namespace _Project.Code.Tests.Movement
         {
             const float START_DISTANCE = 0.4f;
 
-            GameEntity left = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
-            GameEntity right = _world.CreateCharacter(new float3(START_DISTANCE, 0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity left = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity right = _world.CreateCharacter(MovementTestWorld.GroundPosition(START_DISTANCE, 0f), SPEED, JUMP_SPEED, isGrounded: true);
 
             _world.RunTicks(1);
 
@@ -175,9 +195,9 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Overlap_WhenCapsulesDoNotMeetVertically_IsIgnored()
         {
-            GameEntity lower = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity lower = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             GameEntity upper = _world.CreateCharacter(
-                new float3(0f, MovementTestWorld.CHARACTER_HEIGHT * 2f, 0f),
+                MovementTestWorld.GroundPosition(0f, 0f) + new float3(0f, MovementTestWorld.CHARACTER_HEIGHT * 2f, 0f),
                 SPEED,
                 JUMP_SPEED,
                 isGrounded: true);
@@ -193,8 +213,8 @@ namespace _Project.Code.Tests.Movement
         {
             float touchingDistance = MovementTestWorld.CHARACTER_RADIUS * 2f;
 
-            GameEntity left = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
-            GameEntity right = _world.CreateCharacter(new float3(touchingDistance, 0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity left = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity right = _world.CreateCharacter(MovementTestWorld.GroundPosition(touchingDistance, 0f), SPEED, JUMP_SPEED, isGrounded: true);
 
             _world.RunTicks(SimulationTime.TICK_RATE);
 
@@ -207,13 +227,13 @@ namespace _Project.Code.Tests.Movement
         {
             const float START_DISTANCE = 0.4f;
 
-            MovementTestWorld reversedWorld = new MovementTestWorld();
-            GameEntity firstCreated = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
-            GameEntity secondCreated = _world.CreateCharacter(new float3(START_DISTANCE, 0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+            using MovementTestWorld reversedWorld = new MovementTestWorld();
+            GameEntity firstCreated = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity secondCreated = _world.CreateCharacter(MovementTestWorld.GroundPosition(START_DISTANCE, 0f), SPEED, JUMP_SPEED, isGrounded: true);
 
             // В другом мире те же две капсулы создаются в обратном порядке: сначала правая.
-            GameEntity reversedRight = reversedWorld.CreateCharacter(new float3(START_DISTANCE, 0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
-            GameEntity reversedLeft = reversedWorld.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity reversedRight = reversedWorld.CreateCharacter(MovementTestWorld.GroundPosition(START_DISTANCE, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity reversedLeft = reversedWorld.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
 
             _world.RunTicks(1);
             reversedWorld.RunTicks(1);
@@ -225,12 +245,124 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Grounded_WhenStandingStill_KeepsVerticalSpeedAtZero()
         {
-            GameEntity character = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
 
             _world.RunTicks(SimulationTime.TICK_RATE * 5);
 
             Assert.That(character.velocity.Value.y, Is.EqualTo(0f).Within(TOLERANCE));
-            Assert.That(character.position.Value.y, Is.EqualTo(MovementConstants.GROUND_HEIGHT).Within(TOLERANCE));
+            Assert.That(character.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Fall_AtTerminalSpeed_DoesNotPassThroughFloor()
+        {
+            const int FALL_TICKS = 20;
+            const float FALL_START_HEIGHT = 18f;
+
+            GameEntity character = _world.CreateCharacter(
+                MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER) + new float3(0f, FALL_START_HEIGHT, 0f),
+                SPEED,
+                JUMP_SPEED,
+                isGrounded: false);
+
+            character.ReplaceVelocity(new float3(0f, MovementConstants.TERMINAL_FALL_SPEED, 0f));
+
+            for (int tick = 0; tick < FALL_TICKS; tick++)
+            {
+                _world.RunTicks(1);
+
+                Assert.That(
+                    character.position.Value.y,
+                    Is.GreaterThanOrEqualTo(MovementTestWorld.GROUND_HEIGHT - TOLERANCE),
+                    "Персонаж провалился сквозь пол на тике " + tick);
+            }
+
+            Assert.That(character.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
+            Assert.That(character.isGrounded, Is.True);
+        }
+
+        [Test]
+        public void Movement_AlongWall_SlidesInsteadOfStopping()
+        {
+            const int WALL_X = 2;
+            const float MIN_TRAVELLED_DISTANCE = 3f;
+
+            _world.PlaceWall(new int3(WALL_X, WALL_BOTTOM, -4), new int3(WALL_X, WALL_TOP, 8), BlockType.Stone);
+
+            GameEntity character = _world.CreateCharacter(
+                MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER),
+                SPEED,
+                JUMP_SPEED,
+                isGrounded: true);
+
+            _world.SetInput(character, new float2(1f, 1f), isJumpRequested: false);
+            _world.RunTicks(SimulationTime.TICK_RATE);
+
+            Assert.That(
+                character.position.Value.x,
+                Is.EqualTo(WALL_X - MovementTestWorld.CHARACTER_RADIUS).Within(0.001f));
+            Assert.That(character.position.Value.z, Is.GreaterThan(MIN_TRAVELLED_DISTANCE));
+        }
+
+        [Test]
+        public void Movement_ThroughGapOneBlockWide_Passes()
+        {
+            const int WALL_Z = 2;
+
+            _world.PlaceWall(new int3(-4, WALL_BOTTOM, WALL_Z), new int3(-1, WALL_TOP, WALL_Z), BlockType.Stone);
+            _world.PlaceWall(new int3(1, WALL_BOTTOM, WALL_Z), new int3(4, WALL_TOP, WALL_Z), BlockType.Stone);
+
+            GameEntity character = _world.CreateCharacter(
+                MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER),
+                SPEED,
+                JUMP_SPEED,
+                isGrounded: true);
+
+            _world.SetInput(character, new float2(0f, 1f), isJumpRequested: false);
+            _world.RunTicks(SimulationTime.TICK_RATE);
+
+            Assert.That(character.position.Value.z, Is.GreaterThan(WALL_Z + 1));
+        }
+
+        [Test]
+        public void Movement_IntoSolidWall_IsStopped()
+        {
+            const int WALL_Z = 2;
+
+            _world.PlaceWall(new int3(-4, WALL_BOTTOM, WALL_Z), new int3(4, WALL_TOP, WALL_Z), BlockType.Stone);
+
+            GameEntity character = _world.CreateCharacter(
+                MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER),
+                SPEED,
+                JUMP_SPEED,
+                isGrounded: true);
+
+            _world.SetInput(character, new float2(0f, 1f), isJumpRequested: false);
+            _world.RunTicks(SimulationTime.TICK_RATE);
+
+            Assert.That(
+                character.position.Value.z,
+                Is.EqualTo(WALL_Z - MovementTestWorld.CHARACTER_RADIUS).Within(0.001f));
+        }
+
+        [Test]
+        public void StepOffLedge_LandsOnBlockTopWithoutSinkingOrHovering()
+        {
+            const int LEDGE_HEIGHT = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+
+            _world.PlaceWall(new int3(0, LEDGE_HEIGHT, 0), new int3(0, LEDGE_HEIGHT, 0), BlockType.Stone);
+
+            GameEntity character = _world.CreateCharacter(
+                new float3(BLOCK_CENTER, LEDGE_HEIGHT + 1, BLOCK_CENTER),
+                SPEED,
+                JUMP_SPEED,
+                isGrounded: true);
+
+            _world.SetInput(character, new float2(1f, 0f), isJumpRequested: false);
+            _world.RunTicks(SimulationTime.TICK_RATE);
+
+            Assert.That(character.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
+            Assert.That(character.isGrounded, Is.True);
         }
     }
 }

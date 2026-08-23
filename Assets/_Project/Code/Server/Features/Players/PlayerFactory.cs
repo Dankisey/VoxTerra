@@ -33,12 +33,27 @@ namespace _Project.Code.Server.Features.Players
         private const float PLAYER_SPEED = 6f;
         private const float PLAYER_JUMP_SPEED = 9f;
 
-        /// <summary>Габариты капсулы персонажа. Совпадают с мешем капсулы в префабе.</summary>
-        private const float PLAYER_CAPSULE_RADIUS = 0.5f;
+        /// <summary>
+        /// Габариты персонажа. Радиус даёт и капсулу для столкновений между персонажами,
+        /// и половину ширины коробки для столкновений с воксельной сеткой.
+        /// </summary>
+        /// <remarks>
+        /// Ширина 0.8 меньше блока сознательно: коробка ровно в блок влезает в проём
+        /// шириной в блок с нулевым зазором, и дальше поведение определяет знак округления.
+        /// С запасом в 0.2 м этой проблемы нет.
+        /// </remarks>
+        private const float PLAYER_CAPSULE_RADIUS = 0.4f;
         private const float PLAYER_CAPSULE_HEIGHT = 2f;
 
         /// <summary>Расстояние между точками появления соседних игроков, чтобы они не возникали друг в друге.</summary>
         private const float SPAWN_SPACING = 2f;
+
+        /// <summary>
+        /// Высота появления. Выше любого рельефа: персонаж падает и приземляется сам.
+        /// Появление прямо на поверхности считает план 04 — там сервер узнаёт высоту
+        /// из генератора, не генерируя ради этого чанк.
+        /// </summary>
+        private const float SPAWN_HEIGHT = 130f;
 
         private readonly GameContext _game;
         private readonly NetworkIdAllocator _networkIds;
@@ -113,7 +128,7 @@ namespace _Project.Code.Server.Features.Players
 
         private static float3 SpawnPositionOf(int clientId)
         {
-            return new float3(clientId * SPAWN_SPACING, 0f, 0f);
+            return new float3(clientId * SPAWN_SPACING, SPAWN_HEIGHT, 0f);
         }
 
         private GameEntity CreateEntity(uint networkId, int clientId, float3 spawnPosition)
@@ -133,9 +148,9 @@ namespace _Project.Code.Server.Features.Players
             entity.AddCapsuleShape(PLAYER_CAPSULE_RADIUS, PLAYER_CAPSULE_HEIGHT);
             entity.AddInput(default(InputCommand));
 
-            // Персонаж появляется стоящим на земле: иначе первый тик уходит на падение,
-            // и прыжок, нажатый сразу после спавна, не срабатывает.
-            entity.isGrounded = true;
+            // Персонаж появляется в воздухе над рельефом и падает на землю сам:
+            // высота поверхности под точкой появления станет известна в плане 04.
+            entity.isGrounded = false;
 
             return entity;
         }

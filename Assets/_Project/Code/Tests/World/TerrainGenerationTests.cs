@@ -1,0 +1,211 @@
+using _Project.Code.Shared.World;
+using _Project.Code.Shared.World.Chunks;
+using _Project.Code.Shared.World.Generation;
+using NUnit.Framework;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+
+namespace _Project.Code.Tests.World
+{
+    /// <summary>
+    /// Генерация мира: детерминизм, влияние сида, границы рельефа и коренная порода.
+    /// </summary>
+    /// <remarks>
+    /// Ландшафт по сети не едет — каждый участник генерирует его сам из сида. Поэтому любое
+    /// незамеченное изменение генератора превращается в дырку в земле у одного игрока
+    /// и стену у другого, причём обнаруживается это уже в игре. Тест золотого хэша здесь
+    /// самый ценный: он ловит такое изменение в момент, когда его сделали.
+    ///
+    /// Задания выполняются через <c>Run</c>, а не планируются: тесту нужен результат
+    /// немедленно, а планировщик добавил бы зависимость от состояния редактора.
+    /// </remarks>
+    [TestFixture]
+    public sealed class TerrainGenerationTests
+    {
+        private const int GOLDEN_SEED = 12345;
+
+        /// <summary>
+        /// Хэш чанка (0, 2, 0) с сидом <see cref="GOLDEN_SEED"/>. Посчитан один раз; расхождение
+        /// означает, что генератор изменился — вместе с ним обязана вырасти
+        /// <c>TerrainShape.GENERATOR_VERSION</c>.
+        /// </summary>
+        private const uint GOLDEN_CHUNK_HASH = 1455856348u;
+
+        private static readonly int3 GoldenChunk = new int3(0, 2, 0);
+
+        [Test]
+        public void Terrain_MatchesGoldenHash()
+        {
+            NativeArray<byte> blocks = GenerateChunk(GoldenChunk, GOLDEN_SEED);
+
+            try
+            {
+                Assert.That(ChunkTestFactory.HashOf(blocks), Is.EqualTo(GOLDEN_CHUNK_HASH));
+            }
+            finally
+            {
+                blocks.Dispose();
+            }
+        }
+
+        [Test]
+        public void Terrain_WithSameSeed_IsReproducedByteForByte()
+        {
+            NativeArray<byte> first = GenerateChunk(GoldenChunk, GOLDEN_SEED);
+            NativeArray<byte> second = GenerateChunk(GoldenChunk, GOLDEN_SEED);
+
+            try
+            {
+                for (int i = 0; i < first.Length; i++)
+                    Assert.That(second[i], Is.EqualTo(first[i]), "Воксель " + i);
+            }
+            finally
+            {
+                first.Dispose();
+                second.Dispose();
+            }
+        }
+
+        [Test]
+        public void Terrain_WithDifferentSeeds_DiffersEvenWhenSeedsAreAdjacent()
+        {
+            NativeArray<byte> first = GenerateChunk(GoldenChunk, 1);
+            NativeArray<byte> second = GenerateChunk(GoldenChunk, 2);
+
+            try
+            {
+                Assert.That(ChunkTestFactory.HashOf(second), Is.Not.EqualTo(ChunkTestFactory.HashOf(first)));
+            }
+            finally
+            {
+                first.Dispose();
+                second.Dispose();
+            }
+        }
+
+        [Test]
+        public void SurfaceHeight_StaysInsideTerrainRange()
+        {
+            const int SAMPLE_STEP = 37;
+            const int SAMPLE_COUNT = 64;
+
+            int lowest = WorldConstants.TERRAIN_BASE_HEIGHT - WorldConstants.TERRAIN_AMPLITUDE;
+            int highest = WorldConstants.TERRAIN_BASE_HEIGHT + WorldConstants.TERRAIN_AMPLITUDE;
+
+            for (int i = -SAMPLE_COUNT; i < SAMPLE_COUNT; i++)
+            {
+                float2 column = new float2(i * SAMPLE_STEP, -i * SAMPLE_STEP);
+                int height = TerrainShape.SurfaceHeight(column, GOLDEN_SEED);
+
+                Assert.That(height, Is.InRange(lowest, highest));
+                Assert.That(height, Is.InRange(WorldConstants.BEDROCK_HEIGHT, WorldConstants.WORLD_HEIGHT_BLOCKS - 1));
+            }
+        }
+
+        [Test]
+        public void Bedrock_IsStoneWhateverTheSurfaceIs()
+        {
+            const int LOW_SURFACE = 1;
+            const int HIGH_SURFACE = 200;
+
+            Assert.That(TerrainShape.BlockAt(0, LOW_SURFACE), Is.EqualTo(BlockType.Stone));
+            Assert.That(TerrainShape.BlockAt(0, HIGH_SURFACE), Is.EqualTo(BlockType.Stone));
+        }
+
+        [Test]
+        public void SurfaceBlock_IsSandBelowSeaLevelAndGrassAbove()
+        {
+            int belowSea = WorldConstants.SEA_LEVEL - 1;
+            int aboveSea = WorldConstants.SEA_LEVEL + 1;
+
+            Assert.That(TerrainShape.BlockAt(belowSea, belowSea), Is.EqualTo(BlockType.Sand));
+            Assert.That(TerrainShape.BlockAt(aboveSea, aboveSea), Is.EqualTo(BlockType.Grass));
+            Assert.That(TerrainShape.BlockAt(aboveSea + 1, aboveSea), Is.EqualTo(BlockType.Air));
+            Assert.That(TerrainShape.BlockAt(aboveSea - 1, aboveSea), Is.EqualTo(BlockType.Dirt));
+            Assert.That(TerrainShape.BlockAt(aboveSea - TerrainShape.SOIL_DEPTH - 1, aboveSea), Is.EqualTo(BlockType.Stone));
+        }
+
+        [Test]
+        public void FlatWorld_HasStoneBelowSurfaceGrassOnItAndAirAbove()
+        {
+            const int SURFACE_HEIGHT = 10;
+
+            NativeArray<byte> blocks = new NativeArray<byte>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);
+
+            try
+            {
+                FlatWorldGenerationJob job = new FlatWorldGenerationJob
+                {
+                    ChunkCoordinate = int3.zero,
+                    SurfaceHeight = SURFACE_HEIGHT,
+                    Blocks = blocks
+                };
+
+                job.Run();
+
+                Assert.That(BlockAt(blocks, new int3(0, SURFACE_HEIGHT - 1, 0)), Is.EqualTo(BlockType.Stone));
+                Assert.That(BlockAt(blocks, new int3(0, SURFACE_HEIGHT, 0)), Is.EqualTo(BlockType.Grass));
+                Assert.That(BlockAt(blocks, new int3(0, SURFACE_HEIGHT + 1, 0)), Is.EqualTo(BlockType.Air));
+            }
+            finally
+            {
+                blocks.Dispose();
+            }
+        }
+
+        [Test]
+        public void FlatWorld_ChunkAboveSurface_IsUniformAirAndTakesNoSlot()
+        {
+            const int SURFACE_HEIGHT = 10;
+            const int SLOT_CAPACITY = 4;
+
+            ChunkStore store = new ChunkStore(SLOT_CAPACITY);
+            NativeArray<byte> blocks = new NativeArray<byte>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);
+
+            try
+            {
+                int3 chunkAboveSurface = new int3(0, 1, 0);
+
+                FlatWorldGenerationJob job = new FlatWorldGenerationJob
+                {
+                    ChunkCoordinate = chunkAboveSurface,
+                    SurfaceHeight = SURFACE_HEIGHT,
+                    Blocks = blocks
+                };
+
+                job.Run();
+                store.StoreGenerated(chunkAboveSurface, blocks);
+
+                Assert.That(store.FreeSlotCount, Is.EqualTo(SLOT_CAPACITY));
+                Assert.That(store.GetBlock(new int3(0, WorldConstants.CHUNK_SIZE, 0)), Is.EqualTo(BlockType.Air));
+            }
+            finally
+            {
+                blocks.Dispose();
+                store.Dispose();
+            }
+        }
+
+        private static BlockType BlockAt(NativeArray<byte> blocks, int3 localPosition)
+        {
+            return (BlockType)blocks[PackedVoxels.IndexOf(localPosition)];
+        }
+
+        private static NativeArray<byte> GenerateChunk(int3 chunkCoordinate, int seed)
+        {
+            NativeArray<byte> blocks = new NativeArray<byte>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);
+
+            TerrainGenerationJob job = new TerrainGenerationJob
+            {
+                ChunkCoordinate = chunkCoordinate,
+                Seed = seed,
+                Blocks = blocks
+            };
+
+            job.Run();
+
+            return blocks;
+        }
+    }
+}
