@@ -19,7 +19,12 @@ namespace _Project.Code.Tests.Movement
     /// </remarks>
     public sealed class MovementTestWorld
     {
+        public const float CHARACTER_RADIUS = 0.5f;
+        public const float CHARACTER_HEIGHT = 2f;
+
         private readonly Systems _systems;
+
+        private uint _nextNetworkId = 1;
 
         public MovementTestWorld()
         {
@@ -31,6 +36,8 @@ namespace _Project.Code.Tests.Movement
             _systems.Add(new ApplyJumpSystem(Contexts));
             _systems.Add(new ApplyGravitySystem(Contexts));
             _systems.Add(new MovePositionSystem(Contexts));
+            _systems.Add(new ResolveGroundCollisionSystem(Contexts));
+            _systems.Add(new ResolveCapsuleOverlapsSystem(Contexts));
             _systems.Add(new MarkGroundedSystem(Contexts));
             _systems.Add(new RotateTowardsMoveDirectionSystem(Contexts));
             _systems.Add(new CleanupJumpRequestSystem(Contexts));
@@ -45,13 +52,16 @@ namespace _Project.Code.Tests.Movement
         {
             GameEntity entity = Game.CreateEntity();
 
-            entity.AddNetworkId(1);
+            entity.AddNetworkId(_nextNetworkId);
+            _nextNetworkId++;
+
             entity.AddPosition(position);
             entity.AddRotation(quaternion.identity);
             entity.AddVelocity(float3.zero);
             entity.AddDirection(float3.zero);
             entity.AddSpeed(speed);
             entity.AddJumpSpeed(jumpSpeed);
+            entity.AddCapsuleShape(CHARACTER_RADIUS, CHARACTER_HEIGHT);
             entity.AddInput(default(InputCommand));
             entity.isGrounded = isGrounded;
 

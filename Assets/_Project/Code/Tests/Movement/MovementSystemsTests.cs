@@ -153,5 +153,84 @@ namespace _Project.Code.Tests.Movement
             float3 forward = math.mul(character.rotation.Value, math.forward());
             Assert.That(forward.x, Is.EqualTo(1f).Within(0.01f));
         }
+
+        [Test]
+        public void Overlap_PushesBothCapsulesApartSymmetrically()
+        {
+            const float START_DISTANCE = 0.4f;
+
+            GameEntity left = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity right = _world.CreateCharacter(new float3(START_DISTANCE, 0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+
+            _world.RunTicks(1);
+
+            float minDistance = MovementTestWorld.CHARACTER_RADIUS * 2f;
+            float distance = right.position.Value.x - left.position.Value.x;
+            float center = (left.position.Value.x + right.position.Value.x) * 0.5f;
+
+            Assert.That(distance, Is.EqualTo(minDistance).Within(0.001f));
+            Assert.That(center, Is.EqualTo(START_DISTANCE * 0.5f).Within(0.001f));
+        }
+
+        [Test]
+        public void Overlap_WhenCapsulesDoNotMeetVertically_IsIgnored()
+        {
+            GameEntity lower = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity upper = _world.CreateCharacter(
+                new float3(0f, MovementTestWorld.CHARACTER_HEIGHT * 2f, 0f),
+                SPEED,
+                JUMP_SPEED,
+                isGrounded: true);
+
+            _world.RunTicks(1);
+
+            Assert.That(lower.position.Value.x, Is.EqualTo(0f).Within(TOLERANCE));
+            Assert.That(upper.position.Value.x, Is.EqualTo(0f).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Overlap_WhenCapsulesTouchExactly_LeavesThemStill()
+        {
+            float touchingDistance = MovementTestWorld.CHARACTER_RADIUS * 2f;
+
+            GameEntity left = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity right = _world.CreateCharacter(new float3(touchingDistance, 0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+
+            _world.RunTicks(SimulationTime.TICK_RATE);
+
+            Assert.That(left.position.Value.x, Is.EqualTo(0f).Within(TOLERANCE));
+            Assert.That(right.position.Value.x, Is.EqualTo(touchingDistance).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Overlap_ResolutionDoesNotDependOnEntityCreationOrder()
+        {
+            const float START_DISTANCE = 0.4f;
+
+            MovementTestWorld reversedWorld = new MovementTestWorld();
+            GameEntity firstCreated = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity secondCreated = _world.CreateCharacter(new float3(START_DISTANCE, 0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+
+            // В другом мире те же две капсулы создаются в обратном порядке: сначала правая.
+            GameEntity reversedRight = reversedWorld.CreateCharacter(new float3(START_DISTANCE, 0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
+            GameEntity reversedLeft = reversedWorld.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+
+            _world.RunTicks(1);
+            reversedWorld.RunTicks(1);
+
+            Assert.That(reversedLeft.position.Value.x, Is.EqualTo(firstCreated.position.Value.x).Within(TOLERANCE));
+            Assert.That(reversedRight.position.Value.x, Is.EqualTo(secondCreated.position.Value.x).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void Grounded_WhenStandingStill_KeepsVerticalSpeedAtZero()
+        {
+            GameEntity character = _world.CreateCharacter(float3.zero, SPEED, JUMP_SPEED, isGrounded: true);
+
+            _world.RunTicks(SimulationTime.TICK_RATE * 5);
+
+            Assert.That(character.velocity.Value.y, Is.EqualTo(0f).Within(TOLERANCE));
+            Assert.That(character.position.Value.y, Is.EqualTo(MovementConstants.GROUND_HEIGHT).Within(TOLERANCE));
+        }
     }
 }

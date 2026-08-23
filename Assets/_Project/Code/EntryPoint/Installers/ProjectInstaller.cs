@@ -1,4 +1,4 @@
-using _Project.Code.Client.Infrastructure;
+using _Project.Code.Shared.Infrastructure;
 using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers

@@ -16,14 +16,16 @@ public static class GameComponentsLookup {
     public const int LocalPlayer = 5;
     public const int NetworkId = 6;
     public const int NextNetworkId = 7;
-    public const int Player = 8;
-    public const int Position = 9;
-    public const int Rotation = 10;
-    public const int Speed = 11;
-    public const int Velocity = 12;
-    public const int SimulationTick = 13;
+    public const int OwnerConnectionId = 8;
+    public const int Player = 9;
+    public const int Position = 10;
+    public const int Rotation = 11;
+    public const int Speed = 12;
+    public const int Velocity = 13;
+    public const int CapsuleShape = 14;
+    public const int SimulationTick = 15;
 
-    public const int TotalComponents = 14;
+    public const int TotalComponents = 16;
 
     public static readonly string[] componentNames = {
         "Direction",
@@ -34,11 +36,13 @@ public static class GameComponentsLookup {
         "LocalPlayer",
         "NetworkId",
         "NextNetworkId",
+        "OwnerConnectionId",
         "Player",
         "Position",
         "Rotation",
         "Speed",
         "Velocity",
+        "CapsuleShape",
         "SimulationTick"
     };
 
@@ -51,11 +55,13 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.EntitasCore.Common.LocalPlayerComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.NetworkIdComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.NextNetworkIdComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.OwnerConnectionIdComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.PlayerComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.PositionComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.RotationComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.SpeedComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.VelocityComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Movement.CapsuleShapeComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.SimulationTick.SimulationTickComponent)
     };
 }

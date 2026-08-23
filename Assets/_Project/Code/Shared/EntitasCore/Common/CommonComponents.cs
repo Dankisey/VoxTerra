@@ -42,6 +42,23 @@ namespace _Project.Code.Shared.EntitasCore.Common
         public uint Value;
     }
 
+    /// <summary>
+    /// Идентификатор соединения, которому принадлежит сущность (<c>ClientId</c> из FishNet).
+    /// </summary>
+    /// <remarks>
+    /// Живёт в компоненте, а не в сетевом объекте, по двум причинам. Первая: по нему сервер
+    /// находит сущность игрока, когда от того приходит ввод. Вторая: это стабильный
+    /// идентификатор владельца, по которому сортируются сущности в системах, где результат
+    /// зависит от порядка обхода (инвариант 9 в <c>CLAUDE.md</c>).
+    ///
+    /// Сущностям без владельца (мобы, снаряды) компонент не добавляется.
+    /// </remarks>
+    [Game]
+    public sealed class OwnerConnectionIdComponent : IComponent
+    {
+        [PrimaryEntityIndex] public int Value;
+    }
+
     [Game]
     public sealed class PositionComponent : IComponent
     {

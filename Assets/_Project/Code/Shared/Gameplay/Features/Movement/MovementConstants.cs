@@ -24,5 +24,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         /// <summary>Ниже этой длины направление считается отсутствующим: разворачиваться не на что.</summary>
         public const float MIN_DIRECTION_LENGTH_SQUARED = 0.0001f;
+
+        /// <summary>
+        /// Перекрытие капсул мельче этого не разводится: иначе две стоящие вплотную капсулы
+        /// каждый тик расталкивают друг друга и заметно дрожат.
+        /// </summary>
+        public const float MIN_RESOLVED_OVERLAP = 0.001f;
+
+        /// <summary>
+        /// Ниже этого расстояния между осями капсул направление расталкивания уже не посчитать:
+        /// капсулы стоят в одной точке, и разводить их приходится по заранее выбранной оси.
+        /// </summary>
+        public const float MIN_SEPARATION_DISTANCE = 0.0001f;
+
+        /// <summary>Допуск по высоте, в пределах которого персонаж считается стоящим на земле.</summary>
+        public const float GROUND_CONTACT_TOLERANCE = 0.001f;
     }
 }
