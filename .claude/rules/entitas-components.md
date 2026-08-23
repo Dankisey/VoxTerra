@@ -4,6 +4,8 @@ paths: ["**/*Components.cs", "**/CommonComponents.cs"]
 
 # Компоненты Entitas
 
+> **Грабли этой области — `.claude/pitfalls/entitas-codegen.md`.** Прочитай их до того, как долго дебажить непонятное поведение: половина записей там про то, что в редакторе работает, а в билде нет.
+
 ## Где объявляются
 
 **Только в сборке `_Project.Shared`.** Jenny сканирует именно её (`Entitas.CodeGeneration.Plugins.Assemblies` в `Jenny.properties`) и генерирует один общий `Generated/` внутри неё. Компонент, объявленный в `_Project.Client` или `_Project.Server`, в генерацию не попадёт, и API для него не появится — молча, без ошибки.
