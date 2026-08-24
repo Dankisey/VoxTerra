@@ -8,7 +8,8 @@ using UnityEngine;
 namespace _Project.Code.Shared.World.Meshing
 {
     /// <summary>
-    /// Строит геометрию одного чанка: на входе воксели мира, на выходе вершины и индексы.
+    /// Строит геометрию одного чанка: на входе воксели мира, на выходе вершины
+    /// и два набора индексов — непрозрачная геометрия и вода.
     /// </summary>
     /// <remarks>
     /// Задание живёт в <c>Shared</c>, потому что тестовая сборка ссылается только на неё,
@@ -24,6 +25,9 @@ namespace _Project.Code.Shared.World.Meshing
     /// надо помнить: нерезидентный сосед отвечает камнем, то есть непрозрачен, то есть грань
     /// на границе будет отброшена. <b>Чанк, замешированный раньше своих соседей, получится
     /// с дырой в стене</b>, и сама она не зарастёт — нужно перемеширование.
+    ///
+    /// Вершинный буфер у обоих наборов индексов общий: сабмеши меша делят вершины,
+    /// и разводить их по двум буферам значило бы дублировать геометрию.
     /// </remarks>
     [BurstCompile]
     public struct ChunkMeshJob : IJob
@@ -36,6 +40,7 @@ namespace _Project.Code.Shared.World.Meshing
 
         public NativeList<ChunkVertex> Vertices;
         public NativeList<int> Indices;
+        public NativeList<int> WaterIndices;
 
         public void Execute()
         {
@@ -63,6 +68,13 @@ namespace _Project.Code.Shared.World.Meshing
         private void TryEmitFace(int3 local, int3 world, BlockType block, int direction)
         {
             ChunkFaces.BasisOf(direction, out int3 normal, out int3 right, out int3 up);
+
+            bool isWater = block == BlockType.Water;
+
+            // Снизу на воду никто не смотрит, а прозрачные грани стоят дороже непрозрачных.
+            if (isWater && normal.y < 0)
+                return;
+
             BlockType neighbor = World.GetBlock(world + normal);
 
             if (IsFaceVisible(block, neighbor) == false)
@@ -89,12 +101,12 @@ namespace _Project.Code.Shared.World.Meshing
                 });
             }
 
-            AddTriangles(firstVertex, occlusion);
+            AddTriangles(firstVertex, occlusion, isWater);
         }
 
         /// <summary>
         /// Правило отбрасывания граней. Сформулировано через непрозрачность, а не через
-        /// «сосед не воздух»: иначе с появлением воды в вехе M4 исчезнет дно под ней.
+        /// «сосед не воздух»: иначе дно под водой исчезает.
         /// </summary>
         private bool IsFaceVisible(BlockType block, BlockType neighbor)
         {
@@ -136,24 +148,33 @@ namespace _Project.Code.Shared.World.Meshing
         /// затенение интерполируется вдоль случайно выбранной диагонали, и соседние квады
         /// светлеют в разные стороны. Причину этого шва потом ищут долго.
         /// </remarks>
-        private void AddTriangles(int firstVertex, float4 occlusion)
+        private void AddTriangles(int firstVertex, float4 occlusion, bool isWater)
         {
             bool isFlipped = occlusion[0] + occlusion[2] > occlusion[1] + occlusion[3];
 
             if (isFlipped)
             {
-                AddTriangle(firstVertex + 1, firstVertex + 2, firstVertex + 3);
-                AddTriangle(firstVertex + 1, firstVertex + 3, firstVertex + 0);
+                AddTriangle(firstVertex + 1, firstVertex + 2, firstVertex + 3, isWater);
+                AddTriangle(firstVertex + 1, firstVertex + 3, firstVertex + 0, isWater);
 
                 return;
             }
 
-            AddTriangle(firstVertex + 0, firstVertex + 1, firstVertex + 2);
-            AddTriangle(firstVertex + 0, firstVertex + 2, firstVertex + 3);
+            AddTriangle(firstVertex + 0, firstVertex + 1, firstVertex + 2, isWater);
+            AddTriangle(firstVertex + 0, firstVertex + 2, firstVertex + 3, isWater);
         }
 
-        private void AddTriangle(int first, int second, int third)
+        private void AddTriangle(int first, int second, int third, bool isWater)
         {
+            if (isWater)
+            {
+                WaterIndices.Add(first);
+                WaterIndices.Add(second);
+                WaterIndices.Add(third);
+
+                return;
+            }
+
             Indices.Add(first);
             Indices.Add(second);
             Indices.Add(third);

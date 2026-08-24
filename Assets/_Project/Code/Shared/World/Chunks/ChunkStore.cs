@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
@@ -29,13 +30,6 @@ namespace _Project.Code.Shared.World.Chunks
     /// </remarks>
     public sealed class ChunkStore : IDisposable
     {
-        /// <summary>
-        /// Сколько неоднородных чанков помещается в память одновременно.
-        /// При 16 КБ на слот это 16 МБ — с запасом на дальность прорисовки в 8 чанков,
-        /// потому что однородные чанки слотов не занимают.
-        /// </summary>
-        public const int DEFAULT_SLOT_CAPACITY = 1024;
-
         /// <summary>Число возможных значений байта типа блока: длина таблицы обратного поиска по палитре.</summary>
         private const int BLOCK_TYPE_VALUE_COUNT = 256;
 
@@ -50,10 +44,6 @@ namespace _Project.Code.Shared.World.Chunks
         private NativeHashMap<int3, int> _slotByChunk;
         private NativeHashMap<int3, byte> _uniformChunks;
         private NativeList<int> _freeSlots;
-
-        public ChunkStore() : this(DEFAULT_SLOT_CAPACITY)
-        {
-        }
 
         public ChunkStore(int slotCapacity)
         {
@@ -72,6 +62,9 @@ namespace _Project.Code.Shared.World.Chunks
 
         /// <summary>Сколько слотов ещё свободно. Нужно тестам и профилированию.</summary>
         public int FreeSlotCount => _freeSlots.Length;
+
+        /// <summary>Сколько чанков сейчас резидентно, вместе с однородными. Нужно профилированию.</summary>
+        public int ResidentChunkCount => _slotByChunk.Count + _uniformChunks.Count;
 
         public bool IsResident(int3 chunkCoordinate)
         {
@@ -158,6 +151,22 @@ namespace _Project.Code.Shared.World.Chunks
             _freeSlots.Add(slot);
         }
 
+        /// <summary>
+        /// Складывает координаты всех резидентных чанков в переданный список.
+        /// </summary>
+        /// <remarks>
+        /// Нужно выгрузке: она обязана пройтись по тому, что лежит в хранилище, и сравнить
+        /// с тем, что ещё нужно. Зовётся не каждый кадр, а только при пересчёте резидентности,
+        /// поэтому временные массивы ключей здесь не на горячем пути.
+        /// </remarks>
+        public void CopyResidentCoordinates(List<int3> destination)
+        {
+            destination.Clear();
+
+            CopyKeysTo(_slotByChunk.GetKeyArray(Allocator.Temp), destination);
+            CopyKeysTo(_uniformChunks.GetKeyArray(Allocator.Temp), destination);
+        }
+
         public ChunkStoreView CreateView()
         {
             return new ChunkStoreView(_packed, _palettes, _slotByChunk, _uniformChunks);
@@ -182,6 +191,14 @@ namespace _Project.Code.Shared.World.Chunks
 
             if (_freeSlots.IsCreated)
                 _freeSlots.Dispose();
+        }
+
+        private static void CopyKeysTo(NativeArray<int3> keys, List<int3> destination)
+        {
+            for (int i = 0; i < keys.Length; i++)
+                destination.Add(keys[i]);
+
+            keys.Dispose();
         }
 
         private static bool IsUniform(NativeArray<byte> blocks, out byte uniformType)

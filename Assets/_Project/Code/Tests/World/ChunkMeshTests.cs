@@ -33,6 +33,7 @@ namespace _Project.Code.Tests.World
         private BlockPropertyTables _blockProperties;
         private NativeList<ChunkVertex> _vertices;
         private NativeList<int> _indices;
+        private NativeList<int> _waterIndices;
 
         [SetUp]
         public void SetUp()
@@ -41,6 +42,7 @@ namespace _Project.Code.Tests.World
             _blockProperties = new BlockPropertyTables();
             _vertices = new NativeList<ChunkVertex>(Allocator.Persistent);
             _indices = new NativeList<int>(Allocator.Persistent);
+            _waterIndices = new NativeList<int>(Allocator.Persistent);
         }
 
         [TearDown]
@@ -48,6 +50,7 @@ namespace _Project.Code.Tests.World
         {
             _vertices.Dispose();
             _indices.Dispose();
+            _waterIndices.Dispose();
             _blockProperties.Dispose();
             _store.Dispose();
         }
@@ -179,6 +182,76 @@ namespace _Project.Code.Tests.World
             Assert.That(FirstIndexOfFaceAt(firstVertex), Is.EqualTo(firstVertex + 1));
         }
 
+        [Test]
+        public void Water_EmitsEveryFaceButTheBottomOne()
+        {
+            StoreBlocks(new Dictionary<int3, BlockType> { { new int3(5, 5, 5), BlockType.Water } });
+
+            Mesh();
+
+            Assert.That(FaceCount, Is.EqualTo(ChunkFaces.DIRECTION_COUNT - 1));
+            Assert.That(_waterIndices.Length, Is.EqualTo((ChunkFaces.DIRECTION_COUNT - 1) * INDICES_PER_FACE));
+            Assert.That(_indices.Length, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void WaterOnWater_HasNoFaceBetweenThem()
+        {
+            StoreBlocks(new Dictionary<int3, BlockType>
+            {
+                { new int3(5, 5, 5), BlockType.Water },
+                { new int3(5, 6, 5), BlockType.Water }
+            });
+
+            Mesh();
+
+            // Четыре бока у нижнего блока и пять граней у верхнего: общей границы между ними нет.
+            Assert.That(FaceCount, Is.EqualTo(9));
+        }
+
+        [Test]
+        public void SandUnderWater_KeepsItsTopFace()
+        {
+            StoreBlocks(new Dictionary<int3, BlockType>
+            {
+                { new int3(5, 5, 5), BlockType.Sand },
+                { new int3(5, 6, 5), BlockType.Water }
+            });
+
+            Mesh();
+
+            // Дно видно сквозь воду: правило отбрасывания смотрит на непрозрачность соседа,
+            // а вода непрозрачной не является.
+            Assert.That(_indices.Length, Is.EqualTo(ChunkFaces.DIRECTION_COUNT * INDICES_PER_FACE));
+            Assert.That(ColorOf(new float3(5f, 6f, 5f), Up), Is.EqualTo(BlockProperties.Colors[(int)BlockType.Sand]));
+        }
+
+        [Test]
+        public void DiagonalNeighbourChunk_DarkensTheCornerItTouches()
+        {
+            const float DIM_MULTIPLIER = 0.75f;
+
+            // Блок стоит в углу чанка, поэтому угол его верхней грани щупает сразу три
+            // соседних чанка: два граневых и один диагональный.
+            int3 cornerBlock = new int3(0, 5, 0);
+            float3 cornerVertex = new float3(0f, 6f, 0f);
+
+            StoreBlocks(new Dictionary<int3, BlockType> { { cornerBlock, BlockType.Stone } });
+            StoreFaceNeighbours(BlockType.Air);
+
+            Mesh();
+
+            Color32 stone = BlockProperties.Colors[(int)BlockType.Stone];
+
+            // Диагонального чанка нет, он отвечает камнем — и угол зря затенён.
+            Assert.That(ColorOf(cornerVertex, Up).r, Is.EqualTo((byte)(stone.r * DIM_MULTIPLIER)));
+
+            ChunkTestFactory.StoreUniform(_store, new int3(-1, 0, -1), BlockType.Air);
+            Mesh();
+
+            Assert.That(ColorOf(cornerVertex, Up).r, Is.EqualTo(stone.r));
+        }
+
         private int FaceCount => _vertices.Length / VERTICES_PER_FACE;
 
         private void StoreBlocks(Dictionary<int3, BlockType> blocksByWorldPosition)
@@ -186,8 +259,23 @@ namespace _Project.Code.Tests.World
             ChunkTestFactory.StoreWithBlocks(_store, TestChunk, BlockType.Air, blocksByWorldPosition);
         }
 
+        /// <summary>Кладёт вокруг тестового чанка шесть граневых соседей, залитых одним типом.</summary>
+        private void StoreFaceNeighbours(BlockType fill)
+        {
+            ChunkTestFactory.StoreUniform(_store, new int3(1, 0, 0), fill);
+            ChunkTestFactory.StoreUniform(_store, new int3(-1, 0, 0), fill);
+            ChunkTestFactory.StoreUniform(_store, new int3(0, 1, 0), fill);
+            ChunkTestFactory.StoreUniform(_store, new int3(0, -1, 0), fill);
+            ChunkTestFactory.StoreUniform(_store, new int3(0, 0, 1), fill);
+            ChunkTestFactory.StoreUniform(_store, new int3(0, 0, -1), fill);
+        }
+
         private void Mesh()
         {
+            _vertices.Clear();
+            _indices.Clear();
+            _waterIndices.Clear();
+
             ChunkMeshJob job = new ChunkMeshJob
             {
                 ChunkCoordinate = TestChunk,
@@ -195,7 +283,8 @@ namespace _Project.Code.Tests.World
                 IsOpaque = _blockProperties.IsOpaque,
                 BlockColors = _blockProperties.Colors,
                 Vertices = _vertices,
-                Indices = _indices
+                Indices = _indices,
+                WaterIndices = _waterIndices
             };
 
             job.Run();

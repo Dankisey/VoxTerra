@@ -18,6 +18,7 @@
 | `packages.md` | UPM, NuGetForUnity, плагины без asmdef, скрытые зависимости | `manifest.json`, `packages.config`, `*.asmdef` |
 | `entitas-codegen.md` | Jenny: запуск, провайдеры, конфиг, порядок компиляции | `*Components.cs`, `Jenny.properties`, `Generated/**` |
 | `determinism.md` | воспроизводимость симуляции и генерации мира | `World/**`, `Systems/*`, `*System.cs`, `*Job.cs` |
+| `voxel-world.md` | нативная память, задания и конвейер чанков | `World/**`, `*Chunk*.cs`, `*Voxel*.cs`, `*Block*.cs` |
 | `fishnet.md` | сеть, сетевые префабы, спавн, интерполяция | `Net/**`, `*.prefab`, `*Bridge.cs`, `*Installer.cs` |
 | `third-party.md` | локальные правки в чужих библиотеках | `Assets/Plugins/**` |
 | `git.md` | окончания строк, тихие правки редактора в коммите | `.gitattributes`, `.gitignore` |

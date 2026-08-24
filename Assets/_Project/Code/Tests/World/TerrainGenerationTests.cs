@@ -28,9 +28,10 @@ namespace _Project.Code.Tests.World
         /// <summary>
         /// Хэш чанка (0, 2, 0) с сидом <see cref="GOLDEN_SEED"/>. Посчитан один раз; расхождение
         /// означает, что генератор изменился — вместе с ним обязана вырасти
-        /// <c>TerrainShape.GENERATOR_VERSION</c>.
+        /// <c>TerrainShape.GENERATOR_VERSION</c>. Значение обновлялось при появлении пещер
+        /// и воды: тогда генератор изменился намеренно, и версия выросла до 2.
         /// </summary>
-        private const uint GOLDEN_CHUNK_HASH = 1455856348u;
+        private const uint GOLDEN_CHUNK_HASH = 368432738u;
 
         private static readonly int3 GoldenChunk = new int3(0, 2, 0);
 
@@ -127,6 +128,77 @@ namespace _Project.Code.Tests.World
         }
 
         [Test]
+        public void Column_IsFilledWithWaterFromTheSurfaceUpToSeaLevel()
+        {
+            const int SUNKEN_SURFACE = 50;
+
+            Assert.That(TerrainShape.BlockAt(SUNKEN_SURFACE, SUNKEN_SURFACE), Is.EqualTo(BlockType.Sand));
+            Assert.That(TerrainShape.BlockAt(SUNKEN_SURFACE + 1, SUNKEN_SURFACE), Is.EqualTo(BlockType.Water));
+            Assert.That(TerrainShape.BlockAt(WorldConstants.SEA_LEVEL, SUNKEN_SURFACE), Is.EqualTo(BlockType.Water));
+            Assert.That(TerrainShape.BlockAt(WorldConstants.SEA_LEVEL + 1, SUNKEN_SURFACE), Is.EqualTo(BlockType.Air));
+        }
+
+        [Test]
+        public void ColumnAboveSeaLevel_HoldsNoWaterAtAll()
+        {
+            const int HILL_SURFACE = 80;
+
+            for (int y = HILL_SURFACE + 1; y < WorldConstants.WORLD_HEIGHT_BLOCKS; y++)
+                Assert.That(TerrainShape.BlockAt(y, HILL_SURFACE), Is.EqualTo(BlockType.Air), "Высота " + y);
+        }
+
+        [Test]
+        public void Caves_StayInsideTheirVerticalRange()
+        {
+            const int SURFACE = 100;
+
+            int justBelowFloor = TerrainShape.CAVE_MIN_Y - 1;
+            int justBelowCeiling = SURFACE - TerrainShape.CAVE_SURFACE_MARGIN + 1;
+
+            Assert.That(TerrainShape.IsCaveAt(new int3(0, justBelowFloor, 0), SURFACE, GOLDEN_SEED), Is.False);
+            Assert.That(TerrainShape.IsCaveAt(new int3(0, justBelowCeiling, 0), SURFACE, GOLDEN_SEED), Is.False);
+        }
+
+        [Test]
+        public void UndergroundChunk_HasSomeCavesButIsNotHollow()
+        {
+            const float MINIMUM_AIR_FRACTION = 0.005f;
+            const float MAXIMUM_AIR_FRACTION = 0.6f;
+
+            NativeArray<byte> blocks = GenerateChunk(new int3(0, 1, 0), GOLDEN_SEED);
+
+            try
+            {
+                float airFraction = (float)CountOf(blocks, BlockType.Air) / blocks.Length;
+
+                Assert.That(airFraction, Is.InRange(MINIMUM_AIR_FRACTION, MAXIMUM_AIR_FRACTION));
+            }
+            finally
+            {
+                blocks.Dispose();
+            }
+        }
+
+        [Test]
+        public void BedrockLayer_SurvivesTheCaves()
+        {
+            NativeArray<byte> blocks = GenerateChunk(int3.zero, GOLDEN_SEED);
+
+            try
+            {
+                for (int z = 0; z < WorldConstants.CHUNK_SIZE; z++)
+                {
+                    for (int x = 0; x < WorldConstants.CHUNK_SIZE; x++)
+                        Assert.That(BlockAt(blocks, new int3(x, 0, z)), Is.EqualTo(BlockType.Stone));
+                }
+            }
+            finally
+            {
+                blocks.Dispose();
+            }
+        }
+
+        [Test]
         public void FlatWorld_HasStoneBelowSurfaceGrassOnItAndAirAbove()
         {
             const int SURFACE_HEIGHT = 10;
@@ -185,6 +257,19 @@ namespace _Project.Code.Tests.World
                 blocks.Dispose();
                 store.Dispose();
             }
+        }
+
+        private static int CountOf(NativeArray<byte> blocks, BlockType blockType)
+        {
+            int count = 0;
+
+            for (int i = 0; i < blocks.Length; i++)
+            {
+                if (blocks[i] == (byte)blockType)
+                    count++;
+            }
+
+            return count;
         }
 
         private static BlockType BlockAt(NativeArray<byte> blocks, int3 localPosition)

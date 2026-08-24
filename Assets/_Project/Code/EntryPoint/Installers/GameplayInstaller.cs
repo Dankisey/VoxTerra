@@ -1,14 +1,17 @@
 using _Project.Code.Client.Features.Input;
+using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation;
 using _Project.Code.Client.World;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Server.Net;
+using _Project.Code.Server.World;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;
 using _Project.Code.Shared.World.Meshing;
+using _Project.Code.Shared.World.Streaming;
 using FishNet;
 using FishNet.Managing;
 using UnityEngine;
@@ -75,19 +78,32 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindWorld()
         {
             Container.Bind<WorldSettings>().FromInstance(_worldSettings).AsSingle();
-            Container.BindInterfacesAndSelfTo<ChunkStore>().AsSingle();
+            Container.Bind<WorldSeed>().AsSingle();
+
+            // Ёмкость хранилища берётся из настроек, потому что она зависит от радиуса
+            // выгрузки, а его перебирают при профилировании.
+            Container.BindInterfacesAndSelfTo<ChunkStore>()
+                .FromMethod(_ => new ChunkStore(_worldSettings.ChunkSlotCapacity))
+                .AsSingle();
+
             Container.BindInterfacesAndSelfTo<BlockPropertyTables>().AsSingle();
             Container.Bind<IChunkGenerator>().To<TerrainGenerator>().AsSingle();
+
+            // Центры резидентности приходят из обеих половин: сервер держит данные вокруг
+            // игроков, клиент — картинку вокруг камеры. На хосте работают оба, и множества
+            // нужных чанков объединяются в один мир, а не в два.
+            Container.Bind<IChunkResidencySource>().To<PlayerResidencySource>().AsSingle();
 
 #if UNITY_SERVER
             Container.Bind<IChunkMeshSink>().To<NullChunkMeshSink>().AsSingle();
 #else
             Container.BindInterfacesAndSelfTo<ChunkViewPool>().AsSingle();
+            Container.Bind<IChunkResidencySource>().To<CameraResidencySource>().AsSingle();
 #endif
 
             Container.BindInterfacesAndSelfTo<WorldService>().AsSingle();
 
-            // Мир строится раньше всего остального: системам симуляции он нужен уже готовым.
+            // Конвейер чанков идёт раньше камеры и после того, как известны позиции игроков.
             Container.BindExecutionOrder<WorldService>(-100);
         }
 
@@ -96,6 +112,13 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<NetworkObjectRegistry>().AsSingle();
             Container.Bind<PlayerFactory>().AsSingle();
             Container.BindInterfacesAndSelfTo<PlayerSpawner>().AsSingle();
+            Container.BindInterfacesAndSelfTo<WorldSeedBroadcaster>().AsSingle();
+
+#if !UNITY_SERVER
+            // Приёмник сида — клиентская половина рукопожатия. На хосте сообщение приходит
+            // самому себе, и это нормальный путь: присвоение сида идемпотентно.
+            Container.BindInterfacesAndSelfTo<WorldSeedReceiver>().AsSingle();
+#endif
         }
 
         private void BindInput()

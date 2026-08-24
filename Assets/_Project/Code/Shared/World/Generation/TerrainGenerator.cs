@@ -5,23 +5,21 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.World.Generation
 {
     /// <summary>
-    /// Основной генератор мира: холмистый рельеф из сложения октав симплекс-шума.
+    /// Основной генератор мира: холмистый рельеф из сложения октав симплекс-шума,
+    /// вода до уровня моря и вырезанные пещеры.
     /// </summary>
+    /// <remarks>
+    /// Сид приходит параметром, а не через конструктор: на клиенте он становится известен
+    /// только после сообщения от сервера, а генератор собирается контейнером раньше.
+    /// </remarks>
     public sealed class TerrainGenerator : IChunkGenerator
     {
-        private readonly int _seed;
-
-        public TerrainGenerator(WorldSettings settings)
-        {
-            _seed = settings.Seed;
-        }
-
-        public JobHandle Schedule(int3 chunkCoordinate, NativeArray<byte> blocks, JobHandle dependency)
+        public JobHandle Schedule(int3 chunkCoordinate, int seed, NativeArray<byte> blocks, JobHandle dependency)
         {
             TerrainGenerationJob job = new TerrainGenerationJob
             {
                 ChunkCoordinate = chunkCoordinate,
-                Seed = _seed,
+                Seed = seed,
                 Blocks = blocks
             };
 

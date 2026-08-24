@@ -42,6 +42,9 @@ namespace _Project.Code.Client.Presentation
         private Transform _target;
         private Vector3 _pivot;
 
+        /// <summary>Есть ли кого показывать. До появления своего игрока камера стоит там, где стояла.</summary>
+        public bool HasTarget => _target != null;
+
         [Inject]
         public void Construct(ICameraLook look)
         {

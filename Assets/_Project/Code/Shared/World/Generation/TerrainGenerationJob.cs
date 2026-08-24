@@ -8,12 +8,16 @@ namespace _Project.Code.Shared.World.Generation
 {
     /// <summary>
     /// Заполняет чанк рельефом: на каждую колонну считается высота поверхности,
-    /// по ней раскладываются слои блоков.
+    /// по ней раскладываются слои блоков и вода, потом из камня вырезаются пещеры.
     /// </summary>
     /// <remarks>
     /// <c>FloatMode.Strict</c> обязателен. Без него компилятор имеет право свернуть
     /// <c>a * b + c</c> в одну FMA-инструкцию с другим округлением, и мир на двух машинах
     /// разойдётся — а ландшафт по сети не едет, каждый генерирует его сам.
+    ///
+    /// Пещеры вырезаются последним проходом, а не учитываются при раскладке слоёв:
+    /// так порядок «сначала форма, потом пустоты» виден прямо в коде, и вода, лежащая
+    /// выше поверхности, заведомо не попадает под вырезание.
     /// </remarks>
     [BurstCompile(FloatMode = FloatMode.Strict, FloatPrecision = FloatPrecision.High)]
     public struct TerrainGenerationJob : IJob
@@ -35,12 +39,22 @@ namespace _Project.Code.Shared.World.Generation
                     int surfaceHeight = TerrainShape.SurfaceHeight(column, Seed);
 
                     for (int y = 0; y < WorldConstants.CHUNK_SIZE; y++)
-                    {
-                        BlockType block = TerrainShape.BlockAt(origin.y + y, surfaceHeight);
-                        Blocks[PackedVoxels.IndexOf(x, y, z)] = (byte)block;
-                    }
+                        Blocks[PackedVoxels.IndexOf(x, y, z)] = (byte)BlockAt(origin + new int3(x, y, z), surfaceHeight);
                 }
             }
+        }
+
+        private BlockType BlockAt(int3 worldPosition, int surfaceHeight)
+        {
+            BlockType block = TerrainShape.BlockAt(worldPosition.y, surfaceHeight);
+
+            if (block == BlockType.Air || block == BlockType.Water)
+                return block;
+
+            if (TerrainShape.IsCaveAt(worldPosition, surfaceHeight, Seed))
+                return BlockType.Air;
+
+            return block;
         }
     }
 }

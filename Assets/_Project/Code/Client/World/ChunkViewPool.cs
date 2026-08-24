@@ -18,15 +18,16 @@ namespace _Project.Code.Client.World
     /// даёт всплески сборщика мусора ровно в тот момент, когда игрок движется, — то есть
     /// именно тогда, когда фризы заметнее всего.
     ///
-    /// Материал один на все чанки. Один материал плюс SRP Batcher — это то, что делает
-    /// сотни чанков дешёвыми; отдельный материал на чанк убивает пакетирование.
+    /// Материалов два и они одни на все чанки: непрозрачный и вода. Один материал плюс
+    /// SRP Batcher — это то, что делает сотни чанков дешёвыми; отдельный материал на чанк
+    /// убивает пакетирование.
     /// </remarks>
     public sealed class ChunkViewPool : IChunkMeshSink, IDisposable
     {
         private const string ROOT_NAME = "Chunks";
         private const string VIEW_NAME_PREFIX = "Chunk";
 
-        private readonly Material _material;
+        private readonly Material[] _materials;
         private readonly Transform _root;
         private readonly Stack<MeshFilter> _freeViews = new Stack<MeshFilter>();
         private readonly Dictionary<int3, MeshFilter> _shownViews = new Dictionary<int3, MeshFilter>();
@@ -35,11 +36,21 @@ namespace _Project.Code.Client.World
 
         public ChunkViewPool(WorldSettings settings)
         {
-            _material = settings.ChunkMaterial;
+            _materials = new[] { settings.ChunkMaterial, settings.WaterMaterial };
             _root = new GameObject(ROOT_NAME).transform;
         }
 
-        public void Submit(int3 chunkCoordinate, NativeArray<ChunkVertex> vertices, NativeArray<int> indices)
+        /// <summary>Сколько чанков сейчас нарисовано. Ключевое число для решения о greedy meshing.</summary>
+        public int ShownCount => _shownViews.Count;
+
+        /// <summary>Сколько объектов чанков создано за сессию. Обязано выходить на плато.</summary>
+        public int CreatedCount => _createdCount;
+
+        public void Submit(
+            int3 chunkCoordinate,
+            NativeArray<ChunkVertex> vertices,
+            NativeArray<int> indices,
+            NativeArray<int> waterIndices)
         {
             if (vertices.Length == 0)
             {
@@ -54,7 +65,7 @@ namespace _Project.Code.Client.World
                 _shownViews.Add(chunkCoordinate, view);
             }
 
-            ChunkMeshBuilder.Apply(view.sharedMesh, vertices, indices);
+            ChunkMeshBuilder.Apply(view.sharedMesh, vertices, indices, waterIndices);
         }
 
         public void Hide(int3 chunkCoordinate)
@@ -105,7 +116,7 @@ namespace _Project.Code.Client.World
             filter.sharedMesh = new Mesh { name = instance.name };
 
             MeshRenderer renderer = instance.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = _material;
+            renderer.sharedMaterials = _materials;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
 
             return filter;

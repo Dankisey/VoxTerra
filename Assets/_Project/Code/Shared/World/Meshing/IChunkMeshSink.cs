@@ -14,9 +14,19 @@ namespace _Project.Code.Shared.World.Meshing
     ///
     /// Массивы принадлежат вызывающему и переиспользуются на следующем чанке: приёмник
     /// обязан скопировать из них всё, что ему нужно, прямо в вызове.
+    ///
+    /// Индексы приезжают двумя наборами поверх общего вершинного буфера: непрозрачная
+    /// геометрия и вода. Вода рисуется отдельным сабмешем с прозрачным материалом.
     /// </remarks>
     public interface IChunkMeshSink
     {
-        void Submit(int3 chunkCoordinate, NativeArray<ChunkVertex> vertices, NativeArray<int> indices);
+        void Submit(
+            int3 chunkCoordinate,
+            NativeArray<ChunkVertex> vertices,
+            NativeArray<int> indices,
+            NativeArray<int> waterIndices);
+
+        /// <summary>Убирает отображение чанка: он выгружен или перестал нуждаться в меше.</summary>
+        void Hide(int3 chunkCoordinate);
     }
 }

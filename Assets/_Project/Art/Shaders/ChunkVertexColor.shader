@@ -31,7 +31,12 @@ Shader "Jeboshim/Chunk Vertex Color"
             #pragma fragment Fragment
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
-            #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            // Ключевые слова мягких теней перечисляются целиком: с URP 17 качество
+            // фильтрации задаётся отдельными вариантами. Если объявить только
+            // _SHADOWS_SOFT, при выбранном High пайплайн включит _SHADOWS_SOFT_HIGH,
+            // такого варианта у шейдера не окажется, и он соберётся с жёсткой тенью
+            // без фильтрации — самозатенение вылезет резкой однопиксельной полосой.
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"

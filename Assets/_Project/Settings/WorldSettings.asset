@@ -13,5 +13,13 @@ MonoBehaviour:
   m_Name: WorldSettings
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.World.WorldSettings
   _seed: 12345
-  _gridRadiusChunks: 2
+  _simulationRadiusChunks: 2
+  _visualRadiusChunks: 8
+  _unloadHysteresisChunks: 2
+  _undergroundMeshRadiusChunks: 3
+  _generationJobsPerFrame: 8
+  _meshJobsPerFrame: 4
+  _meshUploadsPerFrame: 2
+  _chunkSlotCapacity: 3072
   _chunkMaterial: {fileID: 2100000, guid: a3d98c4c3b0e0004dbe0f01eb11f1ac6, type: 2}
+  _waterMaterial: {fileID: 2100000, guid: c230cfed4e5b2984b83a5af09900225f, type: 2}

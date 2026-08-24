@@ -11,6 +11,8 @@ namespace _Project.Code.Shared.World.Generation
     /// Нужен ровно для двух вещей. Во-первых, на нём остаются осмысленными edit-mode тесты
     /// движения: им нужен предсказуемый пол, а не холмы. Во-вторых, он даёт мир без шума
     /// рельефа, в котором сразу видно, что сломалось — движение или генерация.
+    ///
+    /// Сид он не использует вовсе: площадка одна и та же при любом сиде.
     /// </remarks>
     public sealed class FlatWorldGenerator : IChunkGenerator
     {
@@ -21,7 +23,7 @@ namespace _Project.Code.Shared.World.Generation
             _surfaceHeight = surfaceHeight;
         }
 
-        public JobHandle Schedule(int3 chunkCoordinate, NativeArray<byte> blocks, JobHandle dependency)
+        public JobHandle Schedule(int3 chunkCoordinate, int seed, NativeArray<byte> blocks, JobHandle dependency)
         {
             FlatWorldGenerationJob job = new FlatWorldGenerationJob
             {
