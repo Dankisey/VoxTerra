@@ -18,7 +18,7 @@ namespace Zenject
             get { return _instance; }
         }
 
-        // ЛОКАЛЬНАЯ ПРАВКА (Jeboshim): удалён [RuntimeInitializeOnLoadMethod] ResetStaticValues.
+        // ЛОКАЛЬНАЯ ПРАВКА (CubePG): удалён [RuntimeInitializeOnLoadMethod] ResetStaticValues.
         // Unity не вызывает такие методы в generic-классах и пишет ошибку в консоль при каждой
         // перезагрузке домена — то есть код и так никогда не выполнялся. При обновлении Zenject повторить.
 

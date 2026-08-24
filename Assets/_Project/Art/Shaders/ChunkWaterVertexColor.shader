@@ -6,7 +6,7 @@
 //
 // Грани отсекаются с обеих сторон (Cull Off) намеренно: нижнюю грань воды мешер не выдаёт
 // вовсе, и без этого поверхность моря пропадала бы, как только персонаж заходит под воду.
-Shader "Jeboshim/Chunk Water Vertex Color"
+Shader "CubePG/Chunk Water Vertex Color"
 {
     Properties
     {

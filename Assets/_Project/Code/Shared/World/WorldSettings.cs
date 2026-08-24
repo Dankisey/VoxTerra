@@ -25,7 +25,7 @@ namespace _Project.Code.Shared.World
     /// Симуляционный радиус обязан быть строго меньше визуального: на этом стоит правило
     /// «нерезидентный чанк отвечает камнем» — игрок не должен добегать до невидимой стены.
     /// </remarks>
-    [CreateAssetMenu(fileName = "WorldSettings", menuName = "Jeboshim/World Settings")]
+    [CreateAssetMenu(fileName = "WorldSettings", menuName = "CubePG/World Settings")]
     public sealed class WorldSettings : ScriptableObject
     {
         [Header("Генерация")]

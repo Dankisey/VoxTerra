@@ -13,7 +13,7 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: DefaultCompany
-  productName: Jeboshim
+  productName: CubePG
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.13725491, g: 0.12156863, b: 0.1254902, a: 1}
@@ -872,14 +872,14 @@ PlayerSettings:
   editorAssembliesCompatibilityLevel: 1
   m_RenderingPath: 1
   m_MobileRenderingPath: 1
-  metroPackageName: Jeboshim
+  metroPackageName: CubePG
   metroPackageVersion: 
   metroCertificatePath: 
   metroCertificatePassword: 
   metroCertificateSubject: 
   metroCertificateIssuer: 
   metroCertificateNotAfter: 0000000000000000
-  metroApplicationDescription: Jeboshim
+  metroApplicationDescription: CubePG
   wsaImages: {}
   metroTileShortName: 
   metroTileShowName: 0
@@ -953,7 +953,7 @@ PlayerSettings:
   cloudProjectId: b07b31e4-a540-4285-b2e6-4daea33654d3
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: Jeboshim
+  projectName: CubePG
   organizationId: dankisey
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
