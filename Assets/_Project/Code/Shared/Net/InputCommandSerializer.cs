@@ -1,3 +1,4 @@
+using FishNet.CodeGenerating;
 using FishNet.Serializing;
 using Unity.Mathematics;
 
@@ -7,19 +8,38 @@ namespace _Project.Code.Shared.Net
     /// Сериализация <see cref="InputCommand"/> для сети.
     /// </summary>
     /// <remarks>
-    /// Написана руками, а не отдана кодогенератору FishNet, по двум причинам.
-    /// Первая: поля команды объявлены <c>readonly</c>, и сгенерированный читатель не смог бы
-    /// их присвоить. Вторая: формат пакета ввода — самая частая посылка в игре, и держать его
-    /// на виду дешевле, чем гадать, что именно сгенерировалось.
+    /// Написана руками, а не отдана кодогенератору FishNet: формат пакета ввода — самая
+    /// частая посылка в игре, и держать его на виду дешевле, чем гадать, что именно
+    /// сгенерировалось из полей <c>Unity.Mathematics</c>.
     ///
     /// FishNet находит эти методы по имени: <c>Write&lt;Имя типа&gt;</c> и <c>Read&lt;Имя типа&gt;</c>.
     /// Переименование сломает сериализацию молча, на этапе кодогенерации.
     /// </remarks>
     public static class InputCommandSerializer
     {
+        /// <summary>
+        /// Сравнение двух команд. Нужно предсказанию, чтобы понять, изменился ли ввод.
+        /// </summary>
+        /// <remarks>
+        /// Написано руками не для красоты: без него FishNet генерирует компаратор сам
+        /// и падает с <c>InvalidProgramException</c> прямо в рантайме. Виноват
+        /// <c>Unity.Mathematics</c>: у <c>float2</c> оператор <c>==</c> возвращает
+        /// <c>bool2</c>, а не <c>bool</c>, — генератор рассчитывает на <c>bool</c>
+        /// и собирает невалидный IL. Ошибка вылезает не при компиляции, а на первом же тике.
+        /// </remarks>
+        [CustomComparer]
+        public static bool CompareInputCommand(InputCommand left, InputCommand right)
+        {
+            return left.Tick == right.Tick
+                && left.MoveAxis.x == right.MoveAxis.x
+                && left.MoveAxis.y == right.MoveAxis.y
+                && left.Yaw == right.Yaw
+                && left.IsJumpRequested == right.IsJumpRequested;
+        }
+
         public static void WriteInputCommand(this Writer writer, InputCommand value)
         {
-            writer.WriteInt32(value.Tick);
+            writer.WriteUInt32(value.Tick);
             writer.WriteSingle(value.MoveAxis.x);
             writer.WriteSingle(value.MoveAxis.y);
             writer.WriteSingle(value.Yaw);
@@ -28,7 +48,7 @@ namespace _Project.Code.Shared.Net
 
         public static InputCommand ReadInputCommand(this Reader reader)
         {
-            int tick = reader.ReadInt32();
+            uint tick = reader.ReadUInt32();
             float moveAxisX = reader.ReadSingle();
             float moveAxisY = reader.ReadSingle();
             float yaw = reader.ReadSingle();

@@ -17,6 +17,12 @@ namespace _Project.Code.EntryPoint
     /// Шагает симуляцию только сервер (инвариант 1): на чистом клиенте обработчик тика
     /// не делает ничего, а состояние приезжает от сервера.
     ///
+    /// Шаг делается на <c>OnPostTick</c>, а не на <c>OnTick</c>, и это важно с приходом
+    /// предсказания. На <c>OnTick</c> отрабатывают реплицируемые вызовы, которые двигают
+    /// предсказываемых персонажей; системам нужно увидеть уже новые позиции. Иначе
+    /// расталкивание капсул разведёт игроков по данным прошлого тика, а снимок для сверки
+    /// уедет с позицией до расталкивания.
+    ///
     /// Частоту тика задаёт <see cref="SimulationTime.TICK_RATE"/>, и она же выставляется
     /// в <c>TimeManager</c> при старте. Направление здесь именно такое, а не обратное:
     /// шаг времени нужен системам симуляции константой времени компиляции и должен быть
@@ -43,7 +49,7 @@ namespace _Project.Code.EntryPoint
         {
             _time = _network.TimeManager;
             _time.SetTickRate(SimulationTime.TICK_RATE);
-            _time.OnTick += OnTick;
+            _time.OnPostTick += OnPostTick;
         }
 
         public void Dispose()
@@ -51,10 +57,10 @@ namespace _Project.Code.EntryPoint
             if (_time == null)
                 return;
 
-            _time.OnTick -= OnTick;
+            _time.OnPostTick -= OnPostTick;
         }
 
-        private void OnTick()
+        private void OnPostTick()
         {
             if (_network.IsServerStarted == false)
                 return;

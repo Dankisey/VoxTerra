@@ -18,6 +18,10 @@ namespace _Project.Code.Server.Net
     /// она. Ноль в настройках означает «взять случайный»: так один и тот же ассет настроек
     /// даёт и воспроизводимый мир для отладки, и разный мир в обычной игре.
     ///
+    /// Ассет с параметрами рельефа читает только эта половина. Клиент получает их
+    /// сообщением и своего ассета не читает никогда — иначе два ассета в двух процессах
+    /// разойдутся и сломают инвариант 4.
+    ///
     /// Рассылка повешена на загрузку клиентом стартовых сцен, а не на факт подключения,
     /// по той же причине, что и спавн игрока: до загрузки сцены сообщение приедет клиенту,
     /// которому ещё некуда его положить.
@@ -26,12 +30,18 @@ namespace _Project.Code.Server.Net
     {
         private readonly NetworkManager _network;
         private readonly WorldSettings _settings;
+        private readonly TerrainSettings _terrain;
         private readonly WorldSeed _seed;
 
-        public WorldSeedBroadcaster(NetworkManager network, WorldSettings settings, WorldSeed seed)
+        public WorldSeedBroadcaster(
+            NetworkManager network,
+            WorldSettings settings,
+            TerrainSettings terrain,
+            WorldSeed seed)
         {
             _network = network;
             _settings = settings;
+            _terrain = terrain;
             _seed = seed;
         }
 
@@ -59,7 +69,7 @@ namespace _Project.Code.Server.Net
             if (args.ConnectionState != LocalConnectionState.Started)
                 return;
 
-            _seed.Assign(_settings.Seed == 0 ? RandomSeed() : _settings.Seed);
+            _seed.Assign(_settings.Seed == 0 ? RandomSeed() : _settings.Seed, _terrain.Terrain);
         }
 
         private void OnClientLoadedStartScenes(NetworkConnection connection, bool asServer)
@@ -67,7 +77,7 @@ namespace _Project.Code.Server.Net
             if (asServer == false)
                 return;
 
-            WorldSeedMessage message = new WorldSeedMessage(_seed.Value, TerrainShape.GENERATOR_VERSION);
+            WorldSeedMessage message = new WorldSeedMessage(_seed.Value, TerrainShape.GENERATOR_VERSION, _seed.Terrain);
 
             _network.ServerManager.Broadcast(connection, message);
         }

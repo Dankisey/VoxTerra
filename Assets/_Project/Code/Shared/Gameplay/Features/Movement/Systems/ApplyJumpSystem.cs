@@ -1,5 +1,4 @@
 using _Project.Code.Shared.EntitasCore;
-using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
@@ -14,15 +13,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 GameMatcher.JumpRequest,
                 GameMatcher.Grounded,
                 GameMatcher.JumpSpeed,
-                GameMatcher.Velocity))
+                GameMatcher.Velocity).NoneOf(GameMatcher.PredictedMovement))
         {
         }
 
         protected override void Execute(GameEntity entity)
         {
-            float3 velocity = entity.velocity.Value;
-
-            entity.ReplaceVelocity(new float3(velocity.x, entity.jumpSpeed.Value, velocity.z));
+            entity.ReplaceVelocity(MovementStep.WithJumpSpeed(entity.velocity.Value, entity.jumpSpeed.Value));
             entity.isGrounded = false;
         }
     }

@@ -20,7 +20,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         public CleanupJumpRequestSystem(Contexts contexts)
         {
-            _entities = contexts.game.GetGroup(GameMatcher.JumpRequest);
+            _entities = contexts.game.GetGroup(GameMatcher.AllOf(GameMatcher.JumpRequest)
+                .NoneOf(GameMatcher.PredictedMovement));
         }
 
         public void Cleanup()

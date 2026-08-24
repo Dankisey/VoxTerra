@@ -7,17 +7,23 @@ using Zenject;
 namespace _Project.Code.Client.Features.Input
 {
     /// <summary>
-    /// Каждый тик снимает намерение игрока и отправляет его серверу.
+    /// Отдаёт мосту собственного персонажа намерение игрока и попутно ведёт историю ввода.
     /// </summary>
     /// <remarks>
-    /// Живёт вне Entitas сознательно: симуляция крутится только на сервере (инвариант 1),
-    /// на клиенте систем не тикает никто, а ввод собирать всё равно надо. Тик берётся у
-    /// <c>TimeManager</c>, чтобы у команды был тот же номер тика, что и у сервера.
+    /// Раньше этот класс сам отправлял команду серверу вызовом RPC. С приходом предсказания
+    /// отправкой занимается FishNet: команда едет вместе с реплицируемым вызовом, чтобы
+    /// сервер выполнил ровно тот же шаг, что клиент уже выполнил у себя. Поэтому здесь
+    /// остались две вещи — подсунуть мосту источник ввода и записать историю.
     ///
-    /// История ввода пишется здесь же и пока никем не читается: она понадобится
-    /// предсказанию в вехе M5, когда клиент начнёт переигрывать прошлые тики.
+    /// Мост забирает команду сам, в нужный момент тика. Так снимается зависимость от порядка
+    /// подписки на <c>OnTick</c>: перепутанный порядок дал бы ввод, опоздавший на тик, — то
+    /// есть ровно ту задержку управления, которую предсказание и должно убирать.
+    ///
+    /// История пока никем не читается: переигрыванием тиков занимается FishNet, у которого
+    /// своя очередь команд. Она остаётся заделом под отладку расхождений и под серверное
+    /// сглаживание джиттера.
     /// </remarks>
-    public sealed class LocalInputSender : IInitializable, IDisposable
+    public sealed class LocalInputSender : IPlayerInputSource, IInitializable, IDisposable
     {
         private readonly NetworkManager _network;
         private readonly IInputSource _inputSource;
@@ -42,15 +48,29 @@ namespace _Project.Code.Client.Features.Input
             _network.TimeManager.OnTick -= OnTick;
         }
 
-        private void OnTick()
+        public InputCommand ReadCommand(uint tick)
         {
-            if (_bridge == null && OwnedNetworkObjects.TryFind(_network, out _bridge) == false)
-                return;
-
-            InputCommand command = _inputSource.ReadCommand((int)_network.TimeManager.LocalTick);
+            InputCommand command = _inputSource.ReadCommand(tick);
 
             _history.Add(command);
-            _bridge.SendInput(command);
+
+            return command;
+        }
+
+        /// <remarks>
+        /// Ищет свой объект каждый тик, пока не найдёт: сервер создаёт его не в момент
+        /// подключения, а когда доедет спавн. Найдя, только отдаёт себя мосту — дальше
+        /// инициатива у моста.
+        /// </remarks>
+        private void OnTick()
+        {
+            if (_bridge != null)
+                return;
+
+            if (OwnedNetworkObjects.TryFind(_network, out _bridge) == false)
+                return;
+
+            _bridge.SetInputSource(this);
         }
     }
 }

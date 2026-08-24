@@ -1,9 +1,10 @@
+using FishNet.Object.Prediction;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net
 {
     /// <summary>
-    /// Намерение игрока на один конкретный тик. Именно эта структура поедет по сети
+    /// Намерение игрока на один конкретный тик. Именно эта структура едет по сети
     /// от клиента к серверу и именно она складывается в <see cref="InputHistory"/>.
     /// </summary>
     /// <remarks>
@@ -12,16 +13,25 @@ namespace _Project.Code.Shared.Net
     /// сохранённые команды. Состояние клавиатуры к моменту переигрывания уже другое.
     /// Клиент сообщает только намерение: оси, взгляд и факт нажатия. Результат
     /// (новая позиция, попадание, урон) считает сервер.
+    ///
+    /// Реализует <see cref="IReplicateData"/> — это входные данные предсказания FishNet.
+    /// Отсюда два следствия. Структура перестала быть <c>readonly</c>: интерфейс требует
+    /// <c>SetTick</c>, потому что номер тика проставляет сам FishNet при постановке команды
+    /// в очередь. И номер тика хранится в <c>uint</c>, как его ведёт <c>TimeManager</c>.
+    ///
+    /// Инвариант 5 при этом не нарушен: структура живёт в сетевом слое <c>Shared/Net</c>,
+    /// а не в Entitas. Компонент <c>Input</c> держит её значением и сам ни от чего сетевого
+    /// не наследуется.
     /// </remarks>
-    public readonly struct InputCommand
+    public struct InputCommand : IReplicateData
     {
-        public readonly int Tick;
+        public uint Tick;
 
         /// <summary>
         /// Оси движения в системе координат камеры: X — вправо, Y — вперёд.
         /// Длина не больше единицы, но проверяет это симуляция, а не отправитель.
         /// </summary>
-        public readonly float2 MoveAxis;
+        public float2 MoveAxis;
 
         /// <summary>
         /// Куда смотрит игрок — поворот вокруг вертикальной оси в радианах.
@@ -33,16 +43,31 @@ namespace _Project.Code.Shared.Net
         /// Вторая: в вехе M5 этот же угол станет направлением атаки — сервер должен знать,
         /// куда игрок смотрел в тике T, чтобы проверить попадание.
         /// </remarks>
-        public readonly float Yaw;
+        public float Yaw;
 
-        public readonly bool IsJumpRequested;
+        public bool IsJumpRequested;
 
-        public InputCommand(int tick, float2 moveAxis, float yaw, bool isJumpRequested)
+        public InputCommand(uint tick, float2 moveAxis, float yaw, bool isJumpRequested)
         {
             Tick = tick;
             MoveAxis = moveAxis;
             Yaw = yaw;
             IsJumpRequested = isJumpRequested;
+        }
+
+        public uint GetTick()
+        {
+            return Tick;
+        }
+
+        public void SetTick(uint value)
+        {
+            Tick = value;
+        }
+
+        /// <summary>Освобождать нечего: внутри только числа.</summary>
+        public void Dispose()
+        {
         }
     }
 }

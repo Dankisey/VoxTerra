@@ -1,5 +1,4 @@
 using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -47,7 +46,7 @@ namespace _Project.Code.Tests.Movement
 
             _world.RunTicks(1);
 
-            float expected = MovementConstants.GRAVITY * SimulationTime.TICK_DELTA;
+            float expected = _world.MovementSettings.Gravity * SimulationTime.TICK_DELTA;
             Assert.That(character.velocity.Value.y, Is.EqualTo(expected).Within(TOLERANCE));
         }
 
@@ -82,7 +81,7 @@ namespace _Project.Code.Tests.Movement
 
             _world.RunTicks(1);
 
-            float expected = MovementConstants.GRAVITY * SimulationTime.TICK_DELTA;
+            float expected = _world.MovementSettings.Gravity * SimulationTime.TICK_DELTA;
             Assert.That(character.velocity.Value.y, Is.EqualTo(expected).Within(TOLERANCE));
         }
 
@@ -265,7 +264,7 @@ namespace _Project.Code.Tests.Movement
                 JUMP_SPEED,
                 isGrounded: false);
 
-            character.ReplaceVelocity(new float3(0f, MovementConstants.TERMINAL_FALL_SPEED, 0f));
+            character.ReplaceVelocity(new float3(0f, _world.MovementSettings.TerminalFallSpeed, 0f));
 
             for (int tick = 0; tick < FALL_TICKS; tick++)
             {

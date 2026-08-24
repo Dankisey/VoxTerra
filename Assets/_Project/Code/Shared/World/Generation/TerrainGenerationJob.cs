@@ -24,6 +24,7 @@ namespace _Project.Code.Shared.World.Generation
     {
         public int3 ChunkCoordinate;
         public int Seed;
+        public TerrainParams Terrain;
 
         [WriteOnly] public NativeArray<byte> Blocks;
 
@@ -36,7 +37,7 @@ namespace _Project.Code.Shared.World.Generation
                 for (int x = 0; x < WorldConstants.CHUNK_SIZE; x++)
                 {
                     float2 column = new float2(origin.x + x, origin.z + z);
-                    int surfaceHeight = TerrainShape.SurfaceHeight(column, Seed);
+                    int surfaceHeight = TerrainShape.SurfaceHeight(column, Seed, Terrain);
 
                     for (int y = 0; y < WorldConstants.CHUNK_SIZE; y++)
                         Blocks[PackedVoxels.IndexOf(x, y, z)] = (byte)BlockAt(origin + new int3(x, y, z), surfaceHeight);
@@ -46,12 +47,12 @@ namespace _Project.Code.Shared.World.Generation
 
         private BlockType BlockAt(int3 worldPosition, int surfaceHeight)
         {
-            BlockType block = TerrainShape.BlockAt(worldPosition.y, surfaceHeight);
+            BlockType block = TerrainShape.BlockAt(worldPosition.y, surfaceHeight, Terrain);
 
             if (block == BlockType.Air || block == BlockType.Water)
                 return block;
 
-            if (TerrainShape.IsCaveAt(worldPosition, surfaceHeight, Seed))
+            if (TerrainShape.IsCaveAt(worldPosition, surfaceHeight, Seed, Terrain))
                 return BlockType.Air;
 
             return block;

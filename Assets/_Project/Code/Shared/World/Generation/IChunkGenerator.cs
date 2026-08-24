@@ -18,6 +18,6 @@ namespace _Project.Code.Shared.World.Generation
     /// </remarks>
     public interface IChunkGenerator
     {
-        JobHandle Schedule(int3 chunkCoordinate, int seed, NativeArray<byte> blocks, JobHandle dependency);
+        JobHandle Schedule(int3 chunkCoordinate, int seed, TerrainParams terrain, NativeArray<byte> blocks, JobHandle dependency);
     }
 }

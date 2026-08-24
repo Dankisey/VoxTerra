@@ -9,17 +9,19 @@ namespace _Project.Code.Shared.World.Generation
     /// вода до уровня моря и вырезанные пещеры.
     /// </summary>
     /// <remarks>
-    /// Сид приходит параметром, а не через конструктор: на клиенте он становится известен
-    /// только после сообщения от сервера, а генератор собирается контейнером раньше.
+    /// Сид и параметры рельефа приходят аргументами, а не через конструктор: на клиенте
+    /// они становятся известны только после сообщения от сервера, а генератор собирается
+    /// контейнером раньше.
     /// </remarks>
     public sealed class TerrainGenerator : IChunkGenerator
     {
-        public JobHandle Schedule(int3 chunkCoordinate, int seed, NativeArray<byte> blocks, JobHandle dependency)
+        public JobHandle Schedule(int3 chunkCoordinate, int seed, TerrainParams terrain, NativeArray<byte> blocks, JobHandle dependency)
         {
             TerrainGenerationJob job = new TerrainGenerationJob
             {
                 ChunkCoordinate = chunkCoordinate,
                 Seed = seed,
+                Terrain = terrain,
                 Blocks = blocks
             };
 

@@ -10,6 +10,10 @@ namespace _Project.Code.Shared.World.Generation
     /// высота поверхности нужна вне задания генерации (сервер ставит игрока на землю,
     /// не генерируя ради этого целый чанк), а тесты должны звать её напрямую.
     ///
+    /// Числа рельефа приходят параметром <see cref="TerrainParams"/>, а не лежат константами:
+    /// их крутят из инспектора на сервере, и клиент получает их по сети. Константами
+    /// остались только величины, от которых зависит сам алгоритм, а не его настройка.
+    ///
     /// Инвариант 4 из <c>CLAUDE.md</c> здесь не рекомендация, а условие работоспособности:
     /// разошлись на один бит — и у игрока дырка в земле. Поэтому в этом файле нет
     /// <c>sin</c>, <c>cos</c>, <c>pow</c>, <c>exp</c>, нет <c>math.normalize</c> (внутри него
@@ -27,43 +31,12 @@ namespace _Project.Code.Shared.World.Generation
         /// соединение с явной ошибкой, а не давать двум игрокам разный мир.
         /// Меняется при любой правке, меняющей результат генерации.
         /// </summary>
+        /// <remarks>
+        /// Правка чисел в <see cref="TerrainParams"/> версию не поднимает: параметры теперь
+        /// часть сообщения о сиде, и обе стороны считают по одним и тем же. Версия отвечает
+        /// за смену самого алгоритма.
+        /// </remarks>
         public const int GENERATOR_VERSION = 2;
-
-        /// <summary>Число октав шума рельефа.</summary>
-        public const int OCTAVES = 4;
-
-        /// <summary>Во сколько раз растёт частота каждой следующей октавы.</summary>
-        public const float LACUNARITY = 2f;
-
-        /// <summary>Во сколько раз падает вклад каждой следующей октавы.</summary>
-        public const float GAIN = 0.5f;
-
-        /// <summary>Масштаб координат рельефа: степень двойки, чтобы умножение было точным.</summary>
-        public const float TERRAIN_SCALE = 1f / 256f;
-
-        /// <summary>Толщина слоя земли под травой.</summary>
-        public const int SOIL_DEPTH = 3;
-
-        /// <summary>Число октав шума пещер. Меньше, чем у рельефа: ходы не должны рассыпаться в крошку.</summary>
-        public const int CAVE_OCTAVES = 3;
-
-        /// <summary>Масштаб координат пещер: степень двойки, чтобы умножение было точным.</summary>
-        public const float CAVE_SCALE = 1f / 64f;
-
-        /// <summary>
-        /// Во сколько раз сжата вертикаль пещер. Без сжатия шум даёт шарообразные пузыри,
-        /// а нужны ходы, по которым можно идти.
-        /// </summary>
-        public const float CAVE_VERTICAL_SQUASH = 2f;
-
-        /// <summary>Доля шума, выше которой блок вырезается в пустоту.</summary>
-        public const float CAVE_THRESHOLD = 0.55f;
-
-        /// <summary>Ниже этой высоты пещер нет: под ней коренная порода и её окрестности.</summary>
-        public const int CAVE_MIN_Y = 4;
-
-        /// <summary>Запас под поверхностью, в который пещеры не заходят, чтобы не вскрывать склоны дырами.</summary>
-        public const int CAVE_SURFACE_MARGIN = 4;
 
         /// <summary>Размах смещения, которое даёт сид. Целое, чтобы перевод в float был точным.</summary>
         private const uint SEED_OFFSET_SPAN = 8192u;
@@ -152,13 +125,13 @@ namespace _Project.Code.Shared.World.Generation
         }
 
         /// <summary>Высота верхнего непрозрачного блока в колонне.</summary>
-        public static int SurfaceHeight(float2 worldXZ, int seed)
+        public static int SurfaceHeight(float2 worldXZ, int seed, TerrainParams terrain)
         {
-            float2 samplePosition = (worldXZ + SeedOffset(seed)) * TERRAIN_SCALE;
-            float shaped = Fbm(samplePosition, OCTAVES, LACUNARITY, GAIN);
-            int height = WorldConstants.TERRAIN_BASE_HEIGHT + (int)math.round(shaped * WorldConstants.TERRAIN_AMPLITUDE);
+            float2 samplePosition = (worldXZ + SeedOffset(seed)) * terrain.TerrainScale;
+            float shaped = Fbm(samplePosition, terrain.Octaves, terrain.Lacunarity, terrain.Gain);
+            int height = terrain.BaseHeight + (int)math.round(shaped * terrain.Amplitude);
 
-            return math.clamp(height, WorldConstants.BEDROCK_HEIGHT, MAX_SURFACE_HEIGHT);
+            return math.clamp(height, terrain.BedrockHeight, MAX_SURFACE_HEIGHT);
         }
 
         /// <summary>
@@ -174,18 +147,18 @@ namespace _Project.Code.Shared.World.Generation
         /// Поверхность на уровне моря и ниже — песок, а не трава: тогда берег читается сам,
         /// без отдельного правила про пляжи.
         /// </remarks>
-        public static BlockType BlockAt(int worldY, int surfaceHeight)
+        public static BlockType BlockAt(int worldY, int surfaceHeight, TerrainParams terrain)
         {
-            if (worldY < WorldConstants.BEDROCK_HEIGHT)
+            if (worldY < terrain.BedrockHeight)
                 return BlockType.Stone;
 
             if (worldY > surfaceHeight)
-                return worldY <= WorldConstants.SEA_LEVEL ? BlockType.Water : BlockType.Air;
+                return worldY <= terrain.SeaLevel ? BlockType.Water : BlockType.Air;
 
             if (worldY == surfaceHeight)
-                return surfaceHeight <= WorldConstants.SEA_LEVEL ? BlockType.Sand : BlockType.Grass;
+                return surfaceHeight <= terrain.SeaLevel ? BlockType.Sand : BlockType.Grass;
 
-            if (worldY < surfaceHeight - SOIL_DEPTH)
+            if (worldY < surfaceHeight - terrain.SoilDepth)
                 return BlockType.Stone;
 
             return BlockType.Dirt;
@@ -200,21 +173,21 @@ namespace _Project.Code.Shared.World.Generation
         /// изнутри горы. Вода в этот диапазон не попадает по построению: она лежит выше
         /// поверхности, а пещеры — заведомо ниже.
         /// </remarks>
-        public static bool IsCaveAt(int3 worldPosition, int surfaceHeight, int seed)
+        public static bool IsCaveAt(int3 worldPosition, int surfaceHeight, int seed, TerrainParams terrain)
         {
-            if (worldPosition.y < CAVE_MIN_Y)
+            if (worldPosition.y < terrain.CaveMinY)
                 return false;
 
-            if (worldPosition.y > surfaceHeight - CAVE_SURFACE_MARGIN)
+            if (worldPosition.y > surfaceHeight - terrain.CaveSurfaceMargin)
                 return false;
 
             float3 offset = CaveSeedOffset(seed);
             float3 sample = new float3(
-                (worldPosition.x + offset.x) * CAVE_SCALE,
-                (worldPosition.y + offset.y) * CAVE_SCALE * CAVE_VERTICAL_SQUASH,
-                (worldPosition.z + offset.z) * CAVE_SCALE);
+                (worldPosition.x + offset.x) * terrain.CaveScale,
+                (worldPosition.y + offset.y) * terrain.CaveScale * terrain.CaveVerticalSquash,
+                (worldPosition.z + offset.z) * terrain.CaveScale);
 
-            return Fbm(sample, CAVE_OCTAVES, LACUNARITY, GAIN) > CAVE_THRESHOLD;
+            return Fbm(sample, terrain.CaveOctaves, terrain.Lacunarity, terrain.Gain) > terrain.CaveThreshold;
         }
     }
 }

@@ -66,7 +66,7 @@ namespace _Project.Code.Client.Features.Input
                 math.radians(MAX_PITCH_DEGREES));
         }
 
-        public InputCommand ReadCommand(int tick)
+        public InputCommand ReadCommand(uint tick)
         {
             bool isJumpRequested = _isJumpLatched;
             _isJumpLatched = false;

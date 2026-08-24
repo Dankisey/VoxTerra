@@ -26,6 +26,14 @@ namespace _Project.Code.Tests.World
         private const int GOLDEN_SEED = 12345;
 
         /// <summary>
+        /// Параметры рельефа задаются здесь, а не читаются из ассета. Это требование, а не
+        /// небрежность: тест обязан ловить изменение алгоритма, а если он возьмёт числа
+        /// из <c>TerrainSettings.asset</c>, то покраснеет от любой правки в инспекторе
+        /// и перестанет что-либо значить.
+        /// </summary>
+        private static readonly TerrainParams Terrain = TerrainParams.Default;
+
+        /// <summary>
         /// Хэш чанка (0, 2, 0) с сидом <see cref="GOLDEN_SEED"/>. Посчитан один раз; расхождение
         /// означает, что генератор изменился — вместе с ним обязана вырасти
         /// <c>TerrainShape.GENERATOR_VERSION</c>. Значение обновлялось при появлении пещер
@@ -91,16 +99,16 @@ namespace _Project.Code.Tests.World
             const int SAMPLE_STEP = 37;
             const int SAMPLE_COUNT = 64;
 
-            int lowest = WorldConstants.TERRAIN_BASE_HEIGHT - WorldConstants.TERRAIN_AMPLITUDE;
-            int highest = WorldConstants.TERRAIN_BASE_HEIGHT + WorldConstants.TERRAIN_AMPLITUDE;
+            int lowest = Terrain.BaseHeight - Terrain.Amplitude;
+            int highest = Terrain.BaseHeight + Terrain.Amplitude;
 
             for (int i = -SAMPLE_COUNT; i < SAMPLE_COUNT; i++)
             {
                 float2 column = new float2(i * SAMPLE_STEP, -i * SAMPLE_STEP);
-                int height = TerrainShape.SurfaceHeight(column, GOLDEN_SEED);
+                int height = TerrainShape.SurfaceHeight(column, GOLDEN_SEED, Terrain);
 
                 Assert.That(height, Is.InRange(lowest, highest));
-                Assert.That(height, Is.InRange(WorldConstants.BEDROCK_HEIGHT, WorldConstants.WORLD_HEIGHT_BLOCKS - 1));
+                Assert.That(height, Is.InRange(Terrain.BedrockHeight, WorldConstants.WORLD_HEIGHT_BLOCKS - 1));
             }
         }
 
@@ -110,21 +118,21 @@ namespace _Project.Code.Tests.World
             const int LOW_SURFACE = 1;
             const int HIGH_SURFACE = 200;
 
-            Assert.That(TerrainShape.BlockAt(0, LOW_SURFACE), Is.EqualTo(BlockType.Stone));
-            Assert.That(TerrainShape.BlockAt(0, HIGH_SURFACE), Is.EqualTo(BlockType.Stone));
+            Assert.That(TerrainShape.BlockAt(0, LOW_SURFACE, Terrain), Is.EqualTo(BlockType.Stone));
+            Assert.That(TerrainShape.BlockAt(0, HIGH_SURFACE, Terrain), Is.EqualTo(BlockType.Stone));
         }
 
         [Test]
         public void SurfaceBlock_IsSandBelowSeaLevelAndGrassAbove()
         {
-            int belowSea = WorldConstants.SEA_LEVEL - 1;
-            int aboveSea = WorldConstants.SEA_LEVEL + 1;
+            int belowSea = Terrain.SeaLevel - 1;
+            int aboveSea = Terrain.SeaLevel + 1;
 
-            Assert.That(TerrainShape.BlockAt(belowSea, belowSea), Is.EqualTo(BlockType.Sand));
-            Assert.That(TerrainShape.BlockAt(aboveSea, aboveSea), Is.EqualTo(BlockType.Grass));
-            Assert.That(TerrainShape.BlockAt(aboveSea + 1, aboveSea), Is.EqualTo(BlockType.Air));
-            Assert.That(TerrainShape.BlockAt(aboveSea - 1, aboveSea), Is.EqualTo(BlockType.Dirt));
-            Assert.That(TerrainShape.BlockAt(aboveSea - TerrainShape.SOIL_DEPTH - 1, aboveSea), Is.EqualTo(BlockType.Stone));
+            Assert.That(TerrainShape.BlockAt(belowSea, belowSea, Terrain), Is.EqualTo(BlockType.Sand));
+            Assert.That(TerrainShape.BlockAt(aboveSea, aboveSea, Terrain), Is.EqualTo(BlockType.Grass));
+            Assert.That(TerrainShape.BlockAt(aboveSea + 1, aboveSea, Terrain), Is.EqualTo(BlockType.Air));
+            Assert.That(TerrainShape.BlockAt(aboveSea - 1, aboveSea, Terrain), Is.EqualTo(BlockType.Dirt));
+            Assert.That(TerrainShape.BlockAt(aboveSea - Terrain.SoilDepth - 1, aboveSea, Terrain), Is.EqualTo(BlockType.Stone));
         }
 
         [Test]
@@ -132,10 +140,10 @@ namespace _Project.Code.Tests.World
         {
             const int SUNKEN_SURFACE = 50;
 
-            Assert.That(TerrainShape.BlockAt(SUNKEN_SURFACE, SUNKEN_SURFACE), Is.EqualTo(BlockType.Sand));
-            Assert.That(TerrainShape.BlockAt(SUNKEN_SURFACE + 1, SUNKEN_SURFACE), Is.EqualTo(BlockType.Water));
-            Assert.That(TerrainShape.BlockAt(WorldConstants.SEA_LEVEL, SUNKEN_SURFACE), Is.EqualTo(BlockType.Water));
-            Assert.That(TerrainShape.BlockAt(WorldConstants.SEA_LEVEL + 1, SUNKEN_SURFACE), Is.EqualTo(BlockType.Air));
+            Assert.That(TerrainShape.BlockAt(SUNKEN_SURFACE, SUNKEN_SURFACE, Terrain), Is.EqualTo(BlockType.Sand));
+            Assert.That(TerrainShape.BlockAt(SUNKEN_SURFACE + 1, SUNKEN_SURFACE, Terrain), Is.EqualTo(BlockType.Water));
+            Assert.That(TerrainShape.BlockAt(Terrain.SeaLevel, SUNKEN_SURFACE, Terrain), Is.EqualTo(BlockType.Water));
+            Assert.That(TerrainShape.BlockAt(Terrain.SeaLevel + 1, SUNKEN_SURFACE, Terrain), Is.EqualTo(BlockType.Air));
         }
 
         [Test]
@@ -144,7 +152,7 @@ namespace _Project.Code.Tests.World
             const int HILL_SURFACE = 80;
 
             for (int y = HILL_SURFACE + 1; y < WorldConstants.WORLD_HEIGHT_BLOCKS; y++)
-                Assert.That(TerrainShape.BlockAt(y, HILL_SURFACE), Is.EqualTo(BlockType.Air), "Высота " + y);
+                Assert.That(TerrainShape.BlockAt(y, HILL_SURFACE, Terrain), Is.EqualTo(BlockType.Air), "Высота " + y);
         }
 
         [Test]
@@ -152,11 +160,11 @@ namespace _Project.Code.Tests.World
         {
             const int SURFACE = 100;
 
-            int justBelowFloor = TerrainShape.CAVE_MIN_Y - 1;
-            int justBelowCeiling = SURFACE - TerrainShape.CAVE_SURFACE_MARGIN + 1;
+            int justBelowFloor = Terrain.CaveMinY - 1;
+            int justBelowCeiling = SURFACE - Terrain.CaveSurfaceMargin + 1;
 
-            Assert.That(TerrainShape.IsCaveAt(new int3(0, justBelowFloor, 0), SURFACE, GOLDEN_SEED), Is.False);
-            Assert.That(TerrainShape.IsCaveAt(new int3(0, justBelowCeiling, 0), SURFACE, GOLDEN_SEED), Is.False);
+            Assert.That(TerrainShape.IsCaveAt(new int3(0, justBelowFloor, 0), SURFACE, GOLDEN_SEED, Terrain), Is.False);
+            Assert.That(TerrainShape.IsCaveAt(new int3(0, justBelowCeiling, 0), SURFACE, GOLDEN_SEED, Terrain), Is.False);
         }
 
         [Test]
@@ -285,6 +293,7 @@ namespace _Project.Code.Tests.World
             {
                 ChunkCoordinate = chunkCoordinate,
                 Seed = seed,
+                Terrain = Terrain,
                 Blocks = blocks
             };
 

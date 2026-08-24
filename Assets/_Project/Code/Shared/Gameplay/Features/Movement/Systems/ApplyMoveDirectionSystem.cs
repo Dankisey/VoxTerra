@@ -1,5 +1,4 @@
 using _Project.Code.Shared.EntitasCore;
-using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
@@ -10,16 +9,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
     public sealed class ApplyMoveDirectionSystem : IteratingSystem
     {
         public ApplyMoveDirectionSystem(Contexts contexts)
-            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Direction, GameMatcher.Speed, GameMatcher.Velocity))
+            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Direction, GameMatcher.Speed, GameMatcher.Velocity)
+                .NoneOf(GameMatcher.PredictedMovement))
         {
         }
 
         protected override void Execute(GameEntity entity)
         {
-            float3 horizontal = entity.direction.Value * entity.speed.Value;
-            float verticalSpeed = entity.velocity.Value.y;
-
-            entity.ReplaceVelocity(new float3(horizontal.x, verticalSpeed, horizontal.z));
+            entity.ReplaceVelocity(MovementStep.WithHorizontalSpeed(
+                entity.velocity.Value,
+                entity.direction.Value,
+                entity.speed.Value));
         }
     }
 }

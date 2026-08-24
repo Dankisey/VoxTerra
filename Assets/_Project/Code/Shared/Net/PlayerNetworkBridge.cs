@@ -1,58 +1,373 @@
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.World;
 using FishNet.Object;
+using FishNet.Object.Prediction;
+using FishNet.Object.Synchronizing;
+using FishNet.Transporting;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Net
 {
     /// <summary>
-    /// Мост между сетевым объектом игрока и его сущностью в Entitas.
+    /// Мост между сетевым объектом игрока и его сущностью в Entitas. Он же — точка,
+    /// в которой работает клиентское предсказание.
     /// </summary>
     /// <remarks>
-    /// Делает ровно две вещи: на клиенте-владельце отправляет намерение игрока серверу,
-    /// на сервере кладёт полученное намерение в компоненты сущности. Игровой логики здесь
-    /// нет и быть не должно — движение, прыжок и столкновения считают системы (инвариант 5
-    /// в <c>CLAUDE.md</c>: сеть и Entitas встречаются только в слое синхронизации).
+    /// Игровой логики здесь нет и быть не должно: вся арифметика движения лежит
+    /// в <see cref="MovementStep"/>, и мост её только вызывает. Инвариант 5 держится тем,
+    /// что мост — единственное место, где встречаются сеть и Entitas.
     ///
-    /// Игровое состояние мост тоже не хранит: ссылка на сущность — это связь объекта сцены
-    /// с состоянием, а само состояние живёт в компонентах.
+    /// <b>Как устроено предсказание.</b> Каждый тик мост зовёт реплицируемый метод
+    /// <see cref="Move"/>. У владельца он считает движение немедленно, не дожидаясь сервера,
+    /// и складывает команду в очередь на отправку. На сервере тот же метод выполняется
+    /// по пришедшей команде и даёт истину. После шага систем сервер снимает
+    /// <see cref="MovementSnapshot"/> и рассылает его; у владельца FishNet сравнивает снимок
+    /// со своим предсказанным состоянием того же тика и при расхождении откатывает состояние
+    /// и переигрывает все тики после него.
+    ///
+    /// <b>Зритель ничего не предсказывает.</b> Чужие игроки приезжают ему готовыми позициями
+    /// через <c>NetworkTransform</c> и интерполируются. Предсказывать их бессмысленно:
+    /// их ввод у зрителя устаревший, и вместо плавности вышло бы дрожание.
+    ///
+    /// <b>Габариты и подвижность едут от сервера</b> в <see cref="MovementBody"/>, а не
+    /// читаются клиентом из своего ассета. Причина та же, что и у параметров рельефа:
+    /// предсказание пересчитывает те же тики, что и сервер, и разные числа дали бы
+    /// постоянную коррекцию.
     ///
     /// Зависимостей через Zenject у моста нет намеренно: объекты, созданные FishNet,
-    /// контейнер не обрабатывает, и <c>[Inject]</c> в них молча не срабатывает. Всё, что мосту
-    /// нужно, ему передаёт сервер при спавне через <see cref="LinkEntity"/>.
+    /// контейнер не обрабатывает, и <c>[Inject]</c> в них молча не срабатывает. Всё нужное
+    /// мост получает в <see cref="LinkEntity"/> — на сервере от фабрики игроков,
+    /// на клиенте от зеркала сущностей.
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class PlayerNetworkBridge : NetworkBehaviour
     {
+        /// <remarks>
+        /// Тип <c>Vector3</c>, а не <c>float3</c>: у FishNet для него есть готовый
+        /// сериализатор. Мост — это и есть граница с сетью, преобразование уместно здесь.
+        /// </remarks>
+        private readonly SyncVar<Vector3> _velocity = new SyncVar<Vector3>();
+        private readonly SyncVar<bool> _isGrounded = new SyncVar<bool>();
+        private readonly SyncVar<MovementBody> _body = new SyncVar<MovementBody>();
+
         private GameEntity _entity;
+        private IWorld _world;
+        private MovementSettings _settings;
+        private IPlayerInputSource _inputSource;
+
+        private void Awake()
+        {
+            _velocity.OnChange += OnVelocityChanged;
+            _isGrounded.OnChange += OnGroundedChanged;
+            _body.OnChange += OnBodyChanged;
+        }
+
+        private void OnDestroy()
+        {
+            _velocity.OnChange -= OnVelocityChanged;
+            _isGrounded.OnChange -= OnGroundedChanged;
+            _body.OnChange -= OnBodyChanged;
+        }
+
+        public override void OnStartNetwork()
+        {
+            base.OnStartNetwork();
+
+            TimeManager.OnTick += OnTick;
+            TimeManager.OnPostTick += OnPostTick;
+        }
+
+        /// <remarks>
+        /// Полноценной сущность собственного персонажа становится только здесь: до
+        /// <c>OnStartClient</c> вопрос «мой ли это объект» задавать рано — владелец ещё
+        /// не назначен. Зеркало сущностей заводит заготовку, а мост её достраивает.
+        /// </remarks>
+        public override void OnStartClient()
+        {
+            base.OnStartClient();
+
+            TryBecomePredicted();
+        }
+
+        public override void OnStopNetwork()
+        {
+            TimeManager.OnTick -= OnTick;
+            TimeManager.OnPostTick -= OnPostTick;
+
+            base.OnStopNetwork();
+        }
 
         /// <summary>
-        /// Связывает сетевой объект с сущностью. Вызывается только на сервере, при спавне.
+        /// Связывает сетевой объект с сущностью и даёт мосту всё, что нужно шагу движения.
         /// </summary>
-        public void LinkEntity(GameEntity entity)
+        /// <remarks>
+        /// Мир и настройки приходят снаружи, потому что контейнер объекты FishNet не трогает.
+        /// Оба обязаны быть теми же экземплярами, что видят системы: на хосте сервер и клиент
+        /// живут в одном процессе и обязаны считать по одному и тому же миру.
+        /// </remarks>
+        public void LinkEntity(GameEntity entity, IWorld world, MovementSettings settings)
         {
             _entity = entity;
+            _world = world;
+            _settings = settings;
+
+            ApplyBodyToEntity(_body.Value);
+            TryBecomePredicted();
         }
 
         /// <summary>
-        /// Отправляет намерение игрока на сервер. Вызывается на клиенте-владельце каждый тик.
+        /// Задаёт источник ввода владельца. Ставится только на своём объекте и только
+        /// на клиенте.
         /// </summary>
-        public void SendInput(InputCommand command)
+        /// <remarks>
+        /// Мост забирает ввод сам, в нужный момент тика, вместо того чтобы кто-то присылал
+        /// ему команду заранее. Так снимается зависимость от порядка подписки
+        /// на <c>OnTick</c>: перепутанный порядок дал бы ввод, опоздавший на тик, и это
+        /// выглядело бы как задержка управления, которую предсказание и должно убирать.
+        /// </remarks>
+        public void SetInputSource(IPlayerInputSource inputSource)
         {
-            if (IsOwner == false)
-                return;
-
-            SendInputToServer(command);
+            _inputSource = inputSource;
         }
 
-        // Канал доставки надёжный — это упрощение вехи M2. Правильнее слать ненадёжно,
-        // дублируя несколько последних команд, но это имеет смысл делать вместе
-        // с предсказанием в вехе M5, когда появится переигрывание пропущенных тиков.
-        [ServerRpc]
-        private void SendInputToServer(InputCommand command)
+        /// <summary>
+        /// Кладёт посчитанное сервером состояние в синхронизируемые поля для зрителей.
+        /// Зовётся системой синхронизации после шага симуляции.
+        /// </summary>
+        /// <remarks>
+        /// Сюда едут <b>компоненты симуляции</b>, а не готовое «состояние анимации». Решение
+        /// «идёт он или бежит» принимает клиент, и пороги скорости — данные клиента. Сервер
+        /// про клипы и анимации не знает ничего.
+        /// </remarks>
+        public void WriteSimulationState(float3 velocity, bool isGrounded)
+        {
+            _velocity.Value = velocity;
+            _isGrounded.Value = isGrounded;
+        }
+
+        /// <summary>Рассылает габариты и подвижность персонажа. Зовётся сервером один раз, при спавне.</summary>
+        public void WriteBody(MovementBody body)
+        {
+            _body.Value = body;
+            ApplyBodyToEntity(body);
+        }
+
+        /// <summary>
+        /// Снимает состояние движения для сверки. FishNet зовёт это на сервере после тика.
+        /// </summary>
+        public override void CreateReconcile()
+        {
+            if (IsServerStarted == false || IsPredicted() == false)
+                return;
+
+            MovementSnapshot snapshot = new MovementSnapshot(
+                TimeManager.LocalTick,
+                _entity.position.Value,
+                _entity.velocity.Value,
+                _entity.isGrounded);
+
+            Reconcile(snapshot);
+        }
+
+        /// <summary>
+        /// Один тик движения персонажа. У владельца выполняется наперёд и переигрывается
+        /// при откате, на сервере — по пришедшей команде.
+        /// </summary>
+        /// <remarks>
+        /// Никакой логики в самом методе нет и быть не должно: он берёт состояние
+        /// из компонентов, зовёт <see cref="MovementStep.Execute"/> и кладёт результат
+        /// обратно. Всё, что окажется здесь мимо <c>MovementStep</c>, сервер и клиент
+        /// посчитают по-разному.
+        /// </remarks>
+        [Replicate]
+        private void Move(InputCommand input, ReplicateState state = ReplicateState.Invalid, Channel channel = Channel.Unreliable)
+        {
+            if (IsPredicted() == false)
+                return;
+
+            MovementState result = MovementStep.Execute(StateOfEntity(), input, _body.Value, _world, _settings);
+
+            ApplyToEntity(result);
+            WriteTransform(result.Position, result.Rotation);
+        }
+
+        /// <summary>
+        /// Возвращает предсказанное состояние к серверному. Дальше FishNet сам переигрывает
+        /// тики, которые случились после этого снимка.
+        /// </summary>
+        [Reconcile]
+        private void Reconcile(MovementSnapshot snapshot, Channel channel = Channel.Unreliable)
+        {
+            if (IsPredicted() == false)
+                return;
+
+            _entity.ReplacePosition(snapshot.Position);
+            _entity.ReplaceVelocity(snapshot.Velocity);
+            _entity.isGrounded = snapshot.IsGrounded;
+
+            WriteTransform(snapshot.Position, _entity.rotation.Value);
+        }
+
+        private void OnTick()
+        {
+            Move(ReadInput());
+        }
+
+        private void OnPostTick()
+        {
+            CreateReconcile();
+        }
+
+        /// <summary>
+        /// Переносит посчитанное состояние в <c>Transform</c> персонажа.
+        /// </summary>
+        /// <remarks>
+        /// Зовётся <b>внутри</b> шага и сверки, а не после них, и это принципиально.
+        /// Сглаживание графики у FishNet снимает положение корня в момент реплицируемого
+        /// вызова; запись, сделанная позже — например, на <c>OnPostTick</c>, — опаздывает
+        /// на тик, и сглаживатель каждый кадр тянет меш к устаревшей цели. Снаружи это
+        /// выглядит как мелкая тряска при любом движении, причём только у клиента:
+        /// у хоста корень успевает переставить система синхронизации.
+        ///
+        /// На клиенте без этой записи персонаж считался бы правильно, но не двигался бы
+        /// на экране: систем на клиенте не тикает ни одна, а <c>NetworkTransform</c>
+        /// владельцу ничего не шлёт (FishNet сам ставит ему <c>sendToOwner = false</c>,
+        /// когда объект предсказывается).
+        /// </remarks>
+        private void WriteTransform(float3 position, quaternion rotation)
+        {
+            transform.SetPositionAndRotation(position, rotation);
+        }
+
+        /// <summary>
+        /// Достраивает заготовку зеркала до сущности, которую можно двигать предсказанием.
+        /// </summary>
+        /// <remarks>
+        /// Зовётся дважды — из <c>OnStartClient</c> и из <see cref="LinkEntity"/>, — потому
+        /// что порядок этих двух событий не гарантирован: сущность может появиться и раньше
+        /// назначения владельца, и позже. Повторный вызов безобиден.
+        ///
+        /// На хосте не делает ничего: там сущность создала фабрика игроков, и она уже полная.
+        /// Габариты в этот момент могут ещё не приехать — их доставит
+        /// <see cref="ApplyBodyToEntity"/>, а до тех пор предсказание не запускается.
+        /// </remarks>
+        private void TryBecomePredicted()
         {
             if (_entity == null || _entity.isEnabled == false)
                 return;
 
-            _entity.ReplaceInput(command);
+            if (IsOwner == false || IsServerStarted || _entity.isPredictedMovement)
+                return;
+
+            _entity.ReplacePosition(transform.position);
+            _entity.ReplaceRotation(transform.rotation);
+            _entity.ReplaceVelocity(float3.zero);
+            _entity.ReplaceDirection(float3.zero);
+            _entity.ReplaceInput(default(InputCommand));
+            _entity.isGrounded = false;
+            _entity.isLocalPlayer = true;
+            _entity.isPredictedMovement = true;
+
+            ApplyBodyToEntity(_body.Value);
+        }
+
+        private InputCommand ReadInput()
+        {
+            if (IsOwner == false || _inputSource == null)
+                return default(InputCommand);
+
+            return _inputSource.ReadCommand(TimeManager.LocalTick);
+        }
+
+        /// <summary>
+        /// Считать ли движение этого персонажа здесь и сейчас.
+        /// </summary>
+        /// <remarks>
+        /// Три условия. Сущность должна существовать и быть помеченной как предсказываемая —
+        /// иначе её двигают системы, и второй расчёт дал бы двойную скорость. Габариты должны
+        /// приехать: до этого высота нулевая, и коробка столкновений вырождается. И считать
+        /// имеют право только сервер и владелец: зритель чужого персонажа не предсказывает.
+        /// </remarks>
+        private bool IsPredicted()
+        {
+            if (_entity == null || _entity.isEnabled == false || _entity.isPredictedMovement == false)
+                return false;
+
+            if (_body.Value.Height <= 0f)
+                return false;
+
+            return IsServerStarted || IsOwner;
+        }
+
+        private MovementState StateOfEntity()
+        {
+            return new MovementState
+            {
+                Position = _entity.position.Value,
+                Velocity = _entity.velocity.Value,
+                Direction = _entity.direction.Value,
+                Rotation = _entity.rotation.Value,
+                IsGrounded = _entity.isGrounded,
+                IsJumpRequested = false
+            };
+        }
+
+        private void ApplyToEntity(MovementState state)
+        {
+            _entity.ReplacePosition(state.Position);
+            _entity.ReplaceVelocity(state.Velocity);
+            _entity.ReplaceDirection(state.Direction);
+            _entity.ReplaceRotation(state.Rotation);
+            _entity.isGrounded = state.IsGrounded;
+        }
+
+        private void ApplyBodyToEntity(MovementBody body)
+        {
+            if (_entity == null || _entity.isEnabled == false || body.Height <= 0f)
+                return;
+
+            _entity.ReplaceCapsuleShape(body.Radius, body.Height);
+            _entity.ReplaceSpeed(body.Speed);
+            _entity.ReplaceJumpSpeed(body.JumpSpeed);
+        }
+
+        private void OnBodyChanged(MovementBody previous, MovementBody next, bool asServer)
+        {
+            ApplyBodyToEntity(next);
+        }
+
+        private void OnVelocityChanged(Vector3 previous, Vector3 next, bool asServer)
+        {
+            if (IsMirrorLinked() == false)
+                return;
+
+            _entity.ReplaceVelocity(next);
+        }
+
+        private void OnGroundedChanged(bool previous, bool next, bool asServer)
+        {
+            if (IsMirrorLinked() == false)
+                return;
+
+            _entity.isGrounded = next;
+        }
+
+        /// <summary>
+        /// Связан ли мост с зеркалом <b>чужого</b> персонажа.
+        /// </summary>
+        /// <remarks>
+        /// Проверка по тегам, а не по флагу «мы клиент», и это важно дважды. На хосте мост
+        /// связан с настоящей серверной сущностью, и запись пришедшего значения поверх
+        /// посчитанного затёрла бы результат симуляции её же собственным эхом. А у владельца
+        /// состояние ведёт предсказание, и приехавшая с задержкой скорость сбила бы его.
+        /// </remarks>
+        private bool IsMirrorLinked()
+        {
+            if (_entity == null || _entity.isEnabled == false)
+                return false;
+
+            return _entity.isClientMirror && _entity.isPredictedMovement == false;
         }
     }
 }

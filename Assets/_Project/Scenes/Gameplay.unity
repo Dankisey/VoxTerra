@@ -495,6 +495,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: _Project.EntryPoint::_Project.Code.EntryPoint.Installers.GameplayInstaller
   _worldSettings: {fileID: 11400000, guid: a3614637c7de3424a82ed16e1a2e2584, type: 2}
+  _terrainSettings: {fileID: 11400000, guid: b5d025fdd14927b458f7e9d67e81961d, type: 2}
+  _movementSettings: {fileID: 11400000, guid: 768bb5f3ac09eb94687e11d7c191a768, type: 2}
+  _playerSettings: {fileID: 11400000, guid: 06afa8a5aa52dca4ca4c34bc9a464fc9, type: 2}
 --- !u!114 &1010886990
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -9,13 +9,11 @@ namespace _Project.Code.Client.Features.Input
     /// Интерфейс отделяет устройство от симуляции: за ним стоит клавиатура, позже встанет
     /// геймпад, а в автотестах — заранее записанная последовательность команд. Симуляция
     /// в любом случае видит только InputCommand и про устройство не знает.
+    ///
+    /// Наследуется от <see cref="IPlayerInputSource"/>, потому что за командой в итоге
+    /// приходит мост из <c>Shared</c>, а он клиентских типов не видит.
     /// </remarks>
-    public interface IInputSource
+    public interface IInputSource : IPlayerInputSource
     {
-        /// <summary>
-        /// Собирает намерение игрока на указанный тик. Однократные нажатия при этом
-        /// считаются потреблёнными: повторно тот же прыжок вернуть нельзя.
-        /// </summary>
-        InputCommand ReadCommand(int tick);
     }
 }

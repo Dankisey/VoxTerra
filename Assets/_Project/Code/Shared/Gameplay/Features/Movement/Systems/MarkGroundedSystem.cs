@@ -20,7 +20,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         private readonly IWorld _world;
 
         public MarkGroundedSystem(Contexts contexts, IWorld world)
-            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Position, GameMatcher.CapsuleShape))
+            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Position, GameMatcher.CapsuleShape)
+                .NoneOf(GameMatcher.PredictedMovement))
         {
             _world = world;
         }

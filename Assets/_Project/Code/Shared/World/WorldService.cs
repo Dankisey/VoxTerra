@@ -285,7 +285,7 @@ namespace _Project.Code.Shared.World
             _previousCenters.Clear();
             _previousCenters.AddRange(_centers);
 
-            _policy.Rebuild(_centers, _undergroundMeshRadius, _seed.Value);
+            _policy.Rebuild(_centers, _undergroundMeshRadius, _seed.Value, _seed.Terrain);
 
             AbandonUnwantedTasks();
             HideUnwantedMeshes();
@@ -547,6 +547,7 @@ namespace _Project.Code.Shared.World
             JobHandle handle = _generator.Schedule(
                 chunkCoordinate,
                 _seed.Value,
+                _seed.Terrain,
                 _generationBuffers[buffer],
                 default(JobHandle));
 

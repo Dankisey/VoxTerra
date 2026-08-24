@@ -20,6 +20,12 @@ namespace _Project.Code.Tests.World
     public sealed class ChunkResidencyPolicyTests
     {
         private const int SEED = 12345;
+
+        /// <summary>
+        /// Параметры рельефа задаются в коде, а не читаются из ассета: тест обязан проверять
+        /// правила резидентности, а не содержимое файла в <c>Settings/</c>.
+        /// </summary>
+        private static readonly TerrainParams Terrain = TerrainParams.Default;
         private const int RADIUS = 3;
         private const int UNDERGROUND_MESH_RADIUS = 2;
 
@@ -92,7 +98,7 @@ namespace _Project.Code.Tests.World
         {
             int topLayer = WorldConstants.WORLD_HEIGHT_CHUNKS - 1;
 
-            Assert.That(ChunkResidencyPolicy.IsUnderground(new int3(0, topLayer, 0), SEED), Is.False);
+            Assert.That(ChunkResidencyPolicy.IsUnderground(new int3(0, topLayer, 0), SEED, Terrain), Is.False);
         }
 
         [Test]
@@ -100,7 +106,7 @@ namespace _Project.Code.Tests.World
         {
             int2 column = ColumnWithSurfaceAboveSeaLevel();
 
-            Assert.That(ChunkResidencyPolicy.IsUnderground(new int3(column.x, 0, column.y), SEED), Is.True);
+            Assert.That(ChunkResidencyPolicy.IsUnderground(new int3(column.x, 0, column.y), SEED, Terrain), Is.True);
         }
 
         [Test]
@@ -112,7 +118,7 @@ namespace _Project.Code.Tests.World
 
             Rebuild(new ResidencyCenter(center, RADIUS, true));
 
-            Assert.That(ChunkResidencyPolicy.IsUnderground(far, SEED), Is.True, "Чанк выбран не подземный, тест бессмыслен.");
+            Assert.That(ChunkResidencyPolicy.IsUnderground(far, SEED, Terrain), Is.True, "Чанк выбран не подземный, тест бессмыслен.");
             Assert.That(_policy.TryGet(far, out ChunkRequest request), Is.True);
             Assert.That(request.NeedsMesh, Is.False);
         }
@@ -133,11 +139,11 @@ namespace _Project.Code.Tests.World
                     int3 coordinate = new int3(chunkX, layerHoldingSurface, chunkZ);
 
                     Assert.That(
-                        ChunkResidencyPolicy.IsUnderground(coordinate, SEED),
+                        ChunkResidencyPolicy.IsUnderground(coordinate, SEED, Terrain),
                         Is.False,
                         $"Чанк {coordinate} объявлен подземным, хотя в нём есть поверхность на высоте {lowestSurface}.");
 
-                    if (ChunkResidencyPolicy.IsUnderground(new int3(chunkX, 0, chunkZ), SEED))
+                    if (ChunkResidencyPolicy.IsUnderground(new int3(chunkX, 0, chunkZ), SEED, Terrain))
                         undergroundFound++;
                 }
             }
@@ -167,7 +173,7 @@ namespace _Project.Code.Tests.World
                 for (int z = 0; z < WorldConstants.CHUNK_SIZE; z++)
                 {
                     float2 column = new float2(originX + x, originZ + z);
-                    int height = TerrainShape.SurfaceHeight(column, SEED);
+                    int height = TerrainShape.SurfaceHeight(column, SEED, Terrain);
 
                     if (height < minimum)
                         minimum = height;
@@ -211,19 +217,19 @@ namespace _Project.Code.Tests.World
                 {
                     float2 sample = new float2(originX + cornerX, originZ + cornerZ);
 
-                    if (TerrainShape.SurfaceHeight(sample, SEED) <= WorldConstants.SEA_LEVEL)
+                    if (TerrainShape.SurfaceHeight(sample, SEED, Terrain) <= Terrain.SeaLevel)
                         return false;
                 }
             }
 
             float2 middle = new float2(originX + last / 2, originZ + last / 2);
 
-            return TerrainShape.SurfaceHeight(middle, SEED) > WorldConstants.SEA_LEVEL;
+            return TerrainShape.SurfaceHeight(middle, SEED, Terrain) > Terrain.SeaLevel;
         }
 
         private void Rebuild(params ResidencyCenter[] centers)
         {
-            _policy.Rebuild(new List<ResidencyCenter>(centers), UNDERGROUND_MESH_RADIUS, SEED);
+            _policy.Rebuild(new List<ResidencyCenter>(centers), UNDERGROUND_MESH_RADIUS, SEED, Terrain);
         }
     }
 }

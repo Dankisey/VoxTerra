@@ -82,11 +82,11 @@ namespace _Project.Code.Shared.World.Streaming
         /// ходит через кэшированный путь, потому что зовёт его на каждую колонну радиуса
         /// при каждом пересчёте.
         /// </remarks>
-        public static bool IsUnderground(int3 chunkCoordinate, int seed)
+        public static bool IsUnderground(int3 chunkCoordinate, int seed, TerrainParams terrain)
         {
             int3 origin = ChunkCoordinates.ToWorldOrigin(chunkCoordinate);
 
-            return IsBelowSurface(origin.y, MinimumSurfaceHeightOf(origin.xz, seed));
+            return IsBelowSurface(origin.y, MinimumSurfaceHeightOf(origin.xz, seed, terrain));
         }
 
         public bool Contains(int3 chunkCoordinate)
@@ -103,13 +103,13 @@ namespace _Project.Code.Shared.World.Streaming
         /// Пересчитывает множество нужных чанков. Зовётся не каждый кадр, а только когда
         /// хоть один центр сменил чанк, в котором находится.
         /// </summary>
-        public void Rebuild(IReadOnlyList<ResidencyCenter> centers, int undergroundMeshRadiusChunks, int seed)
+        public void Rebuild(IReadOnlyList<ResidencyCenter> centers, int undergroundMeshRadiusChunks, int seed, TerrainParams terrain)
         {
             _requestByChunk.Clear();
             _requests.Clear();
 
             for (int i = 0; i < centers.Count; i++)
-                AddAround(centers[i], undergroundMeshRadiusChunks, seed);
+                AddAround(centers[i], undergroundMeshRadiusChunks, seed, terrain);
 
             _requests.AddRange(_requestByChunk.Values);
             _requests.Sort(ByPriority);
@@ -131,7 +131,7 @@ namespace _Project.Code.Shared.World.Streaming
         /// Между узлами сетки минимум всё равно можно промахнуть, и на это рассчитан
         /// <see cref="UNDERGROUND_MARGIN"/>.
         /// </remarks>
-        private static int MinimumSurfaceHeightOf(int2 chunkOriginXZ, int seed)
+        private static int MinimumSurfaceHeightOf(int2 chunkOriginXZ, int seed, TerrainParams terrain)
         {
             int minimum = int.MaxValue;
 
@@ -143,14 +143,14 @@ namespace _Project.Code.Shared.World.Streaming
                         chunkOriginXZ.x + SamplePositions[sampleX],
                         chunkOriginXZ.y + SamplePositions[sampleZ]);
 
-                    minimum = math.min(minimum, TerrainShape.SurfaceHeight(column, seed));
+                    minimum = math.min(minimum, TerrainShape.SurfaceHeight(column, seed, terrain));
                 }
             }
 
             return minimum;
         }
 
-        private void AddAround(ResidencyCenter center, int undergroundMeshRadiusChunks, int seed)
+        private void AddAround(ResidencyCenter center, int undergroundMeshRadiusChunks, int seed, TerrainParams terrain)
         {
             int radius = center.RadiusChunks;
 
@@ -163,7 +163,7 @@ namespace _Project.Code.Shared.World.Streaming
                     bool isInsideUndergroundMeshRadius = center.RequiresMesh
                         && horizontalDistance <= undergroundMeshRadiusChunks * undergroundMeshRadiusChunks;
 
-                    AddColumn(center, column, horizontalDistance, isInsideUndergroundMeshRadius, seed);
+                    AddColumn(center, column, horizontalDistance, isInsideUndergroundMeshRadius, seed, terrain);
                 }
             }
         }
@@ -173,7 +173,8 @@ namespace _Project.Code.Shared.World.Streaming
             int2 column,
             int horizontalDistance,
             bool isInsideUndergroundMeshRadius,
-            int seed)
+            int seed,
+            TerrainParams terrain)
         {
             for (int y = 0; y < WorldConstants.WORLD_HEIGHT_CHUNKS; y++)
             {
@@ -181,20 +182,20 @@ namespace _Project.Code.Shared.World.Streaming
                 int verticalDistance = y - center.ChunkCoordinate.y;
                 int priority = horizontalDistance + verticalDistance * verticalDistance;
                 bool needsMesh = center.RequiresMesh
-                    && (isInsideUndergroundMeshRadius || IsUndergroundCached(coordinate, seed) == false);
+                    && (isInsideUndergroundMeshRadius || IsUndergroundCached(coordinate, seed, terrain) == false);
 
                 Merge(new ChunkRequest(coordinate, priority, needsMesh));
             }
         }
 
-        private bool IsUndergroundCached(int3 chunkCoordinate, int seed)
+        private bool IsUndergroundCached(int3 chunkCoordinate, int seed, TerrainParams terrain)
         {
             int3 origin = ChunkCoordinates.ToWorldOrigin(chunkCoordinate);
 
-            return IsBelowSurface(origin.y, CachedMinimumSurfaceOf(origin.xz, seed));
+            return IsBelowSurface(origin.y, CachedMinimumSurfaceOf(origin.xz, seed, terrain));
         }
 
-        private int CachedMinimumSurfaceOf(int2 chunkOriginXZ, int seed)
+        private int CachedMinimumSurfaceOf(int2 chunkOriginXZ, int seed, TerrainParams terrain)
         {
             if (_hasCachedSeed == false || _cachedSeed != seed || _minimumSurfaceByColumn.Count >= SURFACE_CACHE_CAPACITY)
             {
@@ -206,7 +207,7 @@ namespace _Project.Code.Shared.World.Streaming
             if (_minimumSurfaceByColumn.TryGetValue(chunkOriginXZ, out int minimum))
                 return minimum;
 
-            minimum = MinimumSurfaceHeightOf(chunkOriginXZ, seed);
+            minimum = MinimumSurfaceHeightOf(chunkOriginXZ, seed, terrain);
             _minimumSurfaceByColumn.Add(chunkOriginXZ, minimum);
 
             return minimum;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -9,6 +10,7 @@ using Entitas;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -56,22 +58,33 @@ namespace _Project.Code.Tests.Movement
         public MovementTestWorld()
         {
             Contexts = new Contexts();
+            MovementSettings = ScriptableObject.CreateInstance<MovementSettings>();
             BuildGround();
 
             _systems = new Systems();
             _systems.Add(new ApplyInputToMovementSystem(Contexts));
             _systems.Add(new ApplyMoveDirectionSystem(Contexts));
             _systems.Add(new ApplyJumpSystem(Contexts));
-            _systems.Add(new ApplyGravitySystem(Contexts));
-            _systems.Add(new MoveWithVoxelCollisionSystem(Contexts, this));
-            _systems.Add(new ResolveCapsuleOverlapsSystem(Contexts));
+            _systems.Add(new ApplyGravitySystem(Contexts, MovementSettings));
+            _systems.Add(new MoveWithVoxelCollisionSystem(Contexts, this, MovementSettings));
+            _systems.Add(new ResolveCapsuleOverlapsSystem(Contexts, MovementSettings));
             _systems.Add(new MarkGroundedSystem(Contexts, this));
-            _systems.Add(new RotateTowardsMoveDirectionSystem(Contexts));
+            _systems.Add(new RotateTowardsMoveDirectionSystem(Contexts, MovementSettings));
             _systems.Add(new CleanupJumpRequestSystem(Contexts));
             _systems.Initialize();
         }
 
         public Contexts Contexts { get; }
+
+        /// <summary>
+        /// Настройки движения со значениями по умолчанию из самого класса.
+        /// </summary>
+        /// <remarks>
+        /// Создаются через <c>CreateInstance</c>, а не читаются из ассета: тест обязан
+        /// проверять арифметику систем, а не содержимое файла в <c>Settings/</c>. Иначе
+        /// правка гравитации в инспекторе красила бы тесты падения.
+        /// </remarks>
+        public MovementSettings MovementSettings { get; }
 
         public GameContext Game => Contexts.game;
 
@@ -171,6 +184,7 @@ namespace _Project.Code.Tests.Movement
         public void Dispose()
         {
             _store.Dispose();
+            UnityEngine.Object.DestroyImmediate(MovementSettings);
         }
 
         private void BuildGround()

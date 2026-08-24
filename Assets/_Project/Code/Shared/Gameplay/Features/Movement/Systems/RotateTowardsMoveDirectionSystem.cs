@@ -9,28 +9,30 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
     /// <remarks>
     /// Поворот — часть симуляции, а не отображения: от него зависит, куда полетит атака
     /// и куда смотрит хитбокс, а значит, его обязан считать сервер и обязан воспроизводить
-    /// клиент при переигрывании. Тригонометрия здесь допустима: запрет на неё касается
-    /// генерации мира, где нужна побитовая идентичность между машинами, а предсказанию
-    /// достаточно воспроизводимости собственного пересчёта.
+    /// клиент при переигрывании. Сама арифметика доворота лежит в <see cref="MovementStep"/>.
+    /// Тригонометрия здесь допустима: запрет на неё касается генерации мира, где нужна
+    /// побитовая идентичность между машинами, а предсказанию достаточно воспроизводимости
+    /// собственного пересчёта.
     /// </remarks>
     public sealed class RotateTowardsMoveDirectionSystem : IteratingSystem
     {
-        public RotateTowardsMoveDirectionSystem(Contexts contexts)
-            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Direction, GameMatcher.Rotation))
+        private readonly MovementSettings _settings;
+
+        public RotateTowardsMoveDirectionSystem(Contexts contexts, MovementSettings settings)
+            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Direction, GameMatcher.Rotation)
+                .NoneOf(GameMatcher.PredictedMovement))
         {
+            _settings = settings;
         }
 
         protected override void Execute(GameEntity entity)
         {
             float3 direction = entity.direction.Value;
 
-            if (math.lengthsq(direction) < MovementConstants.MIN_DIRECTION_LENGTH_SQUARED)
+            if (MovementStep.HasMoveDirection(direction) == false)
                 return;
 
-            quaternion target = quaternion.LookRotationSafe(direction, math.up());
-            float step = math.saturate(MovementConstants.TURN_RESPONSIVENESS * SimulationTime.TICK_DELTA);
-
-            entity.ReplaceRotation(math.slerp(entity.rotation.Value, target, step));
+            entity.ReplaceRotation(MovementStep.TurnedTowards(entity.rotation.Value, direction, _settings));
         }
     }
 }

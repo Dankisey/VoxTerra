@@ -20,7 +20,7 @@
 | `determinism.md` | воспроизводимость симуляции и генерации мира | `World/**`, `Systems/*`, `*System.cs`, `*Job.cs` |
 | `voxel-world.md` | нативная память, задания и конвейер чанков | `World/**`, `*Chunk*.cs`, `*Voxel*.cs`, `*Block*.cs` |
 | `fishnet.md` | сеть, сетевые префабы, спавн, интерполяция | `Net/**`, `*.prefab`, `*Bridge.cs`, `*Installer.cs` |
-| `third-party.md` | локальные правки в чужих библиотеках | `Assets/Plugins/**` |
+| `third-party.md` | локальные правки в чужих библиотеках и обходы их поломок в редакторе | `Assets/Plugins/**`, `Code/Editor/**` |
 | `git.md` | окончания строк, тихие правки редактора в коммите | `.gitattributes`, `.gitignore` |
 
 ## Правило, которое стоит за половиной этих записей

@@ -22,7 +22,7 @@ namespace _Project.Code.Shared.Net
             _isOccupied[slot] = true;
         }
 
-        public bool TryGet(int tick, out InputCommand command)
+        public bool TryGet(uint tick, out InputCommand command)
         {
             int slot = SlotOf(tick);
             command = _commands[slot];
@@ -36,11 +36,9 @@ namespace _Project.Code.Shared.Net
                 _isOccupied[i] = false;
         }
 
-        private static int SlotOf(int tick)
+        private static int SlotOf(uint tick)
         {
-            int slot = tick % CAPACITY;
-
-            return slot < 0 ? slot + CAPACITY : slot;
+            return (int)(tick % CAPACITY);
         }
     }
 }

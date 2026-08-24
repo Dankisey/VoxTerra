@@ -12,6 +12,7 @@ namespace _Project.Code.Server.Net
         public NetworkSyncFeature(SystemsFactory systems) : base(nameof(NetworkSyncFeature))
         {
             Add(systems.Get<WriteEntityStateToTransformSystem>());
+            Add(systems.Get<WriteEntityStateToBridgeSystem>());
         }
     }
 }

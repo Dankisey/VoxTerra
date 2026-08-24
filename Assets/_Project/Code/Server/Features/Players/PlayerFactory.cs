@@ -1,6 +1,7 @@
 using System;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Generation;
@@ -32,35 +33,14 @@ namespace _Project.Code.Server.Features.Players
     /// </remarks>
     public sealed class PlayerFactory
     {
-        private const float PLAYER_SPEED = 6f;
-        private const float PLAYER_JUMP_SPEED = 9f;
-
-        /// <summary>
-        /// Габариты персонажа. Радиус даёт и капсулу для столкновений между персонажами,
-        /// и половину ширины коробки для столкновений с воксельной сеткой.
-        /// </summary>
-        /// <remarks>
-        /// Ширина 0.8 меньше блока сознательно: коробка ровно в блок влезает в проём
-        /// шириной в блок с нулевым зазором, и дальше поведение определяет знак округления.
-        /// С запасом в 0.2 м этой проблемы нет.
-        /// </remarks>
-        private const float PLAYER_CAPSULE_RADIUS = 0.4f;
-        private const float PLAYER_CAPSULE_HEIGHT = 2f;
-
-        /// <summary>Расстояние между точками появления соседних игроков, чтобы они не возникали друг в друге.</summary>
-        private const float SPAWN_SPACING = 2f;
-
-        /// <summary>Сколько точек по спирали пробуется, прежде чем сдаться и появиться на воде.</summary>
-        private const int SPAWN_SEARCH_STEPS = 64;
-
-        /// <summary>Шаг спирали поиска суши в метрах. Крупный: соседние колонны почти всегда одной высоты.</summary>
-        private const float SPAWN_SEARCH_STEP = 16f;
-
         private readonly GameContext _game;
         private readonly NetworkIdAllocator _networkIds;
         private readonly NetworkManager _network;
         private readonly NetworkObjectRegistry _objects;
         private readonly WorldSeed _seed;
+        private readonly PlayerSettings _settings;
+        private readonly IWorld _world;
+        private readonly MovementSettings _movement;
 
         private NetworkObject _prefab;
 
@@ -69,13 +49,19 @@ namespace _Project.Code.Server.Features.Players
             NetworkIdAllocator networkIds,
             NetworkManager network,
             NetworkObjectRegistry objects,
-            WorldSeed seed)
+            WorldSeed seed,
+            PlayerSettings settings,
+            IWorld world,
+            MovementSettings movement)
         {
             _game = contexts.game;
             _networkIds = networkIds;
             _network = network;
             _objects = objects;
             _seed = seed;
+            _settings = settings;
+            _world = world;
+            _movement = movement;
         }
 
         public void Create(NetworkConnection connection)
@@ -86,8 +72,11 @@ namespace _Project.Code.Server.Features.Players
 
             NetworkObject instance = UnityEngine.Object.Instantiate(PlayerPrefab(), spawnPosition, Quaternion.identity);
 
-            instance.GetComponent<PlayerNetworkBridge>().LinkEntity(entity);
-            _objects.Register(networkId, instance.transform);
+            PlayerNetworkBridge bridge = instance.GetComponent<PlayerNetworkBridge>();
+
+            bridge.LinkEntity(entity, _world, _movement);
+            bridge.WriteBody(BodyOf());
+            _objects.Register(networkId, instance.transform, bridge);
             _network.ServerManager.Spawn(instance, connection);
         }
 
@@ -144,18 +133,18 @@ namespace _Project.Code.Server.Features.Players
         /// </remarks>
         private float3 SpawnPositionOf(int clientId)
         {
-            float2 origin = new float2(clientId * SPAWN_SPACING, 0f);
+            float2 origin = new float2(clientId * _settings.SpawnSpacing, 0f);
 
-            for (int step = 0; step < SPAWN_SEARCH_STEPS; step++)
+            for (int step = 0; step < _settings.SpawnSearchSteps; step++)
             {
-                float2 column = origin + SpiralOffsetOf(step) * SPAWN_SEARCH_STEP;
-                int surfaceHeight = TerrainShape.SurfaceHeight(column, _seed.Value);
+                float2 column = origin + SpiralOffsetOf(step) * _settings.SpawnSearchStep;
+                int surfaceHeight = TerrainShape.SurfaceHeight(column, _seed.Value, _seed.Terrain);
 
-                if (surfaceHeight > WorldConstants.SEA_LEVEL)
+                if (surfaceHeight > _seed.Terrain.SeaLevel)
                     return new float3(column.x, surfaceHeight + 1, column.y);
             }
 
-            return new float3(origin.x, WorldConstants.SEA_LEVEL + 1, origin.y);
+            return new float3(origin.x, _seed.Terrain.SeaLevel + 1, origin.y);
         }
 
         /// <summary>Смещение шага квадратной спирали: шаг 0 — центр, дальше кольцами наружу.</summary>
@@ -184,6 +173,18 @@ namespace _Project.Code.Server.Features.Players
             return new float2(x, z);
         }
 
+        /// <summary>Габариты и подвижность в том виде, в котором они едут к клиенту.</summary>
+        private MovementBody BodyOf()
+        {
+            return new MovementBody
+            {
+                Radius = _settings.CapsuleRadius,
+                Height = _settings.CapsuleHeight,
+                Speed = _settings.Speed,
+                JumpSpeed = _settings.JumpSpeed
+            };
+        }
+
         private GameEntity CreateEntity(uint networkId, int clientId, float3 spawnPosition)
         {
             GameEntity entity = _game.CreateEntity();
@@ -196,10 +197,14 @@ namespace _Project.Code.Server.Features.Players
             entity.AddRotation(quaternion.identity);
             entity.AddVelocity(float3.zero);
             entity.AddDirection(float3.zero);
-            entity.AddSpeed(PLAYER_SPEED);
-            entity.AddJumpSpeed(PLAYER_JUMP_SPEED);
-            entity.AddCapsuleShape(PLAYER_CAPSULE_RADIUS, PLAYER_CAPSULE_HEIGHT);
+            entity.AddSpeed(_settings.Speed);
+            entity.AddJumpSpeed(_settings.JumpSpeed);
+            entity.AddCapsuleShape(_settings.CapsuleRadius, _settings.CapsuleHeight);
             entity.AddInput(default(InputCommand));
+
+            // Движение игрока ведёт предсказание, а не системы: тег заставляет их пропустить
+            // эту сущность, иначе движение применится дважды за тик.
+            entity.isPredictedMovement = true;
 
             // Флаг земли выставит система проверки опоры на первом же тике: она смотрит
             // на воксели под ногами, а фабрика в эту проверку лезть не должна.

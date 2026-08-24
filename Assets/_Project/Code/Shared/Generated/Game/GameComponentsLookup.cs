@@ -8,26 +8,29 @@
 //------------------------------------------------------------------------------
 public static class GameComponentsLookup {
 
-    public const int Direction = 0;
-    public const int Grounded = 1;
-    public const int Input = 2;
-    public const int JumpRequest = 3;
-    public const int JumpSpeed = 4;
-    public const int LocalPlayer = 5;
-    public const int NetworkId = 6;
-    public const int NextNetworkId = 7;
-    public const int OwnerConnectionId = 8;
-    public const int Player = 9;
-    public const int Position = 10;
-    public const int Rotation = 11;
-    public const int Speed = 12;
-    public const int Velocity = 13;
-    public const int CapsuleShape = 14;
-    public const int SimulationTick = 15;
+    public const int ClientMirror = 0;
+    public const int Direction = 1;
+    public const int Grounded = 2;
+    public const int Input = 3;
+    public const int JumpRequest = 4;
+    public const int JumpSpeed = 5;
+    public const int LocalPlayer = 6;
+    public const int NetworkId = 7;
+    public const int NextNetworkId = 8;
+    public const int OwnerConnectionId = 9;
+    public const int Player = 10;
+    public const int Position = 11;
+    public const int PredictedMovement = 12;
+    public const int Rotation = 13;
+    public const int Speed = 14;
+    public const int Velocity = 15;
+    public const int CapsuleShape = 16;
+    public const int SimulationTick = 17;
 
-    public const int TotalComponents = 16;
+    public const int TotalComponents = 18;
 
     public static readonly string[] componentNames = {
+        "ClientMirror",
         "Direction",
         "Grounded",
         "Input",
@@ -39,6 +42,7 @@ public static class GameComponentsLookup {
         "OwnerConnectionId",
         "Player",
         "Position",
+        "PredictedMovement",
         "Rotation",
         "Speed",
         "Velocity",
@@ -47,6 +51,7 @@ public static class GameComponentsLookup {
     };
 
     public static readonly System.Type[] componentTypes = {
+        typeof(_Project.Code.Shared.EntitasCore.Common.ClientMirrorComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.DirectionComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.GroundedComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.InputComponent),
@@ -58,6 +63,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.EntitasCore.Common.OwnerConnectionIdComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.PlayerComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.PositionComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.PredictedMovementComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.RotationComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.SpeedComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.VelocityComponent),

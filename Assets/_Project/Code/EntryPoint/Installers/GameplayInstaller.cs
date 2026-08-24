@@ -6,6 +6,7 @@ using _Project.Code.Server.Features.Players;
 using _Project.Code.Server.Net;
 using _Project.Code.Server.World;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
@@ -34,6 +35,9 @@ namespace _Project.Code.EntryPoint.Installers
     public sealed class GameplayInstaller : MonoInstaller
     {
         [SerializeField] private WorldSettings _worldSettings;
+        [SerializeField] private TerrainSettings _terrainSettings;
+        [SerializeField] private MovementSettings _movementSettings;
+        [SerializeField] private PlayerSettings _playerSettings;
 
         public override void InstallBindings()
         {
@@ -50,6 +54,11 @@ namespace _Project.Code.EntryPoint.Installers
         {
             Container.Bind<Contexts>().AsSingle();
             Container.Bind<SystemsFactory>().AsSingle();
+
+            // Настройки лежат в контейнере наравне с сервисами: системы получают их
+            // конструктором, а не читают статически.
+            Container.Bind<MovementSettings>().FromInstance(_movementSettings).AsSingle();
+
             Container.Bind<NetworkIdAllocator>().AsSingle();
             Container.Bind<ECSRunner>().AsSingle();
 
@@ -110,6 +119,13 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindServer()
         {
             Container.Bind<NetworkObjectRegistry>().AsSingle();
+
+            // Параметры рельефа читает только сервер: он превращает их в сообщение и шлёт
+            // клиенту. Клиент свой ассет не читает никогда, иначе два ассета в двух
+            // процессах разойдутся и сломают инвариант 4.
+            Container.Bind<TerrainSettings>().FromInstance(_terrainSettings).AsSingle();
+
+            Container.Bind<PlayerSettings>().FromInstance(_playerSettings).AsSingle();
             Container.Bind<PlayerFactory>().AsSingle();
             Container.BindInterfacesAndSelfTo<PlayerSpawner>().AsSingle();
             Container.BindInterfacesAndSelfTo<WorldSeedBroadcaster>().AsSingle();
@@ -118,6 +134,11 @@ namespace _Project.Code.EntryPoint.Installers
             // Приёмник сида — клиентская половина рукопожатия. На хосте сообщение приходит
             // самому себе, и это нормальный путь: присвоение сида идемпотентно.
             Container.BindInterfacesAndSelfTo<WorldSeedReceiver>().AsSingle();
+
+            // Зеркало сущностей — тоже клиентская половина. На хосте оно ничего не делает:
+            // серверные сущности игроков там уже есть.
+            Container.Bind<ClientEntityRegistry>().AsSingle();
+            Container.BindInterfacesAndSelfTo<ClientEntityMirror>().AsSingle();
 #endif
         }
 

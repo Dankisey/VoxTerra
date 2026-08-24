@@ -26,16 +26,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
 
-        /// <summary>Доля перекрытия, которую отрабатывает каждый из двух персонажей.</summary>
-        private const float OVERLAP_SHARE = 0.5f;
-
+        private readonly MovementSettings _settings;
         private readonly IGroup<GameEntity> _capsules;
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _byNetworkId =
             (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
 
-        public ResolveCapsuleOverlapsSystem(Contexts contexts)
+        public ResolveCapsuleOverlapsSystem(Contexts contexts, MovementSettings settings)
         {
+            _settings = settings;
             _capsules = contexts.game.GetGroup(GameMatcher.AllOf(
                 GameMatcher.NetworkId,
                 GameMatcher.Position,
@@ -54,11 +53,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             for (int i = 0; i < capsules.Count - 1; i++)
             {
                 for (int j = i + 1; j < capsules.Count; j++)
-                    Resolve(capsules[i], capsules[j]);
+                    Resolve(capsules[i], capsules[j], _settings.OverlapShare);
             }
         }
 
-        private static void Resolve(GameEntity left, GameEntity right)
+        private static void Resolve(GameEntity left, GameEntity right, float overlapShare)
         {
             float3 leftPosition = left.position.Value;
             float3 rightPosition = right.position.Value;
@@ -85,7 +84,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 ? offset / distance
                 : new float2(1f, 0f);
 
-            float2 shift = separation * (penetration * OVERLAP_SHARE);
+            float2 shift = separation * (penetration * overlapShare);
 
             left.ReplacePosition(new float3(leftPosition.x - shift.x, leftPosition.y, leftPosition.z - shift.y));
             right.ReplacePosition(new float3(rightPosition.x + shift.x, rightPosition.y, rightPosition.z + shift.y));
