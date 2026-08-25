@@ -127,3 +127,7 @@ Jenny/Jenny/Plugins/Jenny/Humanizer.dll
 Jenny/Jenny/Plugins/Jenny/DesperateDevs.Roslyn.dll
 Jenny/Jenny/Plugins/Jenny/Jenny.Plugins.Roslyn.dll
 Jenny/Jenny/Plugins/Entitas/Entitas.Roslyn.CodeGeneration.Plugins.dll
+
+# Материалы, которые пользователь передаёт ассистенту: скриншоты багов, заметки, файлы на разбор.
+# Рабочая переписка, а не часть проекта — в историю не кладём.
+.claude/otherFiles/
