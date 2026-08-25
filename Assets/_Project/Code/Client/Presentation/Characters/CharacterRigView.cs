@@ -37,6 +37,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private float _torsoRestLength;
         private float _ankleHeight;
+        private Vector3 _restHipsPosition;
 
         /// <summary>Аниматор арматуры. Держит аватар, через него же находятся гуманоидные кости.</summary>
         public Animator Animator => _animator;
@@ -56,6 +57,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// а не настройки, — поэтому снимается с позы покоя, а не пишется руками.
         /// </remarks>
         public float AnkleHeight => _ankleHeight;
+
+        /// <summary>Положение таза в позе покоя, в осях этого объекта.</summary>
+        /// <remarks>
+        /// Вторичное движение опускает таз относительно покоя, а не относительно того, где
+        /// он оказался в прошлом кадре: иначе присед накапливался бы и персонаж уезжал
+        /// в землю.
+        /// </remarks>
+        public Vector3 RestHipsPosition => _restHipsPosition;
 
         private void Awake()
         {
@@ -114,6 +123,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
             if (foot != null)
                 _ankleHeight = transform.InverseTransformPoint(foot.position).y;
+
+            _restHipsPosition = hipsLocal;
         }
     }
 }

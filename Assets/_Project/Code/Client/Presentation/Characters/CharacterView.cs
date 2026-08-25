@@ -25,6 +25,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly PlayerNetworkBridge _bridge;
         private readonly CharacterAssembler _assembler;
         private readonly FootPlacement _feet = new FootPlacement();
+        private readonly BodyMotion _body = new BodyMotion();
 
         private CharacterAssembly _assembly;
         private AppearanceSet _appliedAppearance;
@@ -42,6 +43,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Постановка стоп этого персонажа. Ведёт её шагатель.</summary>
         public FootPlacement Feet => _feet;
+
+        /// <summary>Вторичное движение: кисти, качание и наклон корпуса, присед.</summary>
+        public BodyMotion Body => _body;
 
         /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool IsAlive => _rig != null && _bridge != null;

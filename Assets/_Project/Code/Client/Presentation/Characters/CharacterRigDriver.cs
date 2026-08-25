@@ -66,6 +66,61 @@ namespace _Project.Code.Client.Presentation.Characters
 
             PlaceBone(rig, HumanBodyBones.LeftFoot, character.Feet.LeftFoot, character.Feet.LeftYaw, character.Feet.LeftPitch);
             PlaceBone(rig, HumanBodyBones.RightFoot, character.Feet.RightFoot, character.Feet.RightYaw, character.Feet.RightPitch);
+
+            DriveBody(character, rigTransform, deltaTime);
+        }
+
+        /// <remarks>
+        /// Таз двигается <b>до</b> подтяжки торса: он корень цепочки, и грудь с головой едут
+        /// за ним сами. Смещение считается от позы покоя, а не от прошлого кадра, — иначе
+        /// присед накапливался бы и персонаж уезжал в землю.
+        ///
+        /// Кисти ставятся в мировые точки, как стопы: конечности плавающие, локтя в кадре нет.
+        /// </remarks>
+        private void DriveBody(CharacterView character, Transform rigTransform, float deltaTime)
+        {
+            CharacterRigView rig = character.Rig;
+            float scale = rigTransform.lossyScale.y;
+            float bodyYaw = YawOf(rigTransform.rotation);
+
+            character.Body.Update(
+                rigTransform.position,
+                rigTransform.rotation,
+                character.Feet.BodyVelocity,
+                character.Feet.GaitPhase,
+                character.Feet.IsAirborne,
+                scale,
+                deltaTime,
+                _settings);
+
+            PlaceHips(rig, rigTransform, character.Body, bodyYaw);
+
+            PlaceBone(rig, HumanBodyBones.LeftHand, character.Body.LeftHand, bodyYaw, 0f);
+            PlaceBone(rig, HumanBodyBones.RightHand, character.Body.RightHand, bodyYaw, 0f);
+        }
+
+        private static void PlaceHips(CharacterRigView rig, Transform rigTransform, BodyMotion body, float bodyYaw)
+        {
+            Transform hips = rig.BoneOf(HumanBodyBones.Hips);
+
+            if (hips == null)
+                return;
+
+            Vector3 restPosition = rigTransform.TransformPoint(rig.RestHipsPosition);
+            quaternion orientation = math.mul(
+                quaternion.RotateY(bodyYaw),
+                math.mul(quaternion.RotateX(body.Lean), quaternion.RotateZ(body.Roll)));
+
+            hips.SetPositionAndRotation(
+                restPosition - new Vector3(0f, body.HipDrop, 0f),
+                math.mul(orientation, rig.RestRotationOf(HumanBodyBones.Hips)));
+        }
+
+        private static float YawOf(quaternion rotation)
+        {
+            float3 forward = math.mul(rotation, math.forward());
+
+            return math.atan2(forward.x, forward.z);
         }
 
         /// <remarks>

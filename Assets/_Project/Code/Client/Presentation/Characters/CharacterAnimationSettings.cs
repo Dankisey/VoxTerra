@@ -44,6 +44,25 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0f)] private float _footTurnLeadSeconds = 0.12f;
         [SerializeField, Range(0f, 60f)] private float _maxFootYawOffsetDegrees = 25f;
 
+        [Header("Кисти")]
+        [SerializeField, Min(0.05f)] private float _handSideOffset = 0.3f;
+        [SerializeField, Min(0f)] private float _handHeight = 0.62f;
+        [SerializeField, Min(0f)] private float _handSwingAmplitude = 0.22f;
+        [SerializeField, Min(0.5f)] private float _handSwingFullSpeed = 6f;
+        [SerializeField, Min(0.01f)] private float _handTimeConstant = 0.06f;
+
+        [Header("Корпус")]
+        [SerializeField, Min(0f)] private float _bobHeight = 0.035f;
+        [SerializeField, Range(0f, 20f)] private float _rollDegrees = 3f;
+        [SerializeField, Min(0f)] private float _leanDegreesPerAcceleration = 0.5f;
+        [SerializeField, Range(0f, 30f)] private float _maxLeanDegrees = 12f;
+        [SerializeField, Min(0.01f)] private float _leanTimeConstant = 0.12f;
+
+        [Header("Приземление")]
+        [SerializeField, Min(0f)] private float _landingCrouchPerFallSpeed = 0.012f;
+        [SerializeField, Min(0f)] private float _maxLandingCrouch = 0.14f;
+        [SerializeField, Min(0.01f)] private float _crouchRecoverySeconds = 0.22f;
+
         [Header("Поиск опоры")]
         [SerializeField, Min(0f)] private float _groundProbeUp = 0.05f;
         [SerializeField, Min(0.1f)] private float _groundProbeDown = 1.2f;
@@ -182,6 +201,57 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Предел доворота стопы относительно курса корпуса.</summary>
         public float MaxFootYawOffsetDegrees => _maxFootYawOffsetDegrees;
+
+        /// <summary>Насколько кисти отведены в стороны от центра тела.</summary>
+        /// <remarks>
+        /// Кисти в позе покоя висят по бокам, а не торчат в стороны на уровне плеч: арматура
+        /// стоит в T-позе, и без явной постановки персонаж выглядит пугалом.
+        /// </remarks>
+        public float HandSideOffset => _handSideOffset;
+
+        /// <summary>Высота кистей над ступнями в покое.</summary>
+        public float HandHeight => _handHeight;
+
+        /// <summary>Размах маха кистями вперёд-назад на полной скорости.</summary>
+        /// <remarks>
+        /// Кисти ходят в противофазе ногам. Без маха бег читается как скольжение туловища:
+        /// ноги мелькают, а руки висят.
+        /// </remarks>
+        public float HandSwingAmplitude => _handSwingAmplitude;
+
+        /// <summary>Скорость, на которой мах кистями выходит на полный размах.</summary>
+        public float HandSwingFullSpeed => _handSwingFullSpeed;
+
+        /// <summary>Время сглаживания кистей: они догоняют желаемую точку, а не прыгают в неё.</summary>
+        public float HandTimeConstant => _handTimeConstant;
+
+        /// <summary>Размах покачивания корпуса по вертикали за шаг.</summary>
+        public float BobHeight => _bobHeight;
+
+        /// <summary>Крен корпуса от фазы шага.</summary>
+        public float RollDegrees => _rollDegrees;
+
+        /// <summary>Наклон корпуса на каждую единицу ускорения.</summary>
+        /// <remarks>
+        /// Вперёд при разгоне, назад при торможении. Это то, что отличает «персонаж поехал»
+        /// от «персонажа потащили»: масса читается именно наклоном.
+        /// </remarks>
+        public float LeanDegreesPerAcceleration => _leanDegreesPerAcceleration;
+
+        /// <summary>Предел наклона корпуса.</summary>
+        public float MaxLeanDegrees => _maxLeanDegrees;
+
+        /// <summary>Время сглаживания наклона.</summary>
+        public float LeanTimeConstant => _leanTimeConstant;
+
+        /// <summary>Насколько глубоко таз приседает на каждую единицу скорости падения.</summary>
+        public float LandingCrouchPerFallSpeed => _landingCrouchPerFallSpeed;
+
+        /// <summary>Предельная глубина приседа при приземлении.</summary>
+        public float MaxLandingCrouch => _maxLandingCrouch;
+
+        /// <summary>За сколько секунд присед распрямляется.</summary>
+        public float CrouchRecoverySeconds => _crouchRecoverySeconds;
 
         /// <summary>Насколько выше опоры под телом разрешено ставить стопу.</summary>
         /// <remarks>

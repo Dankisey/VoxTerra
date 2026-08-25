@@ -29,6 +29,19 @@ MonoBehaviour:
   _maxFootYawDrift: 30
   _footTurnLeadSeconds: 0.12
   _maxFootYawOffsetDegrees: 25
+  _handSideOffset: 0.3
+  _handHeight: 0.62
+  _handSwingAmplitude: 0.22
+  _handSwingFullSpeed: 6
+  _handTimeConstant: 0.06
+  _bobHeight: 0.035
+  _rollDegrees: 3
+  _leanDegreesPerAcceleration: 0.5
+  _maxLeanDegrees: 12
+  _leanTimeConstant: 0.12
+  _landingCrouchPerFallSpeed: 0.012
+  _maxLandingCrouch: 0.14
+  _crouchRecoverySeconds: 0.22
   _groundProbeUp: 0.05
   _groundProbeDown: 1.2
   _airToePitchDegrees: 35

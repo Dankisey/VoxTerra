@@ -34,6 +34,8 @@ namespace _Project.Code.Client.Presentation.Characters
         private Foot _right;
         private float3 _previousRoot;
         private float _previousBodyYaw;
+        private float _gaitPhase;
+        private float3 _bodyVelocity;
         private bool _isInitialized;
         private bool _wasAirborne;
 
@@ -54,6 +56,25 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Угол носка правой стопы вниз, в радианах.</summary>
         public float RightPitch => _right.Pitch;
+
+        /// <summary>
+        /// Фаза походки: ноль в момент отрыва левой стопы, половина — правой.
+        /// </summary>
+        /// <remarks>
+        /// Нужна вторичному движению: мах кистями идёт в противофазе ногам, покачивание
+        /// и крен корпуса — от той же фазы. Между шагами она едет сама по заданной частоте,
+        /// а на каждом отрыве защёлкивается — так она остаётся привязанной к настоящим шагам,
+        /// а не живёт своей жизнью.
+        /// </remarks>
+        public float GaitPhase => _gaitPhase;
+
+        /// <summary>Скорость видимого тела, посчитанная по смещению корня за кадр.</summary>
+        /// <remarks>
+        /// Берётся отсюда, а не из компонентов сущности, ровно по той же причине, по которой
+        /// шагатель считает от сглаженного объекта: вторичное движение обязано отвечать тому,
+        /// что видно на экране, а не тому, что посчитала симуляция.
+        /// </remarks>
+        public float3 BodyVelocity => _bodyVelocity;
 
         /// <summary>Нет ли опоры под обеими стопами.</summary>
         public bool IsAirborne => _wasAirborne;
@@ -102,6 +123,9 @@ namespace _Project.Code.Client.Presentation.Characters
             }
 
             float3 velocity = deltaTime > 0f ? shift / deltaTime : float3.zero;
+
+            _bodyVelocity = velocity;
+
             float turnRate = deltaTime > 0f ? FootStepper.WrappedAngle(bodyYaw - _previousBodyYaw) / deltaTime : 0f;
 
             Remember(root, bodyYaw);
@@ -137,8 +161,18 @@ namespace _Project.Code.Client.Presentation.Characters
             Advance(ref _left, deltaTime, settings);
             Advance(ref _right, deltaTime, settings);
 
+            AdvanceGaitPhase(deltaTime, settings);
+
+            bool wasLeftStepping = _left.Mode == FootMode.Stepping;
+            bool wasRightStepping = _right.Mode == FootMode.Stepping;
+
             TryStartStep(ref _left, _right, homeLeft, -1f, root, rotation, velocity, bodyYaw, turnRate, ankleHeight, swingSeconds, world, settings);
             TryStartStep(ref _right, _left, homeRight, 1f, root, rotation, velocity, bodyYaw, turnRate, ankleHeight, swingSeconds, world, settings);
+
+            if (wasLeftStepping == false && _left.Mode == FootMode.Stepping)
+                _gaitPhase = 0f;
+            else if (wasRightStepping == false && _right.Mode == FootMode.Stepping)
+                _gaitPhase = 0.5f;
 
             Render(ref _left, settings);
             Render(ref _right, settings);
@@ -350,6 +384,15 @@ namespace _Project.Code.Client.Presentation.Characters
             float desired = foot.Mode == FootMode.Chasing ? math.radians(settings.AirToePitchDegrees) : 0f;
 
             foot.Pitch = FootStepper.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.PitchTimeConstant);
+        }
+
+        /// <summary>Прокручивает фазу походки по заданной частоте шагов.</summary>
+        private void AdvanceGaitPhase(float deltaTime, CharacterAnimationSettings settings)
+        {
+            _gaitPhase += deltaTime / FootStepper.StepPeriodOf(settings);
+
+            if (_gaitPhase >= 1f)
+                _gaitPhase -= math.floor(_gaitPhase);
         }
 
         private void Remember(float3 root, float bodyYaw)
