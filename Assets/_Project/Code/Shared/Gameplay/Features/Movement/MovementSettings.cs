@@ -28,6 +28,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         [Header("Разворот")]
         [SerializeField, Min(0f)] private float _turnResponsiveness = 20f;
+        [SerializeField, Range(0f, 90f)] private float _turnDeadZoneDegrees = 45f;
+        [SerializeField, Range(1f, 90f)] private float _maxTurnDegreesPerTick = 12f;
 
         [Header("Столкновения")]
         [SerializeField, Min(0.05f)] private float _maxSubstep = 0.9f;
@@ -39,8 +41,30 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Предел скорости падения: без него после долгого падения персонаж проскакивает сквозь землю за один тик.</summary>
         public float TerminalFallSpeed => _terminalFallSpeed;
 
-        /// <summary>Доля разницы углов, отрабатываемая за тик при развороте на ходу.</summary>
+        /// <summary>
+        /// Доля разницы углов, отрабатываемая за тик при развороте в сторону движения.
+        /// Так поворачиваются те, у кого нет взгляда, — мобы.
+        /// </summary>
         public float TurnResponsiveness => _turnResponsiveness;
+
+        /// <summary>
+        /// Насколько взгляд может уйти в сторону от корпуса, прежде чем корпус начнёт
+        /// доворачиваться.
+        /// </summary>
+        /// <remarks>
+        /// Без мёртвой зоны корпус подкручивается от дрожания мыши, и персонаж семенит
+        /// на месте: шагателю приходится догонять уезжающие дома стоп.
+        /// </remarks>
+        public float TurnDeadZoneDegrees => _turnDeadZoneDegrees;
+
+        /// <summary>
+        /// Предел доворота корпуса за один тик, в градусах.
+        /// </summary>
+        /// <remarks>
+        /// Градусы за тик, а не за секунду: время в симуляции измеряется тиками, и при
+        /// переигрывании предсказания счёт в секундах накапливал бы дрейф.
+        /// </remarks>
+        public float MaxTurnDegreesPerTick => _maxTurnDegreesPerTick;
 
         /// <summary>
         /// Наибольшая длина одного подшага перемещения. Меньше блока: иначе движение

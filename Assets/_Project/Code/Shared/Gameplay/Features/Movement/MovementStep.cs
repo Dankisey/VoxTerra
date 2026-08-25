@@ -60,8 +60,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
             state.IsGrounded = VoxelBox.IsSupported(world, state.Position, body.Radius);
 
-            if (HasMoveDirection(state.Direction))
-                state.Rotation = TurnedTowards(state.Rotation, state.Direction, settings);
+            state.Rotation = TurnedTowardsLook(state.Rotation, input.Yaw, settings);
 
             state.IsJumpRequested = false;
 
@@ -165,12 +164,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         }
 
         /// <summary>
-        /// Доворачивает персонажа в сторону движения на один тик.
+        /// Доворачивает в сторону движения на один тик. Так поворачиваются те, у кого нет
+        /// взгляда, — мобы.
         /// </summary>
         /// <remarks>
         /// Поворот — часть симуляции, а не отображения: от него зависит, куда полетит атака
         /// и куда смотрит хитбокс, а значит, его обязан считать сервер и обязан воспроизводить
         /// клиент при переигрывании.
+        ///
+        /// Игроки поворачиваются иначе — по взгляду, см. <see cref="TurnedTowardsLook"/>.
+        /// Двух правил не избежать: у монстра взгляда нет, а у игрока направление движения
+        /// и направление взгляда — разные вещи, в этом весь смысл свободного прицела.
         /// </remarks>
         public static quaternion TurnedTowards(quaternion rotation, float3 direction, MovementSettings settings)
         {
@@ -178,6 +182,69 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float step = math.saturate(settings.TurnResponsiveness * SimulationTime.TICK_DELTA);
 
             return math.slerp(rotation, target, step);
+        }
+
+        /// <summary>
+        /// Доворачивает корпус к углу взгляда на один тик.
+        /// </summary>
+        /// <remarks>
+        /// Корпус смотрит туда, куда смотрит игрок, а не туда, куда идёт. Это условие боя:
+        /// конус удара считается от поворота сущности, и отступать от монстра, продолжая
+        /// на него смотреть, можно только так.
+        ///
+        /// Два числа задают поведение. <b>Мёртвая зона</b> — насколько взгляд может уйти
+        /// в сторону, прежде чем корпус тронется: без неё корпус подкручивается от дрожания
+        /// мыши, а персонаж семенит на месте. <b>Предел за тик</b> не даёт корпусу
+        /// телепортироваться при рывке мыши на сто восемьдесят градусов.
+        ///
+        /// Функция без состояния, и это принципиально: предсказание переигрывает прошлые
+        /// тики, а «я сейчас в процессе доворота» пришлось бы держать в компоненте и
+        /// восстанавливать при откате. Отсюда следствие, которое надо знать: корпус
+        /// останавливается, как только разница вошла в мёртвую зону, а не доворачивается
+        /// до нуля. Значит после большого разворота корпус остаётся смотреть до мёртвой зоны
+        /// в стороне от взгляда — за читаемость этой разницы отвечает поворот головы.
+        ///
+        /// Возвращается <b>чистый поворот вокруг Y</b>: наклоны корпуса — дело отображения,
+        /// в симуляции у персонажа только курс.
+        /// </remarks>
+        public static quaternion TurnedTowardsLook(quaternion rotation, float lookYaw, MovementSettings settings)
+        {
+            float currentYaw = YawOf(rotation);
+            float difference = WrappedAngle(lookYaw - currentYaw);
+            float deadZone = math.radians(settings.TurnDeadZoneDegrees);
+
+            if (math.abs(difference) <= deadZone)
+                return rotation;
+
+            float limit = math.radians(settings.MaxTurnDegreesPerTick);
+            float step = math.clamp(difference, -limit, limit);
+
+            return quaternion.RotateY(currentYaw + step);
+        }
+
+        /// <summary>Курс, на который смотрит поворот: угол вокруг Y в радианах.</summary>
+        public static float YawOf(quaternion rotation)
+        {
+            float3 forward = math.mul(rotation, math.forward());
+
+            return math.atan2(forward.x, forward.z);
+        }
+
+        /// <summary>Приводит угол к диапазону от минус пи до пи.</summary>
+        /// <remarks>
+        /// Считается остатком, а не через <c>atan2(sin, cos)</c>: результат тот же, а синуса
+        /// с косинусом на горячем пути не нужно.
+        /// </remarks>
+        public static float WrappedAngle(float angle)
+        {
+            const float FULL_TURN = 2f * math.PI;
+
+            float wrapped = math.fmod(angle + math.PI, FULL_TURN);
+
+            if (wrapped < 0f)
+                wrapped += FULL_TURN;
+
+            return wrapped - math.PI;
         }
 
         private static float3 ClampToUnitLength(float2 moveAxis)

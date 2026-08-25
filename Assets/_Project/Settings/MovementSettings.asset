@@ -15,5 +15,7 @@ MonoBehaviour:
   _gravity: -25
   _terminalFallSpeed: -50
   _turnResponsiveness: 20
+  _turnDeadZoneDegrees: 45
+  _maxTurnDegreesPerTick: 12
   _maxSubstep: 0.9
   _overlapShare: 0.5
