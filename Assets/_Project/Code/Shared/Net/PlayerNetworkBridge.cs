@@ -307,6 +307,7 @@ namespace _Project.Code.Shared.Net
             _entity.ReplaceVelocity(float3.zero);
             _entity.ReplaceDirection(float3.zero);
             _entity.ReplaceInput(default(InputCommand));
+            _entity.ReplaceBodyYaw(MovementStep.YawOf(transform.rotation));
             _entity.isGrounded = false;
             _entity.isLocalPlayer = true;
             _entity.isPredictedMovement = true;
@@ -350,6 +351,7 @@ namespace _Project.Code.Shared.Net
                 Velocity = _entity.velocity.Value,
                 Direction = _entity.direction.Value,
                 Rotation = _entity.rotation.Value,
+                Yaw = _entity.bodyYaw.Value,
                 IsGrounded = _entity.isGrounded,
                 IsJumpRequested = false
             };
@@ -361,6 +363,7 @@ namespace _Project.Code.Shared.Net
             _entity.ReplaceVelocity(state.Velocity);
             _entity.ReplaceDirection(state.Direction);
             _entity.ReplaceRotation(state.Rotation);
+            _entity.ReplaceBodyYaw(state.Yaw);
             _entity.isGrounded = state.IsGrounded;
         }
 

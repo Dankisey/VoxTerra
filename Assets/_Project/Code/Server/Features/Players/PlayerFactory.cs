@@ -201,6 +201,7 @@ namespace _Project.Code.Server.Features.Players
 
             entity.AddPosition(spawnPosition);
             entity.AddRotation(quaternion.identity);
+            entity.AddBodyYaw(0f);
             entity.AddVelocity(float3.zero);
             entity.AddDirection(float3.zero);
             entity.AddSpeed(_settings.Speed);

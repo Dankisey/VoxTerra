@@ -9,29 +9,31 @@
 public static class GameComponentsLookup {
 
     public const int Appearance = 0;
-    public const int ClientMirror = 1;
-    public const int Direction = 2;
-    public const int Grounded = 3;
-    public const int Input = 4;
-    public const int JumpRequest = 5;
-    public const int JumpSpeed = 6;
-    public const int LocalPlayer = 7;
-    public const int NetworkId = 8;
-    public const int NextNetworkId = 9;
-    public const int OwnerConnectionId = 10;
-    public const int Player = 11;
-    public const int Position = 12;
-    public const int PredictedMovement = 13;
-    public const int Rotation = 14;
-    public const int Speed = 15;
-    public const int Velocity = 16;
-    public const int CapsuleShape = 17;
-    public const int SimulationTick = 18;
+    public const int BodyYaw = 1;
+    public const int ClientMirror = 2;
+    public const int Direction = 3;
+    public const int Grounded = 4;
+    public const int Input = 5;
+    public const int JumpRequest = 6;
+    public const int JumpSpeed = 7;
+    public const int LocalPlayer = 8;
+    public const int NetworkId = 9;
+    public const int NextNetworkId = 10;
+    public const int OwnerConnectionId = 11;
+    public const int Player = 12;
+    public const int Position = 13;
+    public const int PredictedMovement = 14;
+    public const int Rotation = 15;
+    public const int Speed = 16;
+    public const int Velocity = 17;
+    public const int CapsuleShape = 18;
+    public const int SimulationTick = 19;
 
-    public const int TotalComponents = 19;
+    public const int TotalComponents = 20;
 
     public static readonly string[] componentNames = {
         "Appearance",
+        "BodyYaw",
         "ClientMirror",
         "Direction",
         "Grounded",
@@ -54,6 +56,7 @@ public static class GameComponentsLookup {
 
     public static readonly System.Type[] componentTypes = {
         typeof(_Project.Code.Shared.EntitasCore.Common.AppearanceComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.BodyYawComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.ClientMirrorComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.DirectionComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.GroundedComponent),

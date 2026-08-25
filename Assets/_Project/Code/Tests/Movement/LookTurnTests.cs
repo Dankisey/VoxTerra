@@ -6,19 +6,23 @@ using UnityEngine;
 namespace _Project.Code.Tests.Movement
 {
     /// <summary>
-    /// Разворот корпуса по углу взгляда: мёртвая зона, предел за тик, отсутствие проскока.
+    /// Разворот корпуса по углу взгляда: мёртвая зона, предел за тик, направление рывка.
     /// </summary>
     /// <remarks>
     /// Функция без состояния и без мира, поэтому проверяется напрямую, без сцены и сущностей.
     /// Проверять её стоит именно тестом: и слишком маленькая мёртвая зона, и слишком большой
     /// предел за тик дают не ошибку, а неприятное управление, которое потом объясняют
     /// «так ощущается».
+    ///
+    /// Углы здесь везде <b>не свёрнуты</b> в один оборот, и это не мелочь: именно на свёртке
+    /// корпус разворачивался не в ту сторону при рывке больше полуоборота.
     /// </remarks>
     [TestFixture]
     public sealed class LookTurnTests
     {
         private const float DEAD_ZONE_DEGREES = 45f;
         private const float MAX_TURN_DEGREES = 12f;
+        private const float CATCH_UP_SHARE = 0.25f;
         private const float TOLERANCE_DEGREES = 0.01f;
 
         private MovementSettings _settings;
@@ -28,8 +32,9 @@ namespace _Project.Code.Tests.Movement
         {
             _settings = ScriptableObject.CreateInstance<MovementSettings>();
 
-            SetFloat("_turnDeadZoneDegrees", DEAD_ZONE_DEGREES);
-            SetFloat("_maxTurnDegreesPerTick", MAX_TURN_DEGREES);
+            SetPrivate("_turnDeadZoneDegrees", DEAD_ZONE_DEGREES);
+            SetPrivate("_maxTurnDegreesPerTick", MAX_TURN_DEGREES);
+            SetPrivate("_turnCatchUpShare", CATCH_UP_SHARE);
         }
 
         [TearDown]
@@ -39,14 +44,11 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void LookInsideDeadZone_KeepsRotation()
+        public void LookInsideDeadZone_KeepsCourse()
         {
-            quaternion rotation = quaternion.identity;
-            float lookYaw = math.radians(DEAD_ZONE_DEGREES - 1f);
+            float turned = Turn(0f, DEAD_ZONE_DEGREES - 1f);
 
-            quaternion turned = MovementStep.TurnedTowardsLook(rotation, lookYaw, _settings);
-
-            Assert.AreEqual(0f, YawDegreesOf(turned), TOLERANCE_DEGREES);
+            Assert.AreEqual(0f, turned, TOLERANCE_DEGREES);
         }
 
         /// <remarks>
@@ -58,122 +60,148 @@ namespace _Project.Code.Tests.Movement
         {
             const float MARGIN_DEGREES = 0.1f;
 
-            quaternion inside = MovementStep.TurnedTowardsLook(
-                quaternion.identity,
-                math.radians(DEAD_ZONE_DEGREES - MARGIN_DEGREES),
-                _settings);
-
-            quaternion outside = MovementStep.TurnedTowardsLook(
-                quaternion.identity,
-                math.radians(DEAD_ZONE_DEGREES + MARGIN_DEGREES),
-                _settings);
-
-            Assert.AreEqual(0f, YawDegreesOf(inside), TOLERANCE_DEGREES, "внутри мёртвой зоны корпус стоит");
-            Assert.AreEqual(MAX_TURN_DEGREES, YawDegreesOf(outside), TOLERANCE_DEGREES, "за мёртвой зоной корпус идёт");
+            Assert.AreEqual(0f, Turn(0f, DEAD_ZONE_DEGREES - MARGIN_DEGREES), TOLERANCE_DEGREES, "внутри зоны корпус стоит");
+            Assert.AreEqual(MAX_TURN_DEGREES, Turn(0f, DEAD_ZONE_DEGREES + MARGIN_DEGREES), TOLERANCE_DEGREES, "за зоной корпус идёт");
         }
 
         [Test]
         public void LookOutsideDeadZone_TurnsByLimit()
         {
-            quaternion turned = MovementStep.TurnedTowardsLook(
-                quaternion.identity,
-                math.radians(90f),
-                _settings);
-
-            Assert.AreEqual(MAX_TURN_DEGREES, YawDegreesOf(turned), TOLERANCE_DEGREES);
+            Assert.AreEqual(MAX_TURN_DEGREES, Turn(0f, 90f), TOLERANCE_DEGREES);
+            Assert.AreEqual(-MAX_TURN_DEGREES, Turn(0f, -90f), TOLERANCE_DEGREES);
         }
 
         /// <remarks>
-        /// Тот самый случай из плана: рывок мыши на разворот кругом. Пройти надо 180 минус
+        /// Тот самый баг, который поймал пользователь: рывок мыши влево больше полуоборота.
+        /// Свёрнутая разница дала бы короткую дугу и увела корпус <b>вправо</b> — то есть
+        /// в сторону, противоположную движению мыши.
+        /// </remarks>
+        [Test]
+        public void FlickBeyondHalfTurn_KeepsTheDirectionOfTheFlick()
+        {
+            Assert.Less(Turn(0f, -200f), 0f, "рывок влево — корпус влево");
+            Assert.Greater(Turn(0f, 200f), 0f, "рывок вправо — корпус вправо");
+        }
+
+        /// <remarks>
+        /// Крайний случай той же природы: полный оборот и ещё немного. Свёртка сделала бы
+        /// из 370° влево десять градусов вправо, то есть корпус вообще не тронулся бы,
+        /// оставшись внутри мёртвой зоны.
+        /// </remarks>
+        [Test]
+        public void FullTurnFlick_MovesTheBody()
+        {
+            Assert.Less(Turn(0f, -370f), 0f);
+        }
+
+        /// <remarks>
+        /// Догон: за полуоборотом корпус отрабатывает долю отставания за тик, а не ровный
+        /// предел. Без этого рывок на три оборота отрабатывался бы три секунды — 1080
+        /// градусов по 12 за тик.
+        /// </remarks>
+        [Test]
+        public void FlickBeyondHalfTurn_TurnsByTheCatchUpShare()
+        {
+            const float LOOK_DEGREES = 360f;
+
+            Assert.AreEqual(LOOK_DEGREES * CATCH_UP_SHARE, Turn(0f, LOOK_DEGREES), TOLERANCE_DEGREES);
+        }
+
+        /// <remarks>
+        /// Три оборота — заведомо больше, чем даёт живая мышь, и всё равно должны закрыться
+        /// за секунду. Без догона это три секунды: 1080 градусов по 12 за тик.
+        /// </remarks>
+        [Test]
+        public void ThreeTurnFlick_SettlesWithinASecond()
+        {
+            const float LOOK_DEGREES = 3f * 360f;
+            const int TICKS_IN_SECOND = 30;
+
+            float bodyDegrees = 0f;
+
+            for (int tick = 0; tick < TICKS_IN_SECOND; tick++)
+                bodyDegrees = Turn(bodyDegrees, LOOK_DEGREES);
+
+            Assert.LessOrEqual(LOOK_DEGREES - bodyDegrees, DEAD_ZONE_DEGREES + TOLERANCE_DEGREES);
+        }
+
+        /// <remarks>
+        /// Внутри полуоборота догон не работает и работать не должен: обычный разворот
+        /// обязан идти ровным пределом за тик, иначе крутить мышью станет неприятно.
+        /// </remarks>
+        [Test]
+        public void FlickWithinHalfTurn_TurnsAtTheSteadyLimit()
+        {
+            Assert.AreEqual(MAX_TURN_DEGREES, Turn(0f, 179f), TOLERANCE_DEGREES);
+        }
+
+        /// <remarks>
+        /// Тот же случай из плана: рывок взгляда на полуоборот. Пройти надо 180 минус
         /// мёртвая зона, то есть 135 градусов по 12 за тик — двенадцать тиков, последний
         /// неполный.
         /// </remarks>
         [Test]
         public void HalfTurnFlick_SettlesInPredictableTickCount()
         {
-            quaternion rotation = quaternion.identity;
-            float lookYaw = math.radians(180f);
-            int expectedTicks = (int)math.ceil((180f - DEAD_ZONE_DEGREES) / MAX_TURN_DEGREES);
+            const float LOOK_DEGREES = 180f;
+
+            float bodyDegrees = 0f;
+            int expectedTicks = (int)math.ceil((LOOK_DEGREES - DEAD_ZONE_DEGREES) / MAX_TURN_DEGREES);
 
             for (int tick = 0; tick < expectedTicks; tick++)
             {
-                quaternion next = MovementStep.TurnedTowardsLook(rotation, lookYaw, _settings);
-                float step = math.abs(YawDegreesOf(next) - YawDegreesOf(rotation));
+                float next = Turn(bodyDegrees, LOOK_DEGREES);
 
-                Assert.LessOrEqual(step, MAX_TURN_DEGREES + TOLERANCE_DEGREES, "тик " + tick);
+                Assert.LessOrEqual(math.abs(next - bodyDegrees), MAX_TURN_DEGREES + TOLERANCE_DEGREES, "тик " + tick);
 
-                rotation = next;
+                bodyDegrees = next;
             }
 
-            float difference = math.abs(math.degrees(MovementStep.WrappedAngle(lookYaw - MovementStep.YawOf(rotation))));
-
-            Assert.LessOrEqual(difference, DEAD_ZONE_DEGREES + TOLERANCE_DEGREES);
+            Assert.LessOrEqual(LOOK_DEGREES - bodyDegrees, DEAD_ZONE_DEGREES + TOLERANCE_DEGREES);
         }
 
         [Test]
         public void Turning_NeverOvershootsTheLook()
         {
-            quaternion rotation = quaternion.identity;
-            float lookYaw = math.radians(50f);
-            float sign = math.sign(MovementStep.WrappedAngle(lookYaw - MovementStep.YawOf(rotation)));
+            const float LOOK_DEGREES = 50f;
+
+            float bodyDegrees = 0f;
 
             for (int tick = 0; tick < 100; tick++)
             {
-                rotation = MovementStep.TurnedTowardsLook(rotation, lookYaw, _settings);
+                bodyDegrees = Turn(bodyDegrees, LOOK_DEGREES);
 
-                float difference = MovementStep.WrappedAngle(lookYaw - MovementStep.YawOf(rotation));
-
-                if (math.abs(difference) <= math.radians(TOLERANCE_DEGREES))
-                    continue;
-
-                Assert.AreEqual(sign, math.sign(difference), "тик " + tick + ": корпус проскочил взгляд");
+                Assert.LessOrEqual(bodyDegrees, LOOK_DEGREES + TOLERANCE_DEGREES, "тик " + tick + ": корпус проскочил взгляд");
             }
         }
 
         /// <remarks>
-        /// Разворот идёт короткой дугой: взгляд на 190 градусов — это 170 градусов влево,
-        /// а не 190 вправо.
+        /// Поворот сущности считается из курса, а не наоборот, поэтому курс обязан
+        /// доставаться из кватерниона обратно: этим мост поднимает курс у персонажа,
+        /// который только что появился.
         /// </remarks>
         [Test]
-        public void Turning_TakesTheShorterArc()
+        public void YawOf_ReadsTheCourseBack()
         {
-            quaternion turned = MovementStep.TurnedTowardsLook(
-                quaternion.identity,
-                math.radians(190f),
+            const float COURSE_DEGREES = 123f;
+
+            quaternion rotation = quaternion.RotateY(math.radians(COURSE_DEGREES));
+
+            Assert.AreEqual(COURSE_DEGREES, math.degrees(MovementStep.YawOf(rotation)), TOLERANCE_DEGREES);
+        }
+
+        /// <summary>Один тик разворота в градусах: и вход, и выход — курс корпуса.</summary>
+        private float Turn(float bodyDegrees, float lookDegrees)
+        {
+            float turned = MovementStep.TurnedTowardsLook(
+                math.radians(bodyDegrees),
+                math.radians(lookDegrees),
                 _settings);
 
-            Assert.AreEqual(-MAX_TURN_DEGREES, YawDegreesOf(turned), TOLERANCE_DEGREES);
+            return math.degrees(turned);
         }
 
-        [Test]
-        public void WrappedAngle_MapsToHalfTurnRange()
-        {
-            Assert.AreEqual(-170f, math.degrees(MovementStep.WrappedAngle(math.radians(190f))), TOLERANCE_DEGREES);
-            Assert.AreEqual(170f, math.degrees(MovementStep.WrappedAngle(math.radians(-190f))), TOLERANCE_DEGREES);
-            Assert.AreEqual(0f, math.degrees(MovementStep.WrappedAngle(math.radians(720f))), TOLERANCE_DEGREES);
-        }
-
-        /// <remarks>
-        /// Наклоны корпуса — дело отображения, в симуляции у персонажа только курс. Поворот
-        /// с питчем на входе обязан вернуться чистым поворотом вокруг Y.
-        /// </remarks>
-        [Test]
-        public void Turning_DropsPitchAndRoll()
-        {
-            quaternion tilted = quaternion.Euler(math.radians(30f), 0f, math.radians(20f));
-
-            quaternion turned = MovementStep.TurnedTowardsLook(tilted, math.radians(180f), _settings);
-            float3 up = math.mul(turned, math.up());
-
-            Assert.AreEqual(1f, up.y, 0.001f);
-        }
-
-        private static float YawDegreesOf(quaternion rotation)
-        {
-            return math.degrees(MovementStep.YawOf(rotation));
-        }
-
-        private void SetFloat(string field, float value)
+        private void SetPrivate(string field, object value)
         {
             typeof(MovementSettings)
                 .GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)

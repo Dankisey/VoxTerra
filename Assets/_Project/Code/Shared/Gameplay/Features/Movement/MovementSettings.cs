@@ -30,6 +30,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [SerializeField, Min(0f)] private float _turnResponsiveness = 20f;
         [SerializeField, Range(0f, 90f)] private float _turnDeadZoneDegrees = 45f;
         [SerializeField, Range(1f, 90f)] private float _maxTurnDegreesPerTick = 12f;
+        [SerializeField, Range(0f, 1f)] private float _turnCatchUpShare = 0.25f;
 
         [Header("Столкновения")]
         [SerializeField, Min(0.05f)] private float _maxSubstep = 0.9f;
@@ -65,6 +66,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// переигрывании предсказания счёт в секундах накапливал бы дрейф.
         /// </remarks>
         public float MaxTurnDegreesPerTick => _maxTurnDegreesPerTick;
+
+        /// <summary>
+        /// Какую долю отставания корпус отрабатывает за тик, когда отстал больше полуоборота.
+        /// </summary>
+        /// <remarks>
+        /// Нужно затем, что мышь можно крутить быстрее, чем корпус успевает поворачиваться,
+        /// и отставание накапливается. Без догона рывок на три оборота заставил бы корпус
+        /// доворачиваться три секунды после того, как игрок остановился. Доля, а не число
+        /// тиков: доля не требует помнить, сколько тиков уже прошло, а состояния у разворота
+        /// нет намеренно. Обычный предел за тик при этом не отменяется — догон включается
+        /// только за полуоборотом и только пока он быстрее предела.
+        /// </remarks>
+        public float TurnCatchUpShare => _turnCatchUpShare;
 
         /// <summary>
         /// Наибольшая длина одного подшага перемещения. Меньше блока: иначе движение

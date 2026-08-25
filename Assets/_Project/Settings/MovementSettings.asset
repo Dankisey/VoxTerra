@@ -17,5 +17,6 @@ MonoBehaviour:
   _turnResponsiveness: 20
   _turnDeadZoneDegrees: 45
   _maxTurnDegreesPerTick: 12
+  _turnCatchUpShare: 0.25
   _maxSubstep: 0.9
   _overlapShare: 0.5

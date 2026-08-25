@@ -25,6 +25,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         public quaternion Rotation;
 
+        /// <summary>
+        /// Курс корпуса в радианах, без свёртки в один оборот. Кватернион
+        /// <see cref="Rotation"/> считается из него.
+        /// </summary>
+        public float Yaw;
+
         public bool IsGrounded;
 
         /// <summary>Однотиковый запрос прыжка: в конце тика его снимают.</summary>

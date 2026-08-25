@@ -60,7 +60,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
             state.IsGrounded = VoxelBox.IsSupported(world, state.Position, body.Radius);
 
-            state.Rotation = TurnedTowardsLook(state.Rotation, input.Yaw, settings);
+            state.Yaw = TurnedTowardsLook(state.Yaw, input.Yaw, settings);
+            state.Rotation = quaternion.RotateY(state.Yaw);
 
             state.IsJumpRequested = false;
 
@@ -185,41 +186,50 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         }
 
         /// <summary>
-        /// Доворачивает корпус к углу взгляда на один тик.
+        /// Доворачивает курс корпуса к углу взгляда на один тик. Оба угла — в радианах
+        /// и <b>без свёртки</b> в один оборот.
         /// </summary>
         /// <remarks>
         /// Корпус смотрит туда, куда смотрит игрок, а не туда, куда идёт. Это условие боя:
         /// конус удара считается от поворота сущности, и отступать от монстра, продолжая
         /// на него смотреть, можно только так.
         ///
-        /// Два числа задают поведение. <b>Мёртвая зона</b> — насколько взгляд может уйти
+        /// <b>Углы не свёрнуты, и это главное здесь.</b> Свёрнутая разница всегда даёт
+        /// короткую дугу — а игрок, крутанувший мышь на 200° влево, видит, как корпус пошёл
+        /// на 160° вправо, и это выглядит поломкой. Несвёрнутая разница хранит направление
+        /// рывка, поэтому корпус идёт туда же, куда повёл мышь игрок. Ровно за этим курс
+        /// живёт отдельным числом, а не восстанавливается из кватерниона: кватернион знает
+        /// поворот с точностью до полного оборота и направление рывка теряет.
+        ///
+        /// Три числа задают поведение. <b>Мёртвая зона</b> — насколько взгляд может уйти
         /// в сторону, прежде чем корпус тронется: без неё корпус подкручивается от дрожания
         /// мыши, а персонаж семенит на месте. <b>Предел за тик</b> не даёт корпусу
-        /// телепортироваться при рывке мыши на сто восемьдесят градусов.
+        /// телепортироваться при рывке. <b>Доля догона</b> включается, когда отставание
+        /// перевалило полуоборот: мышь можно крутить быстрее, чем корпус поворачивается,
+        /// и без догона рывок на три оборота отрабатывался бы три секунды.
         ///
-        /// Функция без состояния, и это принципиально: предсказание переигрывает прошлые
-        /// тики, а «я сейчас в процессе доворота» пришлось бы держать в компоненте и
-        /// восстанавливать при откате. Отсюда следствие, которое надо знать: корпус
-        /// останавливается, как только разница вошла в мёртвую зону, а не доворачивается
-        /// до нуля. Значит после большого разворота корпус остаётся смотреть до мёртвой зоны
-        /// в стороне от взгляда — за читаемость этой разницы отвечает поворот головы.
-        ///
-        /// Возвращается <b>чистый поворот вокруг Y</b>: наклоны корпуса — дело отображения,
-        /// в симуляции у персонажа только курс.
+        /// Состояния у функции нет — курс приходит аргументом и уходит результатом, — поэтому
+        /// переигрывание при откате предсказания честное. Отсюда следствие, которое надо
+        /// знать: корпус останавливается, как только разница вошла в мёртвую зону, а не
+        /// доворачивается до нуля. Значит после большого разворота корпус остаётся смотреть
+        /// до мёртвой зоны в стороне от взгляда — за читаемость этой разницы отвечает
+        /// поворот головы.
         /// </remarks>
-        public static quaternion TurnedTowardsLook(quaternion rotation, float lookYaw, MovementSettings settings)
+        public static float TurnedTowardsLook(float bodyYaw, float lookYaw, MovementSettings settings)
         {
-            float currentYaw = YawOf(rotation);
-            float difference = WrappedAngle(lookYaw - currentYaw);
+            float difference = lookYaw - bodyYaw;
             float deadZone = math.radians(settings.TurnDeadZoneDegrees);
 
             if (math.abs(difference) <= deadZone)
-                return rotation;
+                return bodyYaw;
 
             float limit = math.radians(settings.MaxTurnDegreesPerTick);
-            float step = math.clamp(difference, -limit, limit);
+            float distance = math.abs(difference);
 
-            return quaternion.RotateY(currentYaw + step);
+            if (distance > math.PI)
+                limit = math.max(limit, distance * settings.TurnCatchUpShare);
+
+            return bodyYaw + math.clamp(difference, -limit, limit);
         }
 
         /// <summary>Курс, на который смотрит поворот: угол вокруг Y в радианах.</summary>
@@ -228,23 +238,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float3 forward = math.mul(rotation, math.forward());
 
             return math.atan2(forward.x, forward.z);
-        }
-
-        /// <summary>Приводит угол к диапазону от минус пи до пи.</summary>
-        /// <remarks>
-        /// Считается остатком, а не через <c>atan2(sin, cos)</c>: результат тот же, а синуса
-        /// с косинусом на горячем пути не нужно.
-        /// </remarks>
-        public static float WrappedAngle(float angle)
-        {
-            const float FULL_TURN = 2f * math.PI;
-
-            float wrapped = math.fmod(angle + math.PI, FULL_TURN);
-
-            if (wrapped < 0f)
-                wrapped += FULL_TURN;
-
-            return wrapped - math.PI;
         }
 
         private static float3 ClampToUnitLength(float2 moveAxis)
