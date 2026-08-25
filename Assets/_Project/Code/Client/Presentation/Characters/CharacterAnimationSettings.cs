@@ -33,6 +33,9 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(1, 30)] private int _minSwingTicks = 2;
         [SerializeField, Min(0f)] private float _swingArcHeight = 0.28f;
 
+        [Header("Опора под ногой")]
+        [SerializeField, Min(0f)] private float _maxFootGroundDrop = 0.4f;
+
         [Header("Поворот стопы")]
         [SerializeField, Range(5f, 90f)] private float _maxFootYawDrift = 30f;
         [SerializeField, Min(0f)] private float _footTurnLeadSeconds = 0.12f;
@@ -42,10 +45,15 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0.1f)] private float _groundProbeUp = 1.2f;
         [SerializeField, Min(0.1f)] private float _groundProbeDown = 1.2f;
 
+        [Header("Носок")]
+        [SerializeField, Range(0f, 80f)] private float _airToePitchDegrees = 35f;
+        [SerializeField, Range(0f, 80f)] private float _pushOffPitchDegrees = 22f;
+        [SerializeField, Min(0.01f)] private float _pitchTimeConstant = 0.08f;
+
         [Header("Воздух и сглаживание")]
         [SerializeField, Min(0f)] private float _airTuck = 0.18f;
+        [SerializeField, Min(0.1f)] private float _maxAirFootDistance = 0.55f;
         [SerializeField, Min(0.01f)] private float _chaseTimeConstant = 0.07f;
-        [SerializeField, Min(0.001f)] private float _plantEpsilon = 0.03f;
         [SerializeField, Min(0.1f)] private float _teleportThreshold = 1f;
 
         /// <summary>
@@ -130,6 +138,17 @@ namespace _Project.Code.Client.Presentation.Characters
         public float SwingArcHeight => _swingArcHeight;
 
         /// <summary>
+        /// Насколько ниже опоры под телом разрешено искать опору под стопой.
+        /// </summary>
+        /// <remarks>
+        /// Персонаж, стоящий на краю блока, обеими стопами стоит на <b>этом же</b> блоке —
+        /// иначе одна нога проваливается на уступ ниже и получается шпагат. Дом стопы,
+        /// у которого опора ниже предела, подтягивается к телу, пока не найдётся опора
+        /// на уровне тела.
+        /// </remarks>
+        public float MaxFootGroundDrop => _maxFootGroundDrop;
+
+        /// <summary>
         /// Насколько курс корпуса может уйти от курса стопы, прежде чем стопа перешагнёт.
         /// </summary>
         /// <remarks>
@@ -158,8 +177,40 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Насколько ниже точки поиска смотрит щуп опоры.</summary>
         public float GroundProbeDown => _groundProbeDown;
 
+        /// <summary>Угол носка вниз в воздухе.</summary>
+        /// <remarks>
+        /// Носок вниз в полёте — это то, что делает прыжок читаемым: стопа, висящая плашмя,
+        /// выглядит отключённой от тела.
+        /// </remarks>
+        public float AirToePitchDegrees => _airToePitchDegrees;
+
+        /// <summary>Угол носка вниз в начале переноса — отталкивание.</summary>
+        /// <remarks>
+        /// Стопа уходит в перенос «с носка» и приземляется плашмя: угол берётся наибольшим
+        /// в момент отрыва и сходит к нулю к постановке.
+        /// </remarks>
+        public float PushOffPitchDegrees => _pushOffPitchDegrees;
+
+        /// <summary>Время, за которое носок доворачивается к нужному углу.</summary>
+        /// <remarks>
+        /// Носок сглаживается всегда, включая опорную стопу: «возвращать мягко при
+        /// приземлении» — это именно про него. Позиция опорной стопы при этом остаётся
+        /// точной, сглаживается только угол.
+        /// </remarks>
+        public float PitchTimeConstant => _pitchTimeConstant;
+
         /// <summary>На сколько стопы поджимаются к телу, когда опоры под ними нет.</summary>
         public float AirTuck => _airTuck;
+
+        /// <summary>
+        /// Предельное расстояние от тела до стопы в воздухе.
+        /// </summary>
+        /// <remarks>
+        /// В момент отрыва стопы остаются там, где стояли, и тело уходит вверх — без предела
+        /// ноги растягиваются за телом на метр, и сглаживание тут не помогает, потому что
+        /// сглаживает оно путь, а не длину. Предел просто не даёт стопе оказаться дальше.
+        /// </remarks>
+        public float MaxAirFootDistance => _maxAirFootDistance;
 
         /// <summary>
         /// Время сглаживания, за которое стопа догоняет желаемую точку в воздухе
@@ -172,9 +223,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// иначе вернётся проскальзывание.
         /// </remarks>
         public float ChaseTimeConstant => _chaseTimeConstant;
-
-        /// <summary>Насколько близко к желаемой точке стопа должна подойти, чтобы считаться поставленной.</summary>
-        public float PlantEpsilon => _plantEpsilon;
 
         /// <summary>
         /// Смещение корня за кадр, после которого постановка сбрасывается целиком.

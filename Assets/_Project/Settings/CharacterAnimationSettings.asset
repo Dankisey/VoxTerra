@@ -22,12 +22,16 @@ MonoBehaviour:
   _maxSwingTicks: 6
   _minSwingTicks: 2
   _swingArcHeight: 0.28
+  _maxFootGroundDrop: 0.4
   _maxFootYawDrift: 30
   _footTurnLeadSeconds: 0.12
   _maxFootYawOffsetDegrees: 25
   _groundProbeUp: 1.2
   _groundProbeDown: 1.2
+  _airToePitchDegrees: 35
+  _pushOffPitchDegrees: 22
+  _pitchTimeConstant: 0.08
   _airTuck: 0.18
+  _maxAirFootDistance: 0.55
   _chaseTimeConstant: 0.07
-  _plantEpsilon: 0.03
   _teleportThreshold: 1

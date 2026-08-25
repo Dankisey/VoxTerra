@@ -49,6 +49,12 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Курс правой стопы в радианах.</summary>
         public float RightYaw => _right.RenderedYaw;
 
+        /// <summary>Угол носка левой стопы вниз, в радианах.</summary>
+        public float LeftPitch => _left.Pitch;
+
+        /// <summary>Угол носка правой стопы вниз, в радианах.</summary>
+        public float RightPitch => _right.Pitch;
+
         /// <summary>Нет ли опоры под обеими стопами.</summary>
         public bool IsAirborne => _wasAirborne;
 
@@ -87,6 +93,9 @@ namespace _Project.Code.Client.Presentation.Characters
                 Plant(ref _left, homeLeft, bodyYaw);
                 Plant(ref _right, homeRight, bodyYaw);
 
+                _left.Pitch = 0f;
+                _right.Pitch = 0f;
+
                 Remember(root, bodyYaw);
 
                 return;
@@ -97,40 +106,45 @@ namespace _Project.Code.Client.Presentation.Characters
 
             Remember(root, bodyYaw);
 
+            float bodySpeed = math.length(new float3(velocity.x, 0f, velocity.z));
+            float swingSeconds = FootStepper.SwingSecondsOf(bodySpeed, settings);
+
             if (hasGroundLeft == false && hasGroundRight == false)
             {
                 _wasAirborne = true;
 
-                Chase(ref _left, TuckOf(homeLeft, settings), bodyYaw, deltaTime, settings);
-                Chase(ref _right, TuckOf(homeRight, settings), bodyYaw, deltaTime, settings);
+                Chase(ref _left, AirTargetOf(homeLeft, root, settings), bodyYaw, deltaTime, settings);
+                Chase(ref _right, AirTargetOf(homeRight, root, settings), bodyYaw, deltaTime, settings);
+
+                ApplyPitch(ref _left, deltaTime, settings);
+                ApplyPitch(ref _right, deltaTime, settings);
 
                 return;
             }
 
-            // Приземление: стопы не прыгают на землю, а сглаженно доезжают до неё и там
-            // встают. Скачок к полу при касании был самым заметным изъяном первой версии.
+            // Приземление: стопы доезжают до земли переносом, а не догоном, и режим воздуха
+            // снимается сразу. Раньше он снимался по близости стопы к дому — а на бегу дом
+            // убегает быстрее, чем догон его закрывает, и шагатель оставался в догоне
+            // навсегда. Снаружи это выглядело так: после прыжка ноги перестают шагать.
             if (_wasAirborne)
             {
-                bool leftLanded = ChaseAndPlant(ref _left, homeLeft, bodyYaw, deltaTime, settings);
-                bool rightLanded = ChaseAndPlant(ref _right, homeRight, bodyYaw, deltaTime, settings);
+                _wasAirborne = false;
 
-                if (leftLanded && rightLanded)
-                    _wasAirborne = false;
-
-                return;
+                StartLanding(ref _left, homeLeft, bodyYaw, swingSeconds, settings);
+                StartLanding(ref _right, homeRight, bodyYaw, swingSeconds, settings);
             }
 
             Advance(ref _left, deltaTime, settings);
             Advance(ref _right, deltaTime, settings);
-
-            float bodySpeed = math.length(new float3(velocity.x, 0f, velocity.z));
-            float swingSeconds = FootStepper.SwingSecondsOf(bodySpeed, settings);
 
             TryStartStep(ref _left, _right, homeLeft, -1f, root, rotation, velocity, bodyYaw, turnRate, ankleHeight, swingSeconds, world, settings);
             TryStartStep(ref _right, _left, homeRight, 1f, root, rotation, velocity, bodyYaw, turnRate, ankleHeight, swingSeconds, world, settings);
 
             Render(ref _left, settings);
             Render(ref _right, settings);
+
+            ApplyPitch(ref _left, deltaTime, settings);
+            ApplyPitch(ref _right, deltaTime, settings);
         }
 
         /// <summary>Курс, на который смотрит поворот: угол вокруг Y в радианах.</summary>
@@ -156,19 +170,18 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             float3 home = root + math.mul(rotation, new float3(sideOffset, 0f, 0f));
 
-            hasGround = FootStepper.TryFindGround(world, home, settings.GroundProbeUp, settings.GroundProbeDown, out float groundHeight);
-
-            if (hasGround)
-                home.y = groundHeight + ankleHeight;
-            else
-                home.y = root.y + ankleHeight;
-
-            return home;
+            return FootStepper.SupportedHomeOf(world, root, home, ankleHeight, settings, out hasGround);
         }
 
         private static float3 TuckOf(float3 home, CharacterAnimationSettings settings)
         {
             return home + new float3(0f, settings.AirTuck, 0f);
+        }
+
+        /// <summary>Желаемая точка стопы в воздухе: дом с поджатием и не дальше предела от тела.</summary>
+        private static float3 AirTargetOf(float3 home, float3 root, CharacterAnimationSettings settings)
+        {
+            return FootStepper.ClampedToBody(TuckOf(home, settings), root, settings.MaxAirFootDistance);
         }
 
         private static void Plant(ref Foot foot, float3 point, float yaw)
@@ -178,6 +191,26 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.Yaw = yaw;
             foot.RenderedYaw = yaw;
             foot.Mode = FootMode.Planted;
+        }
+
+        /// <summary>
+        /// Заводит перенос стопы на землю после полёта.
+        /// </summary>
+        /// <remarks>
+        /// Переносом, а не догоном: перенос кончается точной постановкой, и после него машина
+        /// возвращается к обычному шагу. Дуги у этого переноса нет — стопа идёт вниз, и подъём
+        /// по дороге читался бы как лишний подскок.
+        /// </remarks>
+        private static void StartLanding(ref Foot foot, float3 home, float bodyYaw, float swingSeconds, CharacterAnimationSettings settings)
+        {
+            foot.SwingFrom = foot.Rendered;
+            foot.SwingFromYaw = foot.RenderedYaw;
+            foot.SwingTo = home;
+            foot.SwingToYaw = bodyYaw;
+            foot.SwingSeconds = swingSeconds;
+            foot.ArcHeight = 0f;
+            foot.Phase = 0f;
+            foot.Mode = FootMode.Stepping;
         }
 
         /// <remarks>
@@ -192,19 +225,6 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.RenderedYaw = FootStepper.SmoothedAngleTowards(foot.RenderedYaw, bodyYaw, deltaTime, settings.ChaseTimeConstant);
             foot.Position = foot.Rendered;
             foot.Yaw = foot.RenderedYaw;
-        }
-
-        /// <summary>Догоняет точку на земле и встаёт в неё, когда подошёл достаточно близко.</summary>
-        private static bool ChaseAndPlant(ref Foot foot, float3 home, float bodyYaw, float deltaTime, CharacterAnimationSettings settings)
-        {
-            Chase(ref foot, home, bodyYaw, deltaTime, settings);
-
-            if (math.distance(foot.Rendered, home) > settings.PlantEpsilon)
-                return false;
-
-            Plant(ref foot, home, bodyYaw);
-
-            return true;
         }
 
         private static void Advance(ref Foot foot, float deltaTime, CharacterAnimationSettings settings)
@@ -266,6 +286,7 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.SwingTo = FootStepper.StepTargetOf(world, home, velocity, root, rotation, sideSign, ankleHeight, swingSeconds, settings);
             foot.SwingToYaw = PlantYawOf(bodyYaw, turnRate, settings);
             foot.SwingSeconds = swingSeconds;
+            foot.ArcHeight = settings.SwingArcHeight;
             foot.Phase = 0f;
             foot.Mode = FootMode.Stepping;
         }
@@ -297,8 +318,32 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
             }
 
-            foot.Rendered = FootStepper.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.Phase, settings.SwingArcHeight);
+            foot.Rendered = FootStepper.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.Phase, foot.ArcHeight);
             foot.RenderedYaw = foot.SwingFromYaw + FootStepper.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.Phase);
+        }
+
+        /// <summary>
+        /// Доворачивает носок к нужному углу: вниз в воздухе и на отталкивании, в ноль
+        /// на опоре.
+        /// </summary>
+        /// <remarks>
+        /// Сглаживается всегда и в любом режиме, включая опорную стопу, — иначе возврат
+        /// носка при приземлении был бы мгновенным, а просили именно мягкий. Позиция опорной
+        /// стопы при этом остаётся точной: сглаживается только угол.
+        ///
+        /// На отталкивании угол наибольший в момент отрыва и сходит к нулю к постановке:
+        /// стопа уходит в перенос «с носка» и приземляется плашмя.
+        /// </remarks>
+        private static void ApplyPitch(ref Foot foot, float deltaTime, CharacterAnimationSettings settings)
+        {
+            float desired = 0f;
+
+            if (foot.Mode == FootMode.Chasing)
+                desired = math.radians(settings.AirToePitchDegrees);
+            else if (foot.Mode == FootMode.Stepping)
+                desired = math.radians(settings.PushOffPitchDegrees) * (1f - math.saturate(foot.Phase));
+
+            foot.Pitch = FootStepper.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.PitchTimeConstant);
         }
 
         private void Remember(float3 root, float bodyYaw)
@@ -337,6 +382,9 @@ namespace _Project.Code.Client.Presentation.Characters
             /// <summary>Длительность текущего переноса: считается от скорости тела.</summary>
             public float SwingSeconds;
 
+            /// <summary>Высота дуги текущего переноса. У приземления нулевая.</summary>
+            public float ArcHeight;
+
             /// <summary>Доля пройденного переноса.</summary>
             public float Phase;
 
@@ -350,6 +398,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
             /// <summary>Курс для отрисовки: у опорной ноги равен <see cref="Yaw"/>.</summary>
             public float RenderedYaw;
+
+            /// <summary>Угол носка вниз. Сглаживается всегда, включая опорную стопу.</summary>
+            public float Pitch;
         }
     }
 }

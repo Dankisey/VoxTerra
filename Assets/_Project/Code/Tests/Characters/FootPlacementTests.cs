@@ -334,7 +334,7 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Приземление доводит стопы до земли сглаженно и там их ставит: скачок к полу
+        /// Приземление доводит стопы до земли переносом и там их ставит: скачок к полу
         /// в момент касания был самым заметным изъяном первой версии.
         /// </remarks>
         [Test]
@@ -353,6 +353,128 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(_feet.IsAirborne, "приземление не завершилось");
             Assert.IsTrue(_feet.IsLeftPlanted && _feet.IsRightPlanted, "стопы не встали на землю");
             Assert.AreEqual(MovementTestWorld.GROUND_HEIGHT + ANKLE_HEIGHT, _feet.LeftFoot.y, 0.0001f);
+        }
+
+        /// <remarks>
+        /// Баг с приёмки: не отпуская кнопку вперёд, прыгнуть — и после приземления ноги
+        /// перестают шагать, персонаж скользит. Причина была в том, что режим воздуха
+        /// снимался по близости стопы к дому, а на бегу дом убегает быстрее, чем догон его
+        /// закрывает: шагатель оставался в догоне навсегда.
+        /// </remarks>
+        [Test]
+        public void JumpWhileRunning_KeepsSteppingAfterLanding()
+        {
+            int frame = 0;
+
+            Step(RunPosition(frame), 0f);
+
+            // Полёт: тело поднимается на два блока, не переставая двигаться вперёд.
+            for (int air = 1; air <= 20; air++)
+            {
+                frame++;
+                Step(RunPosition(frame) + new float3(0f, 2f, 0f), 0f);
+            }
+
+            Assert.IsTrue(_feet.IsAirborne, "полёт не начался");
+
+            // Приземление и дальше бег: ноги обязаны снова шагать.
+            int plantings = 0;
+            bool wasLeftPlanted = _feet.IsLeftPlanted;
+            bool wasRightPlanted = _feet.IsRightPlanted;
+
+            for (int ground = 1; ground <= 90; ground++)
+            {
+                frame++;
+                Step(RunPosition(frame), 0f);
+
+                if (wasLeftPlanted == false && _feet.IsLeftPlanted)
+                    plantings++;
+
+                if (wasRightPlanted == false && _feet.IsRightPlanted)
+                    plantings++;
+
+                wasLeftPlanted = _feet.IsLeftPlanted;
+                wasRightPlanted = _feet.IsRightPlanted;
+            }
+
+            Assert.IsFalse(_feet.IsAirborne, "режим воздуха не снялся после приземления");
+            Assert.GreaterOrEqual(plantings, 2, "после приземления стопы перестали шагать");
+        }
+
+        /// <remarks>
+        /// Просьба с приёмки: в воздухе ноги не должны растягиваться за телом. Сглаживание
+        /// тут не помогает — оно сглаживает путь, а не длину, — поэтому расстояние ограничено
+        /// прямо.
+        /// </remarks>
+        [Test]
+        public void Airborne_KeepsFeetWithinReachOfTheBody()
+        {
+            int frame = 0;
+
+            Step(RunPosition(frame), 0f);
+
+            for (int air = 1; air <= 40; air++)
+            {
+                frame++;
+
+                float3 root = RunPosition(frame) + new float3(0f, 3f, 0f);
+
+                Step(root, 0f);
+
+                Assert.LessOrEqual(
+                    math.distance(root, _feet.LeftFoot),
+                    _settings.MaxAirFootDistance + 0.001f,
+                    "левая, кадр " + air);
+            }
+        }
+
+        /// <remarks>
+        /// Носок вниз в полёте и мягкий возврат при приземлении — просьба с приёмки.
+        /// Стопа, висящая в воздухе плашмя, выглядит отключённой от тела.
+        /// </remarks>
+        [Test]
+        public void Airborne_PointsToesDownAndReturnsOnLanding()
+        {
+            float3 high = new float3(0f, MovementTestWorld.GROUND_HEIGHT + 10f, 0f);
+
+            Step(high, 0f);
+
+            for (int frame = 1; frame <= 30; frame++)
+                Step(high, 0f);
+
+            float airPitch = math.degrees(_feet.LeftPitch);
+
+            Assert.Greater(airPitch, _settings.AirToePitchDegrees * 0.8f, "в воздухе носок не опустился");
+
+            for (int frame = 1; frame <= 60; frame++)
+                Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+
+            Assert.Less(math.degrees(_feet.LeftPitch), 2f, "после приземления носок не вернулся");
+        }
+
+        /// <remarks>
+        /// Просьба с приёмки: стоя на краю блока, персонаж стоит на нём обеими стопами.
+        /// Без этого дом стопы, вынесенный в сторону, находит опору уступом ниже, и получается
+        /// шпагат — на склоне на каждом шагу, потому что соседние колонки рельефа отличаются
+        /// на блок.
+        /// </remarks>
+        [Test]
+        public void StandingOnAnEdge_KeepsBothFeetOnTheSupportingBlock()
+        {
+            // Столб на одну колонку: персонаж стоит на его краю, слева и справа — обрыв.
+            _world.PlaceWall(
+                new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 0),
+                new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 2, 0),
+                BlockType.Stone);
+
+            float3 onTop = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT + 2f, 0.5f);
+
+            Step(onTop, 0f);
+
+            float expected = MovementTestWorld.GROUND_HEIGHT + 2f + ANKLE_HEIGHT;
+
+            Assert.AreEqual(expected, _feet.LeftFoot.y, 0.0001f, "левая стопа провалилась мимо блока");
+            Assert.AreEqual(expected, _feet.RightFoot.y, 0.0001f, "правая стопа провалилась мимо блока");
         }
 
         /// <remarks>
@@ -383,6 +505,12 @@ namespace _Project.Code.Tests.Characters
                 FRAME,
                 _world,
                 _settings);
+        }
+
+        /// <summary>Положение тела на кадре бега: ровное движение вперёд.</summary>
+        private static float3 RunPosition(int frame)
+        {
+            return MovementTestWorld.GroundPosition(0f, frame * FRAME * RUN_SPEED);
         }
 
         private void Walk(float speed, float seconds)

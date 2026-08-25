@@ -64,23 +64,29 @@ namespace _Project.Code.Client.Presentation.Characters
                 _world,
                 _settings);
 
-            PlaceBone(rig, HumanBodyBones.LeftFoot, character.Feet.LeftFoot, character.Feet.LeftYaw);
-            PlaceBone(rig, HumanBodyBones.RightFoot, character.Feet.RightFoot, character.Feet.RightYaw);
+            PlaceBone(rig, HumanBodyBones.LeftFoot, character.Feet.LeftFoot, character.Feet.LeftYaw, character.Feet.LeftPitch);
+            PlaceBone(rig, HumanBodyBones.RightFoot, character.Feet.RightFoot, character.Feet.RightYaw, character.Feet.RightPitch);
         }
 
         /// <remarks>
         /// Курс стопы приходит от шагателя, а не берётся у корпуса: опорная стопа обязана
         /// сохранять тот курс, с которым встала, — стопы, крутящиеся на земле вместе с телом,
         /// выглядят приклеенными. Доворот к новому курсу происходит в переносе.
+        ///
+        /// Носок вниз накладывается <b>до</b> позы покоя, то есть в осях персонажа: поворот
+        /// вокруг его X опускает «вперёд» вниз. В осях кости то же самое пришлось бы искать
+        /// вручную, потому что арматура приезжает из Blender с поворотом на корне.
         /// </remarks>
-        private static void PlaceBone(CharacterRigView rig, HumanBodyBones bone, float3 point, float yaw)
+        private static void PlaceBone(CharacterRigView rig, HumanBodyBones bone, float3 point, float yaw, float pitch)
         {
             Transform boneTransform = rig.BoneOf(bone);
 
             if (boneTransform == null)
                 return;
 
-            boneTransform.SetPositionAndRotation(point, math.mul(quaternion.RotateY(yaw), rig.RestRotationOf(bone)));
+            quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));
+
+            boneTransform.SetPositionAndRotation(point, math.mul(orientation, rig.RestRotationOf(bone)));
         }
     }
 }

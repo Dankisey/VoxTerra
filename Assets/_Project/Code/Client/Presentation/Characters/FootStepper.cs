@@ -159,6 +159,86 @@ namespace _Project.Code.Client.Presentation.Characters
             return new float3(home.x + offset.x, target.y, home.z + offset.z);
         }
 
+        /// <summary>
+        /// Дом стопы, подтянутый к телу так, чтобы опора под ним была на уровне опоры
+        /// под телом.
+        /// </summary>
+        /// <remarks>
+        /// Персонаж, стоящий на краю блока, обеими стопами стоит на этом же блоке. Без этой
+        /// подтяжки дом стопы, вынесенный в сторону, находит опору уступом ниже, и персонаж
+        /// садится в шпагат — на склоне это происходит на каждом шагу, потому что соседние
+        /// колонки рельефа отличаются на блок.
+        ///
+        /// Подтяжка идёт шагами к телу и останавливается на первой пробе, чья опора не ниже
+        /// предела. Не нашлось ни одной — берём колонку под телом: там опора есть заведомо,
+        /// персонаж на ней стоит.
+        /// </remarks>
+        public static float3 SupportedHomeOf(
+            IWorld world,
+            float3 root,
+            float3 home,
+            float ankleHeight,
+            CharacterAnimationSettings settings,
+            out bool hasGround)
+        {
+            bool hasRootGround = TryFindGround(world, root, settings.GroundProbeUp, settings.GroundProbeDown, out float rootGround);
+
+            hasGround = TryFindGround(world, home, settings.GroundProbeUp, settings.GroundProbeDown, out float homeGround);
+
+            if (hasRootGround == false)
+            {
+                home.y = hasGround ? homeGround + ankleHeight : root.y + ankleHeight;
+
+                return home;
+            }
+
+            if (hasGround && rootGround - homeGround <= settings.MaxFootGroundDrop)
+            {
+                home.y = homeGround + ankleHeight;
+
+                return home;
+            }
+
+            for (int step = 1; step <= PUSH_OUT_STEPS; step++)
+            {
+                float3 pulled = math.lerp(home, new float3(root.x, home.y, root.z), step / (float)PUSH_OUT_STEPS);
+
+                if (TryFindGround(world, pulled, settings.GroundProbeUp, settings.GroundProbeDown, out float pulledGround) == false)
+                    continue;
+
+                if (rootGround - pulledGround > settings.MaxFootGroundDrop)
+                    continue;
+
+                pulled.y = pulledGround + ankleHeight;
+                hasGround = true;
+
+                return pulled;
+            }
+
+            hasGround = true;
+
+            return new float3(root.x, rootGround + ankleHeight, root.z);
+        }
+
+        /// <summary>
+        /// Не даёт точке уйти от тела дальше предела, сохраняя направление.
+        /// </summary>
+        /// <remarks>
+        /// Нужно в воздухе: при отрыве стопы остаются там, где стояли, а тело уходит вверх,
+        /// и ноги растягиваются за ним. Сглаживание тут не помогает — оно сглаживает путь,
+        /// а не длину.
+        /// </remarks>
+        public static float3 ClampedToBody(float3 point, float3 root, float maxDistance)
+        {
+            float3 offset = point - root;
+            float distance = math.length(offset);
+
+            if (distance <= maxDistance || distance <= math.EPSILON)
+                return point;
+
+            return root + offset / distance * maxDistance;
+        }
+
         /// <summary>Точка стопы в середине переноса: прямая от старой точки к новой плюс дуга.</summary>
         public static float3 SwingPositionOf(float3 from, float3 to, float phase, float arcHeight)
         {
