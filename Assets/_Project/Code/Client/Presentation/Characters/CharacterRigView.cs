@@ -36,6 +36,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField] private Transform _weaponSocket;
 
         private float _torsoRestLength;
+        private float _ankleHeight;
 
         /// <summary>Аниматор арматуры. Держит аватар, через него же находятся гуманоидные кости.</summary>
         public Animator Animator => _animator;
@@ -45,6 +46,16 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Длина отрезка <c>Hips</c>→<c>UpperChest</c> в позе покоя. По ней тянется торс.</summary>
         public float TorsoRestLength => _torsoRestLength;
+
+        /// <summary>
+        /// Высота щиколотки над ступнями в позе покоя, в осях этого объекта.
+        /// </summary>
+        /// <remarks>
+        /// Шагателю она нужна затем, что он ищет грунт, а ставит кость: точка щиколотки лежит
+        /// не на грунте, а на высоту стопы выше. Число арт-производное — его задаёт арматура,
+        /// а не настройки, — поэтому снимается с позы покоя, а не пишется руками.
+        /// </remarks>
+        public float AnkleHeight => _ankleHeight;
 
         private void Awake()
         {
@@ -98,6 +109,11 @@ namespace _Project.Code.Client.Presentation.Characters
             Vector3 chestLocal = transform.InverseTransformPoint(upperChest.position);
 
             _torsoRestLength = Vector3.Distance(hipsLocal, chestLocal);
+
+            Transform foot = BoneOf(HumanBodyBones.LeftFoot);
+
+            if (foot != null)
+                _ankleHeight = transform.InverseTransformPoint(foot.position).y;
         }
     }
 }

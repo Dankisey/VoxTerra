@@ -43,6 +43,7 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private PlayerSettings _playerSettings;
         [SerializeField] private CharacterPartCatalog _characterCatalog;
         [SerializeField] private Material _characterMaterial;
+        [SerializeField] private CharacterAnimationSettings _characterAnimation;
 
         public override void InstallBindings()
         {
@@ -189,8 +190,13 @@ namespace _Project.Code.EntryPoint.Installers
                 .AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterViewRegistry>().AsSingle();
 
-            // Торс тянется после того, как кости встали на свои места, но до камеры:
-            // камера смотрит на персонажа, а не наоборот.
+            // Шагатель: правит кости после аниматора и до подтяжки торса.
+            Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();
+            Container.BindInterfacesAndSelfTo<CharacterRigDriver>().AsSingle();
+
+            // Порядок кадрового прохода задан явно. Сначала стопы встают в свои точки мира,
+            // потом по костям подтягивается торс, и только потом камера следует за телом.
+            Container.BindExecutionOrder<CharacterRigDriver>(40);
             Container.BindExecutionOrder<CharacterViewRegistry>(50);
 
             // Оверлей читает числа конвейера чанков, поэтому идёт последним в кадре:

@@ -1,19 +1,15 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using FishNet.Managing;
 using FishNet.Object;
-using UnityEngine;
 using Zenject;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>
-    /// Собирает персонажа на каждый появившийся сетевой объект игрока, пересобирает его
-    /// при смене внешности и убирает сборку вместе с объектом. Каждый кадр тянет торс
-    /// и держит масштаб модели в согласии с высотой формы столкновений.
+    /// Ведёт список персонажей на экране: собирает на каждый появившийся сетевой объект
+    /// игрока, пересобирает при смене внешности и убирает вместе с объектом.
     /// </summary>
     /// <remarks>
     /// Подписка — на список заспавненных объектов клиента, как у зеркала сущностей.
@@ -37,6 +33,9 @@ namespace _Project.Code.Client.Presentation.Characters
             _network = network;
             _assembler = assembler;
         }
+
+        /// <summary>Персонажи на экране. По этому списку идёт шагатель.</summary>
+        public Dictionary<int, CharacterView>.ValueCollection Views => _views.Values;
 
         public void Initialize()
         {
@@ -96,85 +95,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 pair.Value.Destroy();
 
             _views.Clear();
-        }
-
-        /// <summary>Одна собранная модель: арматура, мост и созданные по его внешности части.</summary>
-        private sealed class CharacterView
-        {
-            private readonly CharacterRigView _rig;
-            private readonly PlayerNetworkBridge _bridge;
-            private readonly CharacterAssembler _assembler;
-
-            private CharacterAssembly _assembly;
-            private AppearanceSet _appliedAppearance;
-            private float _appliedHeight;
-
-            public CharacterView(CharacterRigView rig, PlayerNetworkBridge bridge, CharacterAssembler assembler)
-            {
-                _rig = rig;
-                _bridge = bridge;
-                _assembler = assembler;
-            }
-
-            public void Update()
-            {
-                if (_rig == null || _bridge == null)
-                    return;
-
-                ApplyHeight();
-                ApplyAppearance();
-
-                if (_assembly != null)
-                    _assembly.FitTorso();
-            }
-
-            public void Destroy()
-            {
-                if (_assembly == null)
-                    return;
-
-                _assembly.Destroy();
-                _assembly = null;
-            }
-
-            /// <remarks>
-            /// Пустой набор означает «сервер ещё не прислал внешность», и это обычное
-            /// состояние первых кадров после спавна, а не ошибка. Пересборка идёт только
-            /// на смену набора: сравнение шести номеров и шести цветов дешевле, чем создание
-            /// объектов, и уж точно дешевле, чем мигание персонажа каждый кадр.
-            /// </remarks>
-            private void ApplyAppearance()
-            {
-                AppearanceSet appearance = _bridge.Appearance;
-
-                if (appearance.IsFilled() == false)
-                    return;
-
-                if (_assembly != null && appearance.SameAs(_appliedAppearance))
-                    return;
-
-                Destroy();
-
-                _appliedAppearance = appearance;
-                _assembly = _assembler.Assemble(_rig, appearance);
-            }
-
-            /// <remarks>
-            /// Масштаб выводится из высоты формы, а не проставляется руками в префабе.
-            /// Ровно на этом расхождении в вехе M2 уже наступили: меш капсулы радиусом 0.5
-            /// разъехался с формой радиусом 0.4, и увидеть это можно было только глазами
-            /// у стены.
-            /// </remarks>
-            private void ApplyHeight()
-            {
-                MovementBody body = _bridge == null ? default : _bridge.Body;
-
-                if (body.Height <= 0f || Mathf.Approximately(body.Height, _appliedHeight))
-                    return;
-
-                _appliedHeight = body.Height;
-                _rig.transform.localScale = Vector3.one * (body.Height / CharacterRigConstants.RIG_HEIGHT);
-            }
         }
     }
 }

@@ -120,7 +120,7 @@ Assets/_Project/
 └── Art/                    Materials/, Shaders/
 ```
 
-**Ссылки сборок**: `Client → Shared`, `Server → Shared`, `EntryPoint → Shared + Client + Server`, `Editor → все`, `Tests → Shared + Editor`. Ссылка тестов на `Editor` появилась ради импортёра `.vox`: обе сборки редакторские, а импорт арта проверяется теми же edit-mode тестами, что и всё остальное. Обратных ссылок нет. `Shared`, `Client` и `Server` собраны с `allowUnsafeCode` — это нужно воксельному слою.
+**Ссылки сборок**: `Client → Shared`, `Server → Shared`, `EntryPoint → Shared + Client + Server`, `Editor → все`, `Tests → Shared + Client + Editor`. Ссылка тестов на `Editor` появилась ради импортёра `.vox`, ссылка на `Client` — ради процедурного шагателя: и то и другое проверяется теми же edit-mode тестами, что и всё остальное, а иначе не проверяется вовсе. Обратных ссылок нет. `Shared`, `Client` и `Server` собраны с `allowUnsafeCode` — это нужно воксельному слою.
 
 **Хост-билд** содержит и `Client`, и `Server` — хост это «сервер + локальный клиент в одном процессе». Выделенный серверный билд режется по `UNITY_SERVER`.
 

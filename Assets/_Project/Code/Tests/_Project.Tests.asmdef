@@ -3,6 +3,7 @@
     "rootNamespace": "_Project.Code.Tests",
     "references": [
         "_Project.Shared",
+        "_Project.Client",
         "_Project.Editor",
         "FishNet.Runtime",
         "UnityEngine.TestRunner",

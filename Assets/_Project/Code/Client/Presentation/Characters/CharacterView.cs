@@ -1,0 +1,109 @@
+using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Net;
+using UnityEngine;
+
+namespace _Project.Code.Client.Presentation.Characters
+{
+    /// <summary>
+    /// Один персонаж на экране: арматура, мост, собранные по внешности части и постановка стоп.
+    /// </summary>
+    /// <remarks>
+    /// Реестр (<see cref="CharacterViewRegistry"/>) создаёт и убирает эти объекты, шагатель
+    /// (<see cref="CharacterRigDriver"/>) правит по ним кости. Разделены они затем, что
+    /// у сборки внешности и у постановки стоп разный порядок в кадре: кости надо тронуть
+    /// после аниматора, а торс подтянуть уже после костей.
+    ///
+    /// Масштаб и внешность пересчитываются каждый кадр, а не один раз при появлении: и то,
+    /// и другое приезжает от сервера синхронизируемым полем, и в момент спавна у клиента
+    /// их ещё может не быть. Сравнение с прошлым значением делает обе проверки почти
+    /// бесплатными, а пересборка при смене внешности достаётся тем же кодом даром.
+    /// </remarks>
+    public sealed class CharacterView
+    {
+        private readonly CharacterRigView _rig;
+        private readonly PlayerNetworkBridge _bridge;
+        private readonly CharacterAssembler _assembler;
+        private readonly FootPlacement _feet = new FootPlacement();
+
+        private CharacterAssembly _assembly;
+        private AppearanceSet _appliedAppearance;
+        private float _appliedHeight;
+
+        public CharacterView(CharacterRigView rig, PlayerNetworkBridge bridge, CharacterAssembler assembler)
+        {
+            _rig = rig;
+            _bridge = bridge;
+            _assembler = assembler;
+        }
+
+        /// <summary>Арматура персонажа. У уничтоженного объекта равна <c>null</c>.</summary>
+        public CharacterRigView Rig => _rig;
+
+        /// <summary>Постановка стоп этого персонажа. Ведёт её шагатель.</summary>
+        public FootPlacement Feet => _feet;
+
+        /// <summary>Жив ли ещё объект на сцене.</summary>
+        public bool IsAlive => _rig != null && _bridge != null;
+
+        public void Update()
+        {
+            if (IsAlive == false)
+                return;
+
+            ApplyHeight();
+            ApplyAppearance();
+
+            if (_assembly != null)
+                _assembly.FitTorso();
+        }
+
+        public void Destroy()
+        {
+            if (_assembly == null)
+                return;
+
+            _assembly.Destroy();
+            _assembly = null;
+        }
+
+        /// <remarks>
+        /// Пустой набор означает «сервер ещё не прислал внешность», и это обычное
+        /// состояние первых кадров после спавна, а не ошибка. Пересборка идёт только
+        /// на смену набора: сравнение шести номеров и шести цветов дешевле, чем создание
+        /// объектов, и уж точно дешевле, чем мигание персонажа каждый кадр.
+        /// </remarks>
+        private void ApplyAppearance()
+        {
+            AppearanceSet appearance = _bridge.Appearance;
+
+            if (appearance.IsFilled() == false)
+                return;
+
+            if (_assembly != null && appearance.SameAs(_appliedAppearance))
+                return;
+
+            Destroy();
+
+            _appliedAppearance = appearance;
+            _assembly = _assembler.Assemble(_rig, appearance);
+        }
+
+        /// <remarks>
+        /// Масштаб выводится из высоты формы, а не проставляется руками в префабе.
+        /// Ровно на этом расхождении в вехе M2 уже наступили: меш капсулы радиусом 0.5
+        /// разъехался с формой радиусом 0.4, и увидеть это можно было только глазами
+        /// у стены.
+        /// </remarks>
+        private void ApplyHeight()
+        {
+            MovementBody body = _bridge.Body;
+
+            if (body.Height <= 0f || Mathf.Approximately(body.Height, _appliedHeight))
+                return;
+
+            _appliedHeight = body.Height;
+            _rig.transform.localScale = Vector3.one * (body.Height / CharacterRigConstants.RIG_HEIGHT);
+        }
+    }
+}
