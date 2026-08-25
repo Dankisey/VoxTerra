@@ -5,13 +5,14 @@ using Unity.Mathematics;
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>
-    /// Арифметика постановки стоп: поиск опоры, цель переноса, дуга и выдавливание из блоков.
+    /// Арифметика постановки стоп: поиск опоры, цель шага, дуга, границы половин
+    /// и сглаживание.
     /// </summary>
     /// <remarks>
     /// Чистые функции без состояния и без Unity-объектов — состояние держит
     /// <see cref="FootPlacement"/>. Разделение не ради красоты: именно эти функции проверяются
-    /// тестами без сцены, а на «нога встала в блок» глазами в редакторе можно смотреть
-    /// неделю и не поймать.
+    /// тестами без сцены, а на «нога встала в блок» или «стопы сложились в линию» глазами
+    /// в редакторе можно смотреть неделю и не поймать.
     ///
     /// Тригонометрия и <c>sin</c> здесь допустимы: запрет на них касается генерации мира,
     /// где нужна побитовая идентичность между машинами. Шагатель ничего не решает в игре —
@@ -53,25 +54,60 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>
-        /// Точка, в которую стопа поедет: дом, сдвинутый вперёд по скорости и посаженный
-        /// на найденную опору.
+        /// Длительность переноса в секундах: чем быстрее тело, тем короче перенос.
+        /// </summary>
+        /// <remarks>
+        /// <b>Это не украшение, а условие работоспособности.</b> При фиксированном переносе
+        /// каденс на бегу требуется быстрее, чем перенос успевает закончиться: нога,
+        /// ожидающая своей очереди, отстаёт от тела на метр и больше. Ровно это и выглядело
+        /// как «ноги уезжают от тела, то опаздывают, то перегоняют».
+        ///
+        /// Время считается как «сколько тело идёт до порога шага», ограниченное сверху
+        /// длительностью медленного шага и снизу — здравым минимумом.
+        /// </remarks>
+        public static float SwingSecondsOf(float speed, CharacterAnimationSettings settings)
+        {
+            float slowest = settings.MaxSwingTicks * SimulationTime.TICK_DELTA;
+            float fastest = settings.MinSwingTicks * SimulationTime.TICK_DELTA;
+
+            if (speed <= math.EPSILON)
+                return slowest;
+
+            return math.clamp(settings.StepThreshold / speed, math.min(fastest, slowest), slowest);
+        }
+
+        /// <summary>
+        /// Точка, в которую стопа поедет: дом, сдвинутый вперёд по скорости, обрезанный
+        /// по вылету и по своей половине, и посаженный на найденную опору.
         /// </summary>
         /// <remarks>
         /// Сдвиг вперёд — это предсказание: пока нога летит, тело успевает уехать, и стопа,
-        /// поставленная в текущий дом, окажется позади. При доле сдвига, равной единице,
-        /// стопа приземляется ровно туда, где дом окажется к концу переноса, — именно поэтому
-        /// после постановки её не приходится подтягивать, а подтягивание и есть проскальзывание.
+        /// поставленная в текущий дом, окажется позади. Плюс половина порога сверху, чтобы
+        /// стопа приземлялась впереди дома и уходила назад ровно до порога — так получается
+        /// симметричная походка, а не постоянное догоняние.
         /// </remarks>
         public static float3 StepTargetOf(
             IWorld world,
             float3 home,
             float3 velocity,
+            float3 root,
+            quaternion rotation,
+            float sideSign,
             float ankleHeight,
+            float swingSeconds,
             CharacterAnimationSettings settings)
         {
-            float swingSeconds = SwingSecondsOf(settings);
             float3 horizontal = new float3(velocity.x, 0f, velocity.z);
-            float3 target = home + horizontal * (swingSeconds * settings.StepLeadShare);
+            float speed = math.length(horizontal);
+            float3 lead = horizontal * (swingSeconds * settings.StepLeadShare);
+
+            if (speed > math.EPSILON)
+                lead += horizontal / speed * (settings.StepThreshold * 0.5f);
+
+            float3 target = home + lead;
+
+            target = ClampedToReach(target, home, settings.MaxStepReach);
+            target = ClampedToOwnSide(target, root, rotation, sideSign, settings);
 
             if (TryFindGround(world, target, settings.GroundProbeUp, settings.GroundProbeDown, out float groundHeight))
                 target.y = groundHeight + ankleHeight;
@@ -79,6 +115,48 @@ namespace _Project.Code.Client.Presentation.Characters
                 target.y = home.y;
 
             return PushedOutOfSolids(world, target, home);
+        }
+
+        /// <summary>
+        /// Держит стопу в её половине под телом и не даёт увести её слишком широко.
+        /// </summary>
+        /// <remarks>
+        /// Каждой стопе отведена своя половина, разделённая средней линией тела. Без этой
+        /// границы стопы при развороте сходятся к средней линии и складываются в одну прямую:
+        /// друг на друга не залезают, но выглядит это сломанно.
+        ///
+        /// Считается в осях тела, а не мира: половина определена относительно курса корпуса,
+        /// и в мировых осях её пришлось бы поворачивать вручную.
+        /// </remarks>
+        public static float3 ClampedToOwnSide(
+            float3 target,
+            float3 root,
+            quaternion rotation,
+            float sideSign,
+            CharacterAnimationSettings settings)
+        {
+            quaternion inverse = math.inverse(rotation);
+            float3 local = math.mul(inverse, target - root);
+
+            float side = local.x * sideSign;
+            side = math.clamp(side, settings.MinFootSeparation, settings.MaxFootSideways);
+            local.x = side * sideSign;
+
+            return root + math.mul(rotation, local);
+        }
+
+        /// <summary>Обрезает цель по предельному вылету от дома, не трогая высоту.</summary>
+        public static float3 ClampedToReach(float3 target, float3 home, float maxReach)
+        {
+            float3 offset = new float3(target.x - home.x, 0f, target.z - home.z);
+            float distance = math.length(offset);
+
+            if (distance <= maxReach || distance <= math.EPSILON)
+                return target;
+
+            offset = offset / distance * maxReach;
+
+            return new float3(home.x + offset.x, target.y, home.z + offset.z);
         }
 
         /// <summary>Точка стопы в середине переноса: прямая от старой точки к новой плюс дуга.</summary>
@@ -90,6 +168,48 @@ namespace _Project.Code.Client.Presentation.Characters
             position.y += math.sin(clamped * math.PI) * arcHeight;
 
             return position;
+        }
+
+        /// <summary>
+        /// Догоняет желаемую точку экспоненциально, независимо от частоты кадров.
+        /// </summary>
+        /// <remarks>
+        /// Этим сглаживанием живут воздух и приземление — режимы, в которых стопа раньше
+        /// телепортировалась: к телу при отрыве и к полу при касании. Опорной стопы это
+        /// не касается вовсе: сглаженная опорная стопа — это и есть проскальзывание.
+        /// </remarks>
+        public static float3 SmoothedTowards(float3 current, float3 desired, float deltaTime, float timeConstant)
+        {
+            if (timeConstant <= math.EPSILON)
+                return desired;
+
+            float share = 1f - math.exp(-deltaTime / timeConstant);
+
+            return math.lerp(current, desired, share);
+        }
+
+        /// <summary>Тот же догон для угла: сглаживает по короткой дуге.</summary>
+        public static float SmoothedAngleTowards(float current, float desired, float deltaTime, float timeConstant)
+        {
+            float difference = WrappedAngle(desired - current);
+
+            if (timeConstant <= math.EPSILON)
+                return current + difference;
+
+            return current + difference * (1f - math.exp(-deltaTime / timeConstant));
+        }
+
+        /// <summary>Приводит угол к диапазону от минус пи до пи.</summary>
+        public static float WrappedAngle(float angle)
+        {
+            const float FULL_TURN = 2f * math.PI;
+
+            float wrapped = math.fmod(angle + math.PI, FULL_TURN);
+
+            if (wrapped < 0f)
+                wrapped += FULL_TURN;
+
+            return wrapped - math.PI;
         }
 
         /// <summary>
@@ -115,12 +235,6 @@ namespace _Project.Code.Client.Presentation.Characters
             }
 
             return towardsBody;
-        }
-
-        /// <summary>Длительность переноса в секундах: тики плана, переведённые в кадровое время.</summary>
-        public static float SwingSecondsOf(CharacterAnimationSettings settings)
-        {
-            return settings.SwingTicks * SimulationTime.TICK_DELTA;
         }
 
         private static bool IsInsideSolid(IWorld world, float3 point)

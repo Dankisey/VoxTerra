@@ -13,11 +13,21 @@ MonoBehaviour:
   m_Name: CharacterAnimationSettings
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.CharacterAnimationSettings
   _stanceHalfWidth: 0.2
+  _minFootSeparation: 0.14
+  _maxFootSideways: 0.45
   _stepThreshold: 0.35
-  _swingTicks: 6
-  _swingArcHeight: 0.15
+  _maxStepReach: 0.8
   _stepLeadShare: 1
+  _flightThresholdShare: 2
+  _maxSwingTicks: 6
+  _minSwingTicks: 2
+  _swingArcHeight: 0.28
+  _maxFootYawDrift: 30
+  _footTurnLeadSeconds: 0.12
+  _maxFootYawOffsetDegrees: 25
   _groundProbeUp: 1.2
   _groundProbeDown: 1.2
-  _airTuck: 0.12
+  _airTuck: 0.18
+  _chaseTimeConstant: 0.07
+  _plantEpsilon: 0.03
   _teleportThreshold: 1

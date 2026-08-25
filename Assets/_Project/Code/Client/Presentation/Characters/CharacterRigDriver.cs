@@ -64,22 +64,23 @@ namespace _Project.Code.Client.Presentation.Characters
                 _world,
                 _settings);
 
-            PlaceBone(rig, HumanBodyBones.LeftFoot, character.Feet.LeftFoot);
-            PlaceBone(rig, HumanBodyBones.RightFoot, character.Feet.RightFoot);
+            PlaceBone(rig, HumanBodyBones.LeftFoot, character.Feet.LeftFoot, character.Feet.LeftYaw);
+            PlaceBone(rig, HumanBodyBones.RightFoot, character.Feet.RightFoot, character.Feet.RightYaw);
         }
 
         /// <remarks>
-        /// Поворот стопы берётся у корпуса и позы покоя, а не у направления шага: стопа,
-        /// доворачивающаяся к каждому шагу, на кубической модели читается как дрожание.
+        /// Курс стопы приходит от шагателя, а не берётся у корпуса: опорная стопа обязана
+        /// сохранять тот курс, с которым встала, — стопы, крутящиеся на земле вместе с телом,
+        /// выглядят приклеенными. Доворот к новому курсу происходит в переносе.
         /// </remarks>
-        private static void PlaceBone(CharacterRigView rig, HumanBodyBones bone, float3 point)
+        private static void PlaceBone(CharacterRigView rig, HumanBodyBones bone, float3 point, float yaw)
         {
             Transform boneTransform = rig.BoneOf(bone);
 
             if (boneTransform == null)
                 return;
 
-            boneTransform.SetPositionAndRotation(point, rig.transform.rotation * rig.RestRotationOf(bone));
+            boneTransform.SetPositionAndRotation(point, math.mul(quaternion.RotateY(yaw), rig.RestRotationOf(bone)));
         }
     }
 }

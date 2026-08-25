@@ -3,12 +3,12 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>
-    /// Числа процедурной анимации персонажа: постановка стоп, перенос, воздух.
+    /// Числа процедурной анимации персонажа: стойка, шаг, воздух и сглаживание.
     /// </summary>
     /// <remarks>
     /// Всё здесь подбирается глазами и только глазами: «нога дёргается на границе шага»
-    /// или «персонаж семенит» — это не ошибка в коде, а несогласованные числа. Поэтому они
-    /// в ассете, а не в константах.
+    /// или «стопы складываются в линию» — это не ошибка в коде, а несогласованные числа.
+    /// Поэтому они в ассете, а не в константах.
     ///
     /// Настройки клиентские: анимация не входит в симуляцию, по сети не едет и на сервере
     /// не читается. Длительности заданы в тиках, потому что тик — единица времени проекта,
@@ -19,59 +19,138 @@ namespace _Project.Code.Client.Presentation.Characters
     {
         [Header("Стойка")]
         [SerializeField, Min(0.05f)] private float _stanceHalfWidth = 0.2f;
+        [SerializeField, Min(0.01f)] private float _minFootSeparation = 0.14f;
+        [SerializeField, Min(0.1f)] private float _maxFootSideways = 0.45f;
 
         [Header("Шаг")]
-        [SerializeField, Min(0.05f)] private float _stepThreshold = 0.35f;
-        [SerializeField, Range(1, 30)] private int _swingTicks = 6;
-        [SerializeField, Min(0f)] private float _swingArcHeight = 0.15f;
+        [SerializeField, Min(0.05f)] private float _stepThreshold = 0.4f;
+        [SerializeField, Min(0.1f)] private float _maxStepReach = 0.8f;
         [SerializeField, Range(0f, 2f)] private float _stepLeadShare = 1f;
+        [SerializeField, Min(1f)] private float _flightThresholdShare = 2f;
+
+        [Header("Перенос")]
+        [SerializeField, Range(1, 30)] private int _maxSwingTicks = 6;
+        [SerializeField, Range(1, 30)] private int _minSwingTicks = 2;
+        [SerializeField, Min(0f)] private float _swingArcHeight = 0.28f;
+
+        [Header("Поворот стопы")]
+        [SerializeField, Range(5f, 90f)] private float _maxFootYawDrift = 30f;
+        [SerializeField, Min(0f)] private float _footTurnLeadSeconds = 0.12f;
+        [SerializeField, Range(0f, 60f)] private float _maxFootYawOffsetDegrees = 25f;
 
         [Header("Поиск опоры")]
         [SerializeField, Min(0.1f)] private float _groundProbeUp = 1.2f;
         [SerializeField, Min(0.1f)] private float _groundProbeDown = 1.2f;
 
-        [Header("Воздух и сброс")]
-        [SerializeField, Min(0f)] private float _airTuck = 0.12f;
+        [Header("Воздух и сглаживание")]
+        [SerializeField, Min(0f)] private float _airTuck = 0.18f;
+        [SerializeField, Min(0.01f)] private float _chaseTimeConstant = 0.07f;
+        [SerializeField, Min(0.001f)] private float _plantEpsilon = 0.03f;
         [SerializeField, Min(0.1f)] private float _teleportThreshold = 1f;
 
         /// <summary>
-        ///Половина ширины стойки: насколько стопы разведены в стороны от центра тела.
+        /// Половина ширины стойки: насколько стопы разведены в стороны от центра тела.
         /// </summary>
         /// <remarks>
-        /// Число независимое, а не взятое из арматуры, и связано с порогом шага: поворот
-        /// на месте обязан вызывать перешаг, а он сдвигает дом стопы ровно на две полуширины.
-        /// Значит <c>2 × полуширина</c> должно быть больше порога, иначе после разворота
-        /// на месте персонаж останется с перекрещенными ногами.
+        /// Число независимое, а не взятое из арматуры: полуширина — это ощущение походки,
+        /// а арматура задаёт только высоту щиколотки.
+        ///
+        /// Перешаг при развороте на месте на неё <b>не опирается</b>, и это сознательно.
+        /// Сначала опирался — разворот сдвигает дом ровно на две полуширины, — и первая же
+        /// правка порога шага с 0.35 на 0.4 сделала <c>2 × 0.2</c> ровно равным порогу,
+        /// после чего перешаг тихо перестал случаться. Теперь за разворот отвечает отдельный
+        /// триггер по углу.
         /// </remarks>
         public float StanceHalfWidth => _stanceHalfWidth;
+
+        /// <summary>
+        /// Насколько близко к средней линии тела разрешено ставить стопу.
+        /// </summary>
+        /// <remarks>
+        /// Каждой стопе отведена своя половина под телом, и цель шага в чужую половину
+        /// не заходит никогда. Без этой границы стопы при развороте сходятся к средней линии
+        /// и складываются в одну прямую — не пересекаясь, но выглядя сломанно.
+        /// </remarks>
+        public float MinFootSeparation => _minFootSeparation;
+
+        /// <summary>Насколько далеко в сторону от тела разрешено уводить стопу.</summary>
+        public float MaxFootSideways => _maxFootSideways;
 
         /// <summary>
         /// Насколько стопа должна отойти от своего «дома», чтобы начался перенос.
         /// </summary>
         /// <remarks>
-        /// Единственный триггер шага на все случаи: ходьбу вперёд, ходьбу боком, поворот
-        /// на месте и скачок после коррекции предсказания. Слишком маленький порог — нога
-        /// уходит в перенос сразу после постановки и дёргается; слишком большой — персонаж
-        /// уезжает от собственных стоп.
+        /// Первый из двух триггеров шага; второй — доворот корпуса. Слишком маленький порог —
+        /// нога уходит в перенос сразу после постановки и дёргается; слишком большой —
+        /// персонаж уезжает от собственных стоп. Он же задаёт каденс: длительность переноса
+        /// считается как «сколько тело идёт до порога».
         /// </remarks>
         public float StepThreshold => _stepThreshold;
 
-        /// <summary>Длительность переноса стопы в тиках.</summary>
-        public int SwingTicks => _swingTicks;
-
-        /// <summary>Высота дуги, по которой стопа переносится.</summary>
-        public float SwingArcHeight => _swingArcHeight;
+        /// <summary>
+        /// Насколько далеко от дома разрешено ставить стопу.
+        /// </summary>
+        /// <remarks>
+        /// Предел выноса: при беге 6 м/с вынос по скорости легко даёт больше метра, и стопа
+        /// уезжает вперёд так, что персонаж выглядит догоняющим собственные ноги.
+        /// </remarks>
+        public float MaxStepReach => _maxStepReach;
 
         /// <summary>
         /// Насколько далеко вперёд по скорости ставится цель переноса, в долях пути,
         /// который тело пройдёт за перенос.
         /// </summary>
-        /// <remarks>
-        /// Единица означает «ставим стопу туда, где дом окажется к концу переноса» — при
-        /// ней стопа приземляется ровно под тело и не подтягивается после постановки.
-        /// Меньше единицы даёт семенящий шаг, больше — размашистый.
-        /// </remarks>
         public float StepLeadShare => _stepLeadShare;
+
+        /// <summary>
+        /// Во сколько порогов шага стопа должна отстать, чтобы ей разрешили пойти в перенос,
+        /// пока другая ещё в переносе.
+        /// </summary>
+        /// <remarks>
+        /// Обычно обе ноги одновременно в переносе быть не могут. Но на бегу фаза полёта —
+        /// нормальное явление, и без этого послабления отставшая стопа стоит и ждёт своей
+        /// очереди, растягиваясь за телом.
+        /// </remarks>
+        public float FlightThresholdShare => _flightThresholdShare;
+
+        /// <summary>Предельная длительность переноса в тиках — она же длительность на медленном шаге.</summary>
+        public int MaxSwingTicks => _maxSwingTicks;
+
+        /// <summary>
+        /// Наименьшая длительность переноса в тиках: до неё перенос укорачивается на бегу.
+        /// </summary>
+        /// <remarks>
+        /// Длительность обязана зависеть от скорости. При фиксированном переносе бег даёт
+        /// каденс быстрее, чем перенос успевает закончиться, и нога, ожидающая своей очереди,
+        /// отстаёт от тела на метр. Ровно это и выглядело как «ноги уезжают от тела».
+        /// </remarks>
+        public int MinSwingTicks => _minSwingTicks;
+
+        /// <summary>Высота дуги, по которой стопа переносится.</summary>
+        public float SwingArcHeight => _swingArcHeight;
+
+        /// <summary>
+        /// Насколько курс корпуса может уйти от курса стопы, прежде чем стопа перешагнёт.
+        /// </summary>
+        /// <remarks>
+        /// Второй триггер шага рядом с отходом от дома, и он нужен именно для разворота
+        /// на месте: там тело крутится, а расстояние до дома почти не меняется. Без него
+        /// перешаг зависел бы от того, что две полуширины стойки больше порога шага, —
+        /// связь неочевидная и ломкая, на ней я уже один раз наступил.
+        /// </remarks>
+        public float MaxFootYawDrift => _maxFootYawDrift;
+
+        /// <summary>
+        /// На сколько секунд вперёд стопа доворачивается по скорости разворота корпуса.
+        /// </summary>
+        /// <remarks>
+        /// Стопа, поставленная строго по курсу корпуса, при развороте выглядит приклеенной.
+        /// Небольшой доворот в сторону разворота читается как «персонаж собирается повернуть».
+        /// </remarks>
+        public float FootTurnLeadSeconds => _footTurnLeadSeconds;
+
+        /// <summary>Предел доворота стопы относительно курса корпуса.</summary>
+        public float MaxFootYawOffsetDegrees => _maxFootYawOffsetDegrees;
 
         /// <summary>Насколько выше точки поиска смотрит щуп опоры.</summary>
         public float GroundProbeUp => _groundProbeUp;
@@ -81,6 +160,21 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>На сколько стопы поджимаются к телу, когда опоры под ними нет.</summary>
         public float AirTuck => _airTuck;
+
+        /// <summary>
+        /// Время сглаживания, за которое стопа догоняет желаемую точку в воздухе
+        /// и при приземлении.
+        /// </summary>
+        /// <remarks>
+        /// Прыжок и приземление — это смена режима, а не шаг, и раньше стопа в этот момент
+        /// телепортировалась: к телу при отрыве и к полу при касании. Сглаживание убирает
+        /// оба скачка, не задевая главного правила: <b>опорная стопа не сглаживается вовсе</b>,
+        /// иначе вернётся проскальзывание.
+        /// </remarks>
+        public float ChaseTimeConstant => _chaseTimeConstant;
+
+        /// <summary>Насколько близко к желаемой точке стопа должна подойти, чтобы считаться поставленной.</summary>
+        public float PlantEpsilon => _plantEpsilon;
 
         /// <summary>
         /// Смещение корня за кадр, после которого постановка сбрасывается целиком.
