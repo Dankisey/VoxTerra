@@ -82,8 +82,8 @@ namespace _Project.Code.Client.Presentation.Characters
             float bodyYaw = YawOf(rotation);
             bool isTeleport = math.length(shift) > settings.TeleportThreshold;
 
-            float3 homeLeft = HomeOf(root, rotation, -settings.StanceHalfWidth, ankleHeight, world, settings, out bool hasGroundLeft);
-            float3 homeRight = HomeOf(root, rotation, settings.StanceHalfWidth, ankleHeight, world, settings, out bool hasGroundRight);
+            float3 homeLeft = HomeOf(root, rotation, -settings.StanceHalfWidth, ankleHeight, world, settings);
+            float3 homeRight = HomeOf(root, rotation, settings.StanceHalfWidth, ankleHeight, world, settings);
 
             if (_isInitialized == false || isTeleport)
             {
@@ -107,9 +107,9 @@ namespace _Project.Code.Client.Presentation.Characters
             Remember(root, bodyYaw);
 
             float bodySpeed = math.length(new float3(velocity.x, 0f, velocity.z));
-            float swingSeconds = FootStepper.SwingSecondsOf(bodySpeed, settings);
+            float swingSeconds = FootStepper.SwingSecondsOf(settings);
 
-            if (hasGroundLeft == false && hasGroundRight == false)
+            if (FootStepper.HasGroundUnder(world, root, settings) == false)
             {
                 _wasAirborne = true;
 
@@ -165,12 +165,13 @@ namespace _Project.Code.Client.Presentation.Characters
             float sideOffset,
             float ankleHeight,
             IWorld world,
-            CharacterAnimationSettings settings,
-            out bool hasGround)
+            CharacterAnimationSettings settings)
         {
             float3 home = root + math.mul(rotation, new float3(sideOffset, 0f, 0f));
 
-            return FootStepper.SupportedHomeOf(world, root, home, ankleHeight, settings, out hasGround);
+            home.y = FootStepper.SupportedGroundOf(world, root, home, settings) + ankleHeight;
+
+            return home;
         }
 
         private static float3 TuckOf(float3 home, CharacterAnimationSettings settings)
@@ -269,14 +270,15 @@ namespace _Project.Code.Client.Presentation.Characters
 
             float drift = math.distance(foot.Position, home);
             float yawDrift = math.abs(FootStepper.WrappedAngle(bodyYaw - foot.Yaw));
+            float halfStep = FootStepper.HalfStepLengthOf(math.length(new float3(velocity.x, 0f, velocity.z)), settings);
 
-            bool hasDrifted = drift > settings.StepThreshold;
+            bool hasDrifted = drift > halfStep;
             bool hasTurned = yawDrift > math.radians(settings.MaxFootYawDrift);
 
             if (hasDrifted == false && hasTurned == false)
                 return;
 
-            bool isFarBehind = drift > settings.StepThreshold * settings.FlightThresholdShare;
+            bool isFarBehind = drift > halfStep * settings.FlightThresholdShare;
 
             if (other.Mode == FootMode.Stepping && isFarBehind == false)
                 return;
@@ -336,12 +338,16 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private static void ApplyPitch(ref Foot foot, float deltaTime, CharacterAnimationSettings settings)
         {
-            float desired = 0f;
+            if (foot.Mode == FootMode.Stepping)
+            {
+                // Напрямую, без сглаживания: перенос идёт две-шесть тиков, и сглаживание
+                // за это время до нужного угла просто не доходит — перекат выглядел вялым.
+                foot.Pitch = math.radians(settings.PushOffPitchDegrees) * (1f - math.saturate(foot.Phase));
 
-            if (foot.Mode == FootMode.Chasing)
-                desired = math.radians(settings.AirToePitchDegrees);
-            else if (foot.Mode == FootMode.Stepping)
-                desired = math.radians(settings.PushOffPitchDegrees) * (1f - math.saturate(foot.Phase));
+                return;
+            }
+
+            float desired = foot.Mode == FootMode.Chasing ? math.radians(settings.AirToePitchDegrees) : 0f;
 
             foot.Pitch = FootStepper.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.PitchTimeConstant);
         }

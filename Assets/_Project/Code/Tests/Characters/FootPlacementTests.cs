@@ -146,7 +146,8 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Running_KeepsFeetNearTheBody()
         {
-            float limit = _settings.StepThreshold * _settings.FlightThresholdShare + _settings.MaxStepReach;
+            float halfStep = FootStepper.HalfStepLengthOf(RUN_SPEED, _settings);
+            float limit = halfStep * _settings.FlightThresholdShare + _settings.MaxStepReach;
 
             Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
 
@@ -162,17 +163,116 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Скорость обязана укорачивать перенос: на бегу каденс требуется быстрее, чем
-        /// успевает закончиться медленный перенос.
+        /// Жалоба с приёмки: ноги семенят. Причина была в том, что от скорости зависела
+        /// частота шагов, а длина шага оставалась фиксированной. Теперь наоборот: частота
+        /// задана числом, а со скоростью растёт длина шага — до предела вылета, дальше
+        /// которого короткие ноги персонажа шагать не могут.
         /// </remarks>
         [Test]
-        public void SwingDuration_ShrinksWithSpeed()
+        public void StepLength_GrowsWithSpeed()
         {
-            float walk = FootStepper.SwingSecondsOf(WALK_SPEED, _settings);
-            float run = FootStepper.SwingSecondsOf(RUN_SPEED, _settings);
+            float walk = FootStepper.HalfStepLengthOf(WALK_SPEED, _settings);
+            float run = FootStepper.HalfStepLengthOf(RUN_SPEED, _settings);
 
-            Assert.Less(run, walk, "на бегу перенос обязан быть короче");
-            Assert.GreaterOrEqual(run, _settings.MinSwingTicks / 30f - 0.0001f, "перенос короче минимального");
+            Assert.Greater(run, walk, "на бегу шаг обязан быть длиннее");
+            Assert.LessOrEqual(run, _settings.MaxStepReach + 0.0001f, "шаг вышел за предел вылета");
+            Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _settings), _settings.MinStepLength - 0.0001f);
+        }
+
+        /// <remarks>
+        /// Частота шагов на ходу обязана держаться около заданной, а не улетать в семенение.
+        /// Считается по числу постановок за две секунды.
+        /// </remarks>
+        [Test]
+        public void Cadence_StaysCloseToTheSetting()
+        {
+            const float SECONDS = 2f;
+
+            int frames = (int)(SECONDS / FRAME);
+            int plantings = 0;
+
+            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+
+            bool wasLeftPlanted = _feet.IsLeftPlanted;
+            bool wasRightPlanted = _feet.IsRightPlanted;
+
+            for (int frame = 1; frame <= frames; frame++)
+            {
+                Step(MovementTestWorld.GroundPosition(0f, frame * FRAME * WALK_SPEED), 0f);
+
+                if (wasLeftPlanted == false && _feet.IsLeftPlanted)
+                    plantings++;
+
+                if (wasRightPlanted == false && _feet.IsRightPlanted)
+                    plantings++;
+
+                wasLeftPlanted = _feet.IsLeftPlanted;
+                wasRightPlanted = _feet.IsRightPlanted;
+            }
+
+            float cadence = plantings / SECONDS;
+
+            Assert.Greater(cadence, _settings.StepsPerSecond * 0.5f, "шагов вышло заметно меньше заданного");
+            Assert.Less(cadence, _settings.StepsPerSecond * 1.6f, "шагов вышло заметно больше заданного — семенение");
+        }
+
+        /// <remarks>
+        /// Баг с приёмки: на скорости и в падении стопа уезжала на уровень головы. Щуп опоры
+        /// смотрел вверх на метр с лишним и находил <b>потолок</b>, принимая его за землю.
+        /// </remarks>
+        [Test]
+        public void CeilingAboveTheHead_NeverBecomesGround()
+        {
+            // Потолок в двух блоках над персонажем, во всю окрестность.
+            _world.PlaceWall(
+                new int3(-4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 3, -4),
+                new int3(4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 3, 4),
+                BlockType.Stone);
+
+            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+
+            for (int frame = 1; frame <= 120; frame++)
+            {
+                float3 root = MovementTestWorld.GroundPosition(0f, frame * FRAME * RUN_SPEED * 0.2f);
+
+                Step(root, 0f);
+
+                // В пределе учтена дуга переноса: в середине шага стопа законно выше опоры.
+                // Ловится тут не она, а заезд на потолок — это метр с лишним, не сантиметры.
+                float limit = root.y + _settings.MaxFootRise + ANKLE_HEIGHT + _settings.SwingArcHeight;
+
+                Assert.LessOrEqual(_feet.LeftFoot.y, limit + 0.0001f, "кадр " + frame + ": левая стопа заехала выше тела");
+            }
+        }
+
+        /// <remarks>
+        /// Второй баг с приёмки: одна стопа на блоке выше, другая на блок ниже и дёргается
+        /// вверх-вниз. Дом тянул стопу на верхний блок, а цель шага искала опору сама
+        /// и находила нижний.
+        /// </remarks>
+        [Test]
+        public void StandingOnAStepEdge_DoesNotOscillate()
+        {
+            // Уступ вплотную к персонажу: половина тела над верхним блоком, половина — над нижним.
+            _world.PlaceWall(
+                new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -4),
+                new int3(4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 4),
+                BlockType.Stone);
+
+            float3 root = new float3(0f, MovementTestWorld.GROUND_HEIGHT + 1f, 0.5f);
+
+            Step(root, 0f);
+
+            float3 settledLeft = _feet.LeftFoot;
+            float3 settledRight = _feet.RightFoot;
+
+            for (int frame = 1; frame <= 120; frame++)
+            {
+                Step(root, 0f);
+
+                Assert.AreEqual(settledLeft.y, _feet.LeftFoot.y, 0.0001f, "кадр " + frame + ": левая стопа дёрнулась по высоте");
+                Assert.AreEqual(settledRight.y, _feet.RightFoot.y, 0.0001f, "кадр " + frame + ": правая стопа дёрнулась по высоте");
+            }
         }
 
         /// <remarks>

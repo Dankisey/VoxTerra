@@ -23,18 +23,21 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0.1f)] private float _maxFootSideways = 0.45f;
 
         [Header("Шаг")]
-        [SerializeField, Min(0.05f)] private float _stepThreshold = 0.4f;
-        [SerializeField, Min(0.1f)] private float _maxStepReach = 0.8f;
+        [SerializeField, Range(0.5f, 8f)] private float _stepsPerSecond = 3.2f;
+        [SerializeField, Min(0.05f)] private float _minStepLength = 0.12f;
+        [SerializeField, Min(0.1f)] private float _maxStepReach = 0.9f;
         [SerializeField, Range(0f, 2f)] private float _stepLeadShare = 1f;
         [SerializeField, Min(1f)] private float _flightThresholdShare = 2f;
 
         [Header("Перенос")]
+        [SerializeField, Range(0.05f, 0.9f)] private float _swingShare = 0.3f;
         [SerializeField, Range(1, 30)] private int _maxSwingTicks = 6;
         [SerializeField, Range(1, 30)] private int _minSwingTicks = 2;
         [SerializeField, Min(0f)] private float _swingArcHeight = 0.28f;
 
         [Header("Опора под ногой")]
         [SerializeField, Min(0f)] private float _maxFootGroundDrop = 0.4f;
+        [SerializeField, Min(0f)] private float _maxFootRise = 0.2f;
 
         [Header("Поворот стопы")]
         [SerializeField, Range(5f, 90f)] private float _maxFootYawDrift = 30f;
@@ -42,13 +45,13 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0f, 60f)] private float _maxFootYawOffsetDegrees = 25f;
 
         [Header("Поиск опоры")]
-        [SerializeField, Min(0.1f)] private float _groundProbeUp = 1.2f;
+        [SerializeField, Min(0f)] private float _groundProbeUp = 0.05f;
         [SerializeField, Min(0.1f)] private float _groundProbeDown = 1.2f;
 
         [Header("Носок")]
         [SerializeField, Range(0f, 80f)] private float _airToePitchDegrees = 35f;
         [SerializeField, Range(0f, 80f)] private float _pushOffPitchDegrees = 22f;
-        [SerializeField, Min(0.01f)] private float _pitchTimeConstant = 0.08f;
+        [SerializeField, Min(0.01f)] private float _pitchTimeConstant = 0.05f;
 
         [Header("Воздух и сглаживание")]
         [SerializeField, Min(0f)] private float _airTuck = 0.18f;
@@ -85,15 +88,24 @@ namespace _Project.Code.Client.Presentation.Characters
         public float MaxFootSideways => _maxFootSideways;
 
         /// <summary>
-        /// Насколько стопа должна отойти от своего «дома», чтобы начался перенос.
+        /// Желаемая частота шагов на двоих: сколько раз в секунду любая из стоп встаёт.
         /// </summary>
         /// <remarks>
-        /// Первый из двух триггеров шага; второй — доворот корпуса. Слишком маленький порог —
-        /// нога уходит в перенос сразу после постановки и дёргается; слишком большой —
-        /// персонаж уезжает от собственных стоп. Он же задаёт каденс: длительность переноса
-        /// считается как «сколько тело идёт до порога».
+        /// <b>Главное число походки, и считается от него всё остальное.</b> Раньше отсюда
+        /// считался порог шага фиксированным расстоянием — и на бегу получалось семенение:
+        /// длина шага не росла со скоростью, а частота росла. Теперь наоборот: частота задана,
+        /// длина шага выводится из неё и скорости.
+        ///
+        /// Живой ориентир — около 180 шагов в минуту, то есть три в секунду.
         /// </remarks>
-        public float StepThreshold => _stepThreshold;
+        public float StepsPerSecond => _stepsPerSecond;
+
+        /// <summary>Наименьшая половина шага: ниже неё стопа не перешагивает.</summary>
+        /// <remarks>
+        /// Нужна на очень малых скоростях: длина шага, выведенная из скорости, там уходит
+        /// в ноль, и стопа начала бы перешагивать от любого шевеления.
+        /// </remarks>
+        public float MinStepLength => _minStepLength;
 
         /// <summary>
         /// Насколько далеко от дома разрешено ставить стопу.
@@ -121,17 +133,17 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         public float FlightThresholdShare => _flightThresholdShare;
 
-        /// <summary>Предельная длительность переноса в тиках — она же длительность на медленном шаге.</summary>
+        /// <summary>Какую долю шагового периода занимает перенос.</summary>
+        /// <remarks>
+        /// Треть периода — обычная пропорция живой походки: нога больше стоит, чем летит.
+        /// Больше половины означало бы, что обе ноги в воздухе одновременно.
+        /// </remarks>
+        public float SwingShare => _swingShare;
+
+        /// <summary>Предельная длительность переноса в тиках.</summary>
         public int MaxSwingTicks => _maxSwingTicks;
 
-        /// <summary>
-        /// Наименьшая длительность переноса в тиках: до неё перенос укорачивается на бегу.
-        /// </summary>
-        /// <remarks>
-        /// Длительность обязана зависеть от скорости. При фиксированном переносе бег даёт
-        /// каденс быстрее, чем перенос успевает закончиться, и нога, ожидающая своей очереди,
-        /// отстаёт от тела на метр. Ровно это и выглядело как «ноги уезжают от тела».
-        /// </remarks>
+        /// <summary>Наименьшая длительность переноса в тиках.</summary>
         public int MinSwingTicks => _minSwingTicks;
 
         /// <summary>Высота дуги, по которой стопа переносится.</summary>
@@ -171,7 +183,24 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Предел доворота стопы относительно курса корпуса.</summary>
         public float MaxFootYawOffsetDegrees => _maxFootYawOffsetDegrees;
 
-        /// <summary>Насколько выше точки поиска смотрит щуп опоры.</summary>
+        /// <summary>Насколько выше опоры под телом разрешено ставить стопу.</summary>
+        /// <remarks>
+        /// Пара к <see cref="MaxFootGroundDrop"/>: подниматься стопе тоже нельзя куда попало.
+        /// Без этого предела стопа заезжала на потолок над головой — щуп опоры находил его
+        /// как «землю».
+        /// </remarks>
+        public float MaxFootRise => _maxFootRise;
+
+        /// <summary>
+        /// Насколько выше точки поиска смотрит щуп опоры. Почти ноль, и это важно.
+        /// </summary>
+        /// <remarks>
+        /// Щуп идёт сверху вниз и берёт первый твёрдый блок. Смотреть вверх дальше чем
+        /// на волосок — значит найти <b>потолок</b> и поставить стопу на него: именно так
+        /// ноги уезжали на уровень головы. Подъём на ступеньку от этого не страдает: тело
+        /// поднимается первым, дом стопы едет вместе с телом, и щуп находит верх ступеньки,
+        /// идя вниз от уровня тела.
+        /// </remarks>
         public float GroundProbeUp => _groundProbeUp;
 
         /// <summary>Насколько ниже точки поиска смотрит щуп опоры.</summary>

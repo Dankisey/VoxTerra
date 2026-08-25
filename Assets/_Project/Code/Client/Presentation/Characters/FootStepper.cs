@@ -53,38 +53,59 @@ namespace _Project.Code.Client.Presentation.Characters
             return false;
         }
 
+        /// <summary>Период одной ноги: сколько проходит между двумя её постановками.</summary>
+        public static float StepPeriodOf(CharacterAnimationSettings settings)
+        {
+            return 2f / math.max(settings.StepsPerSecond, math.EPSILON);
+        }
+
         /// <summary>
-        /// Длительность переноса в секундах: чем быстрее тело, тем короче перенос.
+        /// Длительность переноса в секундах: доля шагового периода.
         /// </summary>
         /// <remarks>
-        /// <b>Это не украшение, а условие работоспособности.</b> При фиксированном переносе
-        /// каденс на бегу требуется быстрее, чем перенос успевает закончиться: нога,
-        /// ожидающая своей очереди, отстаёт от тела на метр и больше. Ровно это и выглядело
-        /// как «ноги уезжают от тела, то опаздывают, то перегоняют».
-        ///
-        /// Время считается как «сколько тело идёт до порога шага», ограниченное сверху
-        /// длительностью медленного шага и снизу — здравым минимумом.
+        /// От скорости не зависит — от неё зависит длина шага. Раньше было наоборот, и на бегу
+        /// получалось семенение: частота росла, а шаг оставался коротким.
         /// </remarks>
-        public static float SwingSecondsOf(float speed, CharacterAnimationSettings settings)
+        public static float SwingSecondsOf(CharacterAnimationSettings settings)
         {
             float slowest = settings.MaxSwingTicks * SimulationTime.TICK_DELTA;
             float fastest = settings.MinSwingTicks * SimulationTime.TICK_DELTA;
 
-            if (speed <= math.EPSILON)
-                return slowest;
+            return math.clamp(StepPeriodOf(settings) * settings.SwingShare, math.min(fastest, slowest), slowest);
+        }
 
-            return math.clamp(settings.StepThreshold / speed, math.min(fastest, slowest), slowest);
+        /// <summary>
+        /// Половина длины шага: на столько стопа уходит вперёд от дома при постановке
+        /// и на столько же отстаёт, прежде чем шагнуть снова.
+        /// </summary>
+        /// <remarks>
+        /// Выводится из частоты шагов и скорости: за время опоры тело проходит целый шаг,
+        /// значит стопа обязана уйти на его половину вперёд и на половину назад. Сверху
+        /// ограничена вылетом — у персонажа с короткими ногами шаг не может быть любой длины,
+        /// и на большой скорости упор идёт именно в этот предел.
+        /// </remarks>
+        public static float HalfStepLengthOf(float speed, CharacterAnimationSettings settings)
+        {
+            float stanceSeconds = math.max(StepPeriodOf(settings) - SwingSecondsOf(settings), 0f);
+            float half = stanceSeconds * speed * 0.5f;
+
+            return math.clamp(half, settings.MinStepLength, settings.MaxStepReach);
         }
 
         /// <summary>
         /// Точка, в которую стопа поедет: дом, сдвинутый вперёд по скорости, обрезанный
-        /// по вылету и по своей половине, и посаженный на найденную опору.
+        /// по вылету и по своей половине, и посаженный на опору уровня тела.
         /// </summary>
         /// <remarks>
         /// Сдвиг вперёд — это предсказание: пока нога летит, тело успевает уехать, и стопа,
-        /// поставленная в текущий дом, окажется позади. Плюс половина порога сверху, чтобы
-        /// стопа приземлялась впереди дома и уходила назад ровно до порога — так получается
+        /// поставленная в текущий дом, окажется позади. Плюс половина шага сверху, чтобы стопа
+        /// приземлялась впереди дома и уходила назад ровно на столько же — так получается
         /// симметричная походка, а не постоянное догоняние.
+        ///
+        /// <b>Опора ищется той же функцией, что и у дома.</b> Раньше цель искала её сама,
+        /// без оглядки на уровень тела, и стопа уезжала на блок вниз, стоя рядом с телом,
+        /// которое опирается на блок выше. Оттуда же приходило дёрганье вверх-вниз: дом тянул
+        /// на верхний блок, цель — на нижний.
         /// </remarks>
         public static float3 StepTargetOf(
             IWorld world,
@@ -102,17 +123,13 @@ namespace _Project.Code.Client.Presentation.Characters
             float3 lead = horizontal * (swingSeconds * settings.StepLeadShare);
 
             if (speed > math.EPSILON)
-                lead += horizontal / speed * (settings.StepThreshold * 0.5f);
+                lead += horizontal / speed * HalfStepLengthOf(speed, settings);
 
             float3 target = home + lead;
 
             target = ClampedToReach(target, home, settings.MaxStepReach);
             target = ClampedToOwnSide(target, root, rotation, sideSign, settings);
-
-            if (TryFindGround(world, target, settings.GroundProbeUp, settings.GroundProbeDown, out float groundHeight))
-                target.y = groundHeight + ankleHeight;
-            else
-                target.y = home.y;
+            target.y = SupportedGroundOf(world, root, target, settings) + ankleHeight;
 
             return PushedOutOfSolids(world, target, home);
         }
@@ -160,64 +177,40 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>
-        /// Дом стопы, подтянутый к телу так, чтобы опора под ним была на уровне опоры
-        /// под телом.
+        /// Опора под точкой, привязанная к опоре под телом.
         /// </summary>
         /// <remarks>
-        /// Персонаж, стоящий на краю блока, обеими стопами стоит на этом же блоке. Без этой
-        /// подтяжки дом стопы, вынесенный в сторону, находит опору уступом ниже, и персонаж
-        /// садится в шпагат — на склоне это происходит на каждом шагу, потому что соседние
-        /// колонки рельефа отличаются на блок.
+        /// Три правила в одной функции, и все три — из приёмки. Стопа не уходит ниже опоры
+        /// тела дальше предела: персонаж, стоящий на краю блока, обеими стопами стоит
+        /// на этом же блоке, а не садится в шпагат. Стопа не поднимается выше опоры тела
+        /// дальше предела: иначе щуп находит потолок и нога уезжает на уровень головы.
+        /// И если опоры под точкой нет вовсе — берётся уровень тела: там опора есть заведомо.
         ///
-        /// Подтяжка идёт шагами к телу и останавливается на первой пробе, чья опора не ниже
-        /// предела. Не нашлось ни одной — берём колонку под телом: там опора есть заведомо,
-        /// персонаж на ней стоит.
+        /// Опору под телом ищем щупом почти без взгляда вверх — тело стоит ступнями ровно
+        /// на ней.
         /// </remarks>
-        public static float3 SupportedHomeOf(
-            IWorld world,
-            float3 root,
-            float3 home,
-            float ankleHeight,
-            CharacterAnimationSettings settings,
-            out bool hasGround)
+        public static float SupportedGroundOf(IWorld world, float3 root, float3 point, CharacterAnimationSettings settings)
         {
             bool hasRootGround = TryFindGround(world, root, settings.GroundProbeUp, settings.GroundProbeDown, out float rootGround);
-
-            hasGround = TryFindGround(world, home, settings.GroundProbeUp, settings.GroundProbeDown, out float homeGround);
+            bool hasGround = TryFindGround(world, point, settings.GroundProbeUp, settings.GroundProbeDown, out float ground);
 
             if (hasRootGround == false)
-            {
-                home.y = hasGround ? homeGround + ankleHeight : root.y + ankleHeight;
+                return hasGround ? ground : point.y;
 
-                return home;
-            }
+            if (hasGround == false)
+                return rootGround;
 
-            if (hasGround && rootGround - homeGround <= settings.MaxFootGroundDrop)
-            {
-                home.y = homeGround + ankleHeight;
+            return math.clamp(ground, rootGround - settings.MaxFootGroundDrop, rootGround + settings.MaxFootRise);
+        }
 
-                return home;
-            }
-
-            for (int step = 1; step <= PUSH_OUT_STEPS; step++)
-            {
-                float3 pulled = math.lerp(home, new float3(root.x, home.y, root.z), step / (float)PUSH_OUT_STEPS);
-
-                if (TryFindGround(world, pulled, settings.GroundProbeUp, settings.GroundProbeDown, out float pulledGround) == false)
-                    continue;
-
-                if (rootGround - pulledGround > settings.MaxFootGroundDrop)
-                    continue;
-
-                pulled.y = pulledGround + ankleHeight;
-                hasGround = true;
-
-                return pulled;
-            }
-
-            hasGround = true;
-
-            return new float3(root.x, rootGround + ankleHeight, root.z);
+        /// <summary>Есть ли под телом опора: по ней решается, летит персонаж или стоит.</summary>
+        /// <remarks>
+        /// Проверяется под телом, а не под стопами: у стоп опора теперь есть всегда — им её
+        /// выдаёт <see cref="SupportedGroundOf"/> по уровню тела.
+        /// </remarks>
+        public static bool HasGroundUnder(IWorld world, float3 root, CharacterAnimationSettings settings)
+        {
+            return TryFindGround(world, root, settings.GroundProbeUp, settings.GroundProbeDown, out float _);
         }
 
         /// <summary>

@@ -15,18 +15,21 @@ MonoBehaviour:
   _stanceHalfWidth: 0.2
   _minFootSeparation: 0.14
   _maxFootSideways: 0.45
-  _stepThreshold: 0.35
+  _stepsPerSecond: 3.2
+  _minStepLength: 0.12
   _maxStepReach: 0.8
   _stepLeadShare: 1
   _flightThresholdShare: 2
+  _swingShare: 0.3
   _maxSwingTicks: 6
   _minSwingTicks: 2
   _swingArcHeight: 0.28
   _maxFootGroundDrop: 0.4
+  _maxFootRise: 0.2
   _maxFootYawDrift: 30
   _footTurnLeadSeconds: 0.12
   _maxFootYawOffsetDegrees: 25
-  _groundProbeUp: 1.2
+  _groundProbeUp: 0.05
   _groundProbeDown: 1.2
   _airToePitchDegrees: 35
   _pushOffPitchDegrees: 22
