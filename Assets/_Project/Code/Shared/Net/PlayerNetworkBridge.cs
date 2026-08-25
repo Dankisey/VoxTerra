@@ -1,3 +1,4 @@
+﻿using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using FishNet.Object;
@@ -50,6 +51,13 @@ namespace _Project.Code.Shared.Net
         private readonly SyncVar<Vector3> _velocity = new SyncVar<Vector3>();
         private readonly SyncVar<bool> _isGrounded = new SyncVar<bool>();
         private readonly SyncVar<MovementBody> _body = new SyncVar<MovementBody>();
+
+        /// <remarks>
+        /// Внешность едет отдельным полем, а не вместе с габаритами: габариты приезжают
+        /// один раз и больше не меняются, а внешность меняется по запросу игрока в любой
+        /// момент, и слать из-за неё габариты заново незачем.
+        /// </remarks>
+        private readonly SyncVar<AppearanceSet> _appearance = new SyncVar<AppearanceSet>();
 
         private GameEntity _entity;
         private IWorld _world;
@@ -146,11 +154,45 @@ namespace _Project.Code.Shared.Net
             _isGrounded.Value = isGrounded;
         }
 
+        /// <summary>
+        /// Габариты и подвижность, как их прислал сервер. Отображению нужна высота:
+        /// из неё выводится масштаб модели.
+        /// </summary>
+        public MovementBody Body => _body.Value;
+
         /// <summary>Рассылает габариты и подвижность персонажа. Зовётся сервером один раз, при спавне.</summary>
         public void WriteBody(MovementBody body)
         {
             _body.Value = body;
             ApplyBodyToEntity(body);
+        }
+
+        /// <summary>
+        /// Внешность персонажа, как её назначил сервер. По ней отображение собирает модель.
+        /// </summary>
+        /// <remarks>
+        /// Отображение читает внешность отсюда, а не из компонента сущности, и это не обход
+        /// правила: у зрителя чужого персонажа сущности в контексте может не быть вовсе,
+        /// а сетевой объект есть всегда.
+        /// </remarks>
+        public AppearanceSet Appearance => _appearance.Value;
+
+        /// <summary>
+        /// Рассылает внешность персонажа. Зовётся только сервером — при спавне и при смене.
+        /// </summary>
+        /// <remarks>
+        /// Мост только возит набор и в сущность его не кладёт: компонент внешности ведёт
+        /// серверная сторона (<c>AppearanceAuthority</c>), у которой есть и каталог, и сама
+        /// сущность. Так граница «сеть не знает про Entitas» остаётся на месте, а состояние
+        /// не оказывается в двух хозяевах.
+        ///
+        /// Проверять набор здесь тоже нечем: каталог мосту недоступен, потому что контейнер
+        /// объекты FishNet не обрабатывает. Проверку делает тот, кто зовёт этот метод, —
+        /// фабрика игрока при спавне и <c>AppearanceAuthority</c> при смене.
+        /// </remarks>
+        public void WriteAppearance(AppearanceSet appearance)
+        {
+            _appearance.Value = appearance;
         }
 
         /// <summary>

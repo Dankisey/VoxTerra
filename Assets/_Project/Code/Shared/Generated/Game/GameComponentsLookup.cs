@@ -8,28 +8,30 @@
 //------------------------------------------------------------------------------
 public static class GameComponentsLookup {
 
-    public const int ClientMirror = 0;
-    public const int Direction = 1;
-    public const int Grounded = 2;
-    public const int Input = 3;
-    public const int JumpRequest = 4;
-    public const int JumpSpeed = 5;
-    public const int LocalPlayer = 6;
-    public const int NetworkId = 7;
-    public const int NextNetworkId = 8;
-    public const int OwnerConnectionId = 9;
-    public const int Player = 10;
-    public const int Position = 11;
-    public const int PredictedMovement = 12;
-    public const int Rotation = 13;
-    public const int Speed = 14;
-    public const int Velocity = 15;
-    public const int CapsuleShape = 16;
-    public const int SimulationTick = 17;
+    public const int Appearance = 0;
+    public const int ClientMirror = 1;
+    public const int Direction = 2;
+    public const int Grounded = 3;
+    public const int Input = 4;
+    public const int JumpRequest = 5;
+    public const int JumpSpeed = 6;
+    public const int LocalPlayer = 7;
+    public const int NetworkId = 8;
+    public const int NextNetworkId = 9;
+    public const int OwnerConnectionId = 10;
+    public const int Player = 11;
+    public const int Position = 12;
+    public const int PredictedMovement = 13;
+    public const int Rotation = 14;
+    public const int Speed = 15;
+    public const int Velocity = 16;
+    public const int CapsuleShape = 17;
+    public const int SimulationTick = 18;
 
-    public const int TotalComponents = 18;
+    public const int TotalComponents = 19;
 
     public static readonly string[] componentNames = {
+        "Appearance",
         "ClientMirror",
         "Direction",
         "Grounded",
@@ -51,6 +53,7 @@ public static class GameComponentsLookup {
     };
 
     public static readonly System.Type[] componentTypes = {
+        typeof(_Project.Code.Shared.EntitasCore.Common.AppearanceComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.ClientMirrorComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.DirectionComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.GroundedComponent),

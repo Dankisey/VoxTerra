@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 667056639975dc94c9fc620460468ac1, type: 3}
+  m_Name: CharacterPartCatalog
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Characters.CharacterPartCatalog
+  _parts:
+  - _id: 1
+    _name: Head
+    _slot: 0
+    _bone: 10
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: bfae18d0a369a4041889bbfd01d5497a, type: 3}
+  - _id: 2
+    _name: Torso
+    _slot: 1
+    _bone: 0
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 9fd35dc4d330eb54e8ae0d927e5ac33a, type: 3}
+  - _id: 3
+    _name: HandLeft
+    _slot: 2
+    _bone: 17
+    _offset: {x: -0.0625, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: e001a85d4c0a45847aaf6d3800cd0033, type: 3}
+  - _id: 4
+    _name: HandRight
+    _slot: 3
+    _bone: 18
+    _offset: {x: 0.0625, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 0f46e362226d1064cb41d3ad2284d48f, type: 3}
+  - _id: 5
+    _name: FootLeft
+    _slot: 4
+    _bone: 5
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: d7bfd73a96345b34c851d49d4bfd136e, type: 3}
+  - _id: 6
+    _name: FootRight
+    _slot: 5
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: c5a56667274ff7e4ebd9135c982edeca, type: 3}
+  - _id: 7
+    _name: Face
+    _slot: 6
+    _bone: 10
+    _offset: {x: 0, y: 0.3125, z: 0.28125}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 639c9ebc12167204399e4b50ec4ede03, type: 3}
+  _presets:
+  - _name: Default
+    _slotParts: 010203040506
+    _attachments: 07
+    _slotTints:
+    - {r: 0.94, g: 0.78, b: 0.62, a: 1}
+    - {r: 0.3, g: 0.52, b: 0.85, a: 1}
+    - {r: 0.94, g: 0.78, b: 0.62, a: 1}
+    - {r: 0.94, g: 0.78, b: 0.62, a: 1}
+    - {r: 0.28, g: 0.26, b: 0.3, a: 1}
+    - {r: 0.28, g: 0.26, b: 0.3, a: 1}
+  - _name: Green
+    _slotParts: 010203040506
+    _attachments: 07
+    _slotTints:
+    - {r: 0.75, g: 0.85, b: 0.6, a: 1}
+    - {r: 0.85, g: 0.35, b: 0.3, a: 1}
+    - {r: 0.75, g: 0.85, b: 0.6, a: 1}
+    - {r: 0.75, g: 0.85, b: 0.6, a: 1}
+    - {r: 0.45, g: 0.35, b: 0.25, a: 1}
+    - {r: 0.45, g: 0.35, b: 0.25, a: 1}

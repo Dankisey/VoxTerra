@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace _Project.Code.Server.Features.Players
 {
@@ -25,7 +25,7 @@ namespace _Project.Code.Server.Features.Players
 
         [Header("Габариты")]
         [SerializeField, Min(0.1f)] private float _capsuleRadius = 0.4f;
-        [SerializeField, Min(0.1f)] private float _capsuleHeight = 2f;
+        [SerializeField, Min(0.1f)] private float _capsuleHeight = 1.6875f;
 
         [Header("Точка появления")]
         [SerializeField, Min(0f)] private float _spawnSpacing = 2f;

@@ -21,6 +21,7 @@
 | `voxel-world.md` | нативная память, задания и конвейер чанков | `World/**`, `*Chunk*.cs`, `*Voxel*.cs`, `*Block*.cs` |
 | `fishnet.md` | сеть, сетевые префабы, спавн, интерполяция | `Net/**`, `*.prefab`, `*Bridge.cs`, `*Installer.cs` |
 | `third-party.md` | локальные правки в чужих библиотеках и обходы их поломок в редакторе | `Assets/Plugins/**`, `Code/Editor/**` |
+| `character-art.md` | Blender и FBX, импорт `.vox`, оси и масштаб арта персонажа | `Tools/Blender/**`, `**/Art/**`, `*Rig*.cs`, `*Vox*.cs`, `*Character*.cs` |
 | `git.md` | окончания строк, тихие правки редактора в коммите | `.gitattributes`, `.gitignore` |
 
 ## Правило, которое стоит за половиной этих записей

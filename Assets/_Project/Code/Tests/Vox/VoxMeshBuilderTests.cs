@@ -1,0 +1,169 @@
+using System.Collections.Generic;
+using _Project.Code.Editor.Vox;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace _Project.Code.Tests.Vox
+{
+    /// <summary>
+    /// Сборка меша части: отбрасывание внутренних граней, оси, масштаб, начало координат и цвет.
+    /// </summary>
+    /// <remarks>
+    /// Перепутанные оси и сдвинутое начало координат — две самые дорогие ошибки этого шага:
+    /// первая кладёт персонажа на бок, вторая топит стопы в земле, и обе выглядят как «арт
+    /// нарисован криво». Проверять их глазами долго, числами — мгновенно.
+    /// </remarks>
+    [TestFixture]
+    public sealed class VoxMeshBuilderTests
+    {
+        private const float VOXEL_SIZE = 1f;
+        private const int VERTICES_PER_FACE = 4;
+        private const int INDICES_PER_FACE = 6;
+        private const int FACES_PER_VOXEL = 6;
+        private const float TOLERANCE = 0.0001f;
+
+        private static readonly int3 Size = new int3(2, 2, 2);
+        private static readonly Vector3 ZeroPivot = Vector3.zero;
+
+        private readonly List<Mesh> _meshes = new List<Mesh>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (Mesh mesh in _meshes)
+                Object.DestroyImmediate(mesh);
+
+            _meshes.Clear();
+        }
+
+        [Test]
+        public void Build_SingleVoxel_EmitsSixFaces()
+        {
+            Mesh mesh = Build(ZeroPivot, new VoxVoxel(0, 0, 0, 1));
+
+            Assert.AreEqual(FACES_PER_VOXEL * VERTICES_PER_FACE, mesh.vertexCount);
+            Assert.AreEqual(FACES_PER_VOXEL * INDICES_PER_FACE, mesh.triangles.Length);
+        }
+
+        [Test]
+        public void Build_AdjacentVoxels_DropsSharedFaces()
+        {
+            const int SHARED_FACES = 2;
+
+            Mesh mesh = Build(ZeroPivot, new VoxVoxel(0, 0, 0, 1), new VoxVoxel(0, 0, 1, 1));
+
+            int expectedFaces = FACES_PER_VOXEL * 2 - SHARED_FACES;
+
+            Assert.AreEqual(expectedFaces * VERTICES_PER_FACE, mesh.vertexCount);
+        }
+
+        [Test]
+        public void Build_MapsFileUpAxisToUnityUp()
+        {
+            Mesh mesh = Build(ZeroPivot, new VoxVoxel(0, 0, 1, 1));
+
+            Assert.AreEqual(1f, mesh.bounds.min.y, TOLERANCE);
+            Assert.AreEqual(0f, mesh.bounds.min.z, TOLERANCE);
+        }
+
+        [Test]
+        public void Build_MapsFileDepthAxisToUnityForward()
+        {
+            Mesh mesh = Build(ZeroPivot, new VoxVoxel(0, 1, 0, 1));
+
+            Assert.AreEqual(1f, mesh.bounds.min.z, TOLERANCE);
+            Assert.AreEqual(0f, mesh.bounds.min.y, TOLERANCE);
+        }
+
+        [Test]
+        public void Build_BottomCenterPivot_PutsModelOnZeroAndCentersIt()
+        {
+            VoxVoxel[] voxels = FilledCube();
+            byte[] bytes = VoxTestFile.Build(Size, voxels);
+
+            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+
+            Vector3 pivot = VoxMeshBuilder.PivotOf(model, VoxPivot.BottomCenter, Vector3.zero);
+            Mesh mesh = Track(VoxMeshBuilder.Build(model, VOXEL_SIZE, pivot, "cube"));
+
+            Assert.AreEqual(0f, mesh.bounds.min.y, TOLERANCE);
+            Assert.AreEqual(0f, mesh.bounds.center.x, TOLERANCE);
+            Assert.AreEqual(0f, mesh.bounds.center.z, TOLERANCE);
+        }
+
+        [Test]
+        public void Build_ScalesByVoxelSize()
+        {
+            const float ART_VOXEL_SIZE = 0.0625f;
+
+            byte[] bytes = VoxTestFile.Build(Size, new[] { new VoxVoxel(0, 0, 0, 1) });
+
+            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+
+            Mesh mesh = Track(VoxMeshBuilder.Build(model, ART_VOXEL_SIZE, Vector3.zero, "voxel"));
+
+            Assert.AreEqual(ART_VOXEL_SIZE, mesh.bounds.size.x, TOLERANCE);
+            Assert.AreEqual(ART_VOXEL_SIZE, mesh.bounds.size.y, TOLERANCE);
+            Assert.AreEqual(ART_VOXEL_SIZE, mesh.bounds.size.z, TOLERANCE);
+        }
+
+        [Test]
+        public void Build_PaintsVerticesWithVoxelColor()
+        {
+            const byte COLOR_INDEX = 3;
+
+            Color32 expected = new Color32(200, 100, 50, 255);
+            byte[] bytes = VoxTestFile.Build(Size, new[] { new VoxVoxel(0, 0, 0, COLOR_INDEX) }, VoxTestFile.PaletteWith(COLOR_INDEX, expected));
+
+            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+
+            Mesh mesh = Track(VoxMeshBuilder.Build(model, VOXEL_SIZE, Vector3.zero, "colored"));
+
+            foreach (Color32 color in mesh.colors32)
+                Assert.AreEqual(expected, color);
+        }
+
+        [Test]
+        public void Build_SingleVoxel_EmitsEveryFaceNormalOnce()
+        {
+            Mesh mesh = Build(ZeroPivot, new VoxVoxel(0, 0, 0, 1));
+
+            HashSet<Vector3> normals = new HashSet<Vector3>(mesh.normals);
+
+            Assert.AreEqual(FACES_PER_VOXEL, normals.Count);
+        }
+
+        private Mesh Build(Vector3 pivot, params VoxVoxel[] voxels)
+        {
+            byte[] bytes = VoxTestFile.Build(Size, voxels);
+
+            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+
+            return Track(VoxMeshBuilder.Build(model, VOXEL_SIZE, pivot, "part"));
+        }
+
+        private Mesh Track(Mesh mesh)
+        {
+            _meshes.Add(mesh);
+
+            return mesh;
+        }
+
+        private static VoxVoxel[] FilledCube()
+        {
+            List<VoxVoxel> voxels = new List<VoxVoxel>();
+
+            for (byte x = 0; x < Size.x; x++)
+            {
+                for (byte y = 0; y < Size.y; y++)
+                {
+                    for (byte z = 0; z < Size.z; z++)
+                        voxels.Add(new VoxVoxel(x, y, z, 1));
+                }
+            }
+
+            return voxels.ToArray();
+        }
+    }
+}

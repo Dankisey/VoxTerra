@@ -1,11 +1,13 @@
 ﻿using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.World;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Server.Net;
 using _Project.Code.Server.World;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
@@ -39,6 +41,8 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private TerrainSettings _terrainSettings;
         [SerializeField] private MovementSettings _movementSettings;
         [SerializeField] private PlayerSettings _playerSettings;
+        [SerializeField] private CharacterPartCatalog _characterCatalog;
+        [SerializeField] private Material _characterMaterial;
 
         public override void InstallBindings()
         {
@@ -121,12 +125,22 @@ namespace _Project.Code.EntryPoint.Installers
         {
             Container.Bind<NetworkObjectRegistry>().AsSingle();
 
+            // Каталог частей нужен обеим половинам: клиент по нему собирает персонажа,
+            // сервер — проверяет запрос смены внешности.
+            Container.Bind<CharacterPartCatalog>().FromInstance(_characterCatalog).AsSingle();
+
             // Параметры рельефа читает только сервер: он превращает их в сообщение и шлёт
             // клиенту. Клиент свой ассет не читает никогда, иначе два ассета в двух
             // процессах разойдутся и сломают инвариант 4.
             Container.Bind<TerrainSettings>().FromInstance(_terrainSettings).AsSingle();
 
             Container.Bind<PlayerSettings>().FromInstance(_playerSettings).AsSingle();
+
+            // За интерфейсом хранилища внешности до вехи M10 стоит заглушка: сохранения нет
+            // никогда, игрок всегда получает набор по умолчанию из каталога.
+            Container.Bind<IAppearanceStorage>().To<EmptyAppearanceStorage>().AsSingle();
+            Container.BindInterfacesAndSelfTo<AppearanceAuthority>().AsSingle();
+
             Container.Bind<PlayerFactory>().AsSingle();
             Container.BindInterfacesAndSelfTo<PlayerSpawner>().AsSingle();
             Container.BindInterfacesAndSelfTo<WorldSeedBroadcaster>().AsSingle();
@@ -149,6 +163,12 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<DesktopInputSource>().AsSingle();
             Container.BindInterfacesAndSelfTo<CursorLock>().AsSingle();
             Container.BindInterfacesAndSelfTo<LocalInputSender>().AsSingle();
+
+#if !UNITY_SERVER
+            // Отладочная клавиша смены внешности. В вехе M9 её заменит экран редактора
+            // персонажа, а канал запроса останется тем же.
+            Container.BindInterfacesAndSelfTo<AppearanceDebugKey>().AsSingle();
+#endif
         }
 
         private void BindPresentation()
@@ -163,6 +183,16 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindExecutionOrder<FollowCamera>(100);
 
 #if !UNITY_SERVER
+            // Сборка персонажа — чистое отображение, на выделенном сервере её нет.
+            Container.Bind<CharacterAssembler>()
+                .FromMethod(_ => new CharacterAssembler(_characterCatalog, _characterMaterial))
+                .AsSingle();
+            Container.BindInterfacesAndSelfTo<CharacterViewRegistry>().AsSingle();
+
+            // Торс тянется после того, как кости встали на свои места, но до камеры:
+            // камера смотрит на персонажа, а не наоборот.
+            Container.BindExecutionOrder<CharacterViewRegistry>(50);
+
             // Оверлей читает числа конвейера чанков, поэтому идёт последним в кадре:
             // иначе он показывал бы состояние до работы WorldService.
             Container.BindInterfacesAndSelfTo<WorldDebugOverlay>().AsSingle();

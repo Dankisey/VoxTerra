@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using _Project.Code.Server.Net;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
@@ -41,6 +42,7 @@ namespace _Project.Code.Server.Features.Players
         private readonly PlayerSettings _settings;
         private readonly IWorld _world;
         private readonly MovementSettings _movement;
+        private readonly AppearanceAuthority _appearance;
 
         private NetworkObject _prefab;
 
@@ -52,7 +54,8 @@ namespace _Project.Code.Server.Features.Players
             WorldSeed seed,
             PlayerSettings settings,
             IWorld world,
-            MovementSettings movement)
+            MovementSettings movement,
+            AppearanceAuthority appearance)
         {
             _game = contexts.game;
             _networkIds = networkIds;
@@ -62,13 +65,15 @@ namespace _Project.Code.Server.Features.Players
             _settings = settings;
             _world = world;
             _movement = movement;
+            _appearance = appearance;
         }
 
         public void Create(NetworkConnection connection)
         {
             uint networkId = _networkIds.Allocate();
             float3 spawnPosition = SpawnPositionOf(connection.ClientId);
-            GameEntity entity = CreateEntity(networkId, connection.ClientId, spawnPosition);
+            AppearanceSet appearance = _appearance.AppearanceOf(connection.ClientId);
+            GameEntity entity = CreateEntity(networkId, connection.ClientId, spawnPosition, appearance);
 
             NetworkObject instance = UnityEngine.Object.Instantiate(PlayerPrefab(), spawnPosition, Quaternion.identity);
 
@@ -76,6 +81,7 @@ namespace _Project.Code.Server.Features.Players
 
             bridge.LinkEntity(entity, _world, _movement);
             bridge.WriteBody(BodyOf());
+            bridge.WriteAppearance(appearance);
             _objects.Register(networkId, instance.transform, bridge);
             _network.ServerManager.Spawn(instance, connection);
         }
@@ -185,7 +191,7 @@ namespace _Project.Code.Server.Features.Players
             };
         }
 
-        private GameEntity CreateEntity(uint networkId, int clientId, float3 spawnPosition)
+        private GameEntity CreateEntity(uint networkId, int clientId, float3 spawnPosition, AppearanceSet appearance)
         {
             GameEntity entity = _game.CreateEntity();
 
@@ -201,6 +207,7 @@ namespace _Project.Code.Server.Features.Players
             entity.AddJumpSpeed(_settings.JumpSpeed);
             entity.AddCapsuleShape(_settings.CapsuleRadius, _settings.CapsuleHeight);
             entity.AddInput(default(InputCommand));
+            entity.AddAppearance(appearance);
 
             // Движение игрока ведёт предсказание, а не системы: тег заставляет их пропустить
             // эту сущность, иначе движение применится дважды за тик.

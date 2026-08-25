@@ -1,0 +1,103 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace _Project.Code.Client.Presentation.Characters
+{
+    /// <summary>
+    /// Держатель ссылок на арматуру персонажа: аниматор, кости вне гуманоидной схемы
+    /// и поза покоя, снятая до того, как кости кто-либо трогал.
+    /// </summary>
+    /// <remarks>
+    /// Логики здесь нет. Кости правит сервис-шагатель (<c>CharacterRigDriver</c>, шаг 7
+    /// плана 06), а вью существует затем, чтобы он и сборщик нашли нужные трансформы
+    /// за один вызов, а не обходили иерархию по именам каждый кадр.
+    ///
+    /// Гуманоидные кости берутся у <see cref="Animator"/> через <see cref="BoneOf"/>:
+    /// раскладку по слотам держит аватар, и дублировать её двумя десятками полей в инспекторе
+    /// значило бы завести второй источник истины, который однажды разойдётся с первым.
+    ///
+    /// <b>Поза покоя снимается в <c>Awake</c>, и это важно.</b> Смещения частей в каталоге
+    /// заданы в осях персонажа, а вешаются части на кости, у которых свои оси. Перевод одного
+    /// в другое считается по позе покоя — а она доступна только пока ни аниматор, ни шагатель
+    /// ещё не тронули кости. Снять её позже — значит однажды пересобрать персонажа во время
+    /// движения и получить голову, повёрнутую на случайный угол.
+    ///
+    /// <b>Объект этого вью — не сам FBX.</b> Blender вешает на корень FBX поворот -90° по X,
+    /// и убрать его нельзя: локальные координаты костей заданы относительно него. Поэтому
+    /// вью висит на чистом объекте-обёртке с единичным поворотом, а FBX лежит внутри.
+    /// Систему координат для шагателя надо брать отсюда, а не с объекта арматуры.
+    /// </remarks>
+    [DisallowMultipleComponent]
+    public sealed class CharacterRigView : MonoBehaviour
+    {
+        private readonly Dictionary<HumanBodyBones, Quaternion> _restRotations = new Dictionary<HumanBodyBones, Quaternion>();
+
+        [SerializeField] private Animator _animator;
+        [SerializeField] private Transform _weaponSocket;
+
+        private float _torsoRestLength;
+
+        /// <summary>Аниматор арматуры. Держит аватар, через него же находятся гуманоидные кости.</summary>
+        public Animator Animator => _animator;
+
+        /// <summary>Точка крепления оружия — ребёнок правой кисти. Понадобится в вехе M5.</summary>
+        public Transform WeaponSocket => _weaponSocket;
+
+        /// <summary>Длина отрезка <c>Hips</c>→<c>UpperChest</c> в позе покоя. По ней тянется торс.</summary>
+        public float TorsoRestLength => _torsoRestLength;
+
+        private void Awake()
+        {
+            CaptureRestPose();
+        }
+
+        /// <summary>Трансформ гуманоидной кости. Возвращает <c>null</c>, если слот не размечен в аватаре.</summary>
+        public Transform BoneOf(HumanBodyBones bone)
+        {
+            return _animator.GetBoneTransform(bone);
+        }
+
+        /// <summary>
+        /// Поворот кости относительно этого объекта в позе покоя. Через него смещения
+        /// из каталога переводятся из осей персонажа в оси кости.
+        /// </summary>
+        public Quaternion RestRotationOf(HumanBodyBones bone)
+        {
+            if (_restRotations.TryGetValue(bone, out Quaternion rotation))
+                return rotation;
+
+            return Quaternion.identity;
+        }
+
+        private void CaptureRestPose()
+        {
+            _restRotations.Clear();
+
+            Quaternion inverseRoot = Quaternion.Inverse(transform.rotation);
+
+            for (int i = 0; i < (int)HumanBodyBones.LastBone; i++)
+            {
+                HumanBodyBones bone = (HumanBodyBones)i;
+                Transform boneTransform = BoneOf(bone);
+
+                if (boneTransform == null)
+                    continue;
+
+                _restRotations[bone] = inverseRoot * boneTransform.rotation;
+            }
+
+            Transform hips = BoneOf(HumanBodyBones.Hips);
+            Transform upperChest = BoneOf(HumanBodyBones.UpperChest);
+
+            if (hips == null || upperChest == null)
+                return;
+
+            // Длина считается в осях этого объекта, а не в мировых: масштаб корня выводится
+            // из высоты формы, и мировая длина уехала бы вместе с ним.
+            Vector3 hipsLocal = transform.InverseTransformPoint(hips.position);
+            Vector3 chestLocal = transform.InverseTransformPoint(upperChest.position);
+
+            _torsoRestLength = Vector3.Distance(hipsLocal, chestLocal);
+        }
+    }
+}

@@ -1,3 +1,4 @@
+﻿using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Net;
 using Entitas;
 using Entitas.CodeGeneration.Attributes;
@@ -125,6 +126,20 @@ namespace _Project.Code.Shared.EntitasCore.Common
     [Game]
     public sealed class PlayerComponent : IComponent
     {
+    }
+
+    /// <summary>Внешность персонажа: части, их цвета и навесные.</summary>
+    /// <remarks>
+    /// Живёт в общих компонентах, а не в папке фичи, потому что фичи у внешности нет:
+    /// систем, которые её меняли бы каждый тик, не существует и не появится. Набор выдаёт
+    /// сервер при спавне, меняет — по запросу игрока, а в вехе M10 он ляжет в сейв прямо
+    /// отсюда. Отображение читает его не из компонента, а из синхронизируемого поля моста:
+    /// у зрителя чужой сущности в контексте нет.
+    /// </remarks>
+    [Game]
+    public sealed class AppearanceComponent : IComponent
+    {
+        public AppearanceSet Value;
     }
 
     /// <summary>Игрок, которым управляет этот клиент. На сервере такой сущности нет.</summary>
