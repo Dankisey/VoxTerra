@@ -1,6 +1,7 @@
-using _Project.Code.Client.Features.Input;
+﻿using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation;
+using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.World;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Server.Net;
@@ -160,6 +161,13 @@ namespace _Project.Code.EntryPoint.Installers
             // здесь нельзя — он не гарантирован.
             Container.BindExecutionOrder<LocalPlayerCameraBinder>(0);
             Container.BindExecutionOrder<FollowCamera>(100);
+
+#if !UNITY_SERVER
+            // Оверлей читает числа конвейера чанков, поэтому идёт последним в кадре:
+            // иначе он показывал бы состояние до работы WorldService.
+            Container.BindInterfacesAndSelfTo<WorldDebugOverlay>().AsSingle();
+            Container.BindExecutionOrder<WorldDebugOverlay>(1000);
+#endif
         }
     }
 }

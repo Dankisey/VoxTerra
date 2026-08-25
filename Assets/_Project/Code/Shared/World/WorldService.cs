@@ -1,5 +1,6 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Diagnostics;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;
 using _Project.Code.Shared.World.Meshing;
@@ -68,6 +69,7 @@ namespace _Project.Code.Shared.World
         private readonly int _meshUploadsPerFrame;
 
         private readonly ChunkResidencyPolicy _policy = new ChunkResidencyPolicy();
+        private readonly SmoothedDuration _tickDuration = new SmoothedDuration();
 
         private readonly List<float3> _centerPositions = new List<float3>();
         private readonly List<ResidencyCenter> _centers = new List<ResidencyCenter>();
@@ -132,8 +134,14 @@ namespace _Project.Code.Shared.World
         /// <summary>Сколько чанков сейчас имеет актуальный меш. Ключевое число для решения о greedy meshing.</summary>
         public int MeshedChunkCount => _meshedChunks.Count;
 
-        /// <summary>Сколько заданий сейчас бежит: генерации плюс меширования.</summary>
-        public int RunningJobCount => _generationTasks.Count + _meshTasks.Count;
+        /// <summary>Сколько миллисекунд занимает кадровый проход конвейера чанков.</summary>
+        public double TickMilliseconds => _tickDuration.Milliseconds;
+
+        /// <summary>Сколько заданий генерации сейчас бежит. Ненулевое значение означает, что конвейер догоняет игрока.</summary>
+        public int GenerationJobCount => _generationTasks.Count;
+
+        /// <summary>Сколько заданий меширования сейчас бежит.</summary>
+        public int MeshJobCount => _meshTasks.Count;
 
         public void Tick()
         {
@@ -141,6 +149,8 @@ namespace _Project.Code.Shared.World
             // с серверным, а по сети ландшафт не едет и починить расхождение будет нечем.
             if (_seed.IsAssigned == false)
                 return;
+
+            _tickDuration.Begin();
 
             using (TickMarker.Auto())
             {
@@ -163,6 +173,8 @@ namespace _Project.Code.Shared.World
                 ScheduleGeneration();
                 ScheduleMeshing();
             }
+
+            _tickDuration.End();
         }
 
         public BlockType GetBlock(int3 worldPosition)

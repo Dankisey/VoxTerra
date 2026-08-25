@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -65,6 +65,20 @@ namespace _Project.Code.Shared.World.Chunks
 
         /// <summary>Сколько чанков сейчас резидентно, вместе с однородными. Нужно профилированию.</summary>
         public int ResidentChunkCount => _slotByChunk.Count + _uniformChunks.Count;
+
+        /// <summary>Сколько всего слотов в хранилище. Нужно профилированию.</summary>
+        public int SlotCapacity => _slotCapacity;
+
+        /// <summary>
+        /// Сколько байт нативной памяти занимают воксели и палитры.
+        /// </summary>
+        /// <remarks>
+        /// Число постоянно и не зависит от прогрузки: буферы выделяются на всю ёмкость
+        /// при создании хранилища. Именно поэтому оно и интересно профилированию — это
+        /// цена, которую процесс платит за <see cref="SlotCapacity"/>, а не текущий расход.
+        /// </remarks>
+        public long VoxelMemoryBytes =>
+            (long)_slotCapacity * (WorldConstants.PACKED_BYTES_PER_CHUNK + WorldConstants.MAX_PALETTE_SIZE + 1);
 
         public bool IsResident(int3 chunkCoordinate)
         {

@@ -1,5 +1,7 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Diagnostics;
+using Unity.Profiling;
 
 namespace _Project.Code.Shared.EntitasCore
 {
@@ -14,10 +16,18 @@ namespace _Project.Code.Shared.EntitasCore
     /// </remarks>
     public sealed class ECSRunner
     {
+        /// <summary>Маркер шага симуляции: по нему отладочный оверлей читает время тика.</summary>
+        private static readonly ProfilerMarker TickMarker = new ProfilerMarker("Simulation.Tick");
+
         private readonly Feature _root = new Feature("Game");
+        private readonly SmoothedDuration _tickDuration = new SmoothedDuration();
+
         private bool _isInitialized;
 
         public bool IsInitialized => _isInitialized;
+
+        /// <summary>Сколько миллисекунд занимает шаг симуляции. Ноль на процессе, который её не шагает.</summary>
+        public double TickMilliseconds => _tickDuration.Milliseconds;
 
         public void Initialize(IEnumerable<Feature> features)
         {
@@ -40,8 +50,15 @@ namespace _Project.Code.Shared.EntitasCore
             if (_isInitialized == false)
                 return;
 
-            _root.Execute();
-            _root.Cleanup();
+            _tickDuration.Begin();
+
+            using (TickMarker.Auto())
+            {
+                _root.Execute();
+                _root.Cleanup();
+            }
+
+            _tickDuration.End();
         }
 
         public void TearDown()
