@@ -61,6 +61,16 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Свой ли это персонаж. Отладочные клавиши дёргают только своего.</summary>
         public bool IsOwner => IsAlive && _bridge.IsOwner;
 
+        /// <summary>
+        /// Форма столкновений, как её прислал сервер: радиус и высота. Её рисует гизмо.
+        /// </summary>
+        /// <remarks>
+        /// Габарит собранной модели с этой формой <b>не совпадает и не должен</b>: кисти
+        /// и стопы обязаны выходить за коробку, иначе шаг не читается. Поэтому расхождение
+        /// не запрещается тестом, а показывается гизмо.
+        /// </remarks>
+        public MovementBody Shape => IsAlive ? _bridge.Body : default(MovementBody);
+
         /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool IsAlive => _rig != null && _bridge != null;
 
@@ -121,7 +131,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
 
             _appliedHeight = body.Height;
-            _rig.transform.localScale = Vector3.one * (body.Height / CharacterRigConstants.RIG_HEIGHT);
+            _rig.transform.localScale = Vector3.one * CharacterRigConstants.ScaleFor(body.Height);
         }
     }
 }

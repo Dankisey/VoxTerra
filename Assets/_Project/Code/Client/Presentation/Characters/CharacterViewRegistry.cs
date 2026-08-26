@@ -26,12 +26,14 @@ namespace _Project.Code.Client.Presentation.Characters
     {
         private readonly NetworkManager _network;
         private readonly CharacterAssembler _assembler;
+        private readonly CharacterAnimationSettings _settings;
         private readonly Dictionary<int, CharacterView> _views = new Dictionary<int, CharacterView>();
 
-        public CharacterViewRegistry(NetworkManager network, CharacterAssembler assembler)
+        public CharacterViewRegistry(NetworkManager network, CharacterAssembler assembler, CharacterAnimationSettings settings)
         {
             _network = network;
             _assembler = assembler;
+            _settings = settings;
         }
 
         /// <summary>Персонажи на экране. По этому списку идёт шагатель.</summary>
@@ -72,7 +74,26 @@ namespace _Project.Code.Client.Presentation.Characters
             if (rig == null)
                 return;
 
-            _views.Add(objectId, new CharacterView(rig, bridge, _assembler));
+            CharacterView view = new CharacterView(rig, bridge, _assembler);
+
+            _views.Add(objectId, view);
+
+            AttachGizmos(rig, view);
+        }
+
+        /// <summary>
+        /// Вешает на арматуру отладочные гизмо. Только в редакторе.
+        /// </summary>
+        /// <remarks>
+        /// Компонентом, а не сервисом: <c>OnDrawGizmos</c> зовётся только у
+        /// <c>MonoBehaviour</c>. Добавляется в рантайме, а не лежит в префабе, чтобы отладка
+        /// не ездила в билд и не занимала строку в ассете, который правит человек.
+        /// </remarks>
+        private void AttachGizmos(CharacterRigView rig, CharacterView view)
+        {
+#if UNITY_EDITOR
+            rig.gameObject.AddComponent<CharacterGizmos>().Bind(view, _settings);
+#endif
         }
 
         private void OnSpawnedRemove(int objectId, NetworkObject networkObject)

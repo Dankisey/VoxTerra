@@ -25,6 +25,8 @@ namespace _Project.Code.Tests.Characters
         private const string RIG_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
         private const string RIG_SCRIPT_PATH = "Tools/Blender/build_character_rig.py";
         private const string RIG_HEIGHT_KEY = "HEIGHT = ";
+        private const string PLAYER_SETTINGS_PATH = "Assets/_Project/Settings/PlayerSettings.asset";
+        private const string SHAPE_HEIGHT_FIELD = "_capsuleHeight";
 
         private CharacterPartCatalog _catalog;
         private GameObject _rig;
@@ -121,6 +123,57 @@ namespace _Project.Code.Tests.Characters
             float height = float.Parse(script.Substring(start, end - start), System.Globalization.CultureInfo.InvariantCulture);
 
             Assert.AreEqual(CharacterRigConstants.RIG_HEIGHT, height, 0.0001f);
+        }
+
+        /// <remarks>
+        /// Масштаб корня выводится из высоты формы, а не проставляется руками. Единичным он
+        /// остаётся ровно пока высота формы равна росту арматуры — а от этого зависит, что
+        /// арт-воксель в игре равен 1/16 блока, а не какому-то числу рядом.
+        ///
+        /// Ассет читается через <see cref="SerializedObject"/>, потому что тип настроек живёт
+        /// в сборке сервера, а тестовая сборка на неё не ссылается. Тест и стережёт не код
+        /// сервера, а <b>число в ассете</b>: его правит человек, и правит редко — тем легче
+        /// не заметить, что масштаб поехал.
+        /// </remarks>
+        [Test]
+        public void ShapeHeightInSettings_MatchesRigHeight()
+        {
+            float height = ShapeHeightFromSettings();
+
+            Assert.AreEqual(CharacterRigConstants.RIG_HEIGHT, height, 0.0001f,
+                "Высота формы в PlayerSettings разъехалась с ростом арматуры");
+        }
+
+        [Test]
+        public void ScaleForShapeHeightInSettings_IsExactlyOne()
+        {
+            Assert.AreEqual(1f, CharacterRigConstants.ScaleFor(ShapeHeightFromSettings()), 0.0001f);
+        }
+
+        /// <remarks>
+        /// Форма — источник истины, модель подгоняется под неё. Обратное направление
+        /// запрещено: считать форму из габарита модели значит отдать художнику проходимость
+        /// проёмов, и он будет менять её, перерисовывая шляпу.
+        /// </remarks>
+        [Test]
+        public void ScaleFor_FollowsShapeHeight()
+        {
+            Assert.AreEqual(1f, CharacterRigConstants.ScaleFor(CharacterRigConstants.RIG_HEIGHT), 0.0001f);
+            Assert.AreEqual(2f, CharacterRigConstants.ScaleFor(CharacterRigConstants.RIG_HEIGHT * 2f), 0.0001f);
+            Assert.AreEqual(0.5f, CharacterRigConstants.ScaleFor(CharacterRigConstants.RIG_HEIGHT * 0.5f), 0.0001f);
+        }
+
+        private static float ShapeHeightFromSettings()
+        {
+            ScriptableObject settings = AssetDatabase.LoadAssetAtPath<ScriptableObject>(PLAYER_SETTINGS_PATH);
+
+            Assert.IsNotNull(settings, PLAYER_SETTINGS_PATH);
+
+            SerializedProperty property = new SerializedObject(settings).FindProperty(SHAPE_HEIGHT_FIELD);
+
+            Assert.IsNotNull(property, SHAPE_HEIGHT_FIELD);
+
+            return property.floatValue;
         }
 
         private Animator CreateRig()

@@ -36,6 +36,8 @@ namespace _Project.Code.Client.Presentation.Characters
         private float _previousBodyYaw;
         private float _gaitPhase;
         private float3 _bodyVelocity;
+        private float3 _leftHome;
+        private float3 _rightHome;
         private bool _isInitialized;
         private bool _wasAirborne;
 
@@ -88,6 +90,16 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Стоит ли правая стопа на земле, то есть не двигается вовсе.</summary>
         public bool IsRightPlanted => _right.Mode == FootMode.Planted;
 
+        /// <summary>Дом левой стопы: точка, к которой её тянет тело.</summary>
+        /// <remarks>
+        /// Наружу отдаётся ради гизмо: отход стопы от дома — главное число шагателя,
+        /// и увидеть его глазами дешевле, чем вычитать из лога.
+        /// </remarks>
+        public float3 LeftHome => _leftHome;
+
+        /// <summary>Дом правой стопы.</summary>
+        public float3 RightHome => _rightHome;
+
         /// <summary>
         /// Считает один кадр постановки. Корень — ступни персонажа, поворот — курс корпуса.
         /// </summary>
@@ -105,6 +117,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
             float3 homeLeft = HomeOf(root, rotation, -settings.StanceHalfWidth, ankleHeight, world, settings);
             float3 homeRight = HomeOf(root, rotation, settings.StanceHalfWidth, ankleHeight, world, settings);
+
+            _leftHome = homeLeft;
+            _rightHome = homeRight;
 
             if (_isInitialized == false || isTeleport)
             {
