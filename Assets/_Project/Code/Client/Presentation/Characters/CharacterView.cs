@@ -1,6 +1,7 @@
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
@@ -48,10 +49,10 @@ namespace _Project.Code.Client.Presentation.Characters
         public BodyMotion Body => _body;
 
         /// <summary>
-        /// Куда смотрит игрок, в радианах. Своему персонажу — прямо из предсказания,
-        /// чужому — синхронизируемым полем моста.
+        /// Куда смотрит игрок: курс и наклон в радианах. Своему персонажу — прямо
+        /// из предсказания, чужому — синхронизируемым полем моста.
         /// </summary>
-        public float LookYaw => IsAlive ? _bridge.LookYaw : 0f;
+        public float2 Look => IsAlive ? _bridge.Look : float2.zero;
 
         /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool IsAlive => _rig != null && _bridge != null;

@@ -101,7 +101,7 @@ namespace _Project.Code.Tests.Movement
                 JumpSpeed = JUMP_SPEED
             };
 
-            InputCommand input = new InputCommand(0, moveAxis, 0f, isJumpRequested);
+            InputCommand input = new InputCommand(0, moveAxis, 0f, 0f, isJumpRequested);
 
             for (int tick = 0; tick < ticks; tick++)
             {

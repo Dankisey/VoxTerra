@@ -60,6 +60,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         [Header("Голова")]
         [SerializeField, Range(0f, 90f)] private float _maxHeadYawDegrees = 70f;
+        [SerializeField, Range(0f, 80f)] private float _maxHeadPitchDegrees = 45f;
         [SerializeField, Min(0.01f)] private float _headTimeConstant = 0.12f;
 
         [Header("Приземление")]
@@ -258,6 +259,16 @@ namespace _Project.Code.Client.Presentation.Characters
         /// голова уходила бы за спину.
         /// </remarks>
         public float MaxHeadYawDegrees => _maxHeadYawDegrees;
+
+        /// <summary>
+        /// Предельный наклон головы вверх и вниз.
+        /// </summary>
+        /// <remarks>
+        /// Меньше, чем разрешено камере (−75°…+80°): камера облетает персонажа сверху,
+        /// а шея так не гнётся. Голова просто перестаёт следовать за камерой в крайних
+        /// положениях — это лучше, чем голова, вывернутая на спину.
+        /// </remarks>
+        public float MaxHeadPitchDegrees => _maxHeadPitchDegrees;
 
         /// <summary>Время, за которое голова доворачивается к взгляду.</summary>
         /// <remarks>

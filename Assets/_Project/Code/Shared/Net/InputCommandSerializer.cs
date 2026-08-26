@@ -34,6 +34,7 @@ namespace _Project.Code.Shared.Net
                 && left.MoveAxis.x == right.MoveAxis.x
                 && left.MoveAxis.y == right.MoveAxis.y
                 && left.Yaw == right.Yaw
+                && left.Pitch == right.Pitch
                 && left.IsJumpRequested == right.IsJumpRequested;
         }
 
@@ -43,6 +44,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.MoveAxis.x);
             writer.WriteSingle(value.MoveAxis.y);
             writer.WriteSingle(value.Yaw);
+            writer.WriteSingle(value.Pitch);
             writer.WriteBoolean(value.IsJumpRequested);
         }
 
@@ -52,9 +54,10 @@ namespace _Project.Code.Shared.Net
             float moveAxisX = reader.ReadSingle();
             float moveAxisY = reader.ReadSingle();
             float yaw = reader.ReadSingle();
+            float pitch = reader.ReadSingle();
             bool isJumpRequested = reader.ReadBoolean();
 
-            return new InputCommand(tick, new float2(moveAxisX, moveAxisY), yaw, isJumpRequested);
+            return new InputCommand(tick, new float2(moveAxisX, moveAxisY), yaw, pitch, isJumpRequested);
         }
     }
 }

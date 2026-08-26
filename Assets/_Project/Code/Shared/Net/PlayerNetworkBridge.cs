@@ -52,15 +52,19 @@ namespace _Project.Code.Shared.Net
         private readonly SyncVar<bool> _isGrounded = new SyncVar<bool>();
         private readonly SyncVar<MovementBody> _body = new SyncVar<MovementBody>();
 
+        /// <summary>Куда смотрит игрок: <c>x</c> — курс, <c>y</c> — наклон, оба в радианах.</summary>
         /// <remarks>
-        /// Угол взгляда нужен зрителю, чтобы повернуть чужому персонажу голову: корпус
-        /// приезжает поворотом объекта, а взгляд уходит от корпуса на мёртвую зону доворота
-        /// и без этого поля восстановить его нечем.
+        /// Взгляд нужен зрителю, чтобы повернуть чужому персонажу голову: корпус приезжает
+        /// поворотом объекта, а взгляд уходит от корпуса на мёртвую зону доворота и без этого
+        /// поля восстановить его нечем.
         ///
         /// Едет <b>намерение</b>, а не готовый угол головы: пределы доворота и сглаживание —
         /// данные клиента, как и пороги скорости. Сервер про голову не знает ничего.
+        ///
+        /// Два угла одним полем, а не двумя: меняются они всегда вместе, и одно поле — это
+        /// один флаг изменения и одна посылка вместо двух.
         /// </remarks>
-        private readonly SyncVar<float> _lookYaw = new SyncVar<float>();
+        private readonly SyncVar<Vector2> _look = new SyncVar<Vector2>();
 
         /// <remarks>
         /// Внешность едет отдельным полем, а не вместе с габаритами: габариты приезжают
@@ -158,31 +162,31 @@ namespace _Project.Code.Shared.Net
         /// «идёт он или бежит» принимает клиент, и пороги скорости — данные клиента. Сервер
         /// про клипы и анимации не знает ничего.
         /// </remarks>
-        public void WriteSimulationState(float3 velocity, bool isGrounded, float lookYaw)
+        public void WriteSimulationState(float3 velocity, bool isGrounded, float2 look)
         {
             _velocity.Value = velocity;
             _isGrounded.Value = isGrounded;
-            _lookYaw.Value = lookYaw;
+            _look.Value = new Vector2(look.x, look.y);
         }
 
         /// <summary>
-        /// Куда смотрит игрок: угол вокруг вертикальной оси в радианах, <b>без свёртки</b>
-        /// в один оборот.
+        /// Куда смотрит игрок: <c>x</c> — курс вокруг вертикальной оси <b>без свёртки</b>
+        /// в один оборот, <c>y</c> — наклон вверх-вниз.
         /// </summary>
         /// <remarks>
-        /// У владельца и на сервере угол берётся из сущности — там он свежий, посчитанный
-        /// в этом же тике. Зрителю чужого персонажа он приезжает синхронизируемым полем
-        /// и потому отстаёт на дорогу: голова у чужого игрока доворачивается чуть позже,
+        /// У владельца и на сервере углы берутся из сущности — там они свежие, посчитанные
+        /// в этом же тике. Зрителю чужого персонажа они приезжают синхронизируемым полем
+        /// и потому отстают на дорогу: голова у чужого игрока доворачивается чуть позже,
         /// чем у него на экране, и это ровно та же задержка, с которой едет его позиция.
         /// </remarks>
-        public float LookYaw
+        public float2 Look
         {
             get
             {
                 if (_entity != null && _entity.isEnabled && _entity.isPredictedMovement && _entity.hasInput)
-                    return _entity.input.Value.Yaw;
+                    return new float2(_entity.input.Value.Yaw, _entity.input.Value.Pitch);
 
-                return _lookYaw.Value;
+                return new float2(_look.Value.x, _look.Value.y);
             }
         }
 

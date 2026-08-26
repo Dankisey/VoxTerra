@@ -45,13 +45,30 @@ namespace _Project.Code.Shared.Net
         /// </remarks>
         public float Yaw;
 
+        /// <summary>
+        /// Наклон взгляда вверх-вниз в радианах: положительный смотрит вниз, как поворот
+        /// вокруг X в Unity.
+        /// </summary>
+        /// <remarks>
+        /// Движение питч не читает вовсе — по вертикали персонаж ходить не умеет, — но едет
+        /// он всё равно в намерении, а не остаётся на клиенте. Причина одна: со стрелковым
+        /// оружием направление выстрела задаётся питчем, а проверять попадание обязан сервер.
+        /// Держать питч в отображении, а потом добавлять его второй дорогой в бою — значит
+        /// получить два разных угла взгляда у одного игрока.
+        ///
+        /// Свёрнут по построению: источник ввода зажимает его пределами камеры, за оборот
+        /// он не уходит.
+        /// </remarks>
+        public float Pitch;
+
         public bool IsJumpRequested;
 
-        public InputCommand(uint tick, float2 moveAxis, float yaw, bool isJumpRequested)
+        public InputCommand(uint tick, float2 moveAxis, float yaw, float pitch, bool isJumpRequested)
         {
             Tick = tick;
             MoveAxis = moveAxis;
             Yaw = yaw;
+            Pitch = pitch;
             IsJumpRequested = isJumpRequested;
         }
 

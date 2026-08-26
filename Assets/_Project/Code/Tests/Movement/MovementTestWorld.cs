@@ -169,7 +169,7 @@ namespace _Project.Code.Tests.Movement
 
         public void SetInput(GameEntity entity, float2 moveAxis, bool isJumpRequested, float yaw = 0f)
         {
-            entity.ReplaceInput(new InputCommand(0, moveAxis, yaw, isJumpRequested));
+            entity.ReplaceInput(new InputCommand(0, moveAxis, yaw, 0f, isJumpRequested));
         }
 
         public void RunTicks(int ticks)

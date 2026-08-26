@@ -28,6 +28,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private float _lean;
         private float _crouch;
         private float _headYaw;
+        private float _headPitch;
         private bool _isInitialized;
         private bool _wasAirborne;
 
@@ -58,11 +59,22 @@ namespace _Project.Code.Client.Presentation.Characters
         public float HeadYaw => _headYaw;
 
         /// <summary>
+        /// Наклон головы в радианах: положительный смотрит вниз, как поворот вокруг X
+        /// в Unity.
+        /// </summary>
+        /// <remarks>
+        /// В отличие от курса, здесь нет «того, что не довернул корпус»: по вертикали корпус
+        /// не поворачивается вовсе, и голова отрабатывает весь наклон взгляда сама — до своего
+        /// предела.
+        /// </remarks>
+        public float HeadPitch => _headPitch;
+
+        /// <summary>
         /// Считает один кадр вторичного движения.
         /// </summary>
         /// <param name="root">Ступни персонажа в мире.</param>
         /// <param name="rotation">Курс корпуса.</param>
-        /// <param name="lookYaw">Куда смотрит игрок, в радианах и без свёртки.</param>
+        /// <param name="look">Куда смотрит игрок: курс и наклон в радианах.</param>
         /// <param name="velocity">Скорость видимого тела, включая вертикальную.</param>
         /// <param name="gaitPhase">Фаза походки от шагателя.</param>
         /// <param name="isAirborne">Летит ли персонаж.</param>
@@ -70,7 +82,7 @@ namespace _Project.Code.Client.Presentation.Characters
         public void Update(
             float3 root,
             quaternion rotation,
-            float lookYaw,
+            float2 look,
             float3 velocity,
             float gaitPhase,
             bool isAirborne,
@@ -83,7 +95,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             UpdateLean(speed, deltaTime, settings);
             UpdateCrouch(velocity.y, isAirborne, deltaTime, scale, settings);
-            UpdateHead(MovementStep.YawOf(rotation), lookYaw, deltaTime, settings);
+            UpdateHead(MovementStep.YawOf(rotation), look, deltaTime, settings);
 
             // Кисти ходят в противофазе ногам: полуоборот фазы между ними, и правая рука
             // идёт вперёд вместе с левой ногой.
@@ -134,12 +146,16 @@ namespace _Project.Code.Client.Presentation.Characters
         /// синхронизируемым полем, то есть ступеньками, и без сглаживания голова дёргалась бы
         /// на каждой посылке.
         /// </remarks>
-        private void UpdateHead(float bodyYaw, float lookYaw, float deltaTime, CharacterAnimationSettings settings)
+        private void UpdateHead(float bodyYaw, float2 look, float deltaTime, CharacterAnimationSettings settings)
         {
-            float limit = math.radians(settings.MaxHeadYawDegrees);
-            float desired = math.clamp(FootStepper.WrappedAngle(lookYaw - bodyYaw), -limit, limit);
+            float yawLimit = math.radians(settings.MaxHeadYawDegrees);
+            float pitchLimit = math.radians(settings.MaxHeadPitchDegrees);
 
-            _headYaw = FootStepper.SmoothedAngleTowards(_headYaw, desired, deltaTime, settings.HeadTimeConstant);
+            float desiredYaw = math.clamp(FootStepper.WrappedAngle(look.x - bodyYaw), -yawLimit, yawLimit);
+            float desiredPitch = math.clamp(look.y, -pitchLimit, pitchLimit);
+
+            _headYaw = FootStepper.SmoothedAngleTowards(_headYaw, desiredYaw, deltaTime, settings.HeadTimeConstant);
+            _headPitch = FootStepper.SmoothedAngleTowards(_headPitch, desiredPitch, deltaTime, settings.HeadTimeConstant);
         }
 
         /// <remarks>

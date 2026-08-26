@@ -71,7 +71,7 @@ namespace _Project.Code.Client.Features.Input
             bool isJumpRequested = _isJumpLatched;
             _isJumpLatched = false;
 
-            return new InputCommand(tick, ReadMoveAxis(), _yaw, isJumpRequested);
+            return new InputCommand(tick, ReadMoveAxis(), _yaw, _pitch, isJumpRequested);
         }
 
         public float ConsumeZoomDelta()

@@ -40,6 +40,7 @@ MonoBehaviour:
   _maxLeanDegrees: 12
   _leanTimeConstant: 0.12
   _maxHeadYawDegrees: 70
+  _maxHeadPitchDegrees: 45
   _headTimeConstant: 0.12
   _landingCrouchPerFallSpeed: 0.012
   _maxLandingCrouch: 0.14

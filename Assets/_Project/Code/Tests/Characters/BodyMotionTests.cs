@@ -213,6 +213,32 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(math.degrees(afterOneFrame), 30f, "голова прыгнула к взгляду за кадр");
         }
 
+        /// <remarks>
+        /// Питч едет по сети ради стрелкового оружия: направление выстрела задаётся им,
+        /// и проверять попадание обязан сервер. Голова — первое, что этот угол показывает.
+        /// </remarks>
+        [Test]
+        public void Head_FollowsLookPitch()
+        {
+            float headPitch = HeadPitchAfterLooking(math.radians(30f), 120);
+
+            Assert.AreEqual(30f, math.degrees(headPitch), 1f);
+        }
+
+        /// <remarks>
+        /// Камере разрешено уходить до 80° вниз — она облетает персонажа сверху, — а шея
+        /// так не гнётся. Голова просто перестаёт следовать за камерой в крайних положениях.
+        /// </remarks>
+        [Test]
+        public void Head_DoesNotPitchBeyondTheLimit()
+        {
+            float down = HeadPitchAfterLooking(math.radians(80f), 240);
+            float up = HeadPitchAfterLooking(math.radians(-75f), 240);
+
+            Assert.AreEqual(_settings.MaxHeadPitchDegrees, math.degrees(down), 1f);
+            Assert.AreEqual(-_settings.MaxHeadPitchDegrees, math.degrees(up), 1f);
+        }
+
         private float CrouchAfterFall(float verticalSpeed)
         {
             for (int frame = 1; frame <= 10; frame++)
@@ -235,7 +261,7 @@ namespace _Project.Code.Tests.Characters
             {
                 float phase = frame * FRAME / 0.625f % 1f;
 
-                motion.Update(float3.zero, quaternion.identity, 0f, velocity, phase, false, SCALE, FRAME, _settings);
+                motion.Update(float3.zero, quaternion.identity, float2.zero, velocity, phase, false, SCALE, FRAME, _settings);
 
                 lowest = math.min(lowest, motion.LeftHand.z);
                 highest = math.max(highest, motion.LeftHand.z);
@@ -251,18 +277,31 @@ namespace _Project.Code.Tests.Characters
 
         private void Step(float3 velocity, float3 root, float gaitPhase, bool isAirborne)
         {
-            _body.Update(root, quaternion.identity, 0f, velocity, gaitPhase, isAirborne, SCALE, FRAME, _settings);
+            _body.Update(root, quaternion.identity, float2.zero, velocity, gaitPhase, isAirborne, SCALE, FRAME, _settings);
         }
 
-        /// <summary>Гоняет кадры на месте с заданным углом взгляда и отдаёт доворот головы.</summary>
+        /// <summary>Гоняет кадры на месте с заданным взглядом и отдаёт доворот головы.</summary>
         private float HeadYawAfterLooking(float lookYaw, float bodyYaw, int frames)
+        {
+            LookFor(new float2(lookYaw, 0f), bodyYaw, frames);
+
+            return _body.HeadYaw;
+        }
+
+        /// <summary>Тот же прогон, но отдаёт наклон головы.</summary>
+        private float HeadPitchAfterLooking(float lookPitch, int frames)
+        {
+            LookFor(new float2(0f, lookPitch), 0f, frames);
+
+            return _body.HeadPitch;
+        }
+
+        private void LookFor(float2 look, float bodyYaw, int frames)
         {
             quaternion rotation = quaternion.RotateY(bodyYaw);
 
             for (int frame = 1; frame <= frames; frame++)
-                _body.Update(float3.zero, rotation, lookYaw, float3.zero, 0f, false, SCALE, FRAME, _settings);
-
-            return _body.HeadYaw;
+                _body.Update(float3.zero, rotation, look, float3.zero, 0f, false, SCALE, FRAME, _settings);
         }
     }
 }

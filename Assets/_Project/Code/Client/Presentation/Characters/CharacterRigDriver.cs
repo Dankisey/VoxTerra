@@ -90,7 +90,7 @@ namespace _Project.Code.Client.Presentation.Characters
             character.Body.Update(
                 rigTransform.position,
                 rigTransform.rotation,
-                character.LookYaw,
+                character.Look,
                 character.Feet.BodyVelocity,
                 character.Feet.GaitPhase,
                 character.Feet.IsAirborne,
@@ -103,10 +103,10 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceBone(rig, HumanBodyBones.LeftHand, character.Body.LeftHand, bodyYaw, 0f);
             PlaceBone(rig, HumanBodyBones.RightHand, character.Body.RightHand, bodyYaw, 0f);
 
-            TurnHead(rig, bodyYaw + character.Body.HeadYaw);
+            TurnHead(rig, bodyYaw + character.Body.HeadYaw, character.Body.HeadPitch);
         }
 
-        /// <summary>Доворачивает голову на заданный курс, не трогая её положение.</summary>
+        /// <summary>Доворачивает голову на заданный курс и наклон, не трогая её положение.</summary>
         /// <remarks>
         /// Правится только поворот: где голове быть, решает цепочка костей от таза, и второй
         /// хозяин у этой точки означал бы отваливающуюся при приседе голову.
@@ -115,14 +115,18 @@ namespace _Project.Code.Client.Presentation.Characters
         /// куда смотрит игрок, а не туда, куда её отнесло качанием тела. Так же поставлены
         /// кисти и стопы — все они считаются от курса, а не от текущего поворота костей.
         /// </remarks>
-        private static void TurnHead(CharacterRigView rig, float yaw)
+        private static void TurnHead(CharacterRigView rig, float yaw, float pitch)
         {
             Transform head = rig.BoneOf(HumanBodyBones.Head);
 
             if (head == null)
                 return;
 
-            head.rotation = math.mul(quaternion.RotateY(yaw), rig.RestRotationOf(HumanBodyBones.Head));
+            // Порядок тот же, что у камеры: курс, потом наклон. Обратный порядок увёл бы
+            // голову набок, стоит игроку посмотреть вверх и повернуться.
+            quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));
+
+            head.rotation = math.mul(orientation, rig.RestRotationOf(HumanBodyBones.Head));
         }
 
         private static void PlaceHips(CharacterRigView rig, Transform rigTransform, BodyMotion body, float bodyYaw)
