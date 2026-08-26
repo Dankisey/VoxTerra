@@ -44,8 +44,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Постановка стоп этого персонажа. Ведёт её шагатель.</summary>
         public FootPlacement Feet => _feet;
 
-        /// <summary>Вторичное движение: кисти, качание и наклон корпуса, присед.</summary>
+        /// <summary>Вторичное движение: кисти, качание и наклон корпуса, присед, голова.</summary>
         public BodyMotion Body => _body;
+
+        /// <summary>
+        /// Куда смотрит игрок, в радианах. Своему персонажу — прямо из предсказания,
+        /// чужому — синхронизируемым полем моста.
+        /// </summary>
+        public float LookYaw => IsAlive ? _bridge.LookYaw : 0f;
 
         /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool IsAlive => _rig != null && _bridge != null;

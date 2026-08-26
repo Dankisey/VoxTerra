@@ -154,6 +154,65 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(soft, hard);
         }
 
+        /// <remarks>
+        /// Голова добирает то, что корпус не довернул: он останавливается в мёртвой зоне,
+        /// и без головы персонаж выглядит косящим мимо собственного прицела.
+        /// </remarks>
+        [Test]
+        public void Head_TurnsTowardsLook()
+        {
+            float headYaw = HeadYawAfterLooking(math.radians(40f), 0f, 120);
+
+            Assert.AreEqual(40f, math.degrees(headYaw), 1f);
+        }
+
+        [Test]
+        public void Head_LookingStraightAhead_StaysStraight()
+        {
+            float headYaw = HeadYawAfterLooking(math.radians(70f), math.radians(70f), 120);
+
+            Assert.AreEqual(0f, math.degrees(headYaw), 0.5f);
+        }
+
+        /// <remarks>
+        /// Без предела голова уходила бы за спину: после большого разворота корпус
+        /// останавливается, не догнав взгляд.
+        /// </remarks>
+        [Test]
+        public void Head_DoesNotTurnBeyondTheLimit()
+        {
+            float headYaw = HeadYawAfterLooking(math.radians(170f), 0f, 240);
+
+            Assert.AreEqual(_settings.MaxHeadYawDegrees, math.degrees(headYaw), 1f);
+        }
+
+        /// <remarks>
+        /// Курс корпуса приходит кватернионом, то есть свёрнутым, а угол взгляда копится
+        /// клиентом без свёртки. Несвёрнутая разница вывернула бы голову на оборот: взгляд
+        /// на 190° — это 170° влево, а не 190° вправо.
+        /// </remarks>
+        [Test]
+        public void Head_LookBeyondHalfTurn_GoesTheShortWay()
+        {
+            float headYaw = HeadYawAfterLooking(math.radians(190f), 0f, 240);
+
+            Assert.Less(headYaw, 0f, "голова пошла длинной дугой");
+            Assert.AreEqual(-_settings.MaxHeadYawDegrees, math.degrees(headYaw), 1f);
+        }
+
+        /// <remarks>
+        /// Сглаживание — не украшение: зрителю угол взгляда приезжает ступеньками,
+        /// и голова без сглаживания дёргалась бы на каждой посылке.
+        /// </remarks>
+        [Test]
+        public void Head_DoesNotSnapToLookInOneFrame()
+        {
+            float afterOneFrame = HeadYawAfterLooking(math.radians(60f), 0f, 1);
+
+            Assert.Greater(afterOneFrame, 0f, "голова не тронулась вовсе");
+            Assert.Less(math.degrees(afterOneFrame), 30f, "голова прыгнула к взгляду за кадр");
+        }
+
         private float CrouchAfterFall(float verticalSpeed)
         {
             for (int frame = 1; frame <= 10; frame++)
@@ -176,7 +235,7 @@ namespace _Project.Code.Tests.Characters
             {
                 float phase = frame * FRAME / 0.625f % 1f;
 
-                motion.Update(float3.zero, quaternion.identity, velocity, phase, false, SCALE, FRAME, _settings);
+                motion.Update(float3.zero, quaternion.identity, 0f, velocity, phase, false, SCALE, FRAME, _settings);
 
                 lowest = math.min(lowest, motion.LeftHand.z);
                 highest = math.max(highest, motion.LeftHand.z);
@@ -192,7 +251,18 @@ namespace _Project.Code.Tests.Characters
 
         private void Step(float3 velocity, float3 root, float gaitPhase, bool isAirborne)
         {
-            _body.Update(root, quaternion.identity, velocity, gaitPhase, isAirborne, SCALE, FRAME, _settings);
+            _body.Update(root, quaternion.identity, 0f, velocity, gaitPhase, isAirborne, SCALE, FRAME, _settings);
+        }
+
+        /// <summary>Гоняет кадры на месте с заданным углом взгляда и отдаёт доворот головы.</summary>
+        private float HeadYawAfterLooking(float lookYaw, float bodyYaw, int frames)
+        {
+            quaternion rotation = quaternion.RotateY(bodyYaw);
+
+            for (int frame = 1; frame <= frames; frame++)
+                _body.Update(float3.zero, rotation, lookYaw, float3.zero, 0f, false, SCALE, FRAME, _settings);
+
+            return _body.HeadYaw;
         }
     }
 }

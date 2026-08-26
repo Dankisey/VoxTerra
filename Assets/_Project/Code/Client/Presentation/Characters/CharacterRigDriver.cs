@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
@@ -7,7 +8,7 @@ namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>
     /// Правит кости персонажей после того, как аниматор отработал свою фазу: ставит стопы
-    /// в найденные точки мира.
+    /// и кисти в найденные точки мира, двигает таз и доворачивает голову к взгляду.
     /// </summary>
     /// <remarks>
     /// Сервис, а не <c>MonoBehaviour</c> на префабе: порядок в кадре здесь важен, а порядок
@@ -76,16 +77,20 @@ namespace _Project.Code.Client.Presentation.Characters
         /// присед накапливался бы и персонаж уезжал в землю.
         ///
         /// Кисти ставятся в мировые точки, как стопы: конечности плавающие, локтя в кадре нет.
+        ///
+        /// Голова доворачивается <b>последней</b>: таз двигает всю цепочку, и поворот,
+        /// поставленный до него, тут же был бы перезаписан.
         /// </remarks>
         private void DriveBody(CharacterView character, Transform rigTransform, float deltaTime)
         {
             CharacterRigView rig = character.Rig;
             float scale = rigTransform.lossyScale.y;
-            float bodyYaw = YawOf(rigTransform.rotation);
+            float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
 
             character.Body.Update(
                 rigTransform.position,
                 rigTransform.rotation,
+                character.LookYaw,
                 character.Feet.BodyVelocity,
                 character.Feet.GaitPhase,
                 character.Feet.IsAirborne,
@@ -97,6 +102,27 @@ namespace _Project.Code.Client.Presentation.Characters
 
             PlaceBone(rig, HumanBodyBones.LeftHand, character.Body.LeftHand, bodyYaw, 0f);
             PlaceBone(rig, HumanBodyBones.RightHand, character.Body.RightHand, bodyYaw, 0f);
+
+            TurnHead(rig, bodyYaw + character.Body.HeadYaw);
+        }
+
+        /// <summary>Доворачивает голову на заданный курс, не трогая её положение.</summary>
+        /// <remarks>
+        /// Правится только поворот: где голове быть, решает цепочка костей от таза, и второй
+        /// хозяин у этой точки означал бы отваливающуюся при приседе голову.
+        ///
+        /// Наклон и крен корпуса в поворот головы не входят намеренно: голова смотрит туда,
+        /// куда смотрит игрок, а не туда, куда её отнесло качанием тела. Так же поставлены
+        /// кисти и стопы — все они считаются от курса, а не от текущего поворота костей.
+        /// </remarks>
+        private static void TurnHead(CharacterRigView rig, float yaw)
+        {
+            Transform head = rig.BoneOf(HumanBodyBones.Head);
+
+            if (head == null)
+                return;
+
+            head.rotation = math.mul(quaternion.RotateY(yaw), rig.RestRotationOf(HumanBodyBones.Head));
         }
 
         private static void PlaceHips(CharacterRigView rig, Transform rigTransform, BodyMotion body, float bodyYaw)
@@ -114,13 +140,6 @@ namespace _Project.Code.Client.Presentation.Characters
             hips.SetPositionAndRotation(
                 restPosition - new Vector3(0f, body.HipDrop, 0f),
                 math.mul(orientation, rig.RestRotationOf(HumanBodyBones.Hips)));
-        }
-
-        private static float YawOf(quaternion rotation)
-        {
-            float3 forward = math.mul(rotation, math.forward());
-
-            return math.atan2(forward.x, forward.z);
         }
 
         /// <remarks>

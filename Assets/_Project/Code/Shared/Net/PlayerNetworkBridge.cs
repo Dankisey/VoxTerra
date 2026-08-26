@@ -53,6 +53,16 @@ namespace _Project.Code.Shared.Net
         private readonly SyncVar<MovementBody> _body = new SyncVar<MovementBody>();
 
         /// <remarks>
+        /// Угол взгляда нужен зрителю, чтобы повернуть чужому персонажу голову: корпус
+        /// приезжает поворотом объекта, а взгляд уходит от корпуса на мёртвую зону доворота
+        /// и без этого поля восстановить его нечем.
+        ///
+        /// Едет <b>намерение</b>, а не готовый угол головы: пределы доворота и сглаживание —
+        /// данные клиента, как и пороги скорости. Сервер про голову не знает ничего.
+        /// </remarks>
+        private readonly SyncVar<float> _lookYaw = new SyncVar<float>();
+
+        /// <remarks>
         /// Внешность едет отдельным полем, а не вместе с габаритами: габариты приезжают
         /// один раз и больше не меняются, а внешность меняется по запросу игрока в любой
         /// момент, и слать из-за неё габариты заново незачем.
@@ -148,10 +158,32 @@ namespace _Project.Code.Shared.Net
         /// «идёт он или бежит» принимает клиент, и пороги скорости — данные клиента. Сервер
         /// про клипы и анимации не знает ничего.
         /// </remarks>
-        public void WriteSimulationState(float3 velocity, bool isGrounded)
+        public void WriteSimulationState(float3 velocity, bool isGrounded, float lookYaw)
         {
             _velocity.Value = velocity;
             _isGrounded.Value = isGrounded;
+            _lookYaw.Value = lookYaw;
+        }
+
+        /// <summary>
+        /// Куда смотрит игрок: угол вокруг вертикальной оси в радианах, <b>без свёртки</b>
+        /// в один оборот.
+        /// </summary>
+        /// <remarks>
+        /// У владельца и на сервере угол берётся из сущности — там он свежий, посчитанный
+        /// в этом же тике. Зрителю чужого персонажа он приезжает синхронизируемым полем
+        /// и потому отстаёт на дорогу: голова у чужого игрока доворачивается чуть позже,
+        /// чем у него на экране, и это ровно та же задержка, с которой едет его позиция.
+        /// </remarks>
+        public float LookYaw
+        {
+            get
+            {
+                if (_entity != null && _entity.isEnabled && _entity.isPredictedMovement && _entity.hasInput)
+                    return _entity.input.Value.Yaw;
+
+                return _lookYaw.Value;
+            }
         }
 
         /// <summary>
@@ -227,6 +259,12 @@ namespace _Project.Code.Shared.Net
         {
             if (IsPredicted() == false)
                 return;
+
+            // Команда кладётся в сущность, а не только уходит в шаг: это объявленная роль
+            // компонента Input, и отсюда её читает слой синхронизации, чтобы зритель узнал
+            // угол взгляда. Систему движения по вводу это не задевает — она предсказываемые
+            // сущности пропускает.
+            _entity.ReplaceInput(input);
 
             MovementState result = MovementStep.Execute(StateOfEntity(), input, _body.Value, _world, _settings);
 

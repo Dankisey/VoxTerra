@@ -58,6 +58,10 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0f, 30f)] private float _maxLeanDegrees = 12f;
         [SerializeField, Min(0.01f)] private float _leanTimeConstant = 0.12f;
 
+        [Header("Голова")]
+        [SerializeField, Range(0f, 90f)] private float _maxHeadYawDegrees = 70f;
+        [SerializeField, Min(0.01f)] private float _headTimeConstant = 0.12f;
+
         [Header("Приземление")]
         [SerializeField, Min(0f)] private float _landingCrouchPerFallSpeed = 0.012f;
         [SerializeField, Min(0f)] private float _maxLandingCrouch = 0.14f;
@@ -243,6 +247,25 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Время сглаживания наклона.</summary>
         public float LeanTimeConstant => _leanTimeConstant;
+
+        /// <summary>
+        /// Предельный доворот головы относительно курса корпуса.
+        /// </summary>
+        /// <remarks>
+        /// Ограничение нужно затем, что взгляд от корпуса не отстаёт только при движении:
+        /// стоя на месте, игрок может крутить мышью в пределах мёртвой зоны доворота,
+        /// а после большого разворота корпус останавливается, не догнав взгляд. Без предела
+        /// голова уходила бы за спину.
+        /// </remarks>
+        public float MaxHeadYawDegrees => _maxHeadYawDegrees;
+
+        /// <summary>Время, за которое голова доворачивается к взгляду.</summary>
+        /// <remarks>
+        /// У зрителя чужого персонажа угол взгляда приезжает синхронизируемым полем, то есть
+        /// ступеньками; сглаживание превращает их в поворот. Своему персонажу оно тоже нужно —
+        /// голова, привязанная к мыши жёстко, дёргается вместе с ней.
+        /// </remarks>
+        public float HeadTimeConstant => _headTimeConstant;
 
         /// <summary>Насколько глубоко таз приседает на каждую единицу скорости падения.</summary>
         public float LandingCrouchPerFallSpeed => _landingCrouchPerFallSpeed;
