@@ -1,4 +1,5 @@
 using System.IO;
+using _Project.Code.Shared.Characters;
 using UnityEditor.AssetImporters;
 using UnityEngine;
 
@@ -11,22 +12,31 @@ namespace _Project.Code.Editor.Vox
     /// Результат импорта — сам меш, он же главный объект ассета: каталог частей ссылается
     /// прямо на него, без промежуточного префаба.
     ///
+    /// Размер вокселя не задаётся числом, а выводится из кратности <see cref="VoxDetail"/>:
+    /// свободный float позволял поставить кратность вроде 1.5 и тихо развалить стыки частей.
+    ///
     /// Меняешь код разбора или сборки меша — <b>подними <see cref="IMPORTER_VERSION"/></b>,
     /// иначе Unity оставит в кэше старый результат и правка не поедет.
     /// </remarks>
     [ScriptedImporter(IMPORTER_VERSION, EXTENSION)]
     public sealed class VoxImporter : ScriptedImporter
     {
-        /// <summary>Арт-воксель персонажа: 1/16 блока мира.</summary>
-        public const float ART_VOXEL_SIZE = 0.0625f;
-
-        private const int IMPORTER_VERSION = 1;
+        private const int IMPORTER_VERSION = 2;
         private const string EXTENSION = "vox";
         private const string MESH_ID = "mesh";
 
-        [SerializeField] private float _voxelSize = ART_VOXEL_SIZE;
+        [SerializeField] private VoxDetail _detail = VoxDetail.Base;
         [SerializeField] private VoxPivot _pivot = VoxPivot.BottomCenter;
         [SerializeField] private Vector3 _customPivotVoxels;
+
+        /// <summary>Размер вокселя этой модели в метрах.</summary>
+        public float VoxelSize => VoxelSizeOf(_detail);
+
+        /// <summary>Размер вокселя модели заданной кратности, в метрах.</summary>
+        public static float VoxelSizeOf(VoxDetail detail)
+        {
+            return CharacterCatalogLimits.ART_VOXEL_SIZE / (int)detail;
+        }
 
         public override void OnImportAsset(AssetImportContext context)
         {
@@ -47,7 +57,7 @@ namespace _Project.Code.Editor.Vox
 
             string name = Path.GetFileNameWithoutExtension(context.assetPath);
             Vector3 pivot = VoxMeshBuilder.PivotOf(model, _pivot, _customPivotVoxels);
-            Mesh mesh = VoxMeshBuilder.Build(model, _voxelSize, pivot, name);
+            Mesh mesh = VoxMeshBuilder.Build(model, VoxelSize, pivot, name);
 
             context.AddObjectToAsset(MESH_ID, mesh);
             context.SetMainObject(mesh);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Editor.Vox;
+using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -109,6 +110,32 @@ namespace _Project.Code.Tests.Vox
         }
 
         [Test]
+        public void VoxelSizeOf_DividesArtVoxelByDetail()
+        {
+            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE, VoxImporter.VoxelSizeOf(VoxDetail.Base), TOLERANCE);
+            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 2f, VoxImporter.VoxelSizeOf(VoxDetail.Double), TOLERANCE);
+            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 4f, VoxImporter.VoxelSizeOf(VoxDetail.Quadruple), TOLERANCE);
+        }
+
+        /// <summary>
+        /// Вся затея с кратностью держится на этом равенстве: модель, нарисованная вдвое
+        /// крупнее в вокселях, обязана занимать в игре ровно тот же объём и стоять там же.
+        /// </summary>
+        [Test]
+        public void Build_DoubleDetail_KeepsPhysicalSizeAndPlacement()
+        {
+            Mesh single = BuildCube(new int3(2, 2, 2), VoxDetail.Base);
+            Mesh doubled = BuildCube(new int3(4, 4, 4), VoxDetail.Double);
+
+            Assert.AreEqual(single.bounds.size.x, doubled.bounds.size.x, TOLERANCE);
+            Assert.AreEqual(single.bounds.size.y, doubled.bounds.size.y, TOLERANCE);
+            Assert.AreEqual(single.bounds.size.z, doubled.bounds.size.z, TOLERANCE);
+            Assert.AreEqual(single.bounds.center.x, doubled.bounds.center.x, TOLERANCE);
+            Assert.AreEqual(single.bounds.center.y, doubled.bounds.center.y, TOLERANCE);
+            Assert.AreEqual(single.bounds.center.z, doubled.bounds.center.z, TOLERANCE);
+        }
+
+        [Test]
         public void Build_PaintsVerticesWithVoxelColor()
         {
             const byte COLOR_INDEX = 3;
@@ -150,15 +177,31 @@ namespace _Project.Code.Tests.Vox
             return mesh;
         }
 
+        private Mesh BuildCube(int3 size, VoxDetail detail)
+        {
+            byte[] bytes = VoxTestFile.Build(size, FilledCube(size));
+
+            Assert.IsTrue(VoxParser.TryParse(bytes, out VoxModel model, out string error), error);
+
+            Vector3 pivot = VoxMeshBuilder.PivotOf(model, VoxPivot.BottomCenter, Vector3.zero);
+
+            return Track(VoxMeshBuilder.Build(model, VoxImporter.VoxelSizeOf(detail), pivot, "cube"));
+        }
+
         private static VoxVoxel[] FilledCube()
+        {
+            return FilledCube(Size);
+        }
+
+        private static VoxVoxel[] FilledCube(int3 size)
         {
             List<VoxVoxel> voxels = new List<VoxVoxel>();
 
-            for (byte x = 0; x < Size.x; x++)
+            for (byte x = 0; x < size.x; x++)
             {
-                for (byte y = 0; y < Size.y; y++)
+                for (byte y = 0; y < size.y; y++)
                 {
-                    for (byte z = 0; z < Size.z; z++)
+                    for (byte z = 0; z < size.z; z++)
                         voxels.Add(new VoxVoxel(x, y, z, 1));
                 }
             }

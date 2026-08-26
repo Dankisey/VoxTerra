@@ -37,7 +37,16 @@ namespace _Project.Code.Editor.Vox
             return ToUnityAxes(model.Size);
         }
 
-        /// <summary>Точка модели, которая станет нулём меша: в осях Unity, в вокселях.</summary>
+        /// <summary>
+        /// Точка модели, которая станет нулём меша: в осях Unity, в вокселях <b>самой модели</b>.
+        /// </summary>
+        /// <remarks>
+        /// Воксели тут собственные, а не базовые: модель двойной кратности мельче зерном,
+        /// и её середина лежит на вдвое большем номере вокселя. <see cref="VoxPivot.BottomCenter"/>
+        /// и <see cref="VoxPivot.Center"/> считаются от габаритов и подстраиваются сами,
+        /// а <see cref="VoxPivot.Custom"/> набирается руками — его числа при смене кратности
+        /// надо пересчитать.
+        /// </remarks>
         public static Vector3 PivotOf(VoxModel model, VoxPivot pivot, Vector3 customPivotVoxels)
         {
             int3 size = SizeInUnityAxes(model);

@@ -53,7 +53,7 @@ namespace _Project.Code.Shared.Characters
                 if (part.Mesh == null)
                     errors.Add("Часть " + part.Name + ": не задан меш");
                 else if (IsWidthValid(part.Mesh) == false)
-                    errors.Add("Часть " + part.Name + ": шире " + CharacterCatalogLimits.MAX_PART_WIDTH_VOXELS + " вокселей");
+                    errors.Add("Часть " + part.Name + ": шире " + CharacterCatalogLimits.MAX_PART_WIDTH + " м");
             }
 
             return errors.Count == countBefore;
