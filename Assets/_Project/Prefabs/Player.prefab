@@ -254,6 +254,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: CharacterRig
       objectReference: {fileID: 0}
+    - target: {fileID: 5866666021909216657, guid: 8e5673b690e51a148bee545bd3ae1f79, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: e78b8f175a3b2864eacc42d79576fe45, type: 2}
+    - target: {fileID: 5866666021909216657, guid: 8e5673b690e51a148bee545bd3ae1f79, type: 3}
+      propertyPath: m_ApplyRootMotion
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

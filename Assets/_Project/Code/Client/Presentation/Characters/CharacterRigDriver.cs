@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
+using FishNet.Managing;
 using Unity.Mathematics;
 using UnityEngine;
 using Zenject;
@@ -7,8 +8,9 @@ using Zenject;
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>
-    /// Правит кости персонажей после того, как аниматор отработал свою фазу: ставит стопы
-    /// и кисти в найденные точки мира, двигает таз и доворачивает голову к взгляду.
+    /// Правит кости персонажей после того, как аниматор отработал свою фазу: сэмплирует
+    /// клип по номеру тика, ставит стопы и кисти в найденные точки мира, двигает таз
+    /// и доворачивает голову к взгляду.
     /// </summary>
     /// <remarks>
     /// Сервис, а не <c>MonoBehaviour</c> на префабе: порядок в кадре здесь важен, а порядок
@@ -20,6 +22,11 @@ namespace _Project.Code.Client.Presentation.Characters
     /// отставали бы от видимого тела ровно на величину сглаживания — то есть постоянно
     /// на ходу.
     ///
+    /// <b>Владение костями делится по режиму, а не по частям тела.</b> В локомоции всё правит
+    /// процедурный слой. Пока играет клип, верхом тела владеет он, а стопы остаются
+    /// процедурными всегда — за проскальзывание отвечает шагатель, и отдавать его клипу
+    /// значит вернуть ровно ту проблему, ради которой локомоцию писали кодом.
+    ///
     /// <b>Решателя IK здесь нет и не будет.</b> Колена и локтя в кадре нет: конечности
     /// плавающие, и кость стопы ставится прямо в нужную точку. Решатель согнул бы невидимые
     /// кости, а видимый результат был бы тот же.
@@ -29,29 +36,39 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly CharacterViewRegistry _characters;
         private readonly IWorld _world;
         private readonly CharacterAnimationSettings _settings;
+        private readonly NetworkManager _network;
 
-        public CharacterRigDriver(CharacterViewRegistry characters, IWorld world, CharacterAnimationSettings settings)
+        public CharacterRigDriver(
+            CharacterViewRegistry characters,
+            IWorld world,
+            CharacterAnimationSettings settings,
+            NetworkManager network)
         {
             _characters = characters;
             _world = world;
             _settings = settings;
+            _network = network;
         }
 
         public void LateTick()
         {
             float deltaTime = Time.deltaTime;
+            uint tick = _network.TimeManager.LocalTick;
+            float alpha = (float)_network.TimeManager.GetTickPercentAsDouble();
 
             foreach (CharacterView character in _characters.Views)
-                Drive(character, deltaTime);
+                Drive(character, tick, alpha, deltaTime);
         }
 
-        private void Drive(CharacterView character, float deltaTime)
+        private void Drive(CharacterView character, uint tick, float alpha, float deltaTime)
         {
             if (character.IsAlive == false)
                 return;
 
             CharacterRigView rig = character.Rig;
             Transform rigTransform = rig.transform;
+
+            SampleClip(character, tick, alpha);
 
             // Высота щиколотки снята с позы покоя в осях арматуры, а точки мира — мировые:
             // масштаб корня выводится из высоты формы и в это число обязан войти.
@@ -69,6 +86,42 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceBone(rig, HumanBodyBones.RightFoot, character.Feet.RightFoot, character.Feet.RightYaw, character.Feet.RightPitch);
 
             DriveBody(character, rigTransform, deltaTime);
+        }
+
+        /// <summary>
+        /// Ставит аниматор в позу, отвечающую номеру тика, и включает его только на время клипа.
+        /// </summary>
+        /// <remarks>
+        /// <b>Скорость аниматора — ноль, и это первое, что надо проверить, если поза не меняется
+        /// или дёргается.</b> С ненулевой скоростью аниматор продолжает крутить время сам,
+        /// и на экране получается смесь его времени с нашим.
+        ///
+        /// Аниматор <b>выключается</b>, когда клип не играет, а не оставляется на нулевом кадре.
+        /// Включённый он пишет позу каждый кадр, то есть спорил бы с процедурным слоем за одни
+        /// и те же кости — и кто выиграет, решал бы порядок вызовов внутри кадра.
+        /// </remarks>
+        private void SampleClip(CharacterView character, uint tick, float alpha)
+        {
+            Animator animator = character.Rig.Animator;
+
+            if (animator == null || animator.runtimeAnimatorController == null)
+                return;
+
+            ClipPlayback clip = character.Clip;
+
+            clip.Update(tick, alpha);
+
+            if (clip.IsPlaying == false)
+            {
+                animator.enabled = false;
+
+                return;
+            }
+
+            animator.enabled = true;
+            animator.speed = 0f;
+            animator.Play(_settings.ClipStateName, 0, clip.NormalizedTime);
+            animator.Update(0f);
         }
 
         /// <remarks>
@@ -97,6 +150,12 @@ namespace _Project.Code.Client.Presentation.Characters
                 scale,
                 deltaTime,
                 _settings);
+
+            // Считается вторичное движение всегда, а применяется только когда верх наш:
+            // фаза походки, наклон и присед обязаны идти и во время клипа, иначе на выходе
+            // из него кисти прыгнут к точке, посчитанной от устаревшего состояния.
+            if (character.Clip.IsPlaying)
+                return;
 
             PlaceHips(rig, rigTransform, character.Body, bodyYaw);
 

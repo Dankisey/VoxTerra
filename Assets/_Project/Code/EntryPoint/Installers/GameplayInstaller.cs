@@ -194,6 +194,10 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterRigDriver>().AsSingle();
 
+            // Отладочная клавиша клипа-пробника. В M5 её место займёт фаза удара, а способ
+            // запуска останется тем же: номер стартового тика.
+            Container.BindInterfacesAndSelfTo<ClipProbeKey>().AsSingle();
+
             // Порядок кадрового прохода задан явно. Сначала стопы встают в свои точки мира,
             // потом по костям подтягивается торс, и только потом камера следует за телом.
             Container.BindExecutionOrder<CharacterRigDriver>(40);

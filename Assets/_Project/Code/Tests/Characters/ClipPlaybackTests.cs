@@ -1,0 +1,153 @@
+using _Project.Code.Client.Presentation.Characters;
+using NUnit.Framework;
+
+namespace _Project.Code.Tests.Characters
+{
+    /// <summary>
+    /// Позиция внутри клипа, посчитанная от номера тика.
+    /// </summary>
+    /// <remarks>
+    /// Главное здесь — не длительности и не границы, а то, что позиция это <b>чистая функция</b>
+    /// от тика и доли внутри тика. В вехе M5 фазы удара задаются тиками, клиент переигрывает
+    /// прошлые тики при откате предсказания, и позиция, накопленная по кадрам, показала бы
+    /// не то, что показал сервер. Сравнения поэтому точным равенством, а не с допуском.
+    /// </remarks>
+    [TestFixture]
+    public sealed class ClipPlaybackTests
+    {
+        private const int DURATION_TICKS = 30;
+        private const uint START_TICK = 100;
+
+        private ClipPlayback _clip;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _clip = new ClipPlayback();
+        }
+
+        [Test]
+        public void BeforeStart_IsNotPlaying()
+        {
+            Assert.IsFalse(_clip.IsPlaying);
+            Assert.AreEqual(0f, _clip.NormalizedTime);
+        }
+
+        [Test]
+        public void Start_PutsPositionAtZero()
+        {
+            _clip.Start(START_TICK, DURATION_TICKS);
+
+            Assert.IsTrue(_clip.IsPlaying);
+            Assert.AreEqual(0f, _clip.NormalizedTime);
+        }
+
+        [Test]
+        public void HalfwayThrough_PositionIsHalf()
+        {
+            _clip.Start(START_TICK, DURATION_TICKS);
+            _clip.Update(START_TICK + 15, 0f);
+
+            Assert.AreEqual(0.5f, _clip.NormalizedTime, 0.0001f);
+        }
+
+        /// <remarks>
+        /// Доля тика входит в позицию затем, что тик идёт 30 Гц, а кадры чаще: без неё клип
+        /// шёл бы ступеньками по тикам, и на 144 кадрах это видно.
+        /// </remarks>
+        [Test]
+        public void PositionMovesWithinASingleTick()
+        {
+            _clip.Start(START_TICK, DURATION_TICKS);
+            _clip.Update(START_TICK + 3, 0f);
+
+            float atTickStart = _clip.NormalizedTime;
+
+            _clip.Update(START_TICK + 3, 0.5f);
+
+            Assert.Greater(_clip.NormalizedTime, atTickStart);
+        }
+
+        /// <remarks>
+        /// Тот же тик и та же доля обязаны давать <b>тот же самый</b> float, сколько бы кадров
+        /// ни прошло между запросами и в каком бы порядке они ни шли. Иначе поза перестаёт
+        /// повторяться при переигрывании.
+        /// </remarks>
+        [Test]
+        public void SameTick_GivesExactlyTheSamePosition()
+        {
+            _clip.Start(START_TICK, DURATION_TICKS);
+            _clip.Update(START_TICK + 7, 0.25f);
+
+            float first = _clip.NormalizedTime;
+
+            _clip.Update(START_TICK + 12, 0.75f);
+            _clip.Update(START_TICK + 7, 0.25f);
+
+            Assert.AreEqual(first, _clip.NormalizedTime, "позиция зависит не только от тика");
+        }
+
+        /// <remarks>
+        /// Откат предсказания уводит тик назад, и это нормальное состояние, а не ошибка:
+        /// клип просто стоит в нуле, пока время до него не дошло.
+        /// </remarks>
+        [Test]
+        public void TickBeforeStart_KeepsPositionAtZero()
+        {
+            _clip.Start(START_TICK, DURATION_TICKS);
+            _clip.Update(START_TICK - 5, 0.5f);
+
+            Assert.AreEqual(0f, _clip.NormalizedTime);
+            Assert.IsTrue(_clip.IsPlaying, "клип погас, не начавшись");
+        }
+
+        /// <remarks>
+        /// Последний кадр показывается ровно один раз, и только потом клип гаснет: иначе конец
+        /// замаха проглатывается и удар выглядит обрубленным.
+        /// </remarks>
+        [Test]
+        public void PastDuration_ShowsLastFrameThenStops()
+        {
+            _clip.Start(START_TICK, DURATION_TICKS);
+            _clip.Update(START_TICK + DURATION_TICKS, 0f);
+
+            Assert.AreEqual(1f, _clip.NormalizedTime);
+            Assert.IsFalse(_clip.IsPlaying);
+        }
+
+        [Test]
+        public void AfterStop_PositionDoesNotMove()
+        {
+            _clip.Start(START_TICK, DURATION_TICKS);
+            _clip.Update(START_TICK + DURATION_TICKS, 0f);
+            _clip.Update(START_TICK + DURATION_TICKS + 10, 0f);
+
+            Assert.AreEqual(1f, _clip.NormalizedTime, "погасший клип продолжает считать время");
+        }
+
+        [Test]
+        public void Restart_CountsFromTheNewTick()
+        {
+            _clip.Start(START_TICK, DURATION_TICKS);
+            _clip.Update(START_TICK + 20, 0f);
+            _clip.Start(START_TICK + 50, DURATION_TICKS);
+            _clip.Update(START_TICK + 65, 0f);
+
+            Assert.AreEqual(0.5f, _clip.NormalizedTime, 0.0001f);
+        }
+
+        /// <remarks>
+        /// Нулевая длительность — это деление на ноль, а взять её неоткуда, кроме ассета
+        /// настроек, куда её однажды впишет человек.
+        /// </remarks>
+        [Test]
+        public void ZeroDuration_DoesNotDivideByZero()
+        {
+            _clip.Start(START_TICK, 0);
+            _clip.Update(START_TICK + 1, 0f);
+
+            Assert.AreEqual(1f, _clip.NormalizedTime);
+            Assert.IsFalse(_clip.IsPlaying);
+        }
+    }
+}

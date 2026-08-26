@@ -42,6 +42,8 @@ MonoBehaviour:
   _maxHeadYawDegrees: 70
   _maxHeadPitchDegrees: 45
   _headTimeConstant: 0.12
+  _clipStateName: SwordSwing
+  _clipTicks: 30
   _landingCrouchPerFallSpeed: 0.012
   _maxLandingCrouch: 0.14
   _crouchRecoverySeconds: 0.22

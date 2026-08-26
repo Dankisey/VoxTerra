@@ -63,6 +63,10 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0f, 80f)] private float _maxHeadPitchDegrees = 45f;
         [SerializeField, Min(0.01f)] private float _headTimeConstant = 0.12f;
 
+        [Header("Клип-пробник")]
+        [SerializeField] private string _clipStateName = "SwordSwing";
+        [SerializeField, Min(1)] private int _clipTicks = 30;
+
         [Header("Приземление")]
         [SerializeField, Min(0f)] private float _landingCrouchPerFallSpeed = 0.012f;
         [SerializeField, Min(0f)] private float _maxLandingCrouch = 0.14f;
@@ -277,6 +281,23 @@ namespace _Project.Code.Client.Presentation.Characters
         /// голова, привязанная к мыши жёстко, дёргается вместе с ней.
         /// </remarks>
         public float HeadTimeConstant => _headTimeConstant;
+
+        /// <summary>
+        /// Имя состояния в контроллере аниматора, которое сэмплирует шагатель.
+        /// </summary>
+        /// <remarks>
+        /// Одно состояние и ни одного перехода — стейт-машина в проекте не используется:
+        /// какую фазу показывать, решает симуляция номером тика, а не граф переходов.
+        /// В вехе M5 здесь появится выбор состояния по фазе удара, а способ остаётся тем же.
+        /// </remarks>
+        public string ClipStateName => _clipStateName;
+
+        /// <summary>Длительность клипа в тиках. По ней считается позиция внутри него.</summary>
+        /// <remarks>
+        /// В тиках, а не в секундах, потому что фазы удара в M5 задаются тиками; клип обязан
+        /// лежать на той же оси, иначе окно попадания и картинка разъедутся.
+        /// </remarks>
+        public int ClipTicks => _clipTicks;
 
         /// <summary>Насколько глубоко таз приседает на каждую единицу скорости падения.</summary>
         public float LandingCrouchPerFallSpeed => _landingCrouchPerFallSpeed;

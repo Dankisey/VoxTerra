@@ -27,6 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly CharacterAssembler _assembler;
         private readonly FootPlacement _feet = new FootPlacement();
         private readonly BodyMotion _body = new BodyMotion();
+        private readonly ClipPlayback _clip = new ClipPlayback();
 
         private CharacterAssembly _assembly;
         private AppearanceSet _appliedAppearance;
@@ -48,11 +49,17 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Вторичное движение: кисти, качание и наклон корпуса, присед, голова.</summary>
         public BodyMotion Body => _body;
 
+        /// <summary>Позиция внутри играющего клипа. Пока он играет, верхом тела владеет он.</summary>
+        public ClipPlayback Clip => _clip;
+
         /// <summary>
         /// Куда смотрит игрок: курс и наклон в радианах. Своему персонажу — прямо
         /// из предсказания, чужому — синхронизируемым полем моста.
         /// </summary>
         public float2 Look => IsAlive ? _bridge.Look : float2.zero;
+
+        /// <summary>Свой ли это персонаж. Отладочные клавиши дёргают только своего.</summary>
+        public bool IsOwner => IsAlive && _bridge.IsOwner;
 
         /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool IsAlive => _rig != null && _bridge != null;
