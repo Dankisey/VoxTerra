@@ -31,6 +31,8 @@ namespace _Project.Code.Client.Presentation.Characters
     public sealed class CharacterRigView : MonoBehaviour
     {
         private readonly Dictionary<HumanBodyBones, Quaternion> _restRotations = new Dictionary<HumanBodyBones, Quaternion>();
+        private readonly Dictionary<Transform, Quaternion> _restLocalRotations = new Dictionary<Transform, Quaternion>();
+        private readonly Dictionary<Transform, Vector3> _restLocalPositions = new Dictionary<Transform, Vector3>();
 
         [SerializeField] private Animator _animator;
         [SerializeField] private Transform _weaponSocket;
@@ -69,6 +71,32 @@ namespace _Project.Code.Client.Presentation.Characters
         private void Awake()
         {
             CaptureRestPose();
+
+            // Аниматор выключен до первого клипа, и это не мелочь. Включённый он пишет позу
+            // каждый кадр — и успевает записать нулевой кадр клипа раньше, чем шагатель его
+            // выключит. Кости, которых процедурный слой не касается вовсе — позвоночник,
+            // плечи, предплечья, — так и остаются в этой позе: замер на живом персонаже
+            // до всякого клипа показывал уход от позы покоя на 8-11° в позвоночнике и на 50°
+            // в плече. Снаружи это выглядит как перекрученное набок тело.
+            _animator.enabled = false;
+        }
+
+        /// <summary>
+        /// Возвращает все кости в позу покоя.
+        /// </summary>
+        /// <remarks>
+        /// Зовётся, когда кончился клип: он владеет и теми костями, которых процедурный слой
+        /// не касается, и без возврата персонаж остаётся стоять в последнем кадре клипа.
+        /// Пишутся <b>локальные</b> трансформы, а не мировые: поза покоя — это ровно они,
+        /// и восстановление получается точным, без накопления ошибки от кадра к кадру.
+        /// </remarks>
+        public void ResetPose()
+        {
+            foreach (KeyValuePair<Transform, Quaternion> pair in _restLocalRotations)
+                pair.Key.localRotation = pair.Value;
+
+            foreach (KeyValuePair<Transform, Vector3> pair in _restLocalPositions)
+                pair.Key.localPosition = pair.Value;
         }
 
         /// <summary>Трансформ гуманоидной кости. Возвращает <c>null</c>, если слот не размечен в аватаре.</summary>
@@ -92,6 +120,8 @@ namespace _Project.Code.Client.Presentation.Characters
         private void CaptureRestPose()
         {
             _restRotations.Clear();
+            _restLocalRotations.Clear();
+            _restLocalPositions.Clear();
 
             Quaternion inverseRoot = Quaternion.Inverse(transform.rotation);
 
@@ -104,6 +134,8 @@ namespace _Project.Code.Client.Presentation.Characters
                     continue;
 
                 _restRotations[bone] = inverseRoot * boneTransform.rotation;
+                _restLocalRotations[boneTransform] = boneTransform.localRotation;
+                _restLocalPositions[boneTransform] = boneTransform.localPosition;
             }
 
             Transform hips = BoneOf(HumanBodyBones.Hips);

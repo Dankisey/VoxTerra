@@ -98,7 +98,13 @@ namespace _Project.Code.Client.Presentation.Characters
         ///
         /// Аниматор <b>выключается</b>, когда клип не играет, а не оставляется на нулевом кадре.
         /// Включённый он пишет позу каждый кадр, то есть спорил бы с процедурным слоем за одни
-        /// и те же кости — и кто выиграет, решал бы порядок вызовов внутри кадра.
+        /// и те же кости — и кто выиграет, решал бы порядок вызовов внутри кадра. Выключен он
+        /// и до самого первого клипа: это делает <c>CharacterRigView</c> в <c>Awake</c>, иначе
+        /// аниматор успевает записать нулевой кадр раньше первого кадрового прохода.
+        ///
+        /// Кончился клип — поза возвращается в покой целиком. Клип владеет и позвоночником,
+        /// и плечами, которых процедурный слой не касается вовсе, и без возврата персонаж
+        /// остаётся стоять в последнем кадре клипа.
         /// </remarks>
         private void SampleClip(CharacterView character, uint tick, float alpha)
         {
@@ -110,6 +116,9 @@ namespace _Project.Code.Client.Presentation.Characters
             ClipPlayback clip = character.Clip;
 
             clip.Update(tick, alpha);
+
+            if (clip.ConsumeStopped())
+                character.Rig.ResetPose();
 
             if (clip.IsPlaying == false)
             {

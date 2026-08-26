@@ -25,6 +25,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private uint _startTick;
         private int _durationTicks;
         private bool _isPlaying;
+        private bool _hasStopped;
 
         /// <summary>Играет ли клип прямо сейчас. Пока играет, верхом тела владеет он.</summary>
         public bool IsPlaying => _isPlaying;
@@ -48,7 +49,25 @@ namespace _Project.Code.Client.Presentation.Characters
         public void Stop()
         {
             _isPlaying = false;
+            _hasStopped = true;
             NormalizedTime = 0f;
+        }
+
+        /// <summary>
+        /// Кончился ли клип с прошлого спроса. Флаг снимается чтением.
+        /// </summary>
+        /// <remarks>
+        /// Нужен затем, что клип владеет костями, которых процедурный слой не касается вовсе:
+        /// позвоночником, плечами, предплечьями. Кончился клип — их надо вернуть в позу покоя,
+        /// иначе персонаж остаётся стоять в последнем кадре клипа, и выглядит это как
+        /// перекрученное набок тело.
+        /// </remarks>
+        public bool ConsumeStopped()
+        {
+            bool value = _hasStopped;
+            _hasStopped = false;
+
+            return value;
         }
 
         /// <summary>
@@ -84,6 +103,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 // иначе конец замаха проглатывается, и удар выглядит обрубленным.
                 NormalizedTime = 1f;
                 _isPlaying = false;
+                _hasStopped = true;
 
                 return;
             }

@@ -137,6 +137,34 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
+        /// Флаг «клип кончился» нужен затем, что клип владеет костями, которых процедурный
+        /// слой не касается: позвоночником и плечами. Не заметить окончание — значит оставить
+        /// персонажа стоять в последнем кадре клипа.
+        /// </remarks>
+        [Test]
+        public void Stopping_RaisesStoppedOnceAndOnlyOnce()
+        {
+            _clip.Start(START_TICK, DURATION_TICKS);
+            _clip.Update(START_TICK + 10, 0f);
+
+            Assert.IsFalse(_clip.ConsumeStopped(), "клип сообщил об окончании, ещё играя");
+
+            _clip.Update(START_TICK + DURATION_TICKS, 0f);
+
+            Assert.IsTrue(_clip.ConsumeStopped(), "окончание клипа не замечено");
+            Assert.IsFalse(_clip.ConsumeStopped(), "окончание сообщается повторно");
+        }
+
+        [Test]
+        public void ExplicitStop_RaisesStopped()
+        {
+            _clip.Start(START_TICK, DURATION_TICKS);
+            _clip.Stop();
+
+            Assert.IsTrue(_clip.ConsumeStopped());
+        }
+
+        /// <remarks>
         /// Нулевая длительность — это деление на ноль, а взять её неоткуда, кроме ассета
         /// настроек, куда её однажды впишет человек.
         /// </remarks>
