@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
@@ -39,7 +39,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private float _torsoRestLength;
         private float _ankleHeight;
+        private float _armRestLength;
         private Vector3 _restHipsPosition;
+        private Vector3 _restShoulderPosition;
 
         /// <summary>Аниматор арматуры. Держит аватар, через него же находятся гуманоидные кости.</summary>
         public Animator Animator => _animator;
@@ -67,6 +69,16 @@ namespace _Project.Code.Client.Presentation.Characters
         /// в землю.
         /// </remarks>
         public Vector3 RestHipsPosition => _restHipsPosition;
+
+        /// <summary>Положение левого плечевого сустава в позе покоя, в осях этого объекта.</summary>
+        /// <remarks>
+        /// Кисть подвешена к плечу, а не к корню персонажа: маятник считается от сустава,
+        /// иначе кисть при наклоне и приседе остаётся висеть на месте и заходит в торс.
+        /// </remarks>
+        public Vector3 RestShoulderPosition => _restShoulderPosition;
+
+        /// <summary>Длина руки от плечевого сустава до кисти в позе покоя.</summary>
+        public float ArmRestLength => _armRestLength;
 
         private void Awake()
         {
@@ -157,6 +169,15 @@ namespace _Project.Code.Client.Presentation.Characters
                 _ankleHeight = transform.InverseTransformPoint(foot.position).y;
 
             _restHipsPosition = hipsLocal;
+
+            Transform shoulder = BoneOf(HumanBodyBones.LeftUpperArm);
+            Transform hand = BoneOf(HumanBodyBones.LeftHand);
+
+            if (shoulder == null || hand == null)
+                return;
+
+            _restShoulderPosition = transform.InverseTransformPoint(shoulder.position);
+            _armRestLength = Vector3.Distance(_restShoulderPosition, transform.InverseTransformPoint(hand.position));
         }
     }
 }

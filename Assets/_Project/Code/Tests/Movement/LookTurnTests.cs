@@ -190,12 +190,37 @@ namespace _Project.Code.Tests.Movement
             Assert.AreEqual(COURSE_DEGREES, math.degrees(MovementStep.YawOf(rotation)), TOLERANCE_DEGREES);
         }
 
-        /// <summary>Один тик разворота в градусах: и вход, и выход — курс корпуса.</summary>
+        /// <remarks>
+        /// Жалоба с приёмки: «при беге тело должно сразу выравниваться по тому, куда смотрит
+        /// голова, никаких зазоров». Мёртвая зона нужна стоящему персонажу и вредна идущему:
+        /// бегущий боком относительно собственного взгляда читается как поломка.
+        /// </remarks>
+        [Test]
+        public void Moving_SnapsTheBodyToTheLook()
+        {
+            Assert.AreEqual(30f, TurnWhileMoving(0f, 30f), TOLERANCE_DEGREES);
+            Assert.AreEqual(-DEAD_ZONE_DEGREES + 1f, TurnWhileMoving(0f, -DEAD_ZONE_DEGREES + 1f), TOLERANCE_DEGREES);
+            Assert.AreEqual(400f, TurnWhileMoving(0f, 400f), TOLERANCE_DEGREES, "несвёрнутый угол взгляда обязан дойти целиком");
+        }
+
+        /// <summary>Один тик разворота в градусах у стоящего персонажа.</summary>
         private float Turn(float bodyDegrees, float lookDegrees)
+        {
+            return TurnedBy(bodyDegrees, lookDegrees, false);
+        }
+
+        /// <summary>Тот же тик, но персонаж идёт: корпус обязан встать по взгляду сразу.</summary>
+        private float TurnWhileMoving(float bodyDegrees, float lookDegrees)
+        {
+            return TurnedBy(bodyDegrees, lookDegrees, true);
+        }
+
+        private float TurnedBy(float bodyDegrees, float lookDegrees, bool isMoving)
         {
             float turned = MovementStep.TurnedTowardsLook(
                 math.radians(bodyDegrees),
                 math.radians(lookDegrees),
+                isMoving,
                 _settings);
 
             return math.degrees(turned);

@@ -13,46 +13,56 @@ MonoBehaviour:
   m_Name: CharacterAnimationSettings
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.CharacterAnimationSettings
   _stanceHalfWidth: 0.2
-  _minFootSeparation: 0.14
-  _maxFootSideways: 0.45
-  _stepsPerSecond: 3.2
-  _minStepLength: 0.12
-  _maxStepReach: 0.8
+  _minFootSeparation: 0.38
+  _maxFootSideways: 0.65
+  _legReachShare: 1.8
+  _footClearanceShare: 0.35
+  _armReachShare: 0.85
+  _handClearance: 0.35
+  _maxStepsPerSecond: 12
+  _stepReachUseShare: 0.8
+  _minStepsPerSecond: 1.2
+  _minStepLength: 0.08
   _stepLeadShare: 1
   _flightThresholdShare: 2
-  _swingShare: 0.3
+  _swingShare: 0.35
   _maxSwingTicks: 6
   _minSwingTicks: 2
-  _swingArcHeight: 0.28
-  _maxFootGroundDrop: 0.4
-  _maxFootRise: 0.2
+  _swingArcHeight: 0.08
+  _maxFootGroundDrop: 0.06
+  _maxFootRise: 0.1
+  _groundSettleTimeConstant: 0.04
   _maxFootYawDrift: 30
   _footTurnLeadSeconds: 0.12
   _maxFootYawOffsetDegrees: 25
-  _handSideOffset: 0.3
-  _handHeight: 0.62
-  _handSwingAmplitude: 0.22
+  _handSwingDegrees: 48
+  _handArcRise: 0.45
   _handSwingFullSpeed: 6
-  _handTimeConstant: 0.06
-  _bobHeight: 0.035
-  _rollDegrees: 3
+  _handTimeConstant: 0.02
+  _airArmSwingDegrees: -18
+  _airArmSpreadDegrees: 12
+  _landingArmSpreadDegrees: 18
+  _airArmTimeConstant: 0.1
+  _bobHeight: 0.05
+  _rollDegrees: 5
+  _swayTimeConstant: 0.09
+  _runLeanDegrees: 15
   _leanDegreesPerAcceleration: 0.5
-  _maxLeanDegrees: 12
-  _leanTimeConstant: 0.12
+  _maxLeanDegrees: 22
+  _leanTimeConstant: 0.1
   _maxHeadYawDegrees: 70
   _maxHeadPitchDegrees: 45
   _headTimeConstant: 0.12
   _clipStateName: Capoeira
   _clipTicks: 103
-  _landingCrouchPerFallSpeed: 0.012
-  _maxLandingCrouch: 0.14
-  _crouchRecoverySeconds: 0.22
+  _maxCrouch: 0.12
+  _landingCrouchPerFallSpeed: 0.014
+  _crouchRecoverySeconds: 0.28
   _groundProbeUp: 0.05
   _groundProbeDown: 1.2
   _airToePitchDegrees: 35
   _pushOffPitchDegrees: 22
   _pitchTimeConstant: 0.08
-  _airTuck: 0.18
-  _maxAirFootDistance: 0.55
+  _airTuckShare: 0.72
   _chaseTimeConstant: 0.07
   _teleportThreshold: 1

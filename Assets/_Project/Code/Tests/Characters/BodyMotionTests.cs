@@ -1,4 +1,4 @@
-using _Project.Code.Client.Presentation.Characters;
+﻿using _Project.Code.Client.Presentation.Characters;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -21,8 +21,14 @@ namespace _Project.Code.Tests.Characters
         private const float FRAME = 1f / 60f;
         private const float SCALE = 1f;
         private const float RUN_SPEED = 6f;
+        private const float ANKLE_HEIGHT = 0.125f;
+        private const float HIP_HEIGHT = 0.3125f;
+        private const float SHOULDER_HEIGHT = 0.9375f;
+        private const float SHOULDER_HALF_WIDTH = 0.125f;
+        private const float ARM_REST_LENGTH = 0.4375f;
 
         private CharacterAnimationSettings _settings;
+        private CharacterProportions _proportions;
         private BodyMotion _body;
 
         [SetUp]
@@ -30,6 +36,14 @@ namespace _Project.Code.Tests.Characters
         {
             _settings = ScriptableObject.CreateInstance<CharacterAnimationSettings>();
             _body = new BodyMotion();
+            _proportions = CharacterProportions.From(
+                SCALE,
+                ANKLE_HEIGHT,
+                HIP_HEIGHT,
+                SHOULDER_HEIGHT,
+                SHOULDER_HALF_WIDTH,
+                ARM_REST_LENGTH,
+                _settings);
         }
 
         [TearDown]
@@ -38,14 +52,106 @@ namespace _Project.Code.Tests.Characters
             Object.DestroyImmediate(_settings);
         }
 
+        /// <remarks>
+        /// Жалоба с приёмки: кисти заходят внутрь тела. Зазор до средней линии — правило,
+        /// а не число для подстройки, и держаться он обязан в покое так же, как на бегу.
+        /// Кисть при этом висит ниже плеча и выше таза: рука — маятник на плечевом суставе,
+        /// а не точка, подвешенная к ступням на фиксированной высоте.
+        /// </remarks>
         [Test]
         public void Standing_KeepsHandsBesideTheBody()
         {
             Step(float3.zero, float3.zero, 0f, false);
 
-            Assert.AreEqual(-_settings.HandSideOffset, _body.LeftHand.x, 0.0001f);
-            Assert.AreEqual(_settings.HandSideOffset, _body.RightHand.x, 0.0001f);
-            Assert.AreEqual(_settings.HandHeight, _body.LeftHand.y, 0.0001f);
+            Assert.AreEqual(-_settings.HandClearance, _body.LeftHand.x, 0.001f);
+            Assert.AreEqual(_settings.HandClearance, _body.RightHand.x, 0.001f);
+            Assert.Less(_body.LeftHand.y, SHOULDER_HEIGHT, "кисть оказалась выше плеча");
+            Assert.Greater(_body.LeftHand.y, HIP_HEIGHT, "кисть оказалась ниже таза");
+        }
+
+        /// <remarks>
+        /// Кисти не имеют права зайти в торс ни в какой фазе маха. Прежний мах ездил прямым
+        /// отрезком на постоянном отступе 0.3, оставляя до бока торса два миллиметра: части
+        /// сливались на экране, а на крене корпуса пересекались.
+        /// </remarks>
+        [Test]
+        public void Running_NeverPullsHandsIntoTheTorso()
+        {
+            float3 velocity = new float3(0f, 0f, RUN_SPEED);
+
+            for (int frame = 1; frame <= 120; frame++)
+            {
+                float phase = frame * FRAME / 0.3f % 1f;
+
+                Step(velocity, PositionAt(frame), phase, false);
+
+                float3 localLeft = _body.LeftHand - PositionAt(frame);
+                float3 localRight = _body.RightHand - PositionAt(frame);
+
+                Assert.LessOrEqual(localLeft.x, -_settings.HandClearance + 0.001f, "левая, кадр " + frame);
+                Assert.GreaterOrEqual(localRight.x, _settings.HandClearance - 0.001f, "правая, кадр " + frame);
+            }
+        }
+
+        /// <remarks>
+        /// Мах идёт по дуге вокруг плеча, значит вынесенная вперёд кисть обязана быть выше
+        /// висящей. Прежний мах ездил прямым отрезком на постоянной высоте — и рука читалась
+        /// как камушек на верёвочке, а не как рука.
+        /// </remarks>
+        [Test]
+        public void HandSwing_RaisesTheHandAtTheEndsOfTheArc()
+        {
+            float3 velocity = new float3(0f, 0f, RUN_SPEED);
+            float lowestAtRest = float.MaxValue;
+            float highestAtSwing = float.MinValue;
+
+            // Первые полсекунды пропускаются: наклон корпуса на разгоне ещё нарастает,
+            // а он тоже двигает кисть по вертикали. Сравнивать высоту кисти можно только
+            // при установившемся наклоне, иначе тест меряет не дугу маха, а разгон.
+            const int SETTLE_FRAMES = 30;
+
+            for (int frame = SETTLE_FRAMES; frame <= 150; frame++)
+            {
+                float phase = frame * FRAME / 0.3f % 1f;
+
+                Step(velocity, float3.zero, phase, false);
+
+                if (math.abs(_body.LeftHand.z) < 0.02f)
+                    lowestAtRest = math.min(lowestAtRest, _body.LeftHand.y);
+
+                if (math.abs(_body.LeftHand.z) > 0.1f)
+                    highestAtSwing = math.max(highestAtSwing, _body.LeftHand.y);
+            }
+
+            Assert.Greater(highestAtSwing, lowestAtRest + 0.01f, "кисть на махе не поднялась — дуги нет");
+        }
+
+        /// <remarks>
+        /// Жалоба с приёмки: при движении <b>вбок</b> кисти залетают внутрь тела. Зажим
+        /// по зазору стоял в осях тела и отрабатывал честно, но сглаживание шло уже
+        /// в мировых координатах — а экспоненциальный догон движущейся цели даёт постоянное
+        /// отставание. При боковом беге 6 м/с с постоянной 0.05 с это около трети метра
+        /// ровно вдоль той оси, которую зажим и охраняет. Теперь сглаживается смещение
+        /// в осях тела, и переносу отставать не в чем.
+        /// </remarks>
+        [Test]
+        public void Strafing_KeepsHandsOutsideTheTorso()
+        {
+            float3 velocity = new float3(RUN_SPEED, 0f, 0f);
+
+            for (int frame = 1; frame <= 180; frame++)
+            {
+                float phase = frame * FRAME / 0.3f % 1f;
+                float3 root = new float3(frame * FRAME * RUN_SPEED, 0f, 0f);
+
+                Step(velocity, root, phase, false);
+
+                float3 localLeft = _body.LeftHand - root;
+                float3 localRight = _body.RightHand - root;
+
+                Assert.LessOrEqual(localLeft.x, -_settings.HandClearance + 0.001f, "левая, кадр " + frame);
+                Assert.GreaterOrEqual(localRight.x, _settings.HandClearance - 0.001f, "правая, кадр " + frame);
+            }
         }
 
         /// <remarks>
@@ -108,13 +214,19 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(_body.Lean, 0f, "торможение не откинуло корпус назад");
         }
 
+        /// <remarks>
+        /// Изменение против прежнего поведения, и сознательное. Раньше на ровном бегу корпус
+        /// стоял строго прямо: наклон шёл только от ускорения, а ускорение в этой игре
+        /// мгновенное — скорость выставляется за тик, всплеск живёт один кадр. Снаружи это
+        /// и было той жалобой, что «импакта нет»: тело просто едет, не упираясь.
+        /// </remarks>
         [Test]
-        public void SteadySpeed_KeepsTheBodyUpright()
+        public void SteadySpeed_LeansTheBodyForward()
         {
             for (int frame = 1; frame <= 120; frame++)
                 Step(new float3(0f, 0f, RUN_SPEED), PositionAt(frame), 0f, false);
 
-            Assert.AreEqual(0f, math.degrees(_body.Lean), 0.5f);
+            Assert.AreEqual(_settings.RunLeanDegrees, math.degrees(_body.Lean), 0.5f);
         }
 
         /// <remarks>
@@ -134,7 +246,7 @@ namespace _Project.Code.Tests.Characters
             float crouch = _body.HipDrop;
 
             Assert.Greater(crouch, 0.05f, "приземление не дало приседа");
-            Assert.LessOrEqual(crouch, _settings.MaxLandingCrouch + 0.0001f, "присед глубже предела");
+            Assert.LessOrEqual(crouch, _settings.MaxCrouch + 0.0001f, "присед глубже предела");
 
             for (int frame = 1; frame <= 60; frame++)
                 Step(float3.zero, float3.zero, 0f, false);
@@ -152,6 +264,40 @@ namespace _Project.Code.Tests.Characters
             float hard = CrouchAfterFall(-20f);
 
             Assert.Less(soft, hard);
+        }
+
+        [Test]
+        public void AnimationHipsBelowLimit_AreRaisedToMaximumCrouch()
+        {
+            float3 rest = new float3(0f, HIP_HEIGHT, 0f);
+            float3 sampled = new float3(0f, -0.2f, 0f);
+
+            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.MaxCrouch);
+
+            Assert.AreEqual(HIP_HEIGHT - _settings.MaxCrouch, limited.y, 0.0001f);
+        }
+
+        [Test]
+        public void AnimationHipsWithinLimit_RemainUntouched()
+        {
+            float3 rest = new float3(0f, HIP_HEIGHT, 0f);
+            float3 sampled = new float3(0.03f, 0.2f, -0.07f);
+
+            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.MaxCrouch);
+
+            Assert.AreEqual(sampled, limited);
+        }
+
+        [Test]
+        public void AnimationCrouchLimit_PreservesHorizontalMotion()
+        {
+            float3 rest = new float3(0f, HIP_HEIGHT, 0f);
+            float3 sampled = new float3(0.18f, -0.2f, -0.11f);
+
+            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.MaxCrouch);
+
+            Assert.AreEqual(sampled.x, limited.x);
+            Assert.AreEqual(sampled.z, limited.z);
         }
 
         /// <remarks>
@@ -261,7 +407,7 @@ namespace _Project.Code.Tests.Characters
             {
                 float phase = frame * FRAME / 0.625f % 1f;
 
-                motion.Update(float3.zero, quaternion.identity, float2.zero, velocity, phase, false, SCALE, FRAME, _settings);
+                motion.Update(float3.zero, quaternion.identity, float2.zero, velocity, phase, false, _proportions, FRAME, _settings);
 
                 lowest = math.min(lowest, motion.LeftHand.z);
                 highest = math.max(highest, motion.LeftHand.z);
@@ -277,7 +423,7 @@ namespace _Project.Code.Tests.Characters
 
         private void Step(float3 velocity, float3 root, float gaitPhase, bool isAirborne)
         {
-            _body.Update(root, quaternion.identity, float2.zero, velocity, gaitPhase, isAirborne, SCALE, FRAME, _settings);
+            _body.Update(root, quaternion.identity, float2.zero, velocity, gaitPhase, isAirborne, _proportions, FRAME, _settings);
         }
 
         /// <summary>Гоняет кадры на месте с заданным взглядом и отдаёт доворот головы.</summary>
@@ -301,7 +447,7 @@ namespace _Project.Code.Tests.Characters
             quaternion rotation = quaternion.RotateY(bodyYaw);
 
             for (int frame = 1; frame <= frames; frame++)
-                _body.Update(float3.zero, rotation, look, float3.zero, 0f, false, SCALE, FRAME, _settings);
+                _body.Update(float3.zero, rotation, look, float3.zero, 0f, false, _proportions, FRAME, _settings);
         }
     }
 }

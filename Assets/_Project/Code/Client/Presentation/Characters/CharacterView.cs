@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Characters;
+﻿using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
@@ -60,6 +60,15 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Свой ли это персонаж. Отладочные клавиши дёргают только своего.</summary>
         public bool IsOwner => IsAlive && _bridge.IsOwner;
+
+        /// <summary>
+        /// Стоит ли персонаж на опоре, как это посчитала симуляция.
+        /// </summary>
+        /// <remarks>
+        /// Отображение берёт флаг отсюда, а не выводит щупом: щуп находит землю за метр
+        /// до касания, и присед при ударе успевал распрямиться ещё в полёте.
+        /// </remarks>
+        public bool IsGrounded => IsAlive && _bridge.IsGrounded;
 
         /// <summary>
         /// Форма столкновений, как её прислал сервер: радиус и высота. Её рисует гизмо.

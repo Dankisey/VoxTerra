@@ -131,3 +131,8 @@ Jenny/Jenny/Plugins/Entitas/Entitas.Roslyn.CodeGeneration.Plugins.dll
 # Материалы, которые пользователь передаёт ассистенту: скриншоты багов, заметки, файлы на разбор.
 # Рабочая переписка, а не часть проекта — в историю не кладём.
 .claude/otherFiles/
+.codex/otherFiles/
+
+# Machine-local agent settings and Codex app environment metadata.
+.claude/settings.local.json
+.codex/environments/

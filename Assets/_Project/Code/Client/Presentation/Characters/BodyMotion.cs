@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Gameplay.Features.Movement;
+﻿using _Project.Code.Shared.Gameplay.Features.Movement;
 using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
@@ -15,18 +15,45 @@ namespace _Project.Code.Client.Presentation.Characters
     /// Класс знает только числа: точки в мире, углы и скорости. Ни костей, ни Unity-объектов,
     /// поэтому проверяется тестами без сцены — как и постановка стоп.
     ///
-    /// <b>Зачем это вообще.</b> Персонаж с правильно поставленными стопами и висящими руками
-    /// читается как скользящее туловище: ноги мелькают, остальное неподвижно. Мах, качание
-    /// и присед стоят дешево, а дают ровно то ощущение живости, за которым сюда и шли.
+    /// <b>Кисть висит на плече, а не на корне персонажа.</b> Раньше она ставилась в точку
+    /// «сбоку от ступней на такой-то высоте» и махала прямым отрезком вперёд-назад: высота
+    /// не менялась, отступ вбок не менялся, и снаружи это выглядело как два камушка
+    /// на верёвочке. Теперь считается маятник — вектор длины руки, повёрнутый вокруг
+    /// плечевого сустава, — поэтому кисть идёт по дуге и на махе поднимается, как настоящая.
+    /// А отступ вбок задан <b>зазором до торса</b>, и кисть не имеет права в него зайти:
+    /// прежние 0.3 оставляли между кистью и боком торса два миллиметра — на экране части
+    /// сливались, а на крене корпуса пересекались.
+    ///
+    /// <b>Плечи ездят вместе с тазом.</b> Наклон, крен и присед двигают весь корпус, и кисти
+    /// обязаны ехать вместе с ним — иначе при любом приседе они остаются висеть на прежней
+    /// высоте и въезжают в торс.
     /// </remarks>
     public sealed class BodyMotion
     {
         private float3 _leftHand;
         private float3 _rightHand;
+
+        /// <summary>
+        /// Точки кистей <b>в осях тела</b>, относительно ступней. Сглаживаются именно они.
+        /// </summary>
+        /// <remarks>
+        /// Сглаживание в мировых координатах и было причиной жалобы «при движении вбок кисти
+        /// залетают внутрь тела». Зажим по зазору стоял в осях тела и отрабатывал честно,
+        /// но после него точка переводилась в мир и там догонялась экспоненциально: при
+        /// боковом беге 6 м/с с постоянной 0.05 с кисть отставала в мире примерно на 0.3 м,
+        /// то есть уезжала на треть метра в ту сторону, откуда тело ушло, — прямо сквозь торс
+        /// полуширины 0.25. В осях тела отставать нечему: перенос и разворот корпуса
+        /// в сглаживание больше не попадают, сглаживается только сам мах.
+        /// </remarks>
+        private float3 _leftLocalHand;
+        private float3 _rightLocalHand;
+        private float _bob;
+        private float _roll;
         private float _previousSpeed;
         private float _previousVerticalSpeed;
         private float _lean;
         private float _crouch;
+        private float _airShare;
         private float _headYaw;
         private float _headPitch;
         private bool _isInitialized;
@@ -50,24 +77,24 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>
         /// Доворот головы <b>относительно курса корпуса</b>, в радианах.
         /// </summary>
-        /// <remarks>
-        /// Относительно, а не абсолютно, потому что корпус уже развёрнут: голова добирает
-        /// то, что корпус не довернул. Именно эта разница и делает свободный прицел
-        /// читаемым — корпус останавливается в мёртвой зоне доворота, и без головы
-        /// персонаж выглядит косящим.
-        /// </remarks>
         public float HeadYaw => _headYaw;
 
+        /// <summary>Наклон головы в радианах: положительный смотрит вниз.</summary>
+        public float HeadPitch => _headPitch;
+
         /// <summary>
-        /// Наклон головы в радианах: положительный смотрит вниз, как поворот вокруг X
-        /// в Unity.
+        /// Поднимает таз до нижней границы общего приседа, если клип увёл его глубже.
         /// </summary>
         /// <remarks>
-        /// В отличие от курса, здесь нет «того, что не довернул корпус»: по вертикали корпус
-        /// не поворачивается вовсе, и голова отрабатывает весь наклон взгляда сама — до своего
-        /// предела.
+        /// Координаты заданы в осях арматуры, поэтому предел масштабируется вместе с ней
+        /// автоматически. Горизонтальные смещения и движение выше позы покоя не меняются.
         /// </remarks>
-        public float HeadPitch => _headPitch;
+        public static float3 LimitedAnimationHipsPosition(float3 sampledPosition, float3 restPosition, float maxCrouch)
+        {
+            sampledPosition.y = math.max(sampledPosition.y, restPosition.y - math.max(maxCrouch, 0f));
+
+            return sampledPosition;
+        }
 
         /// <summary>
         /// Считает один кадр вторичного движения.
@@ -77,8 +104,8 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <param name="look">Куда смотрит игрок: курс и наклон в радианах.</param>
         /// <param name="velocity">Скорость видимого тела, включая вертикальную.</param>
         /// <param name="gaitPhase">Фаза походки от шагателя.</param>
-        /// <param name="isAirborne">Летит ли персонаж.</param>
-        /// <param name="scale">Масштаб модели: все смещения заданы в её единицах.</param>
+        /// <param name="isAirborne">Летит ли персонаж. Приходит флагом из симуляции.</param>
+        /// <param name="body">Пропорции: высоты суставов и вылет руки.</param>
         public void Update(
             float3 root,
             quaternion rotation,
@@ -86,65 +113,134 @@ namespace _Project.Code.Client.Presentation.Characters
             float3 velocity,
             float gaitPhase,
             bool isAirborne,
-            float scale,
+            in CharacterProportions body,
             float deltaTime,
             CharacterAnimationSettings settings)
         {
             float speed = math.length(new float3(velocity.x, 0f, velocity.z));
             float swingShare = math.saturate(speed / math.max(settings.HandSwingFullSpeed, math.EPSILON));
 
-            UpdateLean(speed, deltaTime, settings);
-            UpdateCrouch(velocity.y, isAirborne, deltaTime, scale, settings);
+            UpdateLean(speed, swingShare, deltaTime, settings);
+            UpdateCrouch(velocity.y, isAirborne, deltaTime, body.Scale, settings);
+            UpdateAirShare(isAirborne, deltaTime, settings);
             UpdateHead(MovementStep.YawOf(rotation), look, deltaTime, settings);
+
+            // Качание и крен сглаживаются, и это не украшение. Оба идут от фазы походки,
+            // а частота шагов теперь выводится из скорости: у коротконогого персонажа
+            // на бегу она доходит до дюжины шагов в секунду, то есть качание — до шести
+            // герц, а подъём-опускание таза — до двенадцати. Несглаженные, они читаются
+            // не как походка, а как дребезг тела и головы из стороны в сторону. Фильтр
+            // с постоянной времени сам пропускает медленную походку и давит быструю,
+            // и настраивать под каждую скорость его не надо.
+            float bobTarget = math.sin(gaitPhase * 4f * math.PI) * settings.BobHeight * swingShare * body.Scale;
+            float rollTarget = math.sin(gaitPhase * 2f * math.PI) * math.radians(settings.RollDegrees) * swingShare;
+
+            _bob = FootStepper.SmoothedScalar(_bob, bobTarget, deltaTime, settings.SwayTimeConstant);
+            _roll = FootStepper.SmoothedScalar(_roll, rollTarget, deltaTime, settings.SwayTimeConstant);
+
+            HipDrop = _crouch - _bob;
+            Roll = _roll;
 
             // Кисти ходят в противофазе ногам: полуоборот фазы между ними, и правая рука
             // идёт вперёд вместе с левой ногой.
-            float leftSwing = math.sin(gaitPhase * 2f * math.PI + math.PI) * settings.HandSwingAmplitude * swingShare * scale;
-            float rightSwing = -leftSwing;
+            float leftSwing = math.sin(gaitPhase * 2f * math.PI + math.PI) * math.radians(settings.HandSwingDegrees) * swingShare;
+            float landShare = math.saturate(_crouch / math.max(settings.MaxCrouch * body.Scale, math.EPSILON));
+            float spread = math.radians(settings.AirArmSpreadDegrees) * _airShare + math.radians(settings.LandingArmSpreadDegrees) * landShare;
+            float airSwing = math.radians(settings.AirArmSwingDegrees) * _airShare;
 
-            float bob = math.sin(gaitPhase * 4f * math.PI) * settings.BobHeight * swingShare * scale;
+            quaternion torso = math.mul(quaternion.RotateX(_lean), quaternion.RotateZ(_roll));
 
-            HipDrop = _crouch - bob;
-            Roll = math.sin(gaitPhase * 2f * math.PI) * math.radians(settings.RollDegrees) * swingShare;
-
-            float3 leftTarget = HandTargetOf(root, rotation, -settings.HandSideOffset, leftSwing, scale, settings);
-            float3 rightTarget = HandTargetOf(root, rotation, settings.HandSideOffset, rightSwing, scale, settings);
+            float3 leftTarget = HandOffsetOf(torso, -1f, leftSwing + airSwing, spread, body, settings);
+            float3 rightTarget = HandOffsetOf(torso, 1f, -leftSwing + airSwing, spread, body, settings);
 
             if (_isInitialized == false)
             {
                 _isInitialized = true;
-                _leftHand = leftTarget;
-                _rightHand = rightTarget;
-
-                return;
+                _leftLocalHand = leftTarget;
+                _rightLocalHand = rightTarget;
+            }
+            else
+            {
+                _leftLocalHand = FootStepper.SmoothedTowards(_leftLocalHand, leftTarget, deltaTime, settings.HandTimeConstant);
+                _rightLocalHand = FootStepper.SmoothedTowards(_rightLocalHand, rightTarget, deltaTime, settings.HandTimeConstant);
             }
 
-            _leftHand = FootStepper.SmoothedTowards(_leftHand, leftTarget, deltaTime, settings.HandTimeConstant);
-            _rightHand = FootStepper.SmoothedTowards(_rightHand, rightTarget, deltaTime, settings.HandTimeConstant);
+            _leftHand = root + math.mul(rotation, _leftLocalHand);
+            _rightHand = root + math.mul(rotation, _rightLocalHand);
         }
 
-        /// <summary>Желаемая точка кисти: сбоку от тела, на своей высоте, со сдвигом маха.</summary>
-        private static float3 HandTargetOf(
-            float3 root,
-            quaternion rotation,
-            float sideOffset,
+        /// <summary>
+        /// Желаемая точка кисти <b>в осях тела</b>: маятник длиной в руку, подвешенный
+        /// к плечевому суставу.
+        /// </summary>
+        /// <remarks>
+        /// Порядок сборки такой. Таз опускается на присед и качание, корпус кренится
+        /// на наклон и крен, плечо едет вместе с ним. От плеча отходит вектор длиной в руку,
+        /// отведённый вбок ровно настолько, чтобы кисть встала на зазоре от торса,
+        /// и повёрнутый вокруг плеча на угол маха. Последним действием зазор проверяется
+        /// ещё раз: на большом наклоне поворот корпуса способен занести кисть внутрь,
+        /// а внутрь торса ей нельзя ни при каких числах.
+        ///
+        /// Отдаётся именно смещение в осях тела, а не мировая точка: сглаживать надо его,
+        /// иначе в сглаживание попадают перенос и разворот корпуса — см.
+        /// <see cref="_leftLocalHand"/>.
+        /// </remarks>
+        private float3 HandOffsetOf(
+            quaternion torso,
+            float sideSign,
             float swing,
-            float scale,
+            float extraSpread,
+            in CharacterProportions body,
             CharacterAnimationSettings settings)
         {
-            float3 local = new float3(sideOffset * scale, settings.HandHeight * scale, swing);
+            float3 hips = new float3(0f, body.HipHeight - HipDrop, 0f);
 
-            return root + math.mul(rotation, local);
+            float3 shoulder = hips + math.mul(torso, new float3(
+                sideSign * body.ShoulderHalfWidth,
+                body.ShoulderHeight - body.HipHeight,
+                0f));
+
+            float spread = SpreadOf(body) + extraSpread;
+            float3 arm = new float3(sideSign * math.sin(spread), -math.cos(spread), 0f) * body.ArmReach;
+            float3 swung = math.mul(quaternion.RotateX(swing), arm);
+
+            // Подъём кисти на концах дуги придавливается, и это не косметика. Маятник
+            // вокруг неподвижного плеча поднимает кисть на обоих концах маха, то есть
+            // по вертикали она колеблется вдвое чаще, чем шагают ноги. Сзади продольного
+            // движения не видно вовсе — видно только это вертикальное дёрганье. У живого
+            // человека его гасит локоть; локтя у нас нет, поэтому гасим числом.
+            swung.y = arm.y + (swung.y - arm.y) * settings.HandArcRise;
+
+            float3 local = shoulder + math.mul(torso, swung);
+
+            // Зазор до торса — правило, а не число для подстройки: кисть внутри тела
+            // считается поломкой.
+            local.x = sideSign * math.max(local.x * sideSign, body.HandClearance);
+
+            return local;
+        }
+
+        /// <summary>
+        /// Угол отведения руки от вертикали, при котором кисть встаёт ровно на зазоре
+        /// от торса.
+        /// </summary>
+        /// <remarks>
+        /// Считается, а не задаётся числом: зазор задан шириной торса, длина руки — арматурой,
+        /// и угол между ними выводится однозначно. Заданный руками, он разъехался бы с обоими
+        /// при первой же правке пропорций.
+        /// </remarks>
+        private static float SpreadOf(in CharacterProportions body)
+        {
+            float reach = math.max(body.ArmReach, math.EPSILON);
+            float outward = math.clamp((body.HandClearance - body.ShoulderHalfWidth) / reach, -1f, 1f);
+
+            return math.asin(outward);
         }
 
         /// <remarks>
         /// Разница считается <b>свёрнутой</b> в ±180°, и это обязательно: курс корпуса
         /// приходит кватернионом, то есть уже свёрнутым, а угол взгляда копится клиентом
-        /// без свёртки. Несвёрнутая разница дала бы голову, вывернутую на несколько оборотов.
-        ///
-        /// Сглаживание тут не украшение: у зрителя чужого персонажа угол взгляда приезжает
-        /// синхронизируемым полем, то есть ступеньками, и без сглаживания голова дёргалась бы
-        /// на каждой посылке.
+        /// без свёртки.
         /// </remarks>
         private void UpdateHead(float bodyYaw, float2 look, float deltaTime, CharacterAnimationSettings settings)
         {
@@ -159,11 +255,15 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <remarks>
-        /// Наклон считается от изменения скорости, а не от самой скорости: на ровном бегу
-        /// тело стоит прямо, а кренится в момент разгона и торможения. Сглаживание нужно
-        /// затем, что ускорение по кадрам шумное.
+        /// Наклон складывается из двух слагаемых, и оба нужны. Постоянный от скорости —
+        /// это то, что читается как «персонаж упирается на бегу»: без него ровный бег
+        /// выглядит скольжением прямостоящего тела, и именно на это жаловались на приёмке.
+        /// Переменный от ускорения — это масса: кивок вперёд на разгоне и откидывание назад
+        /// на торможении. Раньше было только второе, а ускорение в этой игре мгновенное:
+        /// скорость выставляется в тик, всплеск живёт один кадр и сглаживание съедает его
+        /// почти целиком.
         /// </remarks>
-        private void UpdateLean(float speed, float deltaTime, CharacterAnimationSettings settings)
+        private void UpdateLean(float speed, float speedShare, float deltaTime, CharacterAnimationSettings settings)
         {
             if (deltaTime <= 0f)
                 return;
@@ -173,17 +273,30 @@ namespace _Project.Code.Client.Presentation.Characters
             _previousSpeed = speed;
 
             float limit = math.radians(settings.MaxLeanDegrees);
-            float desired = math.clamp(
-                math.radians(acceleration * settings.LeanDegreesPerAcceleration),
-                -limit,
-                limit);
+            float steady = math.radians(settings.RunLeanDegrees) * speedShare;
+            float fromAcceleration = math.radians(acceleration * settings.LeanDegreesPerAcceleration);
+            float desired = math.clamp(steady + fromAcceleration, -limit, limit);
 
             _lean = FootStepper.SmoothedAngleTowards(_lean, desired, deltaTime, settings.LeanTimeConstant);
+        }
+
+        /// <summary>Насколько сильно персонаж «в полёте» с точки зрения рук. Сглажено.</summary>
+        private void UpdateAirShare(bool isAirborne, float deltaTime, CharacterAnimationSettings settings)
+        {
+            _airShare = math.saturate(FootStepper.SmoothedTowards(
+                new float3(_airShare, 0f, 0f),
+                new float3(isAirborne ? 1f : 0f, 0f, 0f),
+                deltaTime,
+                settings.AirArmTimeConstant).x);
         }
 
         /// <remarks>
         /// Присед заводится в момент касания земли и распрямляется линейно за отведённое время.
         /// Глубина — от скорости падения: спрыгнул с уступа мягко, свалился с горы глубоко.
+        ///
+        /// Работает это только при честном флаге земли. Пока флаг выводился щупом на 1.2 м
+        /// вниз, «приземление» случалось за метр с лишним до касания и успевало распрямиться
+        /// в воздухе — удара не было видно вовсе.
         /// </remarks>
         private void UpdateCrouch(float verticalSpeed, bool isAirborne, float deltaTime, float scale, CharacterAnimationSettings settings)
         {
@@ -191,7 +304,7 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 _previousVerticalSpeed = verticalSpeed;
                 _wasAirborne = true;
-                _crouch = math.max(_crouch - deltaTime / math.max(settings.CrouchRecoverySeconds, math.EPSILON) * settings.MaxLandingCrouch * scale, 0f);
+                _crouch = Recovered(_crouch, deltaTime, scale, settings);
 
                 return;
             }
@@ -204,12 +317,19 @@ namespace _Project.Code.Client.Presentation.Characters
 
                 _crouch = math.min(
                     fallSpeed * settings.LandingCrouchPerFallSpeed * scale,
-                    settings.MaxLandingCrouch * scale);
+                    settings.MaxCrouch * scale);
 
                 return;
             }
 
-            _crouch = math.max(_crouch - deltaTime / math.max(settings.CrouchRecoverySeconds, math.EPSILON) * settings.MaxLandingCrouch * scale, 0f);
+            _crouch = Recovered(_crouch, deltaTime, scale, settings);
+        }
+
+        private static float Recovered(float crouch, float deltaTime, float scale, CharacterAnimationSettings settings)
+        {
+            float step = deltaTime / math.max(settings.CrouchRecoverySeconds, math.EPSILON) * settings.MaxCrouch * scale;
+
+            return math.max(crouch - step, 0f);
         }
     }
 }

@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Gameplay.Features.Movement;
+﻿using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
 using Unity.Mathematics;
@@ -27,9 +27,13 @@ namespace _Project.Code.Client.Presentation.Characters
     /// процедурными всегда — за проскальзывание отвечает шагатель, и отдавать его клипу
     /// значит вернуть ровно ту проблему, ради которой локомоцию писали кодом.
     ///
-    /// <b>Решателя IK здесь нет и не будет.</b> Колена и локтя в кадре нет: конечности
-    /// плавающие, и кость стопы ставится прямо в нужную точку. Решатель согнул бы невидимые
-    /// кости, а видимый результат был бы тот же.
+    /// <b>Решателя IK здесь нет, но его ограничения — есть.</b> Колена и локтя в кадре нет:
+    /// конечности у персонажа плавающие, и кость стопы ставится прямо в нужную точку —
+    /// гнуть невидимые бедро и голень незачем. А вот вторая половина работы решателя,
+    /// достижимое от сустава множество, нужна обязательно, и сделана она явно:
+    /// <c>FootStepper.ConstrainedToJoint</c> держит стопу ниже таза и в пределах длины ноги,
+    /// а кисть — на зазоре от торса и в пределах длины руки. Без этих ограничений прямая
+    /// постановка эффектора и даёт разъехавшиеся конечности.
     /// </remarks>
     public sealed class CharacterRigDriver : ILateTickable
     {
@@ -70,14 +74,15 @@ namespace _Project.Code.Client.Presentation.Characters
 
             SampleClip(character, tick, alpha);
 
-            // Высота щиколотки снята с позы покоя в осях арматуры, а точки мира — мировые:
-            // масштаб корня выводится из высоты формы и в это число обязан войти.
-            float ankleHeight = rig.AnkleHeight * rigTransform.lossyScale.y;
+            // Пропорции снимаются с позы покоя арматуры, а точки мира — мировые: масштаб
+            // корня выводится из высоты формы и в эти числа обязан войти.
+            CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
 
             character.Feet.Update(
                 rigTransform.position,
                 rigTransform.rotation,
-                ankleHeight,
+                body,
+                character.IsGrounded,
                 deltaTime,
                 _world,
                 _settings);
@@ -85,7 +90,7 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceBone(rig, HumanBodyBones.LeftFoot, character.Feet.LeftFoot, character.Feet.LeftYaw, character.Feet.LeftPitch);
             PlaceBone(rig, HumanBodyBones.RightFoot, character.Feet.RightFoot, character.Feet.RightYaw, character.Feet.RightPitch);
 
-            DriveBody(character, rigTransform, deltaTime);
+            DriveBody(character, rigTransform, body, deltaTime);
         }
 
         /// <summary>
@@ -131,6 +136,33 @@ namespace _Project.Code.Client.Presentation.Characters
             animator.speed = 0f;
             animator.Play(_settings.ClipStateName, 0, clip.NormalizedTime);
             animator.Update(0f);
+
+            LimitClipCrouch(character.Rig);
+        }
+
+        /// <summary>
+        /// Не даёт ни одному клипу опустить таз глубже общего предела приседа.
+        /// </summary>
+        /// <remarks>
+        /// Ограничение накладывается после сэмплирования, поэтому работает одинаково для
+        /// любого состояния контроллера. Правится только высота в осях персонажа: движение
+        /// таза вперёд и вбок, его поворот и вся остальная поза клипа сохраняются.
+        /// </remarks>
+        private void LimitClipCrouch(CharacterRigView rig)
+        {
+            Transform hips = rig.BoneOf(HumanBodyBones.Hips);
+
+            if (hips == null)
+                return;
+
+            Transform rigTransform = rig.transform;
+            Vector3 sampledLocalPosition = rigTransform.InverseTransformPoint(hips.position);
+            float3 limitedLocalPosition = BodyMotion.LimitedAnimationHipsPosition(
+                sampledLocalPosition,
+                rig.RestHipsPosition,
+                _settings.MaxCrouch);
+
+            hips.position = rigTransform.TransformPoint((Vector3)limitedLocalPosition);
         }
 
         /// <remarks>
@@ -143,10 +175,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Голова доворачивается <b>последней</b>: таз двигает всю цепочку, и поворот,
         /// поставленный до него, тут же был бы перезаписан.
         /// </remarks>
-        private void DriveBody(CharacterView character, Transform rigTransform, float deltaTime)
+        private void DriveBody(CharacterView character, Transform rigTransform, in CharacterProportions body, float deltaTime)
         {
             CharacterRigView rig = character.Rig;
-            float scale = rigTransform.lossyScale.y;
             float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
 
             character.Body.Update(
@@ -155,8 +186,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 character.Look,
                 character.Feet.BodyVelocity,
                 character.Feet.GaitPhase,
-                character.Feet.IsAirborne,
-                scale,
+                character.IsGrounded == false,
+                body,
                 deltaTime,
                 _settings);
 

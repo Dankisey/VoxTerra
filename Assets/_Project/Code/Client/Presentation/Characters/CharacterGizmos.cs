@@ -26,7 +26,9 @@ namespace _Project.Code.Client.Presentation.Characters
     {
         private const float FOOT_MARKER_RADIUS = 0.03f;
         private const float HOME_MARKER_RADIUS = 0.05f;
+        private const float HIP_MARKER_RADIUS = 0.04f;
 
+        private static readonly Color HipColor = new Color(1f, 0.4f, 1f, 1f);
         private static readonly Color BoxColor = new Color(1f, 0.85f, 0.2f, 1f);
         private static readonly Color HomeColor = new Color(0.3f, 0.8f, 1f, 1f);
         private static readonly Color ProbeColor = new Color(0.6f, 0.6f, 0.6f, 1f);
@@ -50,8 +52,26 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
 
             DrawCollisionBox();
+            DrawHip();
             DrawFoot(_character.Feet.LeftHome, _character.Feet.LeftFoot, _character.Feet.IsLeftPlanted);
             DrawFoot(_character.Feet.RightHome, _character.Feet.RightFoot, _character.Feet.IsRightPlanted);
+        }
+
+        /// <remarks>
+        /// Таз и шар достижимости вокруг него — главные числа новой постановки: оба
+        /// ограничения ног считаются от этой точки. Стопа, прижатая к поверхности шара,
+        /// означает, что тело едет быстрее, чем ноги успевают переставляться, — и это видно
+        /// сразу, без лога.
+        /// </remarks>
+        private void DrawHip()
+        {
+            Vector3 hip = _character.Feet.Hip;
+
+            Gizmos.color = HipColor;
+            Gizmos.DrawLine(transform.position, hip);
+            Gizmos.DrawWireSphere(hip, HIP_MARKER_RADIUS);
+            Gizmos.DrawLine(hip, _character.Feet.LeftFoot);
+            Gizmos.DrawLine(hip, _character.Feet.RightFoot);
         }
 
         /// <remarks>
