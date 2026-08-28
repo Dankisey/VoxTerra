@@ -103,12 +103,6 @@ namespace _Project.Code.Shared.EntitasCore.Common
         public float3 Value;
     }
 
-    [Game]
-    public sealed class SpeedComponent : IComponent
-    {
-        public float Value;
-    }
-
     /// <summary>Стартовая вертикальная скорость прыжка.</summary>
     [Game]
     public sealed class JumpSpeedComponent : IComponent

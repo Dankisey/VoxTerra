@@ -9,7 +9,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
     public sealed class ApplyMoveDirectionSystem : IteratingSystem
     {
         public ApplyMoveDirectionSystem(Contexts contexts)
-            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Direction, GameMatcher.Speed, GameMatcher.Velocity)
+            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Direction, GameMatcher.MoveSpeed, GameMatcher.Velocity)
                 .NoneOf(GameMatcher.PredictedMovement))
         {
         }
@@ -19,7 +19,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             entity.ReplaceVelocity(MovementStep.WithHorizontalSpeed(
                 entity.velocity.Value,
                 entity.direction.Value,
-                entity.speed.Value));
+                entity.moveSpeed.Value));
         }
     }
 }
