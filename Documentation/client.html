@@ -6,7 +6,7 @@
 <main class="content"><article class="page">
   <section class="hero"><p class="eyebrow">Ввод и картинка</p><h1>Клиент и отображение</h1><p class="lead">Клиент читает устройства, предсказывает своего персонажа, хранит минимальные зеркала сетевых сущностей и превращает авторитетные данные в камеру, риг, меши чанков и эффекты. Он не решает игровой результат.</p></section>
 
-  <nav class="toc"><strong>На странице</strong><ul><li><a href="#layers">Слои клиента</a></li><li><a href="#mirror">ECS-зеркало</a></li><li><a href="#input">Ввод</a></li><li><a href="#characters">Персонажи</a></li><li><a href="#camera">Камера</a></li><li><a href="#chunks">Чанки</a></li><li><a href="#effects">Эффекты</a></li></ul></nav>
+  <nav class="toc"><strong>На странице</strong><ul><li><a href="#layers">Слои клиента</a></li><li><a href="#mirror">ECS-зеркало</a></li><li><a href="#input">Ввод</a></li><li><a href="#characters">Персонажи</a></li><li><a href="#camera">Камера</a></li><li><a href="#chunks">Чанки</a></li><li><a href="#weapons">Оружие</a></li><li><a href="#effects">Эффекты</a></li></ul></nav>
 
   <h2 id="layers">Четыре клиентских слоя</h2>
   <div class="layer-stack">
@@ -66,6 +66,12 @@
     <li>При уходе за радиус view возвращается в пул; воксели выгружаются позже, после гистерезиса.</li>
   </ol>
   <p>Mesh-коллайдеров нет. DDA, движение и foot placement читают данные чанка напрямую. Полный pipeline разобран в <a href="world.html">«Воксельный мир»</a>.</p>
+
+  <h2 id="weapons">Оружие на персонаже</h2>
+  <p><code>WeaponVisualCatalog</code> описывает, из каких кусков собрано оружие и где каждый из них лежит в руке и убранным. Каталог целиком клиентский и в хэш боевого контента не входит: модель, кость и смещение не меняют ни одного правила боя. Симуляция знает про оружие только его номер.</p>
+  <p>Кусков несколько потому, что оружие живёт сразу в двух местах: катана вынута в руке, но ножны остаются на поясе, а колчан не уходит со спины, даже когда лук убран. <code>WeaponAssembler</code> создаёт объекты кусков, <code>WeaponAssembly</code> переключает их между двумя местами, а перевод смещения из осей персонажа в оси кости делает общий с частями тела <code>BonePlacement</code>.</p>
+  <p>Вынуто ли оружие, решает не отображение: <code>CharacterView</code> спрашивает <code>PlayerNetworkBridge.IsInCombatMode</code>. У владельца ответ берётся из предсказанной сущности, у чужого игрока — из синхронизируемого поля. Причина в разных осях тиков и разобрана в <a href="networking.html#ticks">«Сеть»</a>.</p>
+  <p>Модели лежат в <code>Assets/_Project/Art/Weapons/</code> и генерируются скриптом <code>Tools/Vox/build_weapon_models.py</code> кратностью Double: клинок толщиной в базовый воксель тела выглядел бы бревном. Длинная ось моделей — <code>Y</code> в Unity, поэтому меш стрелы встаёт под <code>FromToRotation(up, velocity)</code> без переходников.</p>
 
   <h2 id="effects">Предсказанные эффекты</h2>
   <p><code>ProjectilePresentationService</code> может сразу показать стрелу локального владельца. Сервер позже рассылает авторитетный visual spawn/cancel. Ключ <code>(sourceNetworkId, actionInstanceId)</code> не даёт создать дубль; отказ сервера позволяет убрать ошибочную косметику.</p>

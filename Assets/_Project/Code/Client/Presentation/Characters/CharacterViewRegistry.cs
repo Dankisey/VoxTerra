@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.World;
@@ -28,6 +29,7 @@ namespace _Project.Code.Client.Presentation.Characters
     {
         private readonly NetworkManager _network;
         private readonly CharacterAssembler _assembler;
+        private readonly WeaponAssembler _weaponAssembler;
         private readonly CharacterAnimationSettings _settings;
         private readonly CombatCatalog _combatCatalog;
         private readonly IWorld _world;
@@ -36,12 +38,14 @@ namespace _Project.Code.Client.Presentation.Characters
         public CharacterViewRegistry(
             NetworkManager network,
             CharacterAssembler assembler,
+            WeaponAssembler weaponAssembler,
             CharacterAnimationSettings settings,
             CombatCatalog combatCatalog,
             IWorld world)
         {
             _network = network;
             _assembler = assembler;
+            _weaponAssembler = weaponAssembler;
             _settings = settings;
             _combatCatalog = combatCatalog;
             _world = world;
@@ -68,8 +72,10 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void LateTick()
         {
+            uint tick = _network.TimeManager.LocalTick;
+
             foreach (KeyValuePair<int, CharacterView> pair in _views)
-                pair.Value.Update();
+                pair.Value.Update(tick);
         }
 
         private void OnSpawnedAdd(int objectId, NetworkObject networkObject)
@@ -85,7 +91,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (rig == null)
                 return;
 
-            CharacterView view = new CharacterView(rig, bridge, _assembler);
+            CharacterView view = new CharacterView(rig, bridge, _assembler, _weaponAssembler);
 
             _views.Add(objectId, view);
 

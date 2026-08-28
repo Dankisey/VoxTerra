@@ -114,7 +114,9 @@ namespace _Project.Code.Tests.Vox
         {
             Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE, VoxImporter.VoxelSizeOf(VoxDetail.Base), TOLERANCE);
             Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 2f, VoxImporter.VoxelSizeOf(VoxDetail.Double), TOLERANCE);
+            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 3f, VoxImporter.VoxelSizeOf(VoxDetail.Triple), TOLERANCE);
             Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 4f, VoxImporter.VoxelSizeOf(VoxDetail.Quadruple), TOLERANCE);
+            Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 5f, VoxImporter.VoxelSizeOf(VoxDetail.Quintuple), TOLERANCE);
         }
 
         /// <summary>
@@ -133,6 +135,25 @@ namespace _Project.Code.Tests.Vox
             Assert.AreEqual(single.bounds.center.x, doubled.bounds.center.x, TOLERANCE);
             Assert.AreEqual(single.bounds.center.y, doubled.bounds.center.y, TOLERANCE);
             Assert.AreEqual(single.bounds.center.z, doubled.bounds.center.z, TOLERANCE);
+        }
+
+        /// <remarks>
+        /// Нечётная кратность проверяется отдельно от чётной: у неё размер вокселя
+        /// не представим в двоичном float точно, и равенство держится уже не побитово,
+        /// а в пределах допуска. Если объём поедет — поедет именно здесь.
+        /// </remarks>
+        [Test]
+        public void Build_OddDetail_KeepsPhysicalSize()
+        {
+            Mesh single = BuildCube(new int3(1, 1, 1), VoxDetail.Base);
+            Mesh tripled = BuildCube(new int3(3, 3, 3), VoxDetail.Triple);
+            Mesh quintupled = BuildCube(new int3(5, 5, 5), VoxDetail.Quintuple);
+
+            Assert.AreEqual(single.bounds.size.x, tripled.bounds.size.x, TOLERANCE);
+            Assert.AreEqual(single.bounds.size.y, tripled.bounds.size.y, TOLERANCE);
+            Assert.AreEqual(single.bounds.size.z, tripled.bounds.size.z, TOLERANCE);
+            Assert.AreEqual(single.bounds.size.x, quintupled.bounds.size.x, TOLERANCE);
+            Assert.AreEqual(single.bounds.center.y, quintupled.bounds.center.y, TOLERANCE);
         }
 
         [Test]

@@ -46,6 +46,8 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private PlayerSettings _playerSettings;
         [SerializeField] private CombatCatalog _combatCatalog;
         [SerializeField] private CharacterPartCatalog _characterCatalog;
+        [SerializeField] private WeaponVisualCatalog _weaponVisualCatalog;
+        [SerializeField] private Mesh _arrowMesh;
         [SerializeField] private Material _characterMaterial;
         [SerializeField] private CharacterAnimationSettings _characterAnimation;
         [SerializeField] private CameraSettings _cameraSettings;
@@ -200,8 +202,16 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<CharacterAssembler>()
                 .FromMethod(_ => new CharacterAssembler(_characterCatalog, _characterMaterial))
                 .AsSingle();
+
+            // Материал у оружия тот же, что у частей тела: цвет приезжает вершинами меша,
+            // и второй материал ради этого не нужен.
+            Container.Bind<WeaponAssembler>()
+                .FromMethod(_ => new WeaponAssembler(_weaponVisualCatalog, _characterMaterial))
+                .AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterViewRegistry>().AsSingle();
-            Container.BindInterfacesAndSelfTo<ProjectilePresentationService>().AsSingle();
+            Container.BindInterfacesAndSelfTo<ProjectilePresentationService>()
+                .AsSingle()
+                .WithArguments(_arrowMesh, _characterMaterial);
 
             // Шагатель: правит кости после аниматора и до подтяжки торса.
             Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();

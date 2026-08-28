@@ -12,7 +12,8 @@
     <li><a href="#words">Основные слова</a></li><li><a href="#roles">Роли процесса</a></li>
     <li><a href="#connect">Соединение</a></li><li><a href="#spawn">Спавн игрока</a></li>
     <li><a href="#prediction">Prediction и reconcile</a></li><li><a href="#channels">Каналы данных</a></li>
-    <li><a href="#bridge">PlayerNetworkBridge</a></li><li><a href="#feature">Новая сетевая фича</a></li>
+    <li><a href="#bridge">PlayerNetworkBridge</a></li><li><a href="#ticks">Оси времени</a></li>
+    <li><a href="#feature">Новая сетевая фича</a></li>
   </ul></nav>
 
   <h2 id="words">Сначала четыре разных объекта</h2>
@@ -73,7 +74,7 @@
   <div class="table-wrap"><table><thead><tr><th>Механизм</th><th>Когда использовать</th><th>Пример CubePG</th><th>Не подходит</th></tr></thead><tbody>
     <tr><td><code>Replicate</code></td><td>Частый ввод владельца по тикам, который нужно переигрывать.</td><td><code>InputCommand</code></td><td>Урон как готовый результат</td></tr>
     <tr><td><code>Reconcile</code></td><td>Полный авторитетный снимок предсказываемого состояния.</td><td><code>PlayerReconcileSnapshot</code></td><td>Редкое глобальное объявление</td></tr>
-    <tr><td><code>SyncVar</code></td><td>Небольшое последнее состояние bridge для наблюдателей.</td><td>velocity, grounded, body, look, appearance</td><td>История команд или большие чанки</td></tr>
+    <tr><td><code>SyncVar</code></td><td>Небольшое последнее состояние bridge для наблюдателей.</td><td>velocity, grounded, body, look, appearance, оружие и боевой режим</td><td>История команд или большие чанки</td></tr>
     <tr><td>Broadcast/message</td><td>Событие уровня соединения или сессии, не привязанное к одному NetworkObject.</td><td><code>WorldSeedMessage</code>, <code>CombatContentMessage</code>, запрос внешности</td><td>Поток положения каждый тик</td></tr>
     <tr><td><code>ObserversRpc</code></td><td>Косметическое событие всем наблюдателям объекта.</td><td>spawn/cancel визуального снаряда</td><td>Авторитетное создание урона</td></tr>
     <tr><td><code>NetworkTransform</code></td><td>Серверная поза удалённого Unity-объекта с интерполяцией.</td><td>Чужие игроки</td><td>Gameplay state Entitas</td></tr>
@@ -89,8 +90,15 @@
     <tr><td><code>Move(InputCommand,...)</code></td><td>Записывает ввод в компонент, выполняет чистый player step, переносит результат обратно.</td></tr>
     <tr><td><code>OnPostTick</code></td><td>На сервере создаёт reconcile snapshot.</td></tr>
     <tr><td><code>Reconcile(snapshot,...)</code></td><td>Восстанавливает клиентскую сущность и Transform перед replay.</td></tr>
+    <tr><td><code>WriteCombatViewState</code></td><td>Пишет наблюдателям номер оружия и готовый флаг боевого режима. Считается внутри <code>Move</code>, где граница режима и номер тика заведомо из одного источника.</td></tr>
     <tr><td>Projectile RPC</td><td>Рассылает только визуальный spawn/cancel; настоящая projectile entity остаётся серверной. Одноразовый выпуск связан с тиком исходной команды FishNet, а не со счётчиком ECS.</td></tr>
   </tbody></table></div>
+
+  <h2 id="ticks">Три оси времени, которые нельзя сравнивать между собой</h2>
+  <p><code>TimeManager.LocalTick</code> — счётчик каждой машины отдельно. У клиента он стартует с нуля при подключении, у сервера возвращает синхронизированный <code>Tick</code>, идущий с запуска сессии. Третья ось — <code>simulationTick</code> из <code>AdvanceSimulationTickSystem</code>: он считает шаги раннера ECS.</p>
+  <p>Весь предсказываемый state игрока помечен тиком <b>владельца</b>: <code>InputCommand.Tick</code> приходит из <code>ReadCommand(TimeManager.LocalTick)</code> на его машине, и от него считаются <code>CombatModeUntilTick</code>, границы фаз действия, кадры неуязвимости и кулдауны. Взять такое число у чужого игрока и сравнить со своим тиком — значит сравнить числа из разных осей.</p>
+  <div class="callout warn"><p class="callout-title">Величину, зависящую от времени, превращай в ответ там, где обе половины в одной оси</p><p>Так сделан боевой режим: сравнение живёт внутри <code>[Replicate]</code>, а наблюдателям едет готовый <code>bool</code>. Признак «моё состояние» при этом — <code>IsOwner</code>, а не <code>isPredictedMovement</code>: последний стоит у всех игроков сервера, и на хосте пропускает чужое состояние в свою ось времени.</p></div>
+  <p>Лаг-компенсация так решаться не может — ей нужен сам номер тика. Сведение осей — открытый шаг вехи M5; подробности и симптомы записаны в <code>.claude/pitfalls/fishnet.md</code>.</p>
 
   <h2 id="feature">Если новая фича должна ходить по сети</h2>
   <ol>

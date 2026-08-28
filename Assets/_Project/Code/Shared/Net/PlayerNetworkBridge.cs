@@ -85,6 +85,23 @@ namespace _Project.Code.Shared.Net
         /// </remarks>
         private readonly SyncVar<AppearanceSet> _appearance = new SyncVar<AppearanceSet>();
 
+        /// <summary>Номер надетого оружия и включён ли боевой режим — всё, что нужно отображению чужого игрока.</summary>
+        /// <remarks>
+        /// <b>Едет готовый флаг, а не «боевой режим до тика N», и это принципиально.</b>
+        /// <c>TimeManager.LocalTick</c> — счётчик <b>каждой машины отдельно</b>: у клиента он
+        /// стартует с нуля в момент подключения, а на сервере возвращает синхронизированный
+        /// <c>Tick</c>. Номера в этих двух осях несравнимы, и хост, сравнивая присланную
+        /// клиентом границу режима со своим тиком, не увидел бы боевой режим вовсе.
+        /// Единственное место, где обе величины заведомо в одной оси, — сам
+        /// <see cref="Move"/>: там граница только что посчитана из <c>input.Tick</c>.
+        /// Поэтому сравнение живёт там, а по сети едет уже результат.
+        ///
+        /// Владелец оба значения берёт не отсюда, а из своей предсказанной сущности: там
+        /// они посчитаны в этом же тике и в его собственной оси.
+        /// </remarks>
+        private readonly SyncVar<ushort> _equippedWeaponId = new SyncVar<ushort>();
+        private readonly SyncVar<bool> _isInCombatMode = new SyncVar<bool>();
+
         private GameEntity _entity;
         private IWorld _world;
         private MovementSettings _settings;
@@ -103,6 +120,35 @@ namespace _Project.Code.Shared.Net
         public uint CombatModeUntilTick => _entity != null && _entity.isEnabled && _entity.hasCombatModeUntilTick
             ? _entity.combatModeUntilTick.Value
             : 0u;
+
+        /// <summary>Номер надетого оружия: у владельца из предсказания, зрителю — синхронизируемым полем.</summary>
+        public ushort EquippedWeaponId => IsOwnerPredicted && _entity.hasEquippedWeaponId
+            ? _entity.equippedWeaponId.Value
+            : _equippedWeaponId.Value;
+
+        /// <summary>
+        /// Включён ли у игрока боевой режим в указанном тике. По нему же оружие вынуто или убрано.
+        /// </summary>
+        /// <remarks>
+        /// Номер тика принимается только от владельца — у него он в той же оси, что и граница
+        /// режима. Всем остальным отдаётся присланный сервером флаг, и переданный тик
+        /// сознательно не используется: сравнивать чужую границу со своим
+        /// <c>LocalTick</c> нельзя, эти счётчики живут на разных машинах независимо.
+        /// </remarks>
+        public bool IsInCombatMode(uint tick)
+        {
+            return IsOwnerPredicted
+                ? Combat.CombatMode.IsActive(CombatModeUntilTick, tick)
+                : _isInCombatMode.Value;
+        }
+
+        /// <summary>Свой ли это персонаж и посчитан ли он предсказанием прямо здесь.</summary>
+        /// <remarks>
+        /// Проверка именно на владельца, а не на <c>isPredictedMovement</c>: на хосте этот
+        /// тег стоит у <b>всех</b> игроков, включая чужих, и хост читал бы чужое состояние
+        /// в своей оси времени.
+        /// </remarks>
+        private bool IsOwnerPredicted => IsOwner && _entity != null && _entity.isEnabled && _entity.isPredictedMovement;
 
         /// <summary>Идёт ли у локально доступной сущности скользящий рывок в указанном тике.</summary>
         public bool IsDodging(uint tick)
@@ -421,6 +467,21 @@ namespace _Project.Code.Shared.Net
             ApplyToEntity(result);
             WriteTransform(result.Movement.Position, result.Movement.Rotation);
             PublishPredictedProjectile(result, input, state);
+            WriteCombatViewState(result, input, state);
+        }
+
+        /// <summary>Рассылает зрителям оружие и боевой режим, посчитанные в одном и том же тике.</summary>
+        /// <remarks>
+        /// Пишет только сервер и только по настоящей команде: на переигрывании и на
+        /// достроенной команде будущего номер тика не тот, за который отвечает результат.
+        /// </remarks>
+        private void WriteCombatViewState(PlayerSimulationState result, InputCommand input, ReplicateState state)
+        {
+            if (IsServerStarted == false || state.ContainsCreated() == false)
+                return;
+
+            _equippedWeaponId.Value = result.EquippedWeaponId;
+            _isInCombatMode.Value = Combat.CombatMode.IsActive(result.CombatModeUntilTick, input.Tick);
         }
 
         /// <summary>

@@ -16,17 +16,18 @@ namespace _Project.Code.Client.Presentation.Combat
     /// </remarks>
     public sealed class ProjectilePresentationService : IInitializable, IDisposable, ITickable
     {
-        private const float SHAFT_RADIUS = 0.025f;
-        private const float SHAFT_HALF_LENGTH = 0.25f;
-
         private readonly NetworkManager _network;
+        private readonly Mesh _arrowMesh;
+        private readonly Material _material;
         private readonly Dictionary<int, PlayerNetworkBridge> _bridges = new Dictionary<int, PlayerNetworkBridge>();
         private readonly Dictionary<ulong, ProjectileVisual> _visuals = new Dictionary<ulong, ProjectileVisual>();
         private readonly List<ulong> _expiredKeys = new List<ulong>();
 
-        public ProjectilePresentationService(NetworkManager network)
+        public ProjectilePresentationService(NetworkManager network, Mesh arrowMesh, Material material)
         {
             _network = network;
+            _arrowMesh = arrowMesh;
+            _material = material;
         }
 
         public void Initialize()
@@ -115,7 +116,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
             }
 
-            _visuals.Add(key, new ProjectileVisual(message, SHAFT_RADIUS, SHAFT_HALF_LENGTH));
+            _visuals.Add(key, new ProjectileVisual(message, _arrowMesh, _material));
         }
 
         private void OnProjectileCancelled(uint sourceNetworkId, uint predictionKey)
@@ -160,14 +161,16 @@ namespace _Project.Code.Client.Presentation.Combat
             private float _gravity;
             private float _remainingSeconds;
 
-            public ProjectileVisual(ProjectileVisualMessage message, float shaftRadius, float shaftHalfLength)
+            /// <remarks>
+            /// Модель стрелы нарисована вдоль своей оси Y и с пивотом в середине — ровно так,
+            /// как её ждёт <see cref="RotateAlongVelocity"/>. Масштаб не трогается: воксельный
+            /// меш уже приходит в метрах.
+            /// </remarks>
+            public ProjectileVisual(ProjectileVisualMessage message, Mesh mesh, Material material)
             {
-                _object = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                _object.name = "ProjectileVisual";
-                _object.transform.localScale = new Vector3(shaftRadius, shaftHalfLength, shaftRadius);
-
-                if (_object.TryGetComponent(out Collider collider))
-                    collider.enabled = false;
+                _object = new GameObject("ProjectileVisual");
+                _object.AddComponent<MeshFilter>().sharedMesh = mesh;
+                _object.AddComponent<MeshRenderer>().sharedMaterial = material;
 
                 Apply(message);
             }

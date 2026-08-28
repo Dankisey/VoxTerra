@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2204f21d7c23435081f42a4aaf56385f, type: 3}
+  m_Name: WeaponVisualCatalog
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.WeaponVisualCatalog
+  _weapons:
+  - _weaponId: 1
+    _name: Katana
+    _pieces:
+    - _name: Blade
+      _mesh: {fileID: -8670151273213183110, guid: c89d01bf7a7047c3a8fb9945816c6aea, type: 3}
+      _held:
+        _isVisible: 1
+        _bone: 18
+        _offset: {x: 0.05, y: 0, z: 0.02}
+        _rotation: {x: 20, y: 0, z: 0}
+      _holstered:
+        _isVisible: 1
+        _bone: 0
+        _offset: {x: -0.3, y: 0.215, z: 0.325}
+        _rotation: {x: -105, y: 0, z: 0}
+    - _name: Sheath
+      _mesh: {fileID: -8670151273213183110, guid: 1a3c2734b3874b1d972ad6f5bdc9c919, type: 3}
+      _held:
+        _isVisible: 1
+        _bone: 0
+        _offset: {x: -0.3, y: 0.1, z: -0.1}
+        _rotation: {x: 75, y: 0, z: 0}
+      _holstered:
+        _isVisible: 1
+        _bone: 0
+        _offset: {x: -0.3, y: 0.1, z: -0.1}
+        _rotation: {x: 75, y: 0, z: 0}
+  - _weaponId: 2
+    _name: Bow
+    _pieces:
+    - _name: Bow
+      _mesh: {fileID: -8670151273213183110, guid: 54d20cc630374c6b90f571e3123daee8, type: 3}
+      _held:
+        _isVisible: 1
+        _bone: 17
+        _offset: {x: -0.03, y: 0, z: 0.02}
+        _rotation: {x: 0, y: 0, z: 0}
+      _holstered:
+        _isVisible: 1
+        _bone: 54
+        _offset: {x: -0.02, y: -0.05, z: -0.14}
+        _rotation: {x: 0, y: 15, z: 30}
+    - _name: Quiver
+      _mesh: {fileID: -8670151273213183110, guid: a1c8083de8194cd1ae581a46ddd8c9a8, type: 3}
+      _held:
+        _isVisible: 1
+        _bone: 54
+        _offset: {x: 0.1, y: -0.05, z: -0.12}
+        _rotation: {x: -20, y: 0, z: -20}
+      _holstered:
+        _isVisible: 1
+        _bone: 54
+        _offset: {x: 0.1, y: -0.05, z: -0.12}
+        _rotation: {x: -20, y: 0, z: -20}

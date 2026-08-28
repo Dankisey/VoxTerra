@@ -495,6 +495,8 @@ MonoBehaviour:
   _playerSettings: {fileID: 11400000, guid: 06afa8a5aa52dca4ca4c34bc9a464fc9, type: 2}
   _combatCatalog: {fileID: 11400000, guid: 547178e6a66afd249b4c566803028bad, type: 2}
   _characterCatalog: {fileID: 11400000, guid: 3c9268f19efafb04bb01c2c0208464af, type: 2}
+  _weaponVisualCatalog: {fileID: 11400000, guid: 714924ffcf0b4f65aae0c3ba43ce4b76, type: 2}
+  _arrowMesh: {fileID: -8670151273213183110, guid: 0019bd45590544b5a8866be253312f90, type: 3}
   _characterMaterial: {fileID: 2100000, guid: cd1b213033cf70f44beb35df6b8b1325, type: 2}
   _characterAnimation: {fileID: 11400000, guid: 3cbf68dc8db980246849b73af10c4a91, type: 2}
   _cameraSettings: {fileID: 11400000, guid: 9d27d6a58b3a23c4c8e66c16b6c3bf66, type: 2}

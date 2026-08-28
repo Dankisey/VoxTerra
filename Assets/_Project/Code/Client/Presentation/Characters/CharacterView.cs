@@ -1,6 +1,6 @@
-﻿using _Project.Code.Shared.Characters;
+﻿using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
-using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 using UnityEngine;
@@ -26,19 +26,28 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly CharacterRigView _rig;
         private readonly PlayerNetworkBridge _bridge;
         private readonly CharacterAssembler _assembler;
+        private readonly WeaponAssembler _weaponAssembler;
         private readonly FootPlacement _feet = new FootPlacement();
         private readonly BodyMotion _body = new BodyMotion();
         private readonly ClipPlayback _clip = new ClipPlayback();
 
         private CharacterAssembly _assembly;
+        private WeaponAssembly _weapon;
         private AppearanceSet _appliedAppearance;
         private float _appliedHeight;
+        private ushort _appliedWeaponId;
+        private bool _hasAppliedWeapon;
 
-        public CharacterView(CharacterRigView rig, PlayerNetworkBridge bridge, CharacterAssembler assembler)
+        public CharacterView(
+            CharacterRigView rig,
+            PlayerNetworkBridge bridge,
+            CharacterAssembler assembler,
+            WeaponAssembler weaponAssembler)
         {
             _rig = rig;
             _bridge = bridge;
             _assembler = assembler;
+            _weaponAssembler = weaponAssembler;
         }
 
         /// <summary>Арматура персонажа. У уничтоженного объекта равна <c>null</c>.</summary>
@@ -62,10 +71,17 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Свой ли это персонаж. Отладочные клавиши дёргают только своего.</summary>
         public bool IsOwner => IsAlive && _bridge.IsOwner;
 
-        /// <summary>Включён ли у персонажа боевой режим в этом тике.</summary>
+        /// <summary>
+        /// Включён ли у персонажа боевой режим в этом тике.
+        /// </summary>
+        /// <remarks>
+        /// Ответ берётся у моста целиком, а не считается здесь сравнением границы режима
+        /// с номером тика: у чужого игрока граница задана <b>его</b> счётчиком тиков, а он
+        /// на каждой машине свой.
+        /// </remarks>
         public bool IsCombatMode(uint tick)
         {
-            return IsAlive && CombatMode.IsActive(_bridge.CombatModeUntilTick, tick);
+            return IsAlive && _bridge.IsInCombatMode(tick);
         }
 
         /// <summary>Идёт ли у персонажа скользящий рывок в указанном тике.</summary>
@@ -115,13 +131,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool IsAlive => _rig != null && _bridge != null;
 
-        public void Update()
+        public void Update(uint tick)
         {
             if (IsAlive == false)
                 return;
 
             ApplyHeight();
             ApplyAppearance();
+            ApplyWeapon(tick);
 
             if (_assembly != null)
                 _assembly.FitTorso();
@@ -129,6 +146,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void Destroy()
         {
+            DestroyWeapon();
+
             if (_assembly == null)
                 return;
 
@@ -156,6 +175,40 @@ namespace _Project.Code.Client.Presentation.Characters
 
             _appliedAppearance = appearance;
             _assembly = _assembler.Assemble(_rig, appearance);
+        }
+
+        /// <summary>Держит на персонаже модель его оружия и её состояние «в руке» или «убрано».</summary>
+        /// <remarks>
+        /// Оружие пересобирается только на смену номера, а состояние ставится каждый кадр:
+        /// проверка внутри сборки отсекает повторы, а решает, вынуто ли оружие, симуляция.
+        ///
+        /// Ноль означает «оружия нет», и это обычное состояние первых кадров после спавна:
+        /// синхронизируемое поле ещё не приехало. Сборка на такой номер не строится вовсе.
+        /// </remarks>
+        private void ApplyWeapon(uint tick)
+        {
+            ushort weaponId = _bridge.EquippedWeaponId;
+
+            if (_hasAppliedWeapon == false || weaponId != _appliedWeaponId)
+            {
+                DestroyWeapon();
+
+                _appliedWeaponId = weaponId;
+                _hasAppliedWeapon = true;
+                _weapon = _weaponAssembler.Assemble(_rig, weaponId);
+            }
+
+            if (_weapon != null)
+                _weapon.SetDrawn(IsCombatMode(tick));
+        }
+
+        private void DestroyWeapon()
+        {
+            if (_weapon == null)
+                return;
+
+            _weapon.Destroy();
+            _weapon = null;
         }
 
         /// <remarks>
