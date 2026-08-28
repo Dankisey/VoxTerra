@@ -1,0 +1,220 @@
+using System.Collections.Generic;
+
+namespace _Project.Code.Shared.Combat
+{
+    /// <summary>Стартовый контент M5. Числа живут здесь, пока не записаны в asset один раз.</summary>
+    public static class CombatCatalogDefaults
+    {
+        private const ushort PHYSICAL_DAMAGE_TYPE_ID = 1;
+        private const ushort KATANA_ID = 1;
+        private const ushort BOW_ID = 2;
+        private const ushort ARROW_ID = 1;
+        private const ushort BURN_STATUS_ID = 1;
+
+        private const ushort KATANA_FIRST_CUE_ID = 1;
+        private const ushort KATANA_SECOND_CUE_ID = 2;
+        private const ushort KATANA_THIRD_CUE_ID = 3;
+        private const ushort BOW_DRAW_CUE_ID = 4;
+        private const ushort BOW_RELEASE_CUE_ID = 5;
+        private const ushort ARROW_IMPACT_CUE_ID = 6;
+        private const ushort DODGE_CUE_ID = 7;
+        private const ushort DASH_STRIKE_CUE_ID = 8;
+        private const ushort SHOCKWAVE_CUE_ID = 9;
+        private const ushort HEAL_CUE_ID = 10;
+
+        private const ushort DASH_STRIKE_ABILITY_ID = 1;
+        private const ushort SHOCKWAVE_ABILITY_ID = 2;
+        private const ushort HEAL_ABILITY_ID = 3;
+
+        private const ushort HEALTH_STAT_ID = 1;
+        private const ushort STAMINA_STAT_ID = 2;
+        private const ushort ABILITY_RESOURCE_STAT_ID = 3;
+        private const ushort MOVE_SPEED_STAT_ID = 4;
+
+        private const int FIRST_WINDUP_TICKS = 4;
+        private const int FIRST_ACTIVE_TICKS = 2;
+        private const int FIRST_RECOVERY_TICKS = 6;
+        private const int SECOND_WINDUP_TICKS = 5;
+        private const int SECOND_ACTIVE_TICKS = 2;
+        private const int SECOND_RECOVERY_TICKS = 6;
+        private const int THIRD_WINDUP_TICKS = 7;
+        private const int THIRD_ACTIVE_TICKS = 3;
+        private const int THIRD_RECOVERY_TICKS = 7;
+        private const int CONTINUE_WINDOW_TICKS = 4;
+
+        private const int BOW_MIN_DRAW_TICKS = 6;
+        private const int BOW_MAX_DRAW_TICKS = 30;
+        private const int BOW_RELEASE_TICKS = 1;
+        private const int BOW_RECOVERY_TICKS = 8;
+        private const int ARROW_LIFETIME_TICKS = 90;
+        private const int BURN_DURATION_TICKS = 90;
+        private const int BURN_PERIOD_TICKS = 15;
+        private const int BURN_MAX_STACKS = 10;
+        private const int BURN_MAX_SOURCES = 4;
+        private const int DASH_STRIKE_COOLDOWN_TICKS = 90;
+        private const int SHOCKWAVE_COOLDOWN_TICKS = 150;
+        private const int HEAL_COOLDOWN_TICKS = 180;
+
+        private const float FIRST_KATANA_DAMAGE = 20f;
+        private const float SECOND_KATANA_DAMAGE = 25f;
+        private const float THIRD_KATANA_DAMAGE = 35f;
+        private const float ARROW_DAMAGE = 15f;
+        private const float ARROW_SPEED = 30f;
+        private const float GRAVITY = -25f;
+        private const float ARROW_RADIUS = 0.05f;
+        private const float BOW_MOVEMENT_MULTIPLIER = 0.5f;
+        private const float BOW_MIN_SPEED = 16f;
+        private const float BOW_MAX_SPEED = 30f;
+        private const float BOW_MIN_DAMAGE_MULTIPLIER = 0.5f;
+        private const float BOW_MAX_DAMAGE_MULTIPLIER = 1f;
+        private const float ARROW_MAX_SUBSTEP = 0.5f;
+        private const float DASH_STRIKE_DAMAGE = 25f;
+        private const float SHOCKWAVE_DAMAGE = 20f;
+        private const float HEAL_AMOUNT = 25f;
+        private const float BURN_DAMAGE = 2f;
+        private const float MAX_AIM_DISTANCE = 8f;
+        private const float DASH_STRIKE_RESOURCE_COST = 20f;
+        private const float SHOCKWAVE_RESOURCE_COST = 30f;
+        private const float HEAL_RESOURCE_COST = 25f;
+        private const float SHOCKWAVE_RADIUS = 3f;
+        private const float SHOCKWAVE_KNOCKBACK = 8f;
+        private const float DASH_STRIKE_DISTANCE = 2.5f;
+        private const float DASH_STRIKE_RADIUS = 1.25f;
+        private const float MOVE_SPEED = 6f;
+
+        public static CombatCatalogData CreateM5Baseline()
+        {
+            return new CombatCatalogData(
+                CreateAbilities(),
+                CreateStatuses(),
+                CreateStats(),
+                new[] { new DamageTypeDefinition(PHYSICAL_DAMAGE_TYPE_ID) },
+                CreateCues(),
+                CreateWeapons(),
+                CreateProjectiles(),
+                DodgeDefinition.Default);
+        }
+
+        private static IEnumerable<AbilityDefinition> CreateAbilities()
+        {
+            return new[]
+            {
+                new AbilityDefinition(
+                    DASH_STRIKE_ABILITY_ID,
+                    DASH_STRIKE_CUE_ID,
+                    DASH_STRIKE_COOLDOWN_TICKS,
+                    DASH_STRIKE_RESOURCE_COST,
+                    new TargetsInVolumeCombatTargetingData(KatanaStrikeShape(DASH_STRIKE_DISTANCE, 80f), 4),
+                    new DamageCombatEffectData(DASH_STRIKE_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
+                new AbilityDefinition(
+                    SHOCKWAVE_ABILITY_ID,
+                    SHOCKWAVE_CUE_ID,
+                    SHOCKWAVE_COOLDOWN_TICKS,
+                    SHOCKWAVE_RESOURCE_COST,
+                    new RadialAroundSelfCombatTargetingData(SHOCKWAVE_RADIUS),
+                    new DamageCombatEffectData(SHOCKWAVE_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID),
+                    new KnockbackCombatEffectData(SHOCKWAVE_KNOCKBACK)),
+                new AbilityDefinition(
+                    HEAL_ABILITY_ID,
+                    HEAL_CUE_ID,
+                    HEAL_COOLDOWN_TICKS,
+                    HEAL_RESOURCE_COST,
+                    new SelfCombatTargetingData(),
+                    new HealCombatEffectData(HEAL_AMOUNT))
+            };
+        }
+
+        private static IEnumerable<StatusDefinition> CreateStatuses()
+        {
+            return new[]
+            {
+                new StatusDefinition(
+                    BURN_STATUS_ID,
+                    ARROW_IMPACT_CUE_ID,
+                    BURN_DURATION_TICKS,
+                    BURN_PERIOD_TICKS,
+                    BURN_MAX_STACKS,
+                    StatusStackPolicy.AddStack,
+                    StatusStackScope.PerSource,
+                    true,
+                    BURN_MAX_SOURCES,
+                    new DamageCombatEffectData(BURN_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))
+            };
+        }
+
+        private static IEnumerable<StatDefinition> CreateStats()
+        {
+            return new[]
+            {
+                new StatDefinition(HEALTH_STAT_ID, CombatStatKind.Health, 100f),
+                new StatDefinition(STAMINA_STAT_ID, CombatStatKind.Stamina, 100f),
+                new StatDefinition(ABILITY_RESOURCE_STAT_ID, CombatStatKind.AbilityResource, 100f),
+                new StatDefinition(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, MOVE_SPEED)
+            };
+        }
+
+        private static IEnumerable<CombatCueDefinition> CreateCues()
+        {
+            return new[]
+            {
+                new CombatCueDefinition(KATANA_FIRST_CUE_ID),
+                new CombatCueDefinition(KATANA_SECOND_CUE_ID),
+                new CombatCueDefinition(KATANA_THIRD_CUE_ID),
+                new CombatCueDefinition(BOW_DRAW_CUE_ID),
+                new CombatCueDefinition(BOW_RELEASE_CUE_ID),
+                new CombatCueDefinition(ARROW_IMPACT_CUE_ID),
+                new CombatCueDefinition(DODGE_CUE_ID),
+                new CombatCueDefinition(DASH_STRIKE_CUE_ID),
+                new CombatCueDefinition(SHOCKWAVE_CUE_ID),
+                new CombatCueDefinition(HEAL_CUE_ID)
+            };
+        }
+
+        private static IEnumerable<WeaponDefinition> CreateWeapons()
+        {
+            return new[]
+            {
+                new WeaponDefinition(KATANA_ID,
+                    new CombatActionTiming(KATANA_FIRST_CUE_ID, FIRST_WINDUP_TICKS, FIRST_ACTIVE_TICKS, FIRST_RECOVERY_TICKS,
+                        CONTINUE_WINDOW_TICKS, KatanaStrikeShape(0.85f, 100f), new DamageCombatEffectData(FIRST_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
+                    new CombatActionTiming(KATANA_SECOND_CUE_ID, SECOND_WINDUP_TICKS, SECOND_ACTIVE_TICKS, SECOND_RECOVERY_TICKS,
+                        CONTINUE_WINDOW_TICKS, KatanaStrikeShape(1.05f, 115f), new DamageCombatEffectData(SECOND_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
+                    new CombatActionTiming(KATANA_THIRD_CUE_ID, THIRD_WINDUP_TICKS, THIRD_ACTIVE_TICKS, THIRD_RECOVERY_TICKS,
+                        CONTINUE_WINDOW_TICKS, KatanaStrikeShape(1.2f, 130f), new DamageCombatEffectData(THIRD_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))),
+                new WeaponDefinition(BOW_ID, new BowDefinition(
+                    BOW_MIN_DRAW_TICKS,
+                    BOW_MAX_DRAW_TICKS,
+                    BOW_MOVEMENT_MULTIPLIER,
+                    BOW_MIN_SPEED,
+                    BOW_MAX_SPEED,
+                    BOW_MIN_DAMAGE_MULTIPLIER,
+                    BOW_MAX_DAMAGE_MULTIPLIER,
+                    BOW_RELEASE_TICKS,
+                    BOW_RECOVERY_TICKS,
+                    ARROW_ID))
+            };
+        }
+
+        private static CombatHitShapeDefinition KatanaStrikeShape(float distance, float fullAngleDegrees)
+        {
+            return new CombatHitShapeDefinition(
+                CombatHitShapeType.YawSector,
+                new UnityEngine.Vector3(0f, 0f, 0f),
+                distance,
+                1.5f,
+                fullAngleDegrees * 0.5f,
+                0,
+                1f);
+        }
+
+        private static IEnumerable<ProjectileDefinition> CreateProjectiles()
+        {
+            return new[]
+            {
+                new ProjectileDefinition(ARROW_ID, ARROW_IMPACT_CUE_ID, ARROW_SPEED, GRAVITY, ARROW_RADIUS,
+                    ARROW_LIFETIME_TICKS, ARROW_MAX_SUBSTEP,
+                    new DamageCombatEffectData(ARROW_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))
+            };
+        }
+    }
+}

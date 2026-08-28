@@ -1,0 +1,407 @@
+using System;
+using System.Collections.Generic;
+
+namespace _Project.Code.Shared.Combat
+{
+    /// <summary>Детерминированный отпечаток всех чисел, от которых зависит симуляция боя.</summary>
+    public static class CombatContentHash
+    {
+        private const ulong OFFSET_BASIS = 14695981039346656037UL;
+        private const ulong PRIME = 1099511628211UL;
+
+        public static ulong Compute(CombatCatalogData data, CombatAimParams aim)
+        {
+            ulong hash = OFFSET_BASIS;
+
+            AddAim(ref hash, aim);
+            AddAbilities(ref hash, data.Abilities);
+            AddStatuses(ref hash, data.Statuses);
+            AddStats(ref hash, data.Stats);
+            AddDamageTypes(ref hash, data.DamageTypes);
+            AddCues(ref hash, data.Cues);
+            AddWeapons(ref hash, data.Weapons);
+            AddProjectiles(ref hash, data.Projectiles);
+            AddDodge(ref hash, data.Dodge);
+            AddHealth(ref hash, data.Health);
+            AddAbilityResource(ref hash, data.AbilityResource);
+
+            return hash;
+        }
+
+        private static void AddAim(ref ulong hash, CombatAimParams aim)
+        {
+            AddFloat(ref hash, aim.MinZoom);
+            AddFloat(ref hash, aim.MaxZoom);
+            AddFloat(ref hash, aim.ShoulderOffset.x);
+            AddFloat(ref hash, aim.ShoulderOffset.y);
+            AddFloat(ref hash, aim.ShoulderOffset.z);
+            AddFloat(ref hash, aim.PivotOffset.x);
+            AddFloat(ref hash, aim.PivotOffset.y);
+            AddFloat(ref hash, aim.PivotOffset.z);
+            AddFloat(ref hash, aim.CollisionMargin);
+        }
+
+        private static void AddAbilities(ref ulong hash, IReadOnlyList<AbilityDefinition> definitions)
+        {
+            List<AbilityDefinition> sorted = Sorted(definitions, definition => definition.Id);
+            AddInt(ref hash, sorted.Count);
+
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                AbilityDefinition definition = sorted[i];
+                AddUshort(ref hash, definition.Id);
+                AddUshort(ref hash, definition.CueId);
+                AddInt(ref hash, definition.CooldownTicks);
+                AddFloat(ref hash, definition.ResourceCost);
+                AddInt(ref hash, definition.WindupTicks);
+                AddInt(ref hash, definition.ActiveTicks);
+                AddInt(ref hash, definition.RecoveryTicks);
+                AddTargeting(ref hash, definition.Targeting);
+                AddEffects(ref hash, definition.Effects);
+            }
+        }
+
+        private static void AddStatuses(ref ulong hash, IReadOnlyList<StatusDefinition> definitions)
+        {
+            List<StatusDefinition> sorted = Sorted(definitions, definition => definition.Id);
+            AddInt(ref hash, sorted.Count);
+
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                StatusDefinition definition = sorted[i];
+                AddUshort(ref hash, definition.Id);
+                AddUshort(ref hash, definition.CueId);
+                AddInt(ref hash, definition.DurationTicks);
+                AddInt(ref hash, definition.PeriodTicks);
+                AddInt(ref hash, definition.MaxStacks);
+                AddByte(ref hash, (byte)definition.StackPolicy);
+                AddByte(ref hash, (byte)definition.StackScope);
+                AddBool(ref hash, definition.RemoveOnDeath);
+                AddInt(ref hash, definition.MaximumSourceInstances);
+                AddEffects(ref hash, definition.PeriodicEffects);
+            }
+        }
+
+        private static void AddStats(ref ulong hash, IReadOnlyList<StatDefinition> definitions)
+        {
+            List<StatDefinition> sorted = Sorted(definitions, definition => definition.Id);
+            AddInt(ref hash, sorted.Count);
+
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                AddUshort(ref hash, sorted[i].Id);
+                AddByte(ref hash, (byte)sorted[i].Kind);
+                AddFloat(ref hash, sorted[i].BaseValue);
+            }
+        }
+
+        private static void AddDamageTypes(ref ulong hash, IReadOnlyList<DamageTypeDefinition> definitions)
+        {
+            List<DamageTypeDefinition> sorted = Sorted(definitions, definition => definition.Id);
+            AddInt(ref hash, sorted.Count);
+
+            for (int i = 0; i < sorted.Count; i++)
+                AddUshort(ref hash, sorted[i].Id);
+        }
+
+        private static void AddCues(ref ulong hash, IReadOnlyList<CombatCueDefinition> definitions)
+        {
+            List<CombatCueDefinition> sorted = Sorted(definitions, definition => definition.Id);
+            AddInt(ref hash, sorted.Count);
+
+            for (int i = 0; i < sorted.Count; i++)
+                AddUshort(ref hash, sorted[i].Id);
+        }
+
+        private static void AddWeapons(ref ulong hash, IReadOnlyList<WeaponDefinition> definitions)
+        {
+            List<WeaponDefinition> sorted = Sorted(definitions, definition => definition.Id);
+            AddInt(ref hash, sorted.Count);
+
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                WeaponDefinition definition = sorted[i];
+                AddUshort(ref hash, definition.Id);
+                AddBow(ref hash, definition.Actions.Count == 0 ? definition.Bow : null);
+                AddInt(ref hash, definition.Actions.Count);
+
+                for (int actionIndex = 0; actionIndex < definition.Actions.Count; actionIndex++)
+                {
+                    CombatActionTiming action = definition.Actions[actionIndex];
+                    AddUshort(ref hash, action.CueId);
+                    AddInt(ref hash, action.WindupTicks);
+                    AddInt(ref hash, action.ActiveTicks);
+                    AddInt(ref hash, action.RecoveryTicks);
+                    AddInt(ref hash, action.ContinueWindowTicks);
+                    AddHitShape(ref hash, action.HitShape);
+                    AddEffects(ref hash, action.Effects);
+                }
+            }
+        }
+
+        private static void AddBow(ref ulong hash, BowDefinition definition)
+        {
+            if (definition == null)
+            {
+                AddByte(ref hash, 0);
+
+                return;
+            }
+
+            AddByte(ref hash, 1);
+            AddInt(ref hash, definition.MinDrawTicks);
+            AddInt(ref hash, definition.MaxDrawTicks);
+            AddFloat(ref hash, definition.MovementMultiplier);
+            AddFloat(ref hash, definition.MinSpeed);
+            AddFloat(ref hash, definition.MaxSpeed);
+            AddFloat(ref hash, definition.MinDamageMultiplier);
+            AddFloat(ref hash, definition.MaxDamageMultiplier);
+            AddInt(ref hash, definition.ReleaseTicks);
+            AddInt(ref hash, definition.RecoveryTicks);
+            AddUshort(ref hash, definition.ProjectileId);
+        }
+
+        private static void AddHitShape(ref ulong hash, CombatHitShapeDefinition definition)
+        {
+            if (definition == null)
+            {
+                AddByte(ref hash, 0);
+
+                return;
+            }
+
+            AddByte(ref hash, 1);
+            AddByte(ref hash, (byte)definition.Type);
+            AddFloat(ref hash, definition.LocalPosition.x);
+            AddFloat(ref hash, definition.LocalPosition.y);
+            AddFloat(ref hash, definition.LocalPosition.z);
+            AddFloat(ref hash, definition.Radius);
+            AddFloat(ref hash, definition.Height);
+            AddFloat(ref hash, definition.HalfAngleDegrees);
+            AddByte(ref hash, definition.ZoneIndex);
+            AddFloat(ref hash, definition.DamageMultiplier);
+        }
+
+        private static void AddProjectiles(ref ulong hash, IReadOnlyList<ProjectileDefinition> definitions)
+        {
+            List<ProjectileDefinition> sorted = Sorted(definitions, definition => definition.Id);
+            AddInt(ref hash, sorted.Count);
+
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                ProjectileDefinition definition = sorted[i];
+                AddUshort(ref hash, definition.Id);
+                AddUshort(ref hash, definition.ImpactCueId);
+                AddFloat(ref hash, definition.Speed);
+                AddFloat(ref hash, definition.Gravity);
+                AddFloat(ref hash, definition.Radius);
+                AddInt(ref hash, definition.LifetimeTicks);
+                AddFloat(ref hash, definition.MaxSubstep);
+                AddEffects(ref hash, definition.ImpactEffects);
+            }
+        }
+
+        private static void AddDodge(ref ulong hash, DodgeDefinition definition)
+        {
+            AddInt(ref hash, definition.DurationTicks);
+            AddInt(ref hash, definition.IframeStartTick);
+            AddInt(ref hash, definition.IframeEndTick);
+            AddFloat(ref hash, definition.Speed);
+            AddFloat(ref hash, definition.StaminaMax);
+            AddFloat(ref hash, definition.StaminaCost);
+            AddFloat(ref hash, definition.StaminaRegenPerTick);
+            AddInt(ref hash, definition.StaminaRegenBlockTicks);
+        }
+
+        private static void AddAbilityResource(ref ulong hash, AbilityResourceDefinition definition)
+        {
+            AddFloat(ref hash, definition.Max);
+            AddFloat(ref hash, definition.RegenPerTick);
+            AddInt(ref hash, definition.RegenDelayTicks);
+        }
+
+        private static void AddHealth(ref ulong hash, HealthDefinition definition)
+        {
+            AddFloat(ref hash, definition.MaxHealth);
+            AddFloat(ref hash, definition.RegenPerTick);
+            AddInt(ref hash, definition.RegenDelayTicks);
+            AddInt(ref hash, definition.RespawnTicks);
+            AddInt(ref hash, definition.SpawnProtectionTicks);
+        }
+
+        private static void AddTargeting(ref ulong hash, CombatTargetingData targeting)
+        {
+            if (targeting is SelfCombatTargetingData)
+            {
+                AddByte(ref hash, 1);
+
+                return;
+            }
+
+            if (targeting is AimPointCombatTargetingData aimPoint)
+            {
+                AddByte(ref hash, 2);
+                AddFloat(ref hash, aimPoint.MaxDistance);
+
+                return;
+            }
+
+            if (targeting is DirectionCombatTargetingData direction)
+            {
+                AddByte(ref hash, 3);
+                AddFloat(ref hash, direction.Distance);
+
+                return;
+            }
+
+            if (targeting is PointFromAimCombatTargetingData pointFromAim)
+            {
+                AddByte(ref hash, 4);
+                AddFloat(ref hash, pointFromAim.MaxDistance);
+
+                return;
+            }
+
+            if (targeting is RadialAroundSelfCombatTargetingData radial)
+            {
+                AddByte(ref hash, 5);
+                AddFloat(ref hash, radial.Radius);
+                AddInt(ref hash, radial.MaxTargets);
+
+                return;
+            }
+
+            if (targeting is TargetsInVolumeCombatTargetingData volume)
+            {
+                AddByte(ref hash, 6);
+                AddHitShape(ref hash, volume.Volume);
+                AddInt(ref hash, volume.MaxTargets);
+
+                return;
+            }
+
+            AddByte(ref hash, 0);
+        }
+
+        private static void AddEffects(ref ulong hash, IReadOnlyList<CombatEffectData> effects)
+        {
+            AddInt(ref hash, effects.Count);
+
+            for (int i = 0; i < effects.Count; i++)
+            {
+                CombatEffectData effect = effects[i];
+
+                if (effect is DamageCombatEffectData damage)
+                {
+                    AddByte(ref hash, 1);
+                    AddFloat(ref hash, damage.Amount);
+                    AddUshort(ref hash, damage.DamageTypeId);
+                }
+                else if (effect is HealCombatEffectData heal)
+                {
+                    AddByte(ref hash, 2);
+                    AddFloat(ref hash, heal.Amount);
+                }
+                else if (effect is ApplyStatusCombatEffectData applyStatus)
+                {
+                    AddByte(ref hash, 3);
+                    AddUshort(ref hash, applyStatus.StatusId);
+                    AddFloat(ref hash, applyStatus.Potency);
+                }
+                else if (effect is ModifyStatCombatEffectData modifier)
+                {
+                    AddByte(ref hash, 4);
+                    AddUshort(ref hash, modifier.StatId);
+                    AddFloat(ref hash, modifier.Add);
+                    AddFloat(ref hash, modifier.Multiply);
+                    AddInt(ref hash, modifier.DurationTicks);
+                    AddBool(ref hash, modifier.RemoveOnDeath);
+                }
+                else if (effect is SpawnProjectileCombatEffectData projectile)
+                {
+                    AddByte(ref hash, 5);
+                    AddUshort(ref hash, projectile.ProjectileId);
+                }
+                else if (effect is KnockbackCombatEffectData knockback)
+                {
+                    AddByte(ref hash, 6);
+                    AddFloat(ref hash, knockback.Force);
+                }
+                else if (effect is StaggerCombatEffectData stagger)
+                {
+                    AddByte(ref hash, 7);
+                    AddInt(ref hash, stagger.DurationTicks);
+                }
+                else if (effect is LifestealCombatEffectData lifesteal)
+                {
+                    AddByte(ref hash, 8);
+                    AddFloat(ref hash, lifesteal.Fraction);
+                    AddInt(ref hash, lifesteal.DurationTicks);
+                }
+                else if (effect is ResourceChangeCombatEffectData resource)
+                {
+                    AddByte(ref hash, 9);
+                    AddFloat(ref hash, resource.Amount);
+                }
+                else if (effect is DispelStatusCombatEffectData dispel)
+                {
+                    AddByte(ref hash, 10);
+                    AddUshort(ref hash, dispel.StatusId);
+                }
+                else
+                {
+                    AddByte(ref hash, 0);
+                }
+            }
+        }
+
+        private static List<T> Sorted<T>(IReadOnlyList<T> definitions, Func<T, ushort> idOf) where T : class
+        {
+            List<T> sorted = new List<T>(definitions.Count);
+
+            for (int i = 0; i < definitions.Count; i++)
+            {
+                if (definitions[i] != null)
+                    sorted.Add(definitions[i]);
+            }
+
+            sorted.Sort((left, right) => idOf(left).CompareTo(idOf(right)));
+
+            return sorted;
+        }
+
+        private static void AddBool(ref ulong hash, bool value)
+        {
+            AddByte(ref hash, value ? (byte)1 : (byte)0);
+        }
+
+        private static void AddFloat(ref ulong hash, float value)
+        {
+            AddInt(ref hash, BitConverter.SingleToInt32Bits(value));
+        }
+
+        private static void AddUshort(ref ulong hash, ushort value)
+        {
+            AddByte(ref hash, (byte)value);
+            AddByte(ref hash, (byte)(value >> 8));
+        }
+
+        private static void AddInt(ref ulong hash, int value)
+        {
+            unchecked
+            {
+                uint bits = (uint)value;
+                AddByte(ref hash, (byte)bits);
+                AddByte(ref hash, (byte)(bits >> 8));
+                AddByte(ref hash, (byte)(bits >> 16));
+                AddByte(ref hash, (byte)(bits >> 24));
+            }
+        }
+
+        private static void AddByte(ref ulong hash, byte value)
+        {
+            hash ^= value;
+            hash *= PRIME;
+        }
+    }
+}

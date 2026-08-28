@@ -1,0 +1,41 @@
+using System;
+using UnityEngine;
+
+namespace _Project.Code.Shared.Combat
+{
+    /// <summary>Числа скользящего рывка из серверно разделяемого боевого каталога.</summary>
+    [Serializable]
+    public sealed class DodgeDefinition
+    {
+        private static readonly DodgeDefinition DefaultDefinition = new DodgeDefinition();
+
+        public const int DEFAULT_DURATION_TICKS = 12;
+        public const int DEFAULT_IFRAME_START_TICK = 1;
+        public const int DEFAULT_IFRAME_END_TICK = 8;
+        public const float DEFAULT_SPEED = 12f;
+        public const float DEFAULT_STAMINA_MAX = 100f;
+        public const float DEFAULT_STAMINA_COST = 30f;
+        public const float DEFAULT_STAMINA_REGEN_PER_TICK = 2f;
+        public const int DEFAULT_STAMINA_REGEN_BLOCK_TICKS = 15;
+
+        [SerializeField, Min(0)] private int _durationTicks = DEFAULT_DURATION_TICKS;
+        [SerializeField, Min(0)] private int _iframeStartTick = DEFAULT_IFRAME_START_TICK;
+        [SerializeField, Min(0)] private int _iframeEndTick = DEFAULT_IFRAME_END_TICK;
+        [SerializeField, Min(0f)] private float _speed = DEFAULT_SPEED;
+        [SerializeField, Min(0f)] private float _staminaMax = DEFAULT_STAMINA_MAX;
+        [SerializeField, Min(0f)] private float _staminaCost = DEFAULT_STAMINA_COST;
+        [SerializeField, Min(0f)] private float _staminaRegenPerTick = DEFAULT_STAMINA_REGEN_PER_TICK;
+        [SerializeField, Min(0)] private int _staminaRegenBlockTicks = DEFAULT_STAMINA_REGEN_BLOCK_TICKS;
+
+        public int DurationTicks => _durationTicks;
+        public int IframeStartTick => _iframeStartTick;
+        public int IframeEndTick => _iframeEndTick;
+        public float Speed => _speed;
+        public float StaminaMax => _staminaMax;
+        public float StaminaCost => _staminaCost;
+        public float StaminaRegenPerTick => _staminaRegenPerTick;
+        public int StaminaRegenBlockTicks => _staminaRegenBlockTicks;
+
+        public static DodgeDefinition Default => DefaultDefinition;
+    }
+}

@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace _Project.Code.Shared.Combat
+{
+    /// <summary>Все данные симуляции боя в одном сериализуемом блоке.</summary>
+    /// <remarks>
+    /// Это не каталог отображения: здесь намеренно нет клипов, моделей и VFX. Один и тот
+    /// же блок читает сервер и клиентское предсказание, а его хэш участвует в рукопожатии.
+    /// </remarks>
+    [Serializable]
+    public sealed class CombatCatalogData
+    {
+        [SerializeField] private List<AbilityDefinition> _abilities = new List<AbilityDefinition>();
+        [SerializeField] private List<StatusDefinition> _statuses = new List<StatusDefinition>();
+        [SerializeField] private List<StatDefinition> _stats = new List<StatDefinition>();
+        [SerializeField] private List<DamageTypeDefinition> _damageTypes = new List<DamageTypeDefinition>();
+        [SerializeField] private List<CombatCueDefinition> _cues = new List<CombatCueDefinition>();
+        [SerializeField] private List<WeaponDefinition> _weapons = new List<WeaponDefinition>();
+        [SerializeField] private List<ProjectileDefinition> _projectiles = new List<ProjectileDefinition>();
+        [SerializeField] private DodgeDefinition _dodge = DodgeDefinition.Default;
+        [SerializeField] private HealthDefinition _health = HealthDefinition.Default;
+        [SerializeField] private AbilityResourceDefinition _abilityResource = AbilityResourceDefinition.Default;
+
+        public IReadOnlyList<AbilityDefinition> Abilities => _abilities;
+        public IReadOnlyList<StatusDefinition> Statuses => _statuses;
+        public IReadOnlyList<StatDefinition> Stats => _stats;
+        public IReadOnlyList<DamageTypeDefinition> DamageTypes => _damageTypes;
+        public IReadOnlyList<CombatCueDefinition> Cues => _cues;
+        public IReadOnlyList<WeaponDefinition> Weapons => _weapons;
+        public IReadOnlyList<ProjectileDefinition> Projectiles => _projectiles;
+        public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
+        public HealthDefinition Health => _health ?? HealthDefinition.Default;
+        public AbilityResourceDefinition AbilityResource => _abilityResource ?? AbilityResourceDefinition.Default;
+
+        public WeaponDefinition WeaponById(ushort id)
+        {
+            for (int i = 0; i < _weapons.Count; i++)
+            {
+                WeaponDefinition weapon = _weapons[i];
+
+                if (weapon != null && weapon.Id == id)
+                    return weapon;
+            }
+
+            return null;
+        }
+
+        public ProjectileDefinition ProjectileById(ushort id)
+        {
+            for (int i = 0; i < _projectiles.Count; i++)
+            {
+                ProjectileDefinition projectile = _projectiles[i];
+
+                if (projectile != null && projectile.Id == id)
+                    return projectile;
+            }
+
+            return null;
+        }
+
+        public AbilityDefinition AbilityById(ushort id)
+        {
+            for (int i = 0; i < _abilities.Count; i++)
+            {
+                AbilityDefinition ability = _abilities[i];
+
+                if (ability != null && ability.Id == id)
+                    return ability;
+            }
+
+            return null;
+        }
+
+        public StatusDefinition StatusById(ushort id)
+        {
+            for (int i = 0; i < _statuses.Count; i++)
+            {
+                StatusDefinition status = _statuses[i];
+
+                if (status != null && status.Id == id)
+                    return status;
+            }
+
+            return null;
+        }
+
+        public StatDefinition StatByKind(CombatStatKind kind)
+        {
+            for (int i = 0; i < _stats.Count; i++)
+            {
+                StatDefinition stat = _stats[i];
+
+                if (stat != null && stat.Kind == kind)
+                    return stat;
+            }
+
+            return null;
+        }
+
+        public CombatCatalogData()
+        {
+        }
+
+        public CombatCatalogData(
+            IEnumerable<AbilityDefinition> abilities,
+            IEnumerable<StatusDefinition> statuses,
+            IEnumerable<StatDefinition> stats,
+            IEnumerable<DamageTypeDefinition> damageTypes,
+            IEnumerable<CombatCueDefinition> cues,
+            IEnumerable<WeaponDefinition> weapons,
+            IEnumerable<ProjectileDefinition> projectiles,
+            DodgeDefinition dodge = null,
+            HealthDefinition health = null,
+            AbilityResourceDefinition abilityResource = null)
+        {
+            _abilities = Copy(abilities);
+            _statuses = Copy(statuses);
+            _stats = Copy(stats);
+            _damageTypes = Copy(damageTypes);
+            _cues = Copy(cues);
+            _weapons = Copy(weapons);
+            _projectiles = Copy(projectiles);
+            _dodge = dodge ?? DodgeDefinition.Default;
+            _health = health ?? HealthDefinition.Default;
+            _abilityResource = abilityResource ?? AbilityResourceDefinition.Default;
+        }
+
+        private static List<T> Copy<T>(IEnumerable<T> source)
+        {
+            return source == null ? new List<T>() : new List<T>(source);
+        }
+    }
+
+    /// <summary>Серверный ассет с боевыми числами и стабильными идентификаторами.</summary>
+    [CreateAssetMenu(fileName = "CombatCatalog", menuName = "CubePG/Combat/Combat Catalog")]
+    public sealed class CombatCatalog : ScriptableObject
+    {
+        [Header("Combat camera and aim (shared with server)")]
+        [Tooltip("Геометрия боевой камеры и aim ray. Её получает сервер, поэтому эти числа не лежат в локальном CameraSettings.")]
+        [SerializeField] private CombatAimParams _aim = CombatAimParams.Default;
+
+        [Header("Combat definitions")]
+        [SerializeField] private CombatCatalogData _definitions = new CombatCatalogData();
+
+        public CombatAimParams Aim => _aim;
+        public CombatCatalogData Definitions => _definitions;
+
+        [ContextMenu("Apply M5 Baseline")]
+        public void ApplyM5BaselineForAuthoring()
+        {
+            _aim = CombatAimParams.Default;
+            _definitions = CombatCatalogDefaults.CreateM5Baseline();
+        }
+
+        /// <summary>Подменяет весь блок definition. Только для авторинга и тестов.</summary>
+        /// <remarks>
+        /// Нужен затем, что каталог — обычный ассет, а собрать способность из данных обязано
+        /// быть возможно без единой строки кода. Тест той же дорогой проверяет, что новая
+        /// комбинация эффектов работает без нового runtime-класса.
+        /// </remarks>
+        public void ApplyDefinitionsForAuthoring(CombatCatalogData definitions)
+        {
+            _definitions = definitions ?? new CombatCatalogData();
+        }
+    }
+}

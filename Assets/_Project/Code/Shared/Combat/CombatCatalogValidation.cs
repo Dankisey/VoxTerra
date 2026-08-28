@@ -1,0 +1,594 @@
+using System.Collections.Generic;
+
+namespace _Project.Code.Shared.Combat
+{
+    /// <summary>Целостность симуляционного контента до старта сетевой сессии.</summary>
+    public static class CombatCatalogValidation
+    {
+        public static bool TryValidate(CombatCatalogData data, CombatAimParams aim, List<string> errors)
+        {
+            int countBefore = errors.Count;
+
+            if (data == null)
+            {
+                errors.Add("Боевой каталог не задан");
+
+                return false;
+            }
+
+            ValidateAim(aim, errors);
+            ValidateDodge(data.Dodge, errors);
+            ValidateHealth(data.Health, errors);
+            HashSet<ushort> statusIds = ValidateIds(data.Statuses, "Статус", errors);
+            HashSet<ushort> statIds = ValidateIds(data.Stats, "Стат", errors);
+            HashSet<ushort> damageTypeIds = ValidateIds(data.DamageTypes, "Тип урона", errors);
+            HashSet<ushort> cueIds = ValidateIds(data.Cues, "Cue", errors);
+            HashSet<ushort> projectileIds = ValidateIds(data.Projectiles, "Снаряд", errors);
+            ValidateIds(data.Abilities, "Способность", errors);
+            ValidateIds(data.Weapons, "Оружие", errors);
+            ValidateStatDefinitions(data.Stats, errors);
+
+            for (int i = 0; i < data.Abilities.Count; i++)
+                ValidateAbility(data.Abilities[i], statusIds, statIds, damageTypeIds, projectileIds, cueIds, errors);
+
+            for (int i = 0; i < data.Statuses.Count; i++)
+                ValidateStatus(data.Statuses[i], statusIds, statIds, damageTypeIds, projectileIds, cueIds, errors);
+
+            for (int i = 0; i < data.Weapons.Count; i++)
+                ValidateWeapon(data.Weapons[i], statusIds, statIds, damageTypeIds, projectileIds, cueIds, errors);
+
+            for (int i = 0; i < data.Projectiles.Count; i++)
+                ValidateProjectile(data.Projectiles[i], statusIds, statIds, damageTypeIds, projectileIds, cueIds, errors);
+
+            ValidateStatusCycles(data.Statuses, errors);
+            ValidateRuntimeCapacities(data, errors);
+
+            return errors.Count == countBefore;
+        }
+
+        private static void ValidateAim(CombatAimParams aim, List<string> errors)
+        {
+            if (aim.MinZoom < 0f || aim.MaxZoom < aim.MinZoom)
+                errors.Add("Боевой прицел: неверный диапазон zoom");
+
+            if (aim.CollisionMargin < 0f)
+                errors.Add("Боевой прицел: collision margin не может быть отрицательным");
+        }
+
+        private static void ValidateDodge(DodgeDefinition dodge, List<string> errors)
+        {
+            if (dodge.DurationTicks < 0)
+                errors.Add("Рывок: длительность не может быть отрицательной");
+
+            if (dodge.IframeStartTick < 0 || dodge.IframeEndTick < dodge.IframeStartTick || dodge.IframeEndTick > dodge.DurationTicks)
+                errors.Add("Рывок: неверный диапазон кадров неуязвимости");
+
+            if (dodge.Speed < 0f || dodge.StaminaMax < 0f || dodge.StaminaCost < 0f || dodge.StaminaCost > dodge.StaminaMax)
+                errors.Add("Рывок: неверные скорость или стамина");
+
+            if (dodge.StaminaRegenPerTick < 0f || dodge.StaminaRegenBlockTicks < 0)
+                errors.Add("Рывок: неверная регенерация стамины");
+        }
+
+        private static void ValidateHealth(HealthDefinition health, List<string> errors)
+        {
+            if (health.MaxHealth <= 0f || health.RegenPerTick < 0f)
+                errors.Add("Здоровье: неверные максимум или регенерация");
+
+            if (health.RegenDelayTicks < 0 || health.RespawnTicks < 0 || health.SpawnProtectionTicks < 0)
+                errors.Add("Здоровье: длительности не могут быть отрицательными");
+        }
+
+        private static HashSet<ushort> ValidateIds<T>(IReadOnlyList<T> definitions, string kind, List<string> errors) where T : class
+        {
+            HashSet<ushort> ids = new HashSet<ushort>();
+
+            for (int i = 0; i < definitions.Count; i++)
+            {
+                T definition = definitions[i];
+                ushort id = IdOf(definition);
+
+                if (definition == null)
+                {
+                    errors.Add(kind + " " + i + ": пустая ссылка");
+
+                    continue;
+                }
+
+                if (id == 0)
+                    errors.Add(kind + " " + i + ": ноль зарезервирован");
+                else if (ids.Add(id) == false)
+                    errors.Add(kind + " " + id + ": идентификатор уже занят");
+            }
+
+            return ids;
+        }
+
+        private static ushort IdOf<T>(T definition) where T : class
+        {
+            if (definition is AbilityDefinition ability)
+                return ability.Id;
+
+            if (definition is StatusDefinition status)
+                return status.Id;
+
+            if (definition is StatDefinition stat)
+                return stat.Id;
+
+            if (definition is DamageTypeDefinition damageType)
+                return damageType.Id;
+
+            if (definition is CombatCueDefinition cue)
+                return cue.Id;
+
+            if (definition is WeaponDefinition weapon)
+                return weapon.Id;
+
+            if (definition is ProjectileDefinition projectile)
+                return projectile.Id;
+
+            return 0;
+        }
+
+        private static void ValidateAbility(
+            AbilityDefinition ability,
+            HashSet<ushort> statusIds,
+            HashSet<ushort> statIds,
+            HashSet<ushort> damageTypeIds,
+            HashSet<ushort> projectileIds,
+            HashSet<ushort> cueIds,
+            List<string> errors)
+        {
+            if (ability == null)
+                return;
+
+            if (ability.Targeting == null)
+                errors.Add("Способность " + ability.Id + ": targeting не задан или потерян");
+
+            if (ability.CooldownTicks < 0 || ability.ResourceCost < 0f)
+                errors.Add("Способность " + ability.Id + ": cooldown и стоимость не могут быть отрицательными");
+
+            if (ability.WindupTicks < 0 || ability.ActiveTicks < 0 || ability.RecoveryTicks < 0)
+                errors.Add("Способность " + ability.Id + ": длительности фаз не могут быть отрицательными");
+
+            if (ability.ActiveTicks == 0 && ability.Effects.Count > 0)
+                errors.Add("Способность " + ability.Id + ": эффекты не выпустятся без активной фазы");
+
+            ValidateTargeting(ability.Targeting, "Способность " + ability.Id, errors);
+
+            ValidateCue(ability.CueId, "Способность " + ability.Id, cueIds, errors);
+            ValidateEffects(ability.Effects, "Способность " + ability.Id, statusIds, statIds, damageTypeIds, projectileIds, errors);
+        }
+
+        private static void ValidateStatus(
+            StatusDefinition status,
+            HashSet<ushort> statusIds,
+            HashSet<ushort> statIds,
+            HashSet<ushort> damageTypeIds,
+            HashSet<ushort> projectileIds,
+            HashSet<ushort> cueIds,
+            List<string> errors)
+        {
+            if (status == null)
+                return;
+
+            if (status.DurationTicks < 0)
+                errors.Add("Статус " + status.Id + ": длительность не может быть отрицательной");
+
+            if (status.MaxStacks < 1)
+                errors.Add("Статус " + status.Id + ": число стаков должно быть не меньше одного");
+
+            if (status.PeriodTicks < 1)
+                errors.Add("Статус " + status.Id + ": период должен быть не меньше одного тика");
+
+            if (status.MaximumSourceInstances < 1)
+                errors.Add("Статус " + status.Id + ": предел источников должен быть не меньше одного");
+
+            if (status.StackScope == StatusStackScope.Global && status.MaximumSourceInstances != 1)
+                errors.Add("Статус " + status.Id + ": global scope допускает ровно один instance");
+
+            ValidateCue(status.CueId, "Статус " + status.Id, cueIds, errors);
+            ValidateEffects(status.PeriodicEffects, "Статус " + status.Id, statusIds, statIds, damageTypeIds, projectileIds, errors);
+        }
+
+        private static void ValidateWeapon(
+            WeaponDefinition weapon,
+            HashSet<ushort> statusIds,
+            HashSet<ushort> statIds,
+            HashSet<ushort> damageTypeIds,
+            HashSet<ushort> projectileIds,
+            HashSet<ushort> cueIds,
+            List<string> errors)
+        {
+            if (weapon == null)
+                return;
+
+            if (weapon.Actions.Count == 0 && weapon.Bow != null)
+            {
+                ValidateBow(weapon.Bow, weapon.Id, projectileIds, errors);
+
+                return;
+            }
+
+            if (weapon.Actions.Count == 0)
+                errors.Add("Оружие " + weapon.Id + ": нет базовых действий");
+
+            for (int i = 0; i < weapon.Actions.Count; i++)
+            {
+                CombatActionTiming action = weapon.Actions[i];
+
+                if (action == null)
+                {
+                    errors.Add("Оружие " + weapon.Id + ": пустое действие " + i);
+
+                    continue;
+                }
+
+                if (action.WindupTicks < 0 || action.ActiveTicks <= 0 || action.RecoveryTicks < 0)
+                    errors.Add("Оружие " + weapon.Id + ": неверные фазы действия " + i);
+
+                if (action.ContinueWindowTicks < 0 || action.ContinueWindowTicks > action.RecoveryTicks)
+                    errors.Add("Оружие " + weapon.Id + ": окно продолжения вне recovery в действии " + i);
+
+                ValidateHitShape(action.HitShape, action.Effects, "Оружие " + weapon.Id + ", действие " + i, errors);
+
+                ValidateCue(action.CueId, "Оружие " + weapon.Id + ", действие " + i, cueIds, errors);
+                ValidateEffects(action.Effects, "Оружие " + weapon.Id + ", действие " + i,
+                    statusIds, statIds, damageTypeIds, projectileIds, errors);
+            }
+        }
+
+        private static void ValidateBow(BowDefinition bow, ushort weaponId, HashSet<ushort> projectileIds, List<string> errors)
+        {
+            if (bow == null)
+            {
+                errors.Add("Оружие " + weaponId + ": настройки лука не заданы");
+
+                return;
+            }
+
+            if (bow.MinDrawTicks < 0 || bow.MaxDrawTicks < bow.MinDrawTicks
+                || bow.ReleaseTicks < 0 || bow.RecoveryTicks < 0)
+            {
+                errors.Add("Оружие " + weaponId + ": неверные тики натяжения или выпуска");
+            }
+
+            if (bow.MovementMultiplier < 0f || bow.MovementMultiplier > 1f
+                || bow.MinSpeed < 0f || bow.MaxSpeed < bow.MinSpeed
+                || bow.MinDamageMultiplier < 0f || bow.MaxDamageMultiplier < bow.MinDamageMultiplier)
+            {
+                errors.Add("Оружие " + weaponId + ": неверные кривые скорости или урона лука");
+            }
+
+            ValidateReference(bow.ProjectileId, "снаряд", "Оружие " + weaponId, projectileIds, errors);
+        }
+
+        private static void ValidateHitShape(
+            CombatHitShapeDefinition hitShape,
+            IReadOnlyList<CombatEffectData> effects,
+            string owner,
+            List<string> errors)
+        {
+            bool hasDamage = false;
+
+            for (int i = 0; i < effects.Count; i++)
+            {
+                if (effects[i] is DamageCombatEffectData)
+                    hasDamage = true;
+            }
+
+            if (hasDamage == false || hitShape == null)
+                return;
+
+            if (hitShape.Radius <= 0f || hitShape.Height < 0f || hitShape.DamageMultiplier < 0f)
+                errors.Add(owner + ": неверные размеры или множитель фигуры попадания");
+
+            if (hitShape.Type == CombatHitShapeType.YawSector
+                && (hitShape.HalfAngleDegrees <= 0f || hitShape.HalfAngleDegrees > 180f))
+            {
+                errors.Add(owner + ": неверный угол сектора попадания");
+            }
+        }
+
+        private static void ValidateProjectile(
+            ProjectileDefinition projectile,
+            HashSet<ushort> statusIds,
+            HashSet<ushort> statIds,
+            HashSet<ushort> damageTypeIds,
+            HashSet<ushort> projectileIds,
+            HashSet<ushort> cueIds,
+            List<string> errors)
+        {
+            if (projectile == null)
+                return;
+
+            if (projectile.Speed < 0f || projectile.Radius < 0f
+                || projectile.LifetimeTicks <= 0 || projectile.MaxSubstep <= 0f)
+            errors.Add("Снаряд " + projectile.Id + ": скорость и радиус не могут быть отрицательными");
+
+            ValidateCue(projectile.ImpactCueId, "Снаряд " + projectile.Id, cueIds, errors);
+            ValidateEffects(projectile.ImpactEffects, "Снаряд " + projectile.Id, statusIds, statIds, damageTypeIds, projectileIds, errors);
+        }
+
+        private static void ValidateEffects(
+            IReadOnlyList<CombatEffectData> effects,
+            string owner,
+            HashSet<ushort> statusIds,
+            HashSet<ushort> statIds,
+            HashSet<ushort> damageTypeIds,
+            HashSet<ushort> projectileIds,
+            List<string> errors,
+            bool required = true)
+        {
+            if (required && effects.Count == 0)
+                errors.Add(owner + ": список эффектов пуст");
+
+            for (int i = 0; i < effects.Count; i++)
+            {
+                CombatEffectData effect = effects[i];
+
+                if (effect == null)
+                {
+                    errors.Add(owner + ": эффект " + i + " потерян или не задан");
+
+                    continue;
+                }
+
+                if (effect is DamageCombatEffectData damage)
+                {
+                    if (damage.Amount < 0f)
+                        errors.Add(owner + ": урон " + i + " не может быть отрицательным");
+
+                    ValidateReference(damage.DamageTypeId, "тип урона", owner, damageTypeIds, errors);
+                }
+                else if (effect is HealCombatEffectData heal)
+                {
+                    if (heal.Amount < 0f)
+                        errors.Add(owner + ": лечение " + i + " не может быть отрицательным");
+                }
+                else if (effect is ApplyStatusCombatEffectData applyStatus)
+                {
+                    if (applyStatus.Potency < 0f)
+                        errors.Add(owner + ": potency статуса " + i + " не может быть отрицательной");
+
+                    ValidateReference(applyStatus.StatusId, "статус", owner, statusIds, errors);
+                }
+                else if (effect is ModifyStatCombatEffectData modifier)
+                {
+                    if (modifier.DurationTicks < 0)
+                        errors.Add(owner + ": длительность модификатора " + i + " не может быть отрицательной");
+
+                    ValidateReference(modifier.StatId, "стат", owner, statIds, errors);
+                }
+                else if (effect is SpawnProjectileCombatEffectData projectile)
+                {
+                    ValidateReference(projectile.ProjectileId, "снаряд", owner, projectileIds, errors);
+                }
+                else if (effect is KnockbackCombatEffectData knockback)
+                {
+                    if (knockback.Force < 0f)
+                        errors.Add(owner + ": сила knockback " + i + " не может быть отрицательной");
+                }
+                else if (effect is StaggerCombatEffectData stagger)
+                {
+                    if (stagger.DurationTicks < 0)
+                        errors.Add(owner + ": длительность stagger " + i + " не может быть отрицательной");
+                }
+                else if (effect is LifestealCombatEffectData lifesteal)
+                {
+                    if (lifesteal.DurationTicks <= 0)
+                        errors.Add(owner + ": окно lifesteal " + i + " должно быть длиннее нуля тиков");
+
+                    if (lifesteal.Fraction < 0f || lifesteal.Fraction > 1f)
+                        errors.Add(owner + ": доля lifesteal " + i + " должна быть от нуля до единицы");
+                }
+                else if (effect is ResourceChangeCombatEffectData)
+                {
+                }
+                else if (effect is DispelStatusCombatEffectData dispel)
+                {
+                    ValidateReference(dispel.StatusId, "статус", owner, statusIds, errors);
+                }
+                else
+                {
+                    errors.Add(owner + ": эффект " + i + " неизвестного типа");
+                }
+            }
+        }
+
+        private static void ValidateTargeting(CombatTargetingData targeting, string owner, List<string> errors)
+        {
+            if (targeting == null || targeting is SelfCombatTargetingData)
+                return;
+
+            if (targeting is AimPointCombatTargetingData legacyAim)
+            {
+                if (legacyAim.MaxDistance <= 0f)
+                    errors.Add(owner + ": aim distance должен быть положительным");
+
+                return;
+            }
+
+            if (targeting is PointFromAimCombatTargetingData aim)
+            {
+                if (aim.MaxDistance <= 0f)
+                    errors.Add(owner + ": aim distance должен быть положительным");
+
+                return;
+            }
+
+            if (targeting is DirectionCombatTargetingData direction)
+            {
+                if (direction.Distance <= 0f)
+                    errors.Add(owner + ": direction distance должен быть положительным");
+
+                return;
+            }
+
+            if (targeting is RadialAroundSelfCombatTargetingData radial)
+            {
+                if (radial.Radius <= 0f || radial.MaxTargets < 1 || radial.MaxTargets > CombatRuntimeLimits.TARGET_CAPACITY)
+                    errors.Add(owner + ": неверные radius или max targets");
+
+                return;
+            }
+
+            if (targeting is TargetsInVolumeCombatTargetingData volume)
+            {
+                if (volume.Volume == null || volume.MaxTargets < 1 || volume.MaxTargets > CombatRuntimeLimits.TARGET_CAPACITY)
+                    errors.Add(owner + ": volume не задан или max targets вне предела");
+                else
+                    ValidateHitShape(volume.Volume, new CombatEffectData[0], owner + " targeting", errors);
+
+                return;
+            }
+
+            errors.Add(owner + ": targeting неизвестного типа");
+        }
+
+        private static void ValidateStatDefinitions(IReadOnlyList<StatDefinition> stats, List<string> errors)
+        {
+            if (stats.Count > CombatRuntimeLimits.STAT_CAPACITY)
+                errors.Add("Статы: каталог не помещается в runtime capacity " + CombatRuntimeLimits.STAT_CAPACITY);
+
+            HashSet<CombatStatKind> kinds = new HashSet<CombatStatKind>();
+
+            for (int index = 0; index < stats.Count; index++)
+            {
+                StatDefinition stat = stats[index];
+
+                if (stat == null || stat.Kind == CombatStatKind.None)
+                    continue;
+
+                if (kinds.Add(stat.Kind) == false)
+                    errors.Add("Статы: kind " + stat.Kind + " задан больше одного раза");
+            }
+        }
+
+        private static void ValidateRuntimeCapacities(CombatCatalogData data, List<string> errors)
+        {
+            int statusInstances = 0;
+
+            for (int index = 0; index < data.Statuses.Count; index++)
+            {
+                StatusDefinition status = data.Statuses[index];
+
+                if (status == null)
+                    continue;
+
+                statusInstances += status.StackScope == StatusStackScope.Global
+                    ? 1
+                    : status.MaximumSourceInstances;
+            }
+
+            if (statusInstances > CombatRuntimeLimits.STATUS_CAPACITY)
+            {
+                errors.Add(
+                    "Статусы: достижимый максимум " + statusInstances
+                    + " не помещается в runtime capacity " + CombatRuntimeLimits.STATUS_CAPACITY);
+            }
+
+            int modifierDefinitions = CountModifiers(data);
+
+            if (modifierDefinitions > CombatRuntimeLimits.STAT_MODIFIER_CAPACITY)
+            {
+                errors.Add(
+                    "Модификаторы: достижимый минимум " + modifierDefinitions
+                    + " не помещается в runtime capacity " + CombatRuntimeLimits.STAT_MODIFIER_CAPACITY);
+            }
+        }
+
+        private static int CountModifiers(CombatCatalogData data)
+        {
+            int count = 0;
+
+            for (int index = 0; index < data.Abilities.Count; index++)
+                count += CountModifiers(data.Abilities[index]?.Effects);
+
+            for (int index = 0; index < data.Statuses.Count; index++)
+                count += CountModifiers(data.Statuses[index]?.PeriodicEffects);
+
+            for (int index = 0; index < data.Projectiles.Count; index++)
+                count += CountModifiers(data.Projectiles[index]?.ImpactEffects);
+
+            return count;
+        }
+
+        private static int CountModifiers(IReadOnlyList<CombatEffectData> effects)
+        {
+            if (effects == null)
+                return 0;
+
+            int count = 0;
+
+            for (int index = 0; index < effects.Count; index++)
+            {
+                if (effects[index] is ModifyStatCombatEffectData)
+                    count++;
+            }
+
+            return count;
+        }
+
+        private static void ValidateCue(ushort cueId, string owner, HashSet<ushort> cueIds, List<string> errors)
+        {
+            ValidateReference(cueId, "cue", owner, cueIds, errors);
+        }
+
+        private static void ValidateReference(ushort id, string kind, string owner, HashSet<ushort> knownIds, List<string> errors)
+        {
+            if (id == 0 || knownIds.Contains(id) == false)
+                errors.Add(owner + ": неизвестный " + kind + " " + id);
+        }
+
+        private static void ValidateStatusCycles(IReadOnlyList<StatusDefinition> statuses, List<string> errors)
+        {
+            Dictionary<ushort, StatusDefinition> byId = new Dictionary<ushort, StatusDefinition>();
+
+            for (int i = 0; i < statuses.Count; i++)
+            {
+                StatusDefinition status = statuses[i];
+
+                if (status != null && status.Id != 0 && byId.ContainsKey(status.Id) == false)
+                    byId.Add(status.Id, status);
+            }
+
+            HashSet<ushort> visited = new HashSet<ushort>();
+            HashSet<ushort> visiting = new HashSet<ushort>();
+
+            foreach (KeyValuePair<ushort, StatusDefinition> pair in byId)
+                VisitStatus(pair.Key, pair.Value, byId, visited, visiting, errors);
+        }
+
+        private static void VisitStatus(
+            ushort id,
+            StatusDefinition status,
+            Dictionary<ushort, StatusDefinition> byId,
+            HashSet<ushort> visited,
+            HashSet<ushort> visiting,
+            List<string> errors)
+        {
+            if (visited.Contains(id))
+                return;
+
+            if (visiting.Add(id) == false)
+            {
+                errors.Add("Статусы: циклическая ссылка через " + id);
+
+                return;
+            }
+
+            for (int i = 0; i < status.PeriodicEffects.Count; i++)
+            {
+                if ((status.PeriodicEffects[i] is ApplyStatusCombatEffectData applyStatus) == false)
+                    continue;
+
+                if (byId.TryGetValue(applyStatus.StatusId, out StatusDefinition child))
+                    VisitStatus(child.Id, child, byId, visited, visiting, errors);
+            }
+
+            visiting.Remove(id);
+            visited.Add(id);
+        }
+    }
+}
