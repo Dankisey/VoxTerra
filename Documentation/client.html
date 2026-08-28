@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Клиент CubePG: ввод, локальная ECS-зеркальность, персонажи, камера, чанки и визуальные эффекты.">
+<title>Клиент и отображение — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
+<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
+<main class="content"><article class="page">
+  <section class="hero"><p class="eyebrow">Ввод и картинка</p><h1>Клиент и отображение</h1><p class="lead">Клиент читает устройства, предсказывает своего персонажа, хранит минимальные зеркала сетевых сущностей и превращает авторитетные данные в камеру, риг, меши чанков и эффекты. Он не решает игровой результат.</p></section>
+
+  <nav class="toc"><strong>На странице</strong><ul><li><a href="#layers">Слои клиента</a></li><li><a href="#mirror">ECS-зеркало</a></li><li><a href="#input">Ввод</a></li><li><a href="#characters">Персонажи</a></li><li><a href="#camera">Камера</a></li><li><a href="#chunks">Чанки</a></li><li><a href="#effects">Эффекты</a></li></ul></nav>
+
+  <h2 id="layers">Четыре клиентских слоя</h2>
+  <div class="layer-stack">
+    <div class="layer"><strong>Client/Features/Input</strong><span>Читает Input System и переводит кадры устройств в тик-команды. Никакой формулы движения здесь нет.</span></div>
+    <div class="layer"><strong>Client/Net</strong><span>Принимает handshake, находит owned object и создаёт минимальные Entitas-зеркала на pure client.</span></div>
+    <div class="layer"><strong>Client/Presentation</strong><span>Камера, персонажи, процедурная анимация и боевые визуалы. Это косметическое состояние, оно может использовать кадровое время.</span></div>
+    <div class="layer"><strong>Client/World + UI</strong><span>Загрузка Mesh, пул объектов чанков, camera residency и отладочный overlay.</span></div>
+  </div>
+  <div class="callout good"><p class="callout-title">Граница времени</p><p>Результат игры меняется только в 30-Гц симуляции и измеряется тиками. Плавность камеры, шага, покачивания и интерполяции — отображение, поэтому там допустимы <code>Time.deltaTime</code> и кадры.</p></div>
+
+  <h2 id="mirror">Как клиент связывается с ECS</h2>
+  <p>На отдельном клиенте серверной сущности в памяти нет. Когда FishNet сообщает о spawned <code>PlayerNetworkBridge</code>, <code>ClientEntityMirror</code> создаёт локальную <code>GameEntity</code> с минимальным набором: <code>NetworkId</code>, <code>Player</code>, <code>ClientMirror</code>. Затем вызывает <code>LinkEntity</code>.</p>
+  <div class="split">
+    <div class="card side client"><h3>Удалённый игрок</h3><p>Остаётся минимальным mirror. Положение показывает <code>NetworkTransform</code>, состояние персонажа читается из bridge SyncVar. Полная gameplay-симуляция не копируется.</p></div>
+    <div class="card side shared"><h3>Собственный игрок</h3><p><code>TryBecomePredicted</code> добавляет position, rotation, velocity, direction, input, body yaw, <code>LocalPlayer</code>, prediction и боевые поля. Этот набор восстанавливается reconcile.</p></div>
+  </div>
+  <p>Host не создаёт вторую mirror entity: у него уже есть авторитетная серверная сущность. Презентация при этом всё равно работает через заспавненный bridge, поэтому внешний вид host и remote строится одним маршрутом.</p>
+
+  <h2 id="input">Путь ввода</h2>
+  <div class="flow">
+    <div class="flow-step"><strong>Кадр</strong><small><code>DesktopInputSource</code> читает WASD, mouse look, wheel, held и pressed.</small></div>
+    <div class="flow-step"><strong>Накопление</strong><small>Короткие pressed-события и wheel не теряются между тиками.</small></div>
+    <div class="flow-step"><strong>Тик</strong><small>Создаётся <code>InputCommand</code>: move axes, yaw, pitch, buttons, zoom, request id.</small></div>
+    <div class="flow-step"><strong>Owned bridge</strong><small><code>LocalInputSender</code> подключается только к объекту, которым владеет клиент.</small></div>
+    <div class="flow-step"><strong>FishNet</strong><small>Replicate сразу предсказывает и отправляет команду серверу.</small></div>
+  </div>
+  <p>Оси движения остаются в системе координат камеры до Shared-кода. Клиент не присылает готовую мировую скорость. Pitch не участвует в ходьбе, но нужен серверу для стрелкового aim.</p>
+
+  <h2 id="characters">Как данные становятся персонажем</h2>
+  <div class="flow">
+    <div class="flow-step"><strong>Spawn event</strong><small><code>CharacterViewRegistry</code> видит player bridge.</small></div>
+    <div class="flow-step"><strong>View</strong><small>Создаётся <code>CharacterView</code>, читающий body/look/appearance/combat.</small></div>
+    <div class="flow-step"><strong>Assembly</strong><small><code>CharacterAssembler</code> вешает voxel parts на Humanoid bones.</small></div>
+    <div class="flow-step"><strong>Scale</strong><small>Rig масштабируется как body height / <code>RIG_HEIGHT</code>.</small></div>
+    <div class="flow-step"><strong>Late tick</strong><small><code>CharacterRigDriver</code> смешивает клип, стопы и процедурное движение.</small></div>
+  </div>
+  <div class="table-wrap"><table><thead><tr><th>Класс</th><th>Отвечает за</th><th>Чего не решает</th></tr></thead><tbody>
+    <tr><td><code>CharacterViewRegistry</code></td><td>Жизненный цикл views по FishNet spawn/despawn.</td><td>Спавн сетевого игрока</td></tr>
+    <tr><td><code>CharacterAssembler</code></td><td>Части, цвета, навесные элементы, кости.</td><td>Разрешённость внешности</td></tr>
+    <tr><td><code>ClipPlayback</code></td><td>Фаза клипа из simulation tick; Animator — только sampler.</td><td>Состояние боевого action</td></tr>
+    <tr><td><code>FootPlacement</code> / <code>FootStepper</code></td><td>Контакт стоп с вокселями и визуальный шаг.</td><td>Коллизию игрового тела</td></tr>
+    <tr><td><code>BodyMotion</code></td><td>Покачивание, присед, руки, голова по режиму.</td><td>BodyYaw симуляции</td></tr>
+    <tr><td><code>CharacterRigDriver</code></td><td>Порядок применения всех слоёв позы.</td><td>Серверный hitbox</td></tr>
+  </tbody></table></div>
+  <p>Во время клипа верхом владеет клип, стопами — procedural layer. В локомоции Animator выключен, иначе он пишет кости каждый кадр. После клипа <code>ResetPose()</code> полностью возвращает rest pose.</p>
+
+  <h2 id="camera">Камера</h2>
+  <p><code>LocalPlayerCameraBinder</code> находит owned bridge и передаёт цель в <code>FollowCamera</code>. Камера имеет свободный и боевой режимы. Боевой ввод продлевает режим на 90 тиков; тело сразу следует look yaw, камера плавно приходит к правому плечу.</p>
+  <p>Камера использует общую геометрию aim ray и DDA-проверку <code>IWorld</code>, чтобы не входить в воксели. Это клиентская защита изображения, не проверка попадания. <code>CameraResidencySource</code> делает камеру центром загрузки чанков: при орбите она может быть далеко от игрока.</p>
+
+  <h2 id="chunks">Как клиент показывает мир</h2>
+  <ol>
+    <li><code>WorldSeedReceiver</code> принимает seed, версию генератора и <code>TerrainParams</code>. До этого <code>WorldSeed</code> не готов и генерация не начинается.</li>
+    <li>Общий <code>WorldService</code> генерирует воксели и запускает общий <code>ChunkMeshJob</code>.</li>
+    <li><code>ChunkMeshBuilder</code> загружает native output в Unity <code>MeshData</code>, создаёт opaque и water submesh.</li>
+    <li><code>ChunkViewPool</code> выдаёт pooled GameObject/Mesh и назначает общие материалы.</li>
+    <li>При уходе за радиус view возвращается в пул; воксели выгружаются позже, после гистерезиса.</li>
+  </ol>
+  <p>Mesh-коллайдеров нет. DDA, движение и foot placement читают данные чанка напрямую. Полный pipeline разобран в <a href="world.html">«Воксельный мир»</a>.</p>
+
+  <h2 id="effects">Предсказанные эффекты</h2>
+  <p><code>ProjectilePresentationService</code> может сразу показать стрелу локального владельца. Сервер позже рассылает авторитетный visual spawn/cancel. Ключ <code>(sourceNetworkId, actionInstanceId)</code> не даёт создать дубль; отказ сервера позволяет убрать ошибочную косметику.</p>
+  <div class="callout warn"><p class="callout-title">Косметика может ошибиться, состояние — нет</p><p>Искра, цифра, звук или снаряд могут появиться до ответа ради отзывчивости. Health, смерть, блок мира и право продолжить combo меняются только после серверного результата.</p></div>
+  <footer class="footer">Код: <code>Assets/_Project/Code/Client/</code>. Сеть: <a href="networking.html">FishNet</a> · игровой state: <a href="ecs.html">ECS</a>.</footer>
+</article></main></div></body></html>

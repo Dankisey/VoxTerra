@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="FishNet в CubePG: соединение, спавн, владение, prediction, reconcile, RPC и контракты.">
+<title>FishNet и синхронизация — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
+<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
+<main class="content"><article class="page">
+  <section class="hero"><p class="eyebrow">Сеть с нуля</p><h1>FishNet и синхронизация</h1>
+    <p class="lead">FishNet доставляет команды, создаёт одинаковые сетевые объекты у участников, предсказывает локального игрока и исправляет его по серверной истине. Он не заменяет игровую модель Entitas: между ними стоит явный мост.</p>
+  </section>
+
+  <nav class="toc"><strong>На странице</strong><ul>
+    <li><a href="#words">Основные слова</a></li><li><a href="#roles">Роли процесса</a></li>
+    <li><a href="#connect">Соединение</a></li><li><a href="#spawn">Спавн игрока</a></li>
+    <li><a href="#prediction">Prediction и reconcile</a></li><li><a href="#channels">Каналы данных</a></li>
+    <li><a href="#bridge">PlayerNetworkBridge</a></li><li><a href="#feature">Новая сетевая фича</a></li>
+  </ul></nav>
+
+  <h2 id="words">Сначала четыре разных объекта</h2>
+  <div class="table-wrap"><table><thead><tr><th>Объект</th><th>Что это</th><th>Где истина</th></tr></thead><tbody>
+    <tr><td><strong>Connection</strong></td><td>Сеанс связи одного клиента с сервером. У него есть <code>ClientId</code>.</td><td>FishNet</td></tr>
+    <tr><td><strong>NetworkObject</strong></td><td>Unity-объект, который FishNet умеет заспавнить всем наблюдателям. У него есть <code>ObjectId</code> и владелец.</td><td>Сервер создаёт и удаляет</td></tr>
+    <tr><td><strong>PlayerNetworkBridge</strong></td><td><code>NetworkBehaviour</code> на префабе игрока. Переносит данные между FishNet, Transform и Entitas.</td><td>Сетевой мост, не игровая модель</td></tr>
+    <tr><td><strong>GameEntity</strong></td><td>Entitas-сущность с компонентами позиции, здоровья, боя и прочего.</td><td>Серверная сущность; на pure client — локальное зеркало</td></tr>
+  </tbody></table></div>
+  <div class="callout danger"><p class="callout-title">Главная граница</p><p>Сетевые типы не входят в Entitas-компоненты, а ECS-системы не вызывают FishNet напрямую. Единственное место встречи — контракты в <code>Shared/Net/</code>, <code>PlayerNetworkBridge</code> и системы синхронизации в <code>Server/Net/</code>.</p></div>
+
+  <h2 id="roles">Как процесс понимает, кто он</h2>
+  <div class="grid three">
+    <div class="card"><h3>Listen-server / host</h3><p>В одном процессе одновременно запущены <code>ServerManager</code> и <code>ClientManager</code>. Он содержит авторитетную сущность и локальный клиентский вид. Отдельное client mirror ему не нужно.</p></div>
+    <div class="card"><h3>Обычный клиент</h3><p>Запущен только клиент. Он создаёт зеркала удалённых объектов, предсказывает лишь объект, которым владеет, и никогда не выполняет корневой серверный ECS-тик.</p></div>
+    <div class="card"><h3>Dedicated server</h3><p>Сборка с <code>UNITY_SERVER</code>: серверная симуляция и мир есть, клиентские receiver/view не биндятся, вместо загрузки мешей работает <code>NullChunkMeshSink</code>.</p></div>
+  </div>
+  <p><code>NetworkSimulationClock</code> подписан на <code>TimeManager.OnPostTick</code>, но вызывает <code>ECSRunner.Tick()</code> только при запущенном сервере. Это и есть технический рубильник «полная симуляция живёт здесь».</p>
+
+  <h2 id="connect">От запуска до готового клиента</h2>
+  <div class="flow">
+    <div class="flow-step"><strong>Команда</strong><small><kbd>H</kbd> / <code>-host</code> запускает сервер и локальный клиент; <kbd>J</kbd> / <code>-connect</code> — клиент.</small></div>
+    <div class="flow-step"><strong>Transport</strong><small><code>Tugboat</code> соединяет по порту 7770.</small></div>
+    <div class="flow-step"><strong>Scene load</strong><small>FishNet доводит клиента до стартовых сцен.</small></div>
+    <div class="flow-step"><strong>Handshake</strong><small>Сервер отправляет параметры мира и hash боевого контента.</small></div>
+    <div class="flow-step"><strong>Player spawn</strong><small><code>PlayerSpawner</code> создаёт авторитетную сущность и сетевой префаб.</small></div>
+  </div>
+  <p><code>NetworkLauncher</code> управляет стартом. <code>WorldSeedBroadcaster</code> и <code>CombatContentBroadcaster</code> слушают события сервера и регистрируют свои сообщения. Клиентские <code>WorldSeedReceiver</code> и <code>CombatContentReceiver</code> принимают их до допуска зависимой логики.</p>
+
+  <h2 id="spawn">Как появляется игрок</h2>
+  <ol>
+    <li><code>PlayerSpawner</code> получает <code>OnClientLoadedStartScenes</code>. Это позднее обычного подключения: клиент уже готов видеть игровые объекты.</li>
+    <li><code>PlayerFactory</code> выдаёт стабильный <code>NetworkId</code>, создаёт полную серверную <code>GameEntity</code> и добавляет все стартовые компоненты.</li>
+    <li>Фабрика берёт <code>Player.prefab</code> из FishNet <code>SpawnablePrefabs</code>. Addressables здесь не используется: две импортированные копии одного префаба имели бы разные FishNet-идентичности.</li>
+    <li>Вызов <code>PlayerNetworkBridge.LinkEntity(...)</code> вручную связывает bridge с Entitas-сущностью и нужными сервисами. FishNet-спавн не проходит через Zenject, поэтому автоматической инъекции у префаба нет.</li>
+    <li><code>NetworkObjectRegistry</code> запоминает соответствие стабильного ECS <code>NetworkId</code> и Unity-объекта.</li>
+    <li>Сервер вызывает <code>ServerManager.Spawn(instance, connection)</code>. Переданная connection становится владельцем.</li>
+    <li>FishNet создаёт тот же <code>NetworkObject</code> у наблюдающих клиентов. На pure client <code>ClientEntityMirror</code> создаёт минимальную Entitas-сущность и связывает её с bridge.</li>
+  </ol>
+  <div class="callout"><p class="callout-title">Два идентификатора</p><p><code>NetworkObject.ObjectId</code> принадлежит FishNet. <code>NetworkId</code> принадлежит игре и задаёт стабильный порядок симуляции. Не подменяй один другим без явного контракта.</p></div>
+
+  <h2 id="prediction">Один тик владельца: prediction → replay → reconcile</h2>
+  <div class="flow">
+    <div class="flow-step"><strong>1. ReadInput</strong><small><code>DesktopInputSource</code> формирует <code>InputCommand</code> с тиком, направлением взгляда и кнопками.</small></div>
+    <div class="flow-step"><strong>2. Replicate</strong><small><code>[Replicate] Move</code> немедленно выполняется у владельца и доставляет ту же команду серверу.</small></div>
+    <div class="flow-step"><strong>3. Pure step</strong><small>Обе стороны вызывают один <code>PlayerSimulationStep.Execute</code>.</small></div>
+    <div class="flow-step"><strong>4. Server truth</strong><small>Сервер сохраняет итог и формирует полный <code>PlayerReconcileSnapshot</code>.</small></div>
+    <div class="flow-step"><strong>5. Reconcile</strong><small><code>[Reconcile]</code> заменяет предсказанное состояние серверным.</small></div>
+    <div class="flow-step"><strong>6. Replay</strong><small>FishNet повторяет сохранённые команды после исправленного тика.</small></div>
+  </div>
+  <p>Снапшот обязан содержать <em>всё</em>, что меняет будущий результат: движение, grounded, курс тела, action state, буфер боя, стамину, i-frame, здоровье и связанные тики. Если новое предсказываемое поле забыто, после reconcile оно останется из неправильной ветки истории.</p>
+  <p>Позиция и поворот Transform записываются внутри <code>Replicate</code>/<code>Reconcile</code>. Если отложить это до постороннего кадрового кода, FishNet увидит несовпадающее состояние prediction hierarchy и появится дрожание.</p>
+
+  <h3>Почему удалённые игроки работают иначе</h3>
+  <p>Удалённый клиент не имеет входных команд чужого игрока и не должен угадывать его бой. Для него <code>NetworkTransform</code> получает серверные Transform и интерполирует картинку. Локальный владелец использует prediction; два независимых сглаживателя на <code>Rig</code> запрещены.</p>
+
+  <h2 id="channels">Как выбрать канал данных</h2>
+  <div class="table-wrap"><table><thead><tr><th>Механизм</th><th>Когда использовать</th><th>Пример CubePG</th><th>Не подходит</th></tr></thead><tbody>
+    <tr><td><code>Replicate</code></td><td>Частый ввод владельца по тикам, который нужно переигрывать.</td><td><code>InputCommand</code></td><td>Урон как готовый результат</td></tr>
+    <tr><td><code>Reconcile</code></td><td>Полный авторитетный снимок предсказываемого состояния.</td><td><code>PlayerReconcileSnapshot</code></td><td>Редкое глобальное объявление</td></tr>
+    <tr><td><code>SyncVar</code></td><td>Небольшое последнее состояние bridge для наблюдателей.</td><td>velocity, grounded, body, look, appearance</td><td>История команд или большие чанки</td></tr>
+    <tr><td>Broadcast/message</td><td>Событие уровня соединения или сессии, не привязанное к одному NetworkObject.</td><td><code>WorldSeedMessage</code>, <code>CombatContentMessage</code>, запрос внешности</td><td>Поток положения каждый тик</td></tr>
+    <tr><td><code>ObserversRpc</code></td><td>Косметическое событие всем наблюдателям объекта.</td><td>spawn/cancel визуального снаряда</td><td>Авторитетное создание урона</td></tr>
+    <tr><td><code>NetworkTransform</code></td><td>Серверная поза удалённого Unity-объекта с интерполяцией.</td><td>Чужие игроки</td><td>Gameplay state Entitas</td></tr>
+  </tbody></table></div>
+  <p>Для структур с <code>float2</code>/<code>float3</code> используются ручные FishNet serializers и comparers. Автоматически сгенерированное сравнение Unity.Mathematics уже приводило к неверной семантике равенства.</p>
+
+  <h2 id="bridge">Что именно делает PlayerNetworkBridge</h2>
+  <div class="table-wrap"><table><thead><tr><th>Метод / событие</th><th>Роль</th></tr></thead><tbody>
+    <tr><td><code>OnStartNetwork</code></td><td>Подписывает bridge на тики FishNet.</td></tr>
+    <tr><td><code>OnStartClient</code></td><td>Пробует сделать owned object предсказываемым локальным игроком.</td></tr>
+    <tr><td><code>LinkEntity</code></td><td>Получает Entitas-сущность и зависимости вручную.</td></tr>
+    <tr><td><code>OnTick</code></td><td>Запускает replicate для владельца/сервера.</td></tr>
+    <tr><td><code>Move(InputCommand,...)</code></td><td>Записывает ввод в компонент, выполняет чистый player step, переносит результат обратно.</td></tr>
+    <tr><td><code>OnPostTick</code></td><td>На сервере создаёт reconcile snapshot.</td></tr>
+    <tr><td><code>Reconcile(snapshot,...)</code></td><td>Восстанавливает клиентскую сущность и Transform перед replay.</td></tr>
+    <tr><td>Projectile RPC</td><td>Рассылает только визуальный spawn/cancel; настоящая projectile entity остаётся серверной. Одноразовый выпуск связан с тиком исходной команды FishNet, а не со счётчиком ECS.</td></tr>
+  </tbody></table></div>
+
+  <h2 id="feature">Если новая фича должна ходить по сети</h2>
+  <ol>
+    <li>Сначала назови авторитет: что решает сервер, что клиент лишь показывает, что можно предсказать.</li>
+    <li>Определи минимальное <strong>намерение</strong> клиента. Не доверяй выбранной цели, попаданию, стоимости или результату.</li>
+    <li>Если фича предсказывается, добавь её состояние в <code>PlayerSimulationState</code>, чистый шаг, <code>PlayerReconcileSnapshot</code>, serializer и тест round-trip.</li>
+    <li>Если событие относится к сессии — отдельное message; к наблюдателям объекта — RPC; к удалённой длительной позе — bridge state / NetworkTransform.</li>
+    <li>Сервер повторно проверяет право, время, дистанцию, препятствия и результат. Для удара использует исторические позы.</li>
+    <li>Для эффекта разрешена мгновенная клиентская косметика, но нужен ключ дедупликации и путь отмены после серверного отказа.</li>
+    <li>Проверь host, pure client и dedicated server отдельно: это три разных комбинации ролей.</li>
+  </ol>
+  <div class="callout warn"><p class="callout-title">Не делай NetworkBehaviour игровым сервисом</p><p>Bridge должен переносить данные, а не становиться вторым местом симуляции. Формула, от которой зависит результат, живёт в Shared и вызывается одинаково сервером и prediction.</p></div>
+
+  <footer class="footer">Код: <code>Shared/Net/</code>, <code>Server/Net/</code>, <code>Client/Net/</code>, <code>EntryPoint/NetworkSimulationClock.cs</code>. Далее: <a href="server.html">сервер</a> · <a href="flows.html">сквозные процессы</a>.</footer>
+</article></main></div></body></html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Проверенная карта Unity-проекта CubePG: версия, пакеты, сборки, сцены, точки входа и тесты.">
+<title>Карта проекта — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
+<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
+<main class="content"><article class="page">
+  <section class="hero"><p class="eyebrow">Проверенный снимок репозитория</p><h1>Карта проекта</h1><p class="lead">Ориентиры для первого дня: чем собран проект, где стартует runtime, какие сборки видят друг друга и куда идти за конкретным поведением.</p><div class="meta-row"><span class="tag">Commit 7bb66e0</span><span class="tag">Снимок: <span data-updated></span></span><span class="tag good">Confidence: high</span></div></section>
+
+  <h2>Технологии</h2>
+  <div class="table-wrap"><table><thead><tr><th>Область</th><th>Решение</th><th>Версия / роль</th></tr></thead><tbody>
+    <tr><td>Engine / render</td><td>Unity / URP</td><td>6000.3.22f1 / URP 17.3.0</td></tr>
+    <tr><td>Gameplay</td><td>Entitas + Jenny</td><td>1.14.1, component API generation</td></tr>
+    <tr><td>Network</td><td>FishNet</td><td>4.7.2, prediction/rollback/observers</td></tr>
+    <tr><td>DI</td><td>Extenject</td><td>9.2.1</td></tr>
+    <tr><td>Async / reactive</td><td>UniTask / R3</td><td>2.5.11 / 1.3.1; R3 не в gameplay ECS</td></tr>
+    <tr><td>World jobs</td><td>Burst / Mathematics / Collections</td><td>1.8.30 / 1.3.3 / 2.6.8</td></tr>
+    <tr><td>Input / content</td><td>Input System / Addressables</td><td>1.20.0 / 4.0.1</td></tr>
+    <tr><td>Disk serialization</td><td>MemoryPack</td><td>1.21.4; FishNet serializer остаётся сетевым</td></tr>
+  </tbody></table></div>
+
+  <h2>Сборки и допустимые ссылки</h2>
+  <div class="flow"><div class="flow-step"><strong>Shared</strong><small>Никого из Client/Server не видит.</small></div><div class="flow-step"><strong>Client</strong><small>→ Shared</small></div><div class="flow-step"><strong>Server</strong><small>→ Shared</small></div><div class="flow-step"><strong>EntryPoint</strong><small>→ Shared + Client + Server</small></div><div class="flow-step"><strong>Editor</strong><small>→ runtime assemblies</small></div><div class="flow-step"><strong>Tests</strong><small>→ Shared + Client + Editor</small></div></div>
+  <p><code>Shared</code>, <code>Client</code> и <code>Server</code> разрешают unsafe code ради native voxel layer. Направление ссылок компилятором запрещает симуляции случайно обратиться к presentation или server implementation.</p>
+
+  <h2>Структура Assets/_Project</h2>
+  <pre><code>Assets/_Project/
+├── Code/
+│   ├── Shared/       ECS, чистая симуляция, world, network contracts
+│   ├── Client/       input, mirrors, presentation, mesh upload, UI
+│   ├── Server/       spawn, authority, sync, server residency
+│   ├── EntryPoint/   installers, bootstrap, launcher, simulation clock
+│   ├── Editor/       importers и editor tools
+│   └── Tests/        edit-mode tests
+├── AddressablesResources/
+├── Resources/       только обязательное синхронное startup-содержимое
+├── Settings/        ScriptableObject-конфиги
+├── Scenes/Gameplay.unity
+├── Prefabs/Player.prefab
+└── Art/             materials, shaders, animation assets</code></pre>
+
+  <h2>Стартовая сцена</h2>
+  <p>Фактическая игровая сцена — <code>Assets/_Project/Scenes/Gameplay.unity</code>, первая в Build Settings. В ней есть <code>SceneContext</code> с <code>GameplayInstaller</code>, <code>NetworkManager</code>, камера с <code>FollowCamera</code> и свет.</p>
+  <div class="callout warn"><p class="callout-title">Замеченный остаток шаблона</p><p><code>Assets/Scenes/SampleScene.unity</code> сейчас тоже включена второй в Build Settings. Она не является описанной стартовой сценой. Перед релизной сборкой нужно решить, нужна ли она, но эта документационная задача её не меняет.</p></div>
+  <p><code>ProjectContext.prefab</code> из <code>Resources</code> создаёт сквозной контекст и <code>AssetProvider</code>. SceneContext собирает session-scoped мир, ECS, network roles и presentation.</p>
+
+  <h2>NetworkManager и player prefab</h2>
+  <p>NetworkManager содержит FishNet managers, <code>TimeManager</code> на 30 Гц и Tugboat 7770. Код получает его через <code>InstanceFinder</code>: FishNet переносит объект в DontDestroyOnLoad раньше, чем SceneContext успевает обычным образом найти его.</p>
+  <p><code>Player.prefab</code>: на корне <code>NetworkObject</code>, server-authoritative <code>NetworkTransform</code> и <code>PlayerNetworkBridge</code>; внутри <code>Rig</code> как graphical object prediction. Сетевой префаб зарегистрирован в <code>DefaultPrefabObjects.asset</code>, а не Addressables.</p>
+
+  <h2>Главные конфиги</h2>
+  <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Содержимое</th></tr></thead><tbody>
+    <tr><td><code>Settings/World/WorldSettings.asset</code></td><td>Радиусы, budgets, capacity, материалы чанков.</td></tr>
+    <tr><td><code>Settings/World/TerrainSettings.asset</code></td><td>Авторитетные параметры генерации.</td></tr>
+    <tr><td><code>Settings/Movement/MovementSettings.asset</code></td><td>Скорости и movement tuning.</td></tr>
+    <tr><td><code>Settings/Players/PlayerSettings.asset</code></td><td>Prefab, spawn и форма игрока.</td></tr>
+    <tr><td><code>Settings/Camera/CameraSettings.asset</code></td><td>Free/combat camera, collision и smoothing.</td></tr>
+    <tr><td><code>Settings/Combat/CombatCatalog.asset</code></td><td>Оружие, actions, phases и hit definitions.</td></tr>
+    <tr><td><code>Settings/Characters/CharacterPartCatalog.asset</code></td><td>Части и presets внешности.</td></tr>
+  </tbody></table></div>
+
+  <h2>Проверки и инструменты</h2>
+  <div class="status-line"><strong>Тесты</strong><span>Почти все edit-mode; последний полный результат после M5 step 8 — 273/273.</span></div>
+  <div class="status-line"><strong>Jenny</strong><span><code>./Jenny-Gen.bat doctor</code> и <code>./Jenny-Gen.bat gen</code> после первой Unity-компиляции компонентов.</span></div>
+  <div class="status-line"><strong>Editor control</strong><span>Unity CLI 1.0.0-beta.6 и CoplayDev Unity MCP 10.0.0 через stdio bridge.</span></div>
+  <div class="status-line"><strong>Current work</strong><span>M5 combat: steps 1–8 закрыты в плане; открыт step 9 — data-driven abilities, statuses и stats.</span></div>
+
+  <h2>Что пока не решено</h2>
+  <p>Полный набор классов/оружия/способностей, точные числа прогрессии, POI generation across chunks, источник строительных блоков острова, teleport restrictions, map region size, дальний LOD, окончательные server budgets, доставка билдов, NAT/matchmaking и storage backend мира. Не закрепляй такие решения в коде молча.</p>
+
+  <h2>Источники этой карты</h2>
+  <p>Проверены <code>ProjectVersion.txt</code>, <code>Packages/manifest.json</code>, asmdef, Build Settings, Gameplay scene, Player prefab, installers/bootstrap, сетевые bridge/broadcasters/receivers, server factory, ECS features/systems, world pipeline, tests, <code>AGENTS.md</code>, <code>CLAUDE.md</code>, rules, decisions, pitfalls, concept, roadmap и открытый M5 plan.</p>
+  <footer class="footer">Следом: <a href="architecture.html">как всё связано</a> · <a href="maintenance.html">как держать карту актуальной</a>.</footer>
+</article></main></div></body></html>

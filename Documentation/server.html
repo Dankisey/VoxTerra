@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Сервер CubePG: жизненный цикл соединения, сущности, симуляция, бой, мир и синхронизация.">
+<title>Сервер — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
+<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
+<main class="content"><article class="page">
+  <section class="hero"><p class="eyebrow">Источник истины</p><h1>Что происходит на сервере</h1><p class="lead">Сервер владеет игровым состоянием, создаёт и удаляет игроков, принимает только намерения, выполняет симуляцию на 30 Гц, проверяет результат и сообщает клиентам то, что им разрешено видеть.</p></section>
+
+  <nav class="toc"><strong>На странице</strong><ul><li><a href="#duties">Обязанности</a></li><li><a href="#boot">Запуск</a></li><li><a href="#player">Игрок</a></li><li><a href="#tick">Тик</a></li><li><a href="#combat">Бой</a></li><li><a href="#world">Мир</a></li><li><a href="#files">Файлы</a></li></ul></nav>
+
+  <h2 id="duties">Что сервер делает — и чего не делает</h2>
+  <div class="split">
+    <div class="card side server"><h3>Делает</h3><ul><li>назначает seed мира и стабильные <code>NetworkId</code>;</li><li>создаёт полные Entitas-сущности игроков;</li><li>исполняет все корневые ECS-фичи;</li><li>проверяет движение, препятствия, атаки, PvP, урон, смерть и respawn;</li><li>решает, какие чанки нужны симуляции;</li><li>спавнит FishNet-объекты и синхронизирует результат.</li></ul></div>
+    <div class="card side client"><h3>Не делает</h3><ul><li>не читает клавиатуру или мышь;</li><li>не доверяет клиентской позиции и попаданию;</li><li>не хранит gameplay state в MonoBehaviour или сервисе;</li><li>не строит меши и mesh colliders чанков;</li><li>не принимает клиентскую косметику за игровой факт;</li><li>не передаёт базовый ландшафт по сети.</li></ul></div>
+  </div>
+
+  <h2 id="boot">Запуск серверной части</h2>
+  <div class="flow">
+    <div class="flow-step"><strong>GameplayInstaller</strong><small>Биндит общий контекст, конфиги, world services и server services.</small></div>
+    <div class="flow-step"><strong>NetworkLauncher</strong><small>Запускает <code>ServerManager</code>; host затем запускает и client.</small></div>
+    <div class="flow-step"><strong>Broadcasters</strong><small>Назначают seed, регистрируют сетевые сообщения, считают hash контента.</small></div>
+    <div class="flow-step"><strong>Clock</strong><small><code>TimeManager</code> задаёт 30 тиков/с, <code>NetworkSimulationClock</code> ведёт ECS.</small></div>
+  </div>
+  <p>В listen-server клиентская и серверная половины живут рядом, но авторитет не меняется. Проверка выполняется через состояние FishNet managers, а compile-time <code>UNITY_SERVER</code> лишь убирает клиентскую презентацию из выделенного билда.</p>
+
+  <h2 id="player">Жизнь игрока на сервере</h2>
+  <div class="table-wrap"><table><thead><tr><th>Момент</th><th>Класс</th><th>Действие</th></tr></thead><tbody>
+    <tr><td>Клиент загрузил стартовые сцены</td><td><code>PlayerSpawner</code></td><td>Просит фабрику создать игрока для connection.</td></tr>
+    <tr><td>Создание</td><td><code>PlayerFactory</code></td><td>Находит поверхность, создаёт полную GameEntity, Unity-префаб, link и server spawn.</td></tr>
+    <tr><td>Работа</td><td><code>PlayerNetworkBridge</code></td><td>Доставляет input, выполняет тот же single-player step и отдаёт reconcile.</td></tr>
+    <tr><td>Общий тик</td><td><code>GameplayBootstrap</code></td><td>Обрабатывает мультисущностные столкновения, melee, projectiles, health и network sync.</td></tr>
+    <tr><td>Отключение</td><td><code>PlayerSpawner</code></td><td>Удаляет Entitas-сущность и соответствующий NetworkObject.</td></tr>
+  </tbody></table></div>
+  <p>Полный стартовый набор компонентов игрока перечислен в <a href="ecs.html#entity-creation">ECS → Создание сущности</a>. Позиция — координата ступней. Внешность проверяет <code>AppearanceAuthority</code>; клиент может просить набор, но сервер валидирует каталог и только затем публикует его.</p>
+
+  <h2 id="tick">Что происходит каждый серверный тик</h2>
+  <ol>
+    <li>FishNet собирает replicate-команды игроков для текущего тика.</li>
+    <li>Каждый <code>PlayerNetworkBridge</code> применяет команду через <code>PlayerSimulationStep</code>: движение, dodge, action state, локальную коллизию с миром.</li>
+    <li><code>NetworkSimulationClock</code> вызывает корневой <code>ECSRunner</code>.</li>
+    <li><code>SimulationTickFeature</code> продвигает номер тика. Затем идут Movement, Melee, Projectile, Health и NetworkSync в порядке <code>GameplayBootstrap</code>.</li>
+    <li>Системы боя могут создать краткоживущие <code>DamageRequest</code>-сущности. Health pipeline последовательно валидирует их, применяет урон и очищает.</li>
+    <li>NetworkSync переносит итог из Entitas в bridge/Transform и рассылает косметические projectile events.</li>
+    <li>На post-tick каждый owned bridge создаёт reconcile snapshot для владельца.</li>
+  </ol>
+  <div class="callout"><p class="callout-title">Почему две ступени симуляции</p><p><code>PlayerSimulationStep</code> нужен для prediction одного владельца. Корневые ECS-системы нужны для взаимодействия множества сущностей: стабильной сортировки, лаг-компенсации, общего урона и серверного результата. Нельзя просто запустить весь серверный мир на клиенте.</p></div>
+
+  <h2 id="combat">Как сервер подтверждает бой</h2>
+  <div class="flow">
+    <div class="flow-step"><strong>Intent</strong><small>Клиент сообщает кнопку, aim и claimed tick.</small></div>
+    <div class="flow-step"><strong>Action state</strong><small>Сервер проверяет оружие, фазу, буфер, стамину и cooldown в тиках.</small></div>
+    <div class="flow-step"><strong>History</strong><small><code>CombatHistory</code> хранит прошлые позы целей.</small></div>
+    <div class="flow-step"><strong>Hit query</strong><small>Аналитическая фигура проверяется против исторических hitbox и вокселей.</small></div>
+    <div class="flow-step"><strong>Damage pipeline</strong><small>Запрос проходит validity → PvP → invulnerability → apply.</small></div>
+    <div class="flow-step"><strong>Result</strong><small>Health/death становятся серверным состоянием; клиент получает отображение.</small></div>
+  </div>
+  <p>Клиентский claimed tick ограничивается допустимым окном. Это лаг-компенсация, а не право клиента выбрать прошлое. Сервер сам определяет цель и величину урона. Подробнее — <a href="combat.html">«Бой»</a>.</p>
+
+  <h2 id="world">Серверный мир</h2>
+  <p><code>PlayerResidencySource</code> отдаёт центры вокруг серверных позиций игроков. Радиус симуляции сейчас 2 чанка плюс гистерезис 2; меши не нужны. <code>WorldService</code> генерирует те же базовые блоки по seed, что клиент, потому что движение и попадания проверяются прямо по <code>IWorld</code>.</p>
+  <p>Выделенный сервер получает <code>NullChunkMeshSink</code>. Он держит воксельные данные, но не тратится на Unity Mesh. Базовый terrain не сохраняется и не отправляется: в будущем сохраняться будут только дельты правок.</p>
+
+  <h2 id="files">Карта серверных скриптов</h2>
+  <div class="table-wrap"><table><thead><tr><th>Папка / файл</th><th>Назначение</th></tr></thead><tbody>
+    <tr><td><code>Server/Features/Players/</code></td><td>Фабрика, spawn/despawn, настройки игрока, авторитет внешности.</td></tr>
+    <tr><td><code>Server/Net/WorldSeedBroadcaster.cs</code></td><td>Seed, версия генератора и параметры terrain.</td></tr>
+    <tr><td><code>Server/Net/CombatContentBroadcaster.cs</code></td><td>Проверка каталога и handshake его hash/aim params.</td></tr>
+    <tr><td><code>Server/Net/NetworkObjectRegistry.cs</code></td><td>Связь игрового <code>NetworkId</code> с Unity/FishNet-объектом.</td></tr>
+    <tr><td><code>Server/Net/NetworkSyncFeature.cs</code></td><td>Последний этап ECS: entity → bridge/Transform/visual RPC.</td></tr>
+    <tr><td><code>Server/World/PlayerResidencySource.cs</code></td><td>Какие чанки должны быть в памяти ради серверной симуляции.</td></tr>
+    <tr><td><code>EntryPoint/NetworkSimulationClock.cs</code></td><td>Включает ECS-тик только в серверной роли.</td></tr>
+  </tbody></table></div>
+  <footer class="footer">Связанные разделы: <a href="networking.html">FishNet</a> · <a href="ecs.html">ECS</a> · <a href="world.html">генерация мира</a>.</footer>
+</article></main></div></body></html>

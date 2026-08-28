@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Боевая архитектура CubePG: action state, dodge, melee, projectiles, health и lag compensation.">
+<title>Бой — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
+<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
+<main class="content"><article class="page">
+  <section class="hero"><p class="eyebrow">Пример сложной фичи</p><h1>Боевая архитектура</h1><p class="lead">Клиент предсказывает начало собственного действия и рисует мгновенный отклик. Сервер независимо проверяет состояние, исторические позы, мир и урон. Оружие задаёт moveset, класс позже задаст способности.</p></section>
+
+  <h2>Главные данные</h2>
+  <div class="table-wrap"><table><thead><tr><th>Данные</th><th>Что хранят</th><th>Кто меняет</th></tr></thead><tbody>
+    <tr><td><code>CombatModeUntilTick</code></td><td>До какого тика тело и камера находятся в боевом режиме.</td><td>Общий player step</td></tr>
+    <tr><td><code>EquippedWeaponId</code></td><td>Текущее оружие и его moveset.</td><td>Общий player step по разрешённому input</td></tr>
+    <tr><td><code>CombatActionState</code></td><td>Action, phase, границы фаз, combo, locked yaw, claimed tick, request/instance id.</td><td><code>CombatActionStateMachine</code></td></tr>
+    <tr><td><code>CombatInputBuffer</code></td><td>Нажатие, принятое чуть раньше допустимого перехода.</td><td>State machine</td></tr>
+    <tr><td><code>Stamina</code></td><td>100 max; dodge стоит 30.</td><td>Dodge/player step</td></tr>
+    <tr><td><code>DodgeIFramesUntilTick</code></td><td>Окно неуязвимости: сейчас тики 2–8 из 12-тикового рывка.</td><td>Dodge/player step, читает Health</td></tr>
+    <tr><td><code>Health</code> + death fields</td><td>HP, последний урон, смерть, respawn, spawn protection.</td><td>HealthFeature на сервере</td></tr>
+    <tr><td><code>DamageRequest</code></td><td>Краткоживущий запрос «источник пытается нанести цели N».</td><td>Эмиттер эффектов создаёт, Health фильтрует</td></tr>
+    <tr><td><code>CombatStatuses</code></td><td>Bounded-набор статусов: стеки, сила, тики применения, окончания и следующего периода.</td><td>StatusFeature на сервере</td></tr>
+    <tr><td><code>CombatStats</code> + <code>CombatStatModifiers</code></td><td>Base и resolved значения статов и ограниченный набор модификаторов.</td><td>StatsFeature, пересчёт только по dirty</td></tr>
+    <tr><td><code>MoveSpeed</code></td><td>Пересчитанная скорость бега — кэш resolved стата, который читает движение.</td><td>Резолвер статов; у владельца — reconcile snapshot</td></tr>
+    <tr><td><code>AbilityLoadout</code>, <code>AbilityCooldowns</code>, <code>AbilityResource</code></td><td>Три способности игрока, их абсолютные <code>ReadyAtTick</code> и общий ресурс.</td><td>Player step предсказывает, сервер повторяет</td></tr>
+  </tbody></table></div>
+
+  <h2>Почему action state предсказывается, а попадание — нет</h2>
+  <div class="split">
+    <div class="card side client"><h3>Можно предсказать</h3><p>Старт swing, фазу клипа, dodge, расход локальной стамины, поворот и косметическую стрелу. Они зависят от входа и собственного снимка игрока; сервер всё равно исправит расхождение.</p></div>
+    <div class="card side server"><h3>Только сервер</h3><p>Кого задела фигура, не закрыл ли удар voxel, разрешён ли PvP, был ли target неуязвим, сколько осталось HP, умер ли он и когда respawn.</p></div>
+  </div>
+  <p>Вся предсказываемая часть входит в <code>PlayerSimulationState</code> и <code>PlayerReconcileSnapshot</code>. Multi-entity результат живёт в обычных серверных ECS-системах.</p>
+
+  <h2>Каталог вместо кода под каждую атаку</h2>
+  <p><code>CombatCatalog.asset</code> содержит definitions оружия, действий, фаз, hit shapes и чисел. Сервер считает hash, проверяет каталог и отправляет клиенту <code>CombatContentMessage</code> с hash и общими aim params. Клиент не должен разрешать боевой input до совместимого handshake.</p>
+  <p>Решение data-driven нужно, чтобы новая атака чаще становилась новой записью данных и презентацией, а не новой веткой сетевого протокола. При этом один atomic effect должен исполняться ровно в одном месте.</p>
+
+  <h2>Способности, статусы и статы</h2>
+  <p><code>AbilityDefinition</code> хранит targeting и список атомарных эффектов как managed references. Ни у targeting, ни у эффекта нет <code>Execute</code>: <code>CombatEffectEmitter</code> превращает каждый эффект в обычный ECS-запрос, а исполняет его процессор своей механики. На тот же эмиттер переведены удар катаны и попадание стрелы, поэтому механика эффекта у оружия, способности и статуса ровно одна.</p>
+  <div class="flow">
+    <div class="flow-step"><strong>Create</strong><small>Первый тик активной фазы способности заводит <code>AbilityUsageRequest</code>.</small></div>
+    <div class="flow-step"><strong>Validate</strong><small>Definition, живой источник и принадлежность loadout.</small></div>
+    <div class="flow-step"><strong>Target</strong><small>Self, Direction, AimPoint/PointFromAim, RadialAroundSelf, TargetsInVolume — цели в порядке <code>NetworkId</code>.</small></div>
+    <div class="flow-step"><strong>Emit</strong><small>Damage, Heal, ApplyStatus, DispelStatus, ModifyStat, SpawnProjectile, Knockback, Stagger, ResourceChange, Lifesteal.</small></div>
+  </div>
+  <p>Статус выбирает область (<code>Global</code> или <code>PerSource</code>) и политику стеков (обновить длительность, добавить стек, заменить более сильным). Периодический эффект — обычная эмиссия с силой, умноженной на число стеков: десять источников горения бьют в десять раз сильнее без единой строки специального кода. Набор ограничен <code>CombatRuntimeLimits</code> и переполняется не молча — validator считает достижимый максимум заранее, а runtime пишет ошибку и отбрасывает лишний статус.</p>
+  <p>Стат считается как <code>(Base + сумма Add) × произведение Multiply</code> в стабильном порядке ключа и пересчитывается только при изменении набора модификаторов. Ключ модификатора — источник, definition и индекс эффекта, поэтому повторное применение продлевает свой слот, а не занимает новый.</p>
+  <p>Порядок фич в тике содержательный: источники эффектов → статусы → статы → процессоры толчка, прерывания и ресурса → здоровье. Запрос живёт один тик, поэтому система выше источника увидит его только следующим тиком. Вампиризм по этой же причине сделан окном на источнике: залп стрел попадает через несколько тиков после применения способности.</p>
+
+  <h2>Ближний бой и lag compensation</h2>
+  <div class="flow">
+    <div class="flow-step"><strong>Record</strong><small><code>RecordCombatHistorySystem</code> сохраняет позы живых targets по server tick.</small></div>
+    <div class="flow-step"><strong>Active phase</strong><small>Katana action входит в окно удара.</small></div>
+    <div class="flow-step"><strong>Rewind</strong><small>Сервер выбирает разрешённый historical tick по claimed input tick.</small></div>
+    <div class="flow-step"><strong>Query</strong><small><code>CombatHitQuery</code> проверяет аналитическую фигуру и voxel occlusion.</small></div>
+    <div class="flow-step"><strong>Deduplicate</strong><small><code>MeleeHitRecord</code> не даёт одному action instance бить цель повторно.</small></div>
+    <div class="flow-step"><strong>Request</strong><small>На каждое подтверждённое касание создаётся DamageRequest entity.</small></div>
+  </div>
+  <p>История не откатывает Unity Physics: симуляционные формы — данные, поэтому сервер может проверить прошлую capsule-позу аналитически. Это одна из причин собственного collision layer.</p>
+
+  <h2>Снаряд</h2>
+  <p><code>SpawnReleasedBowProjectilesSystem</code> создаёт серверную projectile entity по release-команде лука. Её тик FishNet используется и для phase transition, и для одноразового спавна: отдельный счётчик ECS не подменяет это условие. <code>AdvanceProjectilesSystem</code> продвигает стрелу по тикам, проверяет мир и targets, создаёт DamageRequest и уничтожает projectile по результату/сроку.</p>
+  <p>Визуальный снаряд — отдельная клиентская сущность отображения без collider и авторитета. <code>SynchronizeProjectileVisualsSystem</code> просит bridge разослать spawn/cancel; владелец мог показать предсказанную копию раньше и дедуплицирует подтверждение.</p>
+
+  <h2>Health pipeline</h2>
+  <div class="flow">
+    <div class="flow-step"><strong>Validate</strong><small>Источник, цель, amount и базовые условия.</small></div>
+    <div class="flow-step"><strong>PvP</strong><small>Команды и opt-in flags разрешают или отсекают player damage.</small></div>
+    <div class="flow-step"><strong>Invulnerability</strong><small>Dodge i-frames, spawn protection и dead state.</small></div>
+    <div class="flow-step"><strong>Apply</strong><small>HP, last damage tick, combat mode и marker результата.</small></div>
+    <div class="flow-step"><strong>Death</strong><small>Dead, death/respawn ticks, сброс action.</small></div>
+    <div class="flow-step"><strong>Cleanup</strong><small>Request удаляется после прохода pipeline.</small></div>
+  </div>
+  <p>Отдельные маркеры <code>DamageValidated</code>, <code>DamagePvPAccepted</code>, <code>DamageHistoricalStateValidated</code> и <code>DamageAllowed</code> делают причину отказа и порядок фильтров явными. Одна гигантская система скрыла бы правила и усложнила тесты.</p>
+
+  <h2>Где смотреть код</h2>
+  <div class="table-wrap"><table><thead><tr><th>Тема</th><th>Путь</th></tr></thead><tbody>
+    <tr><td>Definitions, catalog, history, geometry</td><td><code>Shared/Combat/</code></td></tr>
+    <tr><td>Prediction state/components</td><td><code>Shared/Gameplay/Features/CombatAction/</code>, <code>CombatMode/</code>, <code>Dodge/</code></td></tr>
+    <tr><td>Ability pipeline</td><td><code>Shared/Gameplay/Features/Ability/</code></td></tr>
+    <tr><td>Эмиттер и процессоры эффектов</td><td><code>Shared/Gameplay/Features/CombatEffects/</code></td></tr>
+    <tr><td>Статусы и статы</td><td><code>Shared/Gameplay/Features/Status/</code>, <code>Stats/</code></td></tr>
+    <tr><td>Melee server systems</td><td><code>Shared/Gameplay/Features/Melee/</code></td></tr>
+    <tr><td>Projectile server systems</td><td><code>Shared/Gameplay/Features/Projectile/</code></td></tr>
+    <tr><td>Damage/death/respawn</td><td><code>Shared/Gameplay/Features/Health/</code></td></tr>
+    <tr><td>Client visuals</td><td><code>Client/Presentation/Combat/</code></td></tr>
+    <tr><td>Config</td><td><code>Settings/Combat/CombatCatalog.asset</code></td></tr>
+  </tbody></table></div>
+  <div class="callout good"><p class="callout-title">Текущий статус</p><p>План M5 отмечает шаги 1–9 закрытыми. Пользователь подтвердил visual-репликацию стрелы в двух процессах; hit/damage pipeline, статусы, статы и сборка способностей из данных покрыты edit-mode тестами — включая синтетическую фикстуру из десяти горящих стрел с вампиризмом и временным ускорением.</p></div>
+  <footer class="footer">Детали данных и систем: <a href="ecs.html">ECS</a> · доставка ввода: <a href="networking.html#prediction">prediction</a>.</footer>
+</article></main></div></body></html>

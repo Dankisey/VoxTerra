@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Техническая документация CubePG: архитектура, ECS, FishNet, сервер, клиент и воксельный мир.">
+  <title>CubePG — техническая документация</title>
+  <link rel="stylesheet" href="assets/styles.css">
+  <script defer src="assets/site.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a>
+      <nav id="site-nav" aria-label="Разделы документации"></nav>
+    </aside>
+    <main class="content">
+      <article class="page">
+        <section class="hero">
+          <p class="eyebrow">От замысла до конкретного скрипта</p>
+          <h1>Как устроен CubePG</h1>
+          <p class="lead">Связанный справочник по архитектуре кооперативной action-RPG: кто создаёт игру, где живёт состояние, как Entitas выполняет системы, что делает FishNet, чем занят сервер и как клиент превращает данные в картинку.</p>
+          <div class="meta-row">
+            <span class="tag good">Unity 6000.3.22f1</span>
+            <span class="tag good">URP 17.3</span>
+            <span class="tag">Entitas 1.14.1</span>
+            <span class="tag">FishNet 4.7.2</span>
+            <span class="tag warn">M5 в работе</span>
+          </div>
+        </section>
+
+        <div class="callout warn">
+          <p class="callout-title">Снимок текущего состояния</p>
+          <p>Документация собрана по worktree на <span data-updated></span>. В плане M5 закрыты шаги 1–9: серверная стрела и её visual-репликация подтверждены в двух процессах, способности, статусы и статы собираются из данных. Последний полный прогон — 295 зелёных edit-mode тестов.</p>
+        </div>
+
+        <h2>Короткая модель проекта</h2>
+        <div class="layer-stack">
+          <div class="layer"><strong>EntryPoint</strong><span>Собирает зависимости, запускает соединение и корневой набор ECS-фич.</span></div>
+          <div class="layer"><strong>Server</strong><span>Создаёт сущности, владеет истиной, проверяет бой и раскладывает результат по сетевым объектам.</span></div>
+          <div class="layer"><strong>Shared</strong><span>Данные и чистая симуляция: Entitas, движение, бой, контракты сети и воксельный мир.</span></div>
+          <div class="layer"><strong>Client</strong><span>Читает устройства, предсказывает только своего игрока, создаёт зеркала и рисует персонажей, камеру, чанки и эффекты.</span></div>
+          <div class="layer"><strong>Unity assets</strong><span>Сцена, префабы, ScriptableObject-конфиги, материалы, шейдеры, риг и контент.</span></div>
+        </div>
+
+        <h2>Главная цепочка</h2>
+        <div class="flow" aria-label="Путь команды игрока">
+          <div class="flow-step"><strong>Устройство</strong><small><code>DesktopInputSource</code> читает WASD, мышь и кнопки.</small></div>
+          <div class="flow-step"><strong>Намерение</strong><small><code>InputCommand</code> привязан к тику и не содержит результата.</small></div>
+          <div class="flow-step"><strong>Предсказание</strong><small>Владелец сразу выполняет <code>PlayerSimulationStep</code>.</small></div>
+          <div class="flow-step"><strong>Авторитет</strong><small>Сервер выполняет тот же шаг и все многосущностные системы.</small></div>
+          <div class="flow-step"><strong>Сверка</strong><small>FishNet возвращает <code>PlayerReconcileSnapshot</code>.</small></div>
+          <div class="flow-step"><strong>Картинка</strong><small>Мост, <code>NetworkTransform</code> и client services обновляют отображение.</small></div>
+        </div>
+
+        <h2>С чего читать</h2>
+        <div class="grid three">
+          <a class="card card-link" href="architecture.html">
+            <h3>Я новый в проекте</h3>
+            <p>Начни с ролей процесса, сборок и порядка запуска сцены.</p>
+          </a>
+          <a class="card card-link" href="ecs.html">
+            <h3>Хочу понять ECS</h3>
+            <p>Контекст, сущности, компоненты, фичи, системы и точный состав игрока.</p>
+          </a>
+          <a class="card card-link" href="networking.html">
+            <h3>FishNet незнаком</h3>
+            <p>Соединение, спавн, владелец, SyncVar, prediction, replay и reconcile с нуля.</p>
+          </a>
+          <a class="card card-link" href="server.html">
+            <h3>Что делает сервер</h3>
+            <p>Полный авторитетный путь: подключение → сущность → тик → синхронизация.</p>
+          </a>
+          <a class="card card-link" href="client.html">
+            <h3>Как появляется картинка</h3>
+            <p>Зеркала сущностей, персонажи, камера, чанки и косметические снаряды.</p>
+          </a>
+          <a class="card card-link" href="adding-feature.html">
+            <h3>Хочу добавить фичу</h3>
+            <p>Пошаговый маршрут от решения об авторитете до тестов и регистрации.</p>
+          </a>
+        </div>
+
+        <h2>Что нельзя потерять из виду</h2>
+        <div class="grid two">
+          <div class="card">
+            <h3>Сервер — источник истины</h3>
+            <p>Клиент сообщает намерение. Позиция, попадание, урон, смерть, лут и мир решаются сервером. Единственное исключение — временное предсказание собственного персонажа с обязательной сверкой.</p>
+          </div>
+          <div class="card">
+            <h3>Время — целые тики</h3>
+            <p>Симуляция идёт 30 раз в секунду. Кулдауны, фазы и таймеры хранят абсолютные границы тиков. <code>Time.deltaTime</code> разрешён только отображению.</p>
+          </div>
+          <div class="card">
+            <h3>Shared не видит стороны</h3>
+            <p><code>_Project.Shared</code> не ссылается на Client или Server. Это не соглашение на словах: границу проверяют asmdef.</p>
+          </div>
+          <div class="card">
+            <h3>Мир не едет целиком</h3>
+            <p>Сервер передаёт сид и параметры. Клиент строит ту же базу локально; в будущем по сети пойдут только дельты изменений и контрольный хэш.</p>
+          </div>
+        </div>
+
+        <h2>Навигация по предметным областям</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Вопрос</th><th>Главная страница</th><th>Продолжение</th></tr></thead>
+            <tbody>
+              <tr><td>Кто и в каком порядке всё создаёт?</td><td><a href="architecture.html#startup">Архитектура → Запуск</a></td><td><a href="ecs.html#initialization">ECS → Инициализация</a></td></tr>
+              <tr><td>Как создаётся игрок?</td><td><a href="ecs.html#entity-creation">ECS → Создание сущности</a></td><td><a href="networking.html#spawn">FishNet → Спавн</a></td></tr>
+              <tr><td>Почему клиент движется сразу?</td><td><a href="networking.html#prediction">FishNet → Предсказание</a></td><td><a href="flows.html#move">Поток движения</a></td></tr>
+              <tr><td>Где работает конкретная система?</td><td><a href="ecs.html#features">ECS → Фичи и системы</a></td><td><a href="server.html#tick">Серверный тик</a></td></tr>
+              <tr><td>Как ECS становится GameObject?</td><td><a href="client.html#mirror">Клиент → ECS-зеркало</a></td><td><a href="networking.html#bridge">Сетевой мост</a></td></tr>
+              <tr><td>Как строится рельеф?</td><td><a href="world.html#generation">Мир → Генерация</a></td><td><a href="world.html#streaming">Конвейер чанков</a></td></tr>
+              <tr><td>Почему решение принято именно так?</td><td><a href="decisions.html">Принятые решения</a></td><td><a href="maintenance.html#sources">Источники истины</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="footer">CubePG · локальная документация проекта · обновлено <span data-updated></span></footer>
+      </article>
+    </main>
+  </div>
+</body>
+</html>

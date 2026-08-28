@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Сквозные процессы CubePG от пользовательского события до конкретных систем и отображения.">
+<title>Сквозные процессы — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
+<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
+<main class="content"><article class="page">
+  <section class="hero"><p class="eyebrow">Причина → данные → результат</p><h1>Сквозные процессы</h1><p class="lead">Здесь проект показан не по папкам, а по событиям. Каждый маршрут начинается с внешней причины и заканчивается наблюдаемым результатом.</p></section>
+
+  <h2 id="connect">Подключился новый клиент</h2>
+  <div class="flow"><div class="flow-step"><strong>NetworkLauncher</strong><small>Запускает клиент.</small></div><div class="flow-step"><strong>Tugboat</strong><small>Открывает connection.</small></div><div class="flow-step"><strong>Start scenes</strong><small>Клиент готов к игровым объектам.</small></div><div class="flow-step"><strong>Handshakes</strong><small>World seed + combat content.</small></div><div class="flow-step"><strong>PlayerFactory</strong><small>Entity + prefab + owner.</small></div><div class="flow-step"><strong>Views</strong><small>Mirror, character, camera, chunks.</small></div></div>
+
+  <h2 id="move">Игрок нажал W</h2>
+  <div class="flow"><div class="flow-step"><strong>DesktopInputSource</strong><small>Сохраняет move axis.</small></div><div class="flow-step"><strong>InputCommand</strong><small>Ось + look на конкретный tick.</small></div><div class="flow-step"><strong>Replicate</strong><small>Команда идёт владельцу и серверу.</small></div><div class="flow-step"><strong>PlayerSimulationStep</strong><small>Direction, velocity, voxel move, yaw.</small></div><div class="flow-step"><strong>Reconcile</strong><small>Сервер исправляет владельца.</small></div><div class="flow-step"><strong>Rig</strong><small>NetworkObject сглаживает, ноги шагают.</small></div></div>
+  <p>Remote clients не получают input и не выполняют replay чужого игрока: они видят интерполированный серверный Transform.</p>
+
+  <h2 id="attack">Игрок начал атаку</h2>
+  <div class="flow"><div class="flow-step"><strong>Pressed button</strong><small>Не теряется между кадром и тиком.</small></div><div class="flow-step"><strong>Action state</strong><small>Проверка перехода, combo и buffer.</small></div><div class="flow-step"><strong>Local clip</strong><small>Фаза берётся из simulation tick.</small></div><div class="flow-step"><strong>Server active phase</strong><small>Создаёт hit query.</small></div><div class="flow-step"><strong>History</strong><small>Проверка прошлой позы и voxel wall.</small></div><div class="flow-step"><strong>Damage request</strong><small>Передача в Health pipeline.</small></div></div>
+
+  <h2 id="damage">Цель получила урон</h2>
+  <div class="flow"><div class="flow-step"><strong>DamageRequest</strong><small>Source, target, amount, tick.</small></div><div class="flow-step"><strong>Validate</strong><small>Ссылки и числа корректны.</small></div><div class="flow-step"><strong>PvP</strong><small>Команды/opt-in разрешают.</small></div><div class="flow-step"><strong>I-frames</strong><small>Dodge/spawn/dead не запрещают.</small></div><div class="flow-step"><strong>ApplyDamage</strong><small>Меняет Health.</small></div><div class="flow-step"><strong>Death/regen</strong><small>Следующие системы реагируют на state.</small></div></div>
+
+  <h2 id="chunk">Камера приблизилась к новому чанку</h2>
+  <div class="flow"><div class="flow-step"><strong>Camera center</strong><small>Перешёл границу chunk coordinate.</small></div><div class="flow-step"><strong>Residency policy</strong><small>Считает desired set.</small></div><div class="flow-step"><strong>Generation job</strong><small>Seed → packed voxels.</small></div><div class="flow-step"><strong>Neighbours</strong><small>Ждёт 26 соседей.</small></div><div class="flow-step"><strong>Mesh job</strong><small>Faces, AO, water indices.</small></div><div class="flow-step"><strong>ChunkViewPool</strong><small>Mesh становится видимым.</small></div></div>
+
+  <h2 id="disconnect">Клиент отключился</h2>
+  <div class="flow"><div class="flow-step"><strong>Remote state stop</strong><small>FishNet сообщает серверу.</small></div><div class="flow-step"><strong>PlayerSpawner</strong><small>Находит игрока по connection.</small></div><div class="flow-step"><strong>Despawn</strong><small>Убирает NetworkObject.</small></div><div class="flow-step"><strong>DestroyEntity</strong><small>Удаляет gameplay state.</small></div><div class="flow-step"><strong>Registries</strong><small>Удаляют mappings/views.</small></div><div class="flow-step"><strong>World</strong><small>Residency позже выгружает лишнее.</small></div></div>
+
+  <h2>Как читать незнакомый процесс</h2>
+  <ol><li>Найди внешний триггер: input, FishNet event, tick или camera frame.</li><li>Найди контракт данных: component, message, snapshot или view state.</li><li>Проследи, где меняется авторитетное состояние.</li><li>Отдельно проследи, как оно попадает в Unity Transform/Mesh/rig/UI.</li><li>Проверь обратный путь: cleanup, despawn, cancel или reconcile.</li></ol>
+  <footer class="footer">Для реализации: <a href="adding-feature.html">как добавить фичу</a>. Для терминов: <a href="glossary.html">словарь</a>.</footer>
+</article></main></div></body></html>

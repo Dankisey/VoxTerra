@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Правила поддержки HTML-документации CubePG."><title>Поддержка документации — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
+<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside><main class="content"><article class="page">
+<section class="hero"><p class="eyebrow">Документация — часть изменения</p><h1>Как поддерживать сайт</h1><p class="lead">Обновляй объяснение в той же задаче, где меняется архитектура. Сайт не заменяет правила и решения, а превращает их и фактический код в понятную карту.</p></section>
+
+<h2>Когда обновление обязательно</h2>
+<ul class="checklist"><li>Добавлена, удалена или переупорядочена ECS feature/system.</li><li>Компонент появился, сменил смысл или вошёл в prediction snapshot.</li><li>Изменился состав entity в factory или client mirror.</li><li>Появился network message, RPC, SyncVar, serializer или новый ownership flow.</li><li>Изменились server/client/shared responsibilities или asmdef links.</li><li>Изменились world generation, storage, streaming budgets, meshing или collision.</li><li>Добавлен presentation service, view registry или иной ECS→Unity bridge.</li><li>Принято архитектурное решение, закрыта веха или изменился проверенный current state.</li></ul>
+
+<h2>Что обновлять</h2>
+<div class="table-wrap"><table><thead><tr><th>Изменение</th><th>Страницы</th></tr></thead><tbody>
+<tr><td>Новый subsystem</td><td><code>architecture.html</code>, тематическая страница, <code>project-map.html</code></td></tr>
+<tr><td>ECS feature/system/component</td><td><code>ecs.html</code>, при необходимости <code>flows.html</code></td></tr>
+<tr><td>Сеть / ownership / prediction</td><td><code>networking.html</code>, <code>server.html</code>, <code>client.html</code></td></tr>
+<tr><td>World pipeline</td><td><code>world.html</code> и соответствующий flow</td></tr>
+<tr><td>Новое решение</td><td>Сначала зеркальные decisions/rules, затем <code>decisions.html</code></td></tr>
+<tr><td>Новый термин</td><td><code>glossary.html</code></td></tr>
+<tr><td>Новая страница</td><td><code>assets/site.js</code>, входящие и исходящие ссылки</td></tr>
+</tbody></table></div>
+
+<h2>Порядок обновления</h2>
+<ol><li>Проверь фактический код, scene/prefab/asset и тесты. Не переписывай в сайт предположение из плана как сделанный факт.</li><li>Если изменено правило или решение, синхронно обнови зеркала <code>AGENTS.md</code>/<code>CLAUDE.md</code> и <code>.codex</code>/<code>.claude</code>.</li><li>Обнови страницу от общего смысла к конкретному классу: причина → граница → поток → данные → scripts.</li><li>Добавь перекрёстные ссылки в обе стороны. Читатель не должен возвращаться на главную ради соседней темы.</li><li>Обнови дату в <code>assets/site.js</code>, только если действительно сверил current-state страницы.</li><li>Запусти проверку локальных <code>href</code>, поиск удалённых имён и <code>git diff --check</code>.</li></ol>
+
+<h2>Правила текста</h2>
+<ul><li>Пиши по-русски, а имена типов, методов, путей и технические термины оставляй как в коде.</li><li>Сначала объясни роль, затем детали реализации. Каждая большая тема спускается до реальных scripts.</li><li>Не смешивай авторитетное состояние, predicted state и presentation state.</li><li>Указывай причину неочевидного решения и цену альтернативы, но не дублируй весь журнал decisions.</li><li>«Работает» допустимо только с наблюдаемой проверкой. План, наличие файла и <code>success: true</code> не доказывают результат.</li><li>Сохраняй минималистичный шаблон: общий CSS/JS, без внешних CDN и generated bundle.</li></ul>
+
+<h2>Минимальная проверка ссылок</h2>
+<pre><code>$pages = Get-ChildItem Documentation -Filter *.html
+foreach ($page in $pages) {
+  $html = Get-Content $page.FullName -Raw
+  [regex]::Matches($html, 'href=&quot;([^&quot;]+)&quot;') | ForEach-Object {
+    $href = $_.Groups[1].Value
+    if ($href -notmatch '^(https?:|#)' ) {
+      $file = ($href -split '#')[0]
+      if ($file -and -not (Test-Path (Join-Path $page.DirectoryName $file))) {
+        "BROKEN: $($page.Name) -> $href"
+      }
+    }
+  }
+}</code></pre>
+
+<h2 id="sources">Источники истины</h2>
+<div class="layer-stack"><div class="layer"><strong>Код, assets, tests</strong><span>Факт текущей реализации.</span></div><div class="layer"><strong>AGENTS / CLAUDE + rules</strong><span>Обязательные ограничения и процесс работы.</span></div><div class="layer"><strong>decisions.md</strong><span>Почему приняты неочевидные решения.</span></div><div class="layer"><strong>concept / roadmap / active plan</strong><span>Замысел, порядок и состояние вех.</span></div><div class="layer"><strong>Documentation/</strong><span>Объяснение для человека; при расхождении сверяется и исправляется по источникам выше.</span></div></div>
+
+<div class="callout good"><p class="callout-title">Definition of done для документации</p><p>Новая фича найдена в навигации, её server/client граница названа, components и systems перечислены, сетевой путь объяснён, concrete scripts указаны, ссылки проходят проверку.</p></div>
+<footer class="footer">Вход на сайт: <a href="index.html">обзор</a> · шаблон практической реализации: <a href="adding-feature.html">как добавить фичу</a>.</footer>
+</article></main></div></body></html>

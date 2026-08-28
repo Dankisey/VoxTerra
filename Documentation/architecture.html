@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Архитектура CubePG: сборки, роли процесса, запуск сцены и жизненные циклы.">
+  <title>Архитектура · CubePG</title>
+  <link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script>
+</head>
+<body><div class="shell">
+  <aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav"></nav></aside>
+  <main class="content"><article class="page">
+    <p class="eyebrow">Уровень 1 → устройство приложения</p>
+    <h1>Архитектура</h1>
+    <p class="lead">Карта сверху вниз: какую игру строим, какие процессы могут работать, что разрешено каждой сборке и как сцена превращается в запущенную симуляцию.</p>
+
+    <nav class="toc"><strong>На странице</strong><ul>
+      <li><a href="#purpose">Цель и ограничения</a></li><li><a href="#roles">Роли процесса</a></li>
+      <li><a href="#assemblies">Сборки</a></li><li><a href="#startup">Порядок запуска</a></li>
+      <li><a href="#lifecycles">Жизненные циклы</a></li><li><a href="#invariants">Инварианты</a></li>
+    </ul></nav>
+
+    <h2 id="purpose">Что строится</h2>
+    <p>CubePG — кооперативная action-RPG в бесконечном изменяемом воксельном мире. Игровой ориентир — «Terraria в 3D»: исследование ведёт к точкам интереса, луту, росту силы и боссам, которые открывают следующий тир мест. Личный остров для строительства будет отдельным карманным миром.</p>
+    <div class="grid three">
+      <div class="card"><h3>Серверный авторитет</h3><p>До сотни игроков суммарно и потенциально незнакомые участники. Клиенту нельзя доверять результаты действий.</p></div>
+      <div class="card"><h3>Предсказуемый экшен</h3><p>Коммитные атаки, рывок, стрельба и лаг-компенсация требуют фиксированного тика и воспроизводимого шага владельца.</p></div>
+      <div class="card"><h3>Локально генерируемый мир</h3><p>Ландшафт не должен съедать сеть. Одинаковый код строит базовый мир на обеих сторонах из сида.</p></div>
+    </div>
+
+    <h2 id="roles">Три режима одного приложения</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Режим</th><th>FishNet-флаги</th><th>Что реально работает</th><th>Что не работает</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Чистый клиент</strong></td><td><code>IsClientStarted = true</code><br><code>IsServerStarted = false</code></td><td>Ввод, prediction своего игрока, зеркала, камера, персонажи, меши мира, эффекты.</td><td>Корневой ECSRunner не тикает; авторитетные системы и спавн не выполняются.</td></tr>
+        <tr><td><strong>Listen-server / host</strong></td><td>оба флага <code>true</code></td><td>Сервер и локальный клиент в одном процессе. Один Entitas-контекст и один текущий <code>WorldService</code>.</td><td>Клиентские зеркала не создаются: серверные сущности уже существуют.</td></tr>
+        <tr><td><strong>Dedicated server</strong></td><td>сервер <code>true</code>, клиент <code>false</code>, сборка <code>UNITY_SERVER</code></td><td>Соединения, мир без мешей, сущности, симуляция, проверки, sync.</td><td>Нет камеры, рига, HUD, материалов и <code>ChunkViewPool</code>; используется <code>NullChunkMeshSink</code>.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout">
+      <p class="callout-title">Как игра понимает свою роль</p>
+      <p>Нет глобального enum «я клиент». Код проверяет фактическое состояние FishNet: <code>NetworkManager.IsServerStarted</code>, <code>IsClientStarted</code>, а у объекта — <code>IsOwner</code>. Компиляционная директива <code>UNITY_SERVER</code> используется только там, где клиентского кода физически не должно быть в headless-билде.</p>
+    </div>
+
+    <h2 id="assemblies">Сборки и направление зависимостей</h2>
+    <div class="flow">
+      <div class="flow-step"><strong>_Project.Shared</strong><small>Самодостаточные данные и симуляция.</small></div>
+      <div class="flow-step"><strong>Client / Server</strong><small>Каждая сторона видит Shared, но не друг друга.</small></div>
+      <div class="flow-step"><strong>EntryPoint</strong><small>Единственное место, которое видит обе стороны и собирает приложение.</small></div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Assembly</th><th>Ответственность</th><th>Ключевые ссылки</th><th>Особенности</th></tr></thead>
+      <tbody>
+        <tr><td><code>_Project.Shared</code></td><td>Entitas-компоненты и системы, чистый player step, combat math, сетевые контракты, мир.</td><td>Entitas DLL, FishNet runtime, Zenject, Burst, Collections, Mathematics.</td><td><code>allowUnsafeCode</code>; не ссылается на Client/Server.</td></tr>
+        <tr><td><code>_Project.Client</code></td><td>Устройства, клиентские зеркала, камера, персонажи, эффекты, Mesh/UI.</td><td>Shared, FishNet, Input System, URP, R3, PrimeTween.</td><td><code>allowUnsafeCode</code>; код исключается из headless там, где нужно.</td></tr>
+        <tr><td><code>_Project.Server</code></td><td>Спавн и авторитет, server events, реестр сетевых объектов, sync-системы.</td><td>Shared, FishNet, Zenject.</td><td><code>allowUnsafeCode</code>; не знает про Client.</td></tr>
+        <tr><td><code>_Project.EntryPoint</code></td><td>DI-композиция, запуск сети, часы тика, регистрация фич.</td><td>Shared + Client + Server.</td><td>Composition root; игровой логики здесь нет.</td></tr>
+        <tr><td><code>_Project.Editor</code></td><td>Импорт <code>.vox</code>, asset menu, type drawers.</td><td>Все runtime-сборки.</td><td>Только Editor.</td></tr>
+        <tr><td><code>_Project.Tests</code></td><td>Edit-mode тесты чистой логики и реальных ассетов.</td><td>Shared + Client + Editor.</td><td>Только Editor, <code>UNITY_INCLUDE_TESTS</code>.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="startup">Порядок запуска</h2>
+    <div class="flow">
+      <div class="flow-step"><strong>1. Unity</strong><small>Загружает <code>ProjectContext.prefab</code>.</small></div>
+      <div class="flow-step"><strong>2. ProjectInstaller</strong><small>Создаёт долгоживущий <code>AssetProvider</code>.</small></div>
+      <div class="flow-step"><strong>3. Gameplay scene</strong><small><code>NetworkManager.Awake</code> переносит объект в DontDestroyOnLoad.</small></div>
+      <div class="flow-step"><strong>4. SceneContext</strong><small><code>GameplayInstaller</code> создаёт граф сервисов сцены.</small></div>
+      <div class="flow-step"><strong>5. Bootstrap</strong><small>Собирает корневой Entitas Feature и вызывает Initialize.</small></div>
+      <div class="flow-step"><strong>6. Launcher</strong><small><kbd>H</kbd> стартует server+client; <kbd>J</kbd> — только client.</small></div>
+    </div>
+
+    <h3>Что именно биндует GameplayInstaller</h3>
+    <div class="grid two">
+      <div class="card"><h4>Simulation</h4><p><code>Contexts</code>, <code>SystemsFactory</code>, <code>ECSRunner</code>, <code>NetworkIdAllocator</code>, настройки движения, <code>NetworkManager</code>, сетевые часы и launcher.</p></div>
+      <div class="card"><h4>World</h4><p><code>WorldSeed</code>, <code>ChunkStore</code>, таблицы блоков, генератор, источники резидентности, sink мешей и <code>WorldService</code>.</p></div>
+      <div class="card"><h4>Server + Net</h4><p>Каталоги, история боя, фабрика и spawner игроков, authority внешности, seed/content broadcasters, реестры и клиентские receivers/mirror.</p></div>
+      <div class="card"><h4>Input + Presentation</h4><p>История ввода, desktop source, camera state, sender, FollowCamera, character registry/driver, projectile presentation и debug overlay.</p></div>
+    </div>
+    <p><code>GameplayBootstrap</code> получает фичи через <code>SystemsFactory</code> в порядке: <code>SimulationTick → Movement → Melee → Projectile → Health → NetworkSync</code>. Подробнее — <a href="ecs.html#initialization">в разделе ECS</a>.</p>
+
+    <h2 id="lifecycles">Четыре разных жизненных цикла</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Цикл</th><th>Кто ведёт</th><th>Частота</th><th>Что там разрешено</th></tr></thead>
+      <tbody>
+        <tr><td>Симуляционный тик</td><td>FishNet <code>TimeManager</code> → <code>NetworkSimulationClock</code></td><td>30 Гц, только сервер</td><td>Entitas-фичи, абсолютные номера тиков, никакого <code>deltaTime</code>.</td></tr>
+        <tr><td>Prediction tick</td><td><code>PlayerNetworkBridge.[Replicate]</code></td><td>по сетевому тику, сервер + владелец</td><td>Только компактный шаг одного игрока через <code>PlayerSimulationStep</code>.</td></tr>
+        <tr><td>Кадровый Tick</td><td>Zenject <code>ITickable</code></td><td>каждый render frame</td><td>Ввод кадра, стриминг чанков, presentation services, HUD.</td></tr>
+        <tr><td>LateTick</td><td>Zenject <code>ILateTickable</code></td><td>в конце кадра</td><td>Кости, сборка вью, камера; порядок задан через <code>BindExecutionOrder</code>.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout warn"><p class="callout-title">Почему мир не ECS-фича</p><p><code>WorldService</code> — job-конвейер с кадровыми бюджетами и нативной памятью. Он готовит данные асинхронно, а симуляция только читает их через <code>IWorld</code>. Втискивать streaming в 30-герцовый ECS-тик означало бы реагировать рывками и смешать два разных вида состояния.</p></div>
+
+    <h2 id="invariants">Инварианты архитектуры</h2>
+    <ol>
+      <li>Истина живёт на сервере; клиент меняет только временное предсказанное состояние своего игрока.</li>
+      <li>Симуляция фиксирована на 30 Гц, игровое время — целые тики.</li>
+      <li>Ландшафт не пересылается: сид + детерминированная генерация + будущие дельты.</li>
+      <li>Сеть и Entitas встречаются только в мостах и sync-слое.</li>
+      <li>Ссылки Unity не хранятся в ECS-компонентах.</li>
+      <li>Движение, voxel collision и hit detection не полагаются на PhysX.</li>
+      <li>Порядок, влияющий на результат, стабилизируется сортировкой по <code>NetworkId</code>.</li>
+      <li>Клиент отправляет намерение, никогда не отправляет «я попал» или «моя позиция такая».</li>
+    </ol>
+    <p>Причины и цена этих решений собраны на странице <a href="decisions.html">«Принятые решения»</a>.</p>
+
+    <footer class="footer">Следующий уровень: <a href="ecs.html">ECS и сущности</a> · <a href="networking.html">FishNet</a></footer>
+  </article></main>
+</div></body></html>

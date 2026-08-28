@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Пошаговое добавление ECS и сетевой фичи в CubePG.">
+<title>Как добавить фичу — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
+<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
+<main class="content"><article class="page">
+  <section class="hero"><p class="eyebrow">Рабочий маршрут</p><h1>Как добавить новую фичу</h1><p class="lead">Порядок не начинается с MonoBehaviour или RPC. Сначала фиксируется авторитет и состояние, затем чистая симуляция, сетевой контракт, представление и проверка всех ролей.</p></section>
+
+  <h2>0. До кода</h2>
+  <ul class="checklist"><li>Прочитаны подходящие правила из <code>.codex/rules/</code> или зеркала <code>.claude/rules/</code>.</li><li>Проверены <code>.codex/decisions.md</code> и тематические pitfalls.</li><li>Сформулировано, что является игровым результатом, а что косметикой.</li><li>Назван авторитет каждой части: server, predicted owner, remote presentation.</li><li>Новая библиотека не добавляется без явного согласования.</li></ul>
+
+  <h2>1. Нарисуй три колонки</h2>
+  <div class="split"><div class="card side server"><h3>Server</h3><p>Права, проверки, полное состояние, взаимодействие сущностей, сохранение и итог.</p></div><div class="card side client"><h3>Client</h3><p>Устройство, немедленный feedback, prediction собственного состояния, views и UI.</p></div></div>
+  <div class="card side shared"><h3>Shared</h3><p>Компоненты, чистая формула, contracts и geometry, которые должны компилироваться без ссылки Client↔Server.</p></div>
+
+  <h2>2. Определи данные</h2>
+  <ol><li>Добавь уникально названные <code>[Game]</code>-компоненты только в <code>_Project.Shared</code>.</li><li>Компонент содержит данные, не методы, Unity objects, service references или изменяемые ссылочные коллекции.</li><li>Время — целые тики: <code>ReadyAtTick</code>, <code>DurationTicks</code>, а не seconds float.</li><li>Если поле влияет на replay собственного игрока, добавь его также в <code>PlayerSimulationState</code> и reconcile snapshot.</li><li>Если порядок по сущностям влияет на результат, предусмотрен стабильный <code>NetworkId</code>.</li></ol>
+
+  <h2>3. Добавь симуляцию</h2>
+  <p>Одна система — одно действие, имя «глагол + субъект». Система выбирает группу matcher-ом, читает и меняет только заявленные данные. Взаимодействие множества сущностей живёт на сервере. Повторяемая логика владельца оформляется чистым step, который одинаково зовут server и prediction.</p>
+  <pre><code>Features/NewThing/
+├── NewThingFeature.cs
+├── NewThingFeatureComponents.cs
+└── Systems/
+    ├── ValidateNewThingSystem.cs
+    ├── ApplyNewThingSystem.cs
+    └── CleanupNewThingSystem.cs</code></pre>
+  <p>Зарегистрируй feature в <code>GameplayBootstrap</code>. Незарегистрированная система компилируется, но никогда не запускается.</p>
+
+  <h2>4. Перегенерируй Entitas API</h2>
+  <ol><li>Дай Unity сначала скомпилировать новые component classes в <code>Library/ScriptAssemblies/_Project.Shared.dll</code>.</li><li>Из корня выполни <code>./Jenny-Gen.bat gen</code>.</li><li>Не редактируй <code>Shared/Generated/</code>: Jenny очищает эту папку.</li><li>Дай Unity скомпилировать generated API второй раз.</li></ol>
+  <p><code>IgnoreNamespaces = true</code>, поэтому два одинаковых имени component class в разных namespace всё равно конфликтуют.</p>
+
+  <h2>5. Спроектируй сеть</h2>
+  <div class="table-wrap"><table><thead><tr><th>Вопрос</th><th>Обычно ответ</th></tr></thead><tbody>
+    <tr><td>Что клиент просит?</td><td>Минимальное намерение: кнопка, направление, выбранный slot, request id, tick.</td></tr>
+    <tr><td>Что сервер перепроверяет?</td><td>Право, ресурс, диапазон времени, расстояние, мир, цель, стоимость и результат.</td></tr>
+    <tr><td>Нужно replay?</td><td>Добавить в <code>InputCommand</code>/<code>PlayerSimulationStep</code>/<code>PlayerReconcileSnapshot</code>.</td></tr>
+    <tr><td>Редкое session data?</td><td>Отдельный FishNet message/broadcast и receiver.</td></tr>
+    <tr><td>Длительное состояние observers?</td><td>Bridge state / SyncVar или NetworkTransform.</td></tr>
+    <tr><td>Одноразовая косметика?</td><td>ObserversRpc с dedupe key и при необходимости cancel.</td></tr>
+  </tbody></table></div>
+  <p>Сериализатор получает round-trip test. Для Unity.Mathematics не полагайся на автоматически выведенный comparer.</p>
+
+  <h2>6. Создание сущности</h2>
+  <p>Добавь стартовые компоненты в серверную фабрику, а не в view. Если отдельному клиенту нужны эти данные для prediction, добавь их в <code>ClientEntityMirror.TryBecomePredicted</code>. Удалённому mirror не копируй весь серверный state без причины.</p>
+  <p>Если нужен NetworkObject, он спавнится сервером из FishNet <code>SpawnablePrefabs</code>, получает owner connection и явный <code>LinkEntity</code>. Gameplay network prefab не загружается через Addressables.</p>
+
+  <h2>7. Отображение</h2>
+  <ol><li>Клиентский <code>*View</code> читает bridge/entity state и меняет только Unity presentation.</li><li><code>*Registrator</code> допустим только как Unity→entity bridge.</li><li>View не считает damage, cooldown или collision симуляции.</li><li>Кадровая интерполяция и <code>deltaTime</code> допустимы только для картинки.</li><li>У predicted effect есть способ подтвердить, дедуплицировать и отменить.</li></ol>
+
+  <h2>8. Проверка</h2>
+  <ul class="checklist"><li>Edit-mode unit tests проверяют чистую формулу и каждый фильтр.</li><li>Serializer round-trip сохраняет все поля.</li><li>Reconcile test доказывает восстановление нового prediction state.</li><li>Проверен host: один процесс, обе роли.</li><li>Проверен pure client: mirror + owned prediction + remote interpolation.</li><li>Проверен dedicated compile path <code>UNITY_SERVER</code>.</li><li>Нет gameplay logic в <code>Update()</code> и нет Unity Physics в rollback state.</li><li>Результат визуально проверен пользователем, если критерий нельзя доказать тестом.</li></ul>
+
+  <h2>9. Документация</h2>
+  <p>Обнови feature/system matrix в <code>ecs.html</code>, сетевой путь в <code>networking.html</code>, нужный flow и карту файлов. Новое архитектурное решение сначала фиксируется в зеркальных <code>.codex/decisions.md</code> / <code>.claude/decisions.md</code>, затем объясняется здесь человеческим языком.</p>
+  <div class="callout danger"><p class="callout-title">Стоп-сигналы</p><p>Остановись и спроси, если реализация требует нарушить архитектурный инвариант, добавить библиотеку, выбрать ещё не решённый gameplay-параметр или хранить игровое состояние в сервисе/MonoBehaviour.</p></div>
+  <footer class="footer">Контекст: <a href="architecture.html">архитектура</a> · <a href="ecs.html">системы и компоненты</a> · <a href="networking.html#feature">сетевой чек-лист</a>.</footer>
+</article></main></div></body></html>
