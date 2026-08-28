@@ -1,0 +1,40 @@
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.EntitasCore;
+using Unity.Mathematics;
+using CombatModeRules = _Project.Code.Shared.Combat.CombatMode;
+
+namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
+{
+    /// <summary>Восстанавливает здоровье только вне боя и после задержки от последнего урона.</summary>
+    public sealed class RegenerateHealthSystem : IteratingSystem
+    {
+        private readonly GameContext _game;
+        private readonly HealthDefinition _health;
+
+        public RegenerateHealthSystem(Contexts contexts, CombatCatalog catalog)
+            : base(contexts.game, GameMatcher.AllOf(
+                GameMatcher.Health,
+                GameMatcher.LastDamagedTick,
+                GameMatcher.CombatModeUntilTick).NoneOf(GameMatcher.Dead))
+        {
+            _game = contexts.game;
+            _health = catalog.Definitions.Health;
+        }
+
+        protected override void Execute(GameEntity entity)
+        {
+            if (entity.health.Current >= entity.health.Max)
+                return;
+
+            uint tick = (uint)_game.simulationTick.Value;
+
+            if (tick < entity.lastDamagedTick.Value + (uint)_health.RegenDelayTicks)
+                return;
+
+            if (CombatModeRules.IsActive(entity.combatModeUntilTick.Value, tick))
+                return;
+
+            entity.ReplaceHealth(math.min(entity.health.Max, entity.health.Current + _health.RegenPerTick), entity.health.Max);
+        }
+    }
+}

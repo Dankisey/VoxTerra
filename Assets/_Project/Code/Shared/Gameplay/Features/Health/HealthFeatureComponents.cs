@@ -1,0 +1,142 @@
+using Entitas;
+using Entitas.CodeGeneration.Attributes;
+
+namespace _Project.Code.Shared.Gameplay.Features.Health
+{
+    /// <summary>Текущее и максимальное здоровье сущности.</summary>
+    [Game]
+    public sealed class HealthComponent : IComponent
+    {
+        public float Current;
+        public float Max;
+    }
+
+    /// <summary>Последний тик, в котором сущность получила урон.</summary>
+    [Game]
+    public sealed class LastDamagedTickComponent : IComponent
+    {
+        public uint Value;
+    }
+
+    /// <summary>Тик, в котором сущность умерла последний раз.</summary>
+    [Game]
+    public sealed class DeathTickComponent : IComponent
+    {
+        public uint Value;
+    }
+
+    /// <summary>Тик, с которого мёртвая сущность снова может появиться.</summary>
+    [Game]
+    public sealed class RespawnAtTickComponent : IComponent
+    {
+        public uint Value;
+    }
+
+    /// <summary>Первая граница тика без защиты после появления.</summary>
+    [Game]
+    public sealed class SpawnProtectionUntilTickComponent : IComponent
+    {
+        public uint Value;
+    }
+
+    /// <summary>Авторитетная точка, в которую возвращается сущность при возрождении.</summary>
+    [Game]
+    public sealed class SpawnPositionComponent : IComponent
+    {
+        public Unity.Mathematics.float3 Value;
+    }
+
+    /// <summary>Команда сущности для фильтра friendly fire.</summary>
+    [Game]
+    public sealed class TeamIdComponent : IComponent
+    {
+        public byte Value;
+    }
+
+    /// <summary>Владелец добровольно включил PvP.</summary>
+    [Game]
+    public sealed class PvPEnabledComponent : IComponent
+    {
+        public bool Value;
+    }
+
+    /// <summary>Сущность мертва и не принимает обычный ввод.</summary>
+    [Game]
+    public sealed class DeadComponent : IComponent
+    {
+    }
+
+    /// <summary>Запрос применить один атомарный урон к сетевой цели.</summary>
+    [Game]
+    public sealed class DamageRequestComponent : IComponent
+    {
+        public uint TargetNetworkId;
+        public uint SourceNetworkId;
+        public float Amount;
+        public ushort DefinitionId;
+        public ushort EffectId;
+        public ushort DamageTypeId;
+        public uint OriginalTick;
+        public uint EffectBatchId;
+    }
+
+    /// <summary>Запрос прошёл базовую проверку формы и ссылок.</summary>
+    [Game]
+    public sealed class DamageValidatedComponent : IComponent
+    {
+    }
+
+    /// <summary>Запрос прошёл фильтр команд и добровольного PvP.</summary>
+    [Game]
+    public sealed class DamagePvPAcceptedComponent : IComponent
+    {
+    }
+
+    /// <summary>Историческое состояние цели уже проверено lag-compensation слоем.</summary>
+    [Game]
+    public sealed class DamageHistoricalStateValidatedComponent : IComponent
+    {
+    }
+
+    /// <summary>Запрос прошёл защиту появления и кадры неуязвимости.</summary>
+    [Game]
+    public sealed class DamageAllowedComponent : IComponent
+    {
+    }
+
+    /// <summary>Урон, реально применённый к цели; живёт на request-entity один тик.</summary>
+    [Game]
+    public sealed class DamageAppliedComponent : IComponent
+    {
+        public float Amount;
+    }
+
+    [Game]
+    public sealed class HealRequestComponent : IComponent
+    {
+        public uint TargetNetworkId;
+        public uint SourceNetworkId;
+        public float Amount;
+    }
+
+    /// <summary>Запрос открыть источнику окно вампиризма.</summary>
+    [Game]
+    public sealed class LifestealRequestComponent : IComponent
+    {
+        public uint SourceNetworkId;
+        public float Fraction;
+        public int DurationTicks;
+    }
+
+    /// <summary>Открытое окно вампиризма: доля возвращаемого урона и его последний тик.</summary>
+    /// <remarks>
+    /// Окно живёт на источнике, а не на пачке эффектов: урон залпа стрел приходит через
+    /// несколько тиков после применения способности, и привязка к одной эмиссии его потеряла бы.
+    /// </remarks>
+    [Game]
+    public sealed class LifestealComponent : IComponent
+    {
+        public float Fraction;
+        public uint ExpiresAtTick;
+    }
+}
