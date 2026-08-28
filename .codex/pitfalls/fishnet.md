@@ -56,7 +56,7 @@ paths: ["**/Net/**/*.cs", "**/*Bridge.cs", "**/*Launcher.cs", "**/*.prefab", "**
 **Что делать.** Написать компаратор руками и пометить его `[CustomComparer]`
 (из `FishNet.CodeGenerating`): статический метод, возвращающий `bool`, ровно два параметра
 одного типа. Класть удобно рядом с сериализатором того же типа — так и сделано
-в `InputCommandSerializer` и `MovementSnapshotSerializer`. Сравнивать поля-векторы
+в `InputCommandSerializer` и `PlayerReconcileSnapshotSerializer`. Сравнивать поля-векторы
 покомпонентно.
 
 **Правило шире одного случая.** Любой тип `Unity.Mathematics` в данных, которые FishNet
@@ -95,3 +95,18 @@ paths: ["**/Net/**/*.cs", "**/*Bridge.cs", "**/*Launcher.cs", "**/*.prefab", "**
 
 **Отдельно.** «Расталкивает по невидимым позициям» — хороший признак того, что сломано
 именно отображение, а не симуляция: сущности на сервере всё это время были синхронны.
+
+## Стрела видна владельцу, но зрителю не приходит и ошибок нет
+
+**Симптом.** Владелец видит предсказанную стрелу, второй процесс — ничего. В консоли и
+release-логе нет ошибки: авторитетная projectile-entity вообще не успела появиться.
+
+**Причина.** `CombatActionState.PhaseStartedAtTick` заполняется `InputCommand.Tick`, который
+назначает FishNet. Код спавна и отмены сравнивал его с `_game.simulationTick.Value` — это
+отдельная ось времени Entitas. При сдвиге даже на один тик короткая фаза `Release` проходила
+мимо и сервер не вызывал visual RPC.
+
+**Что делать.** Одноразовый выпуск связывать с той же командой: сравнивать
+`PhaseStartedAtTick` с `source.input.Value.Tick` и в
+`SpawnReleasedBowProjectilesSystem`, и в `SynchronizeProjectileVisualsSystem`. Регрессионный
+тест обязан отдельно задавать разные FishNet и ECS ticks.
