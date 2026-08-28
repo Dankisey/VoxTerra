@@ -46,13 +46,17 @@ MonoBehaviour:
   _bobHeight: 0.05
   _rollDegrees: 5
   _swayTimeConstant: 0.09
-  _runLeanDegrees: 15
+  _runLeanDegrees: 8.78
   _leanDegreesPerAcceleration: 0.5
   _maxLeanDegrees: 22
   _leanTimeConstant: 0.1
   _maxHeadYawDegrees: 70
   _maxHeadPitchDegrees: 45
   _headTimeConstant: 0.12
+  _dodgeLeanDegrees: 18
+  _dodgeHandTrail: 0.16
+  _dodgeFootTrail: 0.2
+  _dodgePoseTimeConstant: 0.04
   _clipStateName: Capoeira
   _clipTicks: 103
   _maxCrouch: 0.12
