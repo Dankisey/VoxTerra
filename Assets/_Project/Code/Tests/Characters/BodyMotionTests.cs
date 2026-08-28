@@ -300,89 +300,73 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(sampled.z, limited.z);
         }
 
-        /// <remarks>
-        /// Голова добирает то, что корпус не довернул: он останавливается в мёртвой зоне,
-        /// и без головы персонаж выглядит косящим мимо собственного прицела.
-        /// </remarks>
         [Test]
-        public void Head_TurnsTowardsLook()
+        public void Head_FreeCameraDoesNotTurnTheHead()
         {
-            float headYaw = HeadYawAfterLooking(math.radians(40f), 0f, 120);
+            float headYaw = HeadYawAfterLooking(math.radians(40f), 0f, false, 120);
 
-            Assert.AreEqual(40f, math.degrees(headYaw), 1f);
+            Assert.AreEqual(0f, math.degrees(headYaw), 0.0001f);
         }
 
         [Test]
-        public void Head_LookingStraightAhead_StaysStraight()
+        public void Head_FreeCameraDoesNotPitchTheHead()
         {
-            float headYaw = HeadYawAfterLooking(math.radians(70f), math.radians(70f), 120);
+            float headPitch = HeadPitchAfterLooking(math.radians(30f), false, 120);
 
-            Assert.AreEqual(0f, math.degrees(headYaw), 0.5f);
+            Assert.AreEqual(0f, math.degrees(headPitch), 0.0001f);
         }
 
-        /// <remarks>
-        /// Без предела голова уходила бы за спину: после большого разворота корпус
-        /// останавливается, не догнав взгляд.
-        /// </remarks>
         [Test]
-        public void Head_DoesNotTurnBeyondTheLimit()
+        public void Head_CombatCameraTurnsYawRelativeToTheBody()
         {
-            float headYaw = HeadYawAfterLooking(math.radians(170f), 0f, 240);
+            float headYaw = HeadYawAfterLooking(math.radians(40f), math.radians(10f), true, 120);
 
-            Assert.AreEqual(_settings.MaxHeadYawDegrees, math.degrees(headYaw), 1f);
+            Assert.AreEqual(30f, math.degrees(headYaw), 0.1f);
         }
 
-        /// <remarks>
-        /// Курс корпуса приходит кватернионом, то есть свёрнутым, а угол взгляда копится
-        /// клиентом без свёртки. Несвёрнутая разница вывернула бы голову на оборот: взгляд
-        /// на 190° — это 170° влево, а не 190° вправо.
-        /// </remarks>
         [Test]
-        public void Head_LookBeyondHalfTurn_GoesTheShortWay()
+        public void Head_CombatCameraTurnsPitch()
         {
-            float headYaw = HeadYawAfterLooking(math.radians(190f), 0f, 240);
+            float headPitch = HeadPitchAfterLooking(math.radians(30f), true, 120);
 
-            Assert.Less(headYaw, 0f, "голова пошла длинной дугой");
-            Assert.AreEqual(-_settings.MaxHeadYawDegrees, math.degrees(headYaw), 1f);
+            Assert.AreEqual(30f, math.degrees(headPitch), 0.1f);
         }
 
-        /// <remarks>
-        /// Сглаживание — не украшение: зрителю угол взгляда приезжает ступеньками,
-        /// и голова без сглаживания дёргалась бы на каждой посылке.
-        /// </remarks>
         [Test]
-        public void Head_DoesNotSnapToLookInOneFrame()
+        public void DodgePose_LeansAndPullsHandsOppositeToTheDirection()
         {
-            float afterOneFrame = HeadYawAfterLooking(math.radians(60f), 0f, 1);
+            for (int frame = 1; frame <= 12; frame++)
+            {
+                _body.Update(
+                    float3.zero,
+                    quaternion.identity,
+                    float2.zero,
+                    false,
+                    true,
+                    0f,
+                    float3.zero,
+                    0f,
+                    false,
+                    _proportions,
+                    FRAME,
+                    _settings);
+            }
 
-            Assert.Greater(afterOneFrame, 0f, "голова не тронулась вовсе");
-            Assert.Less(math.degrees(afterOneFrame), 30f, "голова прыгнула к взгляду за кадр");
+            Assert.That(_body.Lean, Is.GreaterThan(0f));
+            Assert.That(_body.LeftHand.z, Is.LessThan(-0.01f));
+            Assert.That(_body.RightHand.z, Is.LessThan(-0.01f));
         }
 
-        /// <remarks>
-        /// Питч едет по сети ради стрелкового оружия: направление выстрела задаётся им,
-        /// и проверять попадание обязан сервер. Голова — первое, что этот угол показывает.
-        /// </remarks>
         [Test]
-        public void Head_FollowsLookPitch()
+        public void DodgePose_TrailsFeetWithoutChangingTheirHeight()
         {
-            float headPitch = HeadPitchAfterLooking(math.radians(30f), 120);
+            float3 foot = new float3(0.2f, 0.1f, 0.6f);
 
-            Assert.AreEqual(30f, math.degrees(headPitch), 1f);
-        }
+            float3 trailed = DodgePose.TrailingFoot(foot, 0f, 1f, 0.2f);
 
-        /// <remarks>
-        /// Камере разрешено уходить до 80° вниз — она облетает персонажа сверху, — а шея
-        /// так не гнётся. Голова просто перестаёт следовать за камерой в крайних положениях.
-        /// </remarks>
-        [Test]
-        public void Head_DoesNotPitchBeyondTheLimit()
-        {
-            float down = HeadPitchAfterLooking(math.radians(80f), 240);
-            float up = HeadPitchAfterLooking(math.radians(-75f), 240);
-
-            Assert.AreEqual(_settings.MaxHeadPitchDegrees, math.degrees(down), 1f);
-            Assert.AreEqual(-_settings.MaxHeadPitchDegrees, math.degrees(up), 1f);
+            Assert.That(trailed.x, Is.EqualTo(0.2f).Within(0.0001f));
+            Assert.That(trailed.y, Is.EqualTo(0.1f).Within(0.0001f));
+            Assert.That(trailed.z, Is.EqualTo(0.4f).Within(0.0001f));
         }
 
         private float CrouchAfterFall(float verticalSpeed)
@@ -407,7 +391,7 @@ namespace _Project.Code.Tests.Characters
             {
                 float phase = frame * FRAME / 0.625f % 1f;
 
-                motion.Update(float3.zero, quaternion.identity, float2.zero, velocity, phase, false, _proportions, FRAME, _settings);
+                motion.Update(float3.zero, quaternion.identity, float2.zero, false, velocity, phase, false, _proportions, FRAME, _settings);
 
                 lowest = math.min(lowest, motion.LeftHand.z);
                 highest = math.max(highest, motion.LeftHand.z);
@@ -423,31 +407,31 @@ namespace _Project.Code.Tests.Characters
 
         private void Step(float3 velocity, float3 root, float gaitPhase, bool isAirborne)
         {
-            _body.Update(root, quaternion.identity, float2.zero, velocity, gaitPhase, isAirborne, _proportions, FRAME, _settings);
+            _body.Update(root, quaternion.identity, float2.zero, false, velocity, gaitPhase, isAirborne, _proportions, FRAME, _settings);
         }
 
         /// <summary>Гоняет кадры на месте с заданным взглядом и отдаёт доворот головы.</summary>
-        private float HeadYawAfterLooking(float lookYaw, float bodyYaw, int frames)
+        private float HeadYawAfterLooking(float lookYaw, float bodyYaw, bool isCombatMode, int frames)
         {
-            LookFor(new float2(lookYaw, 0f), bodyYaw, frames);
+            LookFor(new float2(lookYaw, 0f), bodyYaw, isCombatMode, frames);
 
             return _body.HeadYaw;
         }
 
         /// <summary>Тот же прогон, но отдаёт наклон головы.</summary>
-        private float HeadPitchAfterLooking(float lookPitch, int frames)
+        private float HeadPitchAfterLooking(float lookPitch, bool isCombatMode, int frames)
         {
-            LookFor(new float2(0f, lookPitch), 0f, frames);
+            LookFor(new float2(0f, lookPitch), 0f, isCombatMode, frames);
 
             return _body.HeadPitch;
         }
 
-        private void LookFor(float2 look, float bodyYaw, int frames)
+        private void LookFor(float2 look, float bodyYaw, bool isCombatMode, int frames)
         {
             quaternion rotation = quaternion.RotateY(bodyYaw);
 
             for (int frame = 1; frame <= frames; frame++)
-                _body.Update(float3.zero, rotation, look, float3.zero, 0f, false, _proportions, FRAME, _settings);
+                _body.Update(float3.zero, rotation, look, isCombatMode, float3.zero, 0f, false, _proportions, FRAME, _settings);
         }
     }
 }

@@ -1,0 +1,107 @@
+using System;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
+using _Project.Code.Shared.Net;
+using FishNet.Serializing;
+using NUnit.Framework;
+using Unity.Mathematics;
+
+namespace _Project.Code.Tests.Net
+{
+    /// <summary>Частый сетевой контракт ввода не должен молча терять боевые поля.</summary>
+    [TestFixture]
+    public sealed class InputCommandSerializationTests
+    {
+        // FishNet packs UInt16/UInt32 values. These are the on-wire payload sizes for the
+        // fixed representative inputs below, not a sum of the unmanaged field sizes.
+        private const int INPUT_COMMAND_BYTES = 24;
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 103;
+
+        [Test]
+        public void InputCommand_SurvivesSerialization()
+        {
+            InputCommand source = new InputCommand(
+                123u,
+                new float2(-0.25f, 0.75f),
+                1.2f,
+                -0.4f,
+                true,
+                PlayerInputButtons.PrimaryAttack | PlayerInputButtons.AbilityOne,
+                PlayerInputButtons.Dodge | PlayerInputButtons.AbilityOne,
+                180,
+                42,
+                121u);
+
+            Writer writer = new Writer();
+            writer.WriteInputCommand(source);
+
+            ArraySegment<byte> bytes = writer.GetArraySegment();
+            Reader reader = new Reader(bytes, null);
+            InputCommand received = reader.ReadInputCommand();
+
+            Assert.That(InputCommandSerializer.CompareInputCommand(source, received), Is.True);
+            Assert.That(bytes.Count, Is.EqualTo(INPUT_COMMAND_BYTES));
+        }
+
+        [Test]
+        public void PlayerReconcileSnapshot_SurvivesSerialization()
+        {
+            PlayerSimulationState state = new PlayerSimulationState
+            {
+                Movement = new MovementState
+                {
+                    Position = new float3(1.5f, 2.5f, 3.5f),
+                    Velocity = new float3(-1f, 0.25f, 4f),
+                    Yaw = 1.25f,
+                    IsGrounded = true
+                },
+                CombatModeUntilTick = 101u,
+                EquippedWeaponId = (ushort)CombatActionId.Bow,
+                ActionId = 7,
+                ActionPhaseIndex = 2,
+                ActionPhaseStartedAtTick = 98u,
+                ActionPhaseEndsAtTick = 105u,
+                ActionStartedAtTick = 94u,
+                ActionInstanceId = 17u,
+                ComboIndex = 3,
+                LockedYaw = -0.75f,
+                ActionClaimedTick = 94u,
+                ActionRequestId = 42,
+                BufferedInputUntilTick = 112u,
+                BufferedButtons = PlayerInputButtons.AbilityThree,
+                BufferedActionYaw = 0.75f,
+                Stamina = 65f,
+                StaminaRegenBlockedUntilTick = 125u,
+                DodgeIFramesUntilTick = 106u,
+                HealthCurrent = 75f,
+                HealthMax = 100f,
+                LastDamagedTick = 101u,
+                DeathTick = 0u,
+                RespawnAtTick = 190u,
+                SpawnProtectionUntilTick = 210u,
+                IsDead = true,
+                AbilityResource = 40f,
+                AbilityOneReadyAtTick = 120u,
+                AbilityTwoReadyAtTick = 130u,
+                AbilityThreeReadyAtTick = 140u,
+                AbilityResourceRegenBlockedUntilTick = 128u,
+                PredictedStatusCount = 2,
+                MoveSpeed = 6.5f,
+                PendingImpulse = new float3(2f, 0f, -3f)
+            };
+            PlayerReconcileSnapshot source = new PlayerReconcileSnapshot(99u, state);
+
+            Writer writer = new Writer();
+            writer.WritePlayerReconcileSnapshot(source);
+
+            ArraySegment<byte> bytes = writer.GetArraySegment();
+            Reader reader = new Reader(bytes, null);
+            PlayerReconcileSnapshot received = reader.ReadPlayerReconcileSnapshot();
+
+            Assert.That(PlayerReconcileSnapshotSerializer.ComparePlayerReconcileSnapshot(source, received), Is.True);
+            Assert.That(received.ToState().Movement.Rotation, Is.EqualTo(quaternion.RotateY(state.Movement.Yaw)));
+            Assert.That(bytes.Count, Is.EqualTo(PLAYER_RECONCILE_SNAPSHOT_BYTES));
+        }
+    }
+}

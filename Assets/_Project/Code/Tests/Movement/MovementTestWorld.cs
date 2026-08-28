@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Stats;
 using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -158,7 +159,7 @@ namespace _Project.Code.Tests.Movement
             entity.AddRotation(quaternion.identity);
             entity.AddVelocity(float3.zero);
             entity.AddDirection(float3.zero);
-            entity.AddSpeed(speed);
+            entity.AddMoveSpeed(speed);
             entity.AddJumpSpeed(jumpSpeed);
             entity.AddCapsuleShape(CHARACTER_RADIUS, CHARACTER_HEIGHT);
             entity.AddInput(default(InputCommand));

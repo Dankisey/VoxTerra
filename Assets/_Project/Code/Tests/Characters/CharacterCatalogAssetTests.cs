@@ -21,11 +21,11 @@ namespace _Project.Code.Tests.Characters
     [TestFixture]
     public sealed class CharacterCatalogAssetTests
     {
-        private const string CATALOG_PATH = "Assets/_Project/Settings/CharacterPartCatalog.asset";
+        private const string CATALOG_PATH = "Assets/_Project/Settings/Characters/CharacterPartCatalog.asset";
         private const string RIG_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
         private const string RIG_SCRIPT_PATH = "Tools/Blender/build_character_rig.py";
         private const string RIG_HEIGHT_KEY = "HEIGHT = ";
-        private const string PLAYER_SETTINGS_PATH = "Assets/_Project/Settings/PlayerSettings.asset";
+        private const string PLAYER_SETTINGS_PATH = "Assets/_Project/Settings/Players/PlayerSettings.asset";
         private const string SHAPE_HEIGHT_FIELD = "_capsuleHeight";
 
         private CharacterPartCatalog _catalog;
