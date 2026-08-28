@@ -1,7 +1,9 @@
 ﻿using System;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -42,6 +44,7 @@ namespace _Project.Code.Server.Features.Players
         private readonly PlayerSettings _settings;
         private readonly IWorld _world;
         private readonly MovementSettings _movement;
+        private readonly CombatCatalog _combatCatalog;
         private readonly AppearanceAuthority _appearance;
 
         private NetworkObject _prefab;
@@ -55,6 +58,7 @@ namespace _Project.Code.Server.Features.Players
             PlayerSettings settings,
             IWorld world,
             MovementSettings movement,
+            CombatCatalog combatCatalog,
             AppearanceAuthority appearance)
         {
             _game = contexts.game;
@@ -65,6 +69,7 @@ namespace _Project.Code.Server.Features.Players
             _settings = settings;
             _world = world;
             _movement = movement;
+            _combatCatalog = combatCatalog;
             _appearance = appearance;
         }
 
@@ -79,7 +84,7 @@ namespace _Project.Code.Server.Features.Players
 
             PlayerNetworkBridge bridge = instance.GetComponent<PlayerNetworkBridge>();
 
-            bridge.LinkEntity(entity, _world, _movement);
+            bridge.LinkEntity(entity, _world, _movement, _combatCatalog);
             bridge.WriteBody(BodyOf());
             bridge.WriteAppearance(appearance);
             _objects.Register(networkId, instance.transform, bridge);
@@ -204,11 +209,26 @@ namespace _Project.Code.Server.Features.Players
             entity.AddBodyYaw(0f);
             entity.AddVelocity(float3.zero);
             entity.AddDirection(float3.zero);
-            entity.AddSpeed(_settings.Speed);
             entity.AddJumpSpeed(_settings.JumpSpeed);
             entity.AddCapsuleShape(_settings.CapsuleRadius, _settings.CapsuleHeight);
             entity.AddInput(default(InputCommand));
             entity.AddAppearance(appearance);
+            entity.AddCombatModeUntilTick(0u);
+            entity.AddEquippedWeaponId((ushort)CombatActionId.Katana);
+            entity.AddCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Neutral, 0u, 0u, 0u, 0u, 0, 0f, 0u, 0);
+            entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
+            entity.AddStamina(_combatCatalog.Definitions.Dodge.StaminaMax);
+            entity.AddStaminaRegenBlockedUntilTick(0u);
+            entity.AddDodgeIFramesUntilTick(0u);
+            entity.AddHealth(_combatCatalog.Definitions.Health.MaxHealth, _combatCatalog.Definitions.Health.MaxHealth);
+            entity.AddLastDamagedTick(0u);
+            entity.AddDeathTick(0u);
+            entity.AddRespawnAtTick(0u);
+            entity.AddSpawnProtectionUntilTick((uint)_game.simulationTick.Value + (uint)_combatCatalog.Definitions.Health.SpawnProtectionTicks);
+            entity.AddSpawnPosition(spawnPosition);
+            entity.AddTeamId(0);
+            entity.AddPvPEnabled(false);
+            AddCombatState(entity);
 
             // Движение игрока ведёт предсказание, а не системы: тег заставляет их пропустить
             // эту сущность, иначе движение применится дважды за тик.
@@ -219,6 +239,34 @@ namespace _Project.Code.Server.Features.Players
             entity.isGrounded = false;
 
             return entity;
+        }
+
+        /// <summary>
+        /// Заводит статы, статусы и способности из общего боевого каталога.
+        /// </summary>
+        /// <remarks>
+        /// Базовая скорость приезжает из настроек игрока, а не из каталога: по сети она едет
+        /// вместе с габаритами и её же читает предсказание владельца. Каталог задаёт только
+        /// идентификатор стата, его вид и запасное значение.
+        /// </remarks>
+        private void AddCombatState(GameEntity entity)
+        {
+            CombatCatalogData definitions = _combatCatalog.Definitions;
+            CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(definitions.Stats);
+            stats.SetBase(CombatStatKind.MoveSpeed, _settings.Speed);
+            stats.Resolve(default(CombatStatModifierBuffer));
+
+            AbilityLoadout loadout = AbilityLoadout.FromCatalog(definitions);
+
+            entity.AddCombatStats(stats);
+            entity.AddCombatStatModifiers(default(CombatStatModifierBuffer));
+            entity.AddCombatStatuses(default(CombatStatusBuffer));
+            entity.AddMoveSpeed(stats.ValueOf(CombatStatKind.MoveSpeed));
+            entity.AddPendingImpulse(float3.zero);
+            entity.AddAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
+            entity.AddAbilityCooldowns(0u, 0u, 0u);
+            entity.AddAbilityResource(definitions.AbilityResource.Max, definitions.AbilityResource.Max);
+            entity.AddAbilityResourceRegenBlockedUntilTick(0u);
         }
     }
 }

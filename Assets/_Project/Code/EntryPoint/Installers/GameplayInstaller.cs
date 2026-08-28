@@ -1,13 +1,16 @@
 ﻿using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation;
+using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.World;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Server.Net;
 using _Project.Code.Server.World;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
@@ -41,9 +44,11 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private TerrainSettings _terrainSettings;
         [SerializeField] private MovementSettings _movementSettings;
         [SerializeField] private PlayerSettings _playerSettings;
+        [SerializeField] private CombatCatalog _combatCatalog;
         [SerializeField] private CharacterPartCatalog _characterCatalog;
         [SerializeField] private Material _characterMaterial;
         [SerializeField] private CharacterAnimationSettings _characterAnimation;
+        [SerializeField] private CameraSettings _cameraSettings;
 
         public override void InstallBindings()
         {
@@ -136,6 +141,8 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<TerrainSettings>().FromInstance(_terrainSettings).AsSingle();
 
             Container.Bind<PlayerSettings>().FromInstance(_playerSettings).AsSingle();
+            Container.Bind<CombatCatalog>().FromInstance(_combatCatalog).AsSingle();
+            Container.BindInterfacesAndSelfTo<CombatHistory>().AsSingle();
 
             // За интерфейсом хранилища внешности до вехи M10 стоит заглушка: сохранения нет
             // никогда, игрок всегда получает набор по умолчанию из каталога.
@@ -145,11 +152,14 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<PlayerFactory>().AsSingle();
             Container.BindInterfacesAndSelfTo<PlayerSpawner>().AsSingle();
             Container.BindInterfacesAndSelfTo<WorldSeedBroadcaster>().AsSingle();
+            Container.BindInterfacesAndSelfTo<CombatContentBroadcaster>().AsSingle();
 
 #if !UNITY_SERVER
             // Приёмник сида — клиентская половина рукопожатия. На хосте сообщение приходит
             // самому себе, и это нормальный путь: присвоение сида идемпотентно.
             Container.BindInterfacesAndSelfTo<WorldSeedReceiver>().AsSingle();
+            Container.Bind<CombatContentState>().AsSingle();
+            Container.BindInterfacesAndSelfTo<CombatContentReceiver>().AsSingle();
 
             // Зеркало сущностей — тоже клиентская половина. На хосте оно ничего не делает:
             // серверные сущности игроков там уже есть.
@@ -161,6 +171,8 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindInput()
         {
             Container.Bind<InputHistory>().AsSingle();
+            Container.Bind<CameraSettings>().FromInstance(_cameraSettings).AsSingle();
+            Container.Bind<CombatCameraInputState>().AsSingle();
             Container.BindInterfacesAndSelfTo<DesktopInputSource>().AsSingle();
             Container.BindInterfacesAndSelfTo<CursorLock>().AsSingle();
             Container.BindInterfacesAndSelfTo<LocalInputSender>().AsSingle();
@@ -189,6 +201,7 @@ namespace _Project.Code.EntryPoint.Installers
                 .FromMethod(_ => new CharacterAssembler(_characterCatalog, _characterMaterial))
                 .AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterViewRegistry>().AsSingle();
+            Container.BindInterfacesAndSelfTo<ProjectilePresentationService>().AsSingle();
 
             // Шагатель: правит кости после аниматора и до подтяжки торса.
             Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();

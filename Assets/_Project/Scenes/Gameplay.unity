@@ -384,12 +384,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3aa028de64cfbb04f9d85b4199844d2b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.FollowCamera
-  _pivotHeight: 1.4
-  _minDistance: 3
-  _maxDistance: 12
-  _distance: 7
-  _zoomStep: 1
-  _followResponsiveness: 12
+  _settings: {fileID: 0}
 --- !u!81 &663894132
 AudioListener:
   m_ObjectHideFlags: 0
@@ -498,9 +493,11 @@ MonoBehaviour:
   _terrainSettings: {fileID: 11400000, guid: b5d025fdd14927b458f7e9d67e81961d, type: 2}
   _movementSettings: {fileID: 11400000, guid: 768bb5f3ac09eb94687e11d7c191a768, type: 2}
   _playerSettings: {fileID: 11400000, guid: 06afa8a5aa52dca4ca4c34bc9a464fc9, type: 2}
+  _combatCatalog: {fileID: 11400000, guid: 547178e6a66afd249b4c566803028bad, type: 2}
   _characterCatalog: {fileID: 11400000, guid: 3c9268f19efafb04bb01c2c0208464af, type: 2}
   _characterMaterial: {fileID: 2100000, guid: cd1b213033cf70f44beb35df6b8b1325, type: 2}
   _characterAnimation: {fileID: 11400000, guid: 3cbf68dc8db980246849b73af10c4a91, type: 2}
+  _cameraSettings: {fileID: 11400000, guid: 9d27d6a58b3a23c4c8e66c16b6c3bf66, type: 2}
 --- !u!114 &1010886990
 MonoBehaviour:
   m_ObjectHideFlags: 0
