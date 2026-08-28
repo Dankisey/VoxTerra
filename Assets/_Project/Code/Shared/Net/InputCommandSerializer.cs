@@ -35,7 +35,12 @@ namespace _Project.Code.Shared.Net
                 && left.MoveAxis.y == right.MoveAxis.y
                 && left.Yaw == right.Yaw
                 && left.Pitch == right.Pitch
-                && left.IsJumpRequested == right.IsJumpRequested;
+                && left.IsJumpHeld == right.IsJumpHeld
+                && left.HeldButtons == right.HeldButtons
+                && left.PressedButtons == right.PressedButtons
+                && left.CombatZoom == right.CombatZoom
+                && left.RequestId == right.RequestId
+                && left.ClaimedTick == right.ClaimedTick;
         }
 
         public static void WriteInputCommand(this Writer writer, InputCommand value)
@@ -45,7 +50,12 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.MoveAxis.y);
             writer.WriteSingle(value.Yaw);
             writer.WriteSingle(value.Pitch);
-            writer.WriteBoolean(value.IsJumpRequested);
+            writer.WriteBoolean(value.IsJumpHeld);
+            writer.WriteUInt8Unpacked((byte)value.HeldButtons);
+            writer.WriteUInt8Unpacked((byte)value.PressedButtons);
+            writer.WriteUInt8Unpacked(value.CombatZoom);
+            writer.WriteUInt16(value.RequestId);
+            writer.WriteUInt32(value.ClaimedTick);
         }
 
         public static InputCommand ReadInputCommand(this Reader reader)
@@ -55,9 +65,24 @@ namespace _Project.Code.Shared.Net
             float moveAxisY = reader.ReadSingle();
             float yaw = reader.ReadSingle();
             float pitch = reader.ReadSingle();
-            bool isJumpRequested = reader.ReadBoolean();
+            bool isJumpHeld = reader.ReadBoolean();
+            PlayerInputButtons heldButtons = (PlayerInputButtons)reader.ReadUInt8Unpacked();
+            PlayerInputButtons pressedButtons = (PlayerInputButtons)reader.ReadUInt8Unpacked();
+            byte combatZoom = reader.ReadUInt8Unpacked();
+            ushort requestId = reader.ReadUInt16();
+            uint claimedTick = reader.ReadUInt32();
 
-            return new InputCommand(tick, new float2(moveAxisX, moveAxisY), yaw, pitch, isJumpRequested);
+            return new InputCommand(
+                tick,
+                new float2(moveAxisX, moveAxisY),
+                yaw,
+                pitch,
+                isJumpHeld,
+                heldButtons,
+                pressedButtons,
+                combatZoom,
+                requestId,
+                claimedTick);
         }
     }
 }

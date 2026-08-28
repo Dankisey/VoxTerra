@@ -1,5 +1,11 @@
 ﻿using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatMode;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.World;
 using FishNet.Object;
 using FishNet.Object.Prediction;
@@ -15,15 +21,15 @@ namespace _Project.Code.Shared.Net
     /// в которой работает клиентское предсказание.
     /// </summary>
     /// <remarks>
-    /// Игровой логики здесь нет и быть не должно: вся арифметика движения лежит
-    /// в <see cref="MovementStep"/>, и мост её только вызывает. Инвариант 5 держится тем,
+    /// Игровой логики здесь нет и быть не должно: общий шаг живёт в
+    /// <see cref="PlayerSimulationStep"/>, и мост его только вызывает. Инвариант 5 держится тем,
     /// что мост — единственное место, где встречаются сеть и Entitas.
     ///
     /// <b>Как устроено предсказание.</b> Каждый тик мост зовёт реплицируемый метод
     /// <see cref="Move"/>. У владельца он считает движение немедленно, не дожидаясь сервера,
     /// и складывает команду в очередь на отправку. На сервере тот же метод выполняется
     /// по пришедшей команде и даёт истину. После шага систем сервер снимает
-    /// <see cref="MovementSnapshot"/> и рассылает его; у владельца FishNet сравнивает снимок
+    /// <see cref="PlayerReconcileSnapshot"/> и рассылает его; у владельца FishNet сравнивает снимок
     /// со своим предсказанным состоянием того же тика и при расхождении откатывает состояние
     /// и переигрывает все тики после него.
     ///
@@ -44,6 +50,12 @@ namespace _Project.Code.Shared.Net
     [DisallowMultipleComponent]
     public sealed class PlayerNetworkBridge : NetworkBehaviour
     {
+        /// <summary>Локальные и авторитетные visual-события стрелы для presentation-слоя.</summary>
+        public event System.Action<ProjectileVisualMessage> ProjectileSpawned;
+        public event System.Action<uint, uint> ProjectileCancelled;
+
+        private const float PROJECTILE_LAUNCH_HEIGHT_RATIO = 0.65f;
+
         /// <remarks>
         /// Тип <c>Vector3</c>, а не <c>float3</c>: у FishNet для него есть готовый
         /// сериализатор. Мост — это и есть граница с сетью, преобразование уместно здесь.
@@ -76,7 +88,57 @@ namespace _Project.Code.Shared.Net
         private GameEntity _entity;
         private IWorld _world;
         private MovementSettings _settings;
+        private DodgeDefinition _dodge;
+        private HealthDefinition _health;
+        private WeaponDefinition _katana;
+        private WeaponDefinition _bow;
+        private ProjectileDefinition _projectile;
+        private CombatAimParams _aim;
+        private CombatCatalog _catalog;
         private IPlayerInputSource _inputSource;
+        private uint _lastPredictedProjectileKey;
+        private bool _hasPublishedPredictedProjectile;
+
+        /// <summary>Авторитетное или предсказанное окончание боевого режима этого игрока.</summary>
+        public uint CombatModeUntilTick => _entity != null && _entity.isEnabled && _entity.hasCombatModeUntilTick
+            ? _entity.combatModeUntilTick.Value
+            : 0u;
+
+        /// <summary>Идёт ли у локально доступной сущности скользящий рывок в указанном тике.</summary>
+        public bool IsDodging(uint tick)
+        {
+            return _entity != null
+                && _entity.isEnabled
+                && _entity.hasCombatActionState
+                && _entity.combatActionState.ActionId == (ushort)CombatActionId.Dodge
+                && tick < _entity.combatActionState.PhaseEndsAtTick;
+        }
+
+        /// <summary>Зафиксированный в момент нажатия курс текущего рывка.</summary>
+        public float DodgeYaw => _entity != null && _entity.isEnabled && _entity.hasCombatActionState
+            ? _entity.combatActionState.LockedYaw
+            : 0f;
+
+        /// <summary>Отдаёт отображению уже посчитанное состояние действия без собственной логики.</summary>
+        public bool TryGetCombatAction(out ushort actionId, out byte phaseIndex, out byte comboIndex, out float lockedYaw)
+        {
+            actionId = 0;
+            phaseIndex = 0;
+            comboIndex = 0;
+            lockedYaw = 0f;
+
+            if (_entity == null || _entity.isEnabled == false || _entity.hasCombatActionState == false)
+                return false;
+
+            actionId = _entity.combatActionState.ActionId;
+            phaseIndex = _entity.combatActionState.PhaseIndex;
+            comboIndex = _entity.combatActionState.ComboIndex;
+            lockedYaw = _entity.combatActionState.LockedYaw;
+
+            return true;
+        }
+
+        private HealthDefinition Health => _health ?? HealthDefinition.Default;
 
         private void Awake()
         {
@@ -128,11 +190,22 @@ namespace _Project.Code.Shared.Net
         /// Оба обязаны быть теми же экземплярами, что видят системы: на хосте сервер и клиент
         /// живут в одном процессе и обязаны считать по одному и тому же миру.
         /// </remarks>
-        public void LinkEntity(GameEntity entity, IWorld world, MovementSettings settings)
+        public void LinkEntity(
+            GameEntity entity,
+            IWorld world,
+            MovementSettings settings,
+            CombatCatalog catalog)
         {
             _entity = entity;
             _world = world;
             _settings = settings;
+            _catalog = catalog;
+            _dodge = catalog.Definitions.Dodge;
+            _health = catalog.Definitions.Health;
+            _katana = catalog.Definitions.WeaponById((ushort)CombatActionId.Katana);
+            _bow = catalog.Definitions.WeaponById((ushort)CombatActionId.Bow);
+            _projectile = _bow?.Bow == null ? null : catalog.Definitions.ProjectileById(_bow.Bow.ProjectileId);
+            _aim = catalog.Aim;
 
             ApplyBodyToEntity(_body.Value);
             TryBecomePredicted();
@@ -214,6 +287,27 @@ namespace _Project.Code.Shared.Net
             }
         }
 
+        private DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
+
+        private AbilityResourceDefinition Resource => _catalog == null
+            ? AbilityResourceDefinition.Default
+            : _catalog.Definitions.AbilityResource;
+
+        /// <summary>Способности владельца по его loadout: сервер и клиент читают один каталог.</summary>
+        private AbilitySlots Abilities()
+        {
+            if (_catalog == null || _entity == null || _entity.isEnabled == false || _entity.hasAbilityLoadout == false)
+                return default(AbilitySlots);
+
+            AbilityLoadoutComponent loadout = _entity.abilityLoadout;
+
+            return AbilitySlots.FromCatalog(
+                _catalog.Definitions,
+                loadout.AbilityOneId,
+                loadout.AbilityTwoId,
+                loadout.AbilityThreeId);
+        }
+
         /// <summary>
         /// Габариты и подвижность, как их прислал сервер. Отображению нужна высота:
         /// из неё выводится масштаб модели.
@@ -255,6 +349,28 @@ namespace _Project.Code.Shared.Net
             _appearance.Value = appearance;
         }
 
+        /// <summary>Рассылает подтверждённое сервером появление стрелы всем наблюдателям.</summary>
+        /// <remarks>
+        /// Вызывает только серверный sync-слой после того, как сущность стрелы уже создана
+        /// общей симуляцией. Мост не вычисляет полёт и не знает причин попадания.
+        /// </remarks>
+        public void BroadcastProjectileSpawn(ProjectileVisualMessage message)
+        {
+            if (IsServerStarted == false)
+                return;
+
+            ReceiveAuthoritativeProjectileSpawn(message);
+        }
+
+        /// <summary>Убирает visual-стрелу после попадания, стены, истечения или отказа сервера.</summary>
+        public void BroadcastProjectileCancel(uint sourceNetworkId, uint predictionKey)
+        {
+            if (IsServerStarted == false)
+                return;
+
+            ReceiveAuthoritativeProjectileCancel(sourceNetworkId, predictionKey);
+        }
+
         /// <summary>
         /// Снимает состояние движения для сверки. FishNet зовёт это на сервере после тика.
         /// </summary>
@@ -263,11 +379,7 @@ namespace _Project.Code.Shared.Net
             if (IsServerStarted == false || IsPredicted() == false)
                 return;
 
-            MovementSnapshot snapshot = new MovementSnapshot(
-                TimeManager.LocalTick,
-                _entity.position.Value,
-                _entity.velocity.Value,
-                _entity.isGrounded);
+            PlayerReconcileSnapshot snapshot = new PlayerReconcileSnapshot(TimeManager.LocalTick, StateOfEntity());
 
             Reconcile(snapshot);
         }
@@ -278,8 +390,8 @@ namespace _Project.Code.Shared.Net
         /// </summary>
         /// <remarks>
         /// Никакой логики в самом методе нет и быть не должно: он берёт состояние
-        /// из компонентов, зовёт <see cref="MovementStep.Execute"/> и кладёт результат
-        /// обратно. Всё, что окажется здесь мимо <c>MovementStep</c>, сервер и клиент
+        /// из компонентов, зовёт <see cref="PlayerSimulationStep.Execute"/> и кладёт результат
+        /// обратно. Всё, что окажется здесь мимо <c>PlayerSimulationStep</c>, сервер и клиент
         /// посчитают по-разному.
         /// </remarks>
         [Replicate]
@@ -294,10 +406,21 @@ namespace _Project.Code.Shared.Net
             // сущности пропускает.
             _entity.ReplaceInput(input);
 
-            MovementState result = MovementStep.Execute(StateOfEntity(), input, _body.Value, _world, _settings);
+            PlayerSimulationState result = PlayerSimulationStep.Execute(
+                StateOfEntity(),
+                input,
+                _body.Value,
+                _world,
+                _settings,
+                Dodge,
+                _katana,
+                _bow,
+                Abilities(),
+                Resource);
 
             ApplyToEntity(result);
-            WriteTransform(result.Position, result.Rotation);
+            WriteTransform(result.Movement.Position, result.Movement.Rotation);
+            PublishPredictedProjectile(result, input, state);
         }
 
         /// <summary>
@@ -305,16 +428,16 @@ namespace _Project.Code.Shared.Net
         /// тики, которые случились после этого снимка.
         /// </summary>
         [Reconcile]
-        private void Reconcile(MovementSnapshot snapshot, Channel channel = Channel.Unreliable)
+        private void Reconcile(PlayerReconcileSnapshot snapshot, Channel channel = Channel.Unreliable)
         {
             if (IsPredicted() == false)
                 return;
 
-            _entity.ReplacePosition(snapshot.Position);
-            _entity.ReplaceVelocity(snapshot.Velocity);
-            _entity.isGrounded = snapshot.IsGrounded;
+            PlayerSimulationState state = snapshot.ToState();
 
-            WriteTransform(snapshot.Position, _entity.rotation.Value);
+            ApplyToEntity(state);
+
+            WriteTransform(state.Movement.Position, state.Movement.Rotation);
         }
 
         private void OnTick()
@@ -325,6 +448,76 @@ namespace _Project.Code.Shared.Net
         private void OnPostTick()
         {
             CreateReconcile();
+        }
+
+        [ObserversRpc(RunLocally = true)]
+        private void ReceiveAuthoritativeProjectileSpawn(ProjectileVisualMessage message, Channel channel = Channel.Reliable)
+        {
+            ProjectileSpawned?.Invoke(message);
+        }
+
+        [ObserversRpc(RunLocally = true)]
+        private void ReceiveAuthoritativeProjectileCancel(
+            uint sourceNetworkId,
+            uint predictionKey,
+            Channel channel = Channel.Reliable)
+        {
+            ProjectileCancelled?.Invoke(sourceNetworkId, predictionKey);
+        }
+
+        /// <summary>Показывает владельцу стрелу без ожидания серверного round-trip.</summary>
+        /// <remarks>
+        /// Повторный replay того же действия здесь не создаёт ещё один visual: ключ — это
+        /// номер action instance, который сервер затем использует в своём подтверждении.
+        /// При отказе сервер пришлёт отмену тем же ключом.
+        /// </remarks>
+        private void PublishPredictedProjectile(
+            PlayerSimulationState result,
+            InputCommand input,
+            ReplicateState state)
+        {
+            if (IsClientStarted == false || IsOwner == false || state.ContainsReplayed())
+                return;
+
+            if (result.ActionId != (ushort)CombatActionId.Bow
+                || result.ActionPhaseIndex != (byte)CombatActionPhase.Release
+                || _entity == null
+                || _entity.isEnabled == false
+                || _projectile == null
+                || _bow?.Bow == null)
+            {
+                return;
+            }
+
+            uint predictionKey = result.ActionInstanceId;
+
+            if (_hasPublishedPredictedProjectile && _lastPredictedProjectileKey == predictionKey)
+                return;
+
+            float speed = BowMath.Speed(_bow.Bow, result.ActionClaimedTick, input.ClaimedTick);
+            float3 position = result.Movement.Position + new float3(
+                0f,
+                _body.Value.Height * PROJECTILE_LAUNCH_HEIGHT_RATIO,
+                0f);
+            float lifetimeSeconds = _projectile.LifetimeTicks * SimulationTime.TICK_DELTA;
+            float3 direction = BowMath.DirectionFromAimRay(
+                _world,
+                _aim,
+                result.Movement.Position,
+                position,
+                input,
+                speed * lifetimeSeconds);
+            ProjectileVisualMessage message = new ProjectileVisualMessage(
+                _entity.networkId.Value,
+                predictionKey,
+                position,
+                direction * speed,
+                _projectile.Gravity,
+                lifetimeSeconds);
+
+            _lastPredictedProjectileKey = predictionKey;
+            _hasPublishedPredictedProjectile = true;
+            ProjectileSpawned?.Invoke(message);
         }
 
         /// <summary>
@@ -378,6 +571,72 @@ namespace _Project.Code.Shared.Net
             _entity.isLocalPlayer = true;
             _entity.isPredictedMovement = true;
 
+            if (_entity.hasCombatModeUntilTick == false)
+                _entity.AddCombatModeUntilTick(0u);
+
+            if (_entity.hasEquippedWeaponId == false)
+                _entity.AddEquippedWeaponId((ushort)CombatActionId.Katana);
+
+            if (_entity.hasCombatActionState == false)
+                _entity.AddCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Neutral, 0u, 0u, 0u, 0u, 0, 0f, 0u, 0);
+
+            if (_entity.hasCombatInputBuffer == false)
+                _entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
+
+            if (_entity.hasStamina == false)
+                _entity.AddStamina(Dodge.StaminaMax);
+
+            if (_entity.hasStaminaRegenBlockedUntilTick == false)
+                _entity.AddStaminaRegenBlockedUntilTick(0u);
+
+            if (_entity.hasDodgeIFramesUntilTick == false)
+                _entity.AddDodgeIFramesUntilTick(0u);
+
+            if (_entity.hasHealth == false)
+                _entity.AddHealth(Health.MaxHealth, Health.MaxHealth);
+
+            if (_entity.hasLastDamagedTick == false)
+                _entity.AddLastDamagedTick(0u);
+
+            if (_entity.hasDeathTick == false)
+                _entity.AddDeathTick(0u);
+
+            if (_entity.hasRespawnAtTick == false)
+                _entity.AddRespawnAtTick(0u);
+
+            if (_entity.hasSpawnProtectionUntilTick == false)
+                _entity.AddSpawnProtectionUntilTick(0u);
+
+            if (_entity.hasSpawnPosition == false)
+                _entity.AddSpawnPosition(transform.position);
+
+            if (_entity.hasTeamId == false)
+                _entity.AddTeamId(0);
+
+            if (_entity.hasPvPEnabled == false)
+                _entity.AddPvPEnabled(false);
+
+            if (_entity.hasAbilityResource == false)
+                _entity.AddAbilityResource(Resource.Max, Resource.Max);
+
+            if (_entity.hasAbilityResourceRegenBlockedUntilTick == false)
+                _entity.AddAbilityResourceRegenBlockedUntilTick(0u);
+
+            if (_entity.hasAbilityCooldowns == false)
+                _entity.AddAbilityCooldowns(0u, 0u, 0u);
+
+            if (_entity.hasAbilityLoadout == false)
+                AddDefaultAbilityLoadout();
+
+            if (_entity.hasCombatStatuses == false)
+                _entity.AddCombatStatuses(default(CombatStatusBuffer));
+
+            if (_entity.hasPendingImpulse == false)
+                _entity.AddPendingImpulse(float3.zero);
+
+            if (_entity.hasMoveSpeed == false)
+                _entity.AddMoveSpeed(_body.Value.Speed);
+
             ApplyBodyToEntity(_body.Value);
         }
 
@@ -409,28 +668,97 @@ namespace _Project.Code.Shared.Net
             return IsServerStarted || IsOwner;
         }
 
-        private MovementState StateOfEntity()
+        private PlayerSimulationState StateOfEntity()
         {
-            return new MovementState
+            return new PlayerSimulationState
             {
-                Position = _entity.position.Value,
-                Velocity = _entity.velocity.Value,
-                Direction = _entity.direction.Value,
-                Rotation = _entity.rotation.Value,
-                Yaw = _entity.bodyYaw.Value,
-                IsGrounded = _entity.isGrounded,
-                IsJumpRequested = false
+                Movement = new MovementState
+                {
+                    Position = _entity.position.Value,
+                    Velocity = _entity.velocity.Value,
+                    Direction = _entity.direction.Value,
+                    Rotation = _entity.rotation.Value,
+                    Yaw = _entity.bodyYaw.Value,
+                    IsGrounded = _entity.isGrounded,
+                    IsJumpRequested = false
+                },
+                CombatModeUntilTick = _entity.combatModeUntilTick.Value,
+                EquippedWeaponId = _entity.equippedWeaponId.Value,
+                ActionId = _entity.combatActionState.ActionId,
+                ActionPhaseIndex = _entity.combatActionState.PhaseIndex,
+                ActionPhaseStartedAtTick = _entity.combatActionState.PhaseStartedAtTick,
+                ActionPhaseEndsAtTick = _entity.combatActionState.PhaseEndsAtTick,
+                ActionStartedAtTick = _entity.combatActionState.ActionStartedAtTick,
+                ActionInstanceId = _entity.combatActionState.ActionInstanceId,
+                ComboIndex = _entity.combatActionState.ComboIndex,
+                LockedYaw = _entity.combatActionState.LockedYaw,
+                ActionClaimedTick = _entity.combatActionState.ClaimedTick,
+                ActionRequestId = _entity.combatActionState.RequestId,
+                BufferedInputUntilTick = _entity.combatInputBuffer.ExpiresAtTick,
+                BufferedButtons = _entity.combatInputBuffer.Buttons,
+                BufferedActionYaw = _entity.combatInputBuffer.LockedYaw,
+                Stamina = _entity.stamina.Value,
+                StaminaRegenBlockedUntilTick = _entity.staminaRegenBlockedUntilTick.Value,
+                DodgeIFramesUntilTick = _entity.dodgeIFramesUntilTick.Value,
+                HealthCurrent = _entity.health.Current,
+                HealthMax = _entity.health.Max,
+                LastDamagedTick = _entity.lastDamagedTick.Value,
+                DeathTick = _entity.deathTick.Value,
+                RespawnAtTick = _entity.respawnAtTick.Value,
+                SpawnProtectionUntilTick = _entity.spawnProtectionUntilTick.Value,
+                IsDead = _entity.isDead,
+                AbilityResource = _entity.abilityResource.Current,
+                AbilityResourceRegenBlockedUntilTick = _entity.abilityResourceRegenBlockedUntilTick.Value,
+                AbilityOneReadyAtTick = _entity.abilityCooldowns.AbilityOneReadyAtTick,
+                AbilityTwoReadyAtTick = _entity.abilityCooldowns.AbilityTwoReadyAtTick,
+                AbilityThreeReadyAtTick = _entity.abilityCooldowns.AbilityThreeReadyAtTick,
+                PredictedStatusCount = (byte)_entity.combatStatuses.Value.Count,
+                MoveSpeed = _entity.moveSpeed.Value,
+                PendingImpulse = _entity.pendingImpulse.Value
             };
         }
 
-        private void ApplyToEntity(MovementState state)
+        private void ApplyToEntity(PlayerSimulationState state)
         {
-            _entity.ReplacePosition(state.Position);
-            _entity.ReplaceVelocity(state.Velocity);
-            _entity.ReplaceDirection(state.Direction);
-            _entity.ReplaceRotation(state.Rotation);
-            _entity.ReplaceBodyYaw(state.Yaw);
-            _entity.isGrounded = state.IsGrounded;
+            MovementState movement = state.Movement;
+
+            _entity.ReplacePosition(movement.Position);
+            _entity.ReplaceVelocity(movement.Velocity);
+            _entity.ReplaceDirection(movement.Direction);
+            _entity.ReplaceRotation(movement.Rotation);
+            _entity.ReplaceBodyYaw(movement.Yaw);
+            _entity.isGrounded = movement.IsGrounded;
+            _entity.ReplaceCombatModeUntilTick(state.CombatModeUntilTick);
+            _entity.ReplaceEquippedWeaponId(state.EquippedWeaponId);
+            _entity.ReplaceCombatActionState(
+                state.ActionId,
+                state.ActionPhaseIndex,
+                state.ActionPhaseStartedAtTick,
+                state.ActionPhaseEndsAtTick,
+                state.ActionStartedAtTick,
+                state.ActionInstanceId,
+                state.ComboIndex,
+                state.LockedYaw,
+                state.ActionClaimedTick,
+                state.ActionRequestId);
+            _entity.ReplaceCombatInputBuffer(state.BufferedInputUntilTick, state.BufferedButtons, state.BufferedActionYaw);
+            _entity.ReplaceStamina(state.Stamina);
+            _entity.ReplaceStaminaRegenBlockedUntilTick(state.StaminaRegenBlockedUntilTick);
+            _entity.ReplaceDodgeIFramesUntilTick(state.DodgeIFramesUntilTick);
+            _entity.ReplaceHealth(state.HealthCurrent, state.HealthMax);
+            _entity.ReplaceLastDamagedTick(state.LastDamagedTick);
+            _entity.ReplaceDeathTick(state.DeathTick);
+            _entity.ReplaceRespawnAtTick(state.RespawnAtTick);
+            _entity.ReplaceSpawnProtectionUntilTick(state.SpawnProtectionUntilTick);
+            _entity.isDead = state.IsDead;
+            _entity.ReplaceAbilityResource(state.AbilityResource, Resource.Max);
+            _entity.ReplaceAbilityResourceRegenBlockedUntilTick(state.AbilityResourceRegenBlockedUntilTick);
+            _entity.ReplaceAbilityCooldowns(
+                state.AbilityOneReadyAtTick,
+                state.AbilityTwoReadyAtTick,
+                state.AbilityThreeReadyAtTick);
+            _entity.ReplaceMoveSpeed(state.MoveSpeed);
+            _entity.ReplacePendingImpulse(state.PendingImpulse);
         }
 
         private void ApplyBodyToEntity(MovementBody body)
@@ -439,13 +767,43 @@ namespace _Project.Code.Shared.Net
                 return;
 
             _entity.ReplaceCapsuleShape(body.Radius, body.Height);
-            _entity.ReplaceSpeed(body.Speed);
             _entity.ReplaceJumpSpeed(body.JumpSpeed);
+            ApplyBaseMoveSpeed(body.Speed);
+        }
+
+        /// <summary>
+        /// Кладёт присланную скорость в базу статов, а не прямо в движение.
+        /// </summary>
+        /// <remarks>
+        /// Габариты — контракт сервера, статы — владелец числа. У предсказывающего клиента
+        /// систем нет и резолвер не отработает, поэтому там присланная скорость сразу
+        /// становится текущей: дальше её всё равно уточнит снимок.
+        /// </remarks>
+        private void ApplyBaseMoveSpeed(float speed)
+        {
+            if (_entity.hasCombatStats)
+            {
+                CombatStatBuffer stats = _entity.combatStats.Value;
+                stats.SetBase(CombatStatKind.MoveSpeed, speed);
+                _entity.ReplaceCombatStats(stats);
+                _entity.isCombatStatsDirty = true;
+            }
+
+            if (_entity.hasMoveSpeed == false || _entity.moveSpeed.Value <= 0f)
+                _entity.ReplaceMoveSpeed(speed);
         }
 
         private void OnBodyChanged(MovementBody previous, MovementBody next, bool asServer)
         {
             ApplyBodyToEntity(next);
+        }
+
+        /// <summary>Ставит зеркалу владельца тот же loadout, что и сервер: три первые способности каталога.</summary>
+        private void AddDefaultAbilityLoadout()
+        {
+            AbilityLoadout loadout = AbilityLoadout.FromCatalog(_catalog == null ? null : _catalog.Definitions);
+
+            _entity.AddAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
         }
 
         private void OnVelocityChanged(Vector3 previous, Vector3 next, bool asServer)
@@ -480,5 +838,6 @@ namespace _Project.Code.Shared.Net
 
             return _entity.isClientMirror && _entity.isPredictedMovement == false;
         }
+
     }
 }

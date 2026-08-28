@@ -1,20 +1,18 @@
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>
-    /// Вся арифметика движения персонажа: от намерения до новой позиции.
-    /// </summary>
+    /// <summary>Примитивы движения и совместимая обёртка над общим шагом игрока.</summary>
     /// <remarks>
-    /// Зачем это отдельно от систем. Системы идут по группе сущностей, а предсказание
-    /// считает движение <b>одной</b> сущности за <b>один</b> тик и вызывается не раннером,
-    /// а мостом. Чтобы обе дороги давали одинаковый результат, арифметика обязана лежать
-    /// в одном месте — здесь. Системы движения стали тонкими обёртками над этими функциями
-    /// и своих формул не содержат: продублированная формула рано или поздно разъезжается,
-    /// и выглядит это как постоянная коррекция предсказания.
+    /// Системы движения вызывают отдельные примитивы этого класса. Полный порядок одного
+    /// тика принадлежит <see cref="PlayerSimulationStep"/>: именно его зовёт сетевой мост,
+    /// и именно через него проходит сохранённая для M4 обёртка <see cref="Execute"/>.
+    /// Продублированная формула рано или поздно разъезжается и выглядит как постоянная
+    /// коррекция предсказания, поэтому второй реализации шага здесь не остаётся.
     ///
     /// <b>Расталкивания капсул здесь нет.</b> Оно многосущностное по природе — двум персонажам
     /// нужно знать друг о друге, — и остаётся отдельной серверной системой. Клиент его
@@ -33,7 +31,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         private const int AXIS_Z = 2;
 
         /// <summary>
-        /// Считает один тик движения одной сущности. Ровно то, что переигрывает предсказание.
+        /// Считает один тик движения одной сущности через общий шаг игрока.
         /// </summary>
         public static MovementState Execute(
             MovementState state,
@@ -42,30 +40,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             IWorld world,
             MovementSettings settings)
         {
-            state.Direction = WorldDirectionOf(input.MoveAxis, input.Yaw);
-            state.IsJumpRequested |= input.IsJumpRequested;
-
-            state.Velocity = WithHorizontalSpeed(state.Velocity, state.Direction, body.Speed);
-
-            if (state.IsJumpRequested && state.IsGrounded)
+            PlayerSimulationState playerState = new PlayerSimulationState
             {
-                state.Velocity = WithJumpSpeed(state.Velocity, body.JumpSpeed);
-                state.IsGrounded = false;
-            }
+                Movement = state
+            };
 
-            if (state.IsGrounded == false)
-                state.Velocity = Fall(state.Velocity, settings);
-
-            MoveThroughVoxels(world, settings, body.Radius, body.Height, ref state.Position, ref state.Velocity);
-
-            state.IsGrounded = VoxelBox.IsSupported(world, state.Position, body.Radius);
-
-            state.Yaw = TurnedTowardsLook(state.Yaw, input.Yaw, HasMoveDirection(state.Direction), settings);
-            state.Rotation = quaternion.RotateY(state.Yaw);
-
-            state.IsJumpRequested = false;
-
-            return state;
+            return PlayerSimulationStep.Execute(playerState, input, body, world, settings).Movement;
         }
 
         /// <summary>

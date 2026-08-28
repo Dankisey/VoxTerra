@@ -1,0 +1,184 @@
+using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
+using Unity.Mathematics;
+
+namespace _Project.Code.Shared.Gameplay.PlayerSimulation
+{
+    /// <summary>Единый чистый шаг предсказываемого игрока.</summary>
+    /// <remarks>
+    /// Порядок здесь намеренно повторяет старый <see cref="MovementStep.Execute"/>. Бой
+    /// будет дополнять состояние до гравитации, но не сможет обойти collision или записать
+    /// свою скорость после него. Так серверный и клиентский replay всегда проходят один путь.
+    /// </remarks>
+    public static class PlayerSimulationStep
+    {
+        /// <summary>Считает шаг с базовыми числами рывка для старых изолированных вызовов.</summary>
+        public static PlayerSimulationState Execute(
+            PlayerSimulationState state,
+            InputCommand input,
+            MovementBody body,
+            IWorld world,
+            MovementSettings settings)
+        {
+            return Execute(state, input, body, world, settings, DodgeDefinition.Default);
+        }
+
+        /// <summary>Считает одно состояние игрока по одному намерению на тик.</summary>
+        public static PlayerSimulationState Execute(
+            PlayerSimulationState state,
+            InputCommand input,
+            MovementBody body,
+            IWorld world,
+            MovementSettings settings,
+            DodgeDefinition dodge)
+        {
+            return Execute(state, input, body, world, settings, dodge, null);
+        }
+
+        /// <summary>Считает тик с данными катаны, которые одинаково известны серверу и владельцу.</summary>
+        public static PlayerSimulationState Execute(
+            PlayerSimulationState state,
+            InputCommand input,
+            MovementBody body,
+            IWorld world,
+            MovementSettings settings,
+            DodgeDefinition dodge,
+            WeaponDefinition katana)
+        {
+            return Execute(state, input, body, world, settings, dodge, katana, null);
+        }
+
+        /// <summary>Считает тик с данными обоих стартовых оружий.</summary>
+        public static PlayerSimulationState Execute(
+            PlayerSimulationState state,
+            InputCommand input,
+            MovementBody body,
+            IWorld world,
+            MovementSettings settings,
+            DodgeDefinition dodge,
+            WeaponDefinition katana,
+            WeaponDefinition bow)
+        {
+            return Execute(state, input, body, world, settings, dodge, katana, bow, default(AbilitySlots), null);
+        }
+
+        /// <summary>Считает тик со всем предсказываемым боевым содержимым владельца.</summary>
+        public static PlayerSimulationState Execute(
+            PlayerSimulationState state,
+            InputCommand input,
+            MovementBody body,
+            IWorld world,
+            MovementSettings settings,
+            DodgeDefinition dodge,
+            WeaponDefinition katana,
+            WeaponDefinition bow,
+            AbilitySlots abilities,
+            AbilityResourceDefinition resource)
+        {
+            MovementState movement = state.Movement;
+
+            if (state.IsDead)
+            {
+                movement.Direction = float3.zero;
+                movement.Velocity = float3.zero;
+                movement.IsJumpRequested = false;
+                state.Movement = movement;
+                state.PendingImpulse = float3.zero;
+
+                return state;
+            }
+
+            state.CombatModeUntilTick = CombatMode.ExtendedByInput(
+                state.CombatModeUntilTick,
+                input.Tick,
+                input.PressedButtons);
+
+            movement.Direction = MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw);
+            state.Movement = movement;
+            state = CombatActionStateMachine.TrySwitchWeapon(state, input);
+            state = CombatActionStateMachine.AcceptInput(state, input);
+            state = CombatActionStateMachine.TryStartBufferedAction(state, input, dodge, katana, bow, abilities, resource);
+
+            if (CombatActionStateMachine.IsDrawingBow(state))
+            {
+                state.CombatModeUntilTick = CombatMode.ExtendedUntil(
+                    state.CombatModeUntilTick,
+                    input.Tick,
+                    CombatMode.ACTION_DURATION_TICKS);
+            }
+
+            movement = state.Movement;
+
+            if (state.ActionId != (ushort)CombatActionId.Dodge)
+                movement.IsJumpRequested |= input.IsJumpHeld;
+
+            float baseSpeed = SpeedOf(state, body);
+            float movementSpeed = CombatActionStateMachine.IsDrawingBow(state) && bow?.Bow != null
+                ? baseSpeed * bow.Bow.MovementMultiplier
+                : baseSpeed;
+            movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);
+            movement.Velocity = CombatActionStateMachine.HorizontalVelocity(state, movement.Velocity, input.Tick, dodge);
+            movement.Velocity += state.PendingImpulse;
+            state.PendingImpulse *= settings.ImpulseDampingPerTick;
+
+            if (movement.IsJumpRequested && movement.IsGrounded)
+            {
+                movement.Velocity = MovementStep.WithJumpSpeed(movement.Velocity, body.JumpSpeed);
+                movement.IsGrounded = false;
+            }
+
+            if (movement.IsGrounded == false)
+                movement.Velocity = MovementStep.Fall(movement.Velocity, settings);
+
+            MovementStep.MoveThroughVoxels(
+                world,
+                settings,
+                body.Radius,
+                body.Height,
+                ref movement.Position,
+                ref movement.Velocity);
+
+            movement.IsGrounded = VoxelBox.IsSupported(world, movement.Position, body.Radius);
+            movement.Yaw = BodyYawOf(state.CombatModeUntilTick, input, movement, settings);
+            movement.Rotation = quaternion.RotateY(movement.Yaw);
+            movement.IsJumpRequested = false;
+
+            state.Movement = movement;
+
+            state = CombatActionStateMachine.Advance(state, input, input.Tick, dodge, katana, bow, abilities, resource);
+
+            return state;
+        }
+
+        /// <summary>
+        /// Скорость бега этого тика.
+        /// </summary>
+        /// <remarks>
+        /// Значение принадлежит статам: пересчитанный <c>MoveSpeed</c> приезжает владельцу
+        /// в снимке и переживает откат. Габариты остаются запасным вариантом ровно до первого
+        /// пересчёта статов — иначе персонаж на один тик замер бы на месте.
+        /// </remarks>
+        private static float SpeedOf(PlayerSimulationState state, MovementBody body)
+        {
+            return state.MoveSpeed > 0f ? state.MoveSpeed : body.Speed;
+        }
+
+        private static float BodyYawOf(uint combatModeUntilTick, InputCommand input, MovementState movement, MovementSettings settings)
+        {
+            if (CombatMode.IsActive(combatModeUntilTick, input.Tick))
+                return input.Yaw;
+
+            if (MovementStep.HasMoveDirection(movement.Direction) == false)
+                return movement.Yaw;
+
+            quaternion rotation = MovementStep.TurnedTowards(movement.Rotation, movement.Direction, settings);
+
+            return MovementStep.YawOf(rotation);
+        }
+    }
+}

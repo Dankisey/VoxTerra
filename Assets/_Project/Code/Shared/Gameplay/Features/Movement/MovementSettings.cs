@@ -32,6 +32,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [SerializeField, Range(1f, 90f)] private float _maxTurnDegreesPerTick = 12f;
         [SerializeField, Range(0f, 1f)] private float _turnCatchUpShare = 0.25f;
 
+        [Header("Внешние толчки")]
+        [SerializeField, Range(0f, 1f)] private float _impulseDampingPerTick = 0.75f;
+
         [Header("Столкновения")]
         [SerializeField, Min(0.05f)] private float _maxSubstep = 0.9f;
         [SerializeField, Range(0f, 1f)] private float _overlapShare = 0.5f;
@@ -79,6 +82,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// только за полуоборотом и только пока он быстрее предела.
         /// </remarks>
         public float TurnCatchUpShare => _turnCatchUpShare;
+
+        /// <summary>
+        /// Какая доля внешнего толчка доживает до следующего тика.
+        /// </summary>
+        /// <remarks>
+        /// Толчок не может быть однотиковым: обычный ввод каждый тик заново задаёт
+        /// горизонтальную скорость, и отброс на один тик — это сдвиг в пару сантиметров,
+        /// которого никто не заметит. Доля за тик, а не время в секундах: при переигрывании
+        /// предсказания счёт в секундах накапливал бы дрейф.
+        /// </remarks>
+        public float ImpulseDampingPerTick => _impulseDampingPerTick;
 
         /// <summary>
         /// Наибольшая длина одного подшага перемещения. Меньше блока: иначе движение

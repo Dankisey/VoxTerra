@@ -61,16 +61,65 @@ namespace _Project.Code.Shared.Net
         /// </remarks>
         public float Pitch;
 
-        public bool IsJumpRequested;
+        /// <summary>Удерживается ли прыжок в этом тике.</summary>
+        public bool IsJumpHeld;
+
+        /// <summary>Боевые кнопки, удерживаемые в этом тике.</summary>
+        public PlayerInputButtons HeldButtons;
+
+        /// <summary>Боевые кнопки, нажатые между прошлым и этим тиком.</summary>
+        public PlayerInputButtons PressedButtons;
+
+        /// <summary>Нормализованный zoom боевой камеры: 0 — минимум, 255 — максимум.</summary>
+        public byte CombatZoom;
+
+        /// <summary>Последовательный номер боевого нажатия владельца.</summary>
+        public ushort RequestId;
+
+        /// <summary>Тик, в который владелец увидел нажатие до очереди FishNet.</summary>
+        public uint ClaimedTick;
 
         public InputCommand(uint tick, float2 moveAxis, float yaw, float pitch, bool isJumpRequested)
+            : this(
+                tick,
+                moveAxis,
+                yaw,
+                pitch,
+                isJumpRequested,
+                PlayerInputButtons.None,
+                PlayerInputButtons.None,
+                byte.MinValue,
+                0,
+                tick)
+        {
+        }
+
+        public InputCommand(
+            uint tick,
+            float2 moveAxis,
+            float yaw,
+            float pitch,
+            bool isJumpHeld,
+            PlayerInputButtons heldButtons,
+            PlayerInputButtons pressedButtons,
+            byte combatZoom,
+            ushort requestId,
+            uint claimedTick = 0u)
         {
             Tick = tick;
             MoveAxis = moveAxis;
             Yaw = yaw;
             Pitch = pitch;
-            IsJumpRequested = isJumpRequested;
+            IsJumpHeld = isJumpHeld;
+            HeldButtons = heldButtons;
+            PressedButtons = pressedButtons;
+            CombatZoom = combatZoom;
+            RequestId = requestId;
+            ClaimedTick = claimedTick == 0u ? tick : claimedTick;
         }
+
+        /// <summary>Временное имя для систем M4; в M5 запрос стал удерживаемым вводом.</summary>
+        public bool IsJumpRequested => IsJumpHeld;
 
         public uint GetTick()
         {
