@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -40,6 +41,7 @@ namespace _Project.Code.Client.Net
         private readonly ClientEntityRegistry _registry;
         private readonly IWorld _world;
         private readonly MovementSettings _movement;
+        private readonly CombatCatalog _combatCatalog;
         private readonly List<GameEntity> _buffer = new List<GameEntity>();
 
         public ClientEntityMirror(
@@ -47,13 +49,15 @@ namespace _Project.Code.Client.Net
             Contexts contexts,
             ClientEntityRegistry registry,
             IWorld world,
-            MovementSettings movement)
+            MovementSettings movement,
+            CombatCatalog combatCatalog)
         {
             _network = network;
             _game = contexts.game;
             _registry = registry;
             _world = world;
             _movement = movement;
+            _combatCatalog = combatCatalog;
         }
 
         public void Initialize()
@@ -90,7 +94,7 @@ namespace _Project.Code.Client.Net
             // Мост получает ту же ссылку, что и на сервере: он и есть точка, из которой
             // предсказание двигает собственного персонажа. Мир и настройки идут туда же —
             // объекты FishNet контейнер не обрабатывает, и сам он их не достанет.
-            bridge.LinkEntity(entity, _world, _movement);
+            bridge.LinkEntity(entity, _world, _movement, _combatCatalog);
         }
 
         private void OnSpawnedRemove(int objectId, NetworkObject networkObject)

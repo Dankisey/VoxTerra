@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// <summary>
     /// Правит кости персонажей после того, как аниматор отработал свою фазу: сэмплирует
     /// клип по номеру тика, ставит стопы и кисти в найденные точки мира, двигает таз
-    /// и доворачивает голову к взгляду.
+    /// и в бою поворачивает голову к взгляду.
     /// </summary>
     /// <remarks>
     /// Сервис, а не <c>MonoBehaviour</c> на префабе: порядок в кадре здесь важен, а порядок
@@ -87,10 +87,21 @@ namespace _Project.Code.Client.Presentation.Characters
                 _world,
                 _settings);
 
-            PlaceBone(rig, HumanBodyBones.LeftFoot, character.Feet.LeftFoot, character.Feet.LeftYaw, character.Feet.LeftPitch);
-            PlaceBone(rig, HumanBodyBones.RightFoot, character.Feet.RightFoot, character.Feet.RightYaw, character.Feet.RightPitch);
+            DriveBody(character, rigTransform, body, tick, deltaTime);
 
-            DriveBody(character, rigTransform, body, deltaTime);
+            float3 leftFoot = DodgePose.TrailingFoot(
+                character.Feet.LeftFoot,
+                character.DodgeYaw,
+                character.Body.DodgePoseShare,
+                _settings.DodgeFootTrail * body.Scale);
+            float3 rightFoot = DodgePose.TrailingFoot(
+                character.Feet.RightFoot,
+                character.DodgeYaw,
+                character.Body.DodgePoseShare,
+                _settings.DodgeFootTrail * body.Scale);
+
+            PlaceBone(rig, HumanBodyBones.LeftFoot, leftFoot, character.Feet.LeftYaw, character.Feet.LeftPitch);
+            PlaceBone(rig, HumanBodyBones.RightFoot, rightFoot, character.Feet.RightYaw, character.Feet.RightPitch);
         }
 
         /// <summary>
@@ -172,10 +183,15 @@ namespace _Project.Code.Client.Presentation.Characters
         ///
         /// Кисти ставятся в мировые точки, как стопы: конечности плавающие, локтя в кадре нет.
         ///
-        /// Голова доворачивается <b>последней</b>: таз двигает всю цепочку, и поворот,
+        /// Голова ставится <b>последней</b>: таз двигает всю цепочку, и поворот,
         /// поставленный до него, тут же был бы перезаписан.
         /// </remarks>
-        private void DriveBody(CharacterView character, Transform rigTransform, in CharacterProportions body, float deltaTime)
+        private void DriveBody(
+            CharacterView character,
+            Transform rigTransform,
+            in CharacterProportions body,
+            uint tick,
+            float deltaTime)
         {
             CharacterRigView rig = character.Rig;
             float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
@@ -184,6 +200,9 @@ namespace _Project.Code.Client.Presentation.Characters
                 rigTransform.position,
                 rigTransform.rotation,
                 character.Look,
+                character.IsCombatMode(tick),
+                character.IsDodging(tick),
+                character.DodgeYaw,
                 character.Feet.BodyVelocity,
                 character.Feet.GaitPhase,
                 character.IsGrounded == false,
@@ -205,14 +224,13 @@ namespace _Project.Code.Client.Presentation.Characters
             TurnHead(rig, bodyYaw + character.Body.HeadYaw, character.Body.HeadPitch);
         }
 
-        /// <summary>Доворачивает голову на заданный курс и наклон, не трогая её положение.</summary>
+        /// <summary>Ставит голову на заданный курс и наклон, не трогая её положение.</summary>
         /// <remarks>
         /// Правится только поворот: где голове быть, решает цепочка костей от таза, и второй
         /// хозяин у этой точки означал бы отваливающуюся при приседе голову.
         ///
-        /// Наклон и крен корпуса в поворот головы не входят намеренно: голова смотрит туда,
-        /// куда смотрит игрок, а не туда, куда её отнесло качанием тела. Так же поставлены
-        /// кисти и стопы — все они считаются от курса, а не от текущего поворота костей.
+        /// Наклон и крен корпуса в поворот головы не входят намеренно. Смещения головы
+        /// считаются от курса тела; в свободном режиме они плавно возвращаются к нулю.
         /// </remarks>
         private static void TurnHead(CharacterRigView rig, float yaw, float pitch)
         {

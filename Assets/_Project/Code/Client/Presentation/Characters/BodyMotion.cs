@@ -5,7 +5,7 @@ namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>
     /// Вторичное движение персонажа: мах кистями, покачивание и наклон корпуса, присед
-    /// при приземлении и поворот головы к взгляду.
+    /// при приземлении; в бою голова следует за взглядом.
     /// </summary>
     /// <remarks>
     /// Всё считается от фазы походки и от скорости — отдельных таймеров нет намеренно:
@@ -56,6 +56,9 @@ namespace _Project.Code.Client.Presentation.Characters
         private float _airShare;
         private float _headYaw;
         private float _headPitch;
+        private float _dodgePoseShare;
+        private float2 _dodgeLocalDirection;
+        private float _dodgeLeanRadians;
         private bool _isInitialized;
         private bool _wasAirborne;
 
@@ -69,18 +72,21 @@ namespace _Project.Code.Client.Presentation.Characters
         public float HipDrop { get; private set; }
 
         /// <summary>Наклон корпуса вперёд в радианах. Отрицательный — назад.</summary>
-        public float Lean => _lean;
+        public float Lean => _lean + DodgeLean;
 
         /// <summary>Крен корпуса в радианах от фазы шага.</summary>
         public float Roll { get; private set; }
 
         /// <summary>
-        /// Доворот головы <b>относительно курса корпуса</b>, в радианах.
+        /// Смещение головы относительно курса корпуса, в радианах.
         /// </summary>
         public float HeadYaw => _headYaw;
 
-        /// <summary>Наклон головы в радианах: положительный смотрит вниз.</summary>
+        /// <summary>Смещение наклона головы относительно корпуса в радианах.</summary>
         public float HeadPitch => _headPitch;
+
+        /// <summary>Насколько процедурная поза рывка сейчас видима.</summary>
+        public float DodgePoseShare => _dodgePoseShare;
 
         /// <summary>
         /// Поднимает таз до нижней границы общего приседа, если клип увёл его глубже.
@@ -102,6 +108,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <param name="root">Ступни персонажа в мире.</param>
         /// <param name="rotation">Курс корпуса.</param>
         /// <param name="look">Куда смотрит игрок: курс и наклон в радианах.</param>
+        /// <param name="isCombatMode">В бою голова следует за взглядом, в свободном режиме — за телом.</param>
         /// <param name="velocity">Скорость видимого тела, включая вертикальную.</param>
         /// <param name="gaitPhase">Фаза походки от шагателя.</param>
         /// <param name="isAirborne">Летит ли персонаж. Приходит флагом из симуляции.</param>
@@ -110,6 +117,37 @@ namespace _Project.Code.Client.Presentation.Characters
             float3 root,
             quaternion rotation,
             float2 look,
+            bool isCombatMode,
+            float3 velocity,
+            float gaitPhase,
+            bool isAirborne,
+            in CharacterProportions body,
+            float deltaTime,
+            CharacterAnimationSettings settings)
+        {
+            Update(
+                root,
+                rotation,
+                look,
+                isCombatMode,
+                false,
+                0f,
+                velocity,
+                gaitPhase,
+                isAirborne,
+                body,
+                deltaTime,
+                settings);
+        }
+
+        /// <summary>Считает один кадр вторичного движения с процедурной позой рывка.</summary>
+        public void Update(
+            float3 root,
+            quaternion rotation,
+            float2 look,
+            bool isCombatMode,
+            bool isDodging,
+            float dodgeYaw,
             float3 velocity,
             float gaitPhase,
             bool isAirborne,
@@ -123,7 +161,8 @@ namespace _Project.Code.Client.Presentation.Characters
             UpdateLean(speed, swingShare, deltaTime, settings);
             UpdateCrouch(velocity.y, isAirborne, deltaTime, body.Scale, settings);
             UpdateAirShare(isAirborne, deltaTime, settings);
-            UpdateHead(MovementStep.YawOf(rotation), look, deltaTime, settings);
+            UpdateHead(MovementStep.YawOf(rotation), look, isCombatMode, deltaTime, settings);
+            UpdateDodgePose(isDodging, MovementStep.YawOf(rotation), dodgeYaw, deltaTime, settings);
 
             // Качание и крен сглаживаются, и это не украшение. Оба идут от фазы походки,
             // а частота шагов теперь выводится из скорости: у коротконогого персонажа
@@ -139,7 +178,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _roll = FootStepper.SmoothedScalar(_roll, rollTarget, deltaTime, settings.SwayTimeConstant);
 
             HipDrop = _crouch - _bob;
-            Roll = _roll;
+            Roll = _roll + DodgeRoll;
 
             // Кисти ходят в противофазе ногам: полуоборот фазы между ними, и правая рука
             // идёт вперёд вместе с левой ногой.
@@ -147,11 +186,21 @@ namespace _Project.Code.Client.Presentation.Characters
             float landShare = math.saturate(_crouch / math.max(settings.MaxCrouch * body.Scale, math.EPSILON));
             float spread = math.radians(settings.AirArmSpreadDegrees) * _airShare + math.radians(settings.LandingArmSpreadDegrees) * landShare;
             float airSwing = math.radians(settings.AirArmSwingDegrees) * _airShare;
+            float3 dodgeTrail = new float3(-_dodgeLocalDirection.x, 0f, -_dodgeLocalDirection.y)
+                * settings.DodgeHandTrail * _dodgePoseShare * body.Scale;
 
             quaternion torso = math.mul(quaternion.RotateX(_lean), quaternion.RotateZ(_roll));
 
-            float3 leftTarget = HandOffsetOf(torso, -1f, leftSwing + airSwing, spread, body, settings);
-            float3 rightTarget = HandOffsetOf(torso, 1f, -leftSwing + airSwing, spread, body, settings);
+            float3 leftTarget = WithDodgeTrail(
+                HandOffsetOf(torso, -1f, leftSwing + airSwing, spread, body, settings),
+                dodgeTrail,
+                -1f,
+                body);
+            float3 rightTarget = WithDodgeTrail(
+                HandOffsetOf(torso, 1f, -leftSwing + airSwing, spread, body, settings),
+                dodgeTrail,
+                1f,
+                body);
 
             if (_isInitialized == false)
             {
@@ -220,6 +269,14 @@ namespace _Project.Code.Client.Presentation.Characters
             return local;
         }
 
+        private static float3 WithDodgeTrail(float3 hand, float3 dodgeTrail, float sideSign, in CharacterProportions body)
+        {
+            hand += dodgeTrail;
+            hand.x = sideSign * math.max(hand.x * sideSign, body.HandClearance);
+
+            return hand;
+        }
+
         /// <summary>
         /// Угол отведения руки от вертикали, при котором кисть встаёт ровно на зазоре
         /// от торса.
@@ -242,16 +299,62 @@ namespace _Project.Code.Client.Presentation.Characters
         /// приходит кватернионом, то есть уже свёрнутым, а угол взгляда копится клиентом
         /// без свёртки.
         /// </remarks>
-        private void UpdateHead(float bodyYaw, float2 look, float deltaTime, CharacterAnimationSettings settings)
+        private void UpdateHead(
+            float bodyYaw,
+            float2 look,
+            bool isCombatMode,
+            float deltaTime,
+            CharacterAnimationSettings settings)
         {
-            float yawLimit = math.radians(settings.MaxHeadYawDegrees);
-            float pitchLimit = math.radians(settings.MaxHeadPitchDegrees);
+            float desiredYaw = 0f;
+            float desiredPitch = 0f;
 
-            float desiredYaw = math.clamp(FootStepper.WrappedAngle(look.x - bodyYaw), -yawLimit, yawLimit);
-            float desiredPitch = math.clamp(look.y, -pitchLimit, pitchLimit);
+            if (isCombatMode)
+            {
+                float yawLimit = math.radians(settings.MaxHeadYawDegrees);
+                float pitchLimit = math.radians(settings.MaxHeadPitchDegrees);
+
+                desiredYaw = math.clamp(FootStepper.WrappedAngle(look.x - bodyYaw), -yawLimit, yawLimit);
+                desiredPitch = math.clamp(look.y, -pitchLimit, pitchLimit);
+            }
 
             _headYaw = FootStepper.SmoothedAngleTowards(_headYaw, desiredYaw, deltaTime, settings.HeadTimeConstant);
             _headPitch = FootStepper.SmoothedAngleTowards(_headPitch, desiredPitch, deltaTime, settings.HeadTimeConstant);
+        }
+
+        private void UpdateDodgePose(
+            bool isDodging,
+            float bodyYaw,
+            float dodgeYaw,
+            float deltaTime,
+            CharacterAnimationSettings settings)
+        {
+            float targetShare = isDodging ? 1f : 0f;
+            _dodgeLeanRadians = math.radians(settings.DodgeLeanDegrees);
+            _dodgePoseShare = math.saturate(FootStepper.SmoothedTowards(
+                new float3(_dodgePoseShare, 0f, 0f),
+                new float3(targetShare, 0f, 0f),
+                deltaTime,
+                settings.DodgePoseTimeConstant).x);
+
+            if (isDodging)
+                _dodgeLocalDirection = DodgePose.LocalDirection(bodyYaw, dodgeYaw);
+        }
+
+        private float DodgeLean
+        {
+            get
+            {
+                return _dodgeLocalDirection.y * _dodgePoseShare * _dodgeLeanRadians;
+            }
+        }
+
+        private float DodgeRoll
+        {
+            get
+            {
+                return -_dodgeLocalDirection.x * _dodgePoseShare * _dodgeLeanRadians;
+            }
         }
 
         /// <remarks>

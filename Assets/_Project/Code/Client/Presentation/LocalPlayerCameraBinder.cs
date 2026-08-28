@@ -1,4 +1,6 @@
 using _Project.Code.Client.Net;
+using _Project.Code.Client.Features.Input;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Net;
 using FishNet.Managing;
 using Zenject;
@@ -17,24 +19,40 @@ namespace _Project.Code.Client.Presentation
     {
         private readonly NetworkManager _network;
         private readonly FollowCamera _camera;
+        private readonly CombatCameraInputState _combatCamera;
 
         private PlayerNetworkBridge _bridge;
+        private CharacterRigView _rig;
 
-        public LocalPlayerCameraBinder(NetworkManager network, FollowCamera camera)
+        public LocalPlayerCameraBinder(
+            NetworkManager network,
+            FollowCamera camera,
+            CombatCameraInputState combatCamera)
         {
             _network = network;
             _camera = camera;
+            _combatCamera = combatCamera;
         }
 
         public void Tick()
         {
-            if (_bridge != null)
+            uint tick = _network.TimeManager.LocalTick;
+
+            if (_bridge == null && OwnedNetworkObjects.TryFind(_network, out _bridge) == false)
                 return;
 
-            if (OwnedNetworkObjects.TryFind(_network, out _bridge) == false)
+            _combatCamera.SetMode(
+                _bridge.CombatModeUntilTick > tick,
+                tick,
+                (float)_network.TimeManager.GetTickPercentAsDouble());
+
+            if (_rig != null)
                 return;
 
-            _camera.SetTarget(_bridge.transform);
+            _rig = _bridge.GetComponentInChildren<CharacterRigView>();
+
+            if (_rig != null)
+                _camera.SetTarget(_rig.transform);
         }
     }
 }

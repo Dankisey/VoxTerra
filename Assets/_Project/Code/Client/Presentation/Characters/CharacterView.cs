@@ -1,5 +1,6 @@
 ﻿using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 using UnityEngine;
@@ -60,6 +61,37 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Свой ли это персонаж. Отладочные клавиши дёргают только своего.</summary>
         public bool IsOwner => IsAlive && _bridge.IsOwner;
+
+        /// <summary>Включён ли у персонажа боевой режим в этом тике.</summary>
+        public bool IsCombatMode(uint tick)
+        {
+            return IsAlive && CombatMode.IsActive(_bridge.CombatModeUntilTick, tick);
+        }
+
+        /// <summary>Идёт ли у персонажа скользящий рывок в указанном тике.</summary>
+        public bool IsDodging(uint tick)
+        {
+            return IsAlive && _bridge.IsDodging(tick);
+        }
+
+        /// <summary>Курс, зафиксированный симуляцией на старте текущего рывка.</summary>
+        public float DodgeYaw => IsAlive ? _bridge.DodgeYaw : 0f;
+
+        /// <summary>Текущее действие только для отображения и отладочных гизмо.</summary>
+        public bool TryGetCombatAction(out ushort actionId, out byte phaseIndex, out byte comboIndex, out float lockedYaw)
+        {
+            if (IsAlive == false)
+            {
+                actionId = 0;
+                phaseIndex = 0;
+                comboIndex = 0;
+                lockedYaw = 0f;
+
+                return false;
+            }
+
+            return _bridge.TryGetCombatAction(out actionId, out phaseIndex, out comboIndex, out lockedYaw);
+        }
 
         /// <summary>
         /// Стоит ли персонаж на опоре, как это посчитала симуляция.

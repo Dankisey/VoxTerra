@@ -1,4 +1,6 @@
 using _Project.Code.Shared.Net;
+using _Project.Code.Client.Net;
+using _Project.Code.Client.Presentation.Camera;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -35,7 +37,21 @@ namespace _Project.Code.Client.Features.Input
         private float _yaw;
         private float _pitch;
         private float _zoomDelta;
-        private bool _isJumpLatched;
+        private PlayerInputButtons _pressedButtons;
+        private ushort _nextRequestId;
+        private readonly CombatCameraInputState _combatCamera;
+        private readonly CombatContentState _combatContent;
+        private readonly CameraSettings _cameraSettings;
+
+        public DesktopInputSource(
+            CombatCameraInputState combatCamera,
+            CombatContentState combatContent,
+            CameraSettings cameraSettings)
+        {
+            _combatCamera = combatCamera;
+            _combatContent = combatContent;
+            _cameraSettings = cameraSettings;
+        }
 
         public float Yaw => _yaw;
 
@@ -45,8 +61,8 @@ namespace _Project.Code.Client.Features.Input
         {
             Keyboard keyboard = Keyboard.current;
 
-            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame)
-                _isJumpLatched = true;
+            if (keyboard != null)
+                _pressedButtons |= ReadPressedKeyboardButtons(keyboard);
 
             Mouse mouse = Mouse.current;
 
@@ -58,6 +74,9 @@ namespace _Project.Code.Client.Features.Input
             if (Cursor.lockState != CursorLockMode.Locked)
                 return;
 
+            if (mouse.leftButton.wasPressedThisFrame)
+                _pressedButtons |= PlayerInputButtons.PrimaryAttack;
+
             Vector2 lookDelta = mouse.delta.ReadValue() * LOOK_SENSITIVITY_DEGREES_PER_PIXEL;
             _yaw += math.radians(lookDelta.x);
             _pitch = math.clamp(
@@ -68,10 +87,31 @@ namespace _Project.Code.Client.Features.Input
 
         public InputCommand ReadCommand(uint tick)
         {
-            bool isJumpRequested = _isJumpLatched;
-            _isJumpLatched = false;
+            if (_combatCamera.IsCombatMode && _combatContent.IsValidated)
+            {
+                _combatCamera.ApplyZoomDelta(
+                    _zoomDelta,
+                    _combatContent.Aim,
+                    _cameraSettings.CombatZoomStep);
+                _zoomDelta = 0f;
+            }
 
-            return new InputCommand(tick, ReadMoveAxis(), _yaw, _pitch, isJumpRequested);
+            PlayerInputButtons pressedButtons = _pressedButtons;
+            _pressedButtons = PlayerInputButtons.None;
+
+            if (pressedButtons != PlayerInputButtons.None)
+                _nextRequestId++;
+
+            return new InputCommand(
+                tick,
+                ReadMoveAxis(),
+                _yaw,
+                _pitch,
+                IsJumpHeld(),
+                ReadHeldButtons(),
+                pressedButtons,
+                _combatCamera.Zoom,
+                _nextRequestId);
         }
 
         public float ConsumeZoomDelta()
@@ -109,6 +149,63 @@ namespace _Project.Code.Client.Features.Input
                 return axis;
 
             return axis / math.sqrt(lengthSquared);
+        }
+
+        private static bool IsJumpHeld()
+        {
+            Keyboard keyboard = Keyboard.current;
+
+            return keyboard != null && keyboard.spaceKey.isPressed;
+        }
+
+        private static PlayerInputButtons ReadHeldButtons()
+        {
+            PlayerInputButtons buttons = PlayerInputButtons.None;
+            Keyboard keyboard = Keyboard.current;
+
+            if (keyboard != null)
+            {
+                if (keyboard.leftShiftKey.isPressed)
+                    buttons |= PlayerInputButtons.Dodge;
+
+                if (keyboard.qKey.isPressed)
+                    buttons |= PlayerInputButtons.AbilityOne;
+
+                if (keyboard.eKey.isPressed)
+                    buttons |= PlayerInputButtons.AbilityTwo;
+
+                if (keyboard.rKey.isPressed)
+                    buttons |= PlayerInputButtons.AbilityThree;
+            }
+
+            Mouse mouse = Mouse.current;
+
+            if (mouse != null && Cursor.lockState == CursorLockMode.Locked && mouse.leftButton.isPressed)
+                buttons |= PlayerInputButtons.PrimaryAttack;
+
+            return buttons;
+        }
+
+        private static PlayerInputButtons ReadPressedKeyboardButtons(Keyboard keyboard)
+        {
+            PlayerInputButtons buttons = PlayerInputButtons.None;
+
+            if (keyboard.leftShiftKey.wasPressedThisFrame)
+                buttons |= PlayerInputButtons.Dodge;
+
+            if (keyboard.qKey.wasPressedThisFrame)
+                buttons |= PlayerInputButtons.AbilityOne;
+
+            if (keyboard.eKey.wasPressedThisFrame)
+                buttons |= PlayerInputButtons.AbilityTwo;
+
+            if (keyboard.rKey.wasPressedThisFrame)
+                buttons |= PlayerInputButtons.AbilityThree;
+
+            if (keyboard.digit1Key.wasPressedThisFrame || keyboard.digit2Key.wasPressedThisFrame)
+                buttons |= PlayerInputButtons.SwitchWeapon;
+
+            return buttons;
         }
     }
 }

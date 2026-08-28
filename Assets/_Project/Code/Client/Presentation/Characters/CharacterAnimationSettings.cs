@@ -84,6 +84,12 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0f, 80f)] private float _maxHeadPitchDegrees = 45f;
         [SerializeField, Min(0.01f)] private float _headTimeConstant = 0.12f;
 
+        [Header("Рывок")]
+        [SerializeField, Range(0f, 45f)] private float _dodgeLeanDegrees = 18f;
+        [SerializeField, Min(0f)] private float _dodgeHandTrail = 0.16f;
+        [SerializeField, Min(0f)] private float _dodgeFootTrail = 0.2f;
+        [SerializeField, Min(0.01f)] private float _dodgePoseTimeConstant = 0.04f;
+
         [Header("Клип-пробник")]
         [SerializeField] private string _clipStateName = "SwordSwing";
         [SerializeField, Min(1)] private int _clipTicks = 30;
@@ -342,6 +348,18 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Время, за которое голова доворачивается к взгляду.</summary>
         public float HeadTimeConstant => _headTimeConstant;
+
+        /// <summary>Наклон корпуса к направлению скользящего рывка.</summary>
+        public float DodgeLeanDegrees => _dodgeLeanDegrees;
+
+        /// <summary>Насколько кисти отлетают назад от направления рывка.</summary>
+        public float DodgeHandTrail => _dodgeHandTrail;
+
+        /// <summary>Насколько визуальные стопы отлетают назад от направления рывка.</summary>
+        public float DodgeFootTrail => _dodgeFootTrail;
+
+        /// <summary>Время входа в позу рывка и выхода из неё.</summary>
+        public float DodgePoseTimeConstant => _dodgePoseTimeConstant;
 
         /// <summary>Имя состояния в контроллере аниматора, которое сэмплирует шагатель.</summary>
         public string ClipStateName => _clipStateName;

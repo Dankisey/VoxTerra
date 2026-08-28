@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.World;
 using FishNet.Managing;
 using FishNet.Object;
 using Zenject;
@@ -27,13 +29,22 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly NetworkManager _network;
         private readonly CharacterAssembler _assembler;
         private readonly CharacterAnimationSettings _settings;
+        private readonly CombatCatalog _combatCatalog;
+        private readonly IWorld _world;
         private readonly Dictionary<int, CharacterView> _views = new Dictionary<int, CharacterView>();
 
-        public CharacterViewRegistry(NetworkManager network, CharacterAssembler assembler, CharacterAnimationSettings settings)
+        public CharacterViewRegistry(
+            NetworkManager network,
+            CharacterAssembler assembler,
+            CharacterAnimationSettings settings,
+            CombatCatalog combatCatalog,
+            IWorld world)
         {
             _network = network;
             _assembler = assembler;
             _settings = settings;
+            _combatCatalog = combatCatalog;
+            _world = world;
         }
 
         /// <summary>Персонажи на экране. По этому списку идёт шагатель.</summary>
@@ -92,7 +103,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private void AttachGizmos(CharacterRigView rig, CharacterView view)
         {
 #if UNITY_EDITOR
-            rig.gameObject.AddComponent<CharacterGizmos>().Bind(view, _settings);
+            rig.gameObject.AddComponent<CharacterGizmos>().Bind(view, _settings, _combatCatalog, _world);
 #endif
         }
 
