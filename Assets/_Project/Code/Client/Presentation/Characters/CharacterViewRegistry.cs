@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Net;
@@ -32,6 +32,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly WeaponAssembler _weaponAssembler;
         private readonly CharacterAnimationSettings _settings;
         private readonly CombatCatalog _combatCatalog;
+        private readonly CombatPresentationCatalog _presentationCatalog;
         private readonly IWorld _world;
         private readonly Dictionary<int, CharacterView> _views = new Dictionary<int, CharacterView>();
 
@@ -41,6 +42,7 @@ namespace _Project.Code.Client.Presentation.Characters
             WeaponAssembler weaponAssembler,
             CharacterAnimationSettings settings,
             CombatCatalog combatCatalog,
+            CombatPresentationCatalog presentationCatalog,
             IWorld world)
         {
             _network = network;
@@ -48,6 +50,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _weaponAssembler = weaponAssembler;
             _settings = settings;
             _combatCatalog = combatCatalog;
+            _presentationCatalog = presentationCatalog;
             _world = world;
         }
 
@@ -72,7 +75,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void LateTick()
         {
-            uint tick = _network.TimeManager.LocalTick;
+            uint tick = _network.TimeManager.Tick;
 
             foreach (KeyValuePair<int, CharacterView> pair in _views)
                 pair.Value.Update(tick);
@@ -91,7 +94,14 @@ namespace _Project.Code.Client.Presentation.Characters
             if (rig == null)
                 return;
 
-            CharacterView view = new CharacterView(rig, bridge, _assembler, _weaponAssembler);
+            CharacterView view = new CharacterView(
+                rig,
+                bridge,
+                _assembler,
+                _weaponAssembler,
+                _combatCatalog,
+                _presentationCatalog,
+                _settings);
 
             _views.Add(objectId, view);
 

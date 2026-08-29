@@ -68,7 +68,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 
             if (action.ActionId != (ushort)CombatActionId.Bow
                 || action.PhaseIndex != (byte)CombatActionPhase.Release
-                || action.PhaseStartedAtTick != source.input.Value.Tick)
+                || action.PhaseStartedAtTick != source.input.Value.ClaimedTick)
             {
                 return;
             }

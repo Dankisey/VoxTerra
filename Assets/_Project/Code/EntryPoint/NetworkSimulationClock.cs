@@ -43,6 +43,16 @@ namespace _Project.Code.EntryPoint
             _network = network;
         }
 
+        /// <summary>
+        /// Синхронизированный тик сети. Он же — ось всей симуляции.
+        /// </summary>
+        /// <remarks>
+        /// Берётся <c>Tick</c>, а не <c>LocalTick</c>: локальный счётчик у каждой машины
+        /// свой, а сравнивать с ним заявленный клиентом тик нельзя. На сервере эти два
+        /// числа и так совпадают, разница появляется только у клиента.
+        /// </remarks>
+        public uint Tick => _time == null ? 0u : _time.Tick;
+
         public float Alpha => _time == null ? 0f : math.saturate((float)_time.GetTickPercentAsDouble());
 
         public void Initialize()

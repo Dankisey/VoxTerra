@@ -53,7 +53,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
             if (action.ActionId != (ushort)CombatActionId.Ability
                 || action.PhaseIndex != (byte)CombatActionPhase.Active
-                || action.PhaseStartedAtTick != source.input.Value.Tick)
+                || action.PhaseStartedAtTick != source.input.Value.ClaimedTick)
             {
                 return;
             }

@@ -40,7 +40,22 @@ namespace _Project.Code.Shared.Combat
         private const int THIRD_WINDUP_TICKS = 7;
         private const int THIRD_ACTIVE_TICKS = 3;
         private const int THIRD_RECOVERY_TICKS = 7;
-        private const int CONTINUE_WINDOW_TICKS = 4;
+        /// <remarks>
+        /// Окно продолжения отсчитывается <b>от конца отхода</b>, поэтому два тика означают
+        /// «связка продолжается в самом конце удара». Широкое окно уже пробовали, и получилось
+        /// хуже: нажатие обрывало текущий удар на середине, удары налезали друг на друга,
+        /// и промежуток между ними читался как слишком короткий. Ждать нажатие обязан буфер
+        /// (<see cref="CombatCatalogData.InputBufferTicks"/>), а не окно.
+        /// </remarks>
+        private const int CONTINUE_WINDOW_TICKS = 2;
+
+        /// <remarks>
+        /// Связка помнится ещё полсекунды после конца удара. Без этой памяти нажатие,
+        /// опоздавшее на кадр, начинало связку заново, и собрать её можно было только
+        /// опережая — то есть спамом. Пятнадцать тиков — это второй заход: восьми
+        /// пользователю оказалось мало.
+        /// </remarks>
+        private const int COMBO_GRACE_TICKS = 15;
 
         private const int BOW_MIN_DRAW_TICKS = 6;
         private const int BOW_MAX_DRAW_TICKS = 30;
@@ -54,6 +69,18 @@ namespace _Project.Code.Shared.Combat
         private const int DASH_STRIKE_COOLDOWN_TICKS = 90;
         private const int SHOCKWAVE_COOLDOWN_TICKS = 150;
         private const int HEAL_COOLDOWN_TICKS = 180;
+
+        /// <remarks>
+        /// Досягаемость удара считается от клинка, а не назначается на глаз: у катаны
+        /// в 1.84 м кончик уходит от центра персонажа примерно на полтора метра, и конус,
+        /// который короче клинка, означал бы меч, проходящий сквозь цель без урона.
+        /// Числа сняты с активной фазы <b>процедурного</b> движения удара и закреплены тестом:
+        /// Считается только кончик, смотрящий <b>вперёд</b>: занесённый за спину клинок тоже
+        /// даёт большой радиус, но конус попадания смотрит вперёд, и мерить по нему нельзя.
+        /// </remarks>
+        private const float FIRST_KATANA_REACH = 1.9f;
+        private const float SECOND_KATANA_REACH = 1.91f;
+        private const float THIRD_KATANA_REACH = 2.15f;
 
         private const float FIRST_KATANA_DAMAGE = 20f;
         private const float SECOND_KATANA_DAMAGE = 25f;
@@ -176,11 +203,14 @@ namespace _Project.Code.Shared.Combat
             {
                 new WeaponDefinition(KATANA_ID,
                     new CombatActionTiming(KATANA_FIRST_CUE_ID, FIRST_WINDUP_TICKS, FIRST_ACTIVE_TICKS, FIRST_RECOVERY_TICKS,
-                        CONTINUE_WINDOW_TICKS, KatanaStrikeShape(0.85f, 100f), new DamageCombatEffectData(FIRST_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
+                        CONTINUE_WINDOW_TICKS, COMBO_GRACE_TICKS, KatanaStrikeShape(FIRST_KATANA_REACH, 100f),
+                        new DamageCombatEffectData(FIRST_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
                     new CombatActionTiming(KATANA_SECOND_CUE_ID, SECOND_WINDUP_TICKS, SECOND_ACTIVE_TICKS, SECOND_RECOVERY_TICKS,
-                        CONTINUE_WINDOW_TICKS, KatanaStrikeShape(1.05f, 115f), new DamageCombatEffectData(SECOND_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
+                        CONTINUE_WINDOW_TICKS, COMBO_GRACE_TICKS, KatanaStrikeShape(SECOND_KATANA_REACH, 115f),
+                        new DamageCombatEffectData(SECOND_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
                     new CombatActionTiming(KATANA_THIRD_CUE_ID, THIRD_WINDUP_TICKS, THIRD_ACTIVE_TICKS, THIRD_RECOVERY_TICKS,
-                        CONTINUE_WINDOW_TICKS, KatanaStrikeShape(1.2f, 130f), new DamageCombatEffectData(THIRD_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))),
+                        CONTINUE_WINDOW_TICKS, COMBO_GRACE_TICKS, KatanaStrikeShape(THIRD_KATANA_REACH, 130f),
+                        new DamageCombatEffectData(THIRD_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))),
                 new WeaponDefinition(BOW_ID, new BowDefinition(
                     BOW_MIN_DRAW_TICKS,
                     BOW_MAX_DRAW_TICKS,

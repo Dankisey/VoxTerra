@@ -51,6 +51,10 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
         private const string NO_VALUE = "—";
 
+        private const string OBJECT_NAME = "WorldDebugOverlay";
+        private const int LINE_COUNT = 8;
+        private const int WIDTH = 820;
+
         /// <remarks>
         /// Числа печатаются в инвариантной культуре, потому что текст оверлея английский:
         /// на русской локали иначе получается «2,1 ms» — половина строки на одном языке,
@@ -99,7 +103,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
             _drawCallsRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             _systemMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
 
-            _view = DebugOverlayView.Create();
+            _view = DebugOverlayView.Create(OBJECT_NAME, LINE_COUNT, WIDTH, DebugOverlayCorner.TopLeft);
 
             _pipeline = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
 

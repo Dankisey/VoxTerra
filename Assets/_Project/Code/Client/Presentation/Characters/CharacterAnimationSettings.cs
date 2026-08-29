@@ -34,6 +34,14 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0.5f, 1.2f)] private float _armReachShare = 0.85f;
         [SerializeField, Min(0.05f)] private float _handClearance = 0.35f;
 
+        /// <remarks>
+        /// На сколько кисти опущены ниже того места, куда дотягивается рука. Число нужно
+        /// потому, что рука у персонажа короткая — 0.5 м при плече на 1.125, — и висящая
+        /// прямо вниз кисть оказывается на 0.66 м, то есть у пояса. Кисти при этом кубики
+        /// без локтя, и опустить их ниже длины руки можно: ломаться нечему.
+        /// </remarks>
+        [SerializeField, Min(0f)] private float _handRestDrop = 0.12f;
+
         [Header("Шаг")]
         [SerializeField, Range(2f, 20f)] private float _maxStepsPerSecond = 12f;
         [SerializeField, Range(0.3f, 1f)] private float _stepReachUseShare = 0.8f;
@@ -90,9 +98,11 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0f)] private float _dodgeFootTrail = 0.2f;
         [SerializeField, Min(0.01f)] private float _dodgePoseTimeConstant = 0.04f;
 
-        [Header("Клип-пробник")]
+        [Header("Клипы")]
         [SerializeField] private string _clipStateName = "SwordSwing";
         [SerializeField, Min(1)] private int _clipTicks = 30;
+        [SerializeField, Min(0)] private int _clipBlendInTicks = 2;
+        [SerializeField, Min(0)] private int _clipBlendOutTicks = 3;
 
         [Header("Присед")]
         [SerializeField, FormerlySerializedAs("_maxLandingCrouch"), Min(0f)] private float _maxCrouch = 0.12f;
@@ -177,6 +187,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// и пересекались. Зазор в целый воксель убирает и то, и другое.
         /// </remarks>
         public float HandClearance => _handClearance;
+
+        /// <summary>На сколько кисти опущены ниже достижимого рукой места.</summary>
+        public float HandRestDrop => _handRestDrop;
 
         /// <summary>
         /// Предельная частота шагов на двоих: сколько раз в секунду любая из стоп встаёт.
@@ -366,6 +379,12 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Длительность клипа в тиках. По ней считается позиция внутри него.</summary>
         public int ClipTicks => _clipTicks;
+
+        /// <summary>За сколько тиков клип забирает верх тела у процедурного слоя.</summary>
+        public int ClipBlendInTicks => _clipBlendInTicks;
+
+        /// <summary>Сколько тиков после последнего кадра клип отдаёт верх тела обратно.</summary>
+        public int ClipBlendOutTicks => _clipBlendOutTicks;
 
         /// <summary>
         /// Предельная глубина любого приседа относительно позы покоя: и процедурного,

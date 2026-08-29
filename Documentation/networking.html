@@ -74,11 +74,14 @@
   <div class="table-wrap"><table><thead><tr><th>Механизм</th><th>Когда использовать</th><th>Пример CubePG</th><th>Не подходит</th></tr></thead><tbody>
     <tr><td><code>Replicate</code></td><td>Частый ввод владельца по тикам, который нужно переигрывать.</td><td><code>InputCommand</code></td><td>Урон как готовый результат</td></tr>
     <tr><td><code>Reconcile</code></td><td>Полный авторитетный снимок предсказываемого состояния.</td><td><code>PlayerReconcileSnapshot</code></td><td>Редкое глобальное объявление</td></tr>
-    <tr><td><code>SyncVar</code></td><td>Небольшое последнее состояние bridge для наблюдателей.</td><td>velocity, grounded, body, look, appearance, оружие и боевой режим</td><td>История команд или большие чанки</td></tr>
-    <tr><td>Broadcast/message</td><td>Событие уровня соединения или сессии, не привязанное к одному NetworkObject.</td><td><code>WorldSeedMessage</code>, <code>CombatContentMessage</code>, запрос внешности</td><td>Поток положения каждый тик</td></tr>
+    <tr><td><code>SyncVar</code></td><td>Небольшое последнее состояние bridge для наблюдателей.</td><td>velocity, grounded, body, look, appearance, оружие, боевой режим, фаза и запуск действия, команда и флаг PvP</td><td>История команд или большие чанки</td></tr>
+    <tr><td>Broadcast/message</td><td>Событие уровня соединения или сессии, не привязанное к одному NetworkObject.</td><td><code>WorldSeedMessage</code>, <code>CombatContentMessage</code>, запрос внешности, отладочный <code>CombatDebugRequestMessage</code></td><td>Поток положения каждый тик</td></tr>
     <tr><td><code>ObserversRpc</code></td><td>Косметическое событие всем наблюдателям объекта.</td><td>spawn/cancel визуального снаряда</td><td>Авторитетное создание урона</td></tr>
     <tr><td><code>NetworkTransform</code></td><td>Серверная поза удалённого Unity-объекта с интерполяцией.</td><td>Чужие игроки</td><td>Gameplay state Entitas</td></tr>
   </tbody></table></div>
+  <h3>Одна ось времени</h3>
+  <p>Ось симуляции одна — синхронизированный <code>TimeManager.Tick</code>. <code>AdvanceSimulationTickSystem</code> не ведёт собственный счётчик, а берёт номер у <code>ISimulationClock</code>. «Сейчас» внутри симуляции — это <code>InputCommand.ClaimedTick</code>: владелец переводит свой локальный тик в общую ось через <code>LocalTickToTick</code> до отправки, потому что смещение знает только он — на сервере эта функция вырождается в тождество.</p>
+  <div class="callout"><p class="callout-title">Два номера у одного намерения</p><p><code>Tick</code> остаётся локальным: его ведёт FishNet и по нему сопоставляет reconcile, перештамповывать его на сервере нельзя. <code>ClaimedTick</code> — тот же момент в общей оси, и именно от него считаются все границы предсказываемого состояния. Компилятор разницу не видит, оба поля <code>uint</code>; стережёт её <code>CombatTimeAxisTests</code>.</p></div>
   <p>Для структур с <code>float2</code>/<code>float3</code> используются ручные FishNet serializers и comparers. Автоматически сгенерированное сравнение Unity.Mathematics уже приводило к неверной семантике равенства.</p>
 
   <h2 id="bridge">Что именно делает PlayerNetworkBridge</h2>

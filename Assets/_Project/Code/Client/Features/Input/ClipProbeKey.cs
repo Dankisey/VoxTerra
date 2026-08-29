@@ -1,4 +1,4 @@
-using _Project.Code.Client.Presentation.Characters;
+﻿using _Project.Code.Client.Presentation.Characters;
 using FishNet.Managing;
 using UnityEngine.InputSystem;
 using Zenject;
@@ -35,20 +35,25 @@ namespace _Project.Code.Client.Features.Input
         {
             Keyboard keyboard = Keyboard.current;
 
-            if (keyboard == null || keyboard.f8Key.wasPressedThisFrame == false)
+            if (keyboard == null || keyboard.f11Key.wasPressedThisFrame == false)
                 return;
 
             if (_network.ClientManager.Started == false)
                 return;
 
-            uint tick = _network.TimeManager.LocalTick;
+            uint tick = _network.TimeManager.Tick;
 
             foreach (CharacterView character in _characters.Views)
             {
                 if (character.IsOwner == false)
                     continue;
 
-                character.Clip.Start(tick, _settings.ClipTicks);
+                character.Clip.Start(
+                    tick,
+                    _settings.ClipTicks,
+                    _settings.ClipStateName,
+                    _settings.ClipBlendInTicks,
+                    _settings.ClipBlendOutTicks);
             }
         }
     }

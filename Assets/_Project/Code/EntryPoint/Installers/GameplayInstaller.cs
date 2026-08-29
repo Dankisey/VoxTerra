@@ -4,8 +4,10 @@ using _Project.Code.Client.Presentation;
 using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.World;
+using _Project.Code.Server.Features.Combat;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Server.Net;
 using _Project.Code.Server.World;
@@ -47,6 +49,7 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private CombatCatalog _combatCatalog;
         [SerializeField] private CharacterPartCatalog _characterCatalog;
         [SerializeField] private WeaponVisualCatalog _weaponVisualCatalog;
+        [SerializeField] private CombatPresentationCatalog _combatPresentationCatalog;
         [SerializeField] private Mesh _arrowMesh;
         [SerializeField] private Material _characterMaterial;
         [SerializeField] private CharacterAnimationSettings _characterAnimation;
@@ -156,6 +159,10 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<WorldSeedBroadcaster>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatContentBroadcaster>().AsSingle();
 
+            // Отладочная смена команды и флага PvP. Живёт на сервере, потому что решение
+            // «кто кому враг» принимает он, а не тот, кто нажал клавишу.
+            Container.BindInterfacesAndSelfTo<CombatDebugAuthority>().AsSingle();
+
 #if !UNITY_SERVER
             // Приёмник сида — клиентская половина рукопожатия. На хосте сообщение приходит
             // самому себе, и это нормальный путь: присвоение сида идемпотентно.
@@ -183,6 +190,9 @@ namespace _Project.Code.EntryPoint.Installers
             // Отладочная клавиша смены внешности. В вехе M9 её заменит экран редактора
             // персонажа, а канал запроса останется тем же.
             Container.BindInterfacesAndSelfTo<AppearanceDebugKey>().AsSingle();
+
+            // Отладочные клавиши команды и PvP: без них таблица PvP вдвоём не проверяется.
+            Container.BindInterfacesAndSelfTo<CombatDebugKeys>().AsSingle();
 #endif
         }
 
@@ -208,6 +218,9 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<WeaponAssembler>()
                 .FromMethod(_ => new WeaponAssembler(_weaponVisualCatalog, _characterMaterial))
                 .AsSingle();
+            // Каталог отображения боя: по номеру cue из боевого каталога находит клип.
+            // Числа боя он не содержит и в хэш контента не входит.
+            Container.Bind<CombatPresentationCatalog>().FromInstance(_combatPresentationCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterViewRegistry>().AsSingle();
             Container.BindInterfacesAndSelfTo<ProjectilePresentationService>()
                 .AsSingle()
@@ -217,8 +230,8 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterRigDriver>().AsSingle();
 
-            // Отладочная клавиша клипа-пробника. В M5 её место займёт фаза удара, а способ
-            // запуска останется тем же: номер стартового тика.
+            // Отладочная клавиша клипа-пробника. Боевые клипы запускает состояние действия,
+            // а эта клавиша осталась для клипов, у которых действия ещё нет.
             Container.BindInterfacesAndSelfTo<ClipProbeKey>().AsSingle();
 
             // Порядок кадрового прохода задан явно. Сначала стопы встают в свои точки мира,
@@ -230,6 +243,12 @@ namespace _Project.Code.EntryPoint.Installers
             // иначе он показывал бы состояние до работы WorldService.
             Container.BindInterfacesAndSelfTo<WorldDebugOverlay>().AsSingle();
             Container.BindExecutionOrder<WorldDebugOverlay>(1000);
+
+            // Боевой оверлей читает снимок владельца, который мост обновляет в тике,
+            // а не в кадре, поэтому порядок ему безразличен — но пусть идёт рядом
+            // с соседом по углу экрана.
+            Container.BindInterfacesAndSelfTo<CombatDebugOverlay>().AsSingle();
+            Container.BindExecutionOrder<CombatDebugOverlay>(1001);
 #endif
         }
     }

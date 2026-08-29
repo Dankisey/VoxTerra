@@ -50,6 +50,27 @@ namespace _Project.Code.Tests.Movement
             Assert.That(character.velocity.Value.y, Is.EqualTo(expected).Within(TOLERANCE));
         }
 
+        /// <remarks>
+        /// Сущность без тела персонажа движение не трогает вовсе. Правило появилось после
+        /// живой ошибки: у стрелы есть скорость и нет опоры, поэтому она попадала в группу
+        /// гравитации движения и получала второе ускорение поверх своего собственного
+        /// из <c>ProjectileDefinition</c>. Падала она от этого вдвое быстрее и втыкалась
+        /// в землю задолго до цели, а стрелок видел ровно летящую предсказанную стрелу
+        /// и не понимал, почему урона нет.
+        /// </remarks>
+        [Test]
+        public void Gravity_WhenEntityHasNoCharacterBody_LeavesVelocityAlone()
+        {
+            GameEntity projectile = _world.Game.CreateEntity();
+            projectile.AddPosition(MovementTestWorld.GroundPosition(0f, 0f) + AIRBORNE_HEIGHT);
+            projectile.AddVelocity(new float3(0f, 0f, 30f));
+
+            _world.RunTicks(3);
+
+            Assert.That(projectile.velocity.Value.y, Is.EqualTo(0f).Within(TOLERANCE));
+            Assert.That(projectile.velocity.Value.z, Is.EqualTo(30f).Within(TOLERANCE));
+        }
+
         [Test]
         public void Gravity_WhenGrounded_LeavesVerticalSpeedAtZero()
         {

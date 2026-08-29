@@ -15,8 +15,8 @@ MonoBehaviour:
   _aim:
     MinZoom: 2
     MaxZoom: 6
-    ShoulderOffset: {x: 0.65, y: 0.2, z: 0}
-    PivotOffset: {x: 0, y: 1.25, z: 0}
+    ShoulderOffset: {x: 0.7704, y: 0.237, z: 0}
+    PivotOffset: {x: 0, y: 1.4815, z: 0}
     CollisionMargin: 0.1
   _definitions:
     _abilities:
@@ -99,12 +99,13 @@ MonoBehaviour:
         _windupTicks: 4
         _activeTicks: 2
         _recoveryTicks: 6
-        _continueWindowTicks: 4
+        _continueWindowTicks: 2
+        _comboGraceTicks: 15
         _hitShape:
           _type: 2
           _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 0.85
-          _height: 1.5
+          _radius: 1.9
+          _height: 1.7778
           _halfAngleDegrees: 50
           _zoneIndex: 0
           _damageMultiplier: 1
@@ -114,12 +115,13 @@ MonoBehaviour:
         _windupTicks: 5
         _activeTicks: 2
         _recoveryTicks: 6
-        _continueWindowTicks: 4
+        _continueWindowTicks: 2
+        _comboGraceTicks: 15
         _hitShape:
           _type: 2
           _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 1.05
-          _height: 1.5
+          _radius: 1.91
+          _height: 1.7778
           _halfAngleDegrees: 57.5
           _zoneIndex: 0
           _damageMultiplier: 1
@@ -129,12 +131,13 @@ MonoBehaviour:
         _windupTicks: 7
         _activeTicks: 3
         _recoveryTicks: 7
-        _continueWindowTicks: 4
+        _continueWindowTicks: 2
+        _comboGraceTicks: 15
         _hitShape:
           _type: 2
           _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 1.2
-          _height: 1.5
+          _radius: 2.15
+          _height: 1.7778
           _halfAngleDegrees: 65
           _zoneIndex: 0
           _damageMultiplier: 1
@@ -189,6 +192,7 @@ MonoBehaviour:
       _regenDelayTicks: 90
       _respawnTicks: 90
       _spawnProtectionTicks: 60
+    _inputBufferTicks: 12
     _abilityResource:
       _max: 100
       _regenPerTick: 0.5
@@ -203,7 +207,7 @@ MonoBehaviour:
           _type: 2
           _localPosition: {x: 0, y: 0, z: 0}
           _radius: 2.5
-          _height: 1.5
+          _height: 1.7778
           _halfAngleDegrees: 40
           _zoneIndex: 0
           _damageMultiplier: 1

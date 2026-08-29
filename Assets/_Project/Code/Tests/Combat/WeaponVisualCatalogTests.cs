@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Reflection;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
@@ -22,6 +22,9 @@ namespace _Project.Code.Tests.Combat
         private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/Weapons/WeaponVisualCatalog.asset";
         private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string WEAPON_ART_DIRECTORY = "Assets/_Project/Art/Weapons/";
+
+        /// <summary>Насколько цуба выше точки хвата правой руки. Четыре вокселя модели.</summary>
+        private const float TSUBA_ABOVE_GRIP = 0.125f;
 
         [Test]
         public void Catalog_ExistsAndPassesValidation()
@@ -53,6 +56,68 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
+        /// <remarks>
+        /// Маска фаз обязана перечислять все значения <see cref="CombatActionPhase"/>: она
+        /// живёт рядом с ними ровно затем, чтобы новая фаза не потерялась, — но рядом
+        /// не значит автоматически.
+        /// </remarks>
+        [Test]
+        public void PhaseMask_CoversEveryPhase()
+        {
+            foreach (CombatActionPhase phase in System.Enum.GetValues(typeof(CombatActionPhase)))
+            {
+                Assert.That(
+                    CombatActionPhases.Contains(CombatActionPhaseMask.Everything, phase),
+                    Is.True,
+                    "Фаза " + phase + " не входит в CombatActionPhaseMask.Everything");
+            }
+        }
+
+        /// <remarks>
+        /// Пустая маска читается как «во всех фазах» ради ассетов, сохранённых до появления
+        /// поля: Unity отдаёт им ноль, и без этого правила всё оружие исчезло бы с экрана.
+        /// </remarks>
+        [Test]
+        public void EmptyPhaseMask_MeansEveryPhase()
+        {
+            WeaponVisualPiece piece = new WeaponVisualPiece(
+                "piece",
+                null,
+                new WeaponVisualPlacement(true, HumanBodyBones.RightHand, Vector3.zero, Vector3.zero),
+                new WeaponVisualPlacement(true, HumanBodyBones.Hips, Vector3.zero, Vector3.zero),
+                CombatActionPhaseMask.None);
+
+            Assert.That(piece.IsVisibleIn(CombatActionPhase.Neutral), Is.True);
+            Assert.That(piece.IsVisibleIn(CombatActionPhase.Dead), Is.True);
+        }
+
+        /// <remarks>
+        /// Стрела принадлежит луку, но существует только пока его натягивают: без этого
+        /// она торчала бы на тетиве всё время, включая убранный за спину лук.
+        /// </remarks>
+        [Test]
+        public void Bow_HasPieceVisibleOnlyWhileDrawing()
+        {
+            WeaponVisualCatalog catalog = LoadCatalog();
+
+            Assert.That(catalog.TryGetWeapon((ushort)CombatActionId.Bow, out WeaponVisual bow), Is.True);
+
+            WeaponVisualPiece nock = null;
+
+            for (int index = 0; index < bow.Pieces.Count; index++)
+            {
+                if (bow.Pieces[index].IsVisibleIn(CombatActionPhase.Neutral) == false)
+                    nock = bow.Pieces[index];
+            }
+
+            Assert.That(nock, Is.Not.Null, "У лука нет куска, который виден только при натяжении");
+            Assert.That(nock.IsVisibleIn(CombatActionPhase.Draw), Is.True);
+            Assert.That(nock.IsVisibleIn(CombatActionPhase.Hold), Is.True);
+            Assert.That(nock.IsVisibleIn(CombatActionPhase.Windup), Is.False);
+            Assert.That(nock.Held.IsVisible, Is.True, "Стрела обязана быть видима в руке");
+            Assert.That(nock.Holstered.IsVisible, Is.False, "У убранного лука стрелы на тетиве нет");
+        }
+
         [Test]
         public void Catalog_UsesOnlyWeaponArt()
         {
@@ -72,11 +137,12 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Клинок обязан переезжать между рукой и бедром — в этом весь смысл двух состояний.
+        /// Клинок обязан переезжать между рукой и ножнами — в этом весь смысл двух состояний.
         /// Ножны при этом остаются на месте: их положение одинаково в обоих.
+        ///
         /// </remarks>
         [Test]
-        public void Katana_MovesBladeBetweenHandAndHip()
+        public void Katana_MovesBladeBetweenHandAndSheath()
         {
             WeaponVisualCatalog catalog = LoadCatalog();
 
@@ -88,6 +154,64 @@ namespace _Project.Code.Tests.Combat
             Assert.That(blade.Holstered.Bone, Is.EqualTo(HumanBodyBones.Hips));
             Assert.That(blade.PlacementOf(true), Is.SameAs(blade.Held));
             Assert.That(blade.PlacementOf(false), Is.SameAs(blade.Holstered));
+        }
+
+        /// <remarks>
+        /// Убранный клинок обязан лежать <b>внутри</b> ножен, а не рядом с ними. Проверяется
+        /// это двумя геометрическими фактами, а не сверкой чисел: ось клинка направлена
+        /// против оси ножен (он входит через устье остриём вниз), и его пивот лежит ровно
+        /// на осевой линии ножен.
+        ///
+        /// Тест появился после того, как клинок и ножны разъехались и летали по отдельности:
+        /// оба смещения набирались руками и независимо, а держать их в согласии было нечем.
+        /// </remarks>
+        [Test]
+        public void Katana_HolsteredBladeLiesInsideSheath()
+        {
+            WeaponVisualCatalog catalog = LoadCatalog();
+
+            Assert.That(catalog.TryGetWeapon((ushort)CombatActionId.Katana, out WeaponVisual katana), Is.True);
+
+            WeaponVisualPlacement blade = katana.Pieces[0].Holstered;
+            WeaponVisualPlacement sheath = katana.Pieces[1].Holstered;
+
+            Assert.That(blade.Bone, Is.EqualTo(sheath.Bone), "Клинок и ножны висят на разных костях");
+
+            Vector3 sheathAxis = Quaternion.Euler(sheath.Rotation) * Vector3.up;
+            Vector3 bladeAxis = Quaternion.Euler(blade.Rotation) * Vector3.up;
+
+            Assert.That(Vector3.Dot(sheathAxis, bladeAxis), Is.EqualTo(-1f).Within(0.001f), "Клинок смотрит не в ножны");
+
+            Vector3 delta = blade.Offset - sheath.Offset;
+
+            Assert.That(
+                Vector3.Cross(delta, sheathAxis).magnitude,
+                Is.EqualTo(0f).Within(0.001f),
+                "Пивот клинка ушёл с осевой линии ножен");
+
+            // Проверка по <b>мешам</b>, а не по числам в ассете: разъехались они как раз
+            // из-за пивота модели, а его в ассете не видно. Цуба обязана сесть в устье.
+            Bounds bladeBounds = katana.Pieces[0].Mesh.bounds;
+            Bounds sheathBounds = katana.Pieces[1].Mesh.bounds;
+
+            Assert.That(
+                bladeBounds.center.x, Is.EqualTo(0f).Within(0.001f), "Пивот клинка смещён по ширине");
+            Assert.That(
+                bladeBounds.center.z, Is.EqualTo(0f).Within(0.001f), "Пивот клинка смещён по глубине");
+
+            Vector3 tsuba = blade.Offset + Quaternion.Euler(blade.Rotation) * new Vector3(0f, TSUBA_ABOVE_GRIP, 0f);
+            Vector3 mouth = sheath.Offset + Quaternion.Euler(sheath.Rotation) * new Vector3(0f, sheathBounds.max.y, 0f);
+
+            Assert.That((tsuba - mouth).magnitude, Is.EqualTo(0f).Within(0.005f), "Цуба не села в устье ножен");
+
+            Vector3 bladeTip = blade.Offset + Quaternion.Euler(blade.Rotation) * new Vector3(0f, bladeBounds.max.y, 0f);
+            Vector3 sheathBottom = sheath.Offset + Quaternion.Euler(sheath.Rotation) * new Vector3(0f, sheathBounds.min.y, 0f);
+
+            // Запас обязателен: сев ровно на дно, кончик проглядывает сквозь наконечник.
+            Assert.That(
+                (bladeTip - sheathBottom).magnitude,
+                Is.InRange(0.02f, 0.15f),
+                "Клинок либо не помещается в ножны, либо болтается в них");
         }
 
         [Test]

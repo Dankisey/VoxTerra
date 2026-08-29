@@ -11,12 +11,24 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
     /// <summary>Чистые переходы действий владельца и правила буфера боевого ввода.</summary>
     public static class CombatActionStateMachine
     {
-        public const uint INPUT_BUFFER_TICKS = 6u;
+        /// <summary>Буфер по умолчанию для вызовов, которым каталог не передали.</summary>
+        public const uint INPUT_BUFFER_TICKS = (uint)CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
 
         /// <summary>Добавляет последнее намерение в буфер, не позволяя слабому приоритету стереть сильный.</summary>
         public static PlayerSimulationState AcceptInput(PlayerSimulationState state, InputCommand input)
         {
-            if (input.Tick >= state.BufferedInputUntilTick)
+            return AcceptInput(state, input, INPUT_BUFFER_TICKS);
+        }
+
+        /// <summary>То же, но с длиной буфера из боевого каталога.</summary>
+        /// <remarks>
+        /// Длина буфера — число ощущений, и живёт она в ассете, а не в коде: окно продолжения
+        /// связки открывается в самом конце удара, и весь смысл буфера в том, чтобы нажатие,
+        /// сделанное раньше, дождалось этого окна.
+        /// </remarks>
+        public static PlayerSimulationState AcceptInput(PlayerSimulationState state, InputCommand input, uint bufferTicks)
+        {
+            if (input.ClaimedTick >= state.BufferedInputUntilTick)
             {
                 state.BufferedButtons = PlayerInputButtons.None;
                 state.BufferedActionYaw = 0f;
@@ -31,13 +43,13 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 || PriorityOf(pressed) <= PriorityOf(state.BufferedButtons))
             {
                 state.BufferedButtons = pressed;
-                state.BufferedInputUntilTick = input.Tick + INPUT_BUFFER_TICKS;
+                state.BufferedInputUntilTick = input.ClaimedTick + bufferTicks;
                 state.BufferedActionYaw = ActionYaw(
                     pressed,
                     state.Movement.Direction,
                     state.Movement.Yaw,
                     input.Yaw,
-                    _Project.Code.Shared.Combat.CombatMode.IsActive(state.CombatModeUntilTick, input.Tick));
+                    _Project.Code.Shared.Combat.CombatMode.IsActive(state.CombatModeUntilTick, input.ClaimedTick));
             }
 
             return state;
@@ -88,7 +100,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             AbilitySlots abilities = default(AbilitySlots),
             AbilityResourceDefinition resource = null)
         {
-            if (input.Tick >= state.BufferedInputUntilTick || state.BufferedButtons == PlayerInputButtons.None)
+            if (input.ClaimedTick >= state.BufferedInputUntilTick || state.BufferedButtons == PlayerInputButtons.None)
             {
                 state.BufferedButtons = PlayerInputButtons.None;
                 state.BufferedActionYaw = 0f;
@@ -109,10 +121,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 }
 
                 state.ActionId = (ushort)CombatActionId.Dodge;
+                state.ComboGraceUntilTick = 0u;
                 state.ActionPhaseIndex = (byte)CombatActionPhase.Dodge;
-                state.ActionPhaseStartedAtTick = input.Tick;
-                state.ActionPhaseEndsAtTick = input.Tick + (uint)dodge.DurationTicks;
-                state.ActionStartedAtTick = input.Tick;
+                state.ActionPhaseStartedAtTick = input.ClaimedTick;
+                state.ActionPhaseEndsAtTick = input.ClaimedTick + (uint)dodge.DurationTicks;
+                state.ActionStartedAtTick = input.ClaimedTick;
                 state.ActionInstanceId++;
                 state.ComboIndex = 0;
                 state.LockedYaw = state.BufferedActionYaw;
@@ -121,8 +134,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 state.Stamina -= dodge.StaminaCost;
                 state.StaminaRegenBlockedUntilTick = math.max(
                     state.StaminaRegenBlockedUntilTick,
-                    input.Tick + (uint)dodge.StaminaRegenBlockTicks);
-                state.DodgeIFramesUntilTick = input.Tick + (uint)dodge.IframeEndTick;
+                    input.ClaimedTick + (uint)dodge.StaminaRegenBlockTicks);
+                state.DodgeIFramesUntilTick = input.ClaimedTick + (uint)dodge.IframeEndTick;
                 return ClearBuffer(state);
             }
 
@@ -137,10 +150,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (state.EquippedWeaponId == (ushort)CombatActionId.Bow)
                 return TryStartBow(state, input, bow);
 
-            if (CanStartKatana(state, input.Tick, katana) == false)
+            if (CanStartKatana(state, input.ClaimedTick, katana) == false)
                 return state;
 
-            int comboIndex = NextKatanaComboIndex(state, katana);
+            int comboIndex = NextKatanaComboIndex(state, input.ClaimedTick, katana);
 
             if (comboIndex < 0)
                 return state;
@@ -148,9 +161,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             CombatActionTiming action = katana.Actions[comboIndex];
             state.ActionId = (ushort)CombatActionId.Katana;
             state.ActionPhaseIndex = (byte)CombatActionPhase.Windup;
-            state.ActionPhaseStartedAtTick = input.Tick;
-            state.ActionPhaseEndsAtTick = input.Tick + (uint)action.WindupTicks;
-            state.ActionStartedAtTick = input.Tick;
+            state.ActionPhaseStartedAtTick = input.ClaimedTick;
+            state.ActionPhaseEndsAtTick = input.ClaimedTick + (uint)action.WindupTicks;
+            state.ActionStartedAtTick = input.ClaimedTick;
             state.ActionInstanceId++;
             state.ComboIndex = (byte)comboIndex;
             state.LockedYaw = state.BufferedActionYaw;
@@ -297,10 +310,33 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             state.ActionPhaseEndsAtTick = 0u;
             state.ActionStartedAtTick = 0u;
             state.ComboIndex = 0;
+            state.ComboGraceUntilTick = 0u;
             state.LockedYaw = 0f;
             state.ActionClaimedTick = 0u;
             state.ActionRequestId = 0;
             state.DodgeIFramesUntilTick = 0u;
+
+            return state;
+        }
+
+        /// <summary>Заканчивает удар катаны, оставив связку в памяти на срок из каталога.</summary>
+        /// <remarks>
+        /// Память связки гасит любое другое действие — рывок, лук и способность обнуляют её
+        /// у себя на старте. Иначе после переката следующее нажатие выдало бы второй удар
+        /// связки вместо первого, хотя связку прервали.
+        /// </remarks>
+        /// <remarks>
+        /// Отдельно от <see cref="ClearAction"/> потому, что связку продолжает только катана.
+        /// Рывок, способность и смерть проходят общим путём и память связки гасят: продолжать
+        /// после них нечего, а забытый там номер удара выдал бы третий удар на ровном месте.
+        /// </remarks>
+        private static PlayerSimulationState EndKatanaAction(PlayerSimulationState state, uint tick, CombatActionTiming action)
+        {
+            byte comboIndex = state.ComboIndex;
+
+            state = ClearAction(state);
+            state.ComboIndex = comboIndex;
+            state.ComboGraceUntilTick = tick + (uint)action.ComboGraceTicks;
 
             return state;
         }
@@ -321,7 +357,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (state.ActionPhaseIndex == (byte)CombatActionPhase.Active)
                 return StartKatanaPhase(state, CombatActionPhase.Recovery, tick + 1u, action.RecoveryTicks);
 
-            return ClearAction(state);
+            return EndKatanaAction(state, tick + 1u, action);
         }
 
         /// <summary>Удержание натягивает лук до предела, отпускание либо отменяет, либо выпускает стрелу.</summary>
@@ -383,24 +419,25 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (CanStartAbility(state) == false)
                 return state;
 
-            if (AbilityRules.CanUse(state, abilities, slot, input.Tick) == false)
+            if (AbilityRules.CanUse(state, abilities, slot, input.ClaimedTick) == false)
                 return ClearBuffer(state);
 
             AbilityDefinition definition = abilities.At(slot);
-            state = AbilityRules.Use(state, definition, slot, input.Tick);
+            state = AbilityRules.Use(state, definition, slot, input.ClaimedTick);
+            state.ComboGraceUntilTick = 0u;
 
             if (resource != null)
             {
                 state.AbilityResourceRegenBlockedUntilTick = math.max(
                     state.AbilityResourceRegenBlockedUntilTick,
-                    input.Tick + (uint)resource.RegenDelayTicks);
+                    input.ClaimedTick + (uint)resource.RegenDelayTicks);
             }
 
             state.ActionId = (ushort)CombatActionId.Ability;
             state.ActionPhaseIndex = (byte)CombatActionPhase.Windup;
-            state.ActionPhaseStartedAtTick = input.Tick;
-            state.ActionPhaseEndsAtTick = input.Tick + (uint)definition.WindupTicks;
-            state.ActionStartedAtTick = input.Tick;
+            state.ActionPhaseStartedAtTick = input.ClaimedTick;
+            state.ActionPhaseEndsAtTick = input.ClaimedTick + (uint)definition.WindupTicks;
+            state.ActionStartedAtTick = input.ClaimedTick;
             state.ActionInstanceId++;
             state.ComboIndex = (byte)slot;
             state.LockedYaw = state.BufferedActionYaw;
@@ -447,10 +484,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 return state;
 
             state.ActionId = (ushort)CombatActionId.Bow;
+            state.ComboGraceUntilTick = 0u;
             state.ActionPhaseIndex = (byte)CombatActionPhase.Draw;
-            state.ActionPhaseStartedAtTick = input.Tick;
+            state.ActionPhaseStartedAtTick = input.ClaimedTick;
             state.ActionPhaseEndsAtTick = 0u;
-            state.ActionStartedAtTick = input.Tick;
+            state.ActionStartedAtTick = input.ClaimedTick;
             state.ActionInstanceId++;
             state.ComboIndex = 0;
             state.LockedYaw = state.BufferedActionYaw;
@@ -494,14 +532,28 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return tick >= continueStartsAtTick;
         }
 
-        private static int NextKatanaComboIndex(PlayerSimulationState state, WeaponDefinition katana)
+        /// <summary>Какой удар связки пойдёт следующим: продолжение или новый первый.</summary>
+        /// <remarks>
+        /// Связка продолжается в двух случаях: удар ещё идёт и попал в окно продолжения,
+        /// либо он только что кончился и не истекла память связки. Второй случай и есть
+        /// разница между «нажимаю» и «спамлю»: без него нажатие, опоздавшее на один кадр,
+        /// молча начинало связку заново.
+        /// </remarks>
+        private static int NextKatanaComboIndex(PlayerSimulationState state, uint tick, WeaponDefinition katana)
         {
-            if (state.ActionId == (ushort)CombatActionId.None)
-                return 0;
-
             int next = state.ComboIndex + 1;
 
-            return next < katana.Actions.Count ? next : -1;
+            // Удар ещё идёт: продолжение возможно только внутрь связки. Отменить последний
+            // удар в первый нельзя — это и есть коммитность.
+            if (state.ActionId == (ushort)CombatActionId.Katana)
+                return next < katana.Actions.Count ? next : -1;
+
+            // Удар кончился, но связка ещё помнится: продолжаем её, а если она исчерпана —
+            // начинаем новую. Отказать здесь значило бы съесть нажатие после третьего удара.
+            if (tick < state.ComboGraceUntilTick)
+                return next < katana.Actions.Count ? next : 0;
+
+            return 0;
         }
 
         private static PlayerSimulationState ClearBuffer(PlayerSimulationState state)

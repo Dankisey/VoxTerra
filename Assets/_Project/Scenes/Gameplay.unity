@@ -384,7 +384,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3aa028de64cfbb04f9d85b4199844d2b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.FollowCamera
-  _settings: {fileID: 0}
 --- !u!81 &663894132
 AudioListener:
   m_ObjectHideFlags: 0
@@ -496,6 +495,7 @@ MonoBehaviour:
   _combatCatalog: {fileID: 11400000, guid: 547178e6a66afd249b4c566803028bad, type: 2}
   _characterCatalog: {fileID: 11400000, guid: 3c9268f19efafb04bb01c2c0208464af, type: 2}
   _weaponVisualCatalog: {fileID: 11400000, guid: 714924ffcf0b4f65aae0c3ba43ce4b76, type: 2}
+  _combatPresentationCatalog: {fileID: 11400000, guid: 4b0f1c6d2e8a4d3fb1c7a95d6e3f2a10, type: 2}
   _arrowMesh: {fileID: -8670151273213183110, guid: 0019bd45590544b5a8866be253312f90, type: 3}
   _characterMaterial: {fileID: 2100000, guid: cd1b213033cf70f44beb35df6b8b1325, type: 2}
   _characterAnimation: {fileID: 11400000, guid: 3cbf68dc8db980246849b73af10c4a91, type: 2}

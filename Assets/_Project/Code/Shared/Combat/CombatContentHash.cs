@@ -24,6 +24,7 @@ namespace _Project.Code.Shared.Combat
             AddDodge(ref hash, data.Dodge);
             AddHealth(ref hash, data.Health);
             AddAbilityResource(ref hash, data.AbilityResource);
+            AddInt(ref hash, data.InputBufferTicks);
 
             return hash;
         }
@@ -133,6 +134,7 @@ namespace _Project.Code.Shared.Combat
                     AddInt(ref hash, action.ActiveTicks);
                     AddInt(ref hash, action.RecoveryTicks);
                     AddInt(ref hash, action.ContinueWindowTicks);
+                    AddInt(ref hash, action.ComboGraceTicks);
                     AddHitShape(ref hash, action.HitShape);
                     AddEffects(ref hash, action.Effects);
                 }

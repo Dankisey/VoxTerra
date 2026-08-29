@@ -15,7 +15,7 @@ MonoBehaviour:
   _terrain:
     SeaLevel: 64
     BaseHeight: 72
-    Amplitude: 100
+    Amplitude: 30
     BedrockHeight: 1
     SoilDepth: 3
     Octaves: 4

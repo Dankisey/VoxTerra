@@ -36,7 +36,7 @@ namespace _Project.Code.Client.Presentation
 
         public void Tick()
         {
-            uint tick = _network.TimeManager.LocalTick;
+            uint tick = _network.TimeManager.Tick;
 
             if (_bridge == null && OwnedNetworkObjects.TryFind(_network, out _bridge) == false)
                 return;

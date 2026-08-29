@@ -16,28 +16,37 @@ namespace _Project.Code.Client.UI.DebugOverlay
     /// </remarks>
     public sealed class DebugOverlayView : MonoBehaviour
     {
-        private const string OBJECT_NAME = "DebugOverlay";
-
         private const int FONT_SIZE = 14;
         private const int PADDING = 8;
         private const int MARGIN = 10;
-        private const int WIDTH = 820;
         private const int LINE_HEIGHT = 18;
-        private const int LINE_COUNT = 8;
 
         private static readonly Color BackgroundColor = new Color(0f, 0f, 0f, 0.6f);
 
         private GUIStyle _style;
         private Texture2D _background;
         private string _text = string.Empty;
+        private int _lineCount;
+        private int _width;
+        private DebugOverlayCorner _corner;
 
         public bool IsVisible { get; private set; }
 
-        public static DebugOverlayView Create()
+        /// <remarks>
+        /// Размер панели задаётся числом строк, а не измеряется по тексту: измерение
+        /// в <c>OnGUI</c> считало бы раскладку дважды за кадр, а число строк своего
+        /// оверлея его автор и так знает.
+        /// </remarks>
+        public static DebugOverlayView Create(string objectName, int lineCount, int width, DebugOverlayCorner corner)
         {
-            GameObject instance = new GameObject(OBJECT_NAME);
+            GameObject instance = new GameObject(objectName);
+            DebugOverlayView view = instance.AddComponent<DebugOverlayView>();
 
-            return instance.AddComponent<DebugOverlayView>();
+            view._lineCount = lineCount;
+            view._width = width;
+            view._corner = corner;
+
+            return view;
         }
 
         public void SetText(string text)
@@ -63,7 +72,8 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
             EnsureStyle();
 
-            Rect area = new Rect(MARGIN, MARGIN, WIDTH, LINE_HEIGHT * LINE_COUNT + PADDING * 2);
+            float x = _corner == DebugOverlayCorner.TopRight ? Screen.width - _width - MARGIN : MARGIN;
+            Rect area = new Rect(x, MARGIN, _width, LINE_HEIGHT * _lineCount + PADDING * 2);
 
             GUI.DrawTexture(area, _background);
             GUI.Label(new Rect(area.x + PADDING, area.y + PADDING, area.width, area.height), _text, _style);

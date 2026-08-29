@@ -59,7 +59,7 @@ MonoBehaviour:
     _name: Face
     _slot: 6
     _bone: 10
-    _offset: {x: 0, y: 0.3125, z: 0.28125}
+    _offset: {x: 0, y: 0.375, z: 0.34375}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 639c9ebc12167204399e4b50ec4ede03, type: 3}
   _presets:

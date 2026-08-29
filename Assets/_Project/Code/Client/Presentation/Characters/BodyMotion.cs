@@ -262,6 +262,10 @@ namespace _Project.Code.Client.Presentation.Characters
 
             float3 local = shoulder + math.mul(torso, swung);
 
+            // Кисти опускаются ниже того, куда дотягивается рука. Локтя в кадре нет,
+            // ломаться нечему, а рука коротка: висящая прямо вниз кисть встаёт у пояса.
+            local.y -= settings.HandRestDrop * body.Scale;
+
             // Зазор до торса — правило, а не число для подстройки: кисть внутри тела
             // считается поломкой.
             local.x = sideSign * math.max(local.x * sideSign, body.HandClearance);

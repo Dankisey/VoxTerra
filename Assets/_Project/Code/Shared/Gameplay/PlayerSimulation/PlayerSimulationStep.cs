@@ -78,7 +78,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             WeaponDefinition katana,
             WeaponDefinition bow,
             AbilitySlots abilities,
-            AbilityResourceDefinition resource)
+            AbilityResourceDefinition resource,
+            int inputBufferTicks = CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS)
         {
             MovementState movement = state.Movement;
 
@@ -95,20 +96,20 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             state.CombatModeUntilTick = CombatMode.ExtendedByInput(
                 state.CombatModeUntilTick,
-                input.Tick,
+                input.ClaimedTick,
                 input.PressedButtons);
 
             movement.Direction = MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw);
             state.Movement = movement;
             state = CombatActionStateMachine.TrySwitchWeapon(state, input);
-            state = CombatActionStateMachine.AcceptInput(state, input);
+            state = CombatActionStateMachine.AcceptInput(state, input, (uint)inputBufferTicks);
             state = CombatActionStateMachine.TryStartBufferedAction(state, input, dodge, katana, bow, abilities, resource);
 
             if (CombatActionStateMachine.IsDrawingBow(state))
             {
                 state.CombatModeUntilTick = CombatMode.ExtendedUntil(
                     state.CombatModeUntilTick,
-                    input.Tick,
+                    input.ClaimedTick,
                     CombatMode.ACTION_DURATION_TICKS);
             }
 
@@ -122,7 +123,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 ? baseSpeed * bow.Bow.MovementMultiplier
                 : baseSpeed;
             movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);
-            movement.Velocity = CombatActionStateMachine.HorizontalVelocity(state, movement.Velocity, input.Tick, dodge);
+            movement.Velocity = CombatActionStateMachine.HorizontalVelocity(state, movement.Velocity, input.ClaimedTick, dodge);
             movement.Velocity += state.PendingImpulse;
             state.PendingImpulse *= settings.ImpulseDampingPerTick;
 
@@ -150,7 +151,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             state.Movement = movement;
 
-            state = CombatActionStateMachine.Advance(state, input, input.Tick, dodge, katana, bow, abilities, resource);
+            state = CombatActionStateMachine.Advance(state, input, input.ClaimedTick, dodge, katana, bow, abilities, resource);
 
             return state;
         }
@@ -170,7 +171,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         private static float BodyYawOf(uint combatModeUntilTick, InputCommand input, MovementState movement, MovementSettings settings)
         {
-            if (CombatMode.IsActive(combatModeUntilTick, input.Tick))
+            if (CombatMode.IsActive(combatModeUntilTick, input.ClaimedTick))
                 return input.Yaw;
 
             if (MovementStep.HasMoveDirection(movement.Direction) == false)

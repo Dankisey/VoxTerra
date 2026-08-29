@@ -98,6 +98,13 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
+        /// <remarks>
+        /// Фаза начата в <b>заявленном</b> тике 6, а сервер стоит на тике 9: ровно так
+        /// выглядит выстрел клиента, чьё намерение доехало с задержкой. Оси при этом одна —
+        /// заявленный тик приходит уже переведённым в синхронную ось сети, — поэтому
+        /// начало фазы и заявленный тик ввода обязаны совпадать, а разница с серверным
+        /// тиком отрабатывается догоном на три шага.
+        /// </remarks>
         public void SpawnRelease_FastForwardMatchesSteppingFromTheClaimedTick_WhenSimulationTickDiffers()
         {
             Systems systems = new Systems();
@@ -122,7 +129,7 @@ namespace _Project.Code.Tests.Combat
             source.AddCombatActionState(
                 (ushort)CombatActionId.Bow,
                 (byte)CombatActionPhase.Release,
-                8u,
+                6u,
                 9u,
                 0u,
                 1u,

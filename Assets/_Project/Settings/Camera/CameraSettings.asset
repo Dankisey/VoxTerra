@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88fa9d9e8df3c794ea4a67878a7547f0, type: 3}
   m_Name: CameraSettings
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Camera.CameraSettings
-  _freePivotHeight: 1.4
+  _freePivotHeight: 1.6593
   _freeMinDistance: 3
   _freeMaxDistance: 12
   _freeZoomStep: 30

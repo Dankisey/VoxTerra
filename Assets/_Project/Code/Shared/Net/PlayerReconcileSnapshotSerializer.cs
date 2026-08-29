@@ -27,6 +27,7 @@ namespace _Project.Code.Shared.Net
                 && left.ActionStartedAtTick == right.ActionStartedAtTick
                 && left.ActionInstanceId == right.ActionInstanceId
                 && left.ComboIndex == right.ComboIndex
+                && left.ComboGraceUntilTick == right.ComboGraceUntilTick
                 && left.LockedYaw == right.LockedYaw
                 && left.ActionClaimedTick == right.ActionClaimedTick
                 && left.ActionRequestId == right.ActionRequestId
@@ -75,6 +76,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteUInt32(value.ActionStartedAtTick);
             writer.WriteUInt32(value.ActionInstanceId);
             writer.WriteUInt8Unpacked(value.ComboIndex);
+            writer.WriteUInt32(value.ComboGraceUntilTick);
             writer.WriteSingle(value.LockedYaw);
             writer.WriteUInt32(value.ActionClaimedTick);
             writer.WriteUInt16(value.ActionRequestId);
@@ -127,6 +129,7 @@ namespace _Project.Code.Shared.Net
                 ActionStartedAtTick = reader.ReadUInt32(),
                 ActionInstanceId = reader.ReadUInt32(),
                 ComboIndex = reader.ReadUInt8Unpacked(),
+                ComboGraceUntilTick = reader.ReadUInt32(),
                 LockedYaw = reader.ReadSingle(),
                 ActionClaimedTick = reader.ReadUInt32(),
                 ActionRequestId = reader.ReadUInt16(),

@@ -596,6 +596,13 @@ namespace _Project.Code.Shared.Combat
         [Min(0)] [SerializeField] private int _activeTicks;
         [Min(0)] [SerializeField] private int _recoveryTicks;
         [Min(0)] [SerializeField] private int _continueWindowTicks;
+
+        /// <remarks>
+        /// Сколько тиков связка помнится <b>после</b> конца действия. Без этого числа
+        /// нажатие, опоздавшее на кадр, начинает связку заново, и продолжить её можно
+        /// только опережая — то есть спамом. Отсчёт идёт от конца отхода.
+        /// </remarks>
+        [Min(0)] [SerializeField] private int _comboGraceTicks;
         [SerializeField] private CombatHitShapeDefinition _hitShape;
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _effects = new List<CombatEffectData>();
 
@@ -604,6 +611,10 @@ namespace _Project.Code.Shared.Combat
         public int ActiveTicks => _activeTicks;
         public int RecoveryTicks => _recoveryTicks;
         public int ContinueWindowTicks => _continueWindowTicks;
+
+        /// <summary>Сколько тиков после конца действия связка ещё помнится.</summary>
+        public int ComboGraceTicks => _comboGraceTicks;
+
         public CombatHitShapeDefinition HitShape => _hitShape;
         public IReadOnlyList<CombatEffectData> Effects => _effects;
 
@@ -618,7 +629,7 @@ namespace _Project.Code.Shared.Combat
             int recoveryTicks,
             int continueWindowTicks,
             params CombatEffectData[] effects)
-            : this(cueId, windupTicks, activeTicks, recoveryTicks, continueWindowTicks, null, effects)
+            : this(cueId, windupTicks, activeTicks, recoveryTicks, continueWindowTicks, 0, null, effects)
         {
         }
 
@@ -630,12 +641,26 @@ namespace _Project.Code.Shared.Combat
             int continueWindowTicks,
             CombatHitShapeDefinition hitShape,
             params CombatEffectData[] effects)
+            : this(cueId, windupTicks, activeTicks, recoveryTicks, continueWindowTicks, 0, hitShape, effects)
+        {
+        }
+
+        public CombatActionTiming(
+            ushort cueId,
+            int windupTicks,
+            int activeTicks,
+            int recoveryTicks,
+            int continueWindowTicks,
+            int comboGraceTicks,
+            CombatHitShapeDefinition hitShape,
+            params CombatEffectData[] effects)
         {
             _cueId = cueId;
             _windupTicks = windupTicks;
             _activeTicks = activeTicks;
             _recoveryTicks = recoveryTicks;
             _continueWindowTicks = continueWindowTicks;
+            _comboGraceTicks = comboGraceTicks;
             _hitShape = hitShape;
             _effects = new List<CombatEffectData>(effects);
         }

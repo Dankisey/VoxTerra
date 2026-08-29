@@ -4,10 +4,17 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Визуальный ответ на simulation cue. Этот каталог не входит в хэш боевой симуляции.</summary>
+    /// <remarks>
+    /// Связь с симуляцией — один номер cue. Боевой каталог знает, что у первого удара катаны
+    /// cue номер 1; что именно показать на этот номер, знает только клиент, и поменять клип
+    /// можно не трогая ни одного числа боя.
+    /// </remarks>
     [CreateAssetMenu(fileName = "CombatPresentationCatalog", menuName = "CubePG/Combat/Presentation Catalog")]
     public sealed class CombatPresentationCatalog : ScriptableObject
     {
         [SerializeField] private List<CombatPresentationCue> _cues = new List<CombatPresentationCue>();
+
+        public IReadOnlyList<CombatPresentationCue> Cues => _cues;
 
         public bool TryGetCue(ushort id, out CombatPresentationCue cue)
         {
@@ -25,20 +32,71 @@ namespace _Project.Code.Client.Presentation.Combat
 
             return false;
         }
+
+        /// <summary>Подменяет весь список. Только для авторинга и тестов.</summary>
+        public void ApplyCuesForAuthoring(IEnumerable<CombatPresentationCue> cues)
+        {
+            _cues = cues == null ? new List<CombatPresentationCue>() : new List<CombatPresentationCue>(cues);
+        }
     }
 
     /// <summary>Клип, модель и эффект существуют только на клиенте и не могут менять правила боя.</summary>
+    /// <remarks>
+    /// <b>Клип задаётся именем состояния в контроллере, а не ссылкой на <c>AnimationClip</c>.</b>
+    /// Позицию внутри клипа ведём мы сами, а сэмплирует её аниматор — и просят его о позе
+    /// через <c>Animator.Play(имя состояния)</c>. Ссылка на сам клип рядом остаётся, но
+    /// служит не игре, а проверке: по ней тест сверяет длину клипа с длиной действия
+    /// в тиках, а человек в инспекторе видит, о каком клипе речь.
+    /// </remarks>
     [System.Serializable]
     public sealed class CombatPresentationCue
     {
         [SerializeField] private ushort _id;
+        [SerializeField] private string _animatorStateName;
         [SerializeField] private AnimationClip _clip;
+
+        /// <remarks>
+        /// Движение удара, заданное числами по фазам. Если оно заполнено, клип не нужен вовсе:
+        /// кисть и клинок ведёт код. Клип остаётся для того, что удобнее нарисовать целиком —
+        /// жестов, эмоций, смерти.
+        /// </remarks>
+        [SerializeField] private StrikeMotionData _motion = new StrikeMotionData();
         [SerializeField] private GameObject _effectPrefab;
         [SerializeField] private AudioClip _sound;
 
+        public CombatPresentationCue()
+        {
+        }
+
+        public CombatPresentationCue(ushort id, string animatorStateName, AnimationClip clip = null)
+        {
+            _id = id;
+            _animatorStateName = animatorStateName;
+            _clip = clip;
+        }
+
+        public CombatPresentationCue(ushort id, StrikeMotionData motion)
+        {
+            _id = id;
+            _motion = motion;
+        }
+
         public ushort Id => _id;
+
+        /// <summary>Имя состояния в контроллере персонажа. Пустое означает «клипа на этот cue нет».</summary>
+        public string AnimatorStateName => _animatorStateName;
+
         public AnimationClip Clip => _clip;
         public GameObject EffectPrefab => _effectPrefab;
         public AudioClip Sound => _sound;
+
+        /// <summary>Есть ли у cue клип, который вообще можно проиграть.</summary>
+        public bool HasClip => string.IsNullOrEmpty(_animatorStateName) == false;
+
+        /// <summary>Движение удара, посчитанное кодом. Приоритетнее клипа.</summary>
+        public StrikeMotionData Motion => _motion;
+
+        /// <summary>Задано ли у cue процедурное движение удара.</summary>
+        public bool HasMotion => _motion != null && _motion.IsFilled;
     }
 }

@@ -27,6 +27,7 @@ namespace _Project.Code.Tests.Characters
         private const string RIG_HEIGHT_KEY = "HEIGHT = ";
         private const string PLAYER_SETTINGS_PATH = "Assets/_Project/Settings/Players/PlayerSettings.asset";
         private const string SHAPE_HEIGHT_FIELD = "_capsuleHeight";
+        private const float RIG_VOXELS = 32f;
 
         private CharacterPartCatalog _catalog;
         private GameObject _rig;
@@ -126,28 +127,50 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Масштаб корня выводится из высоты формы, а не проставляется руками. Единичным он
-        /// остаётся ровно пока высота формы равна росту арматуры — а от этого зависит, что
-        /// арт-воксель в игре равен 1/16 блока, а не какому-то числу рядом.
+        /// Форма столкновений — источник истины, модель подгоняется под неё масштабом корня.
+        /// Число в ассете обязано совпадать с тем, под которое собрана арматура, иначе
+        /// масштаб перестаёт быть единичным и арт-воксель перестаёт быть 1/16 блока.
         ///
         /// Ассет читается через <see cref="SerializedObject"/>, потому что тип настроек живёт
         /// в сборке сервера, а тестовая сборка на неё не ссылается. Тест и стережёт не код
         /// сервера, а <b>число в ассете</b>: его правит человек, и правит редко — тем легче
-        /// не заметить, что масштаб поехал.
+        /// не заметить, что рост поехал.
         /// </remarks>
         [Test]
-        public void ShapeHeightInSettings_MatchesRigHeight()
+        public void ShapeHeightInSettings_MatchesShapeHeightConstant()
         {
             float height = ShapeHeightFromSettings();
 
-            Assert.AreEqual(CharacterRigConstants.RIG_HEIGHT, height, 0.0001f,
-                "Высота формы в PlayerSettings разъехалась с ростом арматуры");
+            Assert.AreEqual(CharacterRigConstants.SHAPE_HEIGHT, height, 0.0001f,
+                "Высота формы в PlayerSettings разъехалась с высотой, под которую собрана арматура");
         }
 
         [Test]
         public void ScaleForShapeHeightInSettings_IsExactlyOne()
         {
             Assert.AreEqual(1f, CharacterRigConstants.ScaleFor(ShapeHeightFromSettings()), 0.0001f);
+        }
+
+        /// <remarks>
+        /// Два числа роста разведены сознательно, и тест стережёт обе половины развилки.
+        /// Модель — целое число арт-вокселей, иначе меш части, у которого пивот сидит
+        /// на кости, повисает в полувокселе от земли. Форма — <b>ниже двух метров</b>,
+        /// иначе персонаж ростом ровно в два блока перестаёт проходить под потолком
+        /// в два блока: <c>VoxelBox</c> считает верх коробки как <c>ceil(y + height) - 1</c>,
+        /// и любой снос ступней вверх на тысячную поднимает верхний слой на блок.
+        /// </remarks>
+        [Test]
+        public void RigHeight_IsWholeArtVoxels_AndShapeFitsUnderTwoBlocks()
+        {
+            float voxels = CharacterRigConstants.RIG_HEIGHT / CharacterCatalogLimits.ART_VOXEL_SIZE;
+
+            Assert.AreEqual(RIG_VOXELS, voxels, 0.0001f, "Рост арматуры перестал быть целым числом арт-вокселей");
+            Assert.Less(CharacterRigConstants.SHAPE_HEIGHT, 2f, "Форма столкновений не проходит под потолком в два блока");
+            Assert.AreEqual(
+                CharacterCatalogLimits.ART_VOXEL_SIZE,
+                CharacterRigConstants.RIG_HEIGHT - CharacterRigConstants.SHAPE_HEIGHT,
+                0.0001f,
+                "Запас между моделью и формой перестал быть ровно вокселем");
         }
 
         /// <remarks>
@@ -158,9 +181,9 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void ScaleFor_FollowsShapeHeight()
         {
-            Assert.AreEqual(1f, CharacterRigConstants.ScaleFor(CharacterRigConstants.RIG_HEIGHT), 0.0001f);
-            Assert.AreEqual(2f, CharacterRigConstants.ScaleFor(CharacterRigConstants.RIG_HEIGHT * 2f), 0.0001f);
-            Assert.AreEqual(0.5f, CharacterRigConstants.ScaleFor(CharacterRigConstants.RIG_HEIGHT * 0.5f), 0.0001f);
+            Assert.AreEqual(1f, CharacterRigConstants.ScaleFor(CharacterRigConstants.SHAPE_HEIGHT), 0.0001f);
+            Assert.AreEqual(2f, CharacterRigConstants.ScaleFor(CharacterRigConstants.SHAPE_HEIGHT * 2f), 0.0001f);
+            Assert.AreEqual(0.5f, CharacterRigConstants.ScaleFor(CharacterRigConstants.SHAPE_HEIGHT * 0.5f), 0.0001f);
         }
 
         private static float ShapeHeightFromSettings()

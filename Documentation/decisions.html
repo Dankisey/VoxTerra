@@ -49,7 +49,7 @@
 <tr><td>Body yaw</td><td>Несвёрнутое число, look yaw/pitch едут в <code>InputCommand</code>.</td><td>Нет скачка на 0/360; server знает направление стрелкового aim.</td></tr>
 <tr><td>Положение игрока</td><td><code>Position</code> означает ступни; форма — данные radius/height.</td><td>Spawn, ground probe, voxel collision, rig root и reconcile используют одну конвенцию.</td></tr>
 <tr><td>Форма столкновений</td><td>AABB с voxel grid, capsule с entities, подшаг ≤ блока.</td><td>Дешёвый горячий voxel path и естественное расталкивание персонажей без tunneling.</td></tr>
-<tr><td>Рост персонажа</td><td>1.6875 м = 27 art voxels по 1/16.</td><td>Кости и meshes совпадают с voxel grid; тест держит Blender script, rig constant и PlayerSettings вместе.</td></tr>
+<tr><td>Рост персонажа</td><td>Модель 2.0 м = 32 art voxels по 1/16; коробка столкновений на воксель ниже, 1.9375 м.</td><td>Кости и meshes совпадают с voxel grid, а коробка ниже двух блоков — иначе персонаж не проходит под потолком в два блока. Тест держит Blender script, оба rig constant и PlayerSettings вместе.</td></tr>
 <tr><td>Внешность</td><td>Fixed-size <code>AppearanceSet</code>, сервер проверяет выбор.</td><td>Snapshot/serialization без ссылочных коллекций; клиент не может назначить несуществующий контент.</td></tr>
 <tr><td>Rig ownership</td><td>Animator — sampler; procedural layer владеет позой вне клипа, стопами всегда.</td><td>Два writers не спорят за кости, а clip phase воспроизводится из tick.</td></tr>
 <tr><td>Avatar metadata</td><td><code>human: []</code> и <code>skeleton: []</code> в FBX meta.</td><td>Unity выводит mapping из модели и не сохраняет устаревшую разметку прежней арматуры.</td></tr>

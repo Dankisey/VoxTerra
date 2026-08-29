@@ -12,6 +12,9 @@ namespace _Project.Code.Shared.Combat
     [Serializable]
     public sealed class CombatCatalogData
     {
+        /// <summary>Значение буфера ввода для ассетов, сохранённых до появления поля.</summary>
+        public const int DEFAULT_INPUT_BUFFER_TICKS = 12;
+
         [SerializeField] private List<AbilityDefinition> _abilities = new List<AbilityDefinition>();
         [SerializeField] private List<StatusDefinition> _statuses = new List<StatusDefinition>();
         [SerializeField] private List<StatDefinition> _stats = new List<StatDefinition>();
@@ -23,6 +26,17 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private HealthDefinition _health = HealthDefinition.Default;
         [SerializeField] private AbilityResourceDefinition _abilityResource = AbilityResourceDefinition.Default;
 
+        /// <remarks>
+        /// Сколько тиков помнится нажатие, которому ещё нельзя исполниться. Число большое
+        /// (12 тиков, 0.4 с) намеренно: окно продолжения связки открывается в самом конце
+        /// удара, и нажатие в его начале обязано дождаться окна, а не пропасть. Без длинного
+        /// буфера остаётся ровно одна рабочая стратегия — спам.
+        ///
+        /// Плата — рывок, нажатый заранее, тоже подождёт и сработает позже. Для коммитного
+        /// боя это скорее плюс, но если начнёт мешать, крутить надо здесь.
+        /// </remarks>
+        [SerializeField, Min(1)] private int _inputBufferTicks = DEFAULT_INPUT_BUFFER_TICKS;
+
         public IReadOnlyList<AbilityDefinition> Abilities => _abilities;
         public IReadOnlyList<StatusDefinition> Statuses => _statuses;
         public IReadOnlyList<StatDefinition> Stats => _stats;
@@ -33,6 +47,9 @@ namespace _Project.Code.Shared.Combat
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
         public HealthDefinition Health => _health ?? HealthDefinition.Default;
         public AbilityResourceDefinition AbilityResource => _abilityResource ?? AbilityResourceDefinition.Default;
+
+        /// <summary>Сколько тиков живёт нажатие, ожидающее разрешённого окна.</summary>
+        public int InputBufferTicks => _inputBufferTicks < 1 ? DEFAULT_INPUT_BUFFER_TICKS : _inputBufferTicks;
 
         public WeaponDefinition WeaponById(ushort id)
         {

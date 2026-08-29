@@ -13,7 +13,7 @@
     <div class="layer"><strong>Client/Features/Input</strong><span>Читает Input System и переводит кадры устройств в тик-команды. Никакой формулы движения здесь нет.</span></div>
     <div class="layer"><strong>Client/Net</strong><span>Принимает handshake, находит owned object и создаёт минимальные Entitas-зеркала на pure client.</span></div>
     <div class="layer"><strong>Client/Presentation</strong><span>Камера, персонажи, процедурная анимация и боевые визуалы. Это косметическое состояние, оно может использовать кадровое время.</span></div>
-    <div class="layer"><strong>Client/World + UI</strong><span>Загрузка Mesh, пул объектов чанков, camera residency и отладочный overlay.</span></div>
+    <div class="layer"><strong>Client/World + UI</strong><span>Загрузка Mesh, пул объектов чанков, camera residency и два отладочных overlay: мир на F3 слева, бой на F8 справа.</span></div>
   </div>
   <div class="callout good"><p class="callout-title">Граница времени</p><p>Результат игры меняется только в 30-Гц симуляции и измеряется тиками. Плавность камеры, шага, покачивания и интерполяции — отображение, поэтому там допустимы <code>Time.deltaTime</code> и кадры.</p></div>
 
@@ -46,12 +46,15 @@
   <div class="table-wrap"><table><thead><tr><th>Класс</th><th>Отвечает за</th><th>Чего не решает</th></tr></thead><tbody>
     <tr><td><code>CharacterViewRegistry</code></td><td>Жизненный цикл views по FishNet spawn/despawn.</td><td>Спавн сетевого игрока</td></tr>
     <tr><td><code>CharacterAssembler</code></td><td>Части, цвета, навесные элементы, кости.</td><td>Разрешённость внешности</td></tr>
-    <tr><td><code>ClipPlayback</code></td><td>Фаза клипа из simulation tick; Animator — только sampler.</td><td>Состояние боевого action</td></tr>
+    <tr><td><code>ClipPlayback</code></td><td>Фаза клипа из simulation tick и имя его состояния; Animator — только sampler.</td><td>Состояние боевого action</td></tr>
+    <tr><td><code>ActionClips</code></td><td>Клип и его длина по cue действия и боевому каталогу.</td><td>Тайминг фаз действия</td></tr>
     <tr><td><code>FootPlacement</code> / <code>FootStepper</code></td><td>Контакт стоп с вокселями и визуальный шаг.</td><td>Коллизию игрового тела</td></tr>
     <tr><td><code>BodyMotion</code></td><td>Покачивание, присед, руки, голова по режиму.</td><td>BodyYaw симуляции</td></tr>
     <tr><td><code>CharacterRigDriver</code></td><td>Порядок применения всех слоёв позы.</td><td>Серверный hitbox</td></tr>
   </tbody></table></div>
   <p>Во время клипа верхом владеет клип, стопами — procedural layer. В локомоции Animator выключен, иначе он пишет кости каждый кадр. После клипа <code>ResetPose()</code> полностью возвращает rest pose.</p>
+  <p>Какой клип играет действие, решает его <strong>cue</strong>. Симуляция хранит только номер cue, а <code>CombatPresentationCatalog</code> переводит его в имя состояния аниматора; клипов, моделей и VFX в боевом каталоге нет, и в хэш контента этот каталог не входит. <strong>Длина клипа берётся из боевого каталога</strong> — замах плюс активная фаза плюс отход, — а не из самого клипа: иначе правка тайминга молча разъехалась бы с картинкой. Совпадение стережёт тест реальных ассетов.</p>
+  <p>Запуск идёт по <code>ActionInstanceId</code>, а не по фазе: второй удар связки начинается той же фазой замаха, что и первый, а откат предсказания возвращает фазу назад. Владелец стартует клип с <code>ActionStartedAtTick</code> действия, зритель — со своего текущего тика: чужой номер тика в его оси не значит ничего.</p>
 
   <h2 id="camera">Камера</h2>
   <p><code>LocalPlayerCameraBinder</code> находит owned bridge и передаёт цель в <code>FollowCamera</code>. Камера имеет свободный и боевой режимы. Боевой ввод продлевает режим на 90 тиков; тело сразу следует look yaw, камера плавно приходит к правому плечу.</p>

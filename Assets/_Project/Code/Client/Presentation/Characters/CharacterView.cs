@@ -1,5 +1,6 @@
 ﻿using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
@@ -27,9 +28,13 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly PlayerNetworkBridge _bridge;
         private readonly CharacterAssembler _assembler;
         private readonly WeaponAssembler _weaponAssembler;
+        private readonly CombatCatalog _combatCatalog;
+        private readonly CombatPresentationCatalog _presentationCatalog;
+        private readonly CharacterAnimationSettings _settings;
         private readonly FootPlacement _feet = new FootPlacement();
         private readonly BodyMotion _body = new BodyMotion();
         private readonly ClipPlayback _clip = new ClipPlayback();
+        private readonly StrikePlayback _strike = new StrikePlayback();
 
         private CharacterAssembly _assembly;
         private WeaponAssembly _weapon;
@@ -37,17 +42,25 @@ namespace _Project.Code.Client.Presentation.Characters
         private float _appliedHeight;
         private ushort _appliedWeaponId;
         private bool _hasAppliedWeapon;
+        private uint _startedActionInstanceId;
+        private bool _hasStartedAction;
 
         public CharacterView(
             CharacterRigView rig,
             PlayerNetworkBridge bridge,
             CharacterAssembler assembler,
-            WeaponAssembler weaponAssembler)
+            WeaponAssembler weaponAssembler,
+            CombatCatalog combatCatalog,
+            CombatPresentationCatalog presentationCatalog,
+            CharacterAnimationSettings settings)
         {
             _rig = rig;
             _bridge = bridge;
             _assembler = assembler;
             _weaponAssembler = weaponAssembler;
+            _combatCatalog = combatCatalog;
+            _presentationCatalog = presentationCatalog;
+            _settings = settings;
         }
 
         /// <summary>Арматура персонажа. У уничтоженного объекта равна <c>null</c>.</summary>
@@ -128,8 +141,127 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         public MovementBody Shape => IsAlive ? _bridge.Body : default(MovementBody);
 
+        /// <summary>Точка хвата второй руки на вынутом двуручном оружии.</summary>
+        /// <remarks>
+        /// Отдаётся шагателю, а не считается им: где на модели лежит рукоять, знает каталог
+        /// оружия, и второй источник этого числа означал бы кисть, висящую рядом с мечом.
+        /// </remarks>
+        public bool TryGetOffHandGrip(out WeaponGrip grip)
+        {
+            grip = default(WeaponGrip);
+
+            return IsAlive && _weapon != null && _weapon.TryGetOffHandGrip(out grip);
+        }
+
+        /// <summary>
+        /// Поза удара на этот кадр, если сейчас идёт удар с заданным движением.
+        /// </summary>
+        /// <remarks>
+        /// Движение считается кодом, а не играется клипом: клип задаёт позу только в ключах,
+        /// а между ними Unity крутит суставы как придётся, и траектория клинка получается
+        /// какая получится. Здесь она — чистая функция от фазы и доли внутри неё.
+        /// </remarks>
+        public bool TryGetStrikeSample(uint tick, float alpha, out StrikeSample sample)
+        {
+            sample = default(StrikeSample);
+
+            if (IsAlive == false || _bridge.TryGetVisibleAction(out VisibleCombatAction action) == false)
+            {
+                _strike.Stop();
+
+                return false;
+            }
+
+            bool resolved = ActionClips.TryResolveMotion(
+                _combatCatalog,
+                _presentationCatalog,
+                _bridge.EquippedWeaponId,
+                action,
+                out StrikeMotionData motion,
+                out int phaseDurationTicks);
+
+            if (resolved == false)
+            {
+                _strike.Stop();
+
+                return false;
+            }
+
+            _strike.Update(tick, alpha, action, phaseDurationTicks);
+            sample = StrikeMotion.Evaluate(motion, _strike.Phase, _strike.Progress);
+
+            return true;
+        }
+
+        /// <summary>Кость, держащая оружие, и постоянный доворот куска на ней.</summary>
+        public bool TryGetHeldPiece(out HumanBodyBones bone, out Quaternion placementRotation)
+        {
+            bone = HumanBodyBones.RightHand;
+            placementRotation = Quaternion.identity;
+
+            return IsAlive && _weapon != null && _weapon.TryGetHeldPiece(out bone, out placementRotation);
+        }
+
+        /// <summary>Точка боевой стойки вынутого оружия и кость, которая его держит.</summary>
+        public bool TryGetGuard(out Vector3 localPosition, out HumanBodyBones holdingBone)
+        {
+            localPosition = Vector3.zero;
+            holdingBone = HumanBodyBones.RightHand;
+
+            return IsAlive && _weapon != null && _weapon.TryGetGuard(out localPosition, out holdingBone);
+        }
+
         /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool IsAlive => _rig != null && _bridge != null;
+
+        /// <summary>
+        /// Запускает клип действия, которое началось с прошлого кадра.
+        /// </summary>
+        /// <remarks>
+        /// Запуск идёт по счётчику запусков, а не по фазе: второй удар связки начинается
+        /// той же фазой замаха, что и первый, и по фазе его от продолжения не отличить.
+        /// Счётчик же меняется ровно один раз на действие, поэтому переигрывание
+        /// предсказания клип не перезапускает — а оно случается каждый раз, когда приходит
+        /// поправка от сервера.
+        ///
+        /// Владелец начинает клип со стартового тика действия, то есть клип встаёт на фазы
+        /// точно, даже если кадр запуска опоздал. Зритель стартового тика не знает и
+        /// начинает с текущего: на экране это опоздание на половину RTT, зато позиция
+        /// внутри клипа остаётся честной функцией от тика.
+        ///
+        /// Действия без клипа — обычное дело: у рывка своя процедурная поза, у способностей
+        /// клипов пока нет. Счётчик при этом всё равно запоминается, иначе каждый кадр
+        /// уходил бы на поиск того же самого отсутствующего клипа.
+        /// </remarks>
+        public void UpdateActionClip(uint tick)
+        {
+            if (IsAlive == false || _bridge.TryGetVisibleAction(out VisibleCombatAction action) == false)
+                return;
+
+            if (_hasStartedAction && action.InstanceId == _startedActionInstanceId)
+                return;
+
+            _startedActionInstanceId = action.InstanceId;
+            _hasStartedAction = true;
+
+            bool resolved = ActionClips.TryResolve(
+                _combatCatalog,
+                _presentationCatalog,
+                _bridge.EquippedWeaponId,
+                action,
+                out string stateName,
+                out int durationTicks);
+
+            if (resolved == false)
+                return;
+
+            _clip.Start(
+                action.HasStartedAtTick ? action.StartedAtTick : tick,
+                durationTicks,
+                stateName,
+                _settings.ClipBlendInTicks,
+                _settings.ClipBlendOutTicks);
+        }
 
         public void Update(uint tick)
         {
@@ -199,7 +331,7 @@ namespace _Project.Code.Client.Presentation.Characters
             }
 
             if (_weapon != null)
-                _weapon.SetDrawn(IsCombatMode(tick));
+                _weapon.SetState(IsCombatMode(tick), _bridge.VisibleActionPhase);
         }
 
         private void DestroyWeapon()

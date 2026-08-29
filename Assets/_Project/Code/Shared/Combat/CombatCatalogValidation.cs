@@ -230,6 +230,9 @@ namespace _Project.Code.Shared.Combat
                 if (action.ContinueWindowTicks < 0 || action.ContinueWindowTicks > action.RecoveryTicks)
                     errors.Add("Оружие " + weapon.Id + ": окно продолжения вне recovery в действии " + i);
 
+                if (action.ComboGraceTicks < 0)
+                    errors.Add("Оружие " + weapon.Id + ": отрицательная память связки в действии " + i);
+
                 ValidateHitShape(action.HitShape, action.Effects, "Оружие " + weapon.Id + ", действие " + i, errors);
 
                 ValidateCue(action.CueId, "Оружие " + weapon.Id + ", действие " + i, cueIds, errors);

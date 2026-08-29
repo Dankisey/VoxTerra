@@ -2,6 +2,7 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatMode;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
@@ -102,6 +103,35 @@ namespace _Project.Code.Shared.Net
         private readonly SyncVar<ushort> _equippedWeaponId = new SyncVar<ushort>();
         private readonly SyncVar<bool> _isInCombatMode = new SyncVar<bool>();
 
+        /// <remarks>
+        /// Команда и флаг PvP едут синхронизируемыми полями, а не читаются из сущности:
+        /// у зрителя и у чистого клиента серверной сущности нет, а знать, кто с кем воюет,
+        /// нужно всем. Владелец их не предсказывает — менять их вправе только сервер.
+        /// </remarks>
+        private readonly SyncVar<byte> _teamId = new SyncVar<byte>();
+        private readonly SyncVar<bool> _isPvPEnabled = new SyncVar<bool>();
+
+        /// <remarks>
+        /// Фаза действия едет зрителям тем же путём и по той же причине, что номер оружия:
+        /// у зрителя нет ни ввода этого игрока, ни его предсказания, а от фазы зависит,
+        /// что видно на экране — например лежит ли стрела на тетиве.
+        /// </remarks>
+        private readonly SyncVar<byte> _actionPhase = new SyncVar<byte>();
+
+        /// <remarks>
+        /// Вместе с фазой зрителю едут номер действия, номер удара в связке и счётчик
+        /// запусков. Меньшим набором не обойтись: по одной фазе замах катаны неотличим
+        /// от замаха способности, а второй удар связки — от продолжения первого, потому
+        /// что фаза у них одна и та же. Все три поля меняются раз на действие, то есть
+        /// стоят семь байт на удар, а не на тик.
+        ///
+        /// Счётчик запусков едет как есть, номером: он и на сервере, и у владельца растёт
+        /// от одной и той же сущности, и сравнивать его ни с каким тиком не надо.
+        /// </remarks>
+        private readonly SyncVar<ushort> _actionId = new SyncVar<ushort>();
+        private readonly SyncVar<byte> _actionComboIndex = new SyncVar<byte>();
+        private readonly SyncVar<uint> _actionInstanceId = new SyncVar<uint>();
+
         private GameEntity _entity;
         private IWorld _world;
         private MovementSettings _settings;
@@ -165,6 +195,56 @@ namespace _Project.Code.Shared.Net
             ? _entity.combatActionState.LockedYaw
             : 0f;
 
+        /// <summary>
+        /// Фаза действия для отображения: у владельца из предсказания, зрителю —
+        /// синхронизируемым полем.
+        /// </summary>
+        public CombatActionPhase VisibleActionPhase => IsOwnerPredicted && _entity.hasCombatActionState
+            ? (CombatActionPhase)_entity.combatActionState.PhaseIndex
+            : (CombatActionPhase)_actionPhase.Value;
+
+        /// <summary>
+        /// Начавшееся действие для отображения: у владельца из предсказания вместе
+        /// со стартовым тиком, зрителю — присланное сервером без него.
+        /// </summary>
+        /// <remarks>
+        /// Стартовый тик отдаётся <b>только владельцу</b>, и это то же правило, что
+        /// у боевого режима: номер тика имеет смысл лишь в оси того, кто его посчитал.
+        /// Зритель получает действие без тика и начинает клип со своего текущего —
+        /// на экране это опоздание на половину RTT, а не разъехавшаяся анимация.
+        ///
+        /// Возвращает <c>false</c>, когда действия нет вовсе: клипу тогда нечего играть.
+        /// </remarks>
+        public bool TryGetVisibleAction(out VisibleCombatAction action)
+        {
+            if (IsOwnerPredicted && _entity.hasCombatActionState)
+            {
+                CombatActionStateComponent state = _entity.combatActionState;
+
+                action = new VisibleCombatAction(
+                    state.ActionId,
+                    state.ComboIndex,
+                    state.ActionInstanceId,
+                    state.ActionStartedAtTick,
+                    true,
+                    state.PhaseIndex,
+                    state.PhaseStartedAtTick,
+                    state.PhaseEndsAtTick);
+
+                return state.ActionId != (ushort)CombatActionId.None;
+            }
+
+            action = new VisibleCombatAction(
+                _actionId.Value,
+                _actionComboIndex.Value,
+                _actionInstanceId.Value,
+                0u,
+                false,
+                _actionPhase.Value);
+
+            return _actionId.Value != (ushort)CombatActionId.None;
+        }
+
         /// <summary>Отдаёт отображению уже посчитанное состояние действия без собственной логики.</summary>
         public bool TryGetCombatAction(out ushort actionId, out byte phaseIndex, out byte comboIndex, out float lockedYaw)
         {
@@ -184,7 +264,68 @@ namespace _Project.Code.Shared.Net
             return true;
         }
 
+        /// <summary>Отдаёт всё локально известное состояние игрока отладочному оверлею.</summary>
+        /// <remarks>
+        /// Тот же снимок, который мост кладёт в reconcile, — второго источника чисел для HUD
+        /// заводить нельзя: разойдись он с настоящим состоянием, и отладка будет врать ровно
+        /// там, где на неё смотрят.
+        ///
+        /// <b>Числа принадлежат оси тиков владельца.</b> У чужого персонажа они прочитаются,
+        /// но сравнивать их со своим <c>LocalTick</c> нельзя, и HUD этим не занимается:
+        /// он показывает только своего игрока.
+        /// </remarks>
+        public bool TryGetSimulationState(out PlayerSimulationState state)
+        {
+            state = default(PlayerSimulationState);
+
+            if (IsLinked() == false)
+                return false;
+
+            state = StateOfEntity();
+
+            return true;
+        }
+
+        /// <summary>Команда и добровольный PvP: они не входят в предсказываемый снимок.</summary>
+        /// <remarks>
+        /// В снимке их нет потому, что владелец их не предсказывает — команду и флаг меняет
+        /// сервер. Читаются они из синхронизируемых полей, а не из сущности: у зрителя
+        /// серверной сущности нет вовсе.
+        /// </remarks>
+        public bool TryGetTeam(out byte teamId, out bool isPvPEnabled)
+        {
+            teamId = _teamId.Value;
+            isPvPEnabled = _isPvPEnabled.Value;
+
+            return IsSpawned;
+        }
+
+        /// <summary>Рассылает команду и флаг PvP всем, кто видит этого игрока.</summary>
+        /// <remarks>
+        /// Зовёт только сервер, и только он: игровое состояние здесь — компоненты сущности,
+        /// а эти поля лишь их отражение для отображения и отладки.
+        /// </remarks>
+        public void WriteTeam(byte teamId, bool isPvPEnabled)
+        {
+            _teamId.Value = teamId;
+            _isPvPEnabled.Value = isPvPEnabled;
+        }
+
+        /// <summary>Идентификатор сущности, выданный сервером. Ноль до того, как мост связан.</summary>
+        public uint NetworkId => IsLinked() ? _entity.networkId.Value : 0u;
+
         private HealthDefinition Health => _health ?? HealthDefinition.Default;
+
+        /// <summary>Длина буфера ввода из боевого каталога. До рукопожатия — значение по умолчанию.</summary>
+        private int InputBufferTicks => _catalog != null
+            ? _catalog.Definitions.InputBufferTicks
+            : CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
+
+        /// <summary>Связан ли мост с живой сущностью, у которой уже есть боевые компоненты.</summary>
+        private bool IsLinked()
+        {
+            return _entity != null && _entity.isEnabled && _entity.hasCombatActionState;
+        }
 
         private void Awake()
         {
@@ -462,7 +603,8 @@ namespace _Project.Code.Shared.Net
                 _katana,
                 _bow,
                 Abilities(),
-                Resource);
+                Resource,
+                InputBufferTicks);
 
             ApplyToEntity(result);
             WriteTransform(result.Movement.Position, result.Movement.Rotation);
@@ -481,7 +623,11 @@ namespace _Project.Code.Shared.Net
                 return;
 
             _equippedWeaponId.Value = result.EquippedWeaponId;
-            _isInCombatMode.Value = Combat.CombatMode.IsActive(result.CombatModeUntilTick, input.Tick);
+            _isInCombatMode.Value = Combat.CombatMode.IsActive(result.CombatModeUntilTick, input.ClaimedTick);
+            _actionPhase.Value = result.ActionPhaseIndex;
+            _actionId.Value = result.ActionId;
+            _actionComboIndex.Value = result.ComboIndex;
+            _actionInstanceId.Value = result.ActionInstanceId;
         }
 
         /// <summary>
@@ -701,12 +847,33 @@ namespace _Project.Code.Shared.Net
             ApplyBodyToEntity(_body.Value);
         }
 
+        /// <summary>
+        /// Снимает намерение владельца и переводит заявленный тик в общую ось сети.
+        /// </summary>
+        /// <remarks>
+        /// <b>Перевести его может только владелец, и только здесь.</b> У каждой машины свой
+        /// <c>LocalTick</c>, а <c>LocalTickToTick</c> считает смещение по собственным часам —
+        /// на сервере она вырождается в тождество и чужую локальную ось не восстановит.
+        /// Поэтому по сети едет уже переведённое число.
+        ///
+        /// <c>Tick</c> при этом остаётся локальным: его ведёт FishNet и по нему же сопоставляет
+        /// reconcile. Перештамповывать его нельзя — в <c>NetworkBehaviour.Prediction</c> строка
+        /// с таким перештамповыванием закомментирована сознательно, сервер берёт номер ровно
+        /// таким, каким его поставил клиент.
+        ///
+        /// Отсюда правило: <b>«сейчас» внутри симуляции — это <c>ClaimedTick</c></b>, а
+        /// <c>Tick</c> — служебный номер сетевой очереди. Все границы предсказываемого
+        /// состояния считаются от первого и потому сравнимы с серверным тиком напрямую.
+        /// </remarks>
         private InputCommand ReadInput()
         {
             if (IsOwner == false || _inputSource == null)
                 return default(InputCommand);
 
-            return _inputSource.ReadCommand(TimeManager.LocalTick);
+            InputCommand command = _inputSource.ReadCommand(TimeManager.LocalTick);
+            command.ClaimedTick = TimeManager.LocalTickToTick(command.Tick);
+
+            return command;
         }
 
         /// <summary>

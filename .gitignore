@@ -136,3 +136,6 @@ Jenny/Jenny/Plugins/Entitas/Entitas.Roslyn.CodeGeneration.Plugins.dll
 # Machine-local agent settings and Codex app environment metadata.
 .claude/settings.local.json
 .codex/environments/
+
+# Кэш Python от скриптов Blender
+__pycache__/

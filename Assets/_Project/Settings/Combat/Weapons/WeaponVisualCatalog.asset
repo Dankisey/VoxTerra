@@ -21,25 +21,29 @@ MonoBehaviour:
       _held:
         _isVisible: 1
         _bone: 18
-        _offset: {x: 0.05, y: 0, z: 0.02}
+        _offset: {x: 0.0593, y: 0, z: 0.0237}
         _rotation: {x: 20, y: 0, z: 0}
       _holstered:
         _isVisible: 1
         _bone: 0
-        _offset: {x: -0.3, y: 0.215, z: 0.325}
-        _rotation: {x: -105, y: 0, z: 0}
+        _offset: {x: -0.3500, y: 0.3162, z: 0.5197}
+        _rotation: {x: -105.0, y: 0, z: 0}
+      _visibleInPhases: 1023
+      _offHandGripDistance: 0.25
+      _guardHandLocalPosition: {x: 0.18, y: 0.8, z: 0.42}
     - _name: Sheath
       _mesh: {fileID: -8670151273213183110, guid: 1a3c2734b3874b1d972ad6f5bdc9c919, type: 3}
       _held:
         _isVisible: 1
         _bone: 0
-        _offset: {x: -0.3, y: 0.1, z: -0.1}
-        _rotation: {x: 75, y: 0, z: 0}
+        _offset: {x: -0.3500, y: 0.1019, z: -0.2802}
+        _rotation: {x: 75.0, y: 0, z: 0}
       _holstered:
         _isVisible: 1
         _bone: 0
-        _offset: {x: -0.3, y: 0.1, z: -0.1}
-        _rotation: {x: 75, y: 0, z: 0}
+        _offset: {x: -0.3500, y: 0.1019, z: -0.2802}
+        _rotation: {x: 75.0, y: 0, z: 0}
+      _visibleInPhases: 1023
   - _weaponId: 2
     _name: Bow
     _pieces:
@@ -48,22 +52,37 @@ MonoBehaviour:
       _held:
         _isVisible: 1
         _bone: 17
-        _offset: {x: -0.03, y: 0, z: 0.02}
+        _offset: {x: -0.0356, y: 0, z: 0.0237}
         _rotation: {x: 0, y: 0, z: 0}
       _holstered:
         _isVisible: 1
         _bone: 54
-        _offset: {x: -0.02, y: -0.05, z: -0.14}
+        _offset: {x: -0.0237, y: -0.0593, z: -0.1659}
         _rotation: {x: 0, y: 15, z: 30}
+      _visibleInPhases: 1023
     - _name: Quiver
       _mesh: {fileID: -8670151273213183110, guid: a1c8083de8194cd1ae581a46ddd8c9a8, type: 3}
       _held:
         _isVisible: 1
         _bone: 54
-        _offset: {x: 0.1, y: -0.05, z: -0.12}
+        _offset: {x: 0.1185, y: -0.0593, z: -0.1422}
         _rotation: {x: -20, y: 0, z: -20}
       _holstered:
         _isVisible: 1
         _bone: 54
-        _offset: {x: 0.1, y: -0.05, z: -0.12}
+        _offset: {x: 0.1185, y: -0.0593, z: -0.1422}
         _rotation: {x: -20, y: 0, z: -20}
+      _visibleInPhases: 1023
+    - _name: Nock
+      _mesh: {fileID: -8670151273213183110, guid: 0019bd45590544b5a8866be253312f90, type: 3}
+      _held:
+        _isVisible: 1
+        _bone: 17
+        _offset: {x: -0.0237, y: 0.0356, z: 0.0593}
+        _rotation: {x: 90, y: 0, z: 0}
+      _holstered:
+        _isVisible: 0
+        _bone: 17
+        _offset: {x: 0, y: 0, z: 0}
+        _rotation: {x: 0, y: 0, z: 0}
+      _visibleInPhases: 112

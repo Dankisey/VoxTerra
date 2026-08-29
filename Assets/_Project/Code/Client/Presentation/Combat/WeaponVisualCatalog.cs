@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -84,16 +85,57 @@ namespace _Project.Code.Client.Presentation.Combat
         [SerializeField] private WeaponVisualPlacement _held = new WeaponVisualPlacement();
         [SerializeField] private WeaponVisualPlacement _holstered = new WeaponVisualPlacement();
 
+        /// <remarks>
+        /// Фазы, в которых кусок вообще существует на экране. Так на тетиве появляется стрела:
+        /// она принадлежит луку, но видна только пока его натягивают и держат.
+        ///
+        /// <b>Пустой набор читается как «во всех фазах».</b> Правило нужно ради ассетов,
+        /// сохранённых до появления этого поля: Unity отдаёт им ноль, а ноль в маске значит
+        /// «ни в одной», и все куски оружия молча исчезли бы с экрана.
+        /// </remarks>
+        [SerializeField] private CombatActionPhaseMask _visibleInPhases = CombatActionPhaseMask.Everything;
+
+        /// <remarks>
+        /// На сколько метров вниз по рукояти от пивота лежит хват второй руки. Ноль означает
+        /// одноручное оружие.
+        ///
+        /// <b>Вторую кисть ставит код, а не клип, и это принципиально.</b> Кисти у персонажа —
+        /// отдельные кубики без локтя, и держать их на рукояти ключами в каждом кадре каждого
+        /// клипа значит гарантированно однажды разъехаться. Точка хвата известна из модели
+        /// точно, поэтому вторая кисть просто приезжает в неё — как стопа приезжает в найденную
+        /// точку земли.
+        /// </remarks>
+        [SerializeField, Min(0f)] private float _offHandGripDistance;
+
+        /// <remarks>
+        /// Где держать оружие в боевой стойке, в осях персонажа от его ступней. Точка нужна
+        /// потому, что процедурная стойка про оружие ничего не знает и парковала кисть сбоку
+        /// от тела — а двуручный меч держат перед собой. Отсюда же начинаются и клипы ударов:
+        /// стойка и первый кадр замаха обязаны совпадать, иначе на входе в удар рука прыгает.
+        /// </remarks>
+        [SerializeField] private Vector3 _guardHandLocalPosition;
+
         public WeaponVisualPiece()
         {
         }
 
         public WeaponVisualPiece(string name, Mesh mesh, WeaponVisualPlacement held, WeaponVisualPlacement holstered)
+            : this(name, mesh, held, holstered, CombatActionPhaseMask.Everything)
+        {
+        }
+
+        public WeaponVisualPiece(
+            string name,
+            Mesh mesh,
+            WeaponVisualPlacement held,
+            WeaponVisualPlacement holstered,
+            CombatActionPhaseMask visibleInPhases)
         {
             _name = name;
             _mesh = mesh;
             _held = held;
             _holstered = holstered;
+            _visibleInPhases = visibleInPhases;
         }
 
         public string Name => _name;
@@ -104,10 +146,32 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public WeaponVisualPlacement Holstered => _holstered;
 
+        /// <summary>Расстояние вниз по рукояти до хвата второй руки. Ноль — оружие одноручное.</summary>
+        public float OffHandGripDistance => _offHandGripDistance;
+
+        /// <summary>Держат ли этот кусок двумя руками.</summary>
+        public bool IsTwoHanded => _offHandGripDistance > 0f;
+
+        /// <summary>Точка боевой стойки в осях персонажа от ступней. Ноль означает «стойки нет».</summary>
+        public Vector3 GuardHandLocalPosition => _guardHandLocalPosition;
+
+        /// <summary>Задана ли для оружия боевая стойка.</summary>
+        public bool HasGuard => _guardHandLocalPosition != Vector3.zero;
+
+        /// <summary>Набор фаз, в которых кусок виден. Пустой означает «во всех».</summary>
+        public CombatActionPhaseMask VisibleInPhases =>
+            _visibleInPhases == CombatActionPhaseMask.None ? CombatActionPhaseMask.Everything : _visibleInPhases;
+
         /// <summary>Где кусок лежит при вынутом или убранном оружии.</summary>
         public WeaponVisualPlacement PlacementOf(bool isDrawn)
         {
             return isDrawn ? _held : _holstered;
+        }
+
+        /// <summary>Существует ли кусок на экране в этой фазе действия.</summary>
+        public bool IsVisibleIn(CombatActionPhase phase)
+        {
+            return CombatActionPhases.Contains(VisibleInPhases, phase);
         }
     }
 
