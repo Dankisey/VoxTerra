@@ -28,13 +28,16 @@ namespace _Project.Code.Tests.Characters
     public sealed class FootPlacementTests
     {
         private const float ANKLE_HEIGHT = 0.125f;
-        private const float HIP_HEIGHT = 0.3125f;
-        private const float SHOULDER_HEIGHT = 0.9375f;
-        private const float SHOULDER_HALF_WIDTH = 0.125f;
-        private const float ARM_REST_LENGTH = 0.4375f;
+        private const float HIP_HEIGHT = 0.5f;
+        private const float SHOULDER_HEIGHT = 1.125f;
+        private const float SHOULDER_HALF_WIDTH = 0.15625f;
+        private const float ARM_REST_LENGTH = 0.5f;
         private const float FRAME = 1f / 60f;
         private const float WALK_SPEED = 2f;
         private const float RUN_SPEED = 6f;
+
+        /// <summary>Скорость, на которой шаг ограничен уже не ногой, а нижней границей частоты.</summary>
+        private const float CRAWL_SPEED = 0.5f;
 
         /// <summary>Насколько близко к опоре тело ещё считается стоящим на ней.</summary>
         /// <remarks>
@@ -195,19 +198,99 @@ namespace _Project.Code.Tests.Characters
 
         /// <remarks>
         /// Жалоба с приёмки: ноги семенят. Причина была в том, что от скорости зависела
-        /// частота шагов, а длина шага оставалась фиксированной. Теперь наоборот: частота
-        /// задана числом, а со скоростью растёт длина шага — до предела вылета, дальше
-        /// которого короткие ноги персонажа шагать не могут.
+        /// частота шагов, а длина шага оставалась фиксированной. Теперь наоборот: со скоростью
+        /// растёт длина шага — до предела вылета, дальше которого короткие ноги персонажа
+        /// шагать не могут, — а после этого предела растёт уже частота.
+        ///
+        /// Сравнивается поэтому <b>очень медленный</b> шаг с бегом, а не спокойная ходьба
+        /// с бегом. У коротконогого персонажа шаг садится на предел вылета уже к 1.4 м/с,
+        /// и на всех скоростях выше он одинаковый: длиннее нога не даёт. Ниже предел держит
+        /// не анатомия, а нижняя граница частоты — реже, чем <c>MinStepsPerSecond</c>,
+        /// персонаж не переставляет ноги даже когда почти стоит.
         /// </remarks>
         [Test]
         public void StepLength_GrowsWithSpeed()
         {
-            float walk = FootStepper.HalfStepLengthOf(WALK_SPEED, _body, _settings);
+            float usable = FootStepper.UsableStepReachOf(FootStepper.MaxStepReachOf(_body), _settings);
+            float crawl = FootStepper.HalfStepLengthOf(CRAWL_SPEED, _body, _settings);
             float run = FootStepper.HalfStepLengthOf(RUN_SPEED, _body, _settings);
 
-            Assert.Greater(run, walk, "на бегу шаг обязан быть длиннее");
+            Assert.Greater(run, crawl, "на бегу шаг обязан быть длиннее");
             Assert.LessOrEqual(run, FootStepper.MaxStepReachOf(_body) + 0.0001f, "шаг вышел за предел вылета");
+            Assert.AreEqual(usable, run, 0.0001f, "на бегу шаг обязан упираться в разрешённый вылет");
             Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _body, _settings), _settings.MinStepLength - 0.0001f);
+        }
+
+        /// <remarks>
+        /// Регрессия на мельтешение, и проверяет она именно <b>формулу</b>, а не замер.
+        /// Прежний период отдавал стопе на дугу весь шаговый цикл целиком, хотя вылет
+        /// тратится только пока стопа стоит на земле: в переносе она летит по воздуху.
+        /// Из-за этого персонаж шагал в полтора раза чаще, чем требует его собственная
+        /// геометрия, — на всех скоростях сразу.
+        ///
+        /// Проверка сформулирована как равенство, а не как неравенство: период обязан быть
+        /// <b>самым длинным</b> из тех, при которых стопа ещё укладывается в разрешённый
+        /// вылет. Короче — лишние шаги и мельтешение, длиннее — опорная стопа поедет
+        /// по земле.
+        /// </remarks>
+        [TestCase(2f)]
+        [TestCase(4f)]
+        [TestCase(RUN_SPEED)]
+        public void StepPeriod_IsTheLongestThatFitsTheLegReach(float speed)
+        {
+            float usable = FootStepper.UsableStepReachOf(FootStepper.MaxStepReachOf(_body), _settings);
+            float period = FootStepper.StepPeriodOf(speed, _body, _settings);
+            float stance = period - FootStepper.SwingSecondsOf(speed, _body, _settings);
+
+            Assert.AreEqual(
+                usable,
+                stance * speed * 0.5f,
+                0.0001f,
+                "на " + speed + " м/с полушаг разошёлся с разрешённым вылетом");
+        }
+
+        /// <remarks>
+        /// Вторая половина той же регрессии, но уже замером: сколько постановок в секунду
+        /// персонаж делает на самом деле. До починки на скорости бега выходило девять шагов
+        /// в секунду, и пользователь увидел это как мельтешение ног. Порог оставлен с запасом
+        /// над нынешними 5.25 — тест обязан ловить возврат к прежнему поведению, а не красить
+        /// красным подстройку числа в ассете.
+        /// </remarks>
+        [TestCase(WALK_SPEED, 3f)]
+        [TestCase(RUN_SPEED, 6.5f)]
+        public void Cadence_StaysBelowTheMincingThreshold(float speed, float limit)
+        {
+            const float SECONDS = 4f;
+            const float SETTLE_FRAMES = 60;
+
+            int frames = (int)((SECONDS + SETTLE_FRAMES * FRAME) / FRAME);
+            int plantings = 0;
+
+            Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
+
+            bool wasLeftPlanted = _feet.IsLeftPlanted;
+            bool wasRightPlanted = _feet.IsRightPlanted;
+
+            for (int frame = 1; frame <= frames; frame++)
+            {
+                Step(MovementTestWorld.GroundPosition(0f, frame * FRAME * speed), 0f);
+
+                if (frame > SETTLE_FRAMES)
+                {
+                    if (wasLeftPlanted == false && _feet.IsLeftPlanted)
+                        plantings++;
+
+                    if (wasRightPlanted == false && _feet.IsRightPlanted)
+                        plantings++;
+                }
+
+                wasLeftPlanted = _feet.IsLeftPlanted;
+                wasRightPlanted = _feet.IsRightPlanted;
+            }
+
+            float cadence = plantings / SECONDS;
+
+            Assert.LessOrEqual(cadence, limit, "на " + speed + " м/с вышло " + cadence.ToString("F2") + " шага/с");
         }
 
         /// <remarks>
@@ -932,7 +1015,13 @@ namespace _Project.Code.Tests.Characters
 
             bool firstFootReturned = false;
 
-            for (int frame = 1; frame <= 6; frame++)
+            // Число кадров не константа: длительность переноса выводится из периода шага,
+            // а тот — из скорости и вылета ноги. Захардкоженные шесть кадров держались только
+            // пока частота упиралась в потолок и перенос был минимальным.
+            int returnFrames = 1 + (int)math.ceil(
+                FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings) / FRAME);
+
+            for (int frame = 1; frame <= returnFrames; frame++)
             {
                 Step(root, 0f, true);
 

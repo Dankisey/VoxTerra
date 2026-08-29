@@ -29,7 +29,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0.1f)] private float _maxFootSideways = 0.65f;
 
         [Header("Пределы конечностей, в долях")]
-        [SerializeField, Range(0.5f, 2.5f)] private float _legReachShare = 1.8f;
+        [SerializeField, Range(0.5f, 2.5f)] private float _legReachShare = 1.85f;
         [SerializeField, Range(0.05f, 0.9f)] private float _footClearanceShare = 0.35f;
         [SerializeField, Range(0.5f, 1.2f)] private float _armReachShare = 0.85f;
         [SerializeField, Min(0.05f)] private float _handClearance = 0.35f;
@@ -72,11 +72,28 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0.5f)] private float _handSwingFullSpeed = 6f;
         [SerializeField, Min(0.005f)] private float _handTimeConstant = 0.02f;
 
+        [Header("Кисти на бегу")]
+        [SerializeField, Range(0.1f, 1f)] private float _runHandDropShare = 0.66f;
+        [SerializeField, Range(0f, 1f)] private float _runHandForwardShare = 0.14f;
+        [SerializeField, Range(0f, 1.5f)] private float _runSwingLengthShare = 0.32f;
+        [SerializeField, Range(0f, 0.6f)] private float _runSwingRiseShare = 0.12f;
+        [SerializeField, Range(0f, 0.8f)] private float _runSwingSidewaysShare = 0.18f;
+
         [Header("Руки в воздухе и при ударе")]
         [SerializeField, Range(-60f, 60f)] private float _airArmSwingDegrees = -18f;
-        [SerializeField, Range(0f, 60f)] private float _airArmSpreadDegrees = 12f;
-        [SerializeField, Range(0f, 60f)] private float _landingArmSpreadDegrees = 18f;
+        [SerializeField, Range(0f, 60f)] private float _airArmSpreadDegrees = 16f;
+        [SerializeField, Range(0f, 60f)] private float _landingArmSpreadDegrees = 20f;
+        [SerializeField, Range(0f, 1f)] private float _airArmLiftShare = 0.26f;
         [SerializeField, Min(0.01f)] private float _airArmTimeConstant = 0.1f;
+
+        [Header("Дыхание в покое")]
+        [SerializeField, Min(0.5f)] private float _breathSeconds = 4f;
+        [SerializeField, Min(0f)] private float _breathHeight = 0.012f;
+        [SerializeField, Range(0f, 0.3f)] private float _breathHandLiftShare = 0.05f;
+
+        [Header("Отрыв от земли")]
+        [SerializeField, Range(0f, 30f)] private float _jumpRollDegrees = 4f;
+        [SerializeField, Min(0.01f)] private float _jumpRollTimeConstant = 0.22f;
 
         [Header("Корпус")]
         [SerializeField, Min(0f)] private float _bobHeight = 0.05f;
@@ -281,6 +298,43 @@ namespace _Project.Code.Client.Presentation.Characters
         /// а не ездит прямым отрезком. Дуга и даёт подъём кисти на махе — ровно то, чего
         /// не хватало, чтобы рука перестала выглядеть камушком на верёвочке.
         /// </remarks>
+        /// <summary>
+        /// Насколько ниже плеча несётся кисть на бегу, долей длины руки.
+        /// </summary>
+        /// <remarks>
+        /// Доля меньше единицы — это и есть согнутый локоть. Локтя в кадре нет, гнуть нечего,
+        /// поэтому «рука согнута» выражается тем, что кисть не висит на полной длине,
+        /// а несётся выше и ближе к телу. Отсюда же берётся вся разница между спокойным
+        /// шагом и бегом: на шаге кисть висит маятником, на бегу — идёт почти горизонтально.
+        /// </remarks>
+        public float RunHandDropShare => _runHandDropShare;
+
+        /// <summary>Насколько вперёд от плеча вынесена кисть на бегу, долей длины руки.</summary>
+        public float RunHandForwardShare => _runHandForwardShare;
+
+        /// <summary>Половина продольного хода кисти на бегу, долей длины руки.</summary>
+        public float RunSwingLengthShare => _runSwingLengthShare;
+
+        /// <summary>
+        /// Половина вертикального хода кисти на бегу, долей длины руки.
+        /// </summary>
+        /// <remarks>
+        /// Держится маленькой намеренно: ход кисти на бегу читается как горизонтальный,
+        /// и вертикаль здесь только чтобы движение не выглядело линейкой.
+        /// </remarks>
+        public float RunSwingRiseShare => _runSwingRiseShare;
+
+        /// <summary>
+        /// Половина поперечного хода кисти на бегу, долей длины руки.
+        /// </summary>
+        /// <remarks>
+        /// На выносе вперёд кисть подбирается к средней линии, на отмахе назад уходит наружу.
+        /// Так рука идёт по диагонали, а не по рельсу вдоль борта — без этого бег со стороны
+        /// читается как ходьба на месте. Зайти в торс кисть при этом всё равно не может:
+        /// зазор проверяется последним и сильнее любой из этих долей.
+        /// </remarks>
+        public float RunSwingSidewaysShare => _runSwingSidewaysShare;
+
         public float HandSwingDegrees => _handSwingDegrees;
 
         /// <summary>
@@ -311,7 +365,45 @@ namespace _Project.Code.Client.Presentation.Characters
         public float LandingArmSpreadDegrees => _landingArmSpreadDegrees;
 
         /// <summary>Время, за которое руки переходят в «полётную» позу и обратно.</summary>
+        /// <summary>
+        /// Насколько выше несутся кисти в воздухе, долей длины руки.
+        /// </summary>
+        /// <remarks>
+        /// Отдельное число, потому что разведение рук поднять кисти не может: оно уводит их
+        /// вбок, а вверх — нет. В прыжке и в падении руки у живого человека идут и шире,
+        /// и выше сразу, и без вертикали полёт читается как «стоит в воздухе».
+        /// </remarks>
+        public float AirArmLiftShare => _airArmLiftShare;
+
         public float AirArmTimeConstant => _airArmTimeConstant;
+
+        /// <summary>Период дыхания в покое, в секундах.</summary>
+        /// <remarks>
+        /// Дыхание видно только когда персонаж стоит на земле и не движется: в движении его
+        /// перекрывает качание от походки, а в воздухе оно неуместно. Скорость в игре одна,
+        /// поэтому переход между «стоит» и «движется» и так мгновенный — плавность тут
+        /// не нужна, нужна только чистая отработка покоя.
+        /// </remarks>
+        public float BreathSeconds => _breathSeconds;
+
+        /// <summary>Половина хода таза на вдохе, в метрах при единичном масштабе.</summary>
+        public float BreathHeight => _breathHeight;
+
+        /// <summary>Половина хода кистей на вдохе, долей длины руки.</summary>
+        public float BreathHandLiftShare => _breathHandLiftShare;
+
+        /// <summary>
+        /// Крен корпуса в момент отрыва от земли.
+        /// </summary>
+        /// <remarks>
+        /// Знак чередуется от прыжка к прыжку. Без этого серия прыжков с зажатой клавишей
+        /// выглядит одинаковыми копиями одного кадра: тело каждый раз уходит в ту же сторону,
+        /// и повтор виден сразу. Живой человек отталкивается то одной ногой, то другой.
+        /// </remarks>
+        public float JumpRollDegrees => _jumpRollDegrees;
+
+        /// <summary>За сколько крен отрыва рассасывается.</summary>
+        public float JumpRollTimeConstant => _jumpRollTimeConstant;
 
         /// <summary>Размах покачивания корпуса по вертикали за шаг.</summary>
         public float BobHeight => _bobHeight;

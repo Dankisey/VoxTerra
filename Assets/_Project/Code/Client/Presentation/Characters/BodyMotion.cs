@@ -30,6 +30,15 @@ namespace _Project.Code.Client.Presentation.Characters
     /// </remarks>
     public sealed class BodyMotion
     {
+        /// <summary>
+        /// С какой доли скорости прыжок начинает отклонять корпус.
+        /// </summary>
+        /// <remarks>
+        /// Прыжок с места тело не наклоняет вовсе: отклонение читается как «оттолкнулся
+        /// на бегу с одной ноги», а стоя отталкиваться с одной ноги не с чего.
+        /// </remarks>
+        private const float MIN_JUMP_ROLL_SHARE = 0.25f;
+
         private float3 _leftHand;
         private float3 _rightHand;
 
@@ -59,8 +68,13 @@ namespace _Project.Code.Client.Presentation.Characters
         private float _dodgePoseShare;
         private float2 _dodgeLocalDirection;
         private float _dodgeLeanRadians;
+        private float _breathTime;
+        private float _jumpRoll;
+        private float _jumpRollSign = 1f;
+        private float _jumpRollShare;
         private bool _isInitialized;
         private bool _wasAirborne;
+        private bool _wasAirborneForRoll;
 
         /// <summary>Точка левой кисти в мире.</summary>
         public float3 LeftHand => _leftHand;
@@ -161,6 +175,9 @@ namespace _Project.Code.Client.Presentation.Characters
             UpdateLean(speed, swingShare, deltaTime, settings);
             UpdateCrouch(velocity.y, isAirborne, deltaTime, body.Scale, settings);
             UpdateAirShare(isAirborne, deltaTime, settings);
+            UpdateJumpRoll(isAirborne, swingShare, deltaTime, settings);
+
+            float breath = BreathOf(swingShare, deltaTime, settings);
             UpdateHead(MovementStep.YawOf(rotation), look, isCombatMode, deltaTime, settings);
             UpdateDodgePose(isDodging, MovementStep.YawOf(rotation), dodgeYaw, deltaTime, settings);
 
@@ -177,12 +194,17 @@ namespace _Project.Code.Client.Presentation.Characters
             _bob = FootStepper.SmoothedScalar(_bob, bobTarget, deltaTime, settings.SwayTimeConstant);
             _roll = FootStepper.SmoothedScalar(_roll, rollTarget, deltaTime, settings.SwayTimeConstant);
 
-            HipDrop = _crouch - _bob;
-            Roll = _roll + DodgeRoll;
+            HipDrop = _crouch - _bob - breath * settings.BreathHeight * body.Scale;
+
+            // В воздухе качание от походки гаснет, а его место занимает крен отрыва. Складывать
+            // их нельзя: качание продолжает колебаться и весь полёт тянет корпус обратно —
+            // снаружи это выглядит как «наклонился и тут же выпрямился».
+            Roll = _roll * (1f - _airShare) + DodgeRoll + _jumpRoll;
 
             // Кисти ходят в противофазе ногам: полуоборот фазы между ними, и правая рука
-            // идёт вперёд вместе с левой ногой.
-            float leftSwing = math.sin(gaitPhase * 2f * math.PI + math.PI) * math.radians(settings.HandSwingDegrees) * swingShare;
+            // идёт вперёд вместе с левой ногой. Мах отдаётся синусом от -1 до 1, а не углом:
+            // угол нужен только висящему маятнику, а беговая рука ходит смещениями в метрах.
+            float leftSwing = math.sin(gaitPhase * 2f * math.PI + math.PI) * swingShare;
             float landShare = math.saturate(_crouch / math.max(settings.MaxCrouch * body.Scale, math.EPSILON));
             float spread = math.radians(settings.AirArmSpreadDegrees) * _airShare + math.radians(settings.LandingArmSpreadDegrees) * landShare;
             float airSwing = math.radians(settings.AirArmSwingDegrees) * _airShare;
@@ -191,13 +213,19 @@ namespace _Project.Code.Client.Presentation.Characters
 
             quaternion torso = math.mul(quaternion.RotateX(_lean), quaternion.RotateZ(_roll));
 
+            // Подъём кистей приходит одним числом на обе позы: в воздухе руки идут не только
+            // шире, но и выше, а в покое их поднимает дыхание. Разведение отвечает только
+            // за ширину и поднять кисть не может.
+            float lift = (settings.AirArmLiftShare * _airShare + settings.BreathHandLiftShare * breath)
+                * body.ArmReach;
+
             float3 leftTarget = WithDodgeTrail(
-                HandOffsetOf(torso, -1f, leftSwing + airSwing, spread, body, settings),
+                HandOffsetOf(torso, -1f, leftSwing, swingShare, airSwing, spread, lift, body, settings),
                 dodgeTrail,
                 -1f,
                 body);
             float3 rightTarget = WithDodgeTrail(
-                HandOffsetOf(torso, 1f, -leftSwing + airSwing, spread, body, settings),
+                HandOffsetOf(torso, 1f, -leftSwing, swingShare, airSwing, spread, lift, body, settings),
                 dodgeTrail,
                 1f,
                 body);
@@ -219,16 +247,29 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>
-        /// Желаемая точка кисти <b>в осях тела</b>: маятник длиной в руку, подвешенный
-        /// к плечевому суставу.
+        /// Желаемая точка кисти <b>в осях тела</b>: смесь висящего маятника и беговой руки.
         /// </summary>
         /// <remarks>
         /// Порядок сборки такой. Таз опускается на присед и качание, корпус кренится
-        /// на наклон и крен, плечо едет вместе с ним. От плеча отходит вектор длиной в руку,
-        /// отведённый вбок ровно настолько, чтобы кисть встала на зазоре от торса,
-        /// и повёрнутый вокруг плеча на угол маха. Последним действием зазор проверяется
-        /// ещё раз: на большом наклоне поворот корпуса способен занести кисть внутрь,
-        /// а внутрь торса ей нельзя ни при каких числах.
+        /// на наклон и крен, плечо едет вместе с ним. От плеча отходит вектор до кисти,
+        /// и вот он считается двумя разными способами.
+        ///
+        /// <b>Стоя и на шаге кисть висит маятником</b> — вектор длиной в руку, отведённый
+        /// вбок ровно на зазор от торса и повёрнутый вокруг плеча на угол маха.
+        ///
+        /// <b>На бегу кисть несётся согнутой рукой и ходит почти горизонтально.</b> Локтя
+        /// в кадре нет и гнуть нечего, поэтому «согнуто» выражается тем, что кисть висит
+        /// не на полной длине руки, а выше и впереди плеча; ход при этом задан смещениями
+        /// в метрах, а не поворотом. У маятника продольный ход неизбежно тянет за собой
+        /// вертикальный — кисть поднимается на обоих концах дуги, и снаружи бег читается
+        /// как ходьба с прямыми руками.
+        ///
+        /// Между двумя способами идёт обычная линейная смесь по скорости, той же долей,
+        /// что задаёт и амплитуду маха. Отдельного порога нет намеренно: он читался бы как
+        /// щелчок при переходе с шага на бег.
+        ///
+        /// Последним действием зазор проверяется ещё раз: на большом наклоне поворот корпуса
+        /// способен занести кисть внутрь, а внутрь торса ей нельзя ни при каких числах.
         ///
         /// Отдаётся именно смещение в осях тела, а не мировая точка: сглаживать надо его,
         /// иначе в сглаживание попадают перенос и разворот корпуса — см.
@@ -238,7 +279,10 @@ namespace _Project.Code.Client.Presentation.Characters
             quaternion torso,
             float sideSign,
             float swing,
+            float runShare,
+            float airSwing,
             float extraSpread,
+            float lift,
             in CharacterProportions body,
             CharacterAnimationSettings settings)
         {
@@ -249,9 +293,62 @@ namespace _Project.Code.Client.Presentation.Characters
                 body.ShoulderHeight - body.HipHeight,
                 0f));
 
+            float3 hanging = HangingArmOf(sideSign, swing, airSwing, extraSpread, body, settings);
+            float3 running = RunningArmOf(sideSign, swing, airSwing, extraSpread, body, settings);
+            float3 arm = WithinArmReach(math.lerp(hanging, running, runShare) + new float3(0f, lift, 0f), body);
+
+            float3 local = shoulder + math.mul(torso, arm);
+
+            // Кисти опускаются ниже того, куда дотягивается рука. Локтя в кадре нет,
+            // ломаться нечему, а рука коротка: висящая прямо вниз кисть встаёт у пояса.
+            // На бегу поправка не нужна — там кисть и так несётся выше.
+            local.y -= settings.HandRestDrop * body.Scale * (1f - runShare);
+
+            // Зазор до торса — правило, а не число для подстройки: кисть внутри тела
+            // считается поломкой.
+            local.x = sideSign * math.max(local.x * sideSign, body.HandClearance);
+
+            return local;
+        }
+
+        /// <summary>
+        /// Обрезает вектор от плеча до кисти длиной руки, не трогая направление.
+        /// </summary>
+        /// <remarks>
+        /// Правило того же рода, что и предел вылета ноги, и появилось оно по той же причине.
+        /// Висящая рука — это поворот вектора постоянной длины, у неё нарушить предел нечем.
+        /// А беговая поза, подъём в воздухе и разведение рук собираются <b>сложением
+        /// независимых смещений</b>, и вместе они уводили кисть на полторы длины руки от плеча.
+        /// Снаружи это и была жалоба «руки улетают слишком далеко».
+        ///
+        /// Обрезается только превышение: беговая кисть висит <b>ближе</b> полной длины
+        /// намеренно — это и есть согнутый локоть, — и растягивать её до предела нельзя.
+        /// Для превышения же деление на длину означает поворот руки, а не втягивание кисти
+        /// в плечо, и это ровно то, что делает живая рука.
+        /// </remarks>
+        public static float3 WithinArmReach(float3 arm, in CharacterProportions body)
+        {
+            float length = math.length(arm);
+
+            if (length <= body.ArmReach || length <= math.EPSILON)
+                return arm;
+
+            return arm * (body.ArmReach / length);
+        }
+
+        /// <summary>Вектор от плеча до кисти для висящей руки: маятник на полную длину.</summary>
+        private static float3 HangingArmOf(
+            float sideSign,
+            float swing,
+            float airSwing,
+            float extraSpread,
+            in CharacterProportions body,
+            CharacterAnimationSettings settings)
+        {
             float spread = SpreadOf(body) + extraSpread;
+            float angle = swing * math.radians(settings.HandSwingDegrees) + airSwing;
             float3 arm = new float3(sideSign * math.sin(spread), -math.cos(spread), 0f) * body.ArmReach;
-            float3 swung = math.mul(quaternion.RotateX(swing), arm);
+            float3 swung = math.mul(quaternion.RotateX(angle), arm);
 
             // Подъём кисти на концах дуги придавливается, и это не косметика. Маятник
             // вокруг неподвижного плеча поднимает кисть на обоих концах маха, то есть
@@ -260,17 +357,38 @@ namespace _Project.Code.Client.Presentation.Characters
             // человека его гасит локоть; локтя у нас нет, поэтому гасим числом.
             swung.y = arm.y + (swung.y - arm.y) * settings.HandArcRise;
 
-            float3 local = shoulder + math.mul(torso, swung);
+            return swung;
+        }
 
-            // Кисти опускаются ниже того, куда дотягивается рука. Локтя в кадре нет,
-            // ломаться нечему, а рука коротка: висящая прямо вниз кисть встаёт у пояса.
-            local.y -= settings.HandRestDrop * body.Scale;
+        /// <summary>
+        /// Вектор от плеча до кисти для беговой руки: согнутая рука, ход почти по горизонтали.
+        /// </summary>
+        /// <remarks>
+        /// Поперечный ход считается от зазора до торса, а не от нуля: на выносе вперёд кисть
+        /// приходит ровно на зазор и ближе к средней линии не подбирается, а на отмахе назад
+        /// уходит наружу на двойную долю. Так рука идёт по диагонали, как у бегущего человека,
+        /// и при этом ни в одной точке маха не оказывается в торсе.
+        ///
+        /// Воздух и разведение рук приезжают сюда линейными смещениями, а не поворотами:
+        /// у беговой руки поворачивать вокруг плеча нечего — она короче собственной длины.
+        /// </remarks>
+        private static float3 RunningArmOf(
+            float sideSign,
+            float swing,
+            float airSwing,
+            float extraSpread,
+            in CharacterProportions body,
+            CharacterAnimationSettings settings)
+        {
+            float reach = body.ArmReach;
+            float sideways = settings.RunSwingSidewaysShare * reach;
+            float outward = math.max(body.HandClearance - body.ShoulderHalfWidth, 0f) + sideways;
 
-            // Зазор до торса — правило, а не число для подстройки: кисть внутри тела
-            // считается поломкой.
-            local.x = sideSign * math.max(local.x * sideSign, body.HandClearance);
-
-            return local;
+            return new float3(
+                sideSign * (outward - sideways * swing + math.sin(extraSpread) * reach),
+                -settings.RunHandDropShare * reach + settings.RunSwingRiseShare * reach * swing,
+                settings.RunHandForwardShare * reach + settings.RunSwingLengthShare * reach * swing
+                    + math.sin(airSwing) * reach);
         }
 
         private static float3 WithDodgeTrail(float3 hand, float3 dodgeTrail, float sideSign, in CharacterProportions body)
@@ -395,6 +513,65 @@ namespace _Project.Code.Client.Presentation.Characters
                 new float3(isAirborne ? 1f : 0f, 0f, 0f),
                 deltaTime,
                 settings.AirArmTimeConstant).x);
+        }
+
+        /// <summary>
+        /// Крен корпуса в момент отрыва от земли, со знаком, чередующимся от прыжка к прыжку.
+        /// </summary>
+        /// <remarks>
+        /// Жалоба глазами: серия прыжков с зажатой клавишей выглядит странно. Причина в том,
+        /// что все отрывы одинаковы — качание корпуса идёт от фазы походки, а она к моменту
+        /// касания земли приходит в одну и ту же точку. Живой человек отталкивается то одной
+        /// ногой, то другой, поэтому знак крена здесь просто чередуется.
+        ///
+        /// Ловится именно фронт «был на земле — стал в воздухе». Отдельный флаг, а не общий
+        /// <see cref="_wasAirborne"/>: тот живёт по другим правилам — его сбрасывает приземление,
+        /// и на кадре отрыва он ещё не поднят.
+        /// </remarks>
+        private void UpdateJumpRoll(bool isAirborne, float speedShare, float deltaTime, CharacterAnimationSettings settings)
+        {
+            if (isAirborne && _wasAirborneForRoll == false)
+            {
+                _jumpRollShare = speedShare >= MIN_JUMP_ROLL_SHARE ? speedShare : 0f;
+
+                // Знак меняется только когда прыжок и вправду отклонил корпус. Иначе
+                // серия прыжков с места молча съедала бы очередь и следующие два прыжка
+                // в движении уходили бы в одну сторону.
+                if (_jumpRollShare > 0f)
+                    _jumpRollSign = -_jumpRollSign;
+            }
+
+            _wasAirborneForRoll = isAirborne;
+
+            // Крен держится весь полёт, а не гаснет сразу после отрыва. Затухающий толчок
+            // и был жалобой «наклонился и тут же вернулся»: тело успевало выпрямиться ещё
+            // в воздухе, и на земле от прыжка не оставалось следа.
+            float target = isAirborne
+                ? _jumpRollSign * math.radians(settings.JumpRollDegrees) * _jumpRollShare
+                : 0f;
+
+            _jumpRoll = FootStepper.SmoothedScalar(_jumpRoll, target, deltaTime, settings.JumpRollTimeConstant);
+        }
+
+        /// <summary>
+        /// Фаза дыхания от -1 до 1, погашенная движением и полётом.
+        /// </summary>
+        /// <remarks>
+        /// Собственные часы здесь появляются впервые и заведены сознательно: всё остальное
+        /// вторичное движение идёт от фазы походки, а дыхание обязано работать ровно тогда,
+        /// когда походки нет. Привязать его к фазе шага значит остановить вместе с ногами.
+        ///
+        /// В движении и в воздухе дыхание гасится до нуля. В движении его всё равно не видно
+        /// за качанием корпуса, а в воздухе оно спорит с разведением рук.
+        /// </remarks>
+        private float BreathOf(float speedShare, float deltaTime, CharacterAnimationSettings settings)
+        {
+            _breathTime += deltaTime;
+
+            float period = math.max(settings.BreathSeconds, math.EPSILON);
+            float share = math.saturate(1f - speedShare) * math.saturate(1f - _airShare);
+
+            return math.sin(_breathTime * 2f * math.PI / period) * share;
         }
 
         /// <remarks>

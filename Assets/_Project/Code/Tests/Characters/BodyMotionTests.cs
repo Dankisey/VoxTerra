@@ -22,10 +22,10 @@ namespace _Project.Code.Tests.Characters
         private const float SCALE = 1f;
         private const float RUN_SPEED = 6f;
         private const float ANKLE_HEIGHT = 0.125f;
-        private const float HIP_HEIGHT = 0.3125f;
-        private const float SHOULDER_HEIGHT = 0.9375f;
-        private const float SHOULDER_HALF_WIDTH = 0.125f;
-        private const float ARM_REST_LENGTH = 0.4375f;
+        private const float HIP_HEIGHT = 0.5f;
+        private const float SHOULDER_HEIGHT = 1.125f;
+        private const float SHOULDER_HALF_WIDTH = 0.15625f;
+        private const float ARM_REST_LENGTH = 0.5f;
 
         private CharacterAnimationSettings _settings;
         private CharacterProportions _proportions;
@@ -155,14 +155,22 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Кисти ходят в противофазе ногам и друг другу: в любой момент одна впереди, другая
-        /// позади. Одинаковый мах обеими руками читается как марш, а не как бег.
+        /// Кисти ходят в противофазе ногам и друг другу: в любой момент одна впереди другой.
+        /// Одинаковый мах обеими руками читается как марш, а не как движение.
+        ///
+        /// Сравниваются кисти между собой, а не каждая с нулём. Ноль — это ступни, а кисти
+        /// в движении обе вынесены вперёд: их несёт и наклон корпуса, и сама беговая поза.
+        /// Проверка «одна впереди нуля, другая позади» держалась только на том, что вынос
+        /// был больше наклона, и красилась красным от любой подстройки чисел.
         /// </remarks>
         [Test]
         public void Running_SwingsHandsInOppositePhase()
         {
+            const float MEANINGFUL_SEPARATION = 0.05f;
+
             float3 velocity = new float3(0f, 0f, RUN_SPEED);
-            bool sawOppositeSigns = false;
+            bool sawLeftAhead = false;
+            bool sawRightAhead = false;
 
             for (int frame = 1; frame <= 60; frame++)
             {
@@ -170,14 +178,14 @@ namespace _Project.Code.Tests.Characters
 
                 Step(velocity, PositionAt(frame), phase, false);
 
-                float3 localLeft = _body.LeftHand - PositionAt(frame);
-                float3 localRight = _body.RightHand - PositionAt(frame);
+                float separation = _body.LeftHand.z - _body.RightHand.z;
 
-                if (math.abs(localLeft.z) > 0.02f && localLeft.z * localRight.z < 0f)
-                    sawOppositeSigns = true;
+                sawLeftAhead |= separation > MEANINGFUL_SEPARATION;
+                sawRightAhead |= separation < -MEANINGFUL_SEPARATION;
             }
 
-            Assert.IsTrue(sawOppositeSigns, "кисти ни разу не разошлись по фазе");
+            Assert.IsTrue(sawLeftAhead, "левая кисть ни разу не ушла вперёд правой");
+            Assert.IsTrue(sawRightAhead, "правая кисть ни разу не ушла вперёд левой");
         }
 
         /// <remarks>
@@ -281,7 +289,10 @@ namespace _Project.Code.Tests.Characters
         public void AnimationHipsWithinLimit_RemainUntouched()
         {
             float3 rest = new float3(0f, HIP_HEIGHT, 0f);
-            float3 sampled = new float3(0.03f, 0.2f, -0.07f);
+
+            // Высота берётся от позы покоя, а не числом: предел приседа отсчитывается от неё,
+            // и абсолютное число разъезжалось с арматурой при каждой правке пропорций.
+            float3 sampled = new float3(0.03f, HIP_HEIGHT - _settings.MaxCrouch * 0.5f, -0.07f);
 
             float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.MaxCrouch);
 
@@ -403,6 +414,193 @@ namespace _Project.Code.Tests.Characters
         private static float3 PositionAt(int frame)
         {
             return new float3(0f, 0f, frame * FRAME * RUN_SPEED);
+        }
+
+        /// <remarks>
+        /// Жалоба глазами: серия прыжков с зажатой клавишей выглядит странно. Все отрывы были
+        /// одинаковыми — качание корпуса идёт от фазы походки, а она к моменту касания земли
+        /// приходит в одну и ту же точку. Знак крена теперь чередуется, и проверяется именно
+        /// это: два подряд отрыва обязаны увести корпус в разные стороны.
+        /// </remarks>
+        [Test]
+        public void ConsecutiveTakeoffs_RollTheBodyToOppositeSides()
+        {
+            float first = RollDuringJump(new float3(0f, 0f, RUN_SPEED));
+            float second = RollDuringJump(new float3(0f, 0f, RUN_SPEED));
+
+            Assert.AreNotEqual(0f, first, "первый отрыв не дал крена вовсе");
+            Assert.Less(first * second, 0f, "два отрыва подряд увели корпус в одну сторону");
+        }
+
+        /// <remarks>
+        /// Жалоба глазами: крен появлялся на отрыве и тут же возвращался в исходный. Причина
+        /// была в том, что крен отрыва складывался с качанием от походки, а качание в воздухе
+        /// продолжало колебаться и весь полёт тянуло корпус обратно. Теперь качание в воздухе
+        /// гаснет, а крен держится всё время полёта — это и проверяется.
+        /// </remarks>
+        [Test]
+        public void JumpRoll_HoldsForTheWholeFlight()
+        {
+            float3 velocity = new float3(0f, 0f, RUN_SPEED);
+
+            for (int frame = 0; frame < 30; frame++)
+                Step(velocity, float3.zero, frame * 0.05f, false);
+
+            float sign = 0f;
+
+            for (int frame = 0; frame < 40; frame++)
+            {
+                Step(velocity, float3.zero, (30 + frame) * 0.05f, true);
+
+                if (frame < 10)
+                    continue;
+
+                if (sign == 0f)
+                    sign = math.sign(_body.Roll);
+
+                Assert.AreEqual(sign, math.sign(_body.Roll), "кадр " + frame + ": крен вернулся обратно в полёте");
+                Assert.Greater(math.abs(_body.Roll), 0.02f, "кадр " + frame + ": крен рассосался в полёте");
+            }
+        }
+
+        /// <remarks>
+        /// Прыжок с места корпус не отклоняет: отклонение читается как «оттолкнулся на бегу
+        /// с одной ноги», а стоя отталкиваться с одной ноги не с чего.
+        /// </remarks>
+        [Test]
+        public void StandingJump_DoesNotRollTheBody()
+        {
+            Assert.AreEqual(0f, RollDuringJump(float3.zero), 0.001f, "прыжок с места отклонил корпус");
+        }
+
+        /// <remarks>
+        /// Жалоба глазами: при прыжках и движении вперёд руки улетают слишком далеко.
+        /// Так и было: беговая поза, подъём в воздухе и разведение рук складывались
+        /// независимыми смещениями и вместе уводили кисть на полторы длины руки от плеча.
+        /// Висящая рука такого не умеет — она поворот вектора постоянной длины.
+        /// </remarks>
+        [Test]
+        public void ArmLongerThanTheReach_IsShortenedKeepingItsDirection()
+        {
+            float3 stretched = new float3(0.6f, -0.4f, 0.5f);
+
+            float3 limited = BodyMotion.WithinArmReach(stretched, _proportions);
+
+            Assert.AreEqual(_proportions.ArmReach, math.length(limited), 0.0001f, "рука не обрезана до своей длины");
+            Assert.AreEqual(
+                1f,
+                math.dot(math.normalize(stretched), math.normalize(limited)),
+                0.0001f,
+                "обрезка увела кисть в другую сторону");
+        }
+
+        /// <remarks>
+        /// Обратная половина того же правила: беговая кисть висит ближе полной длины руки
+        /// намеренно — это и есть согнутый локоть, — и растягивать её до предела нельзя.
+        /// </remarks>
+        [Test]
+        public void ArmWithinTheReach_RemainsUntouched()
+        {
+            float3 bent = new float3(0.1f, -0.2f, 0.05f);
+
+            Assert.AreEqual(bent, BodyMotion.WithinArmReach(bent, _proportions));
+        }
+
+        /// <remarks>
+        /// Дыхание обязано быть видно ровно в покое: в движении его перекрывает качание
+        /// от походки, а в воздухе оно спорит с разведением рук. Скорость в игре одна,
+        /// поэтому «в движении» — это единственный игровой случай движения.
+        /// </remarks>
+        [Test]
+        public void Standing_BreathesAndMovingDoesNot()
+        {
+            Assert.Greater(HipTravelOver(float3.zero, 120), 0.001f, "в покое таз стоит колом");
+
+            _body = new BodyMotion();
+
+            float3 velocity = new float3(0f, 0f, RUN_SPEED);
+
+            Assert.AreEqual(0f, HipTravelOverBreathOnly(velocity, 120), 0.0001f, "в движении дыхание не погашено");
+        }
+
+        /// <remarks>
+        /// Жалоба глазами: в прыжке и в падении кисти надо разводить шире и поднимать выше.
+        /// Разведение само по себе кисть не поднимает — оно уводит её вбок, — поэтому подъём
+        /// задан отдельным числом, и проверяются обе оси сразу.
+        /// </remarks>
+        [Test]
+        public void Airborne_RaisesAndSpreadsTheHands()
+        {
+            for (int frame = 0; frame < 60; frame++)
+                Step(float3.zero, float3.zero, 0f, false);
+
+            float groundedHeight = _body.LeftHand.y;
+            float groundedSide = math.abs(_body.LeftHand.x);
+
+            for (int frame = 0; frame < 60; frame++)
+                Step(new float3(0f, -2f, 0f), float3.zero, 0f, true);
+
+            Assert.Greater(_body.LeftHand.y, groundedHeight + 0.02f, "в воздухе кисть не поднялась");
+            Assert.Greater(math.abs(_body.LeftHand.x), groundedSide + 0.02f, "в воздухе кисть не развелась шире");
+        }
+
+        /// <summary>Установившийся крен корпуса в полёте после отрыва с заданной скоростью.</summary>
+        private float RollDuringJump(float3 velocity)
+        {
+            for (int frame = 0; frame < 30; frame++)
+                Step(velocity, float3.zero, frame * 0.05f, false);
+
+            for (int frame = 0; frame < 30; frame++)
+                Step(velocity, float3.zero, (30 + frame) * 0.05f, true);
+
+            return _body.Roll;
+        }
+
+        /// <summary>Размах хода таза за отведённые кадры.</summary>
+        private float HipTravelOver(float3 velocity, int frames)
+        {
+            float lowest = float.MaxValue;
+            float highest = float.MinValue;
+
+            for (int frame = 0; frame < frames; frame++)
+            {
+                Step(velocity, float3.zero, 0f, false);
+
+                lowest = math.min(lowest, _body.HipDrop);
+                highest = math.max(highest, _body.HipDrop);
+            }
+
+            return highest - lowest;
+        }
+
+        /// <summary>
+        /// Тот же размах, но с погашенным качанием от походки: фаза стоит на месте,
+        /// поэтому остаётся только дыхание.
+        /// </summary>
+        private float HipTravelOverBreathOnly(float3 velocity, int frames)
+        {
+            float lowest = float.MaxValue;
+            float highest = float.MinValue;
+
+            for (int frame = 0; frame < frames; frame++)
+            {
+                _body.Update(
+                    float3.zero,
+                    quaternion.identity,
+                    float2.zero,
+                    false,
+                    velocity,
+                    0.25f,
+                    false,
+                    _proportions,
+                    FRAME,
+                    _settings);
+
+                lowest = math.min(lowest, _body.HipDrop);
+                highest = math.max(highest, _body.HipDrop);
+            }
+
+            return highest - lowest;
         }
 
         private void Step(float3 velocity, float3 root, float gaitPhase, bool isAirborne)

@@ -15,7 +15,7 @@ MonoBehaviour:
   _stanceHalfWidth: 0.237
   _minFootSeparation: 0.4504
   _maxFootSideways: 0.7704
-  _legReachShare: 1.8
+  _legReachShare: 1.85
   _footClearanceShare: 0.35
   _armReachShare: 0.85
   _handClearance: 0.4148
@@ -40,14 +40,25 @@ MonoBehaviour:
   _handArcRise: 0.45
   _handSwingFullSpeed: 6
   _handTimeConstant: 0.02
+  _runHandDropShare: 0.66
+  _runHandForwardShare: 0.14
+  _runSwingLengthShare: 0.32
+  _runSwingRiseShare: 0.12
+  _runSwingSidewaysShare: 0.18
   _airArmSwingDegrees: -18
-  _airArmSpreadDegrees: 12
-  _landingArmSpreadDegrees: 18
+  _airArmSpreadDegrees: 16
+  _landingArmSpreadDegrees: 20
+  _airArmLiftShare: 0.26
   _airArmTimeConstant: 0.1
+  _breathSeconds: 4
+  _breathHeight: 0.014
+  _breathHandLiftShare: 0.05
+  _jumpRollDegrees: 4
+  _jumpRollTimeConstant: 0.22
   _bobHeight: 0.0593
   _rollDegrees: 5
   _swayTimeConstant: 0.09
-  _runLeanDegrees: 8.78
+  _runLeanDegrees: 6
   _leanDegreesPerAcceleration: 0.5
   _maxLeanDegrees: 22
   _leanTimeConstant: 0.1

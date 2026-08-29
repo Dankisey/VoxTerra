@@ -27,6 +27,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Сколько шагов делает выдавливание стопы из твёрдого блока.</summary>
         private const int PUSH_OUT_STEPS = 4;
 
+        /// <summary>Допуск, с которым длина шага считается упёршейся в предел вылета.</summary>
+        /// <remarks>
+        /// Доля, а не метры: предел выводится из пропорций и у разных персонажей разный.
+        /// Сравнивать здесь через <c>math.EPSILON</c> нельзя — длина шага приходит из деления
+        /// и умножения на скорость, и последний бит мантиссы гуляет.
+        /// </remarks>
+        private const float REACH_LIMIT_TOLERANCE = 0.999f;
+
         /// <summary>
         /// Ищет верхнюю грань ближайшей опоры под точкой.
         /// </summary>
@@ -129,6 +137,21 @@ namespace _Project.Code.Client.Presentation.Characters
         /// читаются хуже, чем небольшое проскальзывание. Упёрлись в предел — остаток
         /// разницы гасит ограничение вылета в <see cref="FootPlacement"/>, то есть опорная
         /// стопа начинает скользить. Это сознательный размен, а не недосмотр.
+        ///
+        /// <b>Вылет тратится только на опоре, а не за весь период.</b> Пока стопа в переносе,
+        /// она летит по воздуху и вылет не расходует. Прежняя формула отдавала на дугу весь
+        /// период целиком и потому требовала шагать в полтора раза чаще, чем нужно
+        /// геометрически: на спокойных 2 м/с выходило 4.3 шага в секунду там, где хватало
+        /// 2.8. Ровно это и читалось как мельтешение — на всех скоростях сразу, а не только
+        /// на бегу.
+        ///
+        /// Уравнение при этом решается точно, а не подбором. Перенос — это доля периода,
+        /// обрезанная снизу и сверху целыми тиками, поэтому случаев ровно три: доля попала
+        /// между границами (тогда период — это опора, делённая на оставшуюся долю) либо
+        /// упёрлась в одну из них (тогда период — опора плюс сама граница). Приближение
+        /// сходилось медленно и оставляло длину шага на полпроцента ниже предела вылета,
+        /// а на этом сравнении стоит выбор боковой раскладки стоп — см.
+        /// <see cref="IsGaitAtReachLimit"/>.
         /// </remarks>
         public static float StepPeriodOf(float speed, in CharacterProportions body, CharacterAnimationSettings settings)
         {
@@ -138,7 +161,13 @@ namespace _Project.Code.Client.Presentation.Characters
             if (speed <= math.EPSILON)
                 return slowest;
 
-            return math.clamp(2f * UsableStepReachOf(MaxStepReachOf(body), settings) / speed, fastest, slowest);
+            float stance = 2f * UsableStepReachOf(MaxStepReachOf(body), settings) / speed;
+            float longestSwing = settings.MaxSwingTicks * SimulationTime.TICK_DELTA;
+            float shortestSwing = math.min(settings.MinSwingTicks * SimulationTime.TICK_DELTA, longestSwing);
+            float unbounded = stance / math.max(1f - settings.SwingShare, math.EPSILON);
+            float swing = math.clamp(unbounded * settings.SwingShare, shortestSwing, longestSwing);
+
+            return math.clamp(stance + swing, fastest, slowest);
         }
 
         /// <summary>Период общей фазы с учётом и линейного движения, и разворота корпуса.</summary>
@@ -302,9 +331,9 @@ namespace _Project.Code.Client.Presentation.Characters
             // перенос, а к тому времени тело уедет. В нынешней они срезали каждый шаг вбок.
             float3 futureRoot = root + horizontal * swingSeconds;
 
-            bool isCadenceCapped = IsCadenceCapped(speed, body, settings);
+            bool isAtReachLimit = IsGaitAtReachLimit(speed, body, settings);
 
-            bool isCappedDiagonal = isCadenceCapped && IsDiagonalMovement(velocity, rotation);
+            bool isCappedDiagonal = isAtReachLimit && IsDiagonalMovement(velocity, rotation);
 
             if (isCappedDiagonal)
             {
@@ -340,7 +369,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 float3 localTarget = math.mul(inverse, target - futureRoot);
                 float movementSide = localVelocity.x >= 0f ? 1f : -1f;
                 bool isLeadingFoot = sideSign == movementSide;
-                float trailingSide = isCadenceCapped ? body.MaxFootSideways : 0f;
+                float trailingSide = isAtReachLimit ? body.MaxFootSideways : 0f;
 
                 localTarget.x = movementSide * (isLeadingFoot ? body.MaxFootSideways : trailingSide);
                 // Продольный рисунок привязан к роли в шаге, а не к имени ноги. Иначе
@@ -369,15 +398,30 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.abs(local.x) > math.abs(local.z);
         }
 
-        /// <summary>Упёрлась ли требуемая скорость перестановки в разрешённый потолок.</summary>
-        public static bool IsCadenceCapped(
+        /// <summary>
+        /// Работает ли походка на пределе вылета ноги: шаг уже такой длинный, какой нога
+        /// вообще позволяет.
+        /// </summary>
+        /// <remarks>
+        /// Раньше здесь стоял другой вопрос — «упёрлась ли частота в потолок». Отвечал он
+        /// на то же самое ровно до тех пор, пока частота была завышена и потолок срабатывал
+        /// на любом беге. После починки периода потолок на беге больше не срабатывает,
+        /// и вопрос про частоту начал отвечать «нет» там, где нога по-прежнему вытянута
+        /// до предела. Ставить в этот момент отставшую стопу к средней линии нельзя:
+        /// вылета ей до следующего своего шага не хватает, и она едет по земле за телом.
+        ///
+        /// Спрашивать надо именно про вылет. Он же и был настоящей причиной обеих широких
+        /// раскладок — боковой и диагональной: обе разводят стопы туда, где им хватит ноги
+        /// дожить до своей полуфазы.
+        /// </remarks>
+        public static bool IsGaitAtReachLimit(
             float speed,
             in CharacterProportions body,
             CharacterAnimationSettings settings)
         {
-            float fastest = 2f / math.max(settings.MaxStepsPerSecond, math.EPSILON);
+            float usable = UsableStepReachOf(MaxStepReachOf(body), settings);
 
-            return StepPeriodOf(speed, body, settings) <= fastest + math.EPSILON;
+            return HalfStepLengthOf(speed, body, settings) >= usable * REACH_LIMIT_TOLERANCE;
         }
 
         /// <summary>Есть ли у движения заметные составляющие и вдоль, и поперёк корпуса.</summary>

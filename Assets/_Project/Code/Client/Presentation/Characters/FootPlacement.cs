@@ -691,7 +691,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float3 futureRoot = root + horizontal * remainingSwing;
             float3 futureHip = futureRoot + new float3(0f, body.HipHeight, 0f);
             float speed = math.length(horizontal);
-            bool isCappedDiagonal = FootStepper.IsCadenceCapped(speed, body, settings)
+            bool isCappedDiagonal = FootStepper.IsGaitAtReachLimit(speed, body, settings)
                 && FootStepper.IsDiagonalMovement(velocity, rotation);
 
             if (FootStepper.IsSidewaysMovement(velocity, rotation) == false && isCappedDiagonal == false)
