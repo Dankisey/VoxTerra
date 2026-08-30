@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using NUnit.Framework;
 
@@ -90,12 +90,14 @@ namespace _Project.Code.Tests.Combat
                 new[] { new StatDefinition(1, 100f) },
                 new[] { new DamageTypeDefinition(1) },
                 new[] { new CombatCueDefinition(1), new CombatCueDefinition(2), new CombatCueDefinition(3) },
-                new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 0, 6, 7)) },
+                // Ноль активных тиков — неверные фазы; окно продолжения 9 при фиксации 7 —
+                // следующий удар начался бы раньше, чем персонаж пришёл в финальную позу.
+                new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 0, 6, 7, 9, null)) },
                 new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
 
             Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("неверные фазы"));
-            Assert.That(JoinErrors(), Does.Contain("окно продолжения вне recovery"));
+            Assert.That(JoinErrors(), Does.Contain("окно продолжения вне фиксации"));
         }
 
         [Test]

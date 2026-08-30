@@ -1,8 +1,10 @@
 ﻿using System.Collections.Generic;
 using System.Reflection;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
 using NUnit.Framework;
+using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 
@@ -23,8 +25,19 @@ namespace _Project.Code.Tests.Combat
         private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string WEAPON_ART_DIRECTORY = "Assets/_Project/Art/Weapons/";
 
+        private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";
+
         /// <summary>Насколько цуба выше точки хвата правой руки. Четыре вокселя модели.</summary>
         private const float TSUBA_ABOVE_GRIP = 0.125f;
+
+        /// <summary>Насколько модели позволено задеть тело. Это уже незаметно на глаз.</summary>
+        private const float ALLOWED_BODY_PENETRATION = 0.02f;
+
+        /// <summary>Сколько точек проверяется вдоль длинной оси модели.</summary>
+        private const int BODY_CHECK_STEPS = 12;
+
+        /// <summary>Углы сечения модели: по два знака на ширину и на толщину.</summary>
+        private const int CORNERS = 4;
 
         [Test]
         public void Catalog_ExistsAndPassesValidation()
@@ -288,6 +301,93 @@ namespace _Project.Code.Tests.Combat
 
             target.Clear();
             target.AddRange(weapons);
+        }
+
+        /// <remarks>
+        /// Убранное оружие висит на теле, и это единственное место, где модель обязана
+        /// не пересекаться с телом: в руке она как раз может проходить рядом, а на спине
+        /// вошедший в неё лук виден сразу. Проверка идёт по коробке из
+        /// <see cref="CharacterBodyVolume"/> — той же, которой проверяются позы ударов.
+        ///
+        /// Кисти пропускаются намеренно: где держать оружие, решает поза, а не каталог.
+        /// </remarks>
+        [Test]
+        public void Catalog_PiecesOnTheBodyDoNotEnterIt()
+        {
+            WeaponVisualCatalog catalog = LoadCatalog();
+            Animator animator = LoadRig();
+
+            for (int weaponIndex = 0; weaponIndex < catalog.Weapons.Count; weaponIndex++)
+            {
+                WeaponVisual weapon = catalog.Weapons[weaponIndex];
+
+                for (int pieceIndex = 0; pieceIndex < weapon.Pieces.Count; pieceIndex++)
+                {
+                    WeaponVisualPiece piece = weapon.Pieces[pieceIndex];
+
+                    AssertPlacementIsOutsideBody(animator, weapon, piece, piece.PlacementOf(true));
+                    AssertPlacementIsOutsideBody(animator, weapon, piece, piece.PlacementOf(false));
+                }
+            }
+        }
+
+        private static void AssertPlacementIsOutsideBody(
+            Animator animator,
+            WeaponVisual weapon,
+            WeaponVisualPiece piece,
+            WeaponVisualPlacement placement)
+        {
+            if (placement.IsVisible == false || piece.Mesh == null || IsHand(placement.Bone))
+                return;
+
+            Transform bone = animator.GetBoneTransform(placement.Bone);
+
+            Assert.That(bone, Is.Not.Null, weapon.Name + "/" + piece.Name + ": нет кости " + placement.Bone);
+
+            Quaternion rotation = Quaternion.Euler(placement.Rotation);
+            Vector3 origin = bone.position + placement.Offset;
+            Bounds bounds = piece.Mesh.bounds;
+            float worst = 0f;
+
+            for (int corner = 0; corner < CORNERS; corner++)
+            {
+                for (int step = 0; step <= BODY_CHECK_STEPS; step++)
+                {
+                    Vector3 local = new Vector3(
+                        bounds.center.x + SignOf(corner, 0) * bounds.extents.x,
+                        bounds.center.y + ((float)step / BODY_CHECK_STEPS - 0.5f) * bounds.size.y,
+                        bounds.center.z + SignOf(corner, 1) * bounds.extents.z);
+
+                    worst = math.max(
+                        worst,
+                        CharacterBodyVolume.Penetration(origin + rotation * local, 0f, 1f));
+                }
+            }
+
+            Assert.That(worst, Is.LessThan(ALLOWED_BODY_PENETRATION), weapon.Name + "/" + piece.Name + ": модель в теле");
+        }
+
+        private static bool IsHand(HumanBodyBones bone)
+        {
+            return bone == HumanBodyBones.LeftHand || bone == HumanBodyBones.RightHand;
+        }
+
+        private static float SignOf(int corner, int axis)
+        {
+            return (corner >> axis & 1) == 0 ? -1f : 1f;
+        }
+
+        private static Animator LoadRig()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PLAYER_PREFAB_PATH);
+
+            Assert.That(prefab, Is.Not.Null, PLAYER_PREFAB_PATH);
+
+            Animator animator = prefab.GetComponentInChildren<Animator>();
+
+            Assert.That(animator, Is.Not.Null, "в префабе игрока нет аниматора");
+
+            return animator;
         }
 
         private static WeaponVisualCatalog LoadCatalog()

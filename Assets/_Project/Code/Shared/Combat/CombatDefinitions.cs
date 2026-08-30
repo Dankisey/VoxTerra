@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using SaintsField;
 using UnityEngine;
@@ -782,6 +782,14 @@ namespace _Project.Code.Shared.Combat
         [Min(0)] [SerializeField] private int _recoveryTicks;
         [SerializeField] private ushort _projectileId;
 
+        /// <remarks>
+        /// Cue натяжения. Отображение берёт по нему позу лука так же, как удар берёт свою
+        /// по cue действия: номер живёт в общем каталоге, а сама поза — в клиентском.
+        /// У лука cue один на все четыре фазы, потому что натяжение, удержание, выпуск
+        /// и отход — это одно непрерывное движение рук, а не четыре разных.
+        /// </remarks>
+        [SerializeField] private ushort _cueId;
+
         public int MinDrawTicks => _minDrawTicks;
         public int MaxDrawTicks => _maxDrawTicks;
         public float MovementMultiplier => _movementMultiplier;
@@ -792,6 +800,9 @@ namespace _Project.Code.Shared.Combat
         public int ReleaseTicks => _releaseTicks;
         public int RecoveryTicks => _recoveryTicks;
         public ushort ProjectileId => _projectileId;
+
+        /// <summary>Номер cue, по которому отображение находит позу натяжения.</summary>
+        public ushort CueId => _cueId;
 
         public BowDefinition()
         {
@@ -807,7 +818,8 @@ namespace _Project.Code.Shared.Combat
             float maxDamageMultiplier,
             int releaseTicks,
             int recoveryTicks,
-            ushort projectileId)
+            ushort projectileId,
+            ushort cueId = 0)
         {
             _minDrawTicks = minDrawTicks;
             _maxDrawTicks = maxDrawTicks;
@@ -819,6 +831,7 @@ namespace _Project.Code.Shared.Combat
             _releaseTicks = releaseTicks;
             _recoveryTicks = recoveryTicks;
             _projectileId = projectileId;
+            _cueId = cueId;
         }
     }
 

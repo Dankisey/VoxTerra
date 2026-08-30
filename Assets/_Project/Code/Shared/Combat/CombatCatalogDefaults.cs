@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
 {
@@ -241,7 +241,8 @@ namespace _Project.Code.Shared.Combat
                     BOW_MAX_DAMAGE_MULTIPLIER,
                     BOW_RELEASE_TICKS,
                     BOW_RECOVERY_TICKS,
-                    ARROW_ID))
+                    ARROW_ID,
+                    BOW_DRAW_CUE_ID))
             };
         }
 

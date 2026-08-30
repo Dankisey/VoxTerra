@@ -1,4 +1,4 @@
-using _Project.Code.Shared.World;
+﻿using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -48,12 +48,29 @@ namespace _Project.Code.Shared.Combat
             quaternion yawRotation = quaternion.RotateY(yaw);
             quaternion lookRotation = math.mul(yawRotation, quaternion.RotateX(pitch));
             float3 pivot = feet + math.mul(yawRotation, ToFloat3(aim.PivotOffset));
-            float3 shoulder = math.mul(yawRotation, ToFloat3(aim.ShoulderOffset));
             float3 forward = math.mul(lookRotation, new float3(0f, 0f, 1f));
             float distance = ZoomDistance(zoom, aim.MinZoom, aim.MaxZoom);
+            float3 shoulder = math.mul(yawRotation, ToFloat3(aim.ShoulderOffset) * ShoulderScale(distance, aim.MinZoom));
             float3 position = pivot + shoulder - forward * distance;
 
             return new CombatCameraPose(pivot, position, forward);
+        }
+
+        /// <summary>
+        /// Во сколько раз смещение к плечу больше заданного на этом расстоянии.
+        /// </summary>
+        /// <remarks>
+        /// Смещение растёт пропорционально расстоянию, потому что кадр задаётся <b>углом</b>,
+        /// а не метрами: персонаж, стоящий на четверти ширины экрана при двух метрах,
+        /// при шести уезжает почти в центр, если смещение оставить постоянным. Отсчёт идёт
+        /// от ближнего зума — на нём кадр и подбирался.
+        ///
+        /// Ноль и отрицательный <c>MinZoom</c> означали бы каталог, который не прошёл
+        /// проверку; на всякий случай масштаб тогда единичный, а не бесконечный.
+        /// </remarks>
+        public static float ShoulderScale(float distance, float minZoom)
+        {
+            return minZoom > MIN_DIRECTION_LENGTH ? distance / minZoom : 1f;
         }
 
         /// <summary>Сокращает путь камеры до первой твёрдой клетки, не пуская её внутрь блока.</summary>

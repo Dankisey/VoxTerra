@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using UnityEngine;
 
@@ -51,7 +51,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 pieces.Add(new WeaponPieceObject(CreatePieceObject(piece), piece));
             }
 
-            return new WeaponAssembly(view, pieces);
+            return new WeaponAssembly(view, pieces, weapon.StowsInGuard);
         }
 
         private GameObject CreatePieceObject(WeaponVisualPiece piece)

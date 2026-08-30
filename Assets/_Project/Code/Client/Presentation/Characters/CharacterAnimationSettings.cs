@@ -124,6 +124,10 @@ namespace _Project.Code.Client.Presentation.Characters
         [Header("Удары")]
         [SerializeField, Min(1)] private int _strikeReleaseTicks = 5;
 
+        [Header("Стойка лучника")]
+        [SerializeField, Range(0f, 90f)] private float _aimStanceDegrees = 90f;
+        [SerializeField, Min(0.01f)] private float _aimStanceTimeConstant = 0.12f;
+
         [Header("Присед")]
         [SerializeField, FormerlySerializedAs("_maxLandingCrouch"), Min(0f)] private float _maxCrouch = 0.12f;
         [SerializeField, Min(0f)] private float _landingCrouchPerFallSpeed = 0.014f;
@@ -490,6 +494,23 @@ namespace _Project.Code.Client.Presentation.Characters
         /// своим замахом.
         /// </remarks>
         public int StrikeReleaseTicks => _strikeReleaseTicks;
+
+        /// <summary>
+        /// На сколько градусов корпус и ноги разворачиваются от курса взгляда, пока игрок целится.
+        /// </summary>
+        /// <remarks>
+        /// Так стоит настоящий лучник: корпус боком к цели, руки на линии выстрела, голова
+        /// повёрнута обратно. Нам это нужно ради читаемости — со стороны камеры натяжение
+        /// видно в профиль, а не в спину.
+        ///
+        /// Разворачиваются только таз, корпус и стопы. Кисти остаются там, куда их поставила
+        /// поза, то есть на линии выстрела, а голова — на курсе взгляда: она и даёт тот самый
+        /// встречный поворот.
+        /// </remarks>
+        public float AimStanceDegrees => _aimStanceDegrees;
+
+        /// <summary>За сколько секунд стойка приходит в разворот и обратно.</summary>
+        public float AimStanceTimeConstant => _aimStanceTimeConstant;
 
         /// <summary>
         /// Предельная глубина любого приседа относительно позы покоя: и процедурного,

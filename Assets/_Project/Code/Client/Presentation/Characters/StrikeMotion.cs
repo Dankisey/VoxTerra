@@ -1,4 +1,4 @@
-using _Project.Code.Client.Presentation.Combat;
+﻿using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
 using Unity.Mathematics;
 using UnityEngine;
@@ -154,7 +154,8 @@ namespace _Project.Code.Client.Presentation.Characters
             return roll * aim;
         }
 
-        private static float3 Arc(float3 from, float3 to, float3 bow, float t)
+        /// <summary>Дуга из точки в точку со смещением контрольной точки от прямой.</summary>
+        public static float3 Arc(float3 from, float3 to, float3 bow, float t)
         {
             // Квадратичная кривая Безье: середина отрезка, отодвинутая на заданное смещение.
             // Одной контрольной точки хватает — рез это дуга, а не змейка.

@@ -19,20 +19,25 @@ namespace _Project.Code.Client.Presentation.Combat
     {
         private readonly CharacterRigView _view;
         private readonly List<WeaponPieceObject> _pieces;
+        private readonly bool _stowsInGuard;
 
         private bool _isDrawn;
         private bool _isStowed;
         private CombatActionPhase _phase;
         private bool _hasApplied;
 
-        public WeaponAssembly(CharacterRigView view, List<WeaponPieceObject> pieces)
+        public WeaponAssembly(CharacterRigView view, List<WeaponPieceObject> pieces, bool stowsInGuard = false)
         {
+            _stowsInGuard = stowsInGuard;
             _view = view;
             _pieces = pieces;
         }
 
         /// <summary>Вооружён ли персонаж в том виде, в котором его последний раз поставили.</summary>
         public bool IsDrawn => _isDrawn;
+
+        /// <summary>Остаётся ли это оружие убранным, пока персонаж просто стоит в стойке.</summary>
+        public bool StowsInGuard => _stowsInGuard;
 
         /// <summary>Лежит ли клинок в ножнах, хотя персонаж уже держит рукоять.</summary>
         public bool IsStowed => _isStowed;
@@ -119,9 +124,12 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Кость, которая держит оружие, и поворот куска относительно позы покоя.</summary>
         /// <remarks>
-        /// Нужно процедурному удару: он задаёт, куда смотрит клинок, а повернуть надо кисть.
-        /// Оружие висит на кисти со своим постоянным доворотом, и без него из направления
-        /// клинка не получить поворот кости.
+        /// Нужно процедурной позе: она задаёт, куда смотрит клинок или лук, а повернуть надо
+        /// кисть. Оружие висит на кисти со своим постоянным доворотом, и без него из
+        /// направления оружия не получить поворот кости.
+        ///
+        /// Кусок ищется по флагу «ведётся позой», а не по двуручности: лук одноручный,
+        /// но позу ведёт именно он.
         /// </remarks>
         public bool TryGetHeldPiece(out HumanBodyBones bone, out Quaternion placementRotation)
         {
@@ -135,7 +143,7 @@ namespace _Project.Code.Client.Presentation.Combat
             {
                 WeaponPieceObject piece = _pieces[index];
 
-                if (piece.Piece.IsTwoHanded == false || piece.Instance == null || piece.Instance.activeSelf == false)
+                if (piece.Piece.IsPosed == false || piece.Instance == null || piece.Instance.activeSelf == false)
                     continue;
 
                 WeaponVisualPlacement placement = piece.Piece.PlacementOf(true);

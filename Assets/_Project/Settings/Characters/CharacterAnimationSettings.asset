@@ -73,7 +73,9 @@ MonoBehaviour:
   _clipTicks: 103
   _clipBlendInTicks: 2
   _clipBlendOutTicks: 3
-  _strikeReleaseTicks: 5
+  _strikeReleaseTicks: 1
+  _aimStanceDegrees: 90
+  _aimStanceTimeConstant: 0.12
   _maxCrouch: 0.1422
   _landingCrouchPerFallSpeed: 0.0166
   _crouchRecoverySeconds: 0.28

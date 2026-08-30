@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
 {
@@ -205,7 +205,7 @@ namespace _Project.Code.Shared.Combat
 
             if (weapon.Actions.Count == 0 && weapon.Bow != null)
             {
-                ValidateBow(weapon.Bow, weapon.Id, projectileIds, errors);
+                ValidateBow(weapon.Bow, weapon.Id, projectileIds, cueIds, errors);
 
                 return;
             }
@@ -243,7 +243,12 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
-        private static void ValidateBow(BowDefinition bow, ushort weaponId, HashSet<ushort> projectileIds, List<string> errors)
+        private static void ValidateBow(
+            BowDefinition bow,
+            ushort weaponId,
+            HashSet<ushort> projectileIds,
+            HashSet<ushort> cueIds,
+            List<string> errors)
         {
             if (bow == null)
             {
@@ -266,6 +271,7 @@ namespace _Project.Code.Shared.Combat
             }
 
             ValidateReference(bow.ProjectileId, "снаряд", "Оружие " + weaponId, projectileIds, errors);
+            ValidateCue(bow.CueId, "Оружие " + weaponId, cueIds, errors);
         }
 
         private static void ValidateHitShape(

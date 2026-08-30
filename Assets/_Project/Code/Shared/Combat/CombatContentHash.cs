@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
@@ -161,6 +161,7 @@ namespace _Project.Code.Shared.Combat
             AddInt(ref hash, definition.ReleaseTicks);
             AddInt(ref hash, definition.RecoveryTicks);
             AddUshort(ref hash, definition.ProjectileId);
+            AddUshort(ref hash, definition.CueId);
         }
 
         private static void AddHitShape(ref ulong hash, CombatHitShapeDefinition definition)

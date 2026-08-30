@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Net;
+﻿using _Project.Code.Shared.Net;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation.Camera;
 using Unity.Mathematics;
@@ -12,10 +12,12 @@ namespace _Project.Code.Client.Features.Input
     /// Читает клавиатуру и мышь и собирает из них намерение игрока.
     /// </summary>
     /// <remarks>
-    /// Однократные события — нажатие прыжка, щелчки колеса — накапливаются в кадре
-    /// и держатся до ближайшего потребителя. Без накопления события, случившиеся между
+    /// Однократные события — нажатия боевых кнопок, щелчки колеса — накапливаются в кадре
+    /// и держатся до ближайшего тика. Без накопления события, случившиеся между
     /// тиками, теряются: при 30 Гц это происходит постоянно и на ощупь выглядит
-    /// как «игра не реагирует».
+    /// как «игра не реагирует». Ждут они при этом не вечно, а свой срок годности —
+    /// см. <see cref="PressedInputBuffer"/>: до спавна собственного персонажа забирать
+    /// накопленное просто некому.
     ///
     /// Непрерывные оси, наоборот, читаются прямо в момент тика: их последнее значение
     /// и есть актуальное, запоминать историю кадров незачем.
@@ -37,8 +39,8 @@ namespace _Project.Code.Client.Features.Input
         private float _yaw;
         private float _pitch;
         private float _zoomDelta;
-        private PlayerInputButtons _pressedButtons;
         private ushort _nextRequestId;
+        private readonly PressedInputBuffer _pressedButtons = new PressedInputBuffer();
         private readonly CombatCameraInputState _combatCamera;
         private readonly CombatContentState _combatContent;
         private readonly CameraSettings _cameraSettings;
@@ -59,10 +61,16 @@ namespace _Project.Code.Client.Features.Input
 
         public void Tick()
         {
+            float time = Time.unscaledTime;
+
+            // Протухшие нажатия выбрасываются до чтения новых: пока своего персонажа нет,
+            // накопленное не забирает никто, и без этого щелчок по окну доживал до спавна.
+            _pressedButtons.DropStale(time);
+
             Keyboard keyboard = Keyboard.current;
 
             if (keyboard != null)
-                _pressedButtons |= ReadPressedKeyboardButtons(keyboard);
+                _pressedButtons.Add(ReadPressedKeyboardButtons(keyboard), time);
 
             Mouse mouse = Mouse.current;
 
@@ -75,7 +83,7 @@ namespace _Project.Code.Client.Features.Input
                 return;
 
             if (mouse.leftButton.wasPressedThisFrame)
-                _pressedButtons |= PlayerInputButtons.PrimaryAttack;
+                _pressedButtons.Add(PlayerInputButtons.PrimaryAttack, time);
 
             Vector2 lookDelta = mouse.delta.ReadValue() * LOOK_SENSITIVITY_DEGREES_PER_PIXEL;
             _yaw += math.radians(lookDelta.x);
@@ -96,8 +104,7 @@ namespace _Project.Code.Client.Features.Input
                 _zoomDelta = 0f;
             }
 
-            PlayerInputButtons pressedButtons = _pressedButtons;
-            _pressedButtons = PlayerInputButtons.None;
+            PlayerInputButtons pressedButtons = _pressedButtons.Consume();
 
             if (pressedButtons != PlayerInputButtons.None)
                 _nextRequestId++;

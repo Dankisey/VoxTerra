@@ -16,7 +16,9 @@ namespace _Project.Code.Tests.Net
         // FishNet packs UInt16/UInt32 values. These are the on-wire payload sizes for the
         // fixed representative inputs below, not a sum of the unmanaged field sizes.
         private const int INPUT_COMMAND_BYTES = 24;
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 104;
+        // 103, а не 104: вместе с «памятью связки» из снимка ушёл упакованный
+        // ComboGraceUntilTick, который на этих данных занимал один байт.
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 103;
 
         [Test]
         public void InputCommand_SurvivesSerialization()

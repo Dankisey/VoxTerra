@@ -54,6 +54,19 @@ namespace _Project.Code.Client.Presentation.Combat
     {
         [SerializeField] private ushort _weaponId;
         [SerializeField] private string _name;
+
+        /// <remarks>
+        /// Остаётся ли оружие убранным, пока персонаж просто стоит в боевой стойке.
+        /// У катаны — да: стойка это рука на рукояти и клинок в ножнах, наружу он выходит
+        /// только в вынимающем ударе. У лука — нет: лук либо в руке, либо за спиной,
+        /// и ножен у него не существует.
+        ///
+        /// Флаг нужен ровно потому, что раньше ответ выводился из cue действия, а действия
+        /// в стойке нет. Отсутствие cue читалось как «убрано», и лук не попадал в руку
+        /// вообще никогда: он оставался на спине даже в натяжении.
+        /// </remarks>
+        [SerializeField] private bool _stowsInGuard;
+
         [SerializeField] private List<WeaponVisualPiece> _pieces = new List<WeaponVisualPiece>();
 
         public WeaponVisual()
@@ -61,9 +74,15 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         public WeaponVisual(ushort weaponId, string name, params WeaponVisualPiece[] pieces)
+            : this(weaponId, name, false, pieces)
+        {
+        }
+
+        public WeaponVisual(ushort weaponId, string name, bool stowsInGuard, params WeaponVisualPiece[] pieces)
         {
             _weaponId = weaponId;
             _name = name;
+            _stowsInGuard = stowsInGuard;
             _pieces = new List<WeaponVisualPiece>(pieces);
         }
 
@@ -72,6 +91,9 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Имя для инспектора и сообщений об ошибках. На игру не влияет.</summary>
         public string Name => _name;
+
+        /// <summary>Остаётся ли оружие убранным в боевой стойке. У лука — нет.</summary>
+        public bool StowsInGuard => _stowsInGuard;
 
         public IReadOnlyList<WeaponVisualPiece> Pieces => _pieces;
     }
@@ -106,6 +128,17 @@ namespace _Project.Code.Client.Presentation.Combat
         /// точку земли.
         /// </remarks>
         [SerializeField, Min(0f)] private float _offHandGripDistance;
+
+        /// <remarks>
+        /// Ведёт ли этот кусок поза действия. Такой кусок в оружии ровно один: у катаны
+        /// клинок, у лука сам лук — то есть та вещь, чьё направление задаёт рисунок удара
+        /// или натяжения, и по чьему довороту на кости считается поворот кисти.
+        ///
+        /// Флаг отдельный, а не «двуручный» — им пользовались раньше. Лук держат одной
+        /// рукой, но ведёт его поза; катану держат двумя, но вторая кисть просто лежит
+        /// на рукояти. Это два разных свойства, и совпадали они только пока оружие было одно.
+        /// </remarks>
+        [SerializeField] private bool _isPosed;
 
         /// <remarks>
         /// Где держать оружие в боевой стойке, в осях персонажа от его ступней. Точка нужна
@@ -159,6 +192,9 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Держат ли этот кусок двумя руками.</summary>
         public bool IsTwoHanded => _offHandGripDistance > 0f;
+
+        /// <summary>Ведёт ли этот кусок поза действия. Такой кусок в оружии один.</summary>
+        public bool IsPosed => _isPosed;
 
         /// <summary>Точка боевой стойки в осях персонажа от ступней. Ноль означает «стойки нет».</summary>
         public Vector3 GuardHandLocalPosition => _guardHandLocalPosition;

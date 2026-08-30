@@ -35,16 +35,20 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly BodyMotion _body = new BodyMotion();
         private readonly ClipPlayback _clip = new ClipPlayback();
         private readonly StrikePlayback _strike = new StrikePlayback();
+        private readonly RigSmoothing _rigSmoothing = new RigSmoothing();
+        private readonly StrikePlayback _bow = new StrikePlayback();
 
         private CharacterAssembly _assembly;
         private WeaponAssembly _weapon;
         private StrikeMotionData _lastStrikeMotion;
+        private BowMotionData _lastBowMotion;
         private AppearanceSet _appliedAppearance;
         private float _appliedHeight;
         private ushort _appliedWeaponId;
         private bool _hasAppliedWeapon;
         private uint _startedActionInstanceId;
         private bool _hasStartedAction;
+        private float _aimStance;
 
         public CharacterView(
             CharacterRigView rig,
@@ -217,6 +221,112 @@ namespace _Project.Code.Client.Presentation.Characters
             weight = _strike.Weight;
 
             return true;
+        }
+
+        /// <summary>
+        /// Рисует персонажа между тиками, когда его не сглаживает ни FishNet, ни сеть.
+        /// </summary>
+        /// <remarks>
+        /// Двигается арматура, а не корень объекта: корень читает <c>NetworkTransform</c>,
+        /// чтобы разослать его дальше, и сдвинутый корень уехал бы всем наблюдателям.
+        /// Арматура же и есть графический объект — тот самый, который в остальных случаях
+        /// двигает смузер предсказания FishNet.
+        ///
+        /// Зовётся первым в кадровом проходе шагателя: постановка стоп выводит скорость тела
+        /// из разницы позиций арматуры за кадр, и считать её надо уже по сглаженной.
+        /// </remarks>
+        public void SmoothRig(uint tick, float alpha)
+        {
+            if (IsAlive == false)
+                return;
+
+            if (_bridge.NeedsOwnSmoothing == false)
+            {
+                _rigSmoothing.Reset();
+
+                return;
+            }
+
+            Transform root = _bridge.transform;
+
+            _rigSmoothing.Sample(tick, root.position, root.rotation);
+            _rig.transform.SetPositionAndRotation(_rigSmoothing.PositionAt(alpha), _rigSmoothing.RotationAt(alpha));
+        }
+
+        /// <summary>
+        /// Поза лука на этот кадр и её вес против процедурной стойки.
+        /// </summary>
+        /// <remarks>
+        /// Устроено так же, как поза удара, и по той же причине: положение внутри движения
+        /// обязано быть чистой функцией от тика. Отличие одно — фазы. У лука их четыре свои
+        /// (натяжение, удержание, выпуск, отход), и длительности им даёт <c>BowDefinition</c>.
+        ///
+        /// Возврат тоже общий: когда выстрел кончился, поза ещё несколько тиков отдаёт кисти
+        /// процедурной стойке. Проверки «дошёл ли до конца» тут нет — в отличие от удара,
+        /// оборванное натяжение это обычное действие игрока, а не прерванная анимация.
+        /// </remarks>
+        public bool TryGetBowSample(uint tick, float alpha, out BowSample sample, out float weight)
+        {
+            sample = default(BowSample);
+            weight = 0f;
+
+            if (IsAlive == false)
+            {
+                _bow.Stop();
+
+                return false;
+            }
+
+            bool hasAction = _bridge.TryGetVisibleAction(out VisibleCombatAction action);
+            BowMotionData motion = null;
+            int phaseDurationTicks = 0;
+            bool resolved = hasAction && ActionClips.TryResolveBowMotion(
+                _combatCatalog,
+                _presentationCatalog,
+                _bridge.EquippedWeaponId,
+                action,
+                out motion,
+                out phaseDurationTicks);
+
+            if (resolved)
+            {
+                _bow.Update(tick, alpha, action, phaseDurationTicks);
+                _lastBowMotion = motion;
+                sample = BowMotion.Evaluate(motion, _bow.Phase, _bow.Progress);
+                weight = 1f;
+
+                return true;
+            }
+
+            if (_lastBowMotion == null
+                || _bow.Release(tick, alpha, _settings.StrikeReleaseTicks, true) == false)
+            {
+                return false;
+            }
+
+            sample = BowMotion.Evaluate(_lastBowMotion, CombatActionPhase.Recovery, 1f);
+            weight = _bow.Weight;
+
+            return true;
+        }
+
+        /// <summary>
+        /// Насколько персонаж уже встал в стойку лучника: ноль — фронтально, единица — боком.
+        /// </summary>
+        /// <remarks>
+        /// Доля сглаживается по кадрам, а не переключается флагом: разворот на девяносто
+        /// градусов за один кадр читается как рывок всего тела. Отображение, поэтому
+        /// <c>deltaTime</c> здесь законен.
+        /// </remarks>
+        public float AdvanceAimStance(bool isAiming, float deltaTime)
+        {
+            _aimStance = FootStepper.SmoothedScalar(
+                _aimStance,
+                isAiming ? 1f : 0f,
+                deltaTime,
+                _settings.AimStanceTimeConstant);
+
+            return _aimStance;
         }
 
         /// <summary>Кость, держащая оружие, и постоянный доворот куска на ней.</summary>
@@ -397,13 +507,13 @@ namespace _Project.Code.Client.Presentation.Characters
                     action,
                     out cue);
 
-            // Действия нет — клинок в ножнах, и переезжает он туда сразу. Держать его
-            // в руке на время возврата кисти уже пробовали: у удара, который кончается
-            // рядом с ножнами, клинок оставался торчать у бедра на пять тиков и мелькал.
-            // Кисть при этом всё равно возвращается плавно — стойкой на возврате считается
-            // хват убранного оружия.
+            // Действия нет — оружие в стойке, и убрано оно или нет, знает каталог моделей.
+            // У катаны убрано: клинок переезжает в ножны сразу, потому что у удара,
+            // кончающегося рядом с ножнами, он иначе торчал бы у бедра лишние тики.
+            // У лука ножен нет вовсе, и это же правило держало его на спине даже
+            // в натяжении — cue у лука не разбирается, и отсутствие cue читалось как «убрано».
             if (hasCue == false)
-                return true;
+                return _weapon != null && _weapon.StowsInGuard;
 
             return cue.DrawsFromSheath && _bridge.VisibleActionPhase == CombatActionPhase.Windup;
         }

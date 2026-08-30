@@ -15,6 +15,7 @@ MonoBehaviour:
   _weapons:
   - _weaponId: 1
     _name: Katana
+    _stowsInGuard: 1
     _pieces:
     - _name: Blade
       _mesh: {fileID: -8670151273213183110, guid: c89d01bf7a7047c3a8fb9945816c6aea, type: 3}
@@ -29,6 +30,7 @@ MonoBehaviour:
         _offset: {x: -0.3500, y: 0.3162, z: 0.5197}
         _rotation: {x: -105.0, y: 0, z: 0}
       _visibleInPhases: 2047
+      _isPosed: 1
       _offHandGripDistance: 0.25
       _guardHandLocalPosition: {x: 0.18, y: 0.8, z: 0.42}
       _offHandRestLocalPosition: {x: -0.3800, y: 0.7800, z: 0.2200}
@@ -47,6 +49,7 @@ MonoBehaviour:
       _visibleInPhases: 2047
   - _weaponId: 2
     _name: Bow
+    _stowsInGuard: 0
     _pieces:
     - _name: Bow
       _mesh: {fileID: -8670151273213183110, guid: 54d20cc630374c6b90f571e3123daee8, type: 3}
@@ -58,21 +61,22 @@ MonoBehaviour:
       _holstered:
         _isVisible: 1
         _bone: 54
-        _offset: {x: -0.0237, y: -0.0593, z: -0.1659}
-        _rotation: {x: 0, y: 15, z: 30}
+        _offset: {x: 0, y: -0.16, z: -0.23}
+        _rotation: {x: -40, y: -90, z: 0}
       _visibleInPhases: 2047
+      _isPosed: 1
     - _name: Quiver
       _mesh: {fileID: -8670151273213183110, guid: a1c8083de8194cd1ae581a46ddd8c9a8, type: 3}
       _held:
         _isVisible: 1
         _bone: 54
-        _offset: {x: 0.1185, y: -0.0593, z: -0.1422}
-        _rotation: {x: -20, y: 0, z: -20}
+        _offset: {x: 0.16, y: 0, z: -0.31}
+        _rotation: {x: 0, y: 0, z: -22}
       _holstered:
         _isVisible: 1
         _bone: 54
-        _offset: {x: 0.1185, y: -0.0593, z: -0.1422}
-        _rotation: {x: -20, y: 0, z: -20}
+        _offset: {x: 0.16, y: 0, z: -0.31}
+        _rotation: {x: 0, y: 0, z: -22}
       _visibleInPhases: 2047
     - _name: Nock
       _mesh: {fileID: -8670151273213183110, guid: 0019bd45590544b5a8866be253312f90, type: 3}

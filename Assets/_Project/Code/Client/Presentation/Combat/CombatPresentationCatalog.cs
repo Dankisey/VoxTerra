@@ -61,6 +61,13 @@ namespace _Project.Code.Client.Presentation.Combat
         /// жестов, эмоций, смерти.
         /// </remarks>
         [SerializeField] private StrikeMotionData _motion = new StrikeMotionData();
+
+        /// <remarks>
+        /// Движение лука по своим фазам. Отдельным полем, а не тем же <see cref="_motion"/>:
+        /// у лука фазы другие (натяжение, удержание, выпуск, отход) и кистей две, а поля
+        /// с чужими именами — прямой путь к каталогу, в котором «замах» держит натяжение.
+        /// </remarks>
+        [SerializeField] private BowMotionData _bowMotion = new BowMotionData();
         [SerializeField] private GameObject _effectPrefab;
         [SerializeField] private AudioClip _sound;
 
@@ -85,6 +92,12 @@ namespace _Project.Code.Client.Presentation.Combat
             _motion = motion;
         }
 
+        public CombatPresentationCue(ushort id, BowMotionData bowMotion)
+        {
+            _id = id;
+            _bowMotion = bowMotion;
+        }
+
         public ushort Id => _id;
 
         /// <summary>Имя состояния в контроллере персонажа. Пустое означает «клипа на этот cue нет».</summary>
@@ -102,6 +115,12 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Задано ли у cue процедурное движение удара.</summary>
         public bool HasMotion => _motion != null && _motion.IsFilled;
+
+        /// <summary>Движение лука, посчитанное кодом.</summary>
+        public BowMotionData Bow => _bowMotion;
+
+        /// <summary>Задано ли у cue процедурное движение лука.</summary>
+        public bool HasBowMotion => _bowMotion != null && _bowMotion.IsFilled;
 
         /// <summary>
         /// Вынимает ли этот удар оружие из ножен.

@@ -267,4 +267,93 @@ MonoBehaviour:
         _handArc: {x: 0.5900, y: 0.5840, z: 0.2400}
         _tipArc: {x: -3.9702, y: 2.1409, z: 0.5576}
         _ease: 0.75
-        _holdShare: 0.73
+        _holdShare: 0.867
+  - _id: 4
+    _animatorStateName: 
+    _clip: {fileID: 0}
+    _effectPrefab: {fileID: 0}
+    _sound: {fileID: 0}
+    _drawsFromSheath: 0
+    _isTwoHandedGrip: 0
+    _sheathesOnFinish: 0
+    _bowMotion:
+      _draw:
+        _from:
+          _bowHand: {x: 0.1000, y: 1.1500, z: 0.5000}
+          _bowUp: {x: 0.0000, y: 1.0000, z: 0.0000}
+          _bowRollDegrees: 0
+          _stringHand: {x: 0.1800, y: 1.0500, z: 0.4500}
+          _leanDegrees: 0
+          _twistDegrees: -6
+          _headPitchDegrees: 0
+        _to:
+          _bowHand: {x: 0.1600, y: 1.2200, z: 0.5500}
+          _bowUp: {x: 0.0000, y: 1.0000, z: 0.0000}
+          _bowRollDegrees: 10
+          _stringHand: {x: 0.4600, y: 1.0500, z: 0.0600}
+          _leanDegrees: 2
+          _twistDegrees: -16
+          _headPitchDegrees: 0
+        _bowHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _stringHandArc: {x: 0.3000, y: 0.0000, z: 0.0600}
+        _ease: 0.6
+      _hold:
+        _from:
+          _bowHand: {x: 0.1600, y: 1.2200, z: 0.5500}
+          _bowUp: {x: 0.0000, y: 1.0000, z: 0.0000}
+          _bowRollDegrees: 10
+          _stringHand: {x: 0.4600, y: 1.0500, z: 0.0600}
+          _leanDegrees: 2
+          _twistDegrees: -16
+          _headPitchDegrees: 0
+        _to:
+          _bowHand: {x: 0.1600, y: 1.2100, z: 0.5450}
+          _bowUp: {x: 0.0000, y: 1.0000, z: 0.0000}
+          _bowRollDegrees: 10
+          _stringHand: {x: 0.4700, y: 1.0400, z: 0.0500}
+          _leanDegrees: 2
+          _twistDegrees: -17
+          _headPitchDegrees: 0
+        _bowHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _stringHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _ease: 1
+      _release:
+        _from:
+          _bowHand: {x: 0.1600, y: 1.2200, z: 0.5500}
+          _bowUp: {x: 0.0000, y: 1.0000, z: 0.0000}
+          _bowRollDegrees: 10
+          _stringHand: {x: 0.4600, y: 1.0500, z: 0.0600}
+          _leanDegrees: 2
+          _twistDegrees: -16
+          _headPitchDegrees: 0
+        _to:
+          _bowHand: {x: 0.1400, y: 1.2400, z: 0.5700}
+          _bowUp: {x: 0.0000, y: 1.0000, z: 0.0000}
+          _bowRollDegrees: 8
+          _stringHand: {x: 0.5200, y: 1.1000, z: -0.0800}
+          _leanDegrees: 0
+          _twistDegrees: -10
+          _headPitchDegrees: 0
+        _bowHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _stringHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _ease: 0.35
+      _recovery:
+        _from:
+          _bowHand: {x: 0.1400, y: 1.2400, z: 0.5700}
+          _bowUp: {x: 0.0000, y: 1.0000, z: 0.0000}
+          _bowRollDegrees: 8
+          _stringHand: {x: 0.5200, y: 1.1000, z: -0.0800}
+          _leanDegrees: 0
+          _twistDegrees: -10
+          _headPitchDegrees: 0
+        _to:
+          _bowHand: {x: 0.1000, y: 1.1500, z: 0.5000}
+          _bowUp: {x: 0.0000, y: 1.0000, z: 0.0000}
+          _bowRollDegrees: 0
+          _stringHand: {x: 0.1800, y: 1.0500, z: 0.4500}
+          _leanDegrees: 0
+          _twistDegrees: -6
+          _headPitchDegrees: 0
+        _bowHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _stringHandArc: {x: 0.3000, y: 0.0000, z: 0.0600}
+        _ease: 1.2

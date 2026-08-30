@@ -69,6 +69,7 @@
 
   <h3>Почему удалённые игроки работают иначе</h3>
   <p>Удалённый клиент не имеет входных команд чужого игрока и не должен угадывать его бой. Для него <code>NetworkTransform</code> получает серверные Transform и интерполирует картинку. Локальный владелец использует prediction; два независимых сглаживателя на <code>Rig</code> запрещены.</p>
+  <p>Одна дырка в этой схеме есть, и она на хосте: чужого игрока там не интерполирует никто. <code>NetworkTransform</code> на сервере Transform читает, а не сглаживает, а смузер предсказания у объекта без state forwarding работает только у контроллера (<code>TransformTickSmoother.CanSmooth</code>). Трансформ поэтому менялся ступеньками раз в тик, и процедурная походка, которая считает скорость тела по разнице позиций за кадр, ломалась. Закрывает дырку <code>RigSmoothing</code> в presentation-слое, включённый только по <code>PlayerNetworkBridge.NeedsOwnSmoothing</code> (<code>IsServerStarted &amp;&amp; IsOwner == false</code>).</p>
 
   <h2 id="channels">Как выбрать канал данных</h2>
   <div class="table-wrap"><table><thead><tr><th>Механизм</th><th>Когда использовать</th><th>Пример CubePG</th><th>Не подходит</th></tr></thead><tbody>

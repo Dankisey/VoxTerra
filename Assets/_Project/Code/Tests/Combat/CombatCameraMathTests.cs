@@ -1,4 +1,4 @@
-using _Project.Code.Client.Presentation.Camera;
+﻿using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
@@ -25,6 +25,40 @@ namespace _Project.Code.Tests.Combat
 
             AssertVector(clientRay.Origin, serverRay.Origin);
             AssertVector(clientRay.Direction, serverRay.Direction);
+        }
+
+        /// <remarks>
+        /// Кадр задаётся углом, а не метрами: при постоянном смещении персонаж, стоящий
+        /// на четверти ширины экрана вблизи, на дальнем зуме уезжает почти в центр. Поэтому
+        /// смещение растёт вместе с расстоянием, и отношение «вбок к назад» обязано быть
+        /// одинаковым на любом зуме — именно оно и есть угол, под которым персонаж виден.
+        /// </remarks>
+        [Test]
+        public void DesiredPose_KeepsTheSameFramingAtEveryZoom()
+        {
+            CombatAimParams aim = CombatAimParams.Default;
+            float3 feet = float3.zero;
+
+            float near = FramingOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, byte.MinValue, aim));
+            float middle = FramingOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, CombatCameraMath.MIDDLE_ZOOM, aim));
+            float far = FramingOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, byte.MaxValue, aim));
+
+            Assert.AreEqual(aim.ShoulderOffset.x / aim.MinZoom, near, TOLERANCE);
+            Assert.AreEqual(near, middle, TOLERANCE);
+            Assert.AreEqual(near, far, TOLERANCE);
+        }
+
+        [Test]
+        public void ShoulderScale_IsOneAtTheNearestZoom()
+        {
+            Assert.AreEqual(1f, CombatCameraMath.ShoulderScale(2f, 2f), TOLERANCE);
+            Assert.AreEqual(3f, CombatCameraMath.ShoulderScale(6f, 2f), TOLERANCE);
+        }
+
+        /// <summary>Насколько камера ушла вбок на каждый метр отхода назад.</summary>
+        private static float FramingOf(CombatCameraPose pose)
+        {
+            return pose.Position.x / (pose.Pivot.z - pose.Position.z);
         }
 
         [Test]
