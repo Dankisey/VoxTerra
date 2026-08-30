@@ -41,8 +41,6 @@ namespace _Project.Code.Shared.Net
 
         public byte ComboIndex;
 
-        public uint ComboGraceUntilTick;
-
         public float LockedYaw;
 
         public uint ActionClaimedTick;
@@ -107,7 +105,6 @@ namespace _Project.Code.Shared.Net
             ActionStartedAtTick = state.ActionStartedAtTick;
             ActionInstanceId = state.ActionInstanceId;
             ComboIndex = state.ComboIndex;
-            ComboGraceUntilTick = state.ComboGraceUntilTick;
             LockedYaw = state.LockedYaw;
             ActionClaimedTick = state.ActionClaimedTick;
             ActionRequestId = state.ActionRequestId;
@@ -158,7 +155,6 @@ namespace _Project.Code.Shared.Net
                 ActionStartedAtTick = ActionStartedAtTick,
                 ActionInstanceId = ActionInstanceId,
                 ComboIndex = ComboIndex,
-                ComboGraceUntilTick = ComboGraceUntilTick,
                 LockedYaw = LockedYaw,
                 ActionClaimedTick = ActionClaimedTick,
                 ActionRequestId = ActionRequestId,

@@ -118,6 +118,28 @@ namespace _Project.Code.Tests.Combat
             Assert.That(nock.Holstered.IsVisible, Is.False, "У убранного лука стрелы на тетиве нет");
         }
 
+        /// <remarks>
+        /// Маска фаз хранится в ассете числом, и новая фаза его не расширяет: кусок, у которого
+        /// в маске перечислены только старые фазы, в новой просто исчезнет. Именно это и ловит
+        /// проверка — катана обязана быть видна в фиксации, то есть ровно тогда, когда персонаж
+        /// дольше всего стоит с ней в кадре.
+        /// </remarks>
+        [Test]
+        public void Katana_IsVisibleInEveryPhaseIncludingTheFinishPose()
+        {
+            WeaponVisualCatalog catalog = LoadCatalog();
+
+            Assert.That(catalog.TryGetWeapon((ushort)CombatActionId.Katana, out WeaponVisual katana), Is.True);
+
+            for (int index = 0; index < katana.Pieces.Count; index++)
+            {
+                WeaponVisualPiece piece = katana.Pieces[index];
+
+                Assert.That(piece.IsVisibleIn(CombatActionPhase.Finish), Is.True, katana.Name + "/" + piece.Name);
+                Assert.That(piece.IsVisibleIn(CombatActionPhase.Neutral), Is.True, katana.Name + "/" + piece.Name);
+            }
+        }
+
         [Test]
         public void Catalog_UsesOnlyWeaponArt()
         {

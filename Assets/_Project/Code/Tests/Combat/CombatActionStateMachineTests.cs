@@ -14,9 +14,9 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class CombatActionStateMachineTests
     {
-        private const int COMBO_GRACE_TICKS = 15;
-        private const int CONTINUE_WINDOW_TICKS = 2;
-        private const uint BUFFER_TICKS = 12u;
+        private const int FINISH_TICKS = 10;
+        private const int CONTINUE_WINDOW_TICKS = 7;
+        private const uint BUFFER_TICKS = 15u;
 
         private MovementTestWorld _world;
 
@@ -30,6 +30,20 @@ namespace _Project.Code.Tests.Combat
         public void TearDown()
         {
             _world.Dispose();
+        }
+
+        [Test]
+        public void TryStartBufferedAction_DodgeCancelsKatanaFinishToo()
+        {
+            PlayerSimulationState finish = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            finish.ActionId = (ushort)CombatActionId.Katana;
+            finish.ActionPhaseIndex = (byte)CombatActionPhase.Finish;
+            finish.Stamina = DodgeDefinition.Default.StaminaMax;
+
+            finish = CombatActionStateMachine.AcceptInput(finish, Command(0u, PlayerInputButtons.Dodge));
+            finish = CombatActionStateMachine.TryStartBufferedAction(finish, Command(0u), DodgeDefinition.Default);
+
+            Assert.That(finish.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
         }
 
         [Test]
@@ -173,21 +187,26 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
             Assert.That(state.ComboIndex, Is.EqualTo(0));
-            Assert.That(state.ActionPhaseEndsAtTick, Is.EqualTo(4u));
-
-            state = CombatActionStateMachine.Advance(state, 3u, DodgeDefinition.Default, katana);
-            Assert.That(state.ActionPhaseIndex, Is.EqualTo((byte)CombatActionPhase.Active));
+            Assert.That(state.ActionPhaseEndsAtTick, Is.EqualTo(6u));
 
             state = CombatActionStateMachine.Advance(state, 5u, DodgeDefinition.Default, katana);
+            Assert.That(state.ActionPhaseIndex, Is.EqualTo((byte)CombatActionPhase.Active));
+
+            state = CombatActionStateMachine.Advance(state, 7u, DodgeDefinition.Default, katana);
             Assert.That(state.ActionPhaseIndex, Is.EqualTo((byte)CombatActionPhase.Recovery));
 
-            // Нажатие в середине отхода не обрывает удар, а ждёт: окно продолжения открывается
-            // в двух тиках от конца, то есть в тике 10 из двенадцати.
-            state = CombatActionStateMachine.AcceptInput(state, Command(8u, PlayerInputButtons.PrimaryAttack));
-            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(8u), DodgeDefinition.Default, katana);
-            Assert.That(state.ComboIndex, Is.EqualTo(0), "Второй удар начался поверх первого");
+            state = CombatActionStateMachine.Advance(state, 11u, DodgeDefinition.Default, katana);
+            Assert.That(state.ActionPhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
+            Assert.That(state.ActionPhaseEndsAtTick, Is.EqualTo(30u), "фиксация первого удара кончается не там");
 
-            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(10u), DodgeDefinition.Default, katana);
+            // Нажатие в начале фиксации не обрывает её, а ждёт: окно продолжения открывается
+            // за тринадцать тиков до конца, то есть в тике 17. Разница между фиксацией и окном
+            // и есть те пять тиков, которые персонаж обязан простоять в финальной позе.
+            state = CombatActionStateMachine.AcceptInput(state, Command(14u, PlayerInputButtons.PrimaryAttack), BUFFER_TICKS);
+            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(14u), DodgeDefinition.Default, katana);
+            Assert.That(state.ComboIndex, Is.EqualTo(0), "Второй удар начался поверх фиксации первого");
+
+            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(17u), DodgeDefinition.Default, katana);
             Assert.That(state.ComboIndex, Is.EqualTo(1));
             Assert.That(state.ActionPhaseIndex, Is.EqualTo((byte)CombatActionPhase.Windup));
             Assert.That(state.ActionInstanceId, Is.EqualTo(2u));
@@ -210,29 +229,46 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Это и есть разница между «нажимаю» и «спамлю». Удар кончается в тике 12, игрок
-        /// жмёт в 14 — то есть опоздал, — и связка обязана продолжиться вторым ударом,
-        /// а не начаться заново с первого.
+        /// Это и есть разница между «нажимаю» и «спамлю». Удар доигран и стоит в фиксации,
+        /// которая кончается в тике 22; окно продолжения открыто с тика 15, и нажатие в 16
+        /// обязано дать второй удар связки, а не первый заново.
         /// </remarks>
         [Test]
-        public void TryStartBufferedAction_ContinuesComboAfterActionEndedWithinGrace()
+        public void TryStartBufferedAction_ContinuesComboInsideFinishWindow()
         {
-            PlayerSimulationState state = AfterFirstStrike(12u);
+            PlayerSimulationState state = InFirstStrikeFinish(22u);
 
-            state = CombatActionStateMachine.AcceptInput(state, Command(14u, PlayerInputButtons.PrimaryAttack), BUFFER_TICKS);
-            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(14u), DodgeDefinition.Default, Katana());
+            state = CombatActionStateMachine.AcceptInput(state, Command(16u, PlayerInputButtons.PrimaryAttack), BUFFER_TICKS);
+            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(16u), DodgeDefinition.Default, Katana());
 
             Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
             Assert.That(state.ComboIndex, Is.EqualTo(1));
         }
 
+        /// <remarks>
+        /// Первые тики фиксации связку не продолжают: ради них она и существует. Нажатие
+        /// при этом не пропадает — оно ждёт в буфере и сработает, когда окно откроется.
+        /// </remarks>
         [Test]
-        public void TryStartBufferedAction_RestartsComboWhenGraceExpired()
+        public void TryStartBufferedAction_HoldsTheFinishPoseBeforeTheWindowOpens()
         {
-            PlayerSimulationState state = AfterFirstStrike(12u);
+            PlayerSimulationState state = InFirstStrikeFinish(22u);
 
-            state = CombatActionStateMachine.AcceptInput(state, Command(40u, PlayerInputButtons.PrimaryAttack), BUFFER_TICKS);
-            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(40u), DodgeDefinition.Default, Katana());
+            state = CombatActionStateMachine.AcceptInput(state, Command(13u, PlayerInputButtons.PrimaryAttack), BUFFER_TICKS);
+            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(13u), DodgeDefinition.Default, Katana());
+
+            Assert.That(state.ComboIndex, Is.EqualTo(0), "второй удар начался раньше окна");
+            Assert.That(state.ActionPhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
+            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.PrimaryAttack), "нажатие пропало");
+        }
+
+        [Test]
+        public void TryStartBufferedAction_StartsComboAnewAfterActionEnded()
+        {
+            PlayerSimulationState state = AfterFirstStrike(22u);
+
+            state = CombatActionStateMachine.AcceptInput(state, Command(24u, PlayerInputButtons.PrimaryAttack), BUFFER_TICKS);
+            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(24u), DodgeDefinition.Default, Katana());
 
             Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
             Assert.That(state.ComboIndex, Is.EqualTo(0));
@@ -245,30 +281,31 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void TryStartBufferedAction_StartsNewComboAfterLastStrike()
         {
-            PlayerSimulationState state = AfterFirstStrike(12u);
+            PlayerSimulationState state = InFirstStrikeFinish(22u);
             state.ComboIndex = 2;
 
-            state = CombatActionStateMachine.AcceptInput(state, Command(14u, PlayerInputButtons.PrimaryAttack), BUFFER_TICKS);
-            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(14u), DodgeDefinition.Default, Katana());
+            state = CombatActionStateMachine.AcceptInput(state, Command(16u, PlayerInputButtons.PrimaryAttack), BUFFER_TICKS);
+            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(16u), DodgeDefinition.Default, Katana());
 
             Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
             Assert.That(state.ComboIndex, Is.EqualTo(0));
         }
 
         /// <remarks>
-        /// Рывок и способность проходят общим путём очистки действия, и память связки там
-        /// обязана гаснуть: иначе после переката игрок получил бы третий удар на ровном месте.
+        /// Рывок отменяет фиксацию и забывает связку: иначе после переката игрок получил бы
+        /// третий удар на ровном месте. Держать финальную позу приятно ровно до тех пор,
+        /// пока из неё можно уйти, поэтому фиксация рывком отменяется наравне с отходом.
         /// </remarks>
         [Test]
-        public void Advance_DodgeForgetsRememberedCombo()
+        public void Dodge_CancelsTheFinishPoseAndForgetsTheCombo()
         {
-            PlayerSimulationState state = AfterFirstStrike(12u);
+            PlayerSimulationState state = InFirstStrikeFinish(22u);
 
             state = CombatActionStateMachine.AcceptInput(state, Command(13u, PlayerInputButtons.Dodge));
             state = CombatActionStateMachine.TryStartBufferedAction(state, Command(13u), DodgeDefinition.Default, Katana());
 
             Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
-            Assert.That(state.ComboGraceUntilTick, Is.EqualTo(0u));
+            Assert.That(state.ComboIndex, Is.EqualTo(0));
         }
 
         /// <summary>
@@ -276,29 +313,30 @@ namespace _Project.Code.Tests.Combat
         /// в числах.
         /// </summary>
         /// <remarks>
-        /// Первый удар длится 12 тиков: замах 0-3, активная 4-5, отход 6-11. Проверяется
-        /// три вещи, и каждая из них — отдельная жалоба, на которую уже наступали:
+        /// Первый удар тестовой катаны длится 22 тика: замах 0-3, активная 4-5, отход 6-11,
+        /// фиксация 12-21. Окно продолжения открывается в тике 15. Проверяется три вещи,
+        /// и каждая из них — отдельная жалоба, на которую уже наступали:
         ///
         /// <list type="bullet">
         /// <item>нажатие в начале удара не пропадает, а <b>ждёт</b> в буфере;</item>
-        /// <item>второй удар не начинается раньше конца первого — иначе удары налезают
-        /// друг на друга и промежуток читается как слишком короткий;</item>
-        /// <item>нажатие, опоздавшее на несколько тиков после конца удара, ещё продолжает
-        /// связку, а не начинает её заново.</item>
+        /// <item>второй удар не начинается раньше окна — иначе финальная поза не видна,
+        /// удары налезают друг на друга и промежуток читается как слишком короткий;</item>
+        /// <item>нажатие в любой момент до конца фиксации продолжает связку, а не начинает
+        /// её заново.</item>
         /// </list>
         /// </remarks>
         [Test]
-        public void ComboTimeline_AcceptsEarlyAndLatePressesButNeverStartsBeforeStrikeEnds()
+        public void ComboTimeline_AcceptsEarlyAndLatePressesButNeverStartsBeforeTheWindow()
         {
-            for (uint pressTick = 1u; pressTick <= 26u; pressTick++)
+            for (uint pressTick = 1u; pressTick <= 21u; pressTick++)
             {
                 Assert.That(
                     SecondStrikeTick(pressTick),
-                    Is.InRange(10u, 26u),
-                    "Нажатие в тике " + pressTick + " не дало второй удар в конце первого");
+                    Is.InRange(15u, 21u),
+                    "Нажатие в тике " + pressTick + " не дало второй удар в окне фиксации");
             }
 
-            Assert.That(SecondStrikeTick(27u), Is.EqualTo(uint.MaxValue), "Память связки не истекла вовремя");
+            Assert.That(SecondStrikeTick(22u), Is.EqualTo(uint.MaxValue), "Действие не кончилось вовремя");
         }
 
         /// <summary>
@@ -316,7 +354,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(state.ComboIndex, Is.EqualTo(0), "Первый удар не начался");
 
-            for (uint tick = 1u; tick <= 40u; tick++)
+            for (uint tick = 1u; tick <= 60u; tick++)
             {
                 PlayerInputButtons pressed = tick == pressTick
                     ? PlayerInputButtons.PrimaryAttack
@@ -334,15 +372,23 @@ namespace _Project.Code.Tests.Combat
             return uint.MaxValue;
         }
 
-        /// <summary>Состояние сразу после того, как первый удар доиграл и очистился.</summary>
-        private static PlayerSimulationState AfterFirstStrike(uint endedAtTick)
+        /// <summary>Состояние в фиксации первого удара: он доигран, но действие ещё идёт.</summary>
+        private static PlayerSimulationState InFirstStrikeFinish(uint endsAtTick)
         {
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
             state.ActionId = (ushort)CombatActionId.Katana;
-            state.ActionPhaseIndex = (byte)CombatActionPhase.Recovery;
-            state.ActionPhaseEndsAtTick = endedAtTick;
+            state.ActionPhaseIndex = (byte)CombatActionPhase.Finish;
+            state.ActionPhaseEndsAtTick = endsAtTick;
             state.ComboIndex = 0;
             state.EquippedWeaponId = (ushort)CombatActionId.Katana;
+
+            return state;
+        }
+
+        /// <summary>Состояние сразу после того, как первый удар доиграл вместе с фиксацией.</summary>
+        private static PlayerSimulationState AfterFirstStrike(uint endedAtTick)
+        {
+            PlayerSimulationState state = InFirstStrikeFinish(endedAtTick);
 
             return CombatActionStateMachine.Advance(state, endedAtTick - 1u, DodgeDefinition.Default, Katana());
         }
@@ -358,7 +404,94 @@ namespace _Project.Code.Tests.Combat
 
         private static CombatActionTiming Strike(ushort cueId, int windup, int active, int recovery)
         {
-            return new CombatActionTiming(cueId, windup, active, recovery, CONTINUE_WINDOW_TICKS, COMBO_GRACE_TICKS, null);
+            return new CombatActionTiming(cueId, windup, active, recovery, FINISH_TICKS, CONTINUE_WINDOW_TICKS, null);
+        }
+
+        /// <remarks>
+        /// Зажатая кнопка продолжает связку сама, по той же логике, что зажатый прыжок
+        /// повторяется после касания земли: доиграл удар — пошёл следующий, пока держат.
+        /// Проверяется именно то, что нового нажатия для этого не требуется.
+        /// </remarks>
+        [Test]
+        public void HeldAttack_ContinuesTheComboWithoutANewPress()
+        {
+            WeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().WeaponById((ushort)CombatActionId.Katana);
+            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+
+            state = CombatActionStateMachine.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack));
+            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(0u), DodgeDefinition.Default, katana);
+
+            Assert.That(state.ComboIndex, Is.EqualTo(0));
+
+            for (uint tick = 1u; tick <= 20u; tick++)
+            {
+                InputCommand held = Held(tick, PlayerInputButtons.PrimaryAttack);
+
+                state = CombatActionStateMachine.Advance(state, tick, DodgeDefinition.Default, katana);
+                state = CombatActionStateMachine.AcceptInput(state, held);
+                state = CombatActionStateMachine.TryStartBufferedAction(state, held, DodgeDefinition.Default, katana);
+            }
+
+            Assert.That(state.ComboIndex, Is.EqualTo(1), "связка не продолжилась удержанием");
+        }
+
+        /// <remarks>
+        /// Обратная половина того же правила. У лука то же удержание левой кнопки означает
+        /// натяжение, а не выстрел, поэтому продолжение по удержанию обязано работать только
+        /// у катаны — иначе лук начал бы стрелять сам.
+        /// </remarks>
+        [Test]
+        public void HeldAttack_StartsNothingOnItsOwn()
+        {
+            WeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().WeaponById((ushort)CombatActionId.Katana);
+            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+
+            for (uint tick = 0u; tick <= 10u; tick++)
+            {
+                InputCommand held = Held(tick, PlayerInputButtons.PrimaryAttack);
+
+                state = CombatActionStateMachine.AcceptInput(state, held);
+                state = CombatActionStateMachine.TryStartBufferedAction(state, held, DodgeDefinition.Default, katana);
+            }
+
+            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None), "удержание начало удар само");
+        }
+
+        /// <remarks>
+        /// Жалоба глазами: одиночное нажатие проигрывало два удара. Кнопка физически зажата
+        /// ещё несколько тиков после клика, и продолжение по удержанию клало в буфер полные
+        /// двенадцать тиков — как раз до окна продолжения связки. Теперь удержание наполняет
+        /// только пустой буфер и только на текущий тик, поэтому короткий клик остаётся одним
+        /// ударом.
+        /// </remarks>
+        [Test]
+        public void ShortClick_PlaysExactlyOneStrike()
+        {
+            const uint CLICK_TICKS = 3u;
+
+            WeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().WeaponById((ushort)CombatActionId.Katana);
+            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+
+            state = CombatActionStateMachine.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack));
+            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(0u), DodgeDefinition.Default, katana);
+
+            for (uint tick = 1u; tick <= 34u; tick++)
+            {
+                InputCommand input = tick <= CLICK_TICKS
+                    ? Held(tick, PlayerInputButtons.PrimaryAttack)
+                    : Command(tick);
+
+                state = CombatActionStateMachine.Advance(state, tick, DodgeDefinition.Default, katana);
+                state = CombatActionStateMachine.AcceptInput(state, input);
+                state = CombatActionStateMachine.TryStartBufferedAction(state, input, DodgeDefinition.Default, katana);
+            }
+
+            Assert.That(state.ActionInstanceId, Is.EqualTo(1u), "одиночный клик дал больше одного удара");
+        }
+
+        private static InputCommand Held(uint tick, PlayerInputButtons held)
+        {
+            return new InputCommand(tick, default(float2), 0f, 0f, false, held, PlayerInputButtons.None, 0, 0);
         }
 
         private static InputCommand Command(uint tick, PlayerInputButtons pressed = PlayerInputButtons.None, float2 moveAxis = default)

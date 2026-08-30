@@ -22,7 +22,15 @@ namespace _Project.Code.Shared.Combat
         Release = 6,
         Dodge = 7,
         Stagger = 8,
-        Dead = 9
+        Dead = 9,
+
+        /// <summary>Финальная поза удара, которую персонаж держит после отхода.</summary>
+        /// <remarks>
+        /// Не косметика: пока она держится, действие ещё идёт, и продолжить связку можно
+        /// только в её последних тиках (<c>ContinueWindowTicks</c>). Отсюда и берётся
+        /// обязательная пауза между ударами при спаме — без неё финальная поза не видна.
+        /// </remarks>
+        Finish = 10
     }
 
     /// <summary>Набор фаз действия одним значением.</summary>
@@ -48,9 +56,10 @@ namespace _Project.Code.Shared.Combat
         Dodge = 1 << CombatActionPhase.Dodge,
         Stagger = 1 << CombatActionPhase.Stagger,
         Dead = 1 << CombatActionPhase.Dead,
+        Finish = 1 << CombatActionPhase.Finish,
 
         Everything = Neutral | Windup | Active | Recovery | Draw
-                     | Hold | Release | Dodge | Stagger | Dead
+                     | Hold | Release | Dodge | Stagger | Dead | Finish
     }
 
     /// <summary>Проверки принадлежности фазы набору.</summary>

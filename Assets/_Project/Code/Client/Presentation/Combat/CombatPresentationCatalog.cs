@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -64,6 +64,10 @@ namespace _Project.Code.Client.Presentation.Combat
         [SerializeField] private GameObject _effectPrefab;
         [SerializeField] private AudioClip _sound;
 
+        [SerializeField] private bool _drawsFromSheath;
+        [SerializeField] private bool _isTwoHandedGrip;
+        [SerializeField] private bool _sheathesOnFinish;
+
         public CombatPresentationCue()
         {
         }
@@ -98,5 +102,39 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Задано ли у cue процедурное движение удара.</summary>
         public bool HasMotion => _motion != null && _motion.IsFilled;
+
+        /// <summary>
+        /// Вынимает ли этот удар оружие из ножен.
+        /// </summary>
+        /// <remarks>
+        /// Пока идёт замах такого удара, клинок ещё лежит в ножнах, а кисть держит рукоять;
+        /// наружу он выходит в активной фазе. Свойство удара, а не оружия: у катаны из ножен
+        /// бьёт только первый удар связки, остальные начинаются уже с обнажённым клинком.
+        /// </remarks>
+        public bool DrawsFromSheath => _drawsFromSheath;
+
+        /// <summary>
+        /// Кладётся ли на этом ударе вторая кисть на рукоять.
+        /// </summary>
+        /// <remarks>
+        /// У катаны первые два удара одноручные — левая кисть в это время остаётся на ножнах, —
+        /// и двуручным становится только третий. Раньше вторая кисть приезжала на рукоять
+        /// всегда: оружие считалось двуручным целиком, без разбора по ударам.
+        /// </remarks>
+        public bool IsTwoHandedGrip => _isTwoHandedGrip;
+
+        /// <summary>
+        /// Убирает ли этот удар клинок в ножны на своей фиксации.
+        /// </summary>
+        /// <remarks>
+        /// Свойство последнего удара связки: его отход и есть ното — кисть уводит клинок
+        /// к бедру, а фиксация держит уже боевую стойку с убранным клинком. Поэтому конец
+        /// связки совпадает с её началом, и перезапуск не выглядит рваным.
+        ///
+        /// Момент переезда модели в ножны отдельным числом не задаётся: он совпадает
+        /// с началом фиксации, а довести кисть до ножен обязан отход. Второе число тут
+        /// разошлось бы с первым.
+        /// </remarks>
+        public bool SheathesOnFinish => _sheathesOnFinish;
     }
 }

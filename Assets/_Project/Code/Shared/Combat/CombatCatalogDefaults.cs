@@ -31,31 +31,51 @@ namespace _Project.Code.Shared.Combat
         private const ushort ABILITY_RESOURCE_STAT_ID = 3;
         private const ushort MOVE_SPEED_STAT_ID = 4;
 
-        private const int FIRST_WINDUP_TICKS = 4;
-        private const int FIRST_ACTIVE_TICKS = 2;
-        private const int FIRST_RECOVERY_TICKS = 6;
-        private const int SECOND_WINDUP_TICKS = 5;
-        private const int SECOND_ACTIVE_TICKS = 2;
-        private const int SECOND_RECOVERY_TICKS = 6;
-        private const int THIRD_WINDUP_TICKS = 7;
-        private const int THIRD_ACTIVE_TICKS = 3;
-        private const int THIRD_RECOVERY_TICKS = 7;
         /// <remarks>
-        /// Окно продолжения отсчитывается <b>от конца отхода</b>, поэтому два тика означают
-        /// «связка продолжается в самом конце удара». Широкое окно уже пробовали, и получилось
-        /// хуже: нажатие обрывало текущий удар на середине, удары налезали друг на друга,
-        /// и промежуток между ними читался как слишком короткий. Ждать нажатие обязан буфер
-        /// (<see cref="CombatCatalogData.InputBufferTicks"/>), а не окно.
+        /// <b>Тайминги разложены по правилу «медленный замах, мгновенный рез, короткий отход,
+        /// длинная фиксация».</b> Импакт берётся из контраста скоростей, а не из длины удара:
+        /// замах читается как намерение, активная фаза проходит за два-три тика, отход
+        /// тормозит клинок, а фиксация держит финальную позу — именно она и продаёт вес.
+        /// Числа считаны при 30 Гц с расхожего ориентира анимации ближнего боя: полный лёгкий
+        /// удар 20–35 кадров при 30 fps, тяжёлый — больше, и окно продолжения открывается
+        /// примерно на 70% хвоста. Прежние 4/2/6 давали 12 тиков на весь удар, то есть были
+        /// вдвое короче нижней границы, и снаружи читались как отмахивание.
         /// </remarks>
-        private const int CONTINUE_WINDOW_TICKS = 2;
+        private const int FIRST_WINDUP_TICKS = 6;
+        private const int FIRST_ACTIVE_TICKS = 2;
+        private const int FIRST_RECOVERY_TICKS = 4;
+        private const int FIRST_FINISH_TICKS = 18;
+        private const int SECOND_WINDUP_TICKS = 6;
+        private const int SECOND_ACTIVE_TICKS = 2;
+        private const int SECOND_RECOVERY_TICKS = 4;
+        private const int SECOND_FINISH_TICKS = 18;
+        private const int THIRD_WINDUP_TICKS = 8;
+        private const int THIRD_ACTIVE_TICKS = 3;
+
+        private const int THIRD_RECOVERY_TICKS = 5;
 
         /// <remarks>
-        /// Связка помнится ещё полсекунды после конца удара. Без этой памяти нажатие,
-        /// опоздавшее на кадр, начинало связку заново, и собрать её можно было только
-        /// опережая — то есть спамом. Пятнадцать тиков — это второй заход: восьми
-        /// пользователю оказалось мало.
+        /// В фиксацию последнего удара входит ното: одиннадцать тиков финальная поза просто
+        /// стоит, и последние четыре кисть уводит клинок в ножны. Пауза и само убирание
+        /// правятся раздельно — доля стояния живёт в каталоге отображения, а общая длина
+        /// здесь. Убирать сразу нельзя: импакт не успевает возникнуть, а его уже глушат;
+        /// убирать долго тоже нельзя — пауза уже кончилась, и клинок просто едет.
+        /// Окно продолжения при этом почти закрыто: перезапуск связки идёт из ножен, и начать
+        /// его раньше, чем клинок в них лёг, значит показать телепорт модели.
         /// </remarks>
-        private const int COMBO_GRACE_TICKS = 15;
+        private const int THIRD_FINISH_TICKS = 15;
+
+        /// <remarks>
+        /// Окно продолжения отсчитывается <b>от конца фиксации</b>, и разница между фиксацией
+        /// и окном — это те пять-шесть тиков, которые персонаж обязан простоять в финальной
+        /// позе даже при спаме. Меньше — и поза не читается, больше — и связка начинает
+        /// ощущаться вязкой. Ждать нажатие обязан буфер
+        /// (<see cref="CombatCatalogData.InputBufferTicks"/>), а не окно: широкое окно уже
+        /// пробовали, и удары налезали друг на друга.
+        /// </remarks>
+        private const int FIRST_CONTINUE_WINDOW_TICKS = 13;
+        private const int SECOND_CONTINUE_WINDOW_TICKS = 13;
+        private const int THIRD_CONTINUE_WINDOW_TICKS = 2;
 
         private const int BOW_MIN_DRAW_TICKS = 6;
         private const int BOW_MAX_DRAW_TICKS = 30;
@@ -78,9 +98,9 @@ namespace _Project.Code.Shared.Combat
         /// Считается только кончик, смотрящий <b>вперёд</b>: занесённый за спину клинок тоже
         /// даёт большой радиус, но конус попадания смотрит вперёд, и мерить по нему нельзя.
         /// </remarks>
-        private const float FIRST_KATANA_REACH = 1.9f;
-        private const float SECOND_KATANA_REACH = 1.91f;
-        private const float THIRD_KATANA_REACH = 2.15f;
+        private const float FIRST_KATANA_REACH = 1.87f;
+        private const float SECOND_KATANA_REACH = 2.02f;
+        private const float THIRD_KATANA_REACH = 2.2f;
 
         private const float FIRST_KATANA_DAMAGE = 20f;
         private const float SECOND_KATANA_DAMAGE = 25f;
@@ -203,13 +223,13 @@ namespace _Project.Code.Shared.Combat
             {
                 new WeaponDefinition(KATANA_ID,
                     new CombatActionTiming(KATANA_FIRST_CUE_ID, FIRST_WINDUP_TICKS, FIRST_ACTIVE_TICKS, FIRST_RECOVERY_TICKS,
-                        CONTINUE_WINDOW_TICKS, COMBO_GRACE_TICKS, KatanaStrikeShape(FIRST_KATANA_REACH, 100f),
+                        FIRST_FINISH_TICKS, FIRST_CONTINUE_WINDOW_TICKS, KatanaStrikeShape(FIRST_KATANA_REACH, 100f),
                         new DamageCombatEffectData(FIRST_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
                     new CombatActionTiming(KATANA_SECOND_CUE_ID, SECOND_WINDUP_TICKS, SECOND_ACTIVE_TICKS, SECOND_RECOVERY_TICKS,
-                        CONTINUE_WINDOW_TICKS, COMBO_GRACE_TICKS, KatanaStrikeShape(SECOND_KATANA_REACH, 115f),
+                        SECOND_FINISH_TICKS, SECOND_CONTINUE_WINDOW_TICKS, KatanaStrikeShape(SECOND_KATANA_REACH, 115f),
                         new DamageCombatEffectData(SECOND_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
                     new CombatActionTiming(KATANA_THIRD_CUE_ID, THIRD_WINDUP_TICKS, THIRD_ACTIVE_TICKS, THIRD_RECOVERY_TICKS,
-                        CONTINUE_WINDOW_TICKS, COMBO_GRACE_TICKS, KatanaStrikeShape(THIRD_KATANA_REACH, 130f),
+                        THIRD_FINISH_TICKS, THIRD_CONTINUE_WINDOW_TICKS, KatanaStrikeShape(THIRD_KATANA_REACH, 130f),
                         new DamageCombatEffectData(THIRD_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))),
                 new WeaponDefinition(BOW_ID, new BowDefinition(
                     BOW_MIN_DRAW_TICKS,

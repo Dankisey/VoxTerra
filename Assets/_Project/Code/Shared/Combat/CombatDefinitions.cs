@@ -595,14 +595,22 @@ namespace _Project.Code.Shared.Combat
         [Min(0)] [SerializeField] private int _windupTicks;
         [Min(0)] [SerializeField] private int _activeTicks;
         [Min(0)] [SerializeField] private int _recoveryTicks;
-        [Min(0)] [SerializeField] private int _continueWindowTicks;
 
         /// <remarks>
-        /// Сколько тиков связка помнится <b>после</b> конца действия. Без этого числа
-        /// нажатие, опоздавшее на кадр, начинает связку заново, и продолжить её можно
-        /// только опережая — то есть спамом. Отсчёт идёт от конца отхода.
+        /// Сколько тиков персонаж держит финальную позу удара. Это <b>часть действия</b>,
+        /// а не пауза после него: пока фиксация идёт, продолжить связку можно только
+        /// в её последних <see cref="ContinueWindowTicks"/> тиках. Разница между этими
+        /// двумя числами и есть та обязательная пауза, ради которой поза вообще видна
+        /// при спаме.
         /// </remarks>
-        [Min(0)] [SerializeField] private int _comboGraceTicks;
+        [Min(0)] [SerializeField] private int _finishTicks;
+
+        /// <remarks>
+        /// Окно продолжения связки, отсчитанное <b>от конца фиксации</b>. Больше самой
+        /// фиксации быть не может: иначе следующий удар начинался бы раньше, чем персонаж
+        /// вообще пришёл в финальную позу.
+        /// </remarks>
+        [Min(0)] [SerializeField] private int _continueWindowTicks;
         [SerializeField] private CombatHitShapeDefinition _hitShape;
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _effects = new List<CombatEffectData>();
 
@@ -610,10 +618,12 @@ namespace _Project.Code.Shared.Combat
         public int WindupTicks => _windupTicks;
         public int ActiveTicks => _activeTicks;
         public int RecoveryTicks => _recoveryTicks;
-        public int ContinueWindowTicks => _continueWindowTicks;
 
-        /// <summary>Сколько тиков после конца действия связка ещё помнится.</summary>
-        public int ComboGraceTicks => _comboGraceTicks;
+        /// <summary>Сколько тиков держится финальная поза удара.</summary>
+        public int FinishTicks => _finishTicks;
+
+        /// <summary>Сколько последних тиков фиксации принимают продолжение связки.</summary>
+        public int ContinueWindowTicks => _continueWindowTicks;
 
         public CombatHitShapeDefinition HitShape => _hitShape;
         public IReadOnlyList<CombatEffectData> Effects => _effects;
@@ -622,14 +632,18 @@ namespace _Project.Code.Shared.Combat
         {
         }
 
+        /// <remarks>
+        /// Короткие конструкторы открывают окно продолжения на всю фиксацию: они нужны там,
+        /// где правило окна не проверяется вовсе, — в тестах остальных полей.
+        /// </remarks>
         public CombatActionTiming(
             ushort cueId,
             int windupTicks,
             int activeTicks,
             int recoveryTicks,
-            int continueWindowTicks,
+            int finishTicks,
             params CombatEffectData[] effects)
-            : this(cueId, windupTicks, activeTicks, recoveryTicks, continueWindowTicks, 0, null, effects)
+            : this(cueId, windupTicks, activeTicks, recoveryTicks, finishTicks, finishTicks, null, effects)
         {
         }
 
@@ -638,10 +652,10 @@ namespace _Project.Code.Shared.Combat
             int windupTicks,
             int activeTicks,
             int recoveryTicks,
-            int continueWindowTicks,
+            int finishTicks,
             CombatHitShapeDefinition hitShape,
             params CombatEffectData[] effects)
-            : this(cueId, windupTicks, activeTicks, recoveryTicks, continueWindowTicks, 0, hitShape, effects)
+            : this(cueId, windupTicks, activeTicks, recoveryTicks, finishTicks, finishTicks, hitShape, effects)
         {
         }
 
@@ -650,8 +664,8 @@ namespace _Project.Code.Shared.Combat
             int windupTicks,
             int activeTicks,
             int recoveryTicks,
+            int finishTicks,
             int continueWindowTicks,
-            int comboGraceTicks,
             CombatHitShapeDefinition hitShape,
             params CombatEffectData[] effects)
         {
@@ -659,8 +673,8 @@ namespace _Project.Code.Shared.Combat
             _windupTicks = windupTicks;
             _activeTicks = activeTicks;
             _recoveryTicks = recoveryTicks;
+            _finishTicks = finishTicks;
             _continueWindowTicks = continueWindowTicks;
-            _comboGraceTicks = comboGraceTicks;
             _hitShape = hitShape;
             _effects = new List<CombatEffectData>(effects);
         }

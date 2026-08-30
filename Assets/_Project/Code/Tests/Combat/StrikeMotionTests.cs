@@ -32,6 +32,31 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Насколько глубоко клинку позволено задеть тело. Это уже незаметно на глаз.</summary>
         private const float ALLOWED_PENETRATION = 0.03f;
 
+        /// <summary>Насколько поза начала фазы может отличаться от позы конца предыдущей.</summary>
+        private const float MAX_CHAIN_GAP = 0.01f;
+        private const float MAX_CHAIN_BLADE_DEGREES = 1f;
+
+        /// <summary>Сколько позволено «осесть» позе за всю фиксацию.</summary>
+        private const float MAX_FINISH_DRIFT = 0.05f;
+        private const float MAX_FINISH_BLADE_DEGREES = 5f;
+
+        private const ushort FIRST_STRIKE_CUE_ID = 1;
+
+        /// <summary>Насколько финальные позы разных ударов обязаны отличаться.</summary>
+        private const float MIN_FINISH_SPREAD_DEGREES = 30f;
+
+        /// <summary>Сколько фиксации обязано простоять до начала ното.</summary>
+        private const float MIN_SHEATHE_HOLD_SHARE = 0.25f;
+        private const float MIN_SHEATHE_HOLD_TICKS = 9f;
+
+        private static readonly CombatActionPhase[] PHASE_ORDER =
+        {
+            CombatActionPhase.Windup,
+            CombatActionPhase.Active,
+            CombatActionPhase.Recovery,
+            CombatActionPhase.Finish
+        };
+
         [Test]
         public void Evaluate_StartsAtFromPoseAndEndsAtToPose()
         {
@@ -100,7 +125,205 @@ namespace _Project.Code.Tests.Combat
                 AssertPhaseIsClear(cue, CombatActionPhase.Windup);
                 AssertPhaseIsClear(cue, CombatActionPhase.Active);
                 AssertPhaseIsClear(cue, CombatActionPhase.Recovery);
+                AssertPhaseIsClear(cue, CombatActionPhase.Finish);
             }
+        }
+
+        /// <remarks>
+        /// <b>Фазы обязаны стыковаться позами, а не «примерно».</b> Конец одной фазы — это
+        /// начало следующей, и конец фиксации одного удара — начало замаха следующего:
+        /// именно из этого получается связка, которая читается как одно движение, а не как
+        /// три отдельных взмаха. Расхождение здесь видно на экране прыжком кисти за кадр,
+        /// а в цифрах не видно вовсе — поэтому его и проверяет тест.
+        /// </remarks>
+        [Test]
+        public void Asset_PhasesChainWithoutJumps()
+        {
+            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatCatalog combat = LoadCombat();
+            WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
+            StrikePose previous = null;
+            string previousName = null;
+
+            for (int index = 0; index < katana.Actions.Count; index++)
+            {
+                CombatActionTiming action = katana.Actions[index];
+
+                Assert.That(presentation.TryGetCue(action.CueId, out CombatPresentationCue cue), Is.True);
+                Assert.That(cue.HasMotion, Is.True, "Удар " + index + " остался без движения");
+
+                foreach (CombatActionPhase phase in PHASE_ORDER)
+                {
+                    StrikePhaseMotion motion = StrikeMotion.PhaseOf(cue.Motion, phase);
+                    string name = "удар " + (index + 1) + ", " + phase;
+
+                    if (previous != null)
+                        AssertSamePose(previous, motion.From, previousName + " -> " + name);
+
+                    previous = motion.To;
+                    previousName = name;
+                }
+            }
+
+            // Круг обязан замкнуться: после последнего удара связка начинается заново,
+            // и если её первый замах стартует не оттуда, где кончился третий удар,
+            // перезапуск выглядит рывком.
+            Assert.That(presentation.TryGetCue(katana.Actions[0].CueId, out CombatPresentationCue first), Is.True);
+            AssertSamePose(previous, first.Motion.Windup.From, previousName + " -> связка заново");
+        }
+
+        /// <remarks>
+        /// Последний удар связки убирает клинок сам, и это не косметика: перезапуск связки
+        /// открыт уже в его фиксации, а первый удар начинается из ножен. Не убери клинок
+        /// заранее — и он телепортируется в ножны на первом же кадре нового замаха.
+        /// </remarks>
+        [Test]
+        public void Asset_OnlyTheLastStrikeSheathesTheBlade()
+        {
+            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatCatalog combat = LoadCombat();
+            WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
+            int last = katana.Actions.Count - 1;
+
+            for (int index = 0; index < katana.Actions.Count; index++)
+            {
+                Assert.That(presentation.TryGetCue(katana.Actions[index].CueId, out CombatPresentationCue cue), Is.True);
+                Assert.That(cue.SheathesOnFinish, Is.EqualTo(index == last), "удар " + (index + 1) + ": ното не на своём месте");
+                Assert.That(cue.DrawsFromSheath, Is.EqualTo(index == 0), "удар " + (index + 1) + ": вынимание не на своём месте");
+            }
+        }
+
+        /// <remarks>
+        /// У каждого удара своя финальная поза, и это требование к рисунку: одинаковые позы
+        /// превращают связку в три одинаковых взмаха, а поза «клинок вертикально» после реза
+        /// вниз читается как чужая — она не продолжает линию удара.
+        /// </remarks>
+        [Test]
+        public void Asset_EveryStrikeFinishesInItsOwnPose()
+        {
+            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatCatalog combat = LoadCombat();
+            WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
+            float3[] blades = new float3[katana.Actions.Count];
+
+            for (int index = 0; index < katana.Actions.Count; index++)
+            {
+                Assert.That(presentation.TryGetCue(katana.Actions[index].CueId, out CombatPresentationCue cue), Is.True);
+
+                blades[index] = cue.Motion.Finish.To.BladeDirection;
+            }
+
+            for (int left = 0; left < blades.Length; left++)
+            {
+                for (int right = left + 1; right < blades.Length; right++)
+                {
+                    float degrees = math.degrees(math.acos(math.clamp(math.dot(blades[left], blades[right]), -1f, 1f)));
+
+                    Assert.That(
+                        degrees,
+                        Is.GreaterThan(MIN_FINISH_SPREAD_DEGREES),
+                        "удары " + (left + 1) + " и " + (right + 1) + " кончаются одной позой");
+                }
+            }
+        }
+
+        /// <remarks>
+        /// Фиксация — это удержание позы, а не ещё одно движение: за неё кисть имеет право
+        /// осесть на пару сантиметров, но не уехать. Исключение одно — последний удар связки,
+        /// у которого в фиксацию входит ното; там проверяется другое: что поза сперва стоит,
+        /// и только потом клинок уезжает в ножны. Убирать сразу нельзя — импакт не успевает
+        /// возникнуть, а его уже глушат.
+        /// </remarks>
+        [Test]
+        public void Asset_FinishHoldsThePoseBeforeAnythingMoves()
+        {
+            CombatPresentationCatalog presentation = LoadPresentation();
+
+            for (int index = 0; index < presentation.Cues.Count; index++)
+            {
+                CombatPresentationCue cue = presentation.Cues[index];
+
+                if (cue.HasMotion == false)
+                    continue;
+
+                StrikePhaseMotion finish = cue.Motion.Finish;
+
+                if (cue.SheathesOnFinish)
+                {
+                    Assert.That(
+                        finish.HoldShare,
+                        Is.GreaterThan(MIN_SHEATHE_HOLD_SHARE),
+                        "Cue " + cue.Id + ": ното начинается раньше, чем поза успевает постоять");
+
+                    continue;
+                }
+
+                float hand = math.distance((float3)finish.From.Hand, (float3)finish.To.Hand);
+                float blade = math.degrees(math.acos(math.clamp(
+                    math.dot((float3)finish.From.BladeDirection, (float3)finish.To.BladeDirection), -1f, 1f)));
+
+                Assert.That(hand, Is.LessThan(MAX_FINISH_DRIFT), "Cue " + cue.Id + ": кисть уехала за фиксацию");
+                Assert.That(blade, Is.LessThan(MAX_FINISH_BLADE_DEGREES), "Cue " + cue.Id + ": клинок повернулся за фиксацию");
+            }
+        }
+
+        /// <remarks>
+        /// Доля стояния — это тики, за которые поза читается, а не абстрактное число: при
+        /// длине фиксации из каталога она обязана давать хотя бы треть секунды. Меньше —
+        /// и удар гасится раньше, чем от него остаётся впечатление.
+        /// </remarks>
+        [Test]
+        public void Asset_SheathingStrikeHoldsItsPoseLongEnough()
+        {
+            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatCatalog combat = LoadCombat();
+            WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
+
+            for (int index = 0; index < katana.Actions.Count; index++)
+            {
+                CombatActionTiming action = katana.Actions[index];
+
+                Assert.That(presentation.TryGetCue(action.CueId, out CombatPresentationCue cue), Is.True);
+
+                if (cue.SheathesOnFinish == false)
+                    continue;
+
+                float heldTicks = action.FinishTicks * cue.Motion.Finish.HoldShare;
+
+                Assert.That(heldTicks, Is.GreaterThan(MIN_SHEATHE_HOLD_TICKS), "удар " + (index + 1) + ": поза стоит слишком мало");
+            }
+        }
+
+        /// <remarks>
+        /// Требование к рисунку первого удара, заданное словами: он кончается <b>выше</b>,
+        /// чем начинался, и персонаж держит катану вертикально вверх. Числа тут проверяются
+        /// не ради самих чисел, а ради того, чтобы правка поз не съела эту позу молча.
+        /// </remarks>
+        [Test]
+        public void Asset_FirstStrikeEndsHighWithTheBladeUp()
+        {
+            CombatPresentationCatalog presentation = LoadPresentation();
+
+            Assert.That(presentation.TryGetCue(FIRST_STRIKE_CUE_ID, out CombatPresentationCue cue), Is.True);
+
+            StrikePose finish = cue.Motion.Finish.To;
+            StrikePose start = cue.Motion.Windup.From;
+
+            Assert.That(finish.Hand.y, Is.GreaterThan(start.Hand.y + 0.3f), "первый удар кончается не выше, чем начался");
+            Assert.That(finish.BladeDirection.y, Is.GreaterThan(0.95f), "катана в финальной позе не смотрит вверх");
+        }
+
+        private static void AssertSamePose(StrikePose left, StrikePose right, string where)
+        {
+            Assert.That(
+                math.distance((float3)left.Hand, (float3)right.Hand),
+                Is.LessThan(MAX_CHAIN_GAP),
+                where + ": кисть прыгает между фазами");
+
+            float degrees = math.degrees(math.acos(math.clamp(
+                math.dot((float3)left.BladeDirection, (float3)right.BladeDirection), -1f, 1f)));
+
+            Assert.That(degrees, Is.LessThan(MAX_CHAIN_BLADE_DEGREES), where + ": клинок прыгает между фазами");
         }
 
         /// <remarks>

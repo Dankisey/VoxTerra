@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Combat;
 using UnityEngine;
@@ -21,6 +21,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly List<WeaponPieceObject> _pieces;
 
         private bool _isDrawn;
+        private bool _isStowed;
         private CombatActionPhase _phase;
         private bool _hasApplied;
 
@@ -30,8 +31,11 @@ namespace _Project.Code.Client.Presentation.Combat
             _pieces = pieces;
         }
 
-        /// <summary>Вынуто ли оружие в том виде, в котором его последний раз поставили.</summary>
+        /// <summary>Вооружён ли персонаж в том виде, в котором его последний раз поставили.</summary>
         public bool IsDrawn => _isDrawn;
+
+        /// <summary>Лежит ли клинок в ножнах, хотя персонаж уже держит рукоять.</summary>
+        public bool IsStowed => _isStowed;
 
         /// <summary>Фаза действия, под которую куски расставлены сейчас.</summary>
         public CombatActionPhase Phase => _phase;
@@ -47,15 +51,31 @@ namespace _Project.Code.Client.Presentation.Combat
         /// </remarks>
         public void SetState(bool isDrawn, CombatActionPhase phase)
         {
-            if (_hasApplied && _isDrawn == isDrawn && _phase == phase)
+            SetState(isDrawn, false, phase);
+        }
+
+        /// <summary>
+        /// То же, но с отдельным состоянием «клинок ещё в ножнах».
+        /// </summary>
+        /// <remarks>
+        /// Состояний два, и это не одно и то же. «Вооружён» отвечает за то, что персонаж
+        /// вообще взялся за оружие: от него зависят стойка руки, хват и то, чью кость ведёт
+        /// удар. «В ножнах» отвечает только за то, куда повешена модель клинка. Один флаг
+        /// на оба смысла не годится: замах первого удара идёт при клинке в ножнах, и общий
+        /// флаг гасил бы в этот момент саму позу удара.
+        /// </remarks>
+        public void SetState(bool isDrawn, bool isStowed, CombatActionPhase phase)
+        {
+            if (_hasApplied && _isDrawn == isDrawn && _isStowed == isStowed && _phase == phase)
                 return;
 
             _isDrawn = isDrawn;
+            _isStowed = isStowed;
             _phase = phase;
             _hasApplied = true;
 
             for (int index = 0; index < _pieces.Count; index++)
-                Apply(_pieces[index], isDrawn, phase);
+                Apply(_pieces[index], isDrawn && isStowed == false, phase);
         }
 
         /// <summary>
@@ -73,7 +93,7 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             grip = default(WeaponGrip);
 
-            if (_isDrawn == false)
+            if (_isDrawn == false || _isStowed)
                 return false;
 
             for (int index = 0; index < _pieces.Count; index++)
@@ -146,11 +166,24 @@ namespace _Project.Code.Client.Presentation.Combat
         /// </remarks>
         public bool TryGetGuard(out Vector3 localPosition, out HumanBodyBones holdingBone)
         {
+            return TryGetGuard(false, out localPosition, out holdingBone);
+        }
+
+        /// <param name="preferStowed">
+        /// Считать стойкой хват убранного оружия, даже если клинок ещё в руке. Так уходит
+        /// из кадра возврат «через центр»: кисть едет сразу к ножнам, а клинок уезжает
+        /// в них ровно там, где рука его и оставляет.
+        /// </param>
+        public bool TryGetGuard(bool preferStowed, out Vector3 localPosition, out HumanBodyBones holdingBone)
+        {
             localPosition = Vector3.zero;
             holdingBone = HumanBodyBones.RightHand;
 
             if (_isDrawn == false)
                 return false;
+
+            if ((_isStowed || preferStowed) && TryGetStowedGrip(out localPosition, out holdingBone))
+                return true;
 
             for (int index = 0; index < _pieces.Count; index++)
             {
@@ -160,6 +193,63 @@ namespace _Project.Code.Client.Presentation.Combat
                     continue;
 
                 localPosition = piece.Piece.GuardHandLocalPosition;
+                holdingBone = piece.Piece.PlacementOf(true).Bone;
+
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Точка покоя свободной кисти в осях персонажа: у катаны это ножны.
+        /// </summary>
+        public bool TryGetOffHandRest(out Vector3 localPosition, out HumanBodyBones offHandBone)
+        {
+            localPosition = Vector3.zero;
+            offHandBone = HumanBodyBones.LeftHand;
+
+            if (_isDrawn == false)
+                return false;
+
+            for (int index = 0; index < _pieces.Count; index++)
+            {
+                WeaponPieceObject piece = _pieces[index];
+
+                if (piece.Piece.HasOffHandRest == false || piece.Instance == null)
+                    continue;
+
+                localPosition = piece.Piece.OffHandRestLocalPosition;
+                offHandBone = OppositeHandOf(piece.Piece.PlacementOf(true).Bone);
+
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Где лежит рукоять убранного клинка и какая кисть за неё берётся.
+        /// </summary>
+        /// <remarks>
+        /// Считается по трансформу самого куска, а не отдельным числом в каталоге: начало
+        /// модели клинка и есть точка хвата, и пока он лежит в ножнах, она уже стоит там,
+        /// где надо. Второе число для того же самого разъехалось бы при первой правке
+        /// размещения ножен.
+        /// </remarks>
+        private bool TryGetStowedGrip(out Vector3 localPosition, out HumanBodyBones holdingBone)
+        {
+            localPosition = Vector3.zero;
+            holdingBone = HumanBodyBones.RightHand;
+
+            for (int index = 0; index < _pieces.Count; index++)
+            {
+                WeaponPieceObject piece = _pieces[index];
+
+                if (piece.Piece.IsTwoHanded == false || piece.Instance == null || piece.Instance.activeSelf == false)
+                    continue;
+
+                localPosition = _view.transform.InverseTransformPoint(piece.Instance.transform.position);
                 holdingBone = piece.Piece.PlacementOf(true).Bone;
 
                 return true;

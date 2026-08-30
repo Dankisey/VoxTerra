@@ -38,6 +38,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private CharacterAssembly _assembly;
         private WeaponAssembly _weapon;
+        private StrikeMotionData _lastStrikeMotion;
         private AppearanceSet _appliedAppearance;
         private float _appliedHeight;
         private ushort _appliedWeaponId;
@@ -154,41 +155,66 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>
-        /// Поза удара на этот кадр, если сейчас идёт удар с заданным движением.
+        /// Поза удара на этот кадр и её вес против процедурной позы.
         /// </summary>
         /// <remarks>
         /// Движение считается кодом, а не играется клипом: клип задаёт позу только в ключах,
         /// а между ними Unity крутит суставы как придётся, и траектория клинка получается
         /// какая получится. Здесь она — чистая функция от фазы и доли внутри неё.
+        ///
+        /// <b>Вес нужен только на выходе из удара.</b> Пока удар идёт, он равен единице.
+        /// Когда действие кончилось, поза фиксации ещё несколько тиков отдаёт кости обратно
+        /// процедурной стойке: без этого возврата кисть с клинком прыгала в стойку за один
+        /// кадр, и каждая связка заканчивалась щелчком.
         /// </remarks>
-        public bool TryGetStrikeSample(uint tick, float alpha, out StrikeSample sample)
+        public bool TryGetStrikeSample(uint tick, float alpha, out StrikeSample sample, out float weight)
         {
             sample = default(StrikeSample);
+            weight = 0f;
 
-            if (IsAlive == false || _bridge.TryGetVisibleAction(out VisibleCombatAction action) == false)
+            if (IsAlive == false)
             {
                 _strike.Stop();
 
                 return false;
             }
 
-            bool resolved = ActionClips.TryResolveMotion(
+            bool hasAction = _bridge.TryGetVisibleAction(out VisibleCombatAction action);
+            StrikeMotionData motion = null;
+            int phaseDurationTicks = 0;
+            bool resolved = hasAction && ActionClips.TryResolveMotion(
                 _combatCatalog,
                 _presentationCatalog,
                 _bridge.EquippedWeaponId,
                 action,
-                out StrikeMotionData motion,
-                out int phaseDurationTicks);
+                out motion,
+                out phaseDurationTicks);
 
-            if (resolved == false)
+            if (resolved)
             {
-                _strike.Stop();
+                _strike.Update(tick, alpha, action, phaseDurationTicks);
+                _lastStrikeMotion = motion;
+                sample = StrikeMotion.Evaluate(motion, _strike.Phase, _strike.Progress);
+                weight = 1f;
 
+                return true;
+            }
+
+            // Доигрывается только удар, дошедший до фиксации и не сменившийся другим
+            // действием: держать позу прерванного удара значило бы показывать то, чего
+            // в симуляции нет.
+            bool wasFinished = hasAction == false
+                && _bridge.VisibleActionPhase == CombatActionPhase.Neutral
+                && _strike.Phase == CombatActionPhase.Finish;
+
+            if (_lastStrikeMotion == null
+                || _strike.Release(tick, alpha, _settings.StrikeReleaseTicks, wasFinished) == false)
+            {
                 return false;
             }
 
-            _strike.Update(tick, alpha, action, phaseDurationTicks);
-            sample = StrikeMotion.Evaluate(motion, _strike.Phase, _strike.Progress);
+            sample = StrikeMotion.Evaluate(_lastStrikeMotion, CombatActionPhase.Finish, 1f);
+            weight = _strike.Weight;
 
             return true;
         }
@@ -203,12 +229,20 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Точка боевой стойки вынутого оружия и кость, которая его держит.</summary>
+        /// <remarks>
+        /// На возврате из финальной позы стойкой считается <b>хват убранного оружия</b>,
+        /// а не боевая точка перед грудью. Иначе кисть уезжает из финальной позы сначала
+        /// в центр, и клинок на мгновение мелькает посреди тела — отголоском той стойки,
+        /// из которой связка давно вышла.
+        /// </remarks>
         public bool TryGetGuard(out Vector3 localPosition, out HumanBodyBones holdingBone)
         {
             localPosition = Vector3.zero;
             holdingBone = HumanBodyBones.RightHand;
 
-            return IsAlive && _weapon != null && _weapon.TryGetGuard(out localPosition, out holdingBone);
+            return IsAlive
+                && _weapon != null
+                && _weapon.TryGetGuard(_strike.IsReleasing, out localPosition, out holdingBone);
         }
 
         /// <summary>Жив ли ещё объект на сцене.</summary>
@@ -330,8 +364,104 @@ namespace _Project.Code.Client.Presentation.Characters
                 _weapon = _weaponAssembler.Assemble(_rig, weaponId);
             }
 
-            if (_weapon != null)
-                _weapon.SetState(IsCombatMode(tick), _bridge.VisibleActionPhase);
+            if (_weapon == null)
+                return;
+
+            bool isArmed = IsCombatMode(tick);
+
+            _weapon.SetState(isArmed, isArmed && IsBladeStowed(), _bridge.VisibleActionPhase);
+        }
+
+        /// <summary>
+        /// Лежит ли клинок ещё в ножнах.
+        /// </summary>
+        /// <remarks>
+        /// В боевой стойке катана убрана: правая кисть держит рукоять, левая — ножны. Наружу
+        /// клинок выходит в активной фазе того удара, который помечен как вынимающий,
+        /// и уходит обратно, как только удары кончились: каждая связка начинается вынимаением.
+        ///
+        /// <b>Защёлки «вынул один раз и держит» здесь нет намеренно.</b> Она была, и с ней
+        /// боевая стойка после первого же удара оставалась с обнажённым клинком и двумя
+        /// руками перед собой — то есть ровно тем, от чего уходили. Ответ выводится
+        /// из текущего действия и ни от какой истории не зависит, поэтому зритель видит
+        /// то же самое, что и владелец, без единого сетевого поля.
+        /// </remarks>
+        private bool IsBladeStowed()
+        {
+            CombatPresentationCue cue = null;
+            bool hasCue = _bridge.TryGetVisibleAction(out VisibleCombatAction action)
+                && ActionClips.TryResolveCue(
+                    _combatCatalog,
+                    _presentationCatalog,
+                    _bridge.EquippedWeaponId,
+                    action,
+                    out cue);
+
+            // Действия нет — клинок в ножнах, и переезжает он туда сразу. Держать его
+            // в руке на время возврата кисти уже пробовали: у удара, который кончается
+            // рядом с ножнами, клинок оставался торчать у бедра на пять тиков и мелькал.
+            // Кисть при этом всё равно возвращается плавно — стойкой на возврате считается
+            // хват убранного оружия.
+            if (hasCue == false)
+                return true;
+
+            return cue.DrawsFromSheath && _bridge.VisibleActionPhase == CombatActionPhase.Windup;
+        }
+
+        /// <summary>
+        /// Кладётся ли сейчас вторая кисть на рукоять.
+        /// </summary>
+        /// <remarks>
+        /// У катаны это только третий удар связки: первые два одноручные, а в стойке
+        /// левая кисть занята ножнами. Раньше вторая кисть приезжала на рукоять всегда —
+        /// оружие считалось двуручным целиком, без разбора по ударам.
+        /// </remarks>
+        public bool IsTwoHandedGrip()
+        {
+            if (_weapon == null || _weapon.IsStowed)
+                return false;
+
+            // Действия нет — значит клинок уже в ножнах, и вторая кисть лежит на них же.
+            if (_bridge.TryGetVisibleAction(out VisibleCombatAction action) == false)
+                return false;
+
+            if (ActionClips.TryResolveCue(
+                    _combatCatalog,
+                    _presentationCatalog,
+                    _bridge.EquippedWeaponId,
+                    action,
+                    out CombatPresentationCue cue) == false)
+                return true;
+
+            // Вторая кисть сходит с рукояти ровно в тот момент, когда клинок поехал в ножны,
+            // и до конца действия остаётся на них. Раньше она отпускала рукоять с началом
+            // отхода — то есть пока удар ещё держал позу, — и хват выглядел брошенным;
+            // а проверка одной только фазы возвращала двуручный хват на фиксации, и кисть
+            // прыгала с ножен на рукоять и обратно.
+            return cue.IsTwoHandedGrip && IsCarryingToSheath(cue) == false;
+        }
+
+        /// <summary>Идёт ли прямо сейчас перенос клинка в ножны.</summary>
+        /// <remarks>
+        /// Это часть фиксации, а не отдельная фаза: сперва поза стоит, и только последняя
+        /// доля фиксации (<c>HoldShare</c> движения) уводит клинок. Момент берётся из того же
+        /// числа, что ведёт саму дугу, — второе число тут разошлось бы с первым.
+        /// </remarks>
+        private bool IsCarryingToSheath(CombatPresentationCue cue)
+        {
+            return cue.SheathesOnFinish
+                && _bridge.VisibleActionPhase == CombatActionPhase.Finish
+                && _strike.IsActive
+                && _strike.Progress >= cue.Motion.Finish.HoldShare;
+        }
+
+        /// <summary>Точка покоя свободной кисти, когда её не зовут на рукоять.</summary>
+        public bool TryGetOffHandRest(out Vector3 localPosition, out HumanBodyBones offHandBone)
+        {
+            localPosition = Vector3.zero;
+            offHandBone = HumanBodyBones.LeftHand;
+
+            return IsAlive && _weapon != null && _weapon.TryGetOffHandRest(out localPosition, out offHandBone);
         }
 
         private void DestroyWeapon()

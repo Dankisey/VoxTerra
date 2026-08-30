@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using UnityEngine;
@@ -115,6 +115,14 @@ namespace _Project.Code.Client.Presentation.Combat
         /// </remarks>
         [SerializeField] private Vector3 _guardHandLocalPosition;
 
+        /// <remarks>
+        /// Куда встаёт свободная кисть, когда её не зовут на рукоять: у катаны это ножны.
+        /// Задаётся точкой в осях персонажа, как и стойка руки с оружием, — брать её
+        /// из трансформа ножен нельзя, потому что держаться надо за устье, а начало модели
+        /// стоит у другого её конца.
+        /// </remarks>
+        [SerializeField] private Vector3 _offHandRestLocalPosition;
+
         public WeaponVisualPiece()
         {
         }
@@ -157,6 +165,12 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Задана ли для оружия боевая стойка.</summary>
         public bool HasGuard => _guardHandLocalPosition != Vector3.zero;
+
+        /// <summary>Точка покоя свободной кисти в осях персонажа.</summary>
+        public Vector3 OffHandRestLocalPosition => _offHandRestLocalPosition;
+
+        /// <summary>Задана ли точка покоя свободной кисти.</summary>
+        public bool HasOffHandRest => _offHandRestLocalPosition != Vector3.zero;
 
         /// <summary>Набор фаз, в которых кусок виден. Пустой означает «во всех».</summary>
         public CombatActionPhaseMask VisibleInPhases =>

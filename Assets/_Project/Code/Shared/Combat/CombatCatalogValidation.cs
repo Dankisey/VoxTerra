@@ -224,14 +224,16 @@ namespace _Project.Code.Shared.Combat
                     continue;
                 }
 
-                if (action.WindupTicks < 0 || action.ActiveTicks <= 0 || action.RecoveryTicks < 0)
+                if (action.WindupTicks < 0 || action.ActiveTicks <= 0
+                    || action.RecoveryTicks < 0 || action.FinishTicks < 0)
+                {
                     errors.Add("Оружие " + weapon.Id + ": неверные фазы действия " + i);
+                }
 
-                if (action.ContinueWindowTicks < 0 || action.ContinueWindowTicks > action.RecoveryTicks)
-                    errors.Add("Оружие " + weapon.Id + ": окно продолжения вне recovery в действии " + i);
-
-                if (action.ComboGraceTicks < 0)
-                    errors.Add("Оружие " + weapon.Id + ": отрицательная память связки в действии " + i);
+                // Окно шире фиксации означало бы следующий удар раньше, чем персонаж пришёл
+                // в финальную позу, — то есть невидимую фиксацию, ради которой её и завели.
+                if (action.ContinueWindowTicks < 0 || action.ContinueWindowTicks > action.FinishTicks)
+                    errors.Add("Оружие " + weapon.Id + ": окно продолжения вне фиксации в действии " + i);
 
                 ValidateHitShape(action.HitShape, action.Effects, "Оружие " + weapon.Id + ", действие " + i, errors);
 

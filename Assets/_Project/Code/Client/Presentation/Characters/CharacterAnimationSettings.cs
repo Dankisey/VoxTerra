@@ -121,6 +121,9 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0)] private int _clipBlendInTicks = 2;
         [SerializeField, Min(0)] private int _clipBlendOutTicks = 3;
 
+        [Header("Удары")]
+        [SerializeField, Min(1)] private int _strikeReleaseTicks = 5;
+
         [Header("Присед")]
         [SerializeField, FormerlySerializedAs("_maxLandingCrouch"), Min(0f)] private float _maxCrouch = 0.12f;
         [SerializeField, Min(0f)] private float _landingCrouchPerFallSpeed = 0.014f;
@@ -477,6 +480,16 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Сколько тиков после последнего кадра клип отдаёт верх тела обратно.</summary>
         public int ClipBlendOutTicks => _clipBlendOutTicks;
+
+        /// <summary>
+        /// За сколько тиков поза удара отдаёт кости процедурной стойке, когда действие кончилось.
+        /// </summary>
+        /// <remarks>
+        /// Число ощущений, а не правило боя: симуляция к этому моменту уже вышла из действия,
+        /// и следующий удар может начаться прямо посреди возврата — он просто перебьёт его
+        /// своим замахом.
+        /// </remarks>
+        public int StrikeReleaseTicks => _strikeReleaseTicks;
 
         /// <summary>
         /// Предельная глубина любого приседа относительно позы покоя: и процедурного,

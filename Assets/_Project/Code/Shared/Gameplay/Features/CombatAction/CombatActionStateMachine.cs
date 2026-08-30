@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
@@ -13,6 +13,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
     {
         /// <summary>Буфер по умолчанию для вызовов, которым каталог не передали.</summary>
         public const uint INPUT_BUFFER_TICKS = (uint)CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
+
+        /// <summary>Насколько живёт запрос, положенный в буфер удержанием, а не нажатием.</summary>
+        /// <remarks>
+        /// Один тик: удержание обязано перестать работать в тот же миг, когда кнопку отпустили.
+        /// Обычный буфер тут не годится — он существует ради противоположного, чтобы раннее
+        /// нажатие дождалось окна.
+        /// </remarks>
+        private const uint HOLD_REPEAT_BUFFER_TICKS = 1u;
 
         /// <summary>Добавляет последнее намерение в буфер, не позволяя слабому приоритету стереть сильный.</summary>
         public static PlayerSimulationState AcceptInput(PlayerSimulationState state, InputCommand input)
@@ -35,6 +43,19 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             }
 
             PlayerInputButtons pressed = HighestPriorityButton(input.PressedButtons);
+            bool isHoldRepeat = false;
+
+            // Удержание наполняет только уже пустой буфер и только на текущий тик. Иначе
+            // одиночный клик даёт два удара: кнопка физически зажата ещё несколько тиков после
+            // нажатия, и удержание успевало положить в буфер полноценные двенадцать тиков —
+            // как раз до окна продолжения связки.
+            if (pressed == PlayerInputButtons.None
+                && state.BufferedButtons == PlayerInputButtons.None
+                && IsHoldingTheCombo(state, input))
+            {
+                pressed = PlayerInputButtons.PrimaryAttack;
+                isHoldRepeat = true;
+            }
 
             if (pressed == PlayerInputButtons.None)
                 return state;
@@ -43,7 +64,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 || PriorityOf(pressed) <= PriorityOf(state.BufferedButtons))
             {
                 state.BufferedButtons = pressed;
-                state.BufferedInputUntilTick = input.ClaimedTick + bufferTicks;
+                state.BufferedInputUntilTick = input.ClaimedTick + (isHoldRepeat ? HOLD_REPEAT_BUFFER_TICKS : bufferTicks);
                 state.BufferedActionYaw = ActionYaw(
                     pressed,
                     state.Movement.Direction,
@@ -121,7 +142,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 }
 
                 state.ActionId = (ushort)CombatActionId.Dodge;
-                state.ComboGraceUntilTick = 0u;
                 state.ActionPhaseIndex = (byte)CombatActionPhase.Dodge;
                 state.ActionPhaseStartedAtTick = input.ClaimedTick;
                 state.ActionPhaseEndsAtTick = input.ClaimedTick + (uint)dodge.DurationTicks;
@@ -153,11 +173,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (CanStartKatana(state, input.ClaimedTick, katana) == false)
                 return state;
 
-            int comboIndex = NextKatanaComboIndex(state, input.ClaimedTick, katana);
-
-            if (comboIndex < 0)
-                return state;
-
+            int comboIndex = NextKatanaComboIndex(state, katana);
             CombatActionTiming action = katana.Actions[comboIndex];
             state.ActionId = (ushort)CombatActionId.Katana;
             state.ActionPhaseIndex = (byte)CombatActionPhase.Windup;
@@ -247,11 +263,16 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (state.ActionId == (ushort)CombatActionId.None)
                 return true;
 
-            if (state.ActionId == (ushort)CombatActionId.Katana
-                || state.ActionId == (ushort)CombatActionId.Ability)
+            if (state.ActionId == (ushort)CombatActionId.Katana)
             {
-                return state.ActionPhaseIndex == (byte)CombatActionPhase.Recovery;
+                // Фиксация отменяется рывком наравне с отходом: держать финальную позу
+                // приятно ровно до тех пор, пока из неё можно уйти.
+                return state.ActionPhaseIndex == (byte)CombatActionPhase.Recovery
+                    || state.ActionPhaseIndex == (byte)CombatActionPhase.Finish;
             }
+
+            if (state.ActionId == (ushort)CombatActionId.Ability)
+                return state.ActionPhaseIndex == (byte)CombatActionPhase.Recovery;
 
             return state.ActionId == (ushort)CombatActionId.Bow;
         }
@@ -310,33 +331,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             state.ActionPhaseEndsAtTick = 0u;
             state.ActionStartedAtTick = 0u;
             state.ComboIndex = 0;
-            state.ComboGraceUntilTick = 0u;
             state.LockedYaw = 0f;
             state.ActionClaimedTick = 0u;
             state.ActionRequestId = 0;
             state.DodgeIFramesUntilTick = 0u;
-
-            return state;
-        }
-
-        /// <summary>Заканчивает удар катаны, оставив связку в памяти на срок из каталога.</summary>
-        /// <remarks>
-        /// Память связки гасит любое другое действие — рывок, лук и способность обнуляют её
-        /// у себя на старте. Иначе после переката следующее нажатие выдало бы второй удар
-        /// связки вместо первого, хотя связку прервали.
-        /// </remarks>
-        /// <remarks>
-        /// Отдельно от <see cref="ClearAction"/> потому, что связку продолжает только катана.
-        /// Рывок, способность и смерть проходят общим путём и память связки гасят: продолжать
-        /// после них нечего, а забытый там номер удара выдал бы третий удар на ровном месте.
-        /// </remarks>
-        private static PlayerSimulationState EndKatanaAction(PlayerSimulationState state, uint tick, CombatActionTiming action)
-        {
-            byte comboIndex = state.ComboIndex;
-
-            state = ClearAction(state);
-            state.ComboIndex = comboIndex;
-            state.ComboGraceUntilTick = tick + (uint)action.ComboGraceTicks;
 
             return state;
         }
@@ -357,7 +355,15 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (state.ActionPhaseIndex == (byte)CombatActionPhase.Active)
                 return StartKatanaPhase(state, CombatActionPhase.Recovery, tick + 1u, action.RecoveryTicks);
 
-            return EndKatanaAction(state, tick + 1u, action);
+            // Фиксация — последняя фаза удара, а не пауза после него. Пока она идёт, действие
+            // принадлежит катане: отсюда и продолжение связки, и продление боевого режима,
+            // и запрет начать связку заново. Прежняя «память связки» жила отдельным полем
+            // состояния, которое мост не записывал в сущность, и потому не переживала
+            // ни одного тика.
+            if (state.ActionPhaseIndex == (byte)CombatActionPhase.Recovery)
+                return StartKatanaPhase(state, CombatActionPhase.Finish, tick + 1u, action.FinishTicks);
+
+            return ClearAction(state);
         }
 
         /// <summary>Удержание натягивает лук до предела, отпускание либо отменяет, либо выпускает стрелу.</summary>
@@ -424,7 +430,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
             AbilityDefinition definition = abilities.At(slot);
             state = AbilityRules.Use(state, definition, slot, input.ClaimedTick);
-            state.ComboGraceUntilTick = 0u;
 
             if (resource != null)
             {
@@ -484,7 +489,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 return state;
 
             state.ActionId = (ushort)CombatActionId.Bow;
-            state.ComboGraceUntilTick = 0u;
             state.ActionPhaseIndex = (byte)CombatActionPhase.Draw;
             state.ActionPhaseStartedAtTick = input.ClaimedTick;
             state.ActionPhaseEndsAtTick = 0u;
@@ -520,10 +524,13 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (state.ActionId == (ushort)CombatActionId.None)
                 return true;
 
-            if (state.ActionId != (ushort)CombatActionId.Katana || state.ActionPhaseIndex != (byte)CombatActionPhase.Recovery)
+            if (state.ActionId != (ushort)CombatActionId.Katana
+                || state.ActionPhaseIndex != (byte)CombatActionPhase.Finish)
+            {
                 return false;
+            }
 
-            if (state.ComboIndex + 1 >= katana.Actions.Count)
+            if (state.ComboIndex >= katana.Actions.Count)
                 return false;
 
             CombatActionTiming action = katana.Actions[state.ComboIndex];
@@ -532,25 +539,46 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return tick >= continueStartsAtTick;
         }
 
+        /// <summary>
+        /// Продолжает ли игрок связку удержанием кнопки, а не новым нажатием.
+        /// </summary>
+        /// <remarks>
+        /// Логика та же, что у зажатого прыжка: держишь кнопку — удар повторяется сам, как
+        /// только предыдущий доигран. Буфер при этом наполняется каждый тик, поэтому окно
+        /// продолжения связки в конце фиксации застаёт его уже полным.
+        ///
+        /// <b>Начать связку удержанием нельзя, и это не мелочь.</b> У лука то же самое
+        /// удержание левой кнопки означает натяжение, а не выстрел: пустив сюда любое
+        /// удержание, мы заставили бы лук стрелять сам. Поэтому условие требует, чтобы удар
+        /// катаны уже шёл — а идёт он в том числе всю фиксацию.
+        /// </remarks>
+        private static bool IsHoldingTheCombo(PlayerSimulationState state, InputCommand input)
+        {
+            if ((input.HeldButtons & PlayerInputButtons.PrimaryAttack) == PlayerInputButtons.None)
+                return false;
+
+            // Условие «не лук», а не «катана»: старт удара разбирается ровно так же, и оружие
+            // по умолчанию приезжает нулевым идентификатором, а не идентификатором катаны.
+            if (state.EquippedWeaponId == (ushort)CombatActionId.Bow)
+                return false;
+
+            return state.ActionId == (ushort)CombatActionId.Katana;
+        }
+
         /// <summary>Какой удар связки пойдёт следующим: продолжение или новый первый.</summary>
         /// <remarks>
-        /// Связка продолжается в двух случаях: удар ещё идёт и попал в окно продолжения,
-        /// либо он только что кончился и не истекла память связки. Второй случай и есть
-        /// разница между «нажимаю» и «спамлю»: без него нажатие, опоздавшее на один кадр,
-        /// молча начинало связку заново.
+        /// Продолжение возможно только пока удар идёт, а идёт он до конца фиксации. Отдельной
+        /// памяти связки после конца действия нет намеренно: фиксация длиннее любого разумного
+        /// опоздания нажатия, и одно правило вместо двух не расходится само с собой.
         /// </remarks>
-        private static int NextKatanaComboIndex(PlayerSimulationState state, uint tick, WeaponDefinition katana)
+        private static int NextKatanaComboIndex(PlayerSimulationState state, WeaponDefinition katana)
         {
             int next = state.ComboIndex + 1;
 
-            // Удар ещё идёт: продолжение возможно только внутрь связки. Отменить последний
-            // удар в первый нельзя — это и есть коммитность.
+            // Окно продолжения открывается только в фиксации, то есть удар уже доигран.
+            // Исчерпанная связка поэтому начинается заново, а не съедает нажатие: коммитность
+            // держит окно, а не отказ.
             if (state.ActionId == (ushort)CombatActionId.Katana)
-                return next < katana.Actions.Count ? next : -1;
-
-            // Удар кончился, но связка ещё помнится: продолжаем её, а если она исчерпана —
-            // начинаем новую. Отказать здесь значило бы съесть нажатие после третьего удара.
-            if (tick < state.ComboGraceUntilTick)
                 return next < katana.Actions.Count ? next : 0;
 
             return 0;

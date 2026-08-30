@@ -77,7 +77,10 @@ namespace _Project.Code.Client.Presentation.Characters
             if (phase == CombatActionPhase.Active)
                 return motion.Active;
 
-            return motion.Recovery;
+            if (phase == CombatActionPhase.Recovery)
+                return motion.Recovery;
+
+            return motion.Finish;
         }
 
         /// <summary>Поза на доле <paramref name="t"/> одной фазы.</summary>
@@ -86,7 +89,9 @@ namespace _Project.Code.Client.Presentation.Characters
             if (phase == null)
                 return new StrikeSample(float3.zero, math.up(), 0f, 0f, 0f, 0f);
 
-            float s = Eased(math.saturate(t), phase.Ease);
+            float hold = phase.HoldShare;
+            float moving = hold <= 0f ? math.saturate(t) : math.saturate((t - hold) / (1f - hold));
+            float s = Eased(moving, phase.Ease);
 
             float3 fromHand = phase.From.Hand;
             float3 toHand = phase.To.Hand;

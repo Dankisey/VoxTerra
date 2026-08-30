@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -8,10 +8,10 @@ namespace _Project.Code.Client.Presentation.Combat
     /// </summary>
     /// <remarks>
     /// <b>Длина берётся из боевого каталога, а не из самого клипа.</b> Клип обязан лечь
-    /// на фазы действия кадр в кадр: у первого удара катаны это 4 тика замаха, 2 активной
-    /// фазы и 6 отхода, и клинок должен оказаться в цели ровно на пятом кадре. Возьми мы
-    /// длину у клипа, любая правка тайминга в каталоге молча разъехалась бы с картинкой.
-    /// Совпадение длины клипа с этой суммой стережёт тест настоящих ассетов.
+    /// на фазы действия кадр в кадр, и клинок должен оказаться в цели ровно в тот тик,
+    /// в который открывается окно попадания. Возьми мы длину у клипа, любая правка тайминга
+    /// в каталоге молча разъехалась бы с картинкой. Совпадение длины клипа с этой суммой
+    /// стережёт тест настоящих ассетов.
     ///
     /// <b>Клипы есть не у всякого действия, и это нормально.</b> У рывка своя процедурная
     /// поза, у натяжения лука нет заранее известной длины, а у способностей клипов пока
@@ -52,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 return false;
 
             stateName = cue.AnimatorStateName;
-            durationTicks = timing.WindupTicks + timing.ActiveTicks + timing.RecoveryTicks;
+            durationTicks = timing.WindupTicks + timing.ActiveTicks + timing.RecoveryTicks + timing.FinishTicks;
 
             return durationTicks > 0;
         }
@@ -66,6 +66,28 @@ namespace _Project.Code.Client.Presentation.Combat
         /// Поэтому же движение задано долями фазы, а не кадрами: поменял тайминг в каталоге —
         /// удар стал длиннее, а рисунок остался тем же.
         /// </remarks>
+        /// <summary>
+        /// Находит cue текущего действия. Нужен тем, кто читает не движение, а его признаки:
+        /// вынимает ли удар оружие из ножен и двуручный ли на нём хват.
+        /// </summary>
+        public static bool TryResolveCue(
+            CombatCatalog combat,
+            CombatPresentationCatalog presentation,
+            ushort weaponId,
+            in VisibleCombatAction action,
+            out CombatPresentationCue cue)
+        {
+            cue = null;
+
+            if (presentation == null)
+                return false;
+
+            if (TryFindTiming(combat, weaponId, action, out CombatActionTiming timing) == false)
+                return false;
+
+            return presentation.TryGetCue(timing.CueId, out cue);
+        }
+
         public static bool TryResolveMotion(
             CombatCatalog combat,
             CombatPresentationCatalog presentation,
@@ -97,7 +119,10 @@ namespace _Project.Code.Client.Presentation.Combat
             if (phase == CombatActionPhase.Active)
                 return timing.ActiveTicks;
 
-            return timing.RecoveryTicks;
+            if (phase == CombatActionPhase.Recovery)
+                return timing.RecoveryTicks;
+
+            return timing.FinishTicks;
         }
 
         private static bool TryFindTiming(

@@ -13,7 +13,7 @@ namespace _Project.Code.Shared.Combat
     public sealed class CombatCatalogData
     {
         /// <summary>Значение буфера ввода для ассетов, сохранённых до появления поля.</summary>
-        public const int DEFAULT_INPUT_BUFFER_TICKS = 12;
+        public const int DEFAULT_INPUT_BUFFER_TICKS = 15;
 
         [SerializeField] private List<AbilityDefinition> _abilities = new List<AbilityDefinition>();
         [SerializeField] private List<StatusDefinition> _statuses = new List<StatusDefinition>();

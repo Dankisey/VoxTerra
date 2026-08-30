@@ -96,15 +96,15 @@ MonoBehaviour:
     - _id: 1
       _actions:
       - _cueId: 1
-        _windupTicks: 4
+        _windupTicks: 6
         _activeTicks: 2
-        _recoveryTicks: 6
-        _continueWindowTicks: 2
-        _comboGraceTicks: 15
+        _recoveryTicks: 4
+        _finishTicks: 18
+        _continueWindowTicks: 13
         _hitShape:
           _type: 2
           _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 1.9
+          _radius: 1.87
           _height: 1.7778
           _halfAngleDegrees: 50
           _zoneIndex: 0
@@ -112,15 +112,15 @@ MonoBehaviour:
         _effects:
         - rid: 1431341580194152526
       - _cueId: 2
-        _windupTicks: 5
+        _windupTicks: 6
         _activeTicks: 2
-        _recoveryTicks: 6
-        _continueWindowTicks: 2
-        _comboGraceTicks: 15
+        _recoveryTicks: 4
+        _finishTicks: 18
+        _continueWindowTicks: 13
         _hitShape:
           _type: 2
           _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 1.91
+          _radius: 2.02
           _height: 1.7778
           _halfAngleDegrees: 57.5
           _zoneIndex: 0
@@ -128,15 +128,15 @@ MonoBehaviour:
         _effects:
         - rid: 1431341580194152527
       - _cueId: 3
-        _windupTicks: 7
+        _windupTicks: 8
         _activeTicks: 3
-        _recoveryTicks: 7
+        _recoveryTicks: 5
+        _finishTicks: 15
         _continueWindowTicks: 2
-        _comboGraceTicks: 15
         _hitShape:
           _type: 2
           _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 2.15
+          _radius: 2.2
           _height: 1.7778
           _halfAngleDegrees: 65
           _zoneIndex: 0
@@ -192,7 +192,7 @@ MonoBehaviour:
       _regenDelayTicks: 90
       _respawnTicks: 90
       _spawnProtectionTicks: 60
-    _inputBufferTicks: 12
+    _inputBufferTicks: 15
     _abilityResource:
       _max: 100
       _regenPerTick: 0.5

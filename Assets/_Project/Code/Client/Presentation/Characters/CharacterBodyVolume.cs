@@ -1,4 +1,4 @@
-using Unity.Mathematics;
+﻿using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
@@ -21,7 +21,7 @@ namespace _Project.Code.Client.Presentation.Characters
     {
         private const float TORSO_HALF_WIDTH = 0.281f;
         private const float TORSO_HALF_DEPTH = 0.188f;
-        private const float TORSO_BOTTOM = 0.375f;
+        private const float TORSO_BOTTOM = 0.5f;
         private const float TORSO_TOP = 1.25f;
 
         private const float HEAD_HALF_WIDTH = 0.375f;

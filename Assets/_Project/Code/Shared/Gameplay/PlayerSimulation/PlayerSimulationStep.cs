@@ -1,4 +1,4 @@
-using _Project.Code.Shared.EntitasCore;
+﻿using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
@@ -105,7 +105,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             state = CombatActionStateMachine.AcceptInput(state, input, (uint)inputBufferTicks);
             state = CombatActionStateMachine.TryStartBufferedAction(state, input, dodge, katana, bow, abilities, resource);
 
-            if (CombatActionStateMachine.IsDrawingBow(state))
+            // Режим продлевает не только нажатие, но и само идущее действие. Иначе долгая
+            // связка на зажатой кнопке выпадает из боевого режима посреди себя: продление
+            // висело на PressedButtons, а новых нажатий при удержании нет. Ровно та же болезнь
+            // была у натяжения лука, и лечилась она тем же продлением, только для одного случая.
+            // Рывок сюда не входит: им нельзя удерживать себя в бою.
+            if (IsHoldingCombatMode(state))
             {
                 state.CombatModeUntilTick = CombatMode.ExtendedUntil(
                     state.CombatModeUntilTick,
@@ -164,6 +169,16 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// в снимке и переживает откат. Габариты остаются запасным вариантом ровно до первого
         /// пересчёта статов — иначе персонаж на один тик замер бы на месте.
         /// </remarks>
+        /// <summary>Держит ли игрока в боевом режиме само идущее действие.</summary>
+        private static bool IsHoldingCombatMode(PlayerSimulationState state)
+        {
+            if (CombatActionStateMachine.IsDrawingBow(state))
+                return true;
+
+            return state.ActionId != (ushort)CombatActionId.None
+                && state.ActionId != (ushort)CombatActionId.Dodge;
+        }
+
         private static float SpeedOf(PlayerSimulationState state, MovementBody body)
         {
             return state.MoveSpeed > 0f ? state.MoveSpeed : body.Speed;

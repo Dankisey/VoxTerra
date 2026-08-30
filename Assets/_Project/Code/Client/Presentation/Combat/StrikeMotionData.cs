@@ -87,17 +87,32 @@ namespace _Project.Code.Client.Presentation.Combat
         /// </remarks>
         [SerializeField, Range(0.25f, 4f)] private float _ease = 1f;
 
+        /// <remarks>
+        /// Сколько фазы поза стоит <b>до</b> начала движения. Нужно там, где одна фаза
+        /// обязана сначала дать позе постоять, а потом уехать: у последнего удара связки
+        /// фиксация сперва держит финальную позу и только потом уводит клинок в ножны.
+        /// Гасить импакт сразу же нельзя — он не успевает возникнуть.
+        /// </remarks>
+        [SerializeField, Range(0f, 0.9f)] private float _holdShare;
+
         public StrikePhaseMotion()
         {
         }
 
-        public StrikePhaseMotion(StrikePose from, StrikePose to, Vector3 handArc, Vector3 tipArc, float ease = 1f)
+        public StrikePhaseMotion(
+            StrikePose from,
+            StrikePose to,
+            Vector3 handArc,
+            Vector3 tipArc,
+            float ease = 1f,
+            float holdShare = 0f)
         {
             _from = from;
             _to = to;
             _handArc = handArc;
             _tipArc = tipArc;
             _ease = ease;
+            _holdShare = holdShare;
         }
 
         public StrikePose From => _from;
@@ -116,13 +131,21 @@ namespace _Project.Code.Client.Presentation.Combat
         public Vector3 TipArc => _tipArc;
 
         public float Ease => _ease < 0.25f ? 1f : _ease;
+
+        /// <summary>Доля фазы, которую поза стоит до начала движения.</summary>
+        public float HoldShare => _holdShare <= 0f ? 0f : Mathf.Min(_holdShare, 0.9f);
     }
 
-    /// <summary>Весь удар: три фазы, каждая своими числами.</summary>
+    /// <summary>Весь удар: четыре фазы, каждая своими числами.</summary>
     /// <remarks>
     /// Фазы те же, что у симуляции, и длительности берутся оттуда же — из боевого каталога.
     /// Здесь только рисунок; ни одно число отсюда не может изменить, когда открывается окно
     /// попадания.
+    ///
+    /// <b>Фиксация — такая же фаза, как остальные, просто почти без движения.</b> В ней
+    /// персонаж держит финальную позу удара, и её длительность задаёт боевой каталог.
+    /// Мёртвой она не сделана нарочно: пара сантиметров осадки за первые тики читаются
+    /// как вес клинка, а замерший намертво кадр — как зависшая игра.
     /// </remarks>
     [Serializable]
     public sealed class StrikeMotionData
@@ -130,25 +153,34 @@ namespace _Project.Code.Client.Presentation.Combat
         [SerializeField] private StrikePhaseMotion _windup = new StrikePhaseMotion();
         [SerializeField] private StrikePhaseMotion _active = new StrikePhaseMotion();
         [SerializeField] private StrikePhaseMotion _recovery = new StrikePhaseMotion();
+        [SerializeField] private StrikePhaseMotion _finish = new StrikePhaseMotion();
 
         public StrikeMotionData()
         {
         }
 
-        public StrikeMotionData(StrikePhaseMotion windup, StrikePhaseMotion active, StrikePhaseMotion recovery)
+        public StrikeMotionData(
+            StrikePhaseMotion windup,
+            StrikePhaseMotion active,
+            StrikePhaseMotion recovery,
+            StrikePhaseMotion finish = null)
         {
             _windup = windup;
             _active = active;
             _recovery = recovery;
+            _finish = finish ?? new StrikePhaseMotion(recovery.To, recovery.To, Vector3.zero, Vector3.zero);
         }
 
         public StrikePhaseMotion Windup => _windup;
         public StrikePhaseMotion Active => _active;
         public StrikePhaseMotion Recovery => _recovery;
 
+        /// <summary>Фиксация: финальная поза удара, которую персонаж держит после отхода.</summary>
+        public StrikePhaseMotion Finish => _finish;
+
         /// <summary>Есть ли у удара заданное движение. Пустой блок означает «рисунка нет».</summary>
         public bool IsFilled =>
-            _windup != null && _active != null && _recovery != null
+            _windup != null && _active != null && _recovery != null && _finish != null
             && (_windup.To.Hand != Vector3.zero || _active.To.Hand != Vector3.zero);
     }
 }

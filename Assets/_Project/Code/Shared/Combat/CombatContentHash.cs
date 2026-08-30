@@ -133,8 +133,8 @@ namespace _Project.Code.Shared.Combat
                     AddInt(ref hash, action.WindupTicks);
                     AddInt(ref hash, action.ActiveTicks);
                     AddInt(ref hash, action.RecoveryTicks);
+                    AddInt(ref hash, action.FinishTicks);
                     AddInt(ref hash, action.ContinueWindowTicks);
-                    AddInt(ref hash, action.ComboGraceTicks);
                     AddHitShape(ref hash, action.HitShape);
                     AddEffects(ref hash, action.Effects);
                 }

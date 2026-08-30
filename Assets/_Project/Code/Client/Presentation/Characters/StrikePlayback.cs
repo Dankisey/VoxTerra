@@ -26,9 +26,15 @@ namespace _Project.Code.Client.Presentation.Characters
         private uint _phaseStartedAtTick;
         private int _phaseDurationTicks;
         private bool _isActive;
+        private bool _isReleasing;
+        private uint _releasedAtTick;
+        private int _releaseTicks;
 
         /// <summary>Идёт ли сейчас удар, у которого есть заданное движение.</summary>
         public bool IsActive => _isActive;
+
+        /// <summary>Отдаёт ли удар кости обратно процедурному слою прямо сейчас.</summary>
+        public bool IsReleasing => _isReleasing;
 
         /// <summary>Фаза, которую показываем.</summary>
         public CombatActionPhase Phase => (CombatActionPhase)_phaseIndex;
@@ -36,11 +42,16 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Доля пройденной фазы от нуля до единицы.</summary>
         public float Progress { get; private set; }
 
+        /// <summary>Насколько поза удара перевешивает процедурную. Единица — целиком удар.</summary>
+        public float Weight { get; private set; }
+
         public void Stop()
         {
             _isActive = false;
+            _isReleasing = false;
             _instanceId = 0u;
             Progress = 0f;
+            Weight = 0f;
         }
 
         /// <summary>
@@ -53,8 +64,12 @@ namespace _Project.Code.Client.Presentation.Characters
         public void Update(uint tick, float alpha, in VisibleCombatAction action, int phaseDurationTicks)
         {
             bool restarted = _isActive == false
+                || _isReleasing
                 || action.InstanceId != _instanceId
                 || action.PhaseIndex != _phaseIndex;
+
+            _isReleasing = false;
+            Weight = 1f;
 
             if (restarted)
             {
@@ -78,6 +93,51 @@ namespace _Project.Code.Client.Presentation.Characters
                 : tick - _phaseStartedAtTick + math.saturate(alpha);
 
             Progress = math.saturate(elapsed / _phaseDurationTicks);
+        }
+
+        /// <summary>
+        /// Отдаёт кости процедурному слою за несколько тиков вместо того, чтобы бросить их
+        /// на одном кадре.
+        /// </summary>
+        /// <remarks>
+        /// Зовётся, когда действие кончилось, а поза удара ещё стоит на костях. Без этого
+        /// возврата кисть с клинком прыгает из финальной позы в боевую стойку за один кадр —
+        /// снаружи это читается как щелчок, и ровно на нём заканчивалась каждая связка.
+        ///
+        /// Возвращает <c>false</c>, когда отдавать больше нечего: удар кончился совсем.
+        /// Прерванный на замахе удар не доигрывается — держать позу незаконченного удара
+        /// значило бы показывать то, чего в симуляции нет.
+        /// </remarks>
+        public bool Release(uint tick, float alpha, int releaseTicks, bool wasFinished)
+        {
+            if (_isActive == false)
+                return false;
+
+            if (_isReleasing == false)
+            {
+                if (wasFinished == false)
+                {
+                    Stop();
+
+                    return false;
+                }
+
+                _isReleasing = true;
+                _releasedAtTick = tick;
+                _releaseTicks = math.max(releaseTicks, 1);
+                Progress = 1f;
+            }
+
+            float elapsed = tick < _releasedAtTick ? 0f : tick - _releasedAtTick + math.saturate(alpha);
+
+            Weight = 1f - math.saturate(elapsed / _releaseTicks);
+
+            if (Weight > 0f)
+                return true;
+
+            Stop();
+
+            return false;
         }
     }
 }

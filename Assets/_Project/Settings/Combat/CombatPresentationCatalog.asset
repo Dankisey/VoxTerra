@@ -18,178 +18,253 @@ MonoBehaviour:
     _clip: {fileID: 0}
     _effectPrefab: {fileID: 0}
     _sound: {fileID: 0}
+    _drawsFromSheath: 1
+    _isTwoHandedGrip: 0
+    _sheathesOnFinish: 0
     _motion:
       _windup:
         _from:
-          _hand: {x: 0.1800, y: 0.8000, z: 0.4200}
-          _bladeDirection: {x: 0.1032, y: 0.6452, z: 0.7570}
+          _hand: {x: -0.3500, y: 0.8160, z: 0.5200}
+          _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
           _bladeRollDegrees: 0
-          _leanDegrees: 6
-          _twistDegrees: 0
-          _headPitchDegrees: 0
+          _leanDegrees: 4
+          _twistDegrees: -26
+          _headPitchDegrees: -3
         _to:
-          _hand: {x: 0.5400, y: 1.4000, z: -0.1000}
-          _bladeDirection: {x: 0.4598, y: 0.4926, z: -0.7389}
+          _hand: {x: -0.3700, y: 0.7900, z: 0.4900}
+          _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
           _bladeRollDegrees: 0
-          _leanDegrees: -10
-          _twistDegrees: 34
-          _headPitchDegrees: 0
-        _handArc: {x: 0.1858, y: -0.1800, z: 0.1215}
-        _tipArc: {x: 0.2729, y: 1.1624, z: 1.0299}
-        _ease: 1.6
+          _leanDegrees: 11
+          _twistDegrees: -48
+          _headPitchDegrees: -8
+        _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _tipArc: {x: 0.0000, y: 0.0004, z: -0.0001}
+        _ease: 0.7
+        _holdShare: 0
       _active:
         _from:
-          _hand: {x: 0.3400, y: 1.2000, z: 0.4690}
-          _bladeDirection: {x: 0.8698, y: 0.3540, z: 0.3439}
+          _hand: {x: -0.3700, y: 0.7900, z: 0.4900}
+          _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
           _bladeRollDegrees: 0
-          _leanDegrees: 0
-          _twistDegrees: 20
-          _headPitchDegrees: 0
+          _leanDegrees: 11
+          _twistDegrees: -48
+          _headPitchDegrees: -8
         _to:
-          _hand: {x: -0.0200, y: 0.8600, z: 0.4400}
-          _bladeDirection: {x: -0.6610, y: -0.2373, z: 0.7119}
+          _hand: {x: 0.5800, y: 1.3200, z: 0.3400}
+          _bladeDirection: {x: 0.4009, y: 0.8619, z: 0.3107}
           _bladeRollDegrees: 0
-          _leanDegrees: 18
-          _twistDegrees: -30
-          _headPitchDegrees: 0
-        _handArc: {x: -0.0800, y: 0.0400, z: 0.0110}
-        _tipArc: {x: -1.3905, y: 0.2450, z: 1.1956}
-        _ease: 0.85
+          _leanDegrees: -8
+          _twistDegrees: 34
+          _headPitchDegrees: 6
+        _handArc: {x: 0.3900, y: -0.2100, z: 0.2700}
+        _tipArc: {x: -0.7989, y: -1.0959, z: 3.6326}
+        _ease: 0.9
+        _holdShare: 0
       _recovery:
         _from:
-          _hand: {x: -0.0200, y: 0.8600, z: 0.4400}
-          _bladeDirection: {x: -0.6610, y: -0.2373, z: 0.7119}
+          _hand: {x: 0.5800, y: 1.3200, z: 0.3400}
+          _bladeDirection: {x: 0.4009, y: 0.8619, z: 0.3107}
           _bladeRollDegrees: 0
-          _leanDegrees: 18
-          _twistDegrees: -30
-          _headPitchDegrees: 0
+          _leanDegrees: -8
+          _twistDegrees: 34
+          _headPitchDegrees: 6
         _to:
-          _hand: {x: 0.1800, y: 0.8000, z: 0.4200}
-          _bladeDirection: {x: 0.1032, y: 0.6452, z: 0.7570}
+          _hand: {x: 0.5600, y: 1.3600, z: 0.4600}
+          _bladeDirection: {x: 0.0000, y: 1.0000, z: 0.0000}
           _bladeRollDegrees: 0
-          _leanDegrees: 6
-          _twistDegrees: 0
-          _headPitchDegrees: 0
-        _handArc: {x: -0.2400, y: -0.0900, z: -0.1650}
-        _tipArc: {x: -1.5439, y: -1.3486, z: -0.9023}
-        _ease: 1
+          _leanDegrees: 2
+          _twistDegrees: 14
+          _headPitchDegrees: -1
+        _handArc: {x: 0.0600, y: 0.0400, z: 0.0400}
+        _tipArc: {x: 0.3711, y: 0.1049, z: -0.0564}
+        _ease: 0.6
+        _holdShare: 0
+      _finish:
+        _from:
+          _hand: {x: 0.5600, y: 1.3600, z: 0.4600}
+          _bladeDirection: {x: 0.0000, y: 1.0000, z: 0.0000}
+          _bladeRollDegrees: 0
+          _leanDegrees: 2
+          _twistDegrees: 14
+          _headPitchDegrees: -1
+        _to:
+          _hand: {x: 0.5600, y: 1.3450, z: 0.4500}
+          _bladeDirection: {x: 0.0000, y: 1.0000, z: 0.0000}
+          _bladeRollDegrees: 0
+          _leanDegrees: 2
+          _twistDegrees: 12
+          _headPitchDegrees: -1
+        _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _ease: 0.45
+        _holdShare: 0
   - _id: 2
     _animatorStateName: 
     _clip: {fileID: 0}
     _effectPrefab: {fileID: 0}
     _sound: {fileID: 0}
+    _drawsFromSheath: 0
+    _isTwoHandedGrip: 0
+    _sheathesOnFinish: 0
     _motion:
       _windup:
         _from:
-          _hand: {x: -0.0600, y: 0.8000, z: 0.3600}
-          _bladeDirection: {x: -0.8008, y: -0.3239, z: 0.5039}
+          _hand: {x: 0.5600, y: 1.3450, z: 0.4500}
+          _bladeDirection: {x: 0.0000, y: 1.0000, z: 0.0000}
           _bladeRollDegrees: 0
-          _leanDegrees: 14
-          _twistDegrees: -18
-          _headPitchDegrees: 0
+          _leanDegrees: 2
+          _twistDegrees: 12
+          _headPitchDegrees: -1
         _to:
-          _hand: {x: -0.1200, y: 0.8400, z: 0.3130}
-          _bladeDirection: {x: -0.8098, y: -0.0083, z: -0.5867}
+          _hand: {x: 0.5800, y: 1.4600, z: 0.1000}
+          _bladeDirection: {x: 0.3410, y: 0.5215, z: -0.7822}
           _bladeRollDegrees: 0
-          _leanDegrees: 10
-          _twistDegrees: -30
-          _headPitchDegrees: 0
-        _handArc: {x: -0.0200, y: -0.2000, z: -0.0470}
-        _tipArc: {x: -0.2416, y: -0.4158, z: -1.1259}
-        _ease: 1.6
+          _leanDegrees: -14
+          _twistDegrees: 44
+          _headPitchDegrees: 10
+        _handArc: {x: 0.2200, y: 0.0350, z: 0.0900}
+        _tipArc: {x: 0.2591, y: 0.5200, z: 0.3990}
+        _ease: 0.7
+        _holdShare: 0
       _active:
         _from:
-          _hand: {x: -0.0600, y: 0.8800, z: 0.3800}
-          _bladeDirection: {x: -0.4617, y: 0.0471, z: 0.8858}
+          _hand: {x: 0.5800, y: 1.4600, z: 0.1000}
+          _bladeDirection: {x: 0.3410, y: 0.5215, z: -0.7822}
           _bladeRollDegrees: 0
-          _leanDegrees: 12
-          _twistDegrees: -20
-          _headPitchDegrees: 0
+          _leanDegrees: -14
+          _twistDegrees: 44
+          _headPitchDegrees: 10
         _to:
-          _hand: {x: 0.3000, y: 1.3400, z: 0.4690}
-          _bladeDirection: {x: 0.5316, y: 0.5139, z: 0.6733}
+          _hand: {x: -0.1200, y: 0.8400, z: 0.4400}
+          _bladeDirection: {x: -0.6004, y: -0.4203, z: 0.6804}
           _bladeRollDegrees: 0
-          _leanDegrees: -8
-          _twistDegrees: 32
-          _headPitchDegrees: 0
-        _handArc: {x: -0.1200, y: -0.1400, z: 0.0710}
-        _tipArc: {x: 0.1568, y: -0.4763, z: 0.6530}
-        _ease: 0.85
+          _leanDegrees: 24
+          _twistDegrees: -38
+          _headPitchDegrees: -17
+        _handArc: {x: 0.6600, y: -0.1000, z: 0.7800}
+        _tipArc: {x: 0.3211, y: 0.1513, z: 3.1095}
+        _ease: 0.9
+        _holdShare: 0
       _recovery:
         _from:
-          _hand: {x: 0.3000, y: 1.3400, z: 0.4690}
-          _bladeDirection: {x: 0.5316, y: 0.5139, z: 0.6733}
+          _hand: {x: -0.1200, y: 0.8400, z: 0.4400}
+          _bladeDirection: {x: -0.6004, y: -0.4203, z: 0.6804}
           _bladeRollDegrees: 0
-          _leanDegrees: -8
-          _twistDegrees: 32
-          _headPitchDegrees: 0
+          _leanDegrees: 24
+          _twistDegrees: -38
+          _headPitchDegrees: -17
         _to:
-          _hand: {x: 0.1800, y: 0.8000, z: 0.4200}
-          _bladeDirection: {x: 0.1032, y: 0.6452, z: 0.7570}
+          _hand: {x: -0.3000, y: 0.9000, z: 0.5000}
+          _bladeDirection: {x: -0.4511, y: -0.5514, z: 0.7018}
           _bladeRollDegrees: 0
-          _leanDegrees: 6
-          _twistDegrees: 0
-          _headPitchDegrees: 0
-        _handArc: {x: 0.9979, y: 0.2700, z: -0.0612}
-        _tipArc: {x: 1.7983, y: 1.0259, z: -0.3271}
-        _ease: 1
+          _leanDegrees: 10
+          _twistDegrees: -20
+          _headPitchDegrees: -7
+        _handArc: {x: -0.0200, y: -0.0400, z: 0.1000}
+        _tipArc: {x: 0.1646, y: -0.0127, z: 0.1296}
+        _ease: 0.6
+        _holdShare: 0
+      _finish:
+        _from:
+          _hand: {x: -0.3000, y: 0.9000, z: 0.5000}
+          _bladeDirection: {x: -0.4511, y: -0.5514, z: 0.7018}
+          _bladeRollDegrees: 0
+          _leanDegrees: 10
+          _twistDegrees: -20
+          _headPitchDegrees: -7
+        _to:
+          _hand: {x: -0.3000, y: 0.8850, z: 0.4900}
+          _bladeDirection: {x: -0.4511, y: -0.5514, z: 0.7018}
+          _bladeRollDegrees: 0
+          _leanDegrees: 10
+          _twistDegrees: -18
+          _headPitchDegrees: -7
+        _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+        _ease: 0.45
+        _holdShare: 0
   - _id: 3
     _animatorStateName: 
     _clip: {fileID: 0}
     _effectPrefab: {fileID: 0}
     _sound: {fileID: 0}
+    _drawsFromSheath: 0
+    _isTwoHandedGrip: 1
+    _sheathesOnFinish: 1
     _motion:
       _windup:
         _from:
-          _hand: {x: 0.5500, y: 1.2800, z: 0.2800}
-          _bladeDirection: {x: 0.4369, y: 0.7863, z: 0.4369}
+          _hand: {x: -0.3000, y: 0.8850, z: 0.4900}
+          _bladeDirection: {x: -0.4511, y: -0.5514, z: 0.7018}
           _bladeRollDegrees: 0
-          _leanDegrees: -6
-          _twistDegrees: 11
-          _headPitchDegrees: 0
+          _leanDegrees: 10
+          _twistDegrees: -18
+          _headPitchDegrees: -7
         _to:
-          _hand: {x: 0.5400, y: 1.4400, z: -0.0200}
-          _bladeDirection: {x: 0.0515, y: 0.8631, z: -0.5024}
-          _bladeRollDegrees: 0
-          _leanDegrees: -10
-          _twistDegrees: 0
-          _headPitchDegrees: 0
-        _handArc: {x: -0.0075, y: 0.0300, z: 0.1350}
-        _tipArc: {x: -0.3452, y: 0.3048, z: -0.5036}
-        _ease: 1.6
-      _active:
-        _from:
-          _hand: {x: 0.5000, y: 1.4800, z: 0.2000}
-          _bladeDirection: {x: -0.0724, y: 0.9846, z: 0.1593}
-          _bladeRollDegrees: 0
-          _leanDegrees: -2
-          _twistDegrees: 0
-          _headPitchDegrees: 0
-        _to:
-          _hand: {x: 0.1000, y: 0.8800, z: 0.4600}
-          _bladeDirection: {x: 0.0547, y: -0.4812, z: 0.8749}
-          _bladeRollDegrees: 0
-          _leanDegrees: 19
-          _twistDegrees: 0
-          _headPitchDegrees: -24
-        _handArc: {x: 0.1982, y: 0.1800, z: 0.6720}
-        _tipArc: {x: 1.1460, y: -2.0856, z: 1.8418}
-        _ease: 0.85
-      _recovery:
-        _from:
-          _hand: {x: 0.1000, y: 0.8800, z: 0.4600}
-          _bladeDirection: {x: 0.0547, y: -0.4812, z: 0.8749}
-          _bladeRollDegrees: 0
-          _leanDegrees: 19
-          _twistDegrees: 0
-          _headPitchDegrees: -24
-        _to:
-          _hand: {x: 0.1800, y: 0.8000, z: 0.4200}
-          _bladeDirection: {x: 0.1032, y: 0.6452, z: 0.7570}
+          _hand: {x: -0.5000, y: 1.1000, z: 0.2600}
+          _bladeDirection: {x: -0.7008, y: 0.0601, z: -0.7108}
           _bladeRollDegrees: 0
           _leanDegrees: 6
-          _twistDegrees: 0
-          _headPitchDegrees: 0
-        _handArc: {x: -0.1050, y: -0.0420, z: -0.0700}
-        _tipArc: {x: -0.1484, y: -0.9935, z: 0.1560}
-        _ease: 1
+          _twistDegrees: -50
+          _headPitchDegrees: -4
+        _handArc: {x: -0.1600, y: 0.1350, z: 0.1300}
+        _tipArc: {x: -0.0078, y: 1.5367, z: 0.6633}
+        _ease: 0.55
+        _holdShare: 0
+      _active:
+        _from:
+          _hand: {x: -0.5000, y: 1.1000, z: 0.2600}
+          _bladeDirection: {x: -0.7008, y: 0.0601, z: -0.7108}
+          _bladeRollDegrees: 0
+          _leanDegrees: 6
+          _twistDegrees: -50
+          _headPitchDegrees: -4
+        _to:
+          _hand: {x: 0.5400, y: 1.0600, z: 0.3600}
+          _bladeDirection: {x: 0.7008, y: 0.0601, z: 0.7108}
+          _bladeRollDegrees: 0
+          _leanDegrees: 10
+          _twistDegrees: 50
+          _headPitchDegrees: -7
+        _handArc: {x: 0.0000, y: 0.0400, z: 0.4200}
+        _tipArc: {x: -0.0400, y: -0.0365, z: 3.1800}
+        _ease: 0.9
+        _holdShare: 0
+      _recovery:
+        _from:
+          _hand: {x: 0.5400, y: 1.0600, z: 0.3600}
+          _bladeDirection: {x: 0.7008, y: 0.0601, z: 0.7108}
+          _bladeRollDegrees: 0
+          _leanDegrees: 10
+          _twistDegrees: 50
+          _headPitchDegrees: -7
+        _to:
+          _hand: {x: 0.5600, y: 1.1000, z: 0.3400}
+          _bladeDirection: {x: 0.7217, y: -0.1203, z: 0.6816}
+          _bladeRollDegrees: 0
+          _leanDegrees: 6
+          _twistDegrees: 30
+          _headPitchDegrees: -4
+        _handArc: {x: 0.0600, y: 0.0000, z: 0.0200}
+        _tipArc: {x: 0.2103, y: -0.0715, z: 0.0545}
+        _ease: 0.6
+        _holdShare: 0
+      _finish:
+        _from:
+          _hand: {x: 0.5600, y: 1.1000, z: 0.3400}
+          _bladeDirection: {x: 0.7217, y: -0.1203, z: 0.6816}
+          _bladeRollDegrees: 0
+          _leanDegrees: 6
+          _twistDegrees: 30
+          _headPitchDegrees: -4
+        _to:
+          _hand: {x: -0.3500, y: 0.8160, z: 0.5200}
+          _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
+          _bladeRollDegrees: 0
+          _leanDegrees: 4
+          _twistDegrees: -26
+          _headPitchDegrees: -3
+        _handArc: {x: 0.5900, y: 0.5840, z: 0.2400}
+        _tipArc: {x: -3.9702, y: 2.1409, z: 0.5576}
+        _ease: 0.75
+        _holdShare: 0.73
