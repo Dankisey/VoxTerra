@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Characters;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -20,17 +21,23 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly CharacterRigView _view;
         private readonly List<WeaponPieceObject> _pieces;
         private readonly bool _stowsInGuard;
+        private readonly BowStringVisual _bowString;
 
         private bool _isDrawn;
         private bool _isStowed;
         private CombatActionPhase _phase;
         private bool _hasApplied;
 
-        public WeaponAssembly(CharacterRigView view, List<WeaponPieceObject> pieces, bool stowsInGuard = false)
+        public WeaponAssembly(
+            CharacterRigView view,
+            List<WeaponPieceObject> pieces,
+            Material material,
+            bool stowsInGuard = false)
         {
             _stowsInGuard = stowsInGuard;
             _view = view;
             _pieces = pieces;
+            _bowString = BowStringVisual.Create(pieces, material);
         }
 
         /// <summary>Вооружён ли персонаж в том виде, в котором его последний раз поставили.</summary>
@@ -81,6 +88,22 @@ namespace _Project.Code.Client.Presentation.Combat
 
             for (int index = 0; index < _pieces.Count; index++)
                 Apply(_pieces[index], isDrawn && isStowed == false, phase);
+
+            _bowString?.Reset();
+        }
+
+        /// <summary>
+        /// Сводит тянущую кисть, середину тетивы и хвост стрелы в одну мировую точку.
+        /// </summary>
+        public void ApplyBowPose(Vector3 stringHandPosition, Vector3 aimDirection)
+        {
+            _bowString?.Apply(stringHandPosition, aimDirection);
+        }
+
+        /// <summary>Возвращает тетиву в прямое положение после выхода из позы натяжения.</summary>
+        public void ResetBowPose()
+        {
+            _bowString?.Reset();
         }
 
         /// <summary>
@@ -303,6 +326,125 @@ namespace _Project.Code.Client.Presentation.Combat
                 _view.RestRotationOf(placement.Bone),
                 placement.Offset,
                 placement.Rotation);
+        }
+
+        /// <summary>Две половины тетивы и стрела, которые следуют за тянущей кистью.</summary>
+        private sealed class BowStringVisual
+        {
+            private const float STRING_THICKNESS = CharacterCatalogLimits.ART_VOXEL_SIZE * 0.5f;
+            private const float MIN_SEGMENT_LENGTH = 1e-4f;
+
+            private readonly Transform _bow;
+            private readonly Transform _nock;
+            private readonly Transform _upperString;
+            private readonly Transform _lowerString;
+            private readonly Vector3 _upperTip;
+            private readonly Vector3 _lowerTip;
+            private readonly Vector3 _relaxedNock;
+
+            private BowStringVisual(Transform bow, Transform nock, Material material, Bounds bounds)
+            {
+                _bow = bow;
+                _nock = nock;
+
+                float inset = STRING_THICKNESS * 0.5f;
+                float x = bounds.center.x;
+                float z = bounds.min.z + inset;
+
+                _upperTip = new Vector3(x, bounds.max.y - inset, z);
+                _lowerTip = new Vector3(x, bounds.min.y + inset, z);
+                _relaxedNock = new Vector3(x, bounds.center.y, z);
+                _upperString = CreateSegment("Upper String", bow, material);
+                _lowerString = CreateSegment("Lower String", bow, material);
+
+                Reset();
+            }
+
+            public static BowStringVisual Create(
+                IReadOnlyList<WeaponPieceObject> pieces,
+                Material material)
+            {
+                Transform bow = null;
+                Transform nock = null;
+
+                for (int index = 0; index < pieces.Count; index++)
+                {
+                    WeaponPieceObject piece = pieces[index];
+
+                    if (piece.Instance == null)
+                        continue;
+
+                    if (piece.Piece.IsPosed)
+                        bow = piece.Instance.transform;
+
+                    if (piece.Piece.FollowsBowString)
+                        nock = piece.Instance.transform;
+                }
+
+                if (bow == null || nock == null || material == null)
+                    return null;
+
+                MeshFilter bowFilter = bow.GetComponent<MeshFilter>();
+
+                if (bowFilter == null || bowFilter.sharedMesh == null)
+                    return null;
+
+                return new BowStringVisual(bow, nock, material, bowFilter.sharedMesh.bounds);
+            }
+
+            public void Reset()
+            {
+                PlaceSegment(_upperString, _upperTip, _relaxedNock);
+                PlaceSegment(_lowerString, _lowerTip, _relaxedNock);
+            }
+
+            public void Apply(Vector3 stringHandPosition, Vector3 aimDirection)
+            {
+                if (_bow.gameObject.activeInHierarchy == false)
+                    return;
+
+                Vector3 localNock = _bow.InverseTransformPoint(stringHandPosition);
+
+                PlaceSegment(_upperString, _upperTip, localNock);
+                PlaceSegment(_lowerString, _lowerTip, localNock);
+
+                if (_nock.gameObject.activeInHierarchy == false)
+                    return;
+
+                Vector3 direction = aimDirection.sqrMagnitude < MIN_SEGMENT_LENGTH * MIN_SEGMENT_LENGTH
+                    ? _bow.forward
+                    : aimDirection.normalized;
+
+                _nock.SetPositionAndRotation(
+                    stringHandPosition,
+                    Quaternion.FromToRotation(Vector3.up, direction));
+            }
+
+            private static Transform CreateSegment(string name, Transform parent, Material material)
+            {
+                GameObject segment = new GameObject(name);
+                MeshFilter filter = segment.AddComponent<MeshFilter>();
+                MeshRenderer renderer = segment.AddComponent<MeshRenderer>();
+
+                filter.sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+                renderer.sharedMaterial = material;
+                segment.transform.SetParent(parent, false);
+
+                return segment.transform;
+            }
+
+            private static void PlaceSegment(Transform segment, Vector3 from, Vector3 to)
+            {
+                Vector3 direction = to - from;
+                float length = direction.magnitude;
+
+                if (length < MIN_SEGMENT_LENGTH)
+                    return;
+
+                segment.localPosition = (from + to) * 0.5f;
+                segment.localRotation = Quaternion.FromToRotation(Vector3.up, direction / length);
+                segment.localScale = new Vector3(STRING_THICKNESS, length, STRING_THICKNESS);
+            }
         }
     }
 

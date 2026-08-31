@@ -1,4 +1,6 @@
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
@@ -19,14 +21,18 @@ namespace _Project.Code.Server.Net.Systems
     /// </remarks>
     public sealed class WriteEntityStateToBridgeSystem : IteratingSystem
     {
+        private readonly GameContext _game;
         private readonly NetworkObjectRegistry _objects;
+        private readonly DodgeDefinition _dodge;
 
-        public WriteEntityStateToBridgeSystem(Contexts contexts, NetworkObjectRegistry objects)
+        public WriteEntityStateToBridgeSystem(Contexts contexts, NetworkObjectRegistry objects, CombatCatalog catalog)
             : base(contexts.game, GameMatcher.AllOf(
                 GameMatcher.NetworkId,
                 GameMatcher.Velocity))
         {
+            _game = contexts.game;
             _objects = objects;
+            _dodge = catalog.Definitions.Dodge;
         }
 
         protected override void Execute(GameEntity entity)
@@ -34,7 +40,14 @@ namespace _Project.Code.Server.Net.Systems
             if (_objects.TryGetBridge(entity.networkId.Value, out PlayerNetworkBridge bridge) == false)
                 return;
 
-            bridge.WriteSimulationState(entity.velocity.Value, entity.isGrounded, LookOf(entity));
+            uint tick = (uint)_game.simulationTick.Value;
+
+            bridge.WriteSimulationState(
+                entity.velocity.Value,
+                entity.isGrounded,
+                LookOf(entity),
+                entity.isDead,
+                CombatInvulnerability.UntilTick(entity, _dodge, tick));
         }
 
         /// <summary>

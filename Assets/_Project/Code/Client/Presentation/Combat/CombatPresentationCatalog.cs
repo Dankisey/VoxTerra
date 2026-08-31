@@ -13,8 +13,19 @@ namespace _Project.Code.Client.Presentation.Combat
     public sealed class CombatPresentationCatalog : ScriptableObject
     {
         [SerializeField] private List<CombatPresentationCue> _cues = new List<CombatPresentationCue>();
+        [SerializeField] private CombatFeedbackSettings _feedback = new CombatFeedbackSettings();
 
         public IReadOnlyList<CombatPresentationCue> Cues => _cues;
+        public CombatFeedbackSettings Feedback
+        {
+            get
+            {
+                if (_feedback == null)
+                    _feedback = new CombatFeedbackSettings();
+
+                return _feedback;
+            }
+        }
 
         public bool TryGetCue(ushort id, out CombatPresentationCue cue)
         {
@@ -38,6 +49,31 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             _cues = cues == null ? new List<CombatPresentationCue>() : new List<CombatPresentationCue>(cues);
         }
+    }
+
+    /// <summary>Только клиентские длительности и амплитуды обратной связи от попадания.</summary>
+    [System.Serializable]
+    public sealed class CombatFeedbackSettings
+    {
+        [Min(0f)] [SerializeField] private float _hitStopSeconds = 0.05f;
+        [Min(0f)] [SerializeField] private float _cameraKickDegrees = 1.75f;
+        [Min(0f)] [SerializeField] private float _cameraKickSeconds = 0.14f;
+        [Min(0.001f)] [SerializeField] private float _damageNumberLifetimeSeconds = 0.9f;
+        [Min(0f)] [SerializeField] private float _damageNumberRise = 0.45f;
+        [Min(0.001f)] [SerializeField] private float _reactionSeconds = 0.3f;
+        [Min(0f)] [SerializeField] private float _reactionLeanDegrees = 9f;
+        [Range(0f, 1f)] [SerializeField] private float _flashPeak = 1f;
+        [SerializeField] private Color _flashColor = new Color(1f, 0.05f, 0.02f, 1f);
+
+        public float HitStopSeconds => _hitStopSeconds;
+        public float CameraKickDegrees => _cameraKickDegrees;
+        public float CameraKickSeconds => _cameraKickSeconds;
+        public float DamageNumberLifetimeSeconds => _damageNumberLifetimeSeconds;
+        public float DamageNumberRise => _damageNumberRise;
+        public float ReactionSeconds => _reactionSeconds;
+        public float ReactionLeanDegrees => _reactionLeanDegrees;
+        public float FlashPeak => _flashPeak;
+        public Color FlashColor => _flashColor;
     }
 
     /// <summary>Клип, модель и эффект существуют только на клиенте и не могут менять правила боя.</summary>

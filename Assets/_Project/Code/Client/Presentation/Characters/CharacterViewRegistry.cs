@@ -57,6 +57,24 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Персонажи на экране. По этому списку идёт шагатель.</summary>
         public Dictionary<int, CharacterView>.ValueCollection Views => _views.Values;
 
+        /// <summary>Находит отображение по стабильному идентификатору сущности.</summary>
+        public bool TryGetByNetworkId(uint networkId, out CharacterView view)
+        {
+            foreach (KeyValuePair<int, CharacterView> pair in _views)
+            {
+                if (pair.Value.NetworkId != networkId)
+                    continue;
+
+                view = pair.Value;
+
+                return true;
+            }
+
+            view = null;
+
+            return false;
+        }
+
         public void Initialize()
         {
             _network.ClientManager.Objects.OnSpawnedAdd += OnSpawnedAdd;

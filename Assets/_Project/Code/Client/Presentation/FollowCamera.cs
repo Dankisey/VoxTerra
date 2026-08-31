@@ -45,6 +45,10 @@ namespace _Project.Code.Client.Presentation
         private uint _transitionStartTick;
         private float _transitionStartWeight;
         private uint _seenModeChangeTick;
+        private float _kickStartedAtTime;
+        private float _kickDurationSeconds;
+        private float _kickPitchDegrees;
+        private float _kickYawDegrees;
 
         /// <summary>Есть ли кого показывать. До появления своего игрока камера стоит там, где стояла.</summary>
         public bool HasTarget => _target != null;
@@ -76,6 +80,26 @@ namespace _Project.Code.Client.Presentation
             ApplyTransform();
         }
 
+        /// <summary>Коротко дёргает только камеру локального персонажа, получившего урон.</summary>
+        public void Kick(Vector3 impactDirection, float degrees, float durationSeconds)
+        {
+            if (degrees <= 0f || durationSeconds <= 0f)
+                return;
+
+            Vector3 direction = impactDirection.sqrMagnitude > Mathf.Epsilon
+                ? impactDirection.normalized
+                : transform.forward;
+            Vector3 localDirection = transform.InverseTransformDirection(direction);
+            float horizontalSign = Mathf.Abs(localDirection.x) > Mathf.Epsilon
+                ? Mathf.Sign(localDirection.x)
+                : 1f;
+
+            _kickStartedAtTime = Time.unscaledTime;
+            _kickDurationSeconds = durationSeconds;
+            _kickPitchDegrees = -degrees;
+            _kickYawDegrees = -horizontalSign * degrees * 0.35f;
+        }
+
         public void LateTick()
         {
             if (_target == null)
@@ -93,7 +117,6 @@ namespace _Project.Code.Client.Presentation
             // от частоты кадров, иначе на 30 и на 144 FPS камера догоняет по-разному.
             float step = 1f - Mathf.Exp(-_settings.FollowResponsiveness * Time.deltaTime);
             _pivot = Vector3.Lerp(_pivot, PivotOf(_target.position), step);
-
             ApplyTransform();
         }
 
@@ -106,10 +129,9 @@ namespace _Project.Code.Client.Presentation
         {
             Quaternion freeRotation = math.mul(quaternion.RotateY(_look.Yaw), quaternion.RotateX(_look.Pitch));
             Vector3 freePosition = _pivot - freeRotation * Vector3.forward * _freeDistance;
-
             if (_combatContent.IsValidated == false)
             {
-                transform.SetPositionAndRotation(freePosition, freeRotation);
+                transform.SetPositionAndRotation(freePosition, ApplyKick(freeRotation));
                 return;
             }
 
@@ -135,7 +157,31 @@ namespace _Project.Code.Client.Presentation
                 transition,
                 _combatContent.Aim.CollisionMargin).Position;
 
-            transform.SetPositionAndRotation(position, rotation);
+            transform.SetPositionAndRotation(position, ApplyKick(rotation));
+        }
+
+        private Quaternion ApplyKick(Quaternion rotation)
+        {
+            if (_kickDurationSeconds <= 0f)
+                return rotation;
+
+            float elapsed = Time.unscaledTime - _kickStartedAtTime;
+
+            if (elapsed >= _kickDurationSeconds)
+            {
+                _kickDurationSeconds = 0f;
+
+                return rotation;
+            }
+
+            float weight = 1f - Mathf.Clamp01(elapsed / _kickDurationSeconds);
+            weight *= weight;
+            Quaternion offset = Quaternion.Euler(
+                _kickPitchDegrees * weight,
+                _kickYawDegrees * weight,
+                0f);
+
+            return rotation * offset;
         }
 
         private float CombatWeightAt(uint tick)

@@ -111,6 +111,20 @@ namespace _Project.Code.Client.Presentation.Characters
                 pair.Key.localPosition = pair.Value;
         }
 
+        /// <summary>Возвращает позвоночник и грудь к позе, которую им оставляет цепочка от таза.</summary>
+        /// <remarks>
+        /// Удар задаёт этим костям абсолютные мировые повороты. Когда его вес падает,
+        /// смешивать надо от позы покоя, а не от прошлого кадра удара: иначе обе стороны
+        /// интерполяции остаются одной и той же финальной позой и спина не возвращается.
+        /// Локальный покой сохраняет наклон и курс таза, потому что кости наследуют их
+        /// обычным образом по иерархии.
+        /// </remarks>
+        public void RestoreTorso(float weight)
+        {
+            RestoreLocalRotation(HumanBodyBones.Spine, weight);
+            RestoreLocalRotation(HumanBodyBones.Chest, weight);
+        }
+
         /// <summary>Трансформ гуманоидной кости. Возвращает <c>null</c>, если слот не размечен в аватаре.</summary>
         public Transform BoneOf(HumanBodyBones bone)
         {
@@ -127,6 +141,18 @@ namespace _Project.Code.Client.Presentation.Characters
                 return rotation;
 
             return Quaternion.identity;
+        }
+
+        private void RestoreLocalRotation(HumanBodyBones bone, float weight)
+        {
+            Transform target = BoneOf(bone);
+
+            if (target == null || _restLocalRotations.TryGetValue(target, out Quaternion rest) == false)
+                return;
+
+            target.localRotation = weight >= 1f
+                ? rest
+                : Quaternion.Slerp(target.localRotation, rest, Mathf.Clamp01(weight));
         }
 
         private void CaptureRestPose()

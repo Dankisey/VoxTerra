@@ -1,6 +1,5 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
@@ -33,28 +32,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
             uint tick = (uint)_game.simulationTick.Value;
 
-            if (target.hasSpawnProtectionUntilTick && tick < target.spawnProtectionUntilTick.Value)
-                return;
-
-            if (HasDodgeIFrames(target, tick))
+            if (tick < CombatInvulnerability.UntilTick(target, _dodge, tick))
                 return;
 
             entity.isDamageAllowed = true;
-        }
-
-        private bool HasDodgeIFrames(GameEntity target, uint tick)
-        {
-            if (target.hasCombatActionState == false || target.hasDodgeIFramesUntilTick == false)
-                return false;
-
-            CombatActionStateComponent action = target.combatActionState;
-
-            if (action.ActionId != (ushort)CombatActionId.Dodge || action.PhaseIndex != (byte)CombatActionPhase.Dodge)
-                return false;
-
-            uint firstIFrameTick = action.PhaseStartedAtTick + (uint)_dodge.IframeStartTick;
-
-            return tick >= firstIFrameTick && tick < target.dodgeIFramesUntilTick.Value;
         }
     }
 }

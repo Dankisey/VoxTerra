@@ -13,6 +13,8 @@ Shader "CubePG/Character Vertex Color"
     {
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         _AmbientBoost ("Ambient Boost", Range(0, 1)) = 0.05
+        _DamageFlashColor ("Damage Flash Color", Color) = (1, 0.18, 0.08, 1)
+        _DamageFlash ("Damage Flash", Range(0, 1)) = 0
     }
 
     SubShader
@@ -48,6 +50,8 @@ Shader "CubePG/Character Vertex Color"
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
+                UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
             UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
 
             struct Attributes
@@ -98,8 +102,11 @@ Shader "CubePG/Character Vertex Color"
                 half3 direct = mainLight.color * (diffuse * mainLight.shadowAttenuation);
                 half3 ambient = SampleSH(normalWS) + UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _AmbientBoost);
                 half3 baseColor = input.color.rgb * UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Tint).rgb;
+                half3 litColor = baseColor * (direct + ambient);
+                half3 flashColor = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _DamageFlashColor).rgb;
+                half flash = saturate(UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _DamageFlash));
 
-                return half4(baseColor * (direct + ambient), 1);
+                return half4(lerp(litColor, flashColor, flash), 1);
             }
             ENDHLSL
         }
@@ -126,6 +133,8 @@ Shader "CubePG/Character Vertex Color"
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
+                UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
             UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
 
             float3 _LightDirection;
@@ -190,6 +199,8 @@ Shader "CubePG/Character Vertex Color"
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
+                UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
+                UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
             UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
 
             struct DepthAttributes

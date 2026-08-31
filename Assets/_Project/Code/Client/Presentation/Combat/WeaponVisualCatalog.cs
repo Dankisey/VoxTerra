@@ -141,6 +141,13 @@ namespace _Project.Code.Client.Presentation.Combat
         [SerializeField] private bool _isPosed;
 
         /// <remarks>
+        /// Следует ли кусок за точкой натяжения лука. Сейчас это стрела на тетиве:
+        /// её пивот стоит на хвосте, поэтому код ставит его ровно в тянущую кисть
+        /// и направляет древко по линии выстрела.
+        /// </remarks>
+        [SerializeField] private bool _followsBowString;
+
+        /// <remarks>
         /// Где держать оружие в боевой стойке, в осях персонажа от его ступней. Точка нужна
         /// потому, что процедурная стойка про оружие ничего не знает и парковала кисть сбоку
         /// от тела — а двуручный меч держат перед собой. Отсюда же начинаются и клипы ударов:
@@ -195,6 +202,9 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Ведёт ли этот кусок поза действия. Такой кусок в оружии один.</summary>
         public bool IsPosed => _isPosed;
+
+        /// <summary>Следует ли пивот куска за тянущей кистью лука.</summary>
+        public bool FollowsBowString => _followsBowString;
 
         /// <summary>Точка боевой стойки в осях персонажа от ступней. Ноль означает «стойки нет».</summary>
         public Vector3 GuardHandLocalPosition => _guardHandLocalPosition;

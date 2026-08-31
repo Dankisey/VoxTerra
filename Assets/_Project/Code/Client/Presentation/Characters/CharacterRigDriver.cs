@@ -91,6 +91,9 @@ namespace _Project.Code.Client.Presentation.Characters
             // между тиками никто, а стопы ставятся по разнице позиций арматуры за кадр.
             character.SmoothRig(tick, alpha);
 
+            if (character.IsHitStopped(Time.unscaledTime))
+                return;
+
             CharacterRigView rig = character.Rig;
             Transform rigTransform = rig.transform;
 
@@ -135,6 +138,11 @@ namespace _Project.Code.Client.Presentation.Characters
 
             DriveBody(character, rigTransform, body, tick, deltaTime, headPitch, stanceYaw);
 
+            // Удар и лук пишут позвоночник абсолютными поворотами. Перед их текущей позой
+            // возвращаем процедурную основу: иначе спад веса смешивает финальную позу
+            // прошлого кадра с той же финальной позой и спина остаётся скрученной навсегда.
+            rig.RestoreTorso(1f - math.saturate(character.Clip.Weight));
+
             if (hasStrike)
                 PlaceStrike(character, rigTransform, strike, strikeWeight);
 
@@ -144,6 +152,8 @@ namespace _Project.Code.Client.Presentation.Characters
             // не нужен — тянущая кисть держит тетиву, а не оружие.
             if (hasBow)
                 PlaceBow(character, rigTransform, bow, bowWeight, stanceYaw);
+            else
+                character.ResetBowPose();
 
             float3 leftFoot = DodgePose.TrailingFoot(
                 character.Feet.LeftFoot,
@@ -158,6 +168,30 @@ namespace _Project.Code.Client.Presentation.Characters
 
             PlaceBone(rig, HumanBodyBones.LeftFoot, leftFoot, character.Feet.LeftYaw, character.Feet.LeftPitch);
             PlaceBone(rig, HumanBodyBones.RightFoot, rightFoot, character.Feet.RightYaw, character.Feet.RightPitch);
+            ApplyDamageReaction(character, rig, Time.unscaledTime);
+        }
+
+        /// <summary>Наклоняет верх тела от источника, не прерывая gameplay action.</summary>
+        private static void ApplyDamageReaction(CharacterView character, CharacterRigView rig, float now)
+        {
+            if (character.TryGetDamageReaction(now, out Vector3 direction, out float leanDegrees) == false)
+                return;
+
+            Vector3 axis = Vector3.Cross(Vector3.up, direction);
+
+            if (axis.sqrMagnitude <= Mathf.Epsilon)
+                axis = Vector3.right;
+
+            Quaternion spineKick = Quaternion.AngleAxis(leanDegrees * SPINE_SHARE, axis.normalized);
+            Quaternion chestKick = Quaternion.AngleAxis(leanDegrees * CHEST_SHARE, axis.normalized);
+            Transform spine = rig.BoneOf(HumanBodyBones.Spine);
+            Transform chest = rig.BoneOf(HumanBodyBones.Chest);
+
+            if (spine != null)
+                spine.rotation = spineKick * spine.rotation;
+
+            if (chest != null)
+                chest.rotation = chestKick * chest.rotation;
         }
 
         /// <summary>
@@ -361,8 +395,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </summary>
         /// <remarks>
         /// Кисть с луком ставится так же, как кисть с клинком: точка плюс поворот, выведенный
-        /// из направления оружия и его постоянного доворота на кости. Тянущая кисть ставится
-        /// одной точкой — стрела висит на луке, и поворачивать эту кисть не за чем.
+        /// из направления оружия и его постоянного доворота на кости. После постановки
+        /// тянущей кисти её фактическая мировая точка становится общим ноком для обеих
+        /// половин тетивы и стрелы — так они не разъезжаются даже на смешивании поз.
         /// </remarks>
         private static void PlaceBow(
             CharacterView character,
@@ -399,8 +434,26 @@ namespace _Project.Code.Client.Presentation.Characters
             HumanBodyBones stringBone = holdBone == HumanBodyBones.LeftHand
                 ? HumanBodyBones.RightHand
                 : HumanBodyBones.LeftHand;
+            float3 localAim = BowMotion.AimDirection(bow);
+            Vector3 aimDirection = rigTransform.TransformDirection((Vector3)localAim);
+            Vector3 bowUp = rigTransform.TransformDirection((Vector3)bow.BowUp);
+            Vector3 nockPosition = rigTransform.TransformPoint((Vector3)BowMotion.ArrowNock(bow));
+            Quaternion nockRotation = Quaternion.LookRotation(aimDirection, bowUp)
+                * rig.RestRotationOf(stringBone);
 
-            PlaceBone(rig, stringBone, rigTransform.TransformPoint((Vector3)bow.StringHand), bodyYaw, 0f, weight);
+            Transform stringHand = rig.BoneOf(stringBone);
+
+            if (stringHand == null)
+                return;
+
+            if (weight >= 1f)
+                stringHand.SetPositionAndRotation(nockPosition, nockRotation);
+            else
+                stringHand.SetPositionAndRotation(
+                    Vector3.Lerp(stringHand.position, nockPosition, weight),
+                    Quaternion.Slerp(stringHand.rotation, nockRotation, weight));
+
+            character.ApplyBowPose(stringHand.position, aimDirection);
         }
 
         /// <remarks>

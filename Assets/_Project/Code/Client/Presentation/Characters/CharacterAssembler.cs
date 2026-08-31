@@ -44,6 +44,7 @@ namespace _Project.Code.Client.Presentation.Characters
         public CharacterAssembly Assemble(CharacterRigView view, AppearanceSet appearance)
         {
             List<GameObject> objects = new List<GameObject>();
+            List<MeshRenderer> renderers = new List<MeshRenderer>();
             Transform torso = null;
 
             for (int slot = 0; slot < CharacterCatalogLimits.MAIN_SLOT_COUNT; slot++)
@@ -55,12 +56,12 @@ namespace _Project.Code.Client.Presentation.Characters
 
                 if (part.Slot == CharacterSlot.Torso)
                 {
-                    torso = CreateTorso(view, part, tint, objects);
+                    torso = CreateTorso(view, part, tint, objects, renderers);
 
                     continue;
                 }
 
-                CreateOnBone(view, part, tint, objects);
+                CreateOnBone(view, part, tint, objects, renderers);
             }
 
             for (int i = 0; i < appearance.AttachmentCount; i++)
@@ -68,24 +69,29 @@ namespace _Project.Code.Client.Presentation.Characters
                 if (_catalog.TryGetPart(appearance.Attachment(i), out CharacterPart part) == false)
                     continue;
 
-                CreateOnBone(view, part, Color.white, objects);
+                CreateOnBone(view, part, Color.white, objects, renderers);
             }
 
-            CharacterAssembly assembly = new CharacterAssembly(view, objects, torso);
+            CharacterAssembly assembly = new CharacterAssembly(view, objects, renderers, torso);
 
             assembly.FitTorso();
 
             return assembly;
         }
 
-        private void CreateOnBone(CharacterRigView view, CharacterPart part, Color tint, List<GameObject> objects)
+        private void CreateOnBone(
+            CharacterRigView view,
+            CharacterPart part,
+            Color tint,
+            List<GameObject> objects,
+            List<MeshRenderer> renderers)
         {
             Transform bone = view.BoneOf(part.Bone);
 
             if (bone == null)
                 return;
 
-            GameObject partObject = CreatePartObject(part, tint, objects);
+            GameObject partObject = CreatePartObject(part, tint, objects, renderers);
             Transform partTransform = partObject.transform;
 
             partTransform.SetParent(bone, false);
@@ -101,9 +107,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Торс — ребёнок объекта арматуры, а не кости: его положение и растяжение
         /// пересчитываются каждый кадр по отрезку между тазом и верхом груди.
         /// </remarks>
-        private Transform CreateTorso(CharacterRigView view, CharacterPart part, Color tint, List<GameObject> objects)
+        private Transform CreateTorso(
+            CharacterRigView view,
+            CharacterPart part,
+            Color tint,
+            List<GameObject> objects,
+            List<MeshRenderer> renderers)
         {
-            GameObject partObject = CreatePartObject(part, tint, objects);
+            GameObject partObject = CreatePartObject(part, tint, objects, renderers);
             Transform partTransform = partObject.transform;
 
             partTransform.SetParent(view.transform, false);
@@ -111,7 +122,11 @@ namespace _Project.Code.Client.Presentation.Characters
             return partTransform;
         }
 
-        private GameObject CreatePartObject(CharacterPart part, Color tint, List<GameObject> objects)
+        private GameObject CreatePartObject(
+            CharacterPart part,
+            Color tint,
+            List<GameObject> objects,
+            List<MeshRenderer> renderers)
         {
             GameObject partObject = new GameObject(part.Name);
             MeshRenderer renderer = partObject.AddComponent<MeshRenderer>();
@@ -124,6 +139,7 @@ namespace _Project.Code.Client.Presentation.Characters
             renderer.SetPropertyBlock(_properties);
 
             objects.Add(partObject);
+            renderers.Add(renderer);
 
             return partObject;
         }

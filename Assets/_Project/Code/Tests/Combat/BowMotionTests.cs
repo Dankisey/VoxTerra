@@ -32,6 +32,9 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Насколько далеко вперёд обязана быть вынесена рука с луком.</summary>
         private const float MIN_BOW_HAND_FORWARD = 0.3f;
 
+        /// <summary>Новая граница кисти с луком после пользовательской правки влево.</summary>
+        private const float MAX_BOW_HAND_HORIZONTAL = 0.45f;
+
         private static readonly CombatActionPhase[] PHASES =
         {
             CombatActionPhase.Draw,
@@ -109,6 +112,33 @@ namespace _Project.Code.Tests.Combat
 
             // Поза поворачивается целиком, поэтому у лука, целящего вниз, верх уходит вперёд.
             Assert.That(aimed.BowUp.z, Is.GreaterThan(0f), "ось лука не наклонилась вслед за взглядом");
+            float3 pivot = new float3(0f, BowMotion.AIM_PIVOT_HEIGHT * SCALE, 0f);
+            float3 expectedNock = pivot
+                + math.mul(quaternion.RotateX(math.radians(30f)), BowMotion.ArrowNock(sample) - pivot);
+
+            Assert.That(math.distance(BowMotion.ArrowNock(aimed), expectedNock), Is.LessThan(1e-4f),
+                "хвост стрелы и тянущая кисть не повернулись вслед за взглядом");
+        }
+
+        [Test]
+        public void ArrowNock_PutsArrowThroughTheMiddleOfTheBow()
+        {
+            BowSample sample = new BowSample(
+                new float3(0.54f, 1.22f, 0.55f),
+                new float3(0.4f, 1.05f, 0.06f),
+                math.up(),
+                -10f,
+                0f,
+                0f,
+                0f);
+
+            float3 aim = BowMotion.AimDirection(sample);
+            float3 fromNockToBow = sample.BowHand - BowMotion.ArrowNock(sample);
+
+            Assert.That(math.length(math.cross(fromNockToBow, aim)), Is.LessThan(1e-4f),
+                "стрела не проходит через середину лука");
+            Assert.That(math.dot(fromNockToBow, aim), Is.GreaterThan(0f), "стрела направлена от лука назад");
+            Assert.That(math.length(fromNockToBow), Is.EqualTo(BowMotion.DrawLength(sample)).Within(1e-4f));
         }
 
         [Test]
@@ -164,11 +194,26 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
+        /// Знак здесь задаёт сторону наклона вокруг собственной оси лука. Положительный
+        /// наклон разворачивал верхнее плечо в неверную сторону относительно головы.
+        /// </remarks>
+        [Test]
+        public void Asset_FullDrawTiltsBowTowardNegativeLocalZ()
+        {
+            BowMotionData motion = LoadBowMotion();
+
+            Assert.That(motion.Draw.To.BowRollDegrees, Is.LessThan(0f));
+            Assert.That(motion.Hold.From.BowRollDegrees, Is.LessThan(0f));
+            Assert.That(motion.Hold.To.BowRollDegrees, Is.LessThan(0f));
+            Assert.That(motion.Release.From.BowRollDegrees, Is.LessThan(0f));
+        }
+
+        /// <remarks>
         /// Тетиву тянут в плоскости лука, поэтому лук обязан довернуться на тянущую кисть.
         /// В стойке кисти сомкнуты, и доворачивать не на что: там лук смотрит вперёд.
         /// </remarks>
         [Test]
-        public void Asset_BowTurnsTowardTheDrawingHandOnlyWhileDrawn()
+        public void Asset_BowTurnsFromCharacterTowardAimOnlyWhileDrawn()
         {
             BowMotionData motion = LoadBowMotion();
 
@@ -176,7 +221,8 @@ namespace _Project.Code.Tests.Combat
             float3 full = BowMotion.AimDirection(BowMotion.Evaluate(motion, CombatActionPhase.Draw, 1f));
 
             Assert.That(math.abs(math.degrees(math.atan2(guard.x, guard.z))), Is.LessThan(5f), "в стойке лук уже развёрнут");
-            Assert.That(math.degrees(math.atan2(full.x, full.z)), Is.LessThan(-15f), "лук не довернулся на тянущую кисть");
+            Assert.That(math.degrees(math.atan2(full.x, full.z)), Is.GreaterThan(2f),
+                "линия стрелы не довернулась от персонажа к центру прицела");
         }
 
         [Test]
@@ -193,6 +239,37 @@ namespace _Project.Code.Tests.Combat
                     Assert.That(hand.z, Is.GreaterThan(MIN_BOW_HAND_FORWARD), PHASES[index] + ": лук ушёл за корпус");
                 }
             }
+        }
+
+        /// <remarks>
+        /// Кисть с луком сдвинута влево, а авторская точка тянущей кисти остаётся на месте.
+        /// Тянущая кисть по-прежнему обязана быть левее кисти с луком: эта линия ведёт
+        /// стрелу от персонажа слева к центру прицела.
+        /// </remarks>
+        [Test]
+        public void Asset_BowHandMovesLeftWithoutMovingTheStringHand()
+        {
+            BowMotionData motion = LoadBowMotion();
+
+            for (int index = 0; index < PHASES.Length; index++)
+            {
+                for (int sample = 0; sample <= SAMPLES; sample++)
+                {
+                    BowSample pose = BowMotion.Evaluate(motion, PHASES[index], (float)sample / SAMPLES);
+
+                    Assert.That(pose.BowHand.x, Is.LessThanOrEqualTo(MAX_BOW_HAND_HORIZONTAL),
+                        PHASES[index] + ": кисть с луком недостаточно сдвинута влево");
+                }
+            }
+
+            BowSample fullDraw = BowMotion.Evaluate(motion, CombatActionPhase.Draw, 1f);
+
+            Assert.That(motion.Draw.To.StringHand.x, Is.EqualTo(0.4f).Within(1e-4f),
+                "авторская точка правой кисти была сдвинута вместе с левой");
+            Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.EqualTo(0.4f).Within(0.03f),
+                "фактическая правая кисть уехала после сдвига левой");
+            Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.LessThan(fullDraw.BowHand.x - 0.02f),
+                "на полном натяжении правая кисть должна оставаться левее левой");
         }
 
         /// <remarks>

@@ -51,7 +51,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 pieces.Add(new WeaponPieceObject(CreatePieceObject(piece), piece));
             }
 
-            return new WeaponAssembly(view, pieces, weapon.StowsInGuard);
+            return new WeaponAssembly(view, pieces, _material, weapon.StowsInGuard);
         }
 
         private GameObject CreatePieceObject(WeaponVisualPiece piece)

@@ -9,5 +9,5 @@ ScriptedImporter:
   assetBundleVariant: 
   script: {fileID: 11500000, guid: 9fcd805e31217214f9f2fa1753869af2, type: 3}
   _detail: 2
-  _pivot: 1
+  _pivot: 0
   _customPivotVoxels: {x: 0, y: 0, z: 0}

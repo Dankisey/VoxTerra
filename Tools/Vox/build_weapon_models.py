@@ -110,7 +110,9 @@ def sheath():
 
 
 def bow():
-    # Плечи выгнуты от игрока, тетива идёт прямой линией между концами. Высота 48
+    # Плечи выгнуты от игрока. Тетиву всегда строит отображение: прямую у убранного
+    # лука и натянутую к кисти во время позы. Поэтому каждому скину нужен один меш.
+    # Высота 48
     # вокселей = 1.5 м — три четверти роста персонажа: на 1.125 м лук читался игрушечным.
     height = 48
     depth = 5
@@ -123,8 +125,6 @@ def bow():
         color = LEATHER if abs(z - middle) < 3.5 else WOOD
 
         fill(voxels, range(0, 2), range(offset, offset + 1), range(z, z + 1), color)
-
-    fill(voxels, range(0, 1), range(0, 1), range(0, height), DARK)  # тетива
 
     return (2, depth, height), voxels
 
@@ -145,15 +145,16 @@ def quiver():
 
 
 def arrow():
-    # Древко 0.625 м, наконечник и оперение по краям. Длинная ось — Z файла, то есть Y Unity.
+    # Стрела длиной 0.8125 м: при полном натяжении проходит через середину лука и
+    # выходит наконечником дальше кисти с луком. Длинная ось — Z файла, то есть Y Unity.
     voxels = {}
 
-    fill(voxels, range(1, 2), range(1, 2), range(0, 20), WOOD)
-    fill(voxels, range(0, 3), range(0, 3), range(20, 23), STEEL)    # наконечник
+    fill(voxels, range(1, 2), range(1, 2), range(0, 23), WOOD)
+    fill(voxels, range(0, 3), range(0, 3), range(23, 26), STEEL)    # наконечник
     fill(voxels, range(0, 3), range(1, 2), range(1, 6), DARK)       # оперение
     fill(voxels, range(1, 2), range(0, 3), range(1, 6), DARK)
 
-    return (3, 3, 23), voxels
+    return (3, 3, 26), voxels
 
 
 MODELS = {

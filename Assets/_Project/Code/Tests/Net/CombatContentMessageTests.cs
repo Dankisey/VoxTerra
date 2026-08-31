@@ -81,6 +81,37 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.LifetimeSeconds, Is.EqualTo(message.LifetimeSeconds));
         }
 
+        [Test]
+        public void CombatFeedbackMessage_SurvivesSerialization()
+        {
+            CombatFeedbackMessage message = new CombatFeedbackMessage(
+                14u,
+                27u,
+                3,
+                2,
+                91u,
+                18.5f,
+                new Vector3(1.25f, 2.5f, -3.75f),
+                new Vector3(-0.5f, 0f, 0.75f),
+                true);
+            Writer writer = new Writer();
+            writer.WriteCombatFeedbackMessage(message);
+
+            ArraySegment<byte> bytes = writer.GetArraySegment();
+            Reader reader = new Reader(bytes, null);
+            CombatFeedbackMessage received = reader.ReadCombatFeedbackMessage();
+
+            Assert.That(received.SourceNetworkId, Is.EqualTo(message.SourceNetworkId));
+            Assert.That(received.TargetNetworkId, Is.EqualTo(message.TargetNetworkId));
+            Assert.That(received.DefinitionId, Is.EqualTo(message.DefinitionId));
+            Assert.That(received.EffectId, Is.EqualTo(message.EffectId));
+            Assert.That(received.FeedbackId, Is.EqualTo(message.FeedbackId));
+            Assert.That(received.Amount, Is.EqualTo(message.Amount));
+            Assert.That(received.Position, Is.EqualTo(message.Position));
+            Assert.That(received.Direction, Is.EqualTo(message.Direction));
+            Assert.That(received.CanMatchPrediction, Is.True);
+        }
+
         private static CombatContentMessage RoundTrip(CombatContentMessage message)
         {
             Writer writer = new Writer();

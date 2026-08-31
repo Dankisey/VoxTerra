@@ -13,7 +13,7 @@
 <details open><summary>FishNet и listen-server first</summary><p>FishNet выбран ради prediction/rollback, lag compensation и observers для открытого мира. Разработка начинается с host, но код сохраняет путь к dedicated server через <code>UNITY_SERVER</code>.</p></details>
 <details><summary>Клиент отправляет намерение</summary><p>«Нажал атаку в тик T в направлении D» можно проверить. «Попал в X на N» уже содержит результат и позволяет читеру обойти правила.</p></details>
 <details><summary>Network prefab не через Addressables</summary><p>FishNet идентифицирует prefab из своей коллекции. Addressables может дать вторую копию ассета, которую runtime не узнает как зарегистрированный сетевой prefab.</p></details>
-<details><summary>Косметическое prediction разрешено</summary><p>Мгновенные sparks/цифры/projectile улучшают ощущение. Они получают dedupe/cancel и не меняют авторитетный Health или мир.</p></details>
+<details><summary>Косметическое prediction разрешено</summary><p>Мгновенные VFX/цифры/projectile улучшают ощущение. Они получают dedupe/cancel и не меняют авторитетный Health или мир.</p></details>
 
 <h2>Время, физика и бой</h2>
 <details open><summary>30 Гц и всё gameplay-время в тиках</summary><p>Целые тики точно восстанавливаются в snapshot/replay и не накапливают float drift. Seconds остаются только отображением и authoring-конвертацией.</p></details>

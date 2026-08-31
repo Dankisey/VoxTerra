@@ -20,15 +20,25 @@ namespace _Project.Code.Client.Presentation.Characters
     {
         private readonly CharacterRigView _view;
         private readonly List<GameObject> _objects;
+        private readonly List<MeshRenderer> _renderers;
         private readonly Transform _torso;
         private readonly Transform _hips;
         private readonly Transform _upperChest;
         private readonly float _torsoRestLength;
+        private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
 
-        public CharacterAssembly(CharacterRigView view, List<GameObject> objects, Transform torso)
+        private static readonly int DamageFlashId = Shader.PropertyToID("_DamageFlash");
+        private static readonly int DamageFlashColorId = Shader.PropertyToID("_DamageFlashColor");
+
+        public CharacterAssembly(
+            CharacterRigView view,
+            List<GameObject> objects,
+            List<MeshRenderer> renderers,
+            Transform torso)
         {
             _view = view;
             _objects = objects;
+            _renderers = renderers;
             _torso = torso;
             _hips = view.BoneOf(HumanBodyBones.Hips);
             _upperChest = view.BoneOf(HumanBodyBones.UpperChest);
@@ -67,6 +77,23 @@ namespace _Project.Code.Client.Presentation.Characters
             _torso.localScale = new Vector3(1f, length / _torsoRestLength, 1f);
         }
 
+        /// <summary>Добавляет к исходной тонировке краткую вспышку, не создавая материалов.</summary>
+        public void SetDamageFlash(Color color, float weight)
+        {
+            for (int index = 0; index < _renderers.Count; index++)
+            {
+                MeshRenderer renderer = _renderers[index];
+
+                if (renderer == null)
+                    continue;
+
+                renderer.GetPropertyBlock(_properties);
+                _properties.SetColor(DamageFlashColorId, color);
+                _properties.SetFloat(DamageFlashId, Mathf.Clamp01(weight));
+                renderer.SetPropertyBlock(_properties);
+            }
+        }
+
         /// <summary>Убирает все созданные объекты. Зовётся при смене внешности и при уходе персонажа.</summary>
         public void Destroy()
         {
@@ -77,6 +104,7 @@ namespace _Project.Code.Client.Presentation.Characters
             }
 
             _objects.Clear();
+            _renderers.Clear();
         }
     }
 }

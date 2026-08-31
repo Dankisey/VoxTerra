@@ -24,6 +24,7 @@ namespace _Project.Code.Tests.Combat
         private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/Weapons/WeaponVisualCatalog.asset";
         private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string WEAPON_ART_DIRECTORY = "Assets/_Project/Art/Weapons/";
+        private const string CHARACTER_MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";
 
         private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";
 
@@ -32,6 +33,7 @@ namespace _Project.Code.Tests.Combat
 
         /// <summary>Насколько модели позволено задеть тело. Это уже незаметно на глаз.</summary>
         private const float ALLOWED_BODY_PENETRATION = 0.02f;
+        private const float POSITION_TOLERANCE = 1e-5f;
 
         /// <summary>Сколько точек проверяется вдоль длинной оси модели.</summary>
         private const int BODY_CHECK_STEPS = 12;
@@ -129,6 +131,122 @@ namespace _Project.Code.Tests.Combat
             Assert.That(nock.IsVisibleIn(CombatActionPhase.Windup), Is.False);
             Assert.That(nock.Held.IsVisible, Is.True, "Стрела обязана быть видима в руке");
             Assert.That(nock.Holstered.IsVisible, Is.False, "У убранного лука стрелы на тетиве нет");
+            Assert.That(nock.FollowsBowString, Is.True, "Хвост стрелы не следует за тянущей кистью");
+            Assert.That(nock.Mesh.bounds.min.y, Is.EqualTo(0f).Within(POSITION_TOLERANCE),
+                "пивот стрелы стоит не на хвосте");
+            Assert.That(nock.Mesh.bounds.size.y, Is.GreaterThan(0.8f), "стрела всё ещё короче 0.8 м");
+        }
+
+        /// <remarks>
+        /// Один скин лука обязан переезжать между рукой и спиной без второй модели.
+        /// Точное положение на спине авторится пользователем, а тест держит только общий
+        /// меш и плоскость наружу; пересечение с телом проверяется отдельно по габариту.
+        /// </remarks>
+        [Test]
+        public void Bow_HolsteredUsesTheHeldModelAndFacesOutward()
+        {
+            WeaponVisualCatalog catalog = LoadCatalog();
+
+            Assert.That(catalog.TryGetWeapon((ushort)CombatActionId.Bow, out WeaponVisual bow), Is.True);
+
+            WeaponVisualPiece holstered = null;
+
+            for (int index = 0; index < bow.Pieces.Count; index++)
+            {
+                if (bow.Pieces[index].IsPosed)
+                    holstered = bow.Pieces[index];
+            }
+
+            Assert.That(holstered, Is.Not.Null, "у лука нет модели, которую ведёт поза");
+            Assert.That(holstered.Held.IsVisible, Is.True, "модель лука не используется в руке");
+            Assert.That(holstered.Holstered.IsVisible, Is.True, "та же модель лука не используется на спине");
+
+            WeaponVisualPlacement placement = holstered.Holstered;
+
+            Assert.That(Mathf.Abs(Mathf.Abs(placement.Rotation.y) - 90f), Is.LessThan(1f), "плоскость лука не лежит вдоль спины");
+            Assert.That(AssetDatabase.GetAssetPath(holstered.Mesh), Is.EqualTo(WEAPON_ART_DIRECTORY + "Bow.vox"));
+        }
+
+        /// <remarks>
+        /// Пока натяжения нет, лук не должен целиться прямо из висящей руки. Поворот
+        /// хранится в held placement: процедурная поза натяжения компенсирует его сама.
+        /// </remarks>
+        [Test]
+        public void Bow_HeldWithoutDrawPointsDown()
+        {
+            WeaponVisualCatalog catalog = LoadCatalog();
+
+            Assert.That(catalog.TryGetWeapon((ushort)CombatActionId.Bow, out WeaponVisual bow), Is.True);
+
+            WeaponVisualPiece held = null;
+
+            for (int index = 0; index < bow.Pieces.Count; index++)
+            {
+                if (bow.Pieces[index].IsPosed)
+                    held = bow.Pieces[index];
+            }
+
+            Assert.That(held, Is.Not.Null, "у лука нет модели, которую ведёт поза");
+
+            Vector3 aim = Quaternion.Euler(held.Held.Rotation) * Vector3.forward;
+
+            Assert.That(Vector3.Angle(aim, Vector3.down), Is.LessThan(0.1f), "ненатянутый лук не опущен ровно вниз");
+            Assert.That(held.Holstered.IsVisible, Is.True, "для спины создана вторая модель лука");
+            Assert.That(AssetDatabase.GetAssetPath(held.Mesh), Is.EqualTo(WEAPON_ART_DIRECTORY + "Bow.vox"));
+        }
+
+        /// <remarks>
+        /// Фаза отображения возвращается в Neutral раньше, чем заканчивается кадровое
+        /// смешивание recovery. Поэтому одного сброса из SetState недостаточно: последние
+        /// кадры позы снова растягивают тетиву, а следующего изменения фазы уже не будет.
+        /// Явный выход из bow-позы обязан вернуть оба сегмента в исходное положение.
+        /// </remarks>
+        [Test]
+        public void Bow_ResetPoseReturnsStringToRest()
+        {
+            WeaponVisualCatalog catalog = LoadCatalog();
+
+            Assert.That(catalog.TryGetWeapon((ushort)CombatActionId.Bow, out WeaponVisual bow), Is.True);
+
+            List<WeaponPieceObject> pieces = new List<WeaponPieceObject>();
+            GameObject bowObject = null;
+
+            for (int index = 0; index < bow.Pieces.Count; index++)
+            {
+                WeaponVisualPiece piece = bow.Pieces[index];
+
+                if (piece.IsPosed == false && piece.FollowsBowString == false)
+                    continue;
+
+                GameObject pieceObject = new GameObject(piece.Name);
+
+                pieceObject.AddComponent<MeshFilter>().sharedMesh = piece.Mesh;
+                pieces.Add(new WeaponPieceObject(pieceObject, piece));
+
+                if (piece.IsPosed)
+                    bowObject = pieceObject;
+            }
+
+            Assert.That(bowObject, Is.Not.Null, "у лука нет модели, которую ведёт поза");
+
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(CHARACTER_MATERIAL_PATH);
+            WeaponAssembly assembly = new WeaponAssembly(null, pieces, material);
+            Transform upperString = bowObject.transform.Find("Upper String");
+
+            Assert.That(upperString, Is.Not.Null, "динамическая тетива не создана");
+
+            Vector3 restPosition = upperString.localPosition;
+
+            assembly.ApplyBowPose(new Vector3(0.5f, 0f, 0.5f), Vector3.forward);
+
+            Assert.That(upperString.localPosition, Is.Not.EqualTo(restPosition), "проверка не растянула тетиву");
+
+            assembly.ResetBowPose();
+
+            Assert.That(Vector3.Distance(upperString.localPosition, restPosition), Is.LessThan(POSITION_TOLERANCE));
+
+            for (int index = 0; index < pieces.Count; index++)
+                Object.DestroyImmediate(pieces[index].Instance);
         }
 
         /// <remarks>

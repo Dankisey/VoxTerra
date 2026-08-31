@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
@@ -109,7 +109,25 @@ namespace _Project.Code.Shared.Net
         /// нужно всем. Владелец их не предсказывает — менять их вправе только сервер.
         /// </remarks>
         private readonly SyncVar<byte> _teamId = new SyncVar<byte>();
+
+        /// <summary>Идентификатор сущности, выданный сервером.</summary>
+        /// <remarks>
+        /// Едет полем, а не выводится на месте, потому что выдаёт его <c>NetworkIdAllocator</c>
+        /// сервера, и вывести его клиенту неоткуда. Раньше зеркало сущностей подставляло
+        /// вместо него <c>ObjectId</c> FishNet — это другое пространство номеров, и всё, что
+        /// сервер адресует по <c>NetworkId</c>, у клиента попадало не в ту сущность.
+        /// </remarks>
+        private readonly SyncVar<uint> _networkId = new SyncVar<uint>();
         private readonly SyncVar<bool> _isPvPEnabled = new SyncVar<bool>();
+        private readonly SyncVar<bool> _isDead = new SyncVar<bool>();
+
+        /// <summary>До какого тика цель нельзя ранить: защита появления и кадры рывка.</summary>
+        /// <remarks>
+        /// Едет зрителям затем, что предсказанную косметику попадания рисует клиент, а решает
+        /// про урон сервер. Без этого числа клиент знает лишь про смерть цели и рисует цифры
+        /// в защите появления и в i-frames рывка, где сервер урон не засчитал.
+        /// </remarks>
+        private readonly SyncVar<uint> _invulnerableUntilTick = new SyncVar<uint>();
 
         /// <remarks>
         /// Фаза действия едет зрителям тем же путём и по той же причине, что номер оружия:
@@ -326,8 +344,29 @@ namespace _Project.Code.Shared.Net
             _isPvPEnabled.Value = isPvPEnabled;
         }
 
+        /// <summary>Сообщает зрителям, какой сущностью этот объект является в симуляции.</summary>
+        /// <remarks>Зовёт фабрика игроков до спавна, чтобы номер уехал вместе с объектом.</remarks>
+        public void WriteNetworkId(uint networkId)
+        {
+            _networkId.Value = networkId;
+            ApplyMirrorNetworkId(networkId);
+        }
+
         /// <summary>Идентификатор сущности, выданный сервером. Ноль до того, как мост связан.</summary>
-        public uint NetworkId => IsLinked() ? _entity.networkId.Value : 0u;
+        public uint NetworkId => IsLinked() && _entity.hasNetworkId
+            ? _entity.networkId.Value
+            : _networkId.Value;
+
+        /// <summary>Мёртв ли персонаж: владельцу из предсказания, зрителю — с сервера.</summary>
+        public bool IsDead => IsOwnerPredicted && _entity != null && _entity.isEnabled
+            ? _entity.isDead
+            : _isDead.Value;
+
+        /// <summary>Нельзя ли ранить этого игрока в указанном тике общей оси.</summary>
+        public bool IsInvulnerable(uint tick)
+        {
+            return tick < _invulnerableUntilTick.Value;
+        }
 
         private HealthDefinition Health => _health ?? HealthDefinition.Default;
 
@@ -347,6 +386,7 @@ namespace _Project.Code.Shared.Net
             _velocity.OnChange += OnVelocityChanged;
             _isGrounded.OnChange += OnGroundedChanged;
             _body.OnChange += OnBodyChanged;
+            _networkId.OnChange += OnNetworkIdChanged;
         }
 
         private void OnDestroy()
@@ -354,6 +394,35 @@ namespace _Project.Code.Shared.Net
             _velocity.OnChange -= OnVelocityChanged;
             _isGrounded.OnChange -= OnGroundedChanged;
             _body.OnChange -= OnBodyChanged;
+            _networkId.OnChange -= OnNetworkIdChanged;
+        }
+
+        private void OnNetworkIdChanged(uint previous, uint next, bool asServer)
+        {
+            ApplyMirrorNetworkId(next);
+        }
+
+        /// <summary>Проставляет зеркальной сущности клиента номер, который назвал сервер.</summary>
+        /// <remarks>
+        /// Серверную сущность это не трогает: у неё номер уже стоит от фабрики. Зеркало же
+        /// создаётся раньше, чем приезжает поле, поэтому номер приходится доставлять сюда
+        /// вторым шагом. Ноль не ставится никогда: у <c>NetworkId</c> первичный индекс,
+        /// и второе зеркало с тем же нулём уронило бы контекст.
+        /// </remarks>
+        private void ApplyMirrorNetworkId(uint networkId)
+        {
+            if (networkId == 0u || _entity == null || _entity.isEnabled == false)
+                return;
+
+            if (_entity.hasNetworkId == false)
+            {
+                _entity.AddNetworkId(networkId);
+
+                return;
+            }
+
+            if (_entity.networkId.Value != networkId)
+                _entity.ReplaceNetworkId(networkId);
         }
 
         public override void OnStartNetwork()
@@ -410,6 +479,7 @@ namespace _Project.Code.Shared.Net
             _aim = catalog.Aim;
 
             ApplyBodyToEntity(_body.Value);
+            ApplyMirrorNetworkId(_networkId.Value);
             TryBecomePredicted();
         }
 
@@ -437,11 +507,18 @@ namespace _Project.Code.Shared.Net
         /// «идёт он или бежит» принимает клиент, и пороги скорости — данные клиента. Сервер
         /// про клипы и анимации не знает ничего.
         /// </remarks>
-        public void WriteSimulationState(float3 velocity, bool isGrounded, float2 look)
+        public void WriteSimulationState(
+            float3 velocity,
+            bool isGrounded,
+            float2 look,
+            bool isDead,
+            uint invulnerableUntilTick)
         {
             _velocity.Value = velocity;
             _isGrounded.Value = isGrounded;
             _look.Value = new Vector2(look.x, look.y);
+            _isDead.Value = isDead;
+            _invulnerableUntilTick.Value = invulnerableUntilTick;
         }
 
         /// <summary>
@@ -730,7 +807,7 @@ namespace _Project.Code.Shared.Net
                 input,
                 speed * lifetimeSeconds);
             ProjectileVisualMessage message = new ProjectileVisualMessage(
-                _entity.networkId.Value,
+                NetworkId,
                 predictionKey,
                 position,
                 direction * speed,

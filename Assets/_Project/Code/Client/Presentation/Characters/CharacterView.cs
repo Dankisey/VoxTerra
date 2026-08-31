@@ -1,7 +1,8 @@
-﻿using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 using UnityEngine;
@@ -49,6 +50,15 @@ namespace _Project.Code.Client.Presentation.Characters
         private uint _startedActionInstanceId;
         private bool _hasStartedAction;
         private float _aimStance;
+        private float _hitStopUntilTime;
+        private float _reactionStartedAtTime;
+        private float _reactionEndsAtTime;
+        private float _reactionLeanDegrees;
+        private float _flashPeak;
+        private Vector3 _reactionDirection;
+        private Color _flashColor;
+        private bool _hasDamageReaction;
+        private bool _hasAppliedDamageFlash;
 
         public CharacterView(
             CharacterRigView rig,
@@ -89,6 +99,23 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Свой ли это персонаж. Отладочные клавиши дёргают только своего.</summary>
         public bool IsOwner => IsAlive && _bridge.IsOwner;
 
+        /// <summary>Стабильный идентификатор персонажа для transient presentation-событий.</summary>
+        public uint NetworkId => IsAlive ? _bridge.NetworkId : 0u;
+
+        /// <summary>Авторитетная или предсказанная смерть; состояние объекта сцены тут недостаточно.</summary>
+        public bool IsDead => IsAlive && _bridge.IsDead;
+
+        /// <summary>Нельзя ли ранить персонажа в этом тике: защита появления и кадры рывка.</summary>
+        public bool IsInvulnerable(uint tick)
+        {
+            return IsAlive && _bridge.IsInvulnerable(tick);
+        }
+
+        /// <summary>Логическая точка ступней из сетевого корня, без смещения арматуры.</summary>
+        public float3 FeetPosition => IsAlive ? (float3)_bridge.transform.position : float3.zero;
+
+        public ushort EquippedWeaponId => IsAlive ? _bridge.EquippedWeaponId : (ushort)0;
+
         /// <summary>
         /// Включён ли у персонажа боевой режим в этом тике.
         /// </summary>
@@ -125,6 +152,23 @@ namespace _Project.Code.Client.Presentation.Characters
             }
 
             return _bridge.TryGetCombatAction(out actionId, out phaseIndex, out comboIndex, out lockedYaw);
+        }
+
+        /// <summary>Предсказываемое состояние доступно только локально связанному игроку.</summary>
+        public bool TryGetSimulationState(out PlayerSimulationState state)
+        {
+            state = default(PlayerSimulationState);
+
+            return IsAlive && _bridge.TryGetSimulationState(out state);
+        }
+
+        /// <summary>Серверная команда и добровольный PvP для клиентского cosmetic prediction.</summary>
+        public bool TryGetTeam(out byte teamId, out bool isPvPEnabled)
+        {
+            teamId = 0;
+            isPvPEnabled = false;
+
+            return IsAlive && _bridge.TryGetTeam(out teamId, out isPvPEnabled);
         }
 
         /// <summary>
@@ -338,6 +382,20 @@ namespace _Project.Code.Client.Presentation.Characters
             return IsAlive && _weapon != null && _weapon.TryGetHeldPiece(out bone, out placementRotation);
         }
 
+        /// <summary>Сводит тянущую кисть, середину тетивы и хвост стрелы.</summary>
+        public void ApplyBowPose(Vector3 stringHandPosition, Vector3 aimDirection)
+        {
+            if (IsAlive)
+                _weapon?.ApplyBowPose(stringHandPosition, aimDirection);
+        }
+
+        /// <summary>Возвращает тетиву в стойку, когда процедурная поза лука закончилась.</summary>
+        public void ResetBowPose()
+        {
+            if (IsAlive)
+                _weapon?.ResetBowPose();
+        }
+
         /// <summary>Точка боевой стойки вынутого оружия и кость, которая его держит.</summary>
         /// <remarks>
         /// На возврате из финальной позы стойкой считается <b>хват убранного оружия</b>,
@@ -357,6 +415,52 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool IsAlive => _rig != null && _bridge != null;
+
+        /// <summary>Замораживает только кости атакующего; сеть и чужой мир продолжают идти.</summary>
+        public void ApplyHitStop(float now, float durationSeconds)
+        {
+            _hitStopUntilTime = Mathf.Max(_hitStopUntilTime, now + Mathf.Max(0f, durationSeconds));
+        }
+
+        public bool IsHitStopped(float now)
+        {
+            return now < _hitStopUntilTime;
+        }
+
+        /// <summary>Запускает клиентскую вспышку и короткий наклон жертвы без gameplay stagger.</summary>
+        public void ApplyDamageReaction(
+            Vector3 direction,
+            float now,
+            CombatFeedbackSettings settings)
+        {
+            if (settings == null)
+                return;
+
+            _reactionStartedAtTime = now;
+            _reactionEndsAtTime = now + settings.ReactionSeconds;
+            _reactionLeanDegrees = settings.ReactionLeanDegrees;
+            _reactionDirection = direction.sqrMagnitude > Mathf.Epsilon ? direction.normalized : Vector3.forward;
+            _flashPeak = settings.FlashPeak;
+            _flashColor = settings.FlashColor;
+            _hasDamageReaction = true;
+        }
+
+        public bool TryGetDamageReaction(float now, out Vector3 direction, out float leanDegrees)
+        {
+            direction = _reactionDirection;
+            leanDegrees = 0f;
+
+            if (_hasDamageReaction == false || now >= _reactionEndsAtTime)
+                return false;
+
+            float duration = _reactionEndsAtTime - _reactionStartedAtTime;
+            float progress = duration <= Mathf.Epsilon
+                ? 1f
+                : Mathf.Clamp01((now - _reactionStartedAtTime) / duration);
+            leanDegrees = Mathf.Sin(progress * Mathf.PI) * _reactionLeanDegrees;
+
+            return leanDegrees > 0f;
+        }
 
         /// <summary>
         /// Запускает клип действия, которое началось с прошлого кадра.
@@ -415,6 +519,7 @@ namespace _Project.Code.Client.Presentation.Characters
             ApplyHeight();
             ApplyAppearance();
             ApplyWeapon(tick);
+            ApplyDamageFlash(Time.unscaledTime);
 
             if (_assembly != null)
                 _assembly.FitTorso();
@@ -429,6 +534,38 @@ namespace _Project.Code.Client.Presentation.Characters
 
             _assembly.Destroy();
             _assembly = null;
+            _hasAppliedDamageFlash = false;
+        }
+
+        private void ApplyDamageFlash(float now)
+        {
+            if (_assembly == null)
+                return;
+
+            if (_hasDamageReaction == false)
+            {
+                if (_hasAppliedDamageFlash)
+                {
+                    _assembly.SetDamageFlash(_flashColor, 0f);
+                    _hasAppliedDamageFlash = false;
+                }
+
+                return;
+            }
+
+            float duration = _reactionEndsAtTime - _reactionStartedAtTime;
+            float progress = duration <= Mathf.Epsilon
+                ? 1f
+                : Mathf.Clamp01((now - _reactionStartedAtTime) / duration);
+            float weight = now < _reactionEndsAtTime
+                ? Mathf.Sin(progress * Mathf.PI) * _flashPeak
+                : 0f;
+
+            _assembly.SetDamageFlash(_flashColor, weight);
+            _hasAppliedDamageFlash = weight > 0f;
+
+            if (now >= _reactionEndsAtTime)
+                _hasDamageReaction = false;
         }
 
         /// <remarks>

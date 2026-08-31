@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 using UnityEditor;
@@ -72,6 +74,49 @@ namespace _Project.Code.Tests.Characters
                 CharacterCatalogValidation.TryValidatePreset(preset, _catalog.Parts, errors);
 
             Assert.IsEmpty(errors, string.Join("; ", errors));
+        }
+
+        /// <remarks>
+        /// Процедурный удар пишет позвоночник и грудь абсолютными мировыми поворотами.
+        /// После него обе кости обязаны вернуться к сохранённым локальным поворотам покоя,
+        /// иначе финальная скрутка остаётся на персонаже до следующей полной перезаписи позы.
+        /// </remarks>
+        [Test]
+        public void RigView_RestoreTorsoReturnsStrikeRotationToRest()
+        {
+            Animator animator = CreateRig();
+            GameObject wrapper = new GameObject("Rig View Test");
+
+            wrapper.SetActive(false);
+            animator.transform.SetParent(wrapper.transform, false);
+            _rig = wrapper;
+
+            CharacterRigView view = wrapper.AddComponent<CharacterRigView>();
+            SerializedObject serialized = new SerializedObject(view);
+
+            serialized.FindProperty("_animator").objectReferenceValue = animator;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            wrapper.SetActive(true);
+
+            MethodInfo capture = typeof(CharacterRigView).GetMethod(
+                "CaptureRestPose",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
+            Assert.That(capture, Is.Not.Null);
+            capture.Invoke(view, null);
+
+            Transform spine = animator.GetBoneTransform(HumanBodyBones.Spine);
+            Transform chest = animator.GetBoneTransform(HumanBodyBones.Chest);
+            Quaternion spineRest = spine.localRotation;
+            Quaternion chestRest = chest.localRotation;
+
+            spine.localRotation *= Quaternion.Euler(18f, 24f, 0f);
+            chest.localRotation *= Quaternion.Euler(-12f, 38f, 0f);
+
+            view.RestoreTorso(1f);
+
+            Assert.That(Quaternion.Angle(spine.localRotation, spineRest), Is.LessThan(0.01f));
+            Assert.That(Quaternion.Angle(chest.localRotation, chestRest), Is.LessThan(0.01f));
         }
 
         [Test]

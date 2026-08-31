@@ -176,7 +176,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             return math.max(
                 CharacterBodyVolume.Penetration(sample.BowHand, CharacterBodyVolume.HAND_MARGIN, scale),
-                CharacterBodyVolume.Penetration(sample.StringHand, CharacterBodyVolume.HAND_MARGIN, scale));
+                CharacterBodyVolume.Penetration(ArrowNock(sample), CharacterBodyVolume.HAND_MARGIN, scale));
         }
 
         /// <summary>Насколько натянута тетива: расстояние между кистями.</summary>
@@ -188,6 +188,18 @@ namespace _Project.Code.Client.Presentation.Characters
         public static float DrawLength(in BowSample sample)
         {
             return math.distance(sample.BowHand, sample.StringHand);
+        }
+
+        /// <summary>Хвост стрелы и фактическая точка тянущей кисти.</summary>
+        /// <remarks>
+        /// Авторская <see cref="BowSample.StringHand"/> задаёт длину и сторону натяжения,
+        /// но сама стрела обязана проходить через середину лука. Поэтому хвост строится
+        /// назад от кисти с луком по линии выстрела. Кисть затем ставится именно сюда:
+        /// стрела владеет линией, а не вращается независимо внутри неподвижной кисти.
+        /// </remarks>
+        public static float3 ArrowNock(in BowSample sample)
+        {
+            return sample.BowHand - AimDirection(sample) * DrawLength(sample);
         }
 
         /// <summary>Составляющая вектора в плоскости, перпендикулярной длинной оси лука.</summary>

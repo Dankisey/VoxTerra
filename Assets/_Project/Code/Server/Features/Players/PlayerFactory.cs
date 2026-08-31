@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
@@ -85,6 +85,7 @@ namespace _Project.Code.Server.Features.Players
             PlayerNetworkBridge bridge = instance.GetComponent<PlayerNetworkBridge>();
 
             bridge.LinkEntity(entity, _world, _movement, _combatCatalog);
+            bridge.WriteNetworkId(networkId);
             bridge.WriteBody(BodyOf());
             bridge.WriteAppearance(appearance);
             _objects.Register(networkId, instance.transform, bridge);

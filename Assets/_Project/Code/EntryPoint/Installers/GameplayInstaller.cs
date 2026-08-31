@@ -225,6 +225,8 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<ProjectilePresentationService>()
                 .AsSingle()
                 .WithArguments(_arrowMesh, _characterMaterial);
+            Container.BindInterfacesAndSelfTo<CombatFeedbackPresentationService>()
+                .AsSingle();
 
             // Шагатель: правит кости после аниматора и до подтяжки торса.
             Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();
