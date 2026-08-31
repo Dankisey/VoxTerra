@@ -38,6 +38,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             AbilityTargetBuffer targets = entity.abilityTargets.Value;
             CombatEffectContext context = new CombatEffectContext(
                 usage.SourceNetworkId,
+                CombatSourceKind.Ability,
                 definition.Id,
                 CombatEffectEmitter.NextBatchId(_game),
                 usage.Tick,

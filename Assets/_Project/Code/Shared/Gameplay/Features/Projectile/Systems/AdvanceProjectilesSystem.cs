@@ -151,6 +151,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         {
             CombatEffectContext context = new CombatEffectContext(
                 projectile.SourceNetworkId,
+                CombatSourceKind.Projectile,
                 projectile.DefinitionId,
                 CombatEffectEmitter.NextBatchId(_game),
                 projectile.SpawnTick,

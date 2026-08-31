@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat;
 using FishNet.Serializing;
 
 namespace _Project.Code.Shared.Net
@@ -9,6 +10,7 @@ namespace _Project.Code.Shared.Net
         {
             writer.WriteUInt32(value.SourceNetworkId);
             writer.WriteUInt32(value.TargetNetworkId);
+            writer.WriteUInt8Unpacked((byte)value.SourceKind);
             writer.WriteUInt16(value.DefinitionId);
             writer.WriteUInt16(value.EffectId);
             writer.WriteUInt32(value.FeedbackId);
@@ -23,6 +25,7 @@ namespace _Project.Code.Shared.Net
             return new CombatFeedbackMessage(
                 reader.ReadUInt32(),
                 reader.ReadUInt32(),
+                (CombatSourceKind)reader.ReadUInt8Unpacked(),
                 reader.ReadUInt16(),
                 reader.ReadUInt16(),
                 reader.ReadUInt32(),

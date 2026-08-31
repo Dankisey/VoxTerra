@@ -79,6 +79,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
             float3 origin = carrier.hasPosition ? carrier.position.Value : float3.zero;
             CombatEffectContext context = new CombatEffectContext(
                 entry.SourceNetworkId,
+                CombatSourceKind.Status,
                 definition.Id,
                 CombatEffectEmitter.NextBatchId(_game),
                 tick,

@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
@@ -12,6 +13,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
     public readonly struct CombatEffectContext
     {
         public readonly uint SourceNetworkId;
+
+        /// <summary>Вид источника: без него номера действий, снарядов и статусов неразличимы.</summary>
+        public readonly CombatSourceKind SourceKind;
+
         public readonly ushort DefinitionId;
         public readonly uint BatchId;
         public readonly uint Tick;
@@ -24,6 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 
         public CombatEffectContext(
             uint sourceNetworkId,
+            CombatSourceKind sourceKind,
             ushort definitionId,
             uint batchId,
             uint tick,
@@ -33,6 +39,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             bool isHistoricallyValidated = false)
         {
             SourceNetworkId = sourceNetworkId;
+            SourceKind = sourceKind;
             DefinitionId = definitionId;
             BatchId = batchId;
             Tick = tick;

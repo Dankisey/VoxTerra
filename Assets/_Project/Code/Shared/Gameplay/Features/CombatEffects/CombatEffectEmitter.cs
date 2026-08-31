@@ -109,6 +109,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                     targetNetworkId,
                     context.SourceNetworkId,
                     damage.Amount * context.Potency,
+                    context.SourceKind,
                     context.DefinitionId,
                     effectId,
                     damage.DamageTypeId,

@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat;
 using FishNet.Broadcast;
 using UnityEngine;
 
@@ -14,6 +15,10 @@ namespace _Project.Code.Shared.Net
     {
         public readonly uint SourceNetworkId;
         public readonly uint TargetNetworkId;
+
+        /// <summary>Вид источника: без него номер действия неотличим от номера снаряда.</summary>
+        public readonly CombatSourceKind SourceKind;
+
         public readonly ushort DefinitionId;
         public readonly ushort EffectId;
         public readonly uint FeedbackId;
@@ -25,6 +30,7 @@ namespace _Project.Code.Shared.Net
         public CombatFeedbackMessage(
             uint sourceNetworkId,
             uint targetNetworkId,
+            CombatSourceKind sourceKind,
             ushort definitionId,
             ushort effectId,
             uint feedbackId,
@@ -35,6 +41,7 @@ namespace _Project.Code.Shared.Net
         {
             SourceNetworkId = sourceNetworkId;
             TargetNetworkId = targetNetworkId;
+            SourceKind = sourceKind;
             DefinitionId = definitionId;
             EffectId = effectId;
             FeedbackId = feedbackId;

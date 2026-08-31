@@ -41,6 +41,12 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly List<CharacterView> _targetBuffer = new List<CharacterView>(INITIAL_BUFFER_CAPACITY);
         private readonly List<CombatHitShape> _targetZones = new List<CombatHitShape>(1);
         private readonly List<DamageNumberVisual> _numbers = new List<DamageNumberVisual>(INITIAL_BUFFER_CAPACITY);
+
+        /// <summary>Кого этот запуск действия уже задел: попадание считается один раз на цель.</summary>
+        private readonly HashSet<uint> _predictedTargets = new HashSet<uint>();
+
+        private uint _predictedActionInstanceId;
+        private uint _lastPredictedTick;
         private readonly Comparison<CharacterView> _byNetworkId =
             (left, right) => left.NetworkId.CompareTo(right.NetworkId);
 
@@ -69,6 +75,7 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             _network.ClientManager.UnregisterBroadcast<CombatFeedbackMessage>(OnCombatFeedbackReceived);
             _deduplicator.Clear();
+            _predictedTargets.Clear();
             DestroyVisuals();
         }
 
@@ -96,6 +103,21 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
             }
 
+            uint tick = _network.TimeManager.Tick;
+
+            // Попадание — событие симуляции, а не кадра: в кадрах одного тика геометрия не
+            // меняется, и пересчёт дал бы тот же ответ, только чтобы его отбросил дедупликатор.
+            if (tick == _lastPredictedTick)
+                return;
+
+            _lastPredictedTick = tick;
+
+            if (state.ActionInstanceId != _predictedActionInstanceId)
+            {
+                _predictedActionInstanceId = state.ActionInstanceId;
+                _predictedTargets.Clear();
+            }
+
             WeaponDefinition weapon = _combatCatalog.Definitions.WeaponById(owner.EquippedWeaponId);
 
             if (weapon == null || state.ComboIndex >= weapon.Actions.Count)
@@ -107,7 +129,6 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
 
             CombatHitShape attack = action.HitShape.ToWorld(owner.FeetPosition, state.LockedYaw);
-            uint tick = _network.TimeManager.Tick;
             CollectTargets(owner.NetworkId);
 
             for (int targetIndex = 0; targetIndex < _targetBuffer.Count; targetIndex++)
@@ -122,6 +143,9 @@ namespace _Project.Code.Client.Presentation.Combat
             CharacterView target,
             uint tick)
         {
+            if (_predictedTargets.Contains(target.NetworkId))
+                return;
+
             if (CanPredictPlayerDamage(owner, target, tick) == false)
                 return;
 
@@ -142,6 +166,7 @@ namespace _Project.Code.Client.Presentation.Combat
             }
 
             Vector3 direction = DirectionFrom(owner.FeetPosition, target.FeetPosition);
+            _predictedTargets.Add(target.NetworkId);
 
             for (int effectIndex = 0; effectIndex < action.Effects.Count; effectIndex++)
             {
@@ -153,6 +178,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 CombatFeedbackMessage message = new CombatFeedbackMessage(
                     owner.NetworkId,
                     target.NetworkId,
+                    CombatSourceKind.Action,
                     state.ActionId,
                     (ushort)effectIndex,
                     state.ActionClaimedTick,

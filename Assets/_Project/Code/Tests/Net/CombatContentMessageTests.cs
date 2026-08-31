@@ -87,6 +87,7 @@ namespace _Project.Code.Tests.Net
             CombatFeedbackMessage message = new CombatFeedbackMessage(
                 14u,
                 27u,
+                CombatSourceKind.Projectile,
                 3,
                 2,
                 91u,
@@ -103,6 +104,7 @@ namespace _Project.Code.Tests.Net
 
             Assert.That(received.SourceNetworkId, Is.EqualTo(message.SourceNetworkId));
             Assert.That(received.TargetNetworkId, Is.EqualTo(message.TargetNetworkId));
+            Assert.That(received.SourceKind, Is.EqualTo(CombatSourceKind.Projectile));
             Assert.That(received.DefinitionId, Is.EqualTo(message.DefinitionId));
             Assert.That(received.EffectId, Is.EqualTo(message.EffectId));
             Assert.That(received.FeedbackId, Is.EqualTo(message.FeedbackId));

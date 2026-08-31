@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat;
 using Entitas;
 using Entitas.CodeGeneration.Attributes;
 
@@ -73,6 +74,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public uint TargetNetworkId;
         public uint SourceNetworkId;
         public float Amount;
+
+        /// <summary>Вид источника: номера действий, снарядов и статусов пересекаются.</summary>
+        public CombatSourceKind SourceKind;
+
         public ushort DefinitionId;
         public ushort EffectId;
         public ushort DamageTypeId;

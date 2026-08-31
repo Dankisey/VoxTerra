@@ -60,13 +60,14 @@ namespace _Project.Code.Server.Net.Systems
             CombatFeedbackMessage message = new CombatFeedbackMessage(
                 request.SourceNetworkId,
                 request.TargetNetworkId,
+                request.SourceKind,
                 request.DefinitionId,
                 request.EffectId,
                 request.OriginalTick,
                 entity.damageApplied.Amount,
                 ImpactPosition(request.TargetNetworkId),
                 ImpactDirection(request.SourceNetworkId, request.TargetNetworkId),
-                CanMatchPrediction(request.DefinitionId));
+                CanMatchPrediction(request.SourceKind, request.DefinitionId));
 
             _network.ServerManager.Broadcast(message);
         }
@@ -99,10 +100,19 @@ namespace _Project.Code.Server.Net.Systems
                 : Vector3.forward;
         }
 
-        private bool CanMatchPrediction(ushort definitionId)
+        /// <summary>
+        /// Есть ли у этого попадания клиентская предсказанная пара, которую подтверждение
+        /// обязано подавить.
+        /// </summary>
+        /// <remarks>
+        /// Предсказывается ровно одно — попадание катаной у её владельца. Попадание стрелой
+        /// клиент не считает: он рисует только полёт, а решает про попадание сервер, — и
+        /// пометить его предсказуемым значит попросить клиент подавить единственное событие,
+        /// которое у него есть.
+        /// </remarks>
+        private bool CanMatchPrediction(CombatSourceKind sourceKind, ushort definitionId)
         {
-            return definitionId == (ushort)CombatActionId.Katana
-                || _catalog.Definitions.ProjectileById(definitionId) != null;
+            return sourceKind == CombatSourceKind.Action && definitionId == (ushort)CombatActionId.Katana;
         }
 
         private static int CompareFeedbackKeys(GameEntity left, GameEntity right)

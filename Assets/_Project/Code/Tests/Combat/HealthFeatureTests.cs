@@ -211,7 +211,16 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity request = _contexts.game.CreateEntity();
 
-            request.AddDamageRequest(targetNetworkId, sourceNetworkId, amount, 1, 1, 1, tick, 0u);
+            request.AddDamageRequest(
+                targetNetworkId,
+                sourceNetworkId,
+                amount,
+                CombatSourceKind.Action,
+                1,
+                1,
+                1,
+                tick,
+                0u);
         }
 
         private void ExecuteAndClean(uint tick)

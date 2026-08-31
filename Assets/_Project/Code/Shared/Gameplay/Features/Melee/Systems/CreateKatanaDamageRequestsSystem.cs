@@ -192,6 +192,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
         {
             CombatEffectContext context = new CombatEffectContext(
                 attacker.networkId.Value,
+                CombatSourceKind.Action,
                 actionState.ActionId,
                 CombatEffectEmitter.NextBatchId(_game),
                 actionState.ClaimedTick,

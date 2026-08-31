@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 using NUnit.Framework;
 using UnityEditor;
@@ -30,6 +31,24 @@ namespace _Project.Code.Tests.Combat
             Assert.That(deduplicator.ShouldPresent(Message(targetNetworkId: 2u)), Is.True);
             Assert.That(deduplicator.ShouldPresent(Message(targetNetworkId: 3u)), Is.True);
             Assert.That(deduplicator.ShouldPresent(Message(targetNetworkId: 3u, effectId: 1)), Is.True);
+        }
+
+        /// <remarks>
+        /// Номера действий и снарядов живут в разных пространствах и пересекаются: у катаны
+        /// и у стрелы это одна и та же единица. Без вида источника попадание стрелой в тот же
+        /// тик по той же цели схлопнулось бы с ударом катаны и не показалось бы вовсе.
+        /// </remarks>
+        [Test]
+        public void Deduplicator_SameIdFromActionAndProjectile_RemainsDistinct()
+        {
+            CombatFeedbackDeduplicator deduplicator = new CombatFeedbackDeduplicator();
+
+            Assert.That(
+                deduplicator.ShouldPresent(Message(sourceKind: CombatSourceKind.Action)),
+                Is.True);
+            Assert.That(
+                deduplicator.ShouldPresent(Message(sourceKind: CombatSourceKind.Projectile)),
+                Is.True);
         }
 
         [Test]
@@ -81,11 +100,13 @@ namespace _Project.Code.Tests.Combat
         private static CombatFeedbackMessage Message(
             uint targetNetworkId = 2u,
             ushort effectId = 0,
-            bool canMatchPrediction = true)
+            bool canMatchPrediction = true,
+            CombatSourceKind sourceKind = CombatSourceKind.Action)
         {
             return new CombatFeedbackMessage(
                 1u,
                 targetNetworkId,
+                sourceKind,
                 1,
                 effectId,
                 45u,

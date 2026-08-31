@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -55,6 +56,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private readonly uint _sourceNetworkId;
         private readonly uint _targetNetworkId;
+        private readonly CombatSourceKind _sourceKind;
         private readonly ushort _definitionId;
         private readonly ushort _effectId;
         private readonly uint _feedbackId;
@@ -63,6 +65,7 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             _sourceNetworkId = message.SourceNetworkId;
             _targetNetworkId = message.TargetNetworkId;
+            _sourceKind = message.SourceKind;
             _definitionId = message.DefinitionId;
             _effectId = message.EffectId;
             _feedbackId = message.FeedbackId;
@@ -72,6 +75,7 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             return _sourceNetworkId == other._sourceNetworkId
                 && _targetNetworkId == other._targetNetworkId
+                && _sourceKind == other._sourceKind
                 && _definitionId == other._definitionId
                 && _effectId == other._effectId
                 && _feedbackId == other._feedbackId;
@@ -88,6 +92,7 @@ namespace _Project.Code.Client.Presentation.Combat
             {
                 int hash = (int)_sourceNetworkId;
                 hash = (hash * HASH_MULTIPLIER) ^ (int)_targetNetworkId;
+                hash = (hash * HASH_MULTIPLIER) ^ (byte)_sourceKind;
                 hash = (hash * HASH_MULTIPLIER) ^ _definitionId;
                 hash = (hash * HASH_MULTIPLIER) ^ _effectId;
                 hash = (hash * HASH_MULTIPLIER) ^ (int)_feedbackId;
