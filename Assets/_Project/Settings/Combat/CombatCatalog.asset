@@ -24,9 +24,9 @@ MonoBehaviour:
       _cueId: 8
       _cooldownTicks: 90
       _resourceCost: 20
-      _windupTicks: 3
-      _activeTicks: 1
-      _recoveryTicks: 6
+      _windupTicks: 5
+      _activeTicks: 3
+      _recoveryTicks: 10
       _targeting:
         rid: 1431341580194152518
       _effects:
@@ -35,9 +35,9 @@ MonoBehaviour:
       _cueId: 9
       _cooldownTicks: 150
       _resourceCost: 30
-      _windupTicks: 3
-      _activeTicks: 1
-      _recoveryTicks: 6
+      _windupTicks: 9
+      _activeTicks: 2
+      _recoveryTicks: 12
       _targeting:
         rid: 1431341580194152520
       _effects:
@@ -47,9 +47,9 @@ MonoBehaviour:
       _cueId: 10
       _cooldownTicks: 180
       _resourceCost: 25
-      _windupTicks: 3
-      _activeTicks: 1
-      _recoveryTicks: 6
+      _windupTicks: 7
+      _activeTicks: 2
+      _recoveryTicks: 12
       _targeting:
         rid: 1431341580194152523
       _effects:

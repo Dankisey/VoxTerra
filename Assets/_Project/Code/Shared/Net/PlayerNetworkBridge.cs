@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Characters;
+﻿using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
@@ -149,6 +149,23 @@ namespace _Project.Code.Shared.Net
         private readonly SyncVar<ushort> _actionId = new SyncVar<ushort>();
         private readonly SyncVar<byte> _actionComboIndex = new SyncVar<byte>();
         private readonly SyncVar<uint> _actionInstanceId = new SyncVar<uint>();
+
+        /// <summary>Способности игрока в порядке слотов, как их назначил сервер.</summary>
+        /// <remarks>
+        /// <b>Едут полем, а не выводятся из каталога.</b> Способности динамические: игрок сам
+        /// решает, какую поставить в какой слот, и порядок definition в каталоге про его
+        /// выбор не говорит ничего. По сети при этом едет только номер слота
+        /// (<c>_actionComboIndex</c>) — раскладывать его обратно обязан вот этот набор.
+        /// Выведи его зритель из каталога, и на чужом персонаже он рисовал бы <b>свою</b>
+        /// способность, а не ту, которую применили.
+        ///
+        /// Три отдельных поля вместо одной структуры: сериализатор и компаратор своему типу
+        /// пришлось бы писать руками, а меняется набор раз на смену снаряжения, то есть
+        /// стоит шесть байт не на тик, а на переодевание.
+        /// </remarks>
+        private readonly SyncVar<ushort> _abilityOneId = new SyncVar<ushort>();
+        private readonly SyncVar<ushort> _abilityTwoId = new SyncVar<ushort>();
+        private readonly SyncVar<ushort> _abilityThreeId = new SyncVar<ushort>();
 
         private GameEntity _entity;
         private IWorld _world;
@@ -352,6 +369,23 @@ namespace _Project.Code.Shared.Net
             ApplyMirrorNetworkId(networkId);
         }
 
+        /// <summary>Назначает игроку набор способностей по слотам. Зовёт только сервер.</summary>
+        /// <remarks>
+        /// Ставится до спавна, тем же путём, что номер сущности: зеркало клиента создаётся
+        /// раньше, чем приезжают поля, и второй шаг доставки делает <c>OnChange</c>.
+        /// </remarks>
+        public void WriteAbilityLoadout(AbilityLoadout loadout)
+        {
+            _abilityOneId.Value = loadout.FirstId;
+            _abilityTwoId.Value = loadout.SecondId;
+            _abilityThreeId.Value = loadout.ThirdId;
+
+            ApplyAbilityLoadout();
+        }
+
+        /// <summary>Способности этого игрока по слотам. Пустой слот — обычное состояние.</summary>
+        public AbilitySlots Abilities => AbilitiesOf();
+
         /// <summary>Идентификатор сущности, выданный сервером. Ноль до того, как мост связан.</summary>
         public uint NetworkId => IsLinked() && _entity.hasNetworkId
             ? _entity.networkId.Value
@@ -387,6 +421,9 @@ namespace _Project.Code.Shared.Net
             _isGrounded.OnChange += OnGroundedChanged;
             _body.OnChange += OnBodyChanged;
             _networkId.OnChange += OnNetworkIdChanged;
+            _abilityOneId.OnChange += OnAbilitySlotChanged;
+            _abilityTwoId.OnChange += OnAbilitySlotChanged;
+            _abilityThreeId.OnChange += OnAbilitySlotChanged;
         }
 
         private void OnDestroy()
@@ -395,11 +432,40 @@ namespace _Project.Code.Shared.Net
             _isGrounded.OnChange -= OnGroundedChanged;
             _body.OnChange -= OnBodyChanged;
             _networkId.OnChange -= OnNetworkIdChanged;
+            _abilityOneId.OnChange -= OnAbilitySlotChanged;
+            _abilityTwoId.OnChange -= OnAbilitySlotChanged;
+            _abilityThreeId.OnChange -= OnAbilitySlotChanged;
         }
 
         private void OnNetworkIdChanged(uint previous, uint next, bool asServer)
         {
             ApplyMirrorNetworkId(next);
+        }
+
+        private void OnAbilitySlotChanged(ushort previous, ushort next, bool asServer)
+        {
+            ApplyAbilityLoadout();
+        }
+
+        /// <summary>Кладёт приехавший набор способностей в сущность.</summary>
+        /// <remarks>
+        /// Сущность сервера уже получила его от фабрики, и повторная запись ничего не меняет;
+        /// зеркало клиента получает его только отсюда. Раньше зеркало добавляло себе набор
+        /// «три первые способности каталога» — это работало ровно до появления выбора.
+        /// </remarks>
+        private void ApplyAbilityLoadout()
+        {
+            if (_entity == null || _entity.isEnabled == false)
+                return;
+
+            if (_entity.hasAbilityLoadout == false)
+            {
+                _entity.AddAbilityLoadout(_abilityOneId.Value, _abilityTwoId.Value, _abilityThreeId.Value);
+
+                return;
+            }
+
+            _entity.ReplaceAbilityLoadout(_abilityOneId.Value, _abilityTwoId.Value, _abilityThreeId.Value);
         }
 
         /// <summary>Проставляет зеркальной сущности клиента номер, который назвал сервер.</summary>
@@ -480,6 +546,7 @@ namespace _Project.Code.Shared.Net
 
             ApplyBodyToEntity(_body.Value);
             ApplyMirrorNetworkId(_networkId.Value);
+            ApplyAbilityLoadout();
             TryBecomePredicted();
         }
 
@@ -573,7 +640,7 @@ namespace _Project.Code.Shared.Net
             : _catalog.Definitions.AbilityResource;
 
         /// <summary>Способности владельца по его loadout: сервер и клиент читают один каталог.</summary>
-        private AbilitySlots Abilities()
+        private AbilitySlots AbilitiesOf()
         {
             if (_catalog == null || _entity == null || _entity.isEnabled == false || _entity.hasAbilityLoadout == false)
                 return default(AbilitySlots);
@@ -694,7 +761,7 @@ namespace _Project.Code.Shared.Net
                 Dodge,
                 _katana,
                 _bow,
-                Abilities(),
+                AbilitiesOf(),
                 Resource,
                 InputBufferTicks);
 
@@ -925,7 +992,7 @@ namespace _Project.Code.Shared.Net
                 _entity.AddAbilityCooldowns(0u, 0u, 0u);
 
             if (_entity.hasAbilityLoadout == false)
-                AddDefaultAbilityLoadout();
+                ApplyAbilityLoadout();
 
             if (_entity.hasCombatStatuses == false)
                 _entity.AddCombatStatuses(default(CombatStatusBuffer));
@@ -1116,14 +1183,6 @@ namespace _Project.Code.Shared.Net
         private void OnBodyChanged(MovementBody previous, MovementBody next, bool asServer)
         {
             ApplyBodyToEntity(next);
-        }
-
-        /// <summary>Ставит зеркалу владельца тот же loadout, что и сервер: три первые способности каталога.</summary>
-        private void AddDefaultAbilityLoadout()
-        {
-            AbilityLoadout loadout = AbilityLoadout.FromCatalog(_catalog == null ? null : _catalog.Definitions);
-
-            _entity.AddAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
         }
 
         private void OnVelocityChanged(Vector3 previous, Vector3 next, bool asServer)

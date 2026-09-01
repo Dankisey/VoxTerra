@@ -1,4 +1,4 @@
-using _Project.Code.Client.Presentation.Combat;
+﻿using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
@@ -42,6 +42,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private CharacterAssembly _assembly;
         private WeaponAssembly _weapon;
         private StrikeMotionData _lastStrikeMotion;
+        private CombatActionPhase _lastStrikeFinalPhase = CombatActionPhase.Finish;
         private BowMotionData _lastBowMotion;
         private AppearanceSet _appliedAppearance;
         private float _appliedHeight;
@@ -234,6 +235,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 _combatCatalog,
                 _presentationCatalog,
                 _bridge.EquippedWeaponId,
+                _bridge.Abilities,
                 action,
                 out motion,
                 out phaseDurationTicks);
@@ -242,18 +244,21 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 _strike.Update(tick, alpha, action, phaseDurationTicks);
                 _lastStrikeMotion = motion;
+                _lastStrikeFinalPhase = ActionClips.FinalPhaseOf(action.ActionId);
                 sample = StrikeMotion.Evaluate(motion, _strike.Phase, _strike.Progress);
                 weight = 1f;
 
                 return true;
             }
 
-            // Доигрывается только удар, дошедший до фиксации и не сменившийся другим
-            // действием: держать позу прерванного удара значило бы показывать то, чего
-            // в симуляции нет.
+            // Доигрывается только удар, дошедший до своей последней фазы и не сменившийся
+            // другим действием: держать позу прерванного удара значило бы показывать то,
+            // чего в симуляции нет. Последняя фаза у удара и у способности разная —
+            // у способности фиксации нет вовсе, и ждать её значило бы бросить её позу
+            // на одном кадре.
             bool wasFinished = hasAction == false
                 && _bridge.VisibleActionPhase == CombatActionPhase.Neutral
-                && _strike.Phase == CombatActionPhase.Finish;
+                && _strike.Phase == _lastStrikeFinalPhase;
 
             if (_lastStrikeMotion == null
                 || _strike.Release(tick, alpha, _settings.StrikeReleaseTicks, wasFinished) == false)
@@ -261,7 +266,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 return false;
             }
 
-            sample = StrikeMotion.Evaluate(_lastStrikeMotion, CombatActionPhase.Finish, 1f);
+            sample = StrikeMotion.Evaluate(_lastStrikeMotion, _lastStrikeFinalPhase, 1f);
             weight = _strike.Weight;
 
             return true;
@@ -641,6 +646,7 @@ namespace _Project.Code.Client.Presentation.Characters
                     _combatCatalog,
                     _presentationCatalog,
                     _bridge.EquippedWeaponId,
+                    _bridge.Abilities,
                     action,
                     out cue);
 
@@ -649,10 +655,15 @@ namespace _Project.Code.Client.Presentation.Characters
             // кончающегося рядом с ножнами, он иначе торчал бы у бедра лишние тики.
             // У лука ножен нет вовсе, и это же правило держало его на спине даже
             // в натяжении — cue у лука не разбирается, и отсутствие cue читалось как «убрано».
+            // Ножны спрашиваются и в ветке с cue: способности играются любым оружием,
+            // а «вынимает из ножен» у лука не значит ничего.
             if (hasCue == false)
                 return _weapon != null && _weapon.StowsInGuard;
 
-            return cue.DrawsFromSheath && _bridge.VisibleActionPhase == CombatActionPhase.Windup;
+            return _weapon != null
+                && _weapon.StowsInGuard
+                && cue.DrawsFromSheath
+                && _bridge.VisibleActionPhase == CombatActionPhase.Windup;
         }
 
         /// <summary>
@@ -676,6 +687,7 @@ namespace _Project.Code.Client.Presentation.Characters
                     _combatCatalog,
                     _presentationCatalog,
                     _bridge.EquippedWeaponId,
+                    _bridge.Abilities,
                     action,
                     out CombatPresentationCue cue) == false)
                 return true;

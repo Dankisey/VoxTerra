@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Net;
 using NUnit.Framework;
 using UnityEngine;
@@ -25,6 +26,12 @@ namespace _Project.Code.Tests.Combat
         private const int WINDUP_TICKS = 4;
         private const int ACTIVE_TICKS = 2;
         private const int RECOVERY_TICKS = 6;
+
+        private const ushort SECOND_ABILITY_ID = 20;
+        private const ushort SECOND_ABILITY_CUE_ID = 9;
+        private const int ABILITY_WINDUP_TICKS = 5;
+        private const int ABILITY_ACTIVE_TICKS = 3;
+        private const int ABILITY_RECOVERY_TICKS = 11;
 
         [Test]
         public void Resolve_TakesStateFromCueAndLengthFromCombatCatalog()
@@ -105,6 +112,147 @@ namespace _Project.Code.Tests.Combat
         /// клипы никуда не делись, просто ими показывается не удар, а то, что удобнее
         /// нарисовать целиком.
         /// </remarks>
+        /// <remarks>
+        /// Номер способности по сети не едет — едет номер слота, и разложить его обратно
+        /// можно только набором этого игрока. Проверка идёт по <b>второму</b> слоту нарочно:
+        /// с первым ошибка «взяли не тот слот» не видна вовсе.
+        /// </remarks>
+        [Test]
+        public void ResolveMotion_TakesAbilityFromSlotAndLengthFromItsDefinition()
+        {
+            CombatCatalog combat = CatalogWithKatana();
+            CombatPresentationCatalog presentation = PresentationWithAbilityMotion();
+
+            bool resolved = ActionClips.TryResolveMotion(
+                combat,
+                presentation,
+                KATANA_WEAPON_ID,
+                Loadout(),
+                Ability(1),
+                out StrikeMotionData motion,
+                out int phaseDurationTicks);
+
+            Assert.That(resolved, Is.True);
+            Assert.That(motion, Is.Not.Null);
+            Assert.That(phaseDurationTicks, Is.EqualTo(ABILITY_WINDUP_TICKS));
+        }
+
+        /// <remarks>
+        /// <b>Главная проверка всего захода.</b> Способности динамические: игрок сам решает,
+        /// какую поставить в какой слот, и порядок definition в каталоге про его выбор
+        /// не говорит ничего. Здесь набор задан обратным каталогу — рисунок обязан прийти
+        /// из слота, а не из списка. Выведи отображение набор из каталога, и на чужом
+        /// персонаже оно рисовало бы свою способность вместо применённой.
+        /// </remarks>
+        [Test]
+        public void ResolveMotion_FollowsPlayerSlotsRatherThanCatalogOrder()
+        {
+            CombatCatalog combat = CatalogWithKatana();
+            CombatPresentationCatalog presentation = PresentationWithAbilityMotion();
+            AbilitySlots swapped = new AbilitySlots(SecondAbility(), FirstAbility(), null);
+
+            bool resolved = ActionClips.TryResolveMotion(
+                combat,
+                presentation,
+                KATANA_WEAPON_ID,
+                swapped,
+                Ability(0),
+                out StrikeMotionData _,
+                out int phaseDurationTicks);
+
+            Assert.That(resolved, Is.True);
+            Assert.That(phaseDurationTicks, Is.EqualTo(ABILITY_WINDUP_TICKS));
+        }
+
+        /// <remarks>
+        /// Фиксации у способности нет: последняя её фаза — отход, и именно с него поза
+        /// отдаётся процедурной стойке. Спроси отображение фиксацию — и поза способности
+        /// бросалась бы на одном кадре.
+        /// </remarks>
+        [Test]
+        public void FinalPhase_IsRecoveryForAbilityAndFinishForStrike()
+        {
+            Assert.That(
+                ActionClips.FinalPhaseOf((ushort)CombatActionId.Ability),
+                Is.EqualTo(CombatActionPhase.Recovery));
+            Assert.That(
+                ActionClips.FinalPhaseOf((ushort)CombatActionId.Katana),
+                Is.EqualTo(CombatActionPhase.Finish));
+        }
+
+        /// <remarks>
+        /// Пустой слот — обычное состояние, а не ошибка: игрок вправе не ставить в него
+        /// ничего, и до приезда набора зритель видит ровно такие слоты.
+        /// </remarks>
+        [Test]
+        public void ResolveMotion_RefusesEmptyAbilitySlot()
+        {
+            CombatCatalog combat = CatalogWithKatana();
+            CombatPresentationCatalog presentation = PresentationWithAbilityMotion();
+
+            Assert.That(
+                ActionClips.TryResolveMotion(
+                    combat,
+                    presentation,
+                    KATANA_WEAPON_ID,
+                    Loadout(),
+                    Ability(2),
+                    out StrikeMotionData _,
+                    out int _),
+                Is.False);
+        }
+
+        private static VisibleCombatAction Ability(byte slot)
+        {
+            return new VisibleCombatAction(
+                (ushort)CombatActionId.Ability,
+                slot,
+                1u,
+                0u,
+                false,
+                (byte)CombatActionPhase.Windup);
+        }
+
+        /// <summary>Набор игрока: первый слот без рисунка, второй с рисунком, третий пустой.</summary>
+        private static AbilitySlots Loadout()
+        {
+            return new AbilitySlots(FirstAbility(), SecondAbility(), null);
+        }
+
+        private static AbilityDefinition FirstAbility()
+        {
+            return new AbilityDefinition(1, 8, new SelfCombatTargetingData());
+        }
+
+        private static AbilityDefinition SecondAbility()
+        {
+            return new AbilityDefinition(
+                SECOND_ABILITY_ID,
+                SECOND_ABILITY_CUE_ID,
+                0,
+                0f,
+                ABILITY_WINDUP_TICKS,
+                ABILITY_ACTIVE_TICKS,
+                ABILITY_RECOVERY_TICKS,
+                new SelfCombatTargetingData());
+        }
+
+        private static CombatPresentationCatalog PresentationWithAbilityMotion()
+        {
+            StrikePose from = new StrikePose(new Vector3(-0.35f, 0.82f, 0.52f), Vector3.down);
+            StrikePose to = new StrikePose(new Vector3(0.3f, 1.1f, 0.6f), Vector3.forward);
+            StrikePhaseMotion phase = new StrikePhaseMotion(from, to, Vector3.zero, Vector3.zero);
+
+            CombatPresentationCatalog catalog = ScriptableObject.CreateInstance<CombatPresentationCatalog>();
+
+            catalog.ApplyCuesForAuthoring(new List<CombatPresentationCue>
+            {
+                new CombatPresentationCue(SECOND_ABILITY_CUE_ID, new StrikeMotionData(phase, phase, phase))
+            });
+
+            return catalog;
+        }
+
         private static VisibleCombatAction Strike(byte comboIndex)
         {
             return new VisibleCombatAction((ushort)CombatActionId.Katana, comboIndex, 1u, 0u, false);

@@ -91,6 +91,24 @@ namespace _Project.Code.Shared.Combat
         private const int HEAL_COOLDOWN_TICKS = 180;
 
         /// <remarks>
+        /// <b>Фазы способностей разложены по тому же правилу, что и удары катаны</b>, и по той
+        /// же причине: прежние умолчания 3/1/6 давали десять тиков на всё действие, то есть
+        /// треть секунды, — за это время поза не успевает прочитаться и снаружи выглядит
+        /// подёргиванием. Замах у волны самый длинный: клинок обходит тело и уходит за голову,
+        /// и этот обход и есть предупреждение противнику. Отход длиннее замаха у всех трёх —
+        /// именно он делает способность коммитной.
+        /// </remarks>
+        private const int DASH_STRIKE_WINDUP_TICKS = 5;
+        private const int DASH_STRIKE_ACTIVE_TICKS = 3;
+        private const int DASH_STRIKE_RECOVERY_TICKS = 10;
+        private const int SHOCKWAVE_WINDUP_TICKS = 9;
+        private const int SHOCKWAVE_ACTIVE_TICKS = 2;
+        private const int SHOCKWAVE_RECOVERY_TICKS = 12;
+        private const int HEAL_WINDUP_TICKS = 7;
+        private const int HEAL_ACTIVE_TICKS = 2;
+        private const int HEAL_RECOVERY_TICKS = 12;
+
+        /// <remarks>
         /// Досягаемость удара считается от клинка, а не назначается на глаз: у катаны
         /// в 1.84 м кончик уходит от центра персонажа примерно на полтора метра, и конус,
         /// который короче клинка, означал бы меч, проходящий сквозь цель без урона.
@@ -151,6 +169,9 @@ namespace _Project.Code.Shared.Combat
                     DASH_STRIKE_CUE_ID,
                     DASH_STRIKE_COOLDOWN_TICKS,
                     DASH_STRIKE_RESOURCE_COST,
+                    DASH_STRIKE_WINDUP_TICKS,
+                    DASH_STRIKE_ACTIVE_TICKS,
+                    DASH_STRIKE_RECOVERY_TICKS,
                     new TargetsInVolumeCombatTargetingData(KatanaStrikeShape(DASH_STRIKE_DISTANCE, 80f), 4),
                     new DamageCombatEffectData(DASH_STRIKE_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
                 new AbilityDefinition(
@@ -158,6 +179,9 @@ namespace _Project.Code.Shared.Combat
                     SHOCKWAVE_CUE_ID,
                     SHOCKWAVE_COOLDOWN_TICKS,
                     SHOCKWAVE_RESOURCE_COST,
+                    SHOCKWAVE_WINDUP_TICKS,
+                    SHOCKWAVE_ACTIVE_TICKS,
+                    SHOCKWAVE_RECOVERY_TICKS,
                     new RadialAroundSelfCombatTargetingData(SHOCKWAVE_RADIUS),
                     new DamageCombatEffectData(SHOCKWAVE_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID),
                     new KnockbackCombatEffectData(SHOCKWAVE_KNOCKBACK)),
@@ -166,6 +190,9 @@ namespace _Project.Code.Shared.Combat
                     HEAL_CUE_ID,
                     HEAL_COOLDOWN_TICKS,
                     HEAL_RESOURCE_COST,
+                    HEAL_WINDUP_TICKS,
+                    HEAL_ACTIVE_TICKS,
+                    HEAL_RECOVERY_TICKS,
                     new SelfCombatTargetingData(),
                     new HealCombatEffectData(HEAL_AMOUNT))
             };

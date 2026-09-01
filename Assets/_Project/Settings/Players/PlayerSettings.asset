@@ -16,6 +16,9 @@ MonoBehaviour:
   _jumpSpeed: 9
   _capsuleRadius: 0.4
   _capsuleHeight: 1.9375
+  _firstAbilityId: 1
+  _secondAbilityId: 2
+  _thirdAbilityId: 3
   _spawnSpacing: 2
   _spawnSearchSteps: 64
   _spawnSearchStep: 16

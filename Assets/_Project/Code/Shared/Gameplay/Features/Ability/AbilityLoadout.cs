@@ -1,12 +1,14 @@
-using _Project.Code.Shared.Combat;
-
-namespace _Project.Code.Shared.Gameplay.Features.Ability
+﻿namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
     /// <summary>Три идентификатора способностей игрока в порядке кнопок.</summary>
     /// <remarks>
-    /// В M5 выбора способностей ещё нет, поэтому loadout один на всех и выводится из каталога:
-    /// первые три definition в порядке списка. Каталог у сервера и клиента сверен хэшем, значит
-    /// обе стороны получают одинаковый набор без единого пакета.
+    /// <b>Набор принадлежит игроку, а не каталогу.</b> Способности динамические: игрок сам
+    /// решает, какую поставить в какой слот, и открываться они будут постепенно, — поэтому
+    /// вывести набор из порядка definition в каталоге нельзя ни серверу, ни клиенту. Сервер
+    /// берёт стартовый набор из <c>PlayerSettings</c>, кладёт его в сущность и рассылает
+    /// полями моста; все остальные читают уже назначенное.
+    ///
+    /// Ноль в слоте означает «слот пуст», и это рабочее состояние, а не ошибка.
     /// </remarks>
     public readonly struct AbilityLoadout
     {
@@ -19,27 +21,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             FirstId = firstId;
             SecondId = secondId;
             ThirdId = thirdId;
-        }
-
-        public static AbilityLoadout FromCatalog(CombatCatalogData definitions)
-        {
-            if (definitions == null)
-                return default(AbilityLoadout);
-
-            return new AbilityLoadout(
-                IdAt(definitions, 0),
-                IdAt(definitions, 1),
-                IdAt(definitions, 2));
-        }
-
-        private static ushort IdAt(CombatCatalogData definitions, int index)
-        {
-            if (index >= definitions.Abilities.Count)
-                return 0;
-
-            AbilityDefinition ability = definitions.Abilities[index];
-
-            return ability == null ? (ushort)0 : ability.Id;
         }
     }
 }

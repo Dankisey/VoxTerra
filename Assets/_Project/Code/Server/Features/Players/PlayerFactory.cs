@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
@@ -71,6 +71,38 @@ namespace _Project.Code.Server.Features.Players
             _movement = movement;
             _combatCatalog = combatCatalog;
             _appearance = appearance;
+
+            ValidateStartingAbilities();
+        }
+
+        /// <summary>
+        /// Проверяет, что стартовый набор из конфига вообще существует в каталоге.
+        /// </summary>
+        /// <remarks>
+        /// Номер способности в конфиге — тихая связь: опечатка не ломает ни компиляцию,
+        /// ни загрузку, а на экране выглядит как способность, которая просто не запускается.
+        /// Ответ тот же, что у <c>CombatContentBroadcaster</c> на невалидный каталог: сервер
+        /// с испорченным контентом не поднимается вовсе.
+        ///
+        /// Ноль при этом законен и означает пустой слот: способности будут открываться
+        /// постепенно, и пустой стартовый набор — нормальное состояние.
+        /// </remarks>
+        private void ValidateStartingAbilities()
+        {
+            AbilityLoadout loadout = _settings.StartingAbilities;
+
+            RequireAbility(loadout.FirstId, 1);
+            RequireAbility(loadout.SecondId, 2);
+            RequireAbility(loadout.ThirdId, 3);
+        }
+
+        private void RequireAbility(ushort abilityId, int slot)
+        {
+            if (abilityId == 0 || _combatCatalog.Definitions.AbilityById(abilityId) != null)
+                return;
+
+            throw new InvalidOperationException(
+                "PlayerSettings: в слоте " + slot + " стоит способность " + abilityId + ", которой нет в CombatCatalog.");
         }
 
         public void Create(NetworkConnection connection)
@@ -86,6 +118,7 @@ namespace _Project.Code.Server.Features.Players
 
             bridge.LinkEntity(entity, _world, _movement, _combatCatalog);
             bridge.WriteNetworkId(networkId);
+            bridge.WriteAbilityLoadout(_settings.StartingAbilities);
             bridge.WriteBody(BodyOf());
             bridge.WriteAppearance(appearance);
             _objects.Register(networkId, instance.transform, bridge);
@@ -257,7 +290,7 @@ namespace _Project.Code.Server.Features.Players
             stats.SetBase(CombatStatKind.MoveSpeed, _settings.Speed);
             stats.Resolve(default(CombatStatModifierBuffer));
 
-            AbilityLoadout loadout = AbilityLoadout.FromCatalog(definitions);
+            AbilityLoadout loadout = _settings.StartingAbilities;
 
             entity.AddCombatStats(stats);
             entity.AddCombatStatModifiers(default(CombatStatModifierBuffer));

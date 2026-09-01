@@ -1,4 +1,5 @@
-﻿using _Project.Code.Client.Presentation.Characters;
+﻿using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
@@ -313,6 +314,92 @@ namespace _Project.Code.Tests.Combat
             Assert.That(finish.BladeDirection.y, Is.GreaterThan(0.95f), "катана в финальной позе не смотрит вверх");
         }
 
+        /// <remarks>
+        /// У способностей рисунка не было вовсе: три временные способности игрались телом
+        /// в стойке, и снаружи применение отличалось от бездействия только кулдауном в HUD.
+        /// Проверка держит то, что каждая из них осталась с движением: пустой cue тут снова
+        /// был бы тихой ошибкой данных, а не отказом.
+        /// </remarks>
+        [Test]
+        public void Asset_EveryAbilityHasItsOwnMotion()
+        {
+            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatCatalog combat = LoadCombat();
+            IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
+
+            Assert.That(abilities.Count, Is.GreaterThan(0), "в каталоге нет ни одной способности");
+
+            for (int index = 0; index < abilities.Count; index++)
+            {
+                AbilityDefinition ability = abilities[index];
+
+                Assert.That(
+                    presentation.TryGetCue(ability.CueId, out CombatPresentationCue cue),
+                    Is.True,
+                    "способность " + ability.Id + ": у cue " + ability.CueId + " нет ответа отображения");
+                Assert.That(cue.HasMotion, Is.True, "способность " + ability.Id + " осталась без движения");
+            }
+        }
+
+        /// <remarks>
+        /// Способность начинается и кончается <b>боевой стойкой</b> — той же позой, из которой
+        /// уходит первый удар связки. Иначе кисть прыгает на входе в способность и на выходе
+        /// из неё: между действием и процедурной стойкой лежит короткий возврат, а не пустое
+        /// место, и уводить его некуда, если поза кончилась не там, где стойка.
+        ///
+        /// Фиксации у способности нет: её последняя фаза — отход, и данные фиксации обязаны
+        /// просто повторять его конец. Играть их некому, но проверку тела они проходят
+        /// наравне со всеми.
+        /// </remarks>
+        [Test]
+        public void Asset_AbilityStartsAndEndsInTheGuardPose()
+        {
+            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatCatalog combat = LoadCombat();
+
+            Assert.That(presentation.TryGetCue(FIRST_STRIKE_CUE_ID, out CombatPresentationCue first), Is.True);
+
+            StrikePose guard = first.Motion.Windup.From;
+            IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
+
+            for (int index = 0; index < abilities.Count; index++)
+            {
+                AbilityDefinition ability = abilities[index];
+
+                Assert.That(presentation.TryGetCue(ability.CueId, out CombatPresentationCue cue), Is.True);
+
+                string name = "способность " + ability.Id;
+                StrikeMotionData motion = cue.Motion;
+
+                AssertSamePose(guard, motion.Windup.From, name + ": вход в способность");
+                AssertSamePose(motion.Windup.To, motion.Active.From, name + ", замах -> активная");
+                AssertSamePose(motion.Active.To, motion.Recovery.From, name + ", активная -> отход");
+                AssertSamePose(motion.Recovery.To, guard, name + ": выход из способности");
+                AssertSamePose(motion.Recovery.To, motion.Finish.From, name + ", отход -> фиксация");
+                AssertSamePose(motion.Finish.From, motion.Finish.To, name + ", фиксация");
+            }
+        }
+
+        /// <summary>Cue действий, у которых есть направленный объём попадания.</summary>
+        private static HashSet<ushort> DirectedCueIds(CombatCatalog combat)
+        {
+            HashSet<ushort> ids = new HashSet<ushort>();
+            WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
+
+            for (int index = 0; index < katana.Actions.Count; index++)
+                ids.Add(katana.Actions[index].CueId);
+
+            IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
+
+            for (int index = 0; index < abilities.Count; index++)
+            {
+                if (abilities[index].Targeting is TargetsInVolumeCombatTargetingData)
+                    ids.Add(abilities[index].CueId);
+            }
+
+            return ids;
+        }
+
         private static void AssertSamePose(StrikePose left, StrikePose right, string where)
         {
             Assert.That(
@@ -329,17 +416,22 @@ namespace _Project.Code.Tests.Combat
         /// <remarks>
         /// Удар обязан идти <b>перед</b> персонажем: конус попадания смотрит вперёд, и клинок,
         /// уехавший вбок, означает расхождение видимого удара с реальным.
+        ///
+        /// Проверяются только действия с направленным объёмом попадания. У волны вокруг себя
+        /// и у лечения передней стороны нет вовсе: требовать от них клинок вперёд значило бы
+        /// проверять не совпадение с фигурой попадания, а собственную привычку.
         /// </remarks>
         [Test]
         public void Asset_ActivePhasePointsForward()
         {
             CombatPresentationCatalog presentation = LoadPresentation();
+            HashSet<ushort> directed = DirectedCueIds(LoadCombat());
 
             for (int index = 0; index < presentation.Cues.Count; index++)
             {
                 CombatPresentationCue cue = presentation.Cues[index];
 
-                if (cue.HasMotion == false)
+                if (cue.HasMotion == false || directed.Contains(cue.Id) == false)
                     continue;
 
                 float3 middle = StrikeMotion.TipOf(StrikeMotion.Evaluate(cue.Motion, CombatActionPhase.Active, 0.5f));

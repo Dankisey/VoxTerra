@@ -1,4 +1,5 @@
 ﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -68,6 +69,11 @@ namespace _Project.Code.Client.Presentation.Combat
         /// принадлежат симуляции, и рисунок обязан подстраиваться под них, а не наоборот.
         /// Поэтому же движение задано долями фазы, а не кадрами: поменял тайминг в каталоге —
         /// удар стал длиннее, а рисунок остался тем же.
+        ///
+        /// <b>Способности ведутся тем же движением, что и удары.</b> Отдельного типа данных
+        /// им не завели нарочно: у способности те же кисть, клинок и корпус, а фаз даже
+        /// меньше — фиксации у неё нет вовсе. Отличается только то, откуда берутся тики:
+        /// у удара из оружия, у способности из её собственного definition.
         /// </remarks>
         /// <summary>
         /// Находит cue текущего действия. Нужен тем, кто читает не движение, а его признаки:
@@ -77,6 +83,7 @@ namespace _Project.Code.Client.Presentation.Combat
             CombatCatalog combat,
             CombatPresentationCatalog presentation,
             ushort weaponId,
+            in AbilitySlots abilities,
             in VisibleCombatAction action,
             out CombatPresentationCue cue)
         {
@@ -85,22 +92,59 @@ namespace _Project.Code.Client.Presentation.Combat
             if (presentation == null)
                 return false;
 
+            if (TryFindAbility(abilities, action, out AbilityDefinition ability))
+                return presentation.TryGetCue(ability.CueId, out cue);
+
             if (TryFindTiming(combat, weaponId, action, out CombatActionTiming timing) == false)
                 return false;
 
             return presentation.TryGetCue(timing.CueId, out cue);
         }
 
+        /// <summary>
+        /// Фаза, на которой действие кончается и держит финальную позу.
+        /// </summary>
+        /// <remarks>
+        /// У ударов катаны это фиксация, у способностей — отход: своей фиксации у них нет,
+        /// и последняя фаза способности и есть та, из которой поза отдаётся процедурной
+        /// стойке. Без этого различия поза способности бросалась бы на одном кадре — возврат
+        /// начинается только с той фазы, которую отображение считает финальной.
+        /// </remarks>
+        public static CombatActionPhase FinalPhaseOf(ushort actionId)
+        {
+            return actionId == (ushort)CombatActionId.Ability
+                ? CombatActionPhase.Recovery
+                : CombatActionPhase.Finish;
+        }
+
         public static bool TryResolveMotion(
             CombatCatalog combat,
             CombatPresentationCatalog presentation,
             ushort weaponId,
+            in AbilitySlots abilities,
             in VisibleCombatAction action,
             out StrikeMotionData motion,
             out int phaseDurationTicks)
         {
             motion = null;
             phaseDurationTicks = 0;
+
+            if (presentation == null)
+                return false;
+
+            if (TryFindAbility(abilities, action, out AbilityDefinition ability))
+            {
+                if (presentation.TryGetCue(ability.CueId, out CombatPresentationCue abilityCue) == false
+                    || abilityCue.HasMotion == false)
+                {
+                    return false;
+                }
+
+                motion = abilityCue.Motion;
+                phaseDurationTicks = AbilityPhaseTicksOf(ability, (CombatActionPhase)action.PhaseIndex);
+
+                return phaseDurationTicks > 0;
+            }
 
             if (TryFindTiming(combat, weaponId, action, out CombatActionTiming timing) == false)
                 return false;
@@ -174,6 +218,44 @@ namespace _Project.Code.Client.Presentation.Combat
                 return bow.RecoveryTicks;
 
             return 0;
+        }
+
+        /// <summary>Длительность фазы способности. Фиксации у способностей нет.</summary>
+        private static int AbilityPhaseTicksOf(AbilityDefinition ability, CombatActionPhase phase)
+        {
+            if (phase == CombatActionPhase.Windup)
+                return ability.WindupTicks;
+
+            if (phase == CombatActionPhase.Active)
+                return ability.ActiveTicks;
+
+            return phase == CombatActionPhase.Recovery ? ability.RecoveryTicks : 0;
+        }
+
+        /// <summary>
+        /// Находит способность, которую играет действие.
+        /// </summary>
+        /// <remarks>
+        /// По сети едет номер слота, а не номер способности, и разложить его обратно можно
+        /// только <b>набором этого игрока</b>. Выводить набор из порядка definition в каталоге
+        /// нельзя: способности динамические, игрок сам решает, какую поставить в какой слот,
+        /// и на чужом персонаже такой вывод нарисовал бы свою способность вместо применённой.
+        /// Набор приезжает зрителю полем моста и лежит в сущности — оттуда его и берёт
+        /// вызывающий, тем же путём, что и симуляция.
+        /// </remarks>
+        private static bool TryFindAbility(
+            in AbilitySlots abilities,
+            in VisibleCombatAction action,
+            out AbilityDefinition ability)
+        {
+            ability = null;
+
+            if (action.ActionId != (ushort)CombatActionId.Ability)
+                return false;
+
+            ability = abilities.At(action.ComboIndex);
+
+            return ability != null;
         }
 
         private static int PhaseTicksOf(CombatActionTiming timing, CombatActionPhase phase)

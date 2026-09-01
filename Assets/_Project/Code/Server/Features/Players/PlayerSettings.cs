@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using _Project.Code.Shared.Gameplay.Features.Ability;
+using UnityEngine;
 
 namespace _Project.Code.Server.Features.Players
 {
@@ -27,6 +28,21 @@ namespace _Project.Code.Server.Features.Players
         [SerializeField, Min(0.1f)] private float _capsuleRadius = 0.4f;
         [SerializeField, Min(0.1f)] private float _capsuleHeight = 1.9375f;
 
+        /// <remarks>
+        /// <b>Способности задаются здесь, а не выводятся из каталога.</b> Набор динамический:
+        /// игрок сам решает, какую способность поставить в какой слот, и порядок definition
+        /// в каталоге про его выбор не говорит ничего. Пока выбора нет, сервер раздаёт всем
+        /// то, что стоит в этих трёх полях.
+        ///
+        /// <b>Ноль — пустой слот, и это рабочее состояние.</b> Способности будут открываться
+        /// постепенно, то есть нормальным стартовым набором станет пустой: слот без
+        /// способности просто не запускается.
+        /// </remarks>
+        [Header("Стартовые способности")]
+        [SerializeField] private ushort _firstAbilityId = 1;
+        [SerializeField] private ushort _secondAbilityId = 2;
+        [SerializeField] private ushort _thirdAbilityId = 3;
+
         [Header("Точка появления")]
         [SerializeField, Min(0f)] private float _spawnSpacing = 2f;
         [SerializeField, Min(1)] private int _spawnSearchSteps = 64;
@@ -51,6 +67,10 @@ namespace _Project.Code.Server.Features.Players
 
         /// <summary>Высота персонажа от ступней до макушки.</summary>
         public float CapsuleHeight => _capsuleHeight;
+
+        /// <summary>Способности, с которыми игрок появляется в мире. Ноль в слоте — слот пуст.</summary>
+        public AbilityLoadout StartingAbilities =>
+            new AbilityLoadout(_firstAbilityId, _secondAbilityId, _thirdAbilityId);
 
         /// <summary>Расстояние между точками появления соседних игроков, чтобы они не возникали друг в друге.</summary>
         public float SpawnSpacing => _spawnSpacing;
