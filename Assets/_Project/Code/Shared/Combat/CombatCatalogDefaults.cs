@@ -116,9 +116,9 @@ namespace _Project.Code.Shared.Combat
         /// Считается только кончик, смотрящий <b>вперёд</b>: занесённый за спину клинок тоже
         /// даёт большой радиус, но конус попадания смотрит вперёд, и мерить по нему нельзя.
         /// </remarks>
-        private const float FIRST_KATANA_REACH = 1.87f;
+        private const float FIRST_KATANA_REACH = 1.98f;
         private const float SECOND_KATANA_REACH = 2.02f;
-        private const float THIRD_KATANA_REACH = 2.2f;
+        private const float THIRD_KATANA_REACH = 2.11f;
 
         private const float FIRST_KATANA_DAMAGE = 20f;
         private const float SECOND_KATANA_DAMAGE = 25f;
@@ -146,6 +146,9 @@ namespace _Project.Code.Shared.Combat
         private const float DASH_STRIKE_DISTANCE = 2.5f;
         private const float DASH_STRIKE_RADIUS = 1.25f;
         private const float MOVE_SPEED = 6f;
+
+        /// <summary>Высота ударного сектора катаны: 1.5 м прежней арматуры, умноженные на 32/27.</summary>
+        private const float KATANA_HIT_HEIGHT = 1.7778f;
 
         public static CombatCatalogData CreateM5Baseline()
         {
@@ -273,13 +276,19 @@ namespace _Project.Code.Shared.Combat
             };
         }
 
+        /// <remarks>
+        /// Высота сектора привязана к росту персонажа: при пересборке арматуры с 27 арт-вокселей
+        /// на 32 все набранные против тела метры умножились на 32/27, и эта высота вместе с ними.
+        /// Число живёт здесь и в <c>CombatCatalog.asset</c>; расхождение между ними ловится
+        /// сравнением хэшей, а не глазами.
+        /// </remarks>
         private static CombatHitShapeDefinition KatanaStrikeShape(float distance, float fullAngleDegrees)
         {
             return new CombatHitShapeDefinition(
                 CombatHitShapeType.YawSector,
                 new UnityEngine.Vector3(0f, 0f, 0f),
                 distance,
-                1.5f,
+                KATANA_HIT_HEIGHT,
                 fullAngleDegrees * 0.5f,
                 0,
                 1f);

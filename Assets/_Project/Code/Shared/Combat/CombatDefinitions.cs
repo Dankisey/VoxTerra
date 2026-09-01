@@ -33,8 +33,8 @@ namespace _Project.Code.Shared.Combat
         {
             MinZoom = 2f,
             MaxZoom = 6f,
-            ShoulderOffset = new Vector3(0.65f, 0.2f, 0f),
-            PivotOffset = new Vector3(0f, 1.25f, 0f),
+            ShoulderOffset = new Vector3(0.75f, 0.24f, 0f),
+            PivotOffset = new Vector3(0f, 1.48f, 0f),
             CollisionMargin = 0.1f
         };
     }

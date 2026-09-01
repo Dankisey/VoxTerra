@@ -348,11 +348,11 @@ MonoBehaviour:
   _maximumClientPacketSize: 20480
   _intermediateLayer: {fileID: 0}
   _latencySimulator:
-    _enabled: 0
+    _enabled: 1
     _simulateHost: 1
-    _latency: 0
-    _outOfOrder: 0
-    _packetLoss: 0
+    _latency: 75
+    _outOfOrder: 0.20000000298023224
+    _packetLoss: 0.20000000298023224
 --- !u!1 &663894130
 GameObject:
   m_ObjectHideFlags: 0
