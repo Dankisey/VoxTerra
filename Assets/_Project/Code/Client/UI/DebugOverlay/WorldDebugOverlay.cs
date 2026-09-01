@@ -33,6 +33,11 @@ namespace _Project.Code.Client.UI.DebugOverlay
     /// <c>sim tick</c> на чистом клиенте всегда прочерк, и это правильно: симуляцию
     /// шагает только сервер.
     ///
+    /// Снаряды и аллокации живут здесь же, хотя к вокселям отношения не имеют: обе цифры
+    /// нужны приёмке боя, а второй оверлей ради двух чисел — это второй набор плумбинга.
+    /// Снаряды считаются по группе сущностей, то есть показывают состояние симуляции,
+    /// а не число нарисованных стрел.
+    ///
     /// Худший кадр за окно показывается отдельно от среднего намеренно. Фризы стриминга
     /// не видны в среднем времени кадра: один кадр на 40 мс среди шестидесяти по 7 мс
     /// сдвигает среднее меньше чем на миллисекунду, а глазом читается как рывок.
@@ -48,11 +53,12 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private const float MILLISECONDS_PER_SECOND = 1000f;
         private const double NANOSECONDS_PER_MILLISECOND = 1000000d;
         private const float BYTES_PER_MEGABYTE = 1024f * 1024f;
+        private const float BYTES_PER_KILOBYTE = 1024f;
 
         private const string NO_VALUE = "—";
 
         private const string OBJECT_NAME = "WorldDebugOverlay";
-        private const int LINE_COUNT = 8;
+        private const int LINE_COUNT = 9;
         private const int WIDTH = 820;
 
         /// <remarks>
@@ -64,6 +70,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private const string MARKER_FORMAT = "0.00";
         private const string MEGABYTE_FORMAT = "0.0";
 
+        private readonly GameContext _game;
         private readonly ECSRunner _runner;
         private readonly WorldService _world;
         private readonly ChunkStore _store;
@@ -72,6 +79,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
         private ProfilerRecorder _drawCallsRecorder;
         private ProfilerRecorder _systemMemoryRecorder;
+        private ProfilerRecorder _allocationRecorder;
 
         private DebugOverlayView _view;
         private UniversalRenderPipelineAsset _pipeline;
@@ -85,12 +93,14 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private float _shownWorstFrameSeconds;
 
         public WorldDebugOverlay(
+            Contexts contexts,
             ECSRunner runner,
             WorldService world,
             ChunkStore store,
             ChunkViewPool views,
             WorldSettings settings)
         {
+            _game = contexts.game;
             _runner = runner;
             _world = world;
             _store = store;
@@ -102,6 +112,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
         {
             _drawCallsRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             _systemMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
+            _allocationRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
 
             _view = DebugOverlayView.Create(OBJECT_NAME, LINE_COUNT, WIDTH, DebugOverlayCorner.TopLeft);
 
@@ -136,6 +147,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
         {
             _drawCallsRecorder.Dispose();
             _systemMemoryRecorder.Dispose();
+            _allocationRecorder.Dispose();
 
             // Настройки пайплайна — это ассет проекта, а не копия на сессию: не вернуть
             // их обратно значит оставить в репозитории результат отладочного нажатия.
@@ -153,6 +165,19 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private static string FormatMilliseconds(double milliseconds)
         {
             return milliseconds > 0d ? milliseconds.ToString(MARKER_FORMAT, CultureInfo.InvariantCulture) + " ms" : NO_VALUE;
+        }
+
+        /// <summary>Байты компактно: аллокации на кадр читаются в килобайтах, а не в единицах.</summary>
+        private static string FormatBytes(ProfilerRecorder recorder)
+        {
+            if (recorder.Valid == false)
+                return NO_VALUE;
+
+            long bytes = recorder.LastValue;
+
+            return bytes < BYTES_PER_KILOBYTE
+                ? bytes + " B"
+                : (bytes / BYTES_PER_KILOBYTE).ToString(FRAME_FORMAT, CultureInfo.InvariantCulture) + " KB";
         }
 
         private static string FormatCount(ProfilerRecorder recorder)
@@ -305,6 +330,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
                 + $"jobs running: gen {_world.GenerationJobCount}, mesh {_world.MeshJobCount}, store {usedSlots}/{_store.SlotCapacity} slots\n"
                 + $"memory: voxels {FormatMegabytes(_store.VoxelMemoryBytes)}, meshes {FormatMegabytes(_views.MeshMemoryBytes)}, process {FormatMemory(_systemMemoryRecorder)}\n"
                 + $"draw calls {FormatCount(_drawCallsRecorder)}, view distance {_settings.VisualRadiusChunks} chunks\n"
+                + $"projectiles {_game.GetGroup(GameMatcher.Projectile).count}, alloc/frame {FormatBytes(_allocationRecorder)}\n"
                 + $"F4 chunk shadows: {(_views.IsShadowCastingEnabled ? "on" : "off")}, F5 cascades: {(_pipeline == null ? NO_VALUE : _pipeline.shadowCascadeCount.ToString())}\n"
                 + $"F6 shadow distance: {(_pipeline == null ? NO_VALUE : _pipeline.shadowDistance.ToString(FRAME_FORMAT, CultureInfo.InvariantCulture))} m, F7 shadowmap: {(_pipeline == null ? NO_VALUE : _pipeline.mainLightShadowmapResolution.ToString())}";
         }
