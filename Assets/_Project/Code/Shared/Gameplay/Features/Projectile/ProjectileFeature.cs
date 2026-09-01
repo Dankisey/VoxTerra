@@ -1,10 +1,14 @@
-using _Project.Code.Shared.EntitasCore;
+﻿using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Projectile.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
     /// <summary>Авторитетный жизненный цикл выпущенных снарядов.</summary>
     /// <remarks>
+    /// <b>Место в тике:</b> источник эффектов, после ближнего боя и до статусов. Потребляет
+    /// запросы на спавн от лука и способностей, производит запросы урона и статусов —
+    /// их разбирают <c>Status</c> и <c>Health</c> ниже по списку.
+    ///
     /// Снаряд лука откатывается к тику выпуска и догоняется по истории, снаряд способности
     /// стартует из текущего тика. Обе системы стоят до движения снарядов, иначе только что
     /// созданная стрела простояла бы на месте лишний тик.

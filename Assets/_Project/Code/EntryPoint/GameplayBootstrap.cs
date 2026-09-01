@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.EntitasCore;
@@ -32,6 +32,25 @@ namespace _Project.Code.EntryPoint
     /// Фичи собираются здесь, а не внутри раннера: <c>_Project.Shared</c> не видит ни клиента,
     /// ни сервера, поэтому полный набор известен только сборке композиции. Незарегистрированная
     /// фича не запустится молча, без единой ошибки.
+    ///
+    /// Фактический порядок, как он собран ниже:
+    /// <list type="number">
+    ///   <item><description><c>SimulationTick</c> — номер тика, «сейчас» для всех остальных.</description></item>
+    ///   <item><description><c>Movement</c> — ввод, скорость, перемещение, земля.</description></item>
+    ///   <item><description><c>Ability</c> — источник эффектов: запрос, проверка, цели, эффекты.</description></item>
+    ///   <item><description><c>Melee</c> — источник эффектов: попадания катаны и история поз.</description></item>
+    ///   <item><description><c>Projectile</c> — источник эффектов: спавн и полёт снарядов.</description></item>
+    ///   <item><description><c>Status</c> — статусы и их периодические эффекты.</description></item>
+    ///   <item><description><c>Stats</c> — модификаторы и пересчёт статов.</description></item>
+    ///   <item><description><c>CombatEffects</c> — толчок, прерывание, ресурс, накопленный импульс.</description></item>
+    ///   <item><description><c>Health</c> — урон, лечение, смерть, возрождение.</description></item>
+    ///   <item><description><c>NetworkSync</c> — раскладка посчитанного по сетевым объектам.</description></item>
+    /// </list>
+    ///
+    /// <b>Порядок в списке важен только для <c>Execute</c>.</b> Cleanup-системы Entitas
+    /// исполняет отдельной фазой <b>после всех</b> <c>Execute</c> целиком, поэтому request,
+    /// созданный в третьей фиче и удаляемый девятой, доживает до конца тика и виден в том
+    /// числе слою синхронизации. Ставить cleanup в конец списка фич ради этого не надо.
     ///
     /// Игроков здесь не спавним: их заводит сервер на подключение клиента.
     /// </remarks>
