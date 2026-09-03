@@ -10,36 +10,47 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b6e39530ce9040d59aec0923d774c6c9, type: 3}
-  m_Name: DashStrike
+  m_Name: Kick
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
   _id: 1
-  _animation: {fileID: 11400000, guid: 4b3336fad35599f45a19a4ff43142f35, type: 2}
-  _cooldownTicks: 90
-  _maxCharges: 2
+  _cooldownTicks: 120
+  _maxCharges: 1
   _windupTicks: 5
-  _activeTicks: 3
-  _recoveryTicks: 10
+  _activeTicks: 2
+  _recoveryTicks: 12
   _targeting:
-    rid: 4283931576077647874
+    rid: 4283931583617433603
   _effects:
-  - rid: 4283931576077647875
+  - rid: 4283931583617433604
+  - rid: 4283931583617433605
+  - rid: 4283931583617433606
   references:
     version: 2
     RefIds:
-    - rid: 4283931576077647874
+    - rid: 4283931583617433603
       type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _volume:
           _type: 2
           _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 2.5
-          _height: 1.7778
-          _halfAngleDegrees: 40
+          _radius: 1.2
+          _height: 1.4
+          _halfAngleDegrees: 35
           _zoneIndex: 0
           _damageMultiplier: 1
-        _maxTargets: 4
-    - rid: 4283931576077647875
+        _maxTargets: 2
+        _side: 0
+        _includesSelf: 0
+    - rid: 4283931583617433604
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
-        _amount: 25
+        _amount: 10
         _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+    - rid: 4283931583617433605
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _force: 9
+    - rid: 4283931583617433606
+      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _durationTicks: 12

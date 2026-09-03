@@ -7,16 +7,20 @@ namespace _Project.Code.Shared.Combat
         private const ushort KATANA_ID = 1;
         private const ushort BOW_ID = 2;
         private const ushort ARROW_ID = 1;
+        private const ushort KNIFE_ID = 2;
         private const ushort BURN_STATUS_ID = 1;
 
-
-        private const ushort DASH_STRIKE_ABILITY_ID = 1;
-        private const ushort SHOCKWAVE_ABILITY_ID = 2;
-        private const ushort HEAL_ABILITY_ID = 3;
+        private const ushort KICK_ABILITY_ID = 1;
+        private const ushort KNIFE_THROW_ABILITY_ID = 2;
+        private const ushort BATTLE_CRY_ABILITY_ID = 3;
+        private const ushort SECOND_WIND_ABILITY_ID = 4;
+        private const ushort MARK_ABILITY_ID = 5;
 
         private const ushort HEALTH_STAT_ID = 1;
         private const ushort STAMINA_STAT_ID = 2;
         private const ushort MOVE_SPEED_STAT_ID = 3;
+        private const ushort DAMAGE_DEALT_STAT_ID = 4;
+        private const ushort DAMAGE_TAKEN_STAT_ID = 5;
 
         /// <remarks>
         /// <b>Тайминги разложены по правилу «медленный замах, мгновенный рез, короткий отход,
@@ -73,9 +77,11 @@ namespace _Project.Code.Shared.Combat
         private const int BURN_PERIOD_TICKS = 15;
         private const int BURN_MAX_STACKS = 10;
         private const int BURN_MAX_SOURCES = 4;
-        private const int DASH_STRIKE_COOLDOWN_TICKS = 90;
-        private const int SHOCKWAVE_COOLDOWN_TICKS = 150;
-        private const int HEAL_COOLDOWN_TICKS = 180;
+        private const int KICK_COOLDOWN_TICKS = 120;
+        private const int KNIFE_THROW_COOLDOWN_TICKS = 60;
+        private const int BATTLE_CRY_COOLDOWN_TICKS = 450;
+        private const int SECOND_WIND_COOLDOWN_TICKS = 600;
+        private const int MARK_COOLDOWN_TICKS = 240;
 
         /// <remarks>
         /// <b>Фазы способностей разложены по тому же правилу, что и удары катаны</b>, и по той
@@ -85,15 +91,21 @@ namespace _Project.Code.Shared.Combat
         /// и этот обход и есть предупреждение противнику. Отход длиннее замаха у всех трёх —
         /// именно он делает способность коммитной.
         /// </remarks>
-        private const int DASH_STRIKE_WINDUP_TICKS = 5;
-        private const int DASH_STRIKE_ACTIVE_TICKS = 3;
-        private const int DASH_STRIKE_RECOVERY_TICKS = 10;
-        private const int SHOCKWAVE_WINDUP_TICKS = 9;
-        private const int SHOCKWAVE_ACTIVE_TICKS = 2;
-        private const int SHOCKWAVE_RECOVERY_TICKS = 12;
-        private const int HEAL_WINDUP_TICKS = 7;
-        private const int HEAL_ACTIVE_TICKS = 2;
-        private const int HEAL_RECOVERY_TICKS = 12;
+        private const int KICK_WINDUP_TICKS = 5;
+        private const int KICK_ACTIVE_TICKS = 2;
+        private const int KICK_RECOVERY_TICKS = 12;
+        private const int KNIFE_THROW_WINDUP_TICKS = 6;
+        private const int KNIFE_THROW_ACTIVE_TICKS = 1;
+        private const int KNIFE_THROW_RECOVERY_TICKS = 10;
+        private const int BATTLE_CRY_WINDUP_TICKS = 8;
+        private const int BATTLE_CRY_ACTIVE_TICKS = 1;
+        private const int BATTLE_CRY_RECOVERY_TICKS = 14;
+        private const int SECOND_WIND_WINDUP_TICKS = 7;
+        private const int SECOND_WIND_ACTIVE_TICKS = 1;
+        private const int SECOND_WIND_RECOVERY_TICKS = 14;
+        private const int MARK_WINDUP_TICKS = 5;
+        private const int MARK_ACTIVE_TICKS = 1;
+        private const int MARK_RECOVERY_TICKS = 9;
 
         /// <remarks>
         /// Досягаемость удара считается от клинка, а не назначается на глаз: у катаны
@@ -120,19 +132,59 @@ namespace _Project.Code.Shared.Combat
         private const float BOW_MIN_DAMAGE_MULTIPLIER = 0.5f;
         private const float BOW_MAX_DAMAGE_MULTIPLIER = 1f;
         private const float ARROW_MAX_SUBSTEP = 0.5f;
-        private const float DASH_STRIKE_DAMAGE = 25f;
-        private const float SHOCKWAVE_DAMAGE = 20f;
-        private const float HEAL_AMOUNT = 25f;
         private const float BURN_DAMAGE = 2f;
-        private const float MAX_AIM_DISTANCE = 8f;
-        private const int DASH_STRIKE_CHARGES = 2;
-        private const int SHOCKWAVE_CHARGES = 1;
-        private const int HEAL_CHARGES = 1;
-        private const float SHOCKWAVE_RADIUS = 3f;
-        private const float SHOCKWAVE_KNOCKBACK = 8f;
-        private const float DASH_STRIKE_DISTANCE = 2.5f;
-        private const float DASH_STRIKE_RADIUS = 1.25f;
         private const float MOVE_SPEED = 6f;
+        private const float DAMAGE_MULTIPLIER_BASE = 1f;
+
+        private const float KNIFE_DAMAGE = 18f;
+        private const float KNIFE_SPEED = 24f;
+        private const float KNIFE_GRAVITY = -9f;
+        private const float KNIFE_RADIUS = 0.05f;
+        private const int KNIFE_LIFETIME_TICKS = 60;
+        private const float KNIFE_MAX_SUBSTEP = 0.5f;
+
+        /// <remarks>
+        /// Досягаемость пинка выводится из ноги, а не назначается на глаз: стопа уходит
+        /// вперёд на 0.85 м (дальше не пускает длина ноги при стопе ниже таза), и вместе
+        /// с полушириной цели это чуть больше метра. Высота сектора ниже, чем у катаны:
+        /// пинают в корпус, а не по голове.
+        /// </remarks>
+        private const float KICK_REACH = 1.2f;
+        private const float KICK_ANGLE_DEGREES = 70f;
+        private const float KICK_HIT_HEIGHT = 1.4f;
+        private const float KICK_DAMAGE = 10f;
+        private const float KICK_KNOCKBACK = 9f;
+        private const int KICK_STAGGER_TICKS = 12;
+        private const int KICK_MAX_TARGETS = 2;
+        private const int KICK_CHARGES = 1;
+
+        private const int KNIFE_THROW_CHARGES = 2;
+        private const float KNIFE_THROW_DISTANCE = 8f;
+
+        /// <remarks>
+        /// Клич слышно на восемь метров — примерно длина боевой площадки. Множители держатся
+        /// десять секунд: короче, и союзник не успевает ими воспользоваться, длиннее — и клич
+        /// перестаёт быть моментом, ради которого его берегут.
+        /// </remarks>
+        private const float BATTLE_CRY_RADIUS = 8f;
+        private const int BATTLE_CRY_DURATION_TICKS = 300;
+        private const float BATTLE_CRY_DAMAGE_MULTIPLIER = 1.2f;
+        private const float BATTLE_CRY_SPEED_MULTIPLIER = 1.15f;
+        private const int BATTLE_CRY_CHARGES = 1;
+
+        private const float SECOND_WIND_HEAL = 35f;
+        private const int SECOND_WIND_CHARGES = 1;
+
+        /// <remarks>
+        /// Метка ставится узким сектором на всю дистанцию прицела: это выбор одной цели
+        /// взглядом, и попадает она в ближайшего, а не в первого по номеру.
+        /// </remarks>
+        private const float MARK_REACH = 12f;
+        private const float MARK_ANGLE_DEGREES = 16f;
+        private const float MARK_HIT_HEIGHT = 2.4f;
+        private const int MARK_DURATION_TICKS = 240;
+        private const float MARK_DAMAGE_TAKEN_MULTIPLIER = 1.3f;
+        private const int MARK_CHARGES = 1;
 
         /// <summary>Высота ударного сектора катаны: 1.5 м прежней арматуры, умноженные на 32/27.</summary>
         private const float KATANA_HIT_HEIGHT = 1.7778f;
@@ -159,6 +211,12 @@ namespace _Project.Code.Shared.Combat
             StatDefinition health = Named(StatDefinition.Create(HEALTH_STAT_ID, CombatStatKind.Health, 100f), "Health");
             StatDefinition stamina = Named(StatDefinition.Create(STAMINA_STAT_ID, CombatStatKind.Stamina, 100f), "Stamina");
             StatDefinition moveSpeed = Named(StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, MOVE_SPEED), "MoveSpeed");
+            StatDefinition damageDealt = Named(
+                StatDefinition.Create(DAMAGE_DEALT_STAT_ID, CombatStatKind.DamageDealt, DAMAGE_MULTIPLIER_BASE),
+                "DamageDealt");
+            StatDefinition damageTaken = Named(
+                StatDefinition.Create(DAMAGE_TAKEN_STAT_ID, CombatStatKind.DamageTaken, DAMAGE_MULTIPLIER_BASE),
+                "DamageTaken");
 
             ProjectileDefinition arrow = Named(ProjectileDefinition.Create(
                 ARROW_ID,
@@ -168,6 +226,15 @@ namespace _Project.Code.Shared.Combat
                 ARROW_LIFETIME_TICKS,
                 ARROW_MAX_SUBSTEP,
                 new DamageCombatEffectData(ARROW_DAMAGE, physical)), "Arrow");
+
+            ProjectileDefinition knife = Named(ProjectileDefinition.Create(
+                KNIFE_ID,
+                KNIFE_SPEED,
+                KNIFE_GRAVITY,
+                KNIFE_RADIUS,
+                KNIFE_LIFETIME_TICKS,
+                KNIFE_MAX_SUBSTEP,
+                new DamageCombatEffectData(KNIFE_DAMAGE, physical)), "Knife");
 
             StatusDefinition burn = Named(StatusDefinition.Create(
                 BURN_STATUS_ID,
@@ -180,36 +247,79 @@ namespace _Project.Code.Shared.Combat
                 BURN_MAX_SOURCES,
                 new DamageCombatEffectData(BURN_DAMAGE, physical)), "Burn");
 
-            AbilityDefinition dashStrike = Named(AbilityDefinition.Create(
-                DASH_STRIKE_ABILITY_ID,
-                DASH_STRIKE_COOLDOWN_TICKS,
-                DASH_STRIKE_CHARGES,
-                DASH_STRIKE_WINDUP_TICKS,
-                DASH_STRIKE_ACTIVE_TICKS,
-                DASH_STRIKE_RECOVERY_TICKS,
-                new TargetsInVolumeCombatTargetingData(KatanaStrikeShape(DASH_STRIKE_DISTANCE, 80f), 4),
-                new DamageCombatEffectData(DASH_STRIKE_DAMAGE, physical)), "DashStrike");
+            AbilityDefinition kick = Named(AbilityDefinition.Create(
+                KICK_ABILITY_ID,
+                KICK_COOLDOWN_TICKS,
+                KICK_CHARGES,
+                KICK_WINDUP_TICKS,
+                KICK_ACTIVE_TICKS,
+                KICK_RECOVERY_TICKS,
+                new TargetsInVolumeCombatTargetingData(
+                    ForwardSector(KICK_REACH, KICK_ANGLE_DEGREES, KICK_HIT_HEIGHT),
+                    KICK_MAX_TARGETS),
+                new DamageCombatEffectData(KICK_DAMAGE, physical),
+                new KnockbackCombatEffectData(KICK_KNOCKBACK),
+                new StaggerCombatEffectData(KICK_STAGGER_TICKS)), "Kick");
 
-            AbilityDefinition shockwave = Named(AbilityDefinition.Create(
-                SHOCKWAVE_ABILITY_ID,
-                SHOCKWAVE_COOLDOWN_TICKS,
-                SHOCKWAVE_CHARGES,
-                SHOCKWAVE_WINDUP_TICKS,
-                SHOCKWAVE_ACTIVE_TICKS,
-                SHOCKWAVE_RECOVERY_TICKS,
-                new RadialAroundSelfCombatTargetingData(SHOCKWAVE_RADIUS),
-                new DamageCombatEffectData(SHOCKWAVE_DAMAGE, physical),
-                new KnockbackCombatEffectData(SHOCKWAVE_KNOCKBACK)), "Shockwave");
+            AbilityDefinition knifeThrow = Named(AbilityDefinition.Create(
+                KNIFE_THROW_ABILITY_ID,
+                KNIFE_THROW_COOLDOWN_TICKS,
+                KNIFE_THROW_CHARGES,
+                KNIFE_THROW_WINDUP_TICKS,
+                KNIFE_THROW_ACTIVE_TICKS,
+                KNIFE_THROW_RECOVERY_TICKS,
+                new DirectionCombatTargetingData(KNIFE_THROW_DISTANCE),
+                new SpawnProjectileCombatEffectData(knife)), "KnifeThrow");
 
-            AbilityDefinition heal = Named(AbilityDefinition.Create(
-                HEAL_ABILITY_ID,
-                HEAL_COOLDOWN_TICKS,
-                HEAL_CHARGES,
-                HEAL_WINDUP_TICKS,
-                HEAL_ACTIVE_TICKS,
-                HEAL_RECOVERY_TICKS,
+            AbilityDefinition battleCry = Named(AbilityDefinition.Create(
+                BATTLE_CRY_ABILITY_ID,
+                BATTLE_CRY_COOLDOWN_TICKS,
+                BATTLE_CRY_CHARGES,
+                BATTLE_CRY_WINDUP_TICKS,
+                BATTLE_CRY_ACTIVE_TICKS,
+                BATTLE_CRY_RECOVERY_TICKS,
+                new RadialAroundSelfCombatTargetingData(
+                    BATTLE_CRY_RADIUS,
+                    CombatRuntimeLimits.TARGET_CAPACITY,
+                    CombatTargetSide.Allies,
+                    true),
+                new ModifyStatCombatEffectData(
+                    damageDealt,
+                    0f,
+                    BATTLE_CRY_DAMAGE_MULTIPLIER,
+                    BATTLE_CRY_DURATION_TICKS),
+                new ModifyStatCombatEffectData(
+                    moveSpeed,
+                    0f,
+                    BATTLE_CRY_SPEED_MULTIPLIER,
+                    BATTLE_CRY_DURATION_TICKS)), "BattleCry");
+
+            AbilityDefinition secondWind = Named(AbilityDefinition.Create(
+                SECOND_WIND_ABILITY_ID,
+                SECOND_WIND_COOLDOWN_TICKS,
+                SECOND_WIND_CHARGES,
+                SECOND_WIND_WINDUP_TICKS,
+                SECOND_WIND_ACTIVE_TICKS,
+                SECOND_WIND_RECOVERY_TICKS,
                 new SelfCombatTargetingData(),
-                new HealCombatEffectData(HEAL_AMOUNT)), "Heal");
+                new HealCombatEffectData(SECOND_WIND_HEAL),
+                new DispelStatusCombatEffectData(burn)), "SecondWind");
+
+            AbilityDefinition mark = Named(AbilityDefinition.Create(
+                MARK_ABILITY_ID,
+                MARK_COOLDOWN_TICKS,
+                MARK_CHARGES,
+                MARK_WINDUP_TICKS,
+                MARK_ACTIVE_TICKS,
+                MARK_RECOVERY_TICKS,
+                new TargetsInVolumeCombatTargetingData(
+                    ForwardSector(MARK_REACH, MARK_ANGLE_DEGREES, MARK_HIT_HEIGHT),
+                    1),
+                new ModifyStatCombatEffectData(
+                    damageTaken,
+                    0f,
+                    MARK_DAMAGE_TAKEN_MULTIPLIER,
+                    MARK_DURATION_TICKS)), "Mark");
 
             MeleeWeaponDefinition katana = Named(MeleeWeaponDefinition.Create(
                 KATANA_ID,
@@ -252,12 +362,12 @@ namespace _Project.Code.Shared.Combat
                 BOW_RECOVERY_TICKS), "Bow");
 
             return new CombatCatalogData(
-                new[] { dashStrike, shockwave, heal },
+                new[] { kick, knifeThrow, battleCry, secondWind, mark },
                 new[] { burn },
-                new[] { health, stamina, moveSpeed },
+                new[] { health, stamina, moveSpeed, damageDealt, damageTaken },
                 new[] { physical },
                 new WeaponDefinition[] { katana, bow },
-                new[] { arrow },
+                new[] { arrow, knife },
                 DodgeDefinition.Default);
         }
 
@@ -280,6 +390,24 @@ namespace _Project.Code.Shared.Combat
         /// Число живёт здесь и в ассете боевого каталога; расхождение между ними ловится
         /// сравнением хэшей, а не глазами.
         /// </remarks>
+        /// <summary>Сектор перед исполнителем произвольной высоты: телесные способности бьют не клинком.</summary>
+        /// <remarks>
+        /// Отдельно от <see cref="KatanaStrikeShape"/> потому, что высота там привязана
+        /// к росту персонажа и одинакова у всех ударов катаны, а у пинка и метки она своя:
+        /// пинают в корпус, а метку ставят на цель целиком.
+        /// </remarks>
+        private static CombatHitShapeDefinition ForwardSector(float distance, float fullAngleDegrees, float height)
+        {
+            return new CombatHitShapeDefinition(
+                CombatHitShapeType.YawSector,
+                new UnityEngine.Vector3(0f, 0f, 0f),
+                distance,
+                height,
+                fullAngleDegrees * 0.5f,
+                0,
+                1f);
+        }
+
         private static CombatHitShapeDefinition KatanaStrikeShape(float distance, float fullAngleDegrees)
         {
             return new CombatHitShapeDefinition(

@@ -259,6 +259,8 @@ namespace _Project.Code.Shared.Combat
                 AddByte(ref hash, 5);
                 AddFloat(ref hash, radial.Radius);
                 AddInt(ref hash, radial.MaxTargets);
+                AddByte(ref hash, (byte)radial.Side);
+                AddByte(ref hash, radial.IncludesSelf ? (byte)1 : (byte)0);
 
                 return;
             }
@@ -268,6 +270,8 @@ namespace _Project.Code.Shared.Combat
                 AddByte(ref hash, 6);
                 AddHitShape(ref hash, volume.Volume);
                 AddInt(ref hash, volume.MaxTargets);
+                AddByte(ref hash, (byte)volume.Side);
+                AddByte(ref hash, volume.IncludesSelf ? (byte)1 : (byte)0);
 
                 return;
             }

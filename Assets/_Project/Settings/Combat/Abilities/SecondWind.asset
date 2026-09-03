@@ -10,26 +10,30 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b6e39530ce9040d59aec0923d774c6c9, type: 3}
-  m_Name: Heal
+  m_Name: SecondWind
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
-  _id: 3
-  _animation: {fileID: 11400000, guid: 3486835e1a1867343ae6559cc4dcd10f, type: 2}
-  _cooldownTicks: 180
+  _id: 4
+  _cooldownTicks: 600
   _maxCharges: 1
   _windupTicks: 7
-  _activeTicks: 2
-  _recoveryTicks: 12
+  _activeTicks: 1
+  _recoveryTicks: 14
   _targeting:
-    rid: 4283931576077647879
+    rid: 4283931583617433612
   _effects:
-  - rid: 4283931576077647880
+  - rid: 4283931583617433613
+  - rid: 4283931583617433614
   references:
     version: 2
     RefIds:
-    - rid: 4283931576077647879
+    - rid: 4283931583617433612
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283931576077647880
+    - rid: 4283931583617433613
       type: {class: HealCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
-        _amount: 25
+        _amount: 35
+    - rid: 4283931583617433614
+      type: {class: DispelStatusCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _status: {fileID: 11400000, guid: 5763dd205962f4045bcf3a327aa4cd90, type: 2}

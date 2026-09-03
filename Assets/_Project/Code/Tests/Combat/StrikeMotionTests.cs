@@ -46,6 +46,25 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Насколько финальные позы разных ударов обязаны отличаться.</summary>
         private const float MIN_FINISH_SPREAD_DEGREES = 30f;
 
+        /// <summary>Высота таза, длина ноги и обязательный зазор под тазом у штатного персонажа.</summary>
+        /// <remarks>
+        /// Те же числа, что выводит <c>CharacterProportions</c> из позы покоя арматуры и долей
+        /// настроек: таз на 0.5 м, вылет ноги 1.85 её высоты, зазор 0.35. Арматуры в edit-mode
+        /// тесте нет, а правило проверять надо, поэтому числа продублированы здесь.
+        /// </remarks>
+        private const float HIP_HEIGHT = 0.5f;
+        private const float LEG_REACH = HIP_HEIGHT * 1.85f;
+        private const float FOOT_CLEARANCE = HIP_HEIGHT * 0.35f;
+
+        /// <summary>Какую долю конуса попадания обязано покрывать видимое движение.</summary>
+        /// <remarks>
+        /// Не единица, потому что конус меряется от центра персонажа, а конечность выходит
+        /// из плеча или таза: требовать полного совпадения значило бы требовать, чтобы нога
+        /// росла из середины груди. Точное совпадение проверяется отдельно и только у ударов
+        /// оружия, где вынос клинка и есть радиус конуса.
+        /// </remarks>
+        private const float MIN_REACH_SHARE = 0.6f;
+
         /// <summary>Сколько фиксации обязано простоять до начала ното.</summary>
         private const float MIN_SHEATHE_HOLD_SHARE = 0.25f;
         private const float MIN_SHEATHE_HOLD_TICKS = 9f;
@@ -115,16 +134,56 @@ namespace _Project.Code.Tests.Combat
         public void Asset_BladeNeverEntersBodyAlongWholeStrike()
         {
             CombatAnimationCatalog presentation = LoadPresentation();
+            HashSet<StrikeAnimation> armed = ArmedStrikes(LoadCombat(), presentation);
 
             foreach (StrikeAnimation animation in AllStrikes(presentation))
             {
                 if (animation.HasMotion == false)
                     continue;
 
-                AssertPhaseIsClear(animation, CombatActionPhase.Windup);
-                AssertPhaseIsClear(animation, CombatActionPhase.Active);
-                AssertPhaseIsClear(animation, CombatActionPhase.Recovery);
-                AssertPhaseIsClear(animation, CombatActionPhase.Finish);
+                bool withBlade = armed.Contains(animation);
+
+                AssertPhaseIsClear(animation, CombatActionPhase.Windup, withBlade);
+                AssertPhaseIsClear(animation, CombatActionPhase.Active, withBlade);
+                AssertPhaseIsClear(animation, CombatActionPhase.Recovery, withBlade);
+                AssertPhaseIsClear(animation, CombatActionPhase.Finish, withBlade);
+            }
+        }
+
+        /// <remarks>
+        /// Нога — единственная часть тела, которую поза действия забирает у шагателя, и оба
+        /// правила персонажа обязаны держаться и в ней: стопа всегда ниже таза и никогда
+        /// не дальше длины ноги от него. Драйвер это ограничение накладывает, но авторская
+        /// поза, которая в него не помещается, означает, что нарисовано будет не то, что
+        /// задумано, — поэтому числа проверяются здесь, а не молча обрезаются в кадре.
+        /// </remarks>
+        [Test]
+        public void Asset_DrivenFootStaysUnderTheHipAndWithinTheLeg()
+        {
+            CombatAnimationCatalog presentation = LoadPresentation();
+
+            foreach (StrikeAnimation animation in AllStrikes(presentation))
+            {
+                if (animation.HasMotion == false || animation.Motion.FootSide == StrikeFootSide.None)
+                    continue;
+
+                foreach (CombatActionPhase phase in PHASE_ORDER)
+                {
+                    for (int index = 0; index <= SAMPLES; index++)
+                    {
+                        float3 foot = StrikeMotion.Evaluate(animation.Motion, phase, (float)index / SAMPLES).Foot;
+                        string where = "Поза " + animation.name + ", " + phase;
+
+                        Assert.That(
+                            foot.y,
+                            Is.LessThanOrEqualTo(HIP_HEIGHT - FOOT_CLEARANCE),
+                            where + ": стопа поднялась до уровня таза");
+                        Assert.That(
+                            math.distance(foot, new float3(0f, HIP_HEIGHT, 0f)),
+                            Is.LessThanOrEqualTo(LEG_REACH),
+                            where + ": стопа ушла от таза дальше длины ноги");
+                    }
+                }
             }
         }
 
@@ -373,24 +432,66 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <summary>Позы действий, у которых есть направленный объём попадания.</summary>
-        private static HashSet<StrikeAnimation> DirectedStrikes(CombatCatalog combat, CombatAnimationCatalog presentation)
+        /// <summary>Позы действий, которые бьют: удар оружия или удар конечностью.</summary>
+        /// <remarks>
+        /// Направленный объём попадания сам по себе признаком удара не является. У метки он
+        /// описывает, как далеко можно выбрать цель взглядом, а не куда выносится рука, —
+        /// требовать от неё выноса на двенадцать метров бессмысленно. Поэтому берутся удары
+        /// оружия и те способности, которые бьют ведомой ногой.
+        /// </remarks>
+        private static Dictionary<StrikeAnimation, float> DirectedStrikes(
+            CombatCatalog combat,
+            CombatAnimationCatalog presentation)
         {
-            HashSet<StrikeAnimation> strikes = new HashSet<StrikeAnimation>();
+            Dictionary<StrikeAnimation, float> strikes = new Dictionary<StrikeAnimation, float>();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
 
             for (int index = 0; index < katana.Actions.Count; index++)
-                strikes.Add(StrikeOf(presentation, katana, index));
+                strikes[StrikeOf(presentation, katana, index)] = katana.Actions[index].HitShape.Radius;
 
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
 
             for (int index = 0; index < abilities.Count; index++)
             {
-                if (abilities[index].Targeting is TargetsInVolumeCombatTargetingData)
-                    strikes.Add(StrikeOf(presentation, abilities[index]));
+                AbilityDefinition ability = abilities[index];
+                StrikeAnimation animation = StrikeOf(presentation, ability);
+
+                if (animation.HasMotion == false || animation.Motion.FootSide == StrikeFootSide.None)
+                    continue;
+
+                if (ability.Targeting is TargetsInVolumeCombatTargetingData volume && volume.Volume != null)
+                    strikes[animation] = volume.Volume.Radius;
             }
 
             return strikes;
+        }
+
+        /// <summary>Позы, во время которых клинок действительно в руке.</summary>
+        /// <remarks>
+        /// У ударов оружия он в руке всегда. У способности — только если она сама его вынимает:
+        /// связки у способности нет, она начинается из стойки, а в стойке катана лежит
+        /// в ножнах. Проверять траекторию невынутого клинка значит проверять то, чего на
+        /// экране нет, — и запрещать телесной позе совершенно законные точки кисти.
+        /// </remarks>
+        private static HashSet<StrikeAnimation> ArmedStrikes(CombatCatalog combat, CombatAnimationCatalog presentation)
+        {
+            HashSet<StrikeAnimation> armed = new HashSet<StrikeAnimation>();
+            MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
+
+            for (int index = 0; index < katana.Actions.Count; index++)
+                armed.Add(StrikeOf(presentation, katana, index));
+
+            IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
+
+            for (int index = 0; index < abilities.Count; index++)
+            {
+                StrikeAnimation animation = StrikeOf(presentation, abilities[index]);
+
+                if (animation.DrawsFromSheath)
+                    armed.Add(animation);
+            }
+
+            return armed;
         }
 
         private static void AssertSamePose(StrikePose left, StrikePose right, string where)
@@ -418,20 +519,40 @@ namespace _Project.Code.Tests.Combat
         public void Asset_ActivePhasePointsForward()
         {
             CombatAnimationCatalog presentation = LoadPresentation();
-            HashSet<StrikeAnimation> directed = DirectedStrikes(LoadCombat(), presentation);
+            Dictionary<StrikeAnimation, float> directed = DirectedStrikes(LoadCombat(), presentation);
 
-            foreach (StrikeAnimation animation in AllStrikes(presentation))
+            foreach (KeyValuePair<StrikeAnimation, float> pair in directed)
             {
-                if (animation.HasMotion == false || directed.Contains(animation) == false)
+                StrikeAnimation animation = pair.Key;
+
+                if (animation.HasMotion == false)
                     continue;
 
-                float3 middle = StrikeMotion.TipOf(StrikeMotion.Evaluate(animation.Motion, CombatActionPhase.Active, 0.5f));
+                float reach = 0f;
 
-                Assert.That(middle.z, Is.GreaterThan(0.8f), "Поза " + animation.name + ": середина удара не перед персонажем");
+                for (int index = 0; index <= SAMPLES; index++)
+                {
+                    StrikeSample sample = StrikeMotion.Evaluate(
+                        animation.Motion,
+                        CombatActionPhase.Active,
+                        (float)index / SAMPLES);
+                    float3 point = animation.Motion.FootSide == StrikeFootSide.None
+                        ? StrikeMotion.TipOf(sample)
+                        : sample.Foot;
+
+                    if (point.z <= 0f)
+                        continue;
+
+                    if (math.abs(math.degrees(math.atan2(point.x, point.z))) > 45f)
+                        continue;
+
+                    reach = math.max(reach, math.length(new float2(point.x, point.z)));
+                }
+
                 Assert.That(
-                    math.abs(math.degrees(math.atan2(middle.x, middle.z))),
-                    Is.LessThan(45f),
-                    "Поза " + animation.name + ": середина удара уехала вбок");
+                    reach,
+                    Is.GreaterThanOrEqualTo(pair.Value * MIN_REACH_SHARE),
+                    "Поза " + animation.name + ": удар не уходит вперёд по своему конусу " + pair.Value);
             }
         }
 
@@ -528,7 +649,7 @@ namespace _Project.Code.Tests.Combat
             return StrikeOf(presentation, LoadCombat().Definitions.MeleeWeaponById(KATANA_WEAPON_ID), 0);
         }
 
-        private static void AssertPhaseIsClear(StrikeAnimation animation, CombatActionPhase phase)
+        private static void AssertPhaseIsClear(StrikeAnimation animation, CombatActionPhase phase, bool withBlade)
         {
             float worst = 0f;
             float worstAt = 0f;
@@ -536,7 +657,10 @@ namespace _Project.Code.Tests.Combat
             for (int index = 0; index <= SAMPLES; index++)
             {
                 float t = (float)index / SAMPLES;
-                float depth = StrikeMotion.BodyPenetration(StrikeMotion.Evaluate(animation.Motion, phase, t), SCALE);
+                float depth = StrikeMotion.BodyPenetration(
+                    StrikeMotion.Evaluate(animation.Motion, phase, t),
+                    SCALE,
+                    withBlade);
 
                 if (depth > worst)
                 {

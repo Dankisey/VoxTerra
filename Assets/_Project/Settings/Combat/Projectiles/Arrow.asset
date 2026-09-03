@@ -13,18 +13,17 @@ MonoBehaviour:
   m_Name: Arrow
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.ProjectileDefinition
   _id: 1
-  _impactAnimation: {fileID: 11400000, guid: 05514b1a07c31c647bfd33fa241aaa20, type: 2}
   _speed: 30
   _gravity: -25
   _radius: 0.05
   _lifetimeTicks: 90
   _maxSubstep: 0.5
   _impactEffects:
-  - rid: 4283931576077647873
+  - rid: 4283931583617433601
   references:
     version: 2
     RefIds:
-    - rid: 4283931576077647873
+    - rid: 4283931583617433601
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 15

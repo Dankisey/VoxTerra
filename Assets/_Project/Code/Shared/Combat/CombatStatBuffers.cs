@@ -229,6 +229,23 @@ namespace _Project.Code.Shared.Combat
             return 0f;
         }
 
+        /// <summary>Множитель этого вида. Стат, которого нет, считается единицей.</summary>
+        /// <remarks>
+        /// Отдельно от <see cref="ValueOf"/> именно из-за пустого случая: запас без стата
+        /// честно равен нулю, а множитель без стата обязан быть единицей — иначе сущность
+        /// без набора статов не наносила бы и не получала бы урона вовсе.
+        /// </remarks>
+        public float MultiplierOf(CombatStatKind kind)
+        {
+            for (int index = 0; index < _count; index++)
+            {
+                if (_kinds[index] == (byte)kind)
+                    return _resolvedValues[index];
+            }
+
+            return 1f;
+        }
+
         public ushort IdOf(CombatStatKind kind)
         {
             for (int index = 0; index < _count; index++)

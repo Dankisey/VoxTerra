@@ -166,9 +166,51 @@ namespace _Project.Code.Client.Presentation.Characters
                 character.Body.DodgePoseShare,
                 _settings.Pose.DodgeFootTrail * body.Scale);
 
+            if (hasStrike)
+                DriveFoot(character, rigTransform, body, strike, strikeWeight, ref leftFoot, ref rightFoot);
+
             PlaceBone(rig, HumanBodyBones.LeftFoot, leftFoot, character.Feet.LeftYaw, character.Feet.LeftPitch);
             PlaceBone(rig, HumanBodyBones.RightFoot, rightFoot, character.Feet.RightYaw, character.Feet.RightPitch);
             ApplyDamageReaction(character, rig, Time.unscaledTime);
+        }
+
+        /// <summary>Забирает одну стопу у шагателя на время действия, которое бьёт ногой.</summary>
+        /// <remarks>
+        /// Стопы принадлежат процедурному слою всегда — кроме этого случая: пинок нельзя
+        /// нарисовать ни кистью, ни корпусом, а без ноги он читается как подёргивание,
+        /// после которого цель почему-то улетает. Забирается ровно одна стопа: вторая держит
+        /// вес, и её по-прежнему ведёт шагатель.
+        ///
+        /// Смешивание идёт тем же весом, что у кисти, поэтому нога возвращается шагателю
+        /// не рывком, а за те же тики, за которые уходит поза удара.
+        /// </remarks>
+        private static void DriveFoot(
+            CharacterView character,
+            Transform rigTransform,
+            in CharacterProportions body,
+            in StrikeSample strike,
+            float weight,
+            ref float3 leftFoot,
+            ref float3 rightFoot)
+        {
+            if (strike.FootSide == StrikeFootSide.None)
+                return;
+
+            // Достижимое от таза множество накладывается и на авторскую ногу: «стопа всегда
+            // ниже таза и не дальше длины ноги» — правило персонажа, а не свойство шагателя,
+            // и авторская опечатка в позе не имеет права его отменить.
+            float3 driven = FootStepper.ConstrainedToJoint(
+                rigTransform.TransformPoint((Vector3)strike.Foot),
+                character.Feet.Hip,
+                rigTransform.rotation,
+                body.LegReach,
+                body.FootClearance,
+                body.StanceHalfWidth);
+
+            if (strike.FootSide == StrikeFootSide.Left)
+                leftFoot = math.lerp(leftFoot, driven, weight);
+            else
+                rightFoot = math.lerp(rightFoot, driven, weight);
         }
 
         /// <summary>Наклоняет верх тела от источника, не прерывая gameplay action.</summary>

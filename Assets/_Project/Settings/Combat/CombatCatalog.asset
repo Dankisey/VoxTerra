@@ -20,33 +20,27 @@ MonoBehaviour:
     CollisionMargin: 0.1
   _definitions:
     _abilities:
-    - {fileID: 11400000, guid: cabbcff276e2b534784dd8c8378aa115, type: 2}
-    - {fileID: 11400000, guid: 63ebb99b62a89ef44b7e8098570acc50, type: 2}
-    - {fileID: 11400000, guid: 27bb415173747634ebcc7875b3999347, type: 2}
+    - {fileID: 11400000, guid: 9f1705b8836045b6ba816d1b91f33279, type: 2}
+    - {fileID: 11400000, guid: 5a6e982e80594aee96d06bd63d44da97, type: 2}
+    - {fileID: 11400000, guid: 3f66c9c0d7d7415e85bc9ede98cd05d1, type: 2}
+    - {fileID: 11400000, guid: 775f9d4a4af149a5b33e184d17ab37ef, type: 2}
+    - {fileID: 11400000, guid: 2f94751f85854c5580b088e1c9a6112c, type: 2}
     _statuses:
     - {fileID: 11400000, guid: 5763dd205962f4045bcf3a327aa4cd90, type: 2}
     _stats:
     - {fileID: 11400000, guid: 1c79f97f5d026d6428a766985a8be742, type: 2}
     - {fileID: 11400000, guid: 6427ec4e8c09d0f429c46fe1d131d8b8, type: 2}
     - {fileID: 11400000, guid: 5e0da4567c08c8e408a5f2b3a90ada3b, type: 2}
+    - {fileID: 11400000, guid: b6682abad0bd4c419ca021e3b9c52e21, type: 2}
+    - {fileID: 11400000, guid: a1fdbcfd01934b93888b3ce13909ddcf, type: 2}
     _damageTypes:
     - {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
-    _animations:
-    - {fileID: 11400000, guid: f41f2d49001fad04f8ae6f7ed27d30fe, type: 2}
-    - {fileID: 11400000, guid: c3ccf15dbc74c964cad9b1cea623f15c, type: 2}
-    - {fileID: 11400000, guid: ad6ff617a5c506e448d9e0e0a4348ba3, type: 2}
-    - {fileID: 11400000, guid: 0906edc7b2253e24aa205896ec3e40e1, type: 2}
-    - {fileID: 11400000, guid: aefa4f7ba4e48af46a599c79619af8ce, type: 2}
-    - {fileID: 11400000, guid: 05514b1a07c31c647bfd33fa241aaa20, type: 2}
-    - {fileID: 11400000, guid: a68c6cd3adf8da945a98bf95615510c3, type: 2}
-    - {fileID: 11400000, guid: 4b3336fad35599f45a19a4ff43142f35, type: 2}
-    - {fileID: 11400000, guid: 7e90c954587752a4483aebde573b92e0, type: 2}
-    - {fileID: 11400000, guid: 3486835e1a1867343ae6559cc4dcd10f, type: 2}
     _weapons:
     - {fileID: 11400000, guid: d164b6dbd7b8fff46b28d94530e53de1, type: 2}
     - {fileID: 11400000, guid: 76362bf529516fb4d8fc4cafaa635044, type: 2}
     _projectiles:
     - {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
+    - {fileID: 11400000, guid: 865d15873d0949efa9a72c7bfe855d97, type: 2}
     _dodge:
       _durationTicks: 12
       _iframeStartTick: 1

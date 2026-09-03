@@ -15,6 +15,12 @@ namespace _Project.Code.Client.Presentation.Characters
         public readonly float Twist;
         public readonly float HeadPitch;
 
+        /// <summary>Точка ведомой стопы в осях персонажа. Значима только вместе со стороной.</summary>
+        public readonly float3 Foot;
+
+        /// <summary>Какую стопу забирает поза. <see cref="StrikeFootSide.None"/> — ни одной.</summary>
+        public readonly StrikeFootSide FootSide;
+
         public StrikeSample(
             float3 hand,
             float3 bladeDirection,
@@ -22,6 +28,19 @@ namespace _Project.Code.Client.Presentation.Characters
             float lean,
             float twist,
             float headPitch)
+            : this(hand, bladeDirection, bladeRoll, lean, twist, headPitch, float3.zero, StrikeFootSide.None)
+        {
+        }
+
+        public StrikeSample(
+            float3 hand,
+            float3 bladeDirection,
+            float bladeRoll,
+            float lean,
+            float twist,
+            float headPitch,
+            float3 foot,
+            StrikeFootSide footSide)
         {
             Hand = hand;
             BladeDirection = bladeDirection;
@@ -29,6 +48,14 @@ namespace _Project.Code.Client.Presentation.Characters
             Lean = lean;
             Twist = twist;
             HeadPitch = headPitch;
+            Foot = foot;
+            FootSide = footSide;
+        }
+
+        /// <summary>Та же поза, но с ведомой ногой. Сторону знает всё движение, а не фаза.</summary>
+        public StrikeSample WithFootSide(StrikeFootSide side)
+        {
+            return new StrikeSample(Hand, BladeDirection, BladeRoll, Lean, Twist, HeadPitch, Foot, side);
         }
     }
 
@@ -60,9 +87,16 @@ namespace _Project.Code.Client.Presentation.Characters
         public const int BLADE_STEPS = 14;
 
         /// <summary>Поза удара на доле <paramref name="t"/> указанной фазы.</summary>
+        /// <remarks>
+        /// Сторону ведомой ноги проставляет именно этот вход: она принадлежит всему движению,
+        /// и отдельно взятая фаза про неё не знает. Поэтому <see cref="EvaluatePhase"/> всегда
+        /// отдаёт позу без ноги — точку она считает, а забирать ли стопу, решают здесь.
+        /// </remarks>
         public static StrikeSample Evaluate(StrikeMotionData motion, CombatActionPhase phase, float t)
         {
-            return EvaluatePhase(PhaseOf(motion, phase), t);
+            StrikeSample sample = EvaluatePhase(PhaseOf(motion, phase), t);
+
+            return motion == null ? sample : sample.WithFootSide(motion.FootSide);
         }
 
         /// <summary>Фаза удара, из которой берётся движение. Неизвестная считается отходом.</summary>
@@ -100,6 +134,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             float3 hand = Arc(fromHand, toHand, phase.HandArc, s);
             float3 tip = Arc(fromTip, toTip, phase.TipArc, s);
+            float3 foot = Arc(phase.FootFrom, phase.FootTo, phase.FootArc, s);
             float3 blade = tip - hand;
             float length = math.length(blade);
 
@@ -111,7 +146,9 @@ namespace _Project.Code.Client.Presentation.Characters
                 math.lerp(phase.From.BladeRollDegrees, phase.To.BladeRollDegrees, s),
                 math.lerp(phase.From.LeanDegrees, phase.To.LeanDegrees, s),
                 math.lerp(phase.From.TwistDegrees, phase.To.TwistDegrees, s),
-                math.lerp(phase.From.HeadPitchDegrees, phase.To.HeadPitchDegrees, s));
+                math.lerp(phase.From.HeadPitchDegrees, phase.To.HeadPitchDegrees, s),
+                foot,
+                StrikeFootSide.None);
         }
 
         /// <summary>Кончик клинка для позы. Им же меряется досягаемость удара.</summary>
@@ -129,7 +166,23 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         public static float BodyPenetration(in StrikeSample sample, float scale)
         {
+            return BodyPenetration(sample, scale, true);
+        }
+
+        /// <summary>То же, но клинок можно не считать: у телесной позы он лежит в ножнах.</summary>
+        /// <remarks>
+        /// Направление клинка в такой позе всё равно задано — им рисуется оружие, если оно
+        /// вдруг окажется в руке, — но на экране отрезка нет, и запрещать по нему точки кисти
+        /// значит запрещать законные позы: рука с пустой кистью проходит там, где не прошёл бы
+        /// полутораметровый клинок.
+        /// </remarks>
+        public static float BodyPenetration(in StrikeSample sample, float scale, bool withBlade)
+        {
             float hand = CharacterBodyVolume.Penetration(sample.Hand, CharacterBodyVolume.HAND_MARGIN, scale);
+
+            if (withBlade == false)
+                return hand;
+
             float blade = CharacterBodyVolume.SegmentPenetration(
                 sample.Hand,
                 TipOf(sample),

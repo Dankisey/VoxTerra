@@ -3,6 +3,22 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
+    /// <summary>Какая нога ведётся позой действия. Обычному удару нога не нужна вовсе.</summary>
+    /// <remarks>
+    /// Сторона принадлежит всему движению, а не отдельной фазе: нога, сменившаяся посреди
+    /// пинка, — это уже не пинок, а ошибка авторинга, и запретить её проще всего одним полем.
+    ///
+    /// Пока сторона <see cref="None"/>, стопы целиком принадлежат процедурному шагателю, как
+    /// и раньше. Способности, которые бьют ногой, забирают одну стопу на время действия
+    /// и возвращают её тем же спадом веса, каким возвращается кисть.
+    /// </remarks>
+    public enum StrikeFootSide : byte
+    {
+        None,
+        Left,
+        Right
+    }
+
     /// <summary>
     /// Одна поза удара: где кисть, куда смотрит клинок и что делает корпус.
     /// </summary>
@@ -99,6 +115,15 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("How far the blade tip bows away from its straight line, in meters.")]
         [SerializeField] private Vector3 _tipArc;
 
+        [Tooltip("Where the driven foot starts, relative to the feet of the character. Only read when the motion names a side.")]
+        [SerializeField] private Vector3 _footFrom;
+
+        [Tooltip("Where the driven foot ends.")]
+        [SerializeField] private Vector3 _footTo;
+
+        [Tooltip("How far the foot bows away from the straight line between the two points, in meters.")]
+        [SerializeField] private Vector3 _footArc;
+
         /// <remarks>
         /// Больше единицы — движение копится к концу фазы, меньше — выстреливает в начале.
         /// У замаха это разгон, у отхода — торможение.
@@ -126,11 +151,28 @@ namespace _Project.Code.Client.Presentation.Combat
             Vector3 tipArc,
             float ease = 1f,
             float holdShare = 0f)
+            : this(from, to, handArc, tipArc, Vector3.zero, Vector3.zero, Vector3.zero, ease, holdShare)
+        {
+        }
+
+        public StrikePhaseMotion(
+            StrikePose from,
+            StrikePose to,
+            Vector3 handArc,
+            Vector3 tipArc,
+            Vector3 footFrom,
+            Vector3 footTo,
+            Vector3 footArc,
+            float ease = 1f,
+            float holdShare = 0f)
         {
             _from = from;
             _to = to;
             _handArc = handArc;
             _tipArc = tipArc;
+            _footFrom = footFrom;
+            _footTo = footTo;
+            _footArc = footArc;
             _ease = ease;
             _holdShare = holdShare;
         }
@@ -149,6 +191,15 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Смещение средней точки дуги кончика клинка.</summary>
         public Vector3 TipArc => _tipArc;
+
+        /// <summary>Откуда идёт ведомая стопа.</summary>
+        public Vector3 FootFrom => _footFrom;
+
+        /// <summary>Куда приходит ведомая стопа.</summary>
+        public Vector3 FootTo => _footTo;
+
+        /// <summary>Смещение контрольной точки дуги стопы: пинок идёт по дуге, а не по прямой.</summary>
+        public Vector3 FootArc => _footArc;
 
         public float Ease => _ease < 0.25f ? 1f : _ease;
 
@@ -182,6 +233,9 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("Finish: the final pose is held, and this is what sells the weight of the strike.")]
         [SerializeField] private StrikePhaseMotion _finish = new StrikePhaseMotion();
 
+        [Tooltip("Which foot the motion drives, if any. Leave at None for anything that hits with the weapon: the walker keeps both feet.")]
+        [SerializeField] private StrikeFootSide _footSide;
+
         public StrikeMotionData()
         {
         }
@@ -198,12 +252,26 @@ namespace _Project.Code.Client.Presentation.Combat
             _finish = finish ?? new StrikePhaseMotion(recovery.To, recovery.To, Vector3.zero, Vector3.zero);
         }
 
+        public StrikeMotionData(
+            StrikePhaseMotion windup,
+            StrikePhaseMotion active,
+            StrikePhaseMotion recovery,
+            StrikePhaseMotion finish,
+            StrikeFootSide footSide)
+            : this(windup, active, recovery, finish)
+        {
+            _footSide = footSide;
+        }
+
         public StrikePhaseMotion Windup => _windup;
         public StrikePhaseMotion Active => _active;
         public StrikePhaseMotion Recovery => _recovery;
 
         /// <summary>Фиксация: финальная поза удара, которую персонаж держит после отхода.</summary>
         public StrikePhaseMotion Finish => _finish;
+
+        /// <summary>Нога, которую ведёт это движение. <see cref="StrikeFootSide.None"/> — никакая.</summary>
+        public StrikeFootSide FootSide => _footSide;
 
         /// <summary>Есть ли у удара заданное движение. Пустой блок означает «рисунка нет».</summary>
         public bool IsFilled =>

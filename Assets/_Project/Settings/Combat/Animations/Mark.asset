@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ea50229e1dce4fed82005aca4dc545eb, type: 3}
-  m_Name: DashStrike
+  m_Name: Mark
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.StrikeAnimation
   _motion:
     _windup:
@@ -22,43 +22,49 @@ MonoBehaviour:
         _twistDegrees: -26
         _headPitchDegrees: -3
       _to:
-        _hand: {x: -0.4000, y: 0.7500, z: 0.4200}
+        _hand: {x: -0.4200, y: 0.9400, z: 0.3000}
         _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
-        _leanDegrees: 12
-        _twistDegrees: -50
-        _headPitchDegrees: -8
+        _leanDegrees: -4
+        _twistDegrees: -20
+        _headPitchDegrees: 0
       _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _ease: 0.7
+      _footFrom: {x: 0.2370, y: 0.0600, z: 0.0000}
+      _footTo: {x: 0.2370, y: 0.0600, z: 0.0000}
+      _footArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _ease: 0.8
       _holdShare: 0
     _active:
       _from:
-        _hand: {x: -0.4000, y: 0.7500, z: 0.4200}
+        _hand: {x: -0.4200, y: 0.9400, z: 0.3000}
         _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
-        _leanDegrees: 12
-        _twistDegrees: -50
-        _headPitchDegrees: -8
+        _leanDegrees: -4
+        _twistDegrees: -20
+        _headPitchDegrees: 0
       _to:
-        _hand: {x: 0.2800, y: 1.1200, z: 0.6000}
-        _bladeDirection: {x: 0.1201, y: 0.0601, z: 0.9909}
+        _hand: {x: -0.2400, y: 1.1600, z: 0.7800}
+        _bladeDirection: {x: 0.1002, y: 0.1603, z: 0.9820}
         _bladeRollDegrees: 0
-        _leanDegrees: -10
-        _twistDegrees: 34
-        _headPitchDegrees: 5
-      _handArc: {x: 0.1500, y: 0.0500, z: 0.2200}
-      _tipArc: {x: -1.0000, y: -0.4000, z: 3.2000}
-      _ease: 1
+        _leanDegrees: 6
+        _twistDegrees: 10
+        _headPitchDegrees: 2
+      _handArc: {x: 0.0000, y: 0.0600, z: 0.1200}
+      _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _footFrom: {x: 0.2370, y: 0.0600, z: 0.0000}
+      _footTo: {x: 0.2370, y: 0.0600, z: 0.0000}
+      _footArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _ease: 0.8
       _holdShare: 0
     _recovery:
       _from:
-        _hand: {x: 0.2800, y: 1.1200, z: 0.6000}
-        _bladeDirection: {x: 0.1201, y: 0.0601, z: 0.9909}
+        _hand: {x: -0.2400, y: 1.1600, z: 0.7800}
+        _bladeDirection: {x: 0.1002, y: 0.1603, z: 0.9820}
         _bladeRollDegrees: 0
-        _leanDegrees: -10
-        _twistDegrees: 34
-        _headPitchDegrees: 5
+        _leanDegrees: 6
+        _twistDegrees: 10
+        _headPitchDegrees: 2
       _to:
         _hand: {x: -0.3500, y: 0.8160, z: 0.5200}
         _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
@@ -66,9 +72,12 @@ MonoBehaviour:
         _leanDegrees: 4
         _twistDegrees: -26
         _headPitchDegrees: -3
-      _handArc: {x: -0.1000, y: -0.0500, z: 0.1000}
-      _tipArc: {x: -1.2000, y: 0.0000, z: 1.6000}
-      _ease: 0.6
+      _handArc: {x: -0.0600, y: -0.0400, z: 0.0600}
+      _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _footFrom: {x: 0.2370, y: 0.0600, z: 0.0000}
+      _footTo: {x: 0.2370, y: 0.0600, z: 0.0000}
+      _footArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _ease: 1.2
       _holdShare: 0
     _finish:
       _from:
@@ -87,8 +96,12 @@ MonoBehaviour:
         _headPitchDegrees: -3
       _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _footFrom: {x: 0.2370, y: 0.0600, z: 0.0000}
+      _footTo: {x: 0.2370, y: 0.0600, z: 0.0000}
+      _footArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _ease: 1
       _holdShare: 0
-  _drawsFromSheath: 1
+    _footSide: 0
+  _drawsFromSheath: 0
   _isTwoHandedGrip: 0
   _sheathesOnFinish: 0

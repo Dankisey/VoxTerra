@@ -22,12 +22,16 @@ MonoBehaviour:
   - _bow: {fileID: 11400000, guid: 76362bf529516fb4d8fc4cafaa635044, type: 2}
     _animation: {fileID: 11400000, guid: c90194c129f8497b83d329a0783a4625, type: 2}
   _abilities:
-  - _ability: {fileID: 11400000, guid: cabbcff276e2b534784dd8c8378aa115, type: 2}
-    _animation: {fileID: 11400000, guid: fa348a951e814acabf6248961cb9c667, type: 2}
-  - _ability: {fileID: 11400000, guid: 27bb415173747634ebcc7875b3999347, type: 2}
-    _animation: {fileID: 11400000, guid: 1e90e503cb4f40e789e8de23a0fc7839, type: 2}
-  - _ability: {fileID: 11400000, guid: 63ebb99b62a89ef44b7e8098570acc50, type: 2}
-    _animation: {fileID: 11400000, guid: dac34bb137904439851e4ff2678234b5, type: 2}
+  - _ability: {fileID: 11400000, guid: 9f1705b8836045b6ba816d1b91f33279, type: 2}
+    _animation: {fileID: 11400000, guid: c8a1a7ddb48543af8e5369d8e7d0428b, type: 2}
+  - _ability: {fileID: 11400000, guid: 5a6e982e80594aee96d06bd63d44da97, type: 2}
+    _animation: {fileID: 11400000, guid: f0e47dbe8e814f4084cb6e306e1c145d, type: 2}
+  - _ability: {fileID: 11400000, guid: 3f66c9c0d7d7415e85bc9ede98cd05d1, type: 2}
+    _animation: {fileID: 11400000, guid: f8fe94d41bf14c8aa07846187cd85eb9, type: 2}
+  - _ability: {fileID: 11400000, guid: 775f9d4a4af149a5b33e184d17ab37ef, type: 2}
+    _animation: {fileID: 11400000, guid: 128b3a60c5764324b23f6a7b2a91c08e, type: 2}
+  - _ability: {fileID: 11400000, guid: 2f94751f85854c5580b088e1c9a6112c, type: 2}
+    _animation: {fileID: 11400000, guid: 582da807d157417782ff7a6bf2a7912c, type: 2}
   _feedback:
     _hitStopSeconds: 0.05
     _cameraKickDegrees: 1.75

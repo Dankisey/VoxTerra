@@ -36,11 +36,22 @@ namespace _Project.Code.Tests.Combat
         private const ushort SHOCKWAVE_ID = 2;
         private const ushort HEAL_ID = 3;
         private const ushort BURNING_VOLLEY_ID = 4;
+        private const ushort BATTLE_CRY_ID = 5;
+        private const ushort MARK_ID = 6;
         private const ushort BURN_STATUS_ID = 1;
         private const ushort ARROW_PROJECTILE_ID = 1;
         private const ushort MOVE_SPEED_STAT_ID = 4;
+        private const ushort DAMAGE_DEALT_STAT_ID = 5;
+        private const ushort DAMAGE_TAKEN_STAT_ID = 6;
         private const int VOLLEY_PROJECTILE_COUNT = 10;
         private const float BASE_MOVE_SPEED = 6f;
+        private const float BATTLE_CRY_SPEED_MULTIPLIER = 1.25f;
+        private const float MARK_DAMAGE_TAKEN_MULTIPLIER = 1.5f;
+        private const float DASH_STRIKE_DAMAGE = 25f;
+
+        /// <summary>Команда исполнителя. Всё, что стоит в другой команде, ему враг.</summary>
+        private const byte CASTER_TEAM = 1;
+        private const byte ENEMY_TEAM = 2;
         private const float TARGET_RADIUS = 0.4f;
         private const float TARGET_HEIGHT = 1.6875f;
 
@@ -71,7 +82,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void DashStrike_DamagesTargetInFrontSector()
         {
-            GameEntity caster = CreateCombatant(1u, new float3(0f, 0f, 0f));
+            GameEntity caster = Caster(1u, new float3(0f, 0f, 0f));
             GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 1.5f));
 
             StartAbility(caster, DASH_STRIKE_ID, 0);
@@ -83,7 +94,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Shockwave_DamagesEveryTargetAroundAndPushesThemAway()
         {
-            GameEntity caster = CreateCombatant(1u, float3.zero);
+            GameEntity caster = Caster(1u, float3.zero);
             GameEntity left = CreateCombatant(2u, new float3(-1.5f, 0f, 0f));
             GameEntity right = CreateCombatant(3u, new float3(1.5f, 0f, 0f));
 
@@ -99,7 +110,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void SelfHeal_RestoresOnlyTheCaster()
         {
-            GameEntity caster = CreateCombatant(1u, float3.zero);
+            GameEntity caster = Caster(1u, float3.zero);
             GameEntity other = CreateCombatant(2u, new float3(0f, 0f, 1.5f));
             caster.ReplaceHealth(50f, 100f);
             other.ReplaceHealth(50f, 100f);
@@ -114,7 +125,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BurningVolley_IsAssembledFromDataAlone()
         {
-            GameEntity caster = CreateCombatant(1u, float3.zero);
+            GameEntity caster = Caster(1u, float3.zero);
             GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 4f));
             caster.ReplaceHealth(50f, 100f);
 
@@ -130,6 +141,72 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.LessThan(100f));
             Assert.That(target.combatStatuses.Value.Count, Is.GreaterThan(0));
             Assert.That(caster.health.Current, Is.GreaterThan(50f));
+        }
+
+        /// <remarks>
+        /// Клич — первая способность, которой цели нужны <b>по отношению</b>, а не по
+        /// геометрии: без стороны он раздавал бы ускорение противнику, стоящему рядом.
+        /// </remarks>
+        [Test]
+        public void BattleCry_BuffsTheCasterAndAllies_ButNotEnemies()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity ally = CreateCombatant(2u, new float3(1.5f, 0f, 0f), CASTER_TEAM);
+            GameEntity enemy = CreateCombatant(3u, new float3(-1.5f, 0f, 0f));
+
+            StartAbility(caster, BATTLE_CRY_ID, 0);
+            ExecuteAndClean(1u);
+
+            float buffed = BASE_MOVE_SPEED * BATTLE_CRY_SPEED_MULTIPLIER;
+
+            Assert.That(caster.moveSpeed.Value, Is.EqualTo(buffed).Within(0.0001f));
+            Assert.That(ally.moveSpeed.Value, Is.EqualTo(buffed).Within(0.0001f));
+            Assert.That(enemy.moveSpeed.Value, Is.EqualTo(BASE_MOVE_SPEED).Within(0.0001f));
+        }
+
+        /// <remarks>
+        /// Метка не наносит урона вовсе: она множит чужой. Проверяется поэтому вторым
+        /// действием — уроном, который пришёл уже после неё.
+        /// </remarks>
+        [Test]
+        public void Mark_MakesTheTargetTakeMoreDamageFromEverythingAfterIt()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 1.5f));
+
+            StartAbility(caster, MARK_ID, 0);
+            ExecuteAndClean(1u);
+
+            Assert.That(target.health.Current, Is.EqualTo(100f).Within(0.0001f), "метка сама по себе ранит");
+
+            StartAbility(caster, DASH_STRIKE_ID, 0, 2u);
+            ExecuteAndClean(2u);
+
+            float expected = 100f - DASH_STRIKE_DAMAGE * MARK_DAMAGE_TAKEN_MULTIPLIER;
+
+            Assert.That(target.health.Current, Is.EqualTo(expected).Within(0.0001f));
+        }
+
+        /// <remarks>
+        /// Лимит целей обязан срезать дальних, а не тех, у кого номер больше: иначе
+        /// способность с одной целью бьёт в того, кто раньше подключился к серверу.
+        /// Дальний здесь стоит с меньшим номером именно поэтому.
+        /// </remarks>
+        [Test]
+        public void SingleTargetAbility_TakesTheNearestTargetRatherThanTheFirstId()
+        {
+            GameEntity caster = Caster(9u, float3.zero);
+            GameEntity far = CreateCombatant(2u, new float3(0f, 0f, 2.3f));
+            GameEntity near = CreateCombatant(3u, new float3(0f, 0f, 1f));
+
+            StartAbility(caster, MARK_ID, 0);
+            ExecuteAndClean(1u);
+
+            StartAbility(caster, DASH_STRIKE_ID, 0, 2u);
+            ExecuteAndClean(2u);
+
+            Assert.That(near.health.Current, Is.LessThan(100f - DASH_STRIKE_DAMAGE));
+            Assert.That(far.health.Current, Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f));
         }
 
         /// <remarks>
@@ -252,6 +329,8 @@ namespace _Project.Code.Tests.Combat
         {
             DamageTypeDefinition physical = DamageTypeDefinition.Create(1);
             StatDefinition moveSpeed = StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED);
+            StatDefinition damageDealt = StatDefinition.Create(DAMAGE_DEALT_STAT_ID, CombatStatKind.DamageDealt, 1f);
+            StatDefinition damageTaken = StatDefinition.Create(DAMAGE_TAKEN_STAT_ID, CombatStatKind.DamageTaken, 1f);
 
             CombatHitShapeDefinition sector = new CombatHitShapeDefinition(
                 CombatHitShapeType.YawSector,
@@ -270,7 +349,7 @@ namespace _Project.Code.Tests.Combat
                 1,
                 4,
                 new TargetsInVolumeCombatTargetingData(sector, 4),
-                new DamageCombatEffectData(25f, physical));
+                new DamageCombatEffectData(DASH_STRIKE_DAMAGE, physical));
 
             AbilityDefinition shockwave = AbilityDefinition.Create(
                 SHOCKWAVE_ID,
@@ -292,6 +371,30 @@ namespace _Project.Code.Tests.Combat
                 4,
                 new SelfCombatTargetingData(),
                 new HealCombatEffectData(25f));
+
+            AbilityDefinition battleCry = AbilityDefinition.Create(
+                BATTLE_CRY_ID,
+                60,
+                1,
+                0,
+                1,
+                4,
+                new RadialAroundSelfCombatTargetingData(
+                    8f,
+                    CombatRuntimeLimits.TARGET_CAPACITY,
+                    CombatTargetSide.Allies,
+                    true),
+                new ModifyStatCombatEffectData(moveSpeed, 0f, BATTLE_CRY_SPEED_MULTIPLIER, 60));
+
+            AbilityDefinition mark = AbilityDefinition.Create(
+                MARK_ID,
+                60,
+                1,
+                0,
+                1,
+                4,
+                new TargetsInVolumeCombatTargetingData(sector, 1),
+                new ModifyStatCombatEffectData(damageTaken, 0f, MARK_DAMAGE_TAKEN_MULTIPLIER, 60));
 
             StatusDefinition burn = StatusDefinition.Create(
                 BURN_STATUS_ID,
@@ -320,9 +423,9 @@ namespace _Project.Code.Tests.Combat
                 VolleyEffects(arrow, moveSpeed));
 
             return new CombatCatalogData(
-                new[] { dashStrike, shockwave, heal, burningVolley },
+                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark },
                 new[] { burn },
-                new[] { moveSpeed },
+                new[] { moveSpeed, damageDealt, damageTaken },
                 new[] { physical },
                 new WeaponDefinition[0],
                 new[] { arrow });
@@ -349,29 +452,49 @@ namespace _Project.Code.Tests.Combat
 
         private void StartAbility(GameEntity caster, ushort abilityId, byte slot)
         {
+            StartAbility(caster, abilityId, slot, 1u);
+        }
+
+        /// <summary>Ставит способность в активную фазу заданного тика: с него её и подхватит pipeline.</summary>
+        private void StartAbility(GameEntity caster, ushort abilityId, byte slot, uint tick)
+        {
             caster.ReplaceAbilityLoadout(
                 slot == 0 ? abilityId : (ushort)0,
                 slot == 1 ? abilityId : (ushort)0,
                 slot == 2 ? abilityId : (ushort)0);
-            caster.ReplaceInput(new InputCommand(1u, float2.zero, 0f, 0f, false));
+            caster.ReplaceInput(new InputCommand(tick, float2.zero, 0f, 0f, false));
             caster.ReplaceCombatActionState(
                 (ushort)CombatActionId.Ability,
                 (byte)CombatActionPhase.Active,
-                1u,
-                2u,
-                1u,
-                1u,
+                tick,
+                tick + 1u,
+                tick,
+                tick,
                 slot,
                 0f,
-                1u,
-                1);
+                tick,
+                (ushort)tick);
         }
 
+        /// <summary>Исполнитель способности: он в своей команде, всё остальное — чужие.</summary>
+        private GameEntity Caster(uint networkId, float3 position)
+        {
+            return CreateCombatant(networkId, position, CASTER_TEAM);
+        }
+
+        /// <summary>Боец во вражеской команде: обычная цель атакующей способности.</summary>
         private GameEntity CreateCombatant(uint networkId, float3 position)
+        {
+            return CreateCombatant(networkId, position, ENEMY_TEAM);
+        }
+
+        private GameEntity CreateCombatant(uint networkId, float3 position, byte teamId)
         {
             CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(new[]
             {
-                StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED)
+                StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED),
+                StatDefinition.Create(DAMAGE_DEALT_STAT_ID, CombatStatKind.DamageDealt, 1f),
+                StatDefinition.Create(DAMAGE_TAKEN_STAT_ID, CombatStatKind.DamageTaken, 1f)
             });
 
             GameEntity entity = _contexts.game.CreateEntity();
@@ -381,7 +504,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddCapsuleShape(TARGET_RADIUS, TARGET_HEIGHT);
             entity.AddHealth(100f, 100f);
             entity.AddLastDamagedTick(0u);
-            entity.AddTeamId(0);
+            entity.AddTeamId(teamId);
             entity.AddPvPEnabled(false);
             entity.AddInput(default(InputCommand));
             entity.AddCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Neutral, 0u, 0u, 0u, 0u, 0, 0f, 0u, 0);

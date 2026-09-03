@@ -3,6 +3,21 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat
 {
+    /// <summary>Кого способность считает своей целью.</summary>
+    /// <remarks>
+    /// Отношение выводится из команды: одинаковый <c>TeamId</c> — союзник, разный — враг.
+    /// Сущность без команды союзником не бывает, поэтому моб для игрока всегда враг.
+    /// Отдельное поле нужно потому, что раньше выбор целей отношения не знал вовсе и брал
+    /// всех подряд, кроме себя, — с таким выбором лечащая или усиливающая способность
+    /// раздавала бы бафф противнику.
+    /// </remarks>
+    public enum CombatTargetSide : byte
+    {
+        Enemies,
+        Allies,
+        Everyone
+    }
+
     /// <summary>Куда универсальная система направляет эффект способности.</summary>
     [Serializable]
     public abstract class CombatTargetingData
@@ -74,20 +89,34 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Radius around the caster that is swept for targets, in meters.")]
         [Min(0f)] [SerializeField] private float _radius = 3f;
 
-        [Tooltip("How many targets are taken at most. They are sorted by network id first, so the pick repeats on a replay.")]
+        [Tooltip("How many targets are taken at most. The nearest ones are taken first, and equal distances are broken by network id, so the pick repeats on a replay.")]
         [Range(1, CombatRuntimeLimits.TARGET_CAPACITY)] [SerializeField] private int _maxTargets = CombatRuntimeLimits.TARGET_CAPACITY;
+
+        [Tooltip("Who counts as a target: enemies, allies of the caster, or everyone.")]
+        [SerializeField] private CombatTargetSide _side;
+
+        [Tooltip("Whether the caster is a target as well. A rally buffs the one who shouted; a shockwave does not.")]
+        [SerializeField] private bool _includesSelf;
 
         public float Radius => _radius;
         public int MaxTargets => _maxTargets;
+        public CombatTargetSide Side => _side;
+        public bool IncludesSelf => _includesSelf;
 
         public RadialAroundSelfCombatTargetingData()
         {
         }
 
-        public RadialAroundSelfCombatTargetingData(float radius, int maxTargets = CombatRuntimeLimits.TARGET_CAPACITY)
+        public RadialAroundSelfCombatTargetingData(
+            float radius,
+            int maxTargets = CombatRuntimeLimits.TARGET_CAPACITY,
+            CombatTargetSide side = CombatTargetSide.Enemies,
+            bool includesSelf = false)
         {
             _radius = radius;
             _maxTargets = maxTargets;
+            _side = side;
+            _includesSelf = includesSelf;
         }
     }
 
@@ -97,11 +126,19 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Volume that is swept for targets, placed relative to the caster.")]
         [SerializeField] private CombatHitShapeDefinition _volume;
 
-        [Tooltip("How many targets are taken at most. They are sorted by network id first, so the pick repeats on a replay.")]
+        [Tooltip("How many targets are taken at most. The nearest ones are taken first, and equal distances are broken by network id, so the pick repeats on a replay.")]
         [Range(1, CombatRuntimeLimits.TARGET_CAPACITY)] [SerializeField] private int _maxTargets = CombatRuntimeLimits.TARGET_CAPACITY;
+
+        [Tooltip("Who counts as a target: enemies, allies of the caster, or everyone.")]
+        [SerializeField] private CombatTargetSide _side;
+
+        [Tooltip("Whether the caster is a target as well.")]
+        [SerializeField] private bool _includesSelf;
 
         public CombatHitShapeDefinition Volume => _volume;
         public int MaxTargets => _maxTargets;
+        public CombatTargetSide Side => _side;
+        public bool IncludesSelf => _includesSelf;
 
         public TargetsInVolumeCombatTargetingData()
         {
@@ -109,10 +146,14 @@ namespace _Project.Code.Shared.Combat
 
         public TargetsInVolumeCombatTargetingData(
             CombatHitShapeDefinition volume,
-            int maxTargets = CombatRuntimeLimits.TARGET_CAPACITY)
+            int maxTargets = CombatRuntimeLimits.TARGET_CAPACITY,
+            CombatTargetSide side = CombatTargetSide.Enemies,
+            bool includesSelf = false)
         {
             _volume = volume;
             _maxTargets = maxTargets;
+            _side = side;
+            _includesSelf = includesSelf;
         }
     }
 }

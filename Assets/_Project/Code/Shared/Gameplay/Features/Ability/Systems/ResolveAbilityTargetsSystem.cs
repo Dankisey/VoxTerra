@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.World;
 using Entitas;
 using Unity.Mathematics;
@@ -12,8 +13,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
     /// <remarks>
     /// Targeting отделён от эффектов сознательно: любая новая способность собирается из уже
     /// существующего способа выбрать цель и уже существующих эффектов, без единой строки кода.
-    /// Цели всегда идут в порядке <c>NetworkId</c> и обрезаются по лимиту definition, иначе
-    /// повторная симуляция раздала бы урон в другом порядке.
+    ///
+    /// <b>Лимит целей срезает дальних, а не случайных.</b> Попавшие в объём сортируются
+    /// по расстоянию до исполнителя, и только равные расстояния разводятся по <c>NetworkId</c>.
+    /// Раньше отбор шёл прямо в порядке номеров, и способность с одной целью била в того,
+    /// кто раньше подключился, а не в того, на кого смотрят. Оба ключа детерминированы,
+    /// поэтому переигранный тик даёт тот же набор в том же порядке.
     /// </remarks>
     public sealed class ResolveAbilityTargetsSystem : IExecuteSystem
     {
@@ -28,6 +33,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         private readonly List<GameEntity> _requestBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _candidateBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<CombatHitShape> _zones = new List<CombatHitShape>(1);
+        private readonly List<PickedTarget> _picked = new List<PickedTarget>(INITIAL_BUFFER_CAPACITY);
+        private readonly Comparison<PickedTarget> _byDistance = PickedTarget.Compare;
         private readonly Comparison<GameEntity> _byNetworkId =
             (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
 
@@ -102,8 +109,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                     targets.Direction = forward;
                     AddTargetsInShape(
                         SphereAround(source, origin, radial.Radius),
-                        usage.SourceNetworkId,
+                        source,
                         radial.MaxTargets,
+                        radial.Side,
+                        radial.IncludesSelf,
                         candidates,
                         ref targets);
 
@@ -117,8 +126,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                     {
                         AddTargetsInShape(
                             volume.Volume.ToWorld(origin, usage.Yaw),
-                            usage.SourceNetworkId,
+                            source,
                             volume.MaxTargets,
+                            volume.Side,
+                            volume.IncludesSelf,
                             candidates,
                             ref targets);
                     }
@@ -158,20 +169,36 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             targets.Direction = length > MIN_DISTANCE ? offset / length : ray.Direction;
         }
 
+        /// <summary>Кладёт в буфер тех, кто попал в объём: сначала ближних, до лимита definition.</summary>
+        /// <remarks>
+        /// Исполнитель добавляется первым и лимиту не подчиняется: способность, которая
+        /// усиливает себя и трёх соседей, не должна терять собственный бафф из-за того,
+        /// что рядом стояли четверо.
+        /// </remarks>
         private void AddTargetsInShape(
             CombatHitShape shape,
-            uint sourceNetworkId,
+            GameEntity source,
             int maxTargets,
+            CombatTargetSide side,
+            bool includesSelf,
             List<GameEntity> candidates,
             ref AbilityTargetBuffer targets)
         {
-            int added = 0;
+            uint sourceNetworkId = source.networkId.Value;
 
-            for (int index = 0; index < candidates.Count && added < maxTargets; index++)
+            if (includesSelf)
+                targets.TryAdd(sourceNetworkId);
+
+            _picked.Clear();
+
+            for (int index = 0; index < candidates.Count; index++)
             {
                 GameEntity candidate = candidates[index];
 
                 if (candidate.networkId.Value == sourceNetworkId)
+                    continue;
+
+                if (TeamRelation.Matches(source, candidate, side) == false)
                     continue;
 
                 _zones.Clear();
@@ -190,10 +217,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 if (CombatHitQuery.HasVoxelVisibility(_world, shape, hit) == false)
                     continue;
 
-                if (targets.TryAdd(candidate.networkId.Value) == false)
-                    return;
+                _picked.Add(new PickedTarget(
+                    candidate.networkId.Value,
+                    math.distancesq(candidate.position.Value, shape.Position)));
+            }
 
-                added++;
+            _picked.Sort(_byDistance);
+
+            int count = math.min(_picked.Count, maxTargets);
+
+            for (int index = 0; index < count; index++)
+            {
+                if (targets.TryAdd(_picked[index].NetworkId) == false)
+                    return;
             }
         }
 
@@ -216,6 +252,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         private static float3 BowMathDirection(AbilityUsageRequestComponent usage)
         {
             return Projectile.BowMath.AimDirection(usage.Yaw, usage.Pitch);
+        }
+
+        /// <summary>Попавшая цель вместе с ключом сортировки.</summary>
+        private readonly struct PickedTarget
+        {
+            public readonly uint NetworkId;
+            public readonly float DistanceSquared;
+
+            public PickedTarget(uint networkId, float distanceSquared)
+            {
+                NetworkId = networkId;
+                DistanceSquared = distanceSquared;
+            }
+
+            /// <summary>Ближе — раньше; на равном расстоянии решает номер, а не порядок группы.</summary>
+            public static int Compare(PickedTarget left, PickedTarget right)
+            {
+                int comparison = left.DistanceSquared.CompareTo(right.DistanceSquared);
+
+                return comparison != 0 ? comparison : left.NetworkId.CompareTo(right.NetworkId);
+            }
         }
     }
 }

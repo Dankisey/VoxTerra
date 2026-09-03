@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6e39530ce9040d59aec0923d774c6c9, type: 3}
+  m_Name: Mark
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
+  _id: 5
+  _cooldownTicks: 240
+  _maxCharges: 1
+  _windupTicks: 5
+  _activeTicks: 1
+  _recoveryTicks: 9
+  _targeting:
+    rid: 4283931583617433615
+  _effects:
+  - rid: 4283931583617433616
+  references:
+    version: 2
+    RefIds:
+    - rid: 4283931583617433615
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 2
+          _localPosition: {x: 0, y: 0, z: 0}
+          _radius: 12
+          _height: 2.4
+          _halfAngleDegrees: 8
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 1
+        _side: 0
+        _includesSelf: 0
+    - rid: 4283931583617433616
+      type: {class: ModifyStatCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _stat: {fileID: 11400000, guid: a1fdbcfd01934b93888b3ce13909ddcf, type: 2}
+        _add: 0
+        _multiply: 1.3
+        _durationTicks: 240
+        _removeOnDeath: 1

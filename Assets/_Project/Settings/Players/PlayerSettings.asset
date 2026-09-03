@@ -16,6 +16,6 @@ MonoBehaviour:
   _jumpSpeed: 9
   _capsuleRadius: 0.4
   _capsuleHeight: 1.9375
-  _firstAbility: {fileID: 11400000, guid: cabbcff276e2b534784dd8c8378aa115, type: 2}
-  _secondAbility: {fileID: 11400000, guid: 63ebb99b62a89ef44b7e8098570acc50, type: 2}
-  _thirdAbility: {fileID: 11400000, guid: 27bb415173747634ebcc7875b3999347, type: 2}
+  _firstAbility: {fileID: 11400000, guid: 9f1705b8836045b6ba816d1b91f33279, type: 2}
+  _secondAbility: {fileID: 11400000, guid: 5a6e982e80594aee96d06bd63d44da97, type: 2}
+  _thirdAbility: {fileID: 11400000, guid: 775f9d4a4af149a5b33e184d17ab37ef, type: 2}

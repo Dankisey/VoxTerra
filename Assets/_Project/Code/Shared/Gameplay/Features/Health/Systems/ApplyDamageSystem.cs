@@ -6,6 +6,14 @@ using CombatModeRules = _Project.Code.Shared.Combat.CombatMode;
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
     /// <summary>Списывает прошедший фильтры урон и оставляет однотиковый applied event.</summary>
+    /// <remarks>
+    /// Здесь же перемножаются два статовых множителя: <see cref="CombatStatKind.DamageDealt"/>
+    /// того, кто бьёт, и <see cref="CombatStatKind.DamageTaken"/> того, кого бьют. Место
+    /// выбрано самым последним сознательно — к нему запрос уже прошёл проверку, PvP
+    /// и неуязвимость, и число, попавшее в <c>DamageApplied</c>, совпадает со списанным
+    /// здоровьем. Умножь раньше — и отменённый фильтром урон всё равно потянул бы за собой
+    /// пересчёт, а цифра над головой разошлась бы с потерянным здоровьем.
+    /// </remarks>
     public sealed class ApplyDamageSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -30,11 +38,29 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             if (current <= 0f)
                 return;
 
-            float applied = math.min(current, request.Amount);
+            float applied = math.min(current, request.Amount * OutgoingMultiplier(request.SourceNetworkId) * IncomingMultiplier(target));
             target.ReplaceHealth(current - applied, target.health.Max);
             target.ReplaceLastDamagedTick((uint)_game.simulationTick.Value);
             ExtendCombatMode(target, request.SourceNetworkId);
             entity.AddDamageApplied(applied);
+        }
+
+        /// <summary>Множитель бьющего. Источник мог умереть или уйти — тогда единица.</summary>
+        private float OutgoingMultiplier(uint sourceNetworkId)
+        {
+            GameEntity source = sourceNetworkId == 0u ? null : _game.GetEntityWithNetworkId(sourceNetworkId);
+
+            return source == null || source.hasCombatStats == false
+                ? 1f
+                : source.combatStats.Value.MultiplierOf(CombatStatKind.DamageDealt);
+        }
+
+        /// <summary>Множитель получающего. Им работает метка и любой другой дебафф уязвимости.</summary>
+        private static float IncomingMultiplier(GameEntity target)
+        {
+            return target.hasCombatStats == false
+                ? 1f
+                : target.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken);
         }
 
         private void ExtendCombatMode(GameEntity target, uint sourceNetworkId)

@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: Burn
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.StatusDefinition
   _id: 1
-  _animation: {fileID: 11400000, guid: 05514b1a07c31c647bfd33fa241aaa20, type: 2}
   _durationTicks: 90
   _maxStacks: 10
   _stackPolicy: 1
@@ -22,11 +21,11 @@ MonoBehaviour:
   _maximumSourceInstances: 4
   _periodTicks: 15
   _periodicEffects:
-  - rid: 4283931576077647872
+  - rid: 4283931583617433600
   references:
     version: 2
     RefIds:
-    - rid: 4283931576077647872
+    - rid: 4283931583617433600
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 2
