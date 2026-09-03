@@ -13,19 +13,19 @@ namespace _Project.Code.Client.Presentation.Camera
     {
         [Header("Free camera")]
         [Tooltip("Height above the feet of the point the free camera orbits, in meters.")]
-        [Min(0f)] [SerializeField] private float _freePivotHeight = 1.4f;
+        [Min(0f)] [SerializeField] private float _freePivotHeight = 1.6593f;
         [Tooltip("Closest the free camera may sit behind the character, in meters.")]
         [Min(0f)] [SerializeField] private float _freeMinDistance = 3f;
         [Tooltip("Furthest the free camera may sit behind the character, in meters.")]
         [Min(0f)] [SerializeField] private float _freeMaxDistance = 12f;
         [Tooltip("Meters the free camera moves per notch of the mouse wheel.")]
-        [Min(0f)] [SerializeField] private float _freeZoomStep = 1f;
+        [Min(0f)] [SerializeField] private float _freeZoomStep = 30f;
 
         [Header("Combat transition")]
         [Tooltip("Ticks the camera takes to travel between the free pose and the combat pose over the shoulder.")]
         [Min(0)] [SerializeField] private int _combatTransitionTicks = 6;
         [Tooltip("Meters the combat camera moves per notch of the mouse wheel.")]
-        [Min(0f)] [SerializeField] private float _combatZoomStep = 2f;
+        [Min(0f)] [SerializeField] private float _combatZoomStep = 30f;
 
         [Header("Presentation")]
         [Tooltip("How fast the camera pivot chases the character. Higher follows tighter, lower lags further behind.")]

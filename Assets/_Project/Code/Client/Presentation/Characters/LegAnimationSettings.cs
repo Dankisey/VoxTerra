@@ -13,13 +13,13 @@ namespace _Project.Code.Client.Presentation.Characters
     public sealed class LegAnimationSettings : ScriptableObject
     {
         [Tooltip("Half the distance between the feet when standing still, in meters.")]
-        [SerializeField, Min(0.05f)] private float _stanceHalfWidth = 0.2f;
+        [SerializeField, Min(0.05f)] private float _stanceHalfWidth = 0.237f;
 
         [Tooltip("Closest the two feet may ever come to each other, in meters. Keeps them from crossing.")]
-        [SerializeField, Min(0.01f)] private float _minFootSeparation = 0.38f;
+        [SerializeField, Min(0.01f)] private float _minFootSeparation = 0.4504f;
 
         [Tooltip("How far a foot may stand out to the side of the hip, in meters.")]
-        [SerializeField, Min(0.1f)] private float _maxFootSideways = 0.65f;
+        [SerializeField, Min(0.1f)] private float _maxFootSideways = 0.7704f;
 
         [Tooltip("How far a foot may leave its hip, as a share of leg length. Above one the leg is straight and the step stops growing.")]
         [SerializeField, Range(0.5f, 2.5f)] private float _legReachShare = 1.85f;
@@ -37,7 +37,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0.2f, 4f)] private float _minStepsPerSecond = 1.2f;
 
         [Tooltip("Shortest movement, in meters, that still starts a step instead of a shuffle.")]
-        [SerializeField, Min(0.02f)] private float _minStepLength = 0.08f;
+        [SerializeField, Min(0.02f)] private float _minStepLength = 0.0948f;
 
         [Tooltip("How far ahead of the body a foot is planted, as a share of the half step.")]
         [SerializeField, Range(0f, 2f)] private float _stepLeadShare = 1f;
@@ -55,13 +55,13 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(1, 30)] private int _minSwingTicks = 2;
 
         [Tooltip("Peak height of the arc a swinging foot travels, in meters.")]
-        [SerializeField, Min(0f)] private float _swingArcHeight = 0.08f;
+        [SerializeField, Min(0f)] private float _swingArcHeight = 0.0948f;
 
         [Tooltip("How far below the planted height a foot may sink before it looks for new ground, in meters.")]
-        [SerializeField, Min(0f)] private float _maxFootGroundDrop = 0.06f;
+        [SerializeField, Min(0f)] private float _maxFootGroundDrop = 0.0711f;
 
         [Tooltip("How far above the planted height a foot may be pushed by rising ground, in meters.")]
-        [SerializeField, Min(0f)] private float _maxFootRise = 0.1f;
+        [SerializeField, Min(0f)] private float _maxFootRise = 0.1185f;
 
         [Tooltip("How quickly a planted foot settles onto new ground height, in seconds. Smaller settles faster.")]
         [SerializeField, Min(0.005f)] private float _groundSettleTimeConstant = 0.04f;
@@ -76,10 +76,10 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0f, 60f)] private float _maxFootYawOffsetDegrees = 25f;
 
         [Tooltip("How far above the foot the ground search starts, in meters.")]
-        [SerializeField, Min(0f)] private float _groundProbeUp = 0.05f;
+        [SerializeField, Min(0f)] private float _groundProbeUp = 0.0593f;
 
         [Tooltip("How far below the foot the ground search reaches before giving up, in meters.")]
-        [SerializeField, Min(0.1f)] private float _groundProbeDown = 1.2f;
+        [SerializeField, Min(0.1f)] private float _groundProbeDown = 1.4222f;
 
         [Tooltip("How far the toe points down while airborne, in degrees.")]
         [SerializeField, Range(0f, 80f)] private float _airToePitchDegrees = 35f;
@@ -97,7 +97,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0.01f)] private float _chaseTimeConstant = 0.07f;
 
         [Tooltip("Distance in meters past which a foot jumps straight to its target instead of chasing it. Covers respawns and teleports.")]
-        [SerializeField, Min(0.1f)] private float _teleportThreshold = 1f;
+        [SerializeField, Min(0.1f)] private float _teleportThreshold = 1.1852f;
 
         /// <summary>
         /// Половина ширины стойки: насколько стопы разведены в стороны от центра тела.

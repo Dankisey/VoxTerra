@@ -15,7 +15,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0.5f)] private float _breathSeconds = 4f;
 
         [Tooltip("How far the body rises and falls with the breath, in meters.")]
-        [SerializeField, Min(0f)] private float _breathHeight = 0.012f;
+        [SerializeField, Min(0f)] private float _breathHeight = 0.014f;
 
         [Tooltip("How much the hands follow the breath, as a share of the body movement.")]
         [SerializeField, Range(0f, 0.3f)] private float _breathHandLiftShare = 0.05f;
@@ -27,7 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0.01f)] private float _jumpRollTimeConstant = 0.22f;
 
         [Tooltip("How far the body bobs up and down over a step cycle, in meters.")]
-        [SerializeField, Min(0f)] private float _bobHeight = 0.05f;
+        [SerializeField, Min(0f)] private float _bobHeight = 0.0593f;
 
         [Tooltip("How far the body rocks side to side over a step cycle, in degrees.")]
         [SerializeField, Range(0f, 20f)] private float _rollDegrees = 5f;
@@ -36,7 +36,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0.01f)] private float _swayTimeConstant = 0.09f;
 
         [Tooltip("How far the body leans forward at full running speed, in degrees.")]
-        [SerializeField, Range(0f, 30f)] private float _runLeanDegrees = 15f;
+        [SerializeField, Range(0f, 30f)] private float _runLeanDegrees = 6f;
 
         [Tooltip("Extra lean per unit of acceleration, in degrees. Leans into a start and away from a stop.")]
         [SerializeField, Min(0f)] private float _leanDegreesPerAcceleration = 0.5f;
@@ -57,10 +57,10 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0.01f)] private float _headTimeConstant = 0.12f;
 
         [Tooltip("How far the hips may drop below the rest pose, in meters. Also caps what an animation clip may fold the character into.")]
-        [SerializeField, Min(0f)] private float _maxCrouch = 0.12f;
+        [SerializeField, Min(0f)] private float _maxCrouch = 0.1422f;
 
         [Tooltip("Crouch depth gained per unit of landing speed, in meters.")]
-        [SerializeField, Min(0f)] private float _landingCrouchPerFallSpeed = 0.014f;
+        [SerializeField, Min(0f)] private float _landingCrouchPerFallSpeed = 0.0166f;
 
         [Tooltip("How long the character takes to stand back up after a landing crouch, in seconds.")]
         [SerializeField, Min(0.01f)] private float _crouchRecoverySeconds = 0.28f;

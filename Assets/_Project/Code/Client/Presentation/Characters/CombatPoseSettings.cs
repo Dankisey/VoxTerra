@@ -16,19 +16,19 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0f, 45f)] private float _dodgeLeanDegrees = 18f;
 
         [Tooltip("How far the hands trail behind the dodge direction, in meters.")]
-        [SerializeField, Min(0f)] private float _dodgeHandTrail = 0.16f;
+        [SerializeField, Min(0f)] private float _dodgeHandTrail = 0.1896f;
 
         [Tooltip("How far the feet trail behind the dodge direction, in meters.")]
-        [SerializeField, Min(0f)] private float _dodgeFootTrail = 0.2f;
+        [SerializeField, Min(0f)] private float _dodgeFootTrail = 0.237f;
 
         [Tooltip("How quickly the dodge pose blends in and out, in seconds.")]
         [SerializeField, Min(0.01f)] private float _dodgePoseTimeConstant = 0.04f;
 
         [Tooltip("Animator state the debug clip key plays. Combat actions pick their own state from the animation catalog.")]
-        [SerializeField] private string _clipStateName = "SwordSwing";
+        [SerializeField] private string _clipStateName = "Capoeira";
 
         [Tooltip("How long the debug clip runs, in ticks.")]
-        [SerializeField, Min(1)] private int _clipTicks = 30;
+        [SerializeField, Min(1)] private int _clipTicks = 103;
 
         [Tooltip("Ticks a clip takes to take the bones over from the procedural pose.")]
         [SerializeField, Min(0)] private int _clipBlendInTicks = 2;
@@ -37,7 +37,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Min(0)] private int _clipBlendOutTicks = 3;
 
         [Tooltip("Ticks the strike pose takes to hand the hand and body back to the standing pose after the action ends.")]
-        [SerializeField, Min(1)] private int _strikeReleaseTicks = 5;
+        [SerializeField, Min(1)] private int _strikeReleaseTicks = 1;
 
         [Tooltip("How far the hips, torso and feet turn sideways while the bow is drawn, in degrees. An archer stands in profile.")]
         [SerializeField, Range(0f, 90f)] private float _aimStanceDegrees = 90f;

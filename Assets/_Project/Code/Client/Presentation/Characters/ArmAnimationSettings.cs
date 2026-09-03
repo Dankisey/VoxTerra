@@ -19,7 +19,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0.5f, 1.2f)] private float _armReachShare = 0.85f;
 
         [Tooltip("How far a hand is held out from the body sideways, in meters. Keeps hands out of the torso.")]
-        [SerializeField, Min(0.05f)] private float _handClearance = 0.35f;
+        [SerializeField, Min(0.05f)] private float _handClearance = 0.4148f;
 
         /// <remarks>
         /// На сколько кисти опущены ниже того места, куда дотягивается рука. Число нужно
