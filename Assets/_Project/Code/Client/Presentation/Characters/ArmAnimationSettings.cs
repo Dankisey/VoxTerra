@@ -21,13 +21,13 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How far a hand is held out from the body sideways, in meters. Keeps hands out of the torso.")]
         [SerializeField, Min(0.05f)] private float _handClearance = 0.35f;
 
-        [Tooltip("How far below the shoulder a hand hangs while standing still, in meters.")]
         /// <remarks>
         /// На сколько кисти опущены ниже того места, куда дотягивается рука. Число нужно
         /// потому, что рука у персонажа короткая — 0.5 м при плече на 1.125, — и висящая
         /// прямо вниз кисть оказывается на 0.66 м, то есть у пояса. Кисти при этом кубики
         /// без локтя, и опустить их ниже длины руки можно: ломаться нечему.
         /// </remarks>
+        [Tooltip("How far below the shoulder a hand hangs while standing still, in meters.")]
         [SerializeField, Min(0f)] private float _handRestDrop = 0.12f;
 
         [Tooltip("How far the hanging arm swings back and forth around the shoulder, in degrees.")]

@@ -11,8 +11,13 @@ namespace _Project.Code.Shared.Combat
     {
         [Tooltip("Animation the presentation plays for this strike.")]
         [SerializeField] private CombatAnimationDefinition _animation;
+        [Tooltip("Ticks of wind up before the strike can hit anything. Reads as the intent to attack.")]
         [Min(0)] [SerializeField] private int _windupTicks;
+
+        [Tooltip("Ticks during which the strike actually hits. Short: impact comes from the contrast of speeds, not from a long swing.")]
         [Min(0)] [SerializeField] private int _activeTicks;
+
+        [Tooltip("Ticks of recovery that brake the blade after the cut.")]
         [Min(0)] [SerializeField] private int _recoveryTicks;
 
         /// <remarks>
@@ -22,6 +27,7 @@ namespace _Project.Code.Shared.Combat
         /// двумя числами и есть та обязательная пауза, ради которой поза вообще видна
         /// при спаме.
         /// </remarks>
+        [Tooltip("Ticks the character holds the final pose. Part of the action, not a pause after it: this is what sells the weight.")]
         [Min(0)] [SerializeField] private int _finishTicks;
 
         /// <remarks>
@@ -29,7 +35,10 @@ namespace _Project.Code.Shared.Combat
         /// фиксации быть не может: иначе следующий удар начинался бы раньше, чем персонаж
         /// вообще пришёл в финальную позу.
         /// </remarks>
+        [Tooltip("How many of the last hold ticks accept the next strike of the combo. Never longer than the hold itself, or the pose is never seen.")]
         [Min(0)] [SerializeField] private int _continueWindowTicks;
+
+        [Tooltip("Volume this strike hits through. Its reach must match how far the blade actually travels.")]
         [SerializeField] private CombatHitShapeDefinition _hitShape;
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _effects = new List<CombatEffectData>();
 

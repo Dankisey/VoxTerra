@@ -15,9 +15,16 @@ namespace _Project.Code.Shared.Characters
     [Serializable]
     public sealed class CharacterPreset
     {
+        [Tooltip("Name for the inspector. Does not affect the game.")]
         [SerializeField] private string _name;
+
+        [Tooltip("Part chosen for each main slot, in slot order.")]
         [SerializeField] private byte[] _slotParts = new byte[CharacterCatalogLimits.MAIN_SLOT_COUNT];
+
+        [Tooltip("Extra parts worn on top of the main slots.")]
         [SerializeField] private byte[] _attachments = Array.Empty<byte>();
+
+        [Tooltip("Colour applied to each main slot, in slot order.")]
         [SerializeField] private Color[] _slotTints = new Color[CharacterCatalogLimits.MAIN_SLOT_COUNT];
 
         public CharacterPreset()

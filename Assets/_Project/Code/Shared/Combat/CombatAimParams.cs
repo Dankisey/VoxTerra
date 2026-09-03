@@ -12,20 +12,20 @@ namespace _Project.Code.Shared.Combat
     public struct CombatAimParams
     {
         [InspectorName("Minimum distance")]
-        [Tooltip("Ближняя граница расстояния боевой камеры.")]
+        [Tooltip("Closest the combat camera may sit behind the character, in meters.")]
         [Min(0f)] public float MinZoom;
 
         [InspectorName("Maximum distance")]
-        [Tooltip("Дальняя граница расстояния боевой камеры.")]
+        [Tooltip("Furthest the combat camera may sit behind the character, in meters.")]
         [Min(0f)] public float MaxZoom;
 
-        [Tooltip("Сдвиг камеры в сторону плеча относительно персонажа.")]
+        [Tooltip("Offset of the camera toward the shoulder. Grows with distance, so the character keeps the same place on screen at every zoom.")]
         public Vector3 ShoulderOffset;
 
-        [Tooltip("Точка, вокруг которой боевая камера вращается, относительно ступней персонажа.")]
+        [Tooltip("Point the combat camera orbits, measured from the feet of the character.")]
         public Vector3 PivotOffset;
 
-        [Tooltip("Минимальный зазор между боевой камерой и воксельным блоком.")]
+        [Tooltip("Smallest gap the combat camera keeps between itself and a solid block, in meters.")]
         [Min(0f)] public float CollisionMargin;
 
         public static CombatAimParams Default => new CombatAimParams

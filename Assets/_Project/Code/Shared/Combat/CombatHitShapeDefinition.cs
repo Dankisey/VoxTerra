@@ -7,12 +7,25 @@ namespace _Project.Code.Shared.Combat
     [Serializable]
     public sealed class CombatHitShapeDefinition
     {
+        [Tooltip("Shape of the volume: a sphere, a box, or a sector opening along the facing direction.")]
         [SerializeField] private CombatHitShapeType _type;
+
+        [Tooltip("Where the volume sits relative to the feet of the attacker, before the body rotation is applied.")]
         [SerializeField] private Vector3 _localPosition;
+
+        [Tooltip("Reach of the volume in meters. Must match how far the weapon actually travels: shorter and the blade passes through the target, longer and thin air deals damage.")]
         [Min(0f)] [SerializeField] private float _radius;
+
+        [Tooltip("Height of the volume in meters.")]
         [Min(0f)] [SerializeField] private float _height;
-        [Range(0f, 180f)] [SerializeField] private float _halfAngleDegrees;
+
+        [Range(0f, 180f)] [Tooltip("Half the opening angle of a sector, in degrees. Ignored by the other shapes.")]
+        [SerializeField] private float _halfAngleDegrees;
+
+        [Tooltip("Which hit zone of the target this volume belongs to. Zones are for later: right now every target has one.")]
         [SerializeField] private byte _zoneIndex;
+
+        [Tooltip("Multiplies the damage of everything that lands through this volume.")]
         [Min(0f)] [SerializeField] private float _damageMultiplier = 1f;
 
         public CombatHitShapeType Type => _type;

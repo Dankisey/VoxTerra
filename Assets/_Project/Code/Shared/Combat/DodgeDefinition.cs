@@ -18,13 +18,28 @@ namespace _Project.Code.Shared.Combat
         public const float DEFAULT_STAMINA_REGEN_PER_TICK = 2f;
         public const int DEFAULT_STAMINA_REGEN_BLOCK_TICKS = 15;
 
+        [Tooltip("How long the dodge lasts, in ticks. Ordinary input cannot cut it short.")]
         [SerializeField, Min(0)] private int _durationTicks = DEFAULT_DURATION_TICKS;
+
+        [Tooltip("First tick of the dodge on which the character cannot be hurt. Later than the start on purpose: the dodge must be committed to, not free.")]
         [SerializeField, Min(0)] private int _iframeStartTick = DEFAULT_IFRAME_START_TICK;
+
+        [Tooltip("Last tick of the dodge on which the character cannot be hurt.")]
         [SerializeField, Min(0)] private int _iframeEndTick = DEFAULT_IFRAME_END_TICK;
+
+        [Tooltip("Speed of the dodge in meters per second. Ordinary movement input does not overwrite it.")]
         [SerializeField, Min(0f)] private float _speed = DEFAULT_SPEED;
+
+        [Tooltip("Full stamina pool.")]
         [SerializeField, Min(0f)] private float _staminaMax = DEFAULT_STAMINA_MAX;
+
+        [Tooltip("Stamina one dodge costs.")]
         [SerializeField, Min(0f)] private float _staminaCost = DEFAULT_STAMINA_COST;
+
+        [Tooltip("Stamina regained per tick once regeneration resumes.")]
         [SerializeField, Min(0f)] private float _staminaRegenPerTick = DEFAULT_STAMINA_REGEN_PER_TICK;
+
+        [Tooltip("Ticks after a dodge during which stamina does not regenerate at all.")]
         [SerializeField, Min(0)] private int _staminaRegenBlockTicks = DEFAULT_STAMINA_REGEN_BLOCK_TICKS;
 
         public int DurationTicks => _durationTicks;

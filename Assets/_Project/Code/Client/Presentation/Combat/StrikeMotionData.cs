@@ -14,11 +14,22 @@ namespace _Project.Code.Client.Presentation.Combat
     [Serializable]
     public sealed class StrikePose
     {
+        [Tooltip("Where the weapon hand is, relative to the feet of the character, in meters.")]
         [SerializeField] private Vector3 _hand;
+
+        [Tooltip("Which way the blade points from the hand. Length is ignored, only the direction matters.")]
         [SerializeField] private Vector3 _bladeDirection = Vector3.up;
+
+        [Tooltip("Roll of the blade around its own length, in degrees. This is which way the edge faces.")]
         [SerializeField, Range(-180f, 180f)] private float _bladeRollDegrees;
+
+        [Tooltip("Forward lean of the body, in degrees.")]
         [SerializeField, Range(-60f, 60f)] private float _leanDegrees;
+
+        [Tooltip("Twist of the spine and chest around the body, in degrees.")]
         [SerializeField, Range(-90f, 90f)] private float _twistDegrees;
+
+        [Tooltip("Head tilt up or down, in degrees.")]
         [SerializeField, Range(-60f, 60f)] private float _headPitchDegrees;
 
         public StrikePose()
@@ -76,15 +87,23 @@ namespace _Project.Code.Client.Presentation.Combat
     [Serializable]
     public sealed class StrikePhaseMotion
     {
+        [Tooltip("Pose the phase starts from.")]
         [SerializeField] private StrikePose _from = new StrikePose();
+
+        [Tooltip("Pose the phase ends at.")]
         [SerializeField] private StrikePose _to = new StrikePose();
+
+        [Tooltip("How far the hand bows away from the straight line between the two poses, in meters. This is what makes a cut an arc rather than a slide.")]
         [SerializeField] private Vector3 _handArc;
+
+        [Tooltip("How far the blade tip bows away from its straight line, in meters.")]
         [SerializeField] private Vector3 _tipArc;
 
         /// <remarks>
         /// Больше единицы — движение копится к концу фазы, меньше — выстреливает в начале.
         /// У замаха это разгон, у отхода — торможение.
         /// </remarks>
+        [Tooltip("Shape of the movement in time. One is even; below one starts fast and brakes; above one starts slow and accelerates.")]
         [SerializeField, Range(0.25f, 4f)] private float _ease = 1f;
 
         /// <remarks>
@@ -93,6 +112,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// фиксация сперва держит финальную позу и только потом уводит клинок в ножны.
         /// Гасить импакт сразу же нельзя — он не успевает возникнуть.
         /// </remarks>
+        [Tooltip("Share of the phase the pose simply stands still before the movement starts. Used by the finish of the last strike: the pose holds, and only then the blade goes back into its sheath.")]
         [SerializeField, Range(0f, 0.9f)] private float _holdShare;
 
         public StrikePhaseMotion()
@@ -150,9 +170,16 @@ namespace _Project.Code.Client.Presentation.Combat
     [Serializable]
     public sealed class StrikeMotionData
     {
+        [Tooltip("Wind up: the blade is carried back and the attack is announced.")]
         [SerializeField] private StrikePhaseMotion _windup = new StrikePhaseMotion();
+
+        [Tooltip("Active phase: the cut itself, the only part that can hit.")]
         [SerializeField] private StrikePhaseMotion _active = new StrikePhaseMotion();
+
+        [Tooltip("Recovery: the blade is braked after the cut.")]
         [SerializeField] private StrikePhaseMotion _recovery = new StrikePhaseMotion();
+
+        [Tooltip("Finish: the final pose is held, and this is what sells the weight of the strike.")]
         [SerializeField] private StrikePhaseMotion _finish = new StrikePhaseMotion();
 
         public StrikeMotionData()

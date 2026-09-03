@@ -13,7 +13,9 @@ namespace _Project.Code.Client.Presentation.Combat
     [CreateAssetMenu(fileName = "CombatAnimationCatalog", menuName = "CubePG/Combat/Animation Catalog")]
     public sealed class CombatAnimationCatalog : ScriptableObject
     {
+        [Tooltip("What to show for every animation of the combat catalog.")]
         [SerializeField] private List<CombatAnimation> _animations = new List<CombatAnimation>();
+        [Tooltip("How a landed hit reads on screen: hit stop, camera kick, damage numbers and the flash.")]
         [SerializeField] private CombatFeedbackSettings _feedback = new CombatFeedbackSettings();
 
         public IReadOnlyList<CombatAnimation> Animations => _animations;
@@ -68,14 +70,31 @@ namespace _Project.Code.Client.Presentation.Combat
     [System.Serializable]
     public sealed class CombatFeedbackSettings
     {
+        [Tooltip("How long the attacker freezes on a landed hit, in seconds.")]
         [Min(0f)] [SerializeField] private float _hitStopSeconds = 0.05f;
+
+        [Tooltip("How far the camera of the victim kicks, in degrees.")]
         [Min(0f)] [SerializeField] private float _cameraKickDegrees = 1.75f;
+
+        [Tooltip("How long the camera kick takes to settle, in seconds.")]
         [Min(0f)] [SerializeField] private float _cameraKickSeconds = 0.14f;
+
+        [Tooltip("How long a damage number stays on screen, in seconds.")]
         [Min(0.001f)] [SerializeField] private float _damageNumberLifetimeSeconds = 0.9f;
+
+        [Tooltip("How far a damage number floats up over its life, in meters.")]
         [Min(0f)] [SerializeField] private float _damageNumberRise = 0.45f;
+
+        [Tooltip("How long the body of the victim reacts to a hit, in seconds.")]
         [Min(0.001f)] [SerializeField] private float _reactionSeconds = 0.3f;
+
+        [Tooltip("How far the body of the victim leans away from a hit, in degrees.")]
         [Min(0f)] [SerializeField] private float _reactionLeanDegrees = 9f;
+
+        [Tooltip("Strength of the colour flash on a hit. One is a full flash.")]
         [Range(0f, 1f)] [SerializeField] private float _flashPeak = 1f;
+
+        [Tooltip("Colour the character flashes when hit.")]
         [SerializeField] private Color _flashColor = new Color(1f, 0.05f, 0.02f, 1f);
 
         public float HitStopSeconds => _hitStopSeconds;
@@ -105,6 +124,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         [Tooltip("State name in the character animator controller. Leave empty when the pose is computed in code.")]
         [SerializeField] private string _animatorStateName;
+        [Tooltip("The clip itself. The game plays it by state name, not by this reference; it is here so a test can check the length and a human can see which clip is meant.")]
         [SerializeField] private AnimationClip _clip;
 
         /// <remarks>
@@ -112,6 +132,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// кисть и клинок ведёт код. Клип остаётся для того, что удобнее нарисовать целиком —
         /// жестов, эмоций, смерти.
         /// </remarks>
+        [Tooltip("Strike movement written as numbers per phase. When it is filled the clip is not needed at all: the hand and the blade are driven by code.")]
         [SerializeField] private StrikeMotionData _motion = new StrikeMotionData();
 
         /// <remarks>
@@ -119,12 +140,22 @@ namespace _Project.Code.Client.Presentation.Combat
         /// у лука фазы другие (натяжение, удержание, выпуск, отход) и кистей две, а поля
         /// с чужими именами — прямой путь к каталогу, в котором «замах» держит натяжение.
         /// </remarks>
+        [Tooltip("Bow movement written as numbers per phase. Separate from the strike movement because the phases differ and the second hand does work of its own.")]
         [SerializeField] private BowMotionData _bowMotion = new BowMotionData();
+
+        [Tooltip("Effect spawned when this animation plays.")]
         [SerializeField] private GameObject _effectPrefab;
+
+        [Tooltip("Sound played when this animation plays.")]
         [SerializeField] private AudioClip _sound;
 
+        [Tooltip("Whether this strike draws the weapon out of its sheath. A property of the strike, not of the weapon: only the first strike of the katana combo draws.")]
         [SerializeField] private bool _drawsFromSheath;
+
+        [Tooltip("Whether the second hand joins the grip on this strike.")]
         [SerializeField] private bool _isTwoHandedGrip;
+
+        [Tooltip("Whether this strike puts the weapon back into its sheath while holding the final pose.")]
         [SerializeField] private bool _sheathesOnFinish;
 
         public CombatAnimation()

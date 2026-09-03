@@ -22,12 +22,25 @@ namespace _Project.Code.Client.Presentation.Combat
     [Serializable]
     public sealed class BowPose
     {
+        [Tooltip("Where the hand holding the bow is, relative to the feet of the character, in meters.")]
         [SerializeField] private Vector3 _bowHand;
+
+        [Tooltip("Which way the upper limb of the bow points. Length is ignored, only the direction matters.")]
         [SerializeField] private Vector3 _bowUp = Vector3.up;
+
+        [Tooltip("Roll of the bow around its own length, in degrees.")]
         [SerializeField, Range(-180f, 180f)] private float _bowRollDegrees;
+
+        [Tooltip("Where the hand pulling the string is, in meters. It sets how far and to which side the string is drawn; the actual nock is computed from the shot line.")]
         [SerializeField] private Vector3 _stringHand;
+
+        [Tooltip("Forward lean of the body, in degrees.")]
         [SerializeField, Range(-60f, 60f)] private float _leanDegrees;
+
+        [Tooltip("Twist of the spine and chest around the body, in degrees.")]
         [SerializeField, Range(-90f, 90f)] private float _twistDegrees;
+
+        [Tooltip("Head tilt up or down, in degrees.")]
         [SerializeField, Range(-60f, 60f)] private float _headPitchDegrees;
 
         public BowPose()
@@ -83,15 +96,23 @@ namespace _Project.Code.Client.Presentation.Combat
     [Serializable]
     public sealed class BowPhaseMotion
     {
+        [Tooltip("Pose the phase starts from.")]
         [SerializeField] private BowPose _from = new BowPose();
+
+        [Tooltip("Pose the phase ends at.")]
         [SerializeField] private BowPose _to = new BowPose();
+
+        [Tooltip("How far the bow hand bows away from the straight line between the two poses, in meters.")]
         [SerializeField] private Vector3 _bowHandArc;
+
+        [Tooltip("How far the string hand bows away from its straight line, in meters.")]
         [SerializeField] private Vector3 _stringHandArc;
 
         /// <remarks>
         /// Больше единицы — движение копится к концу фазы, меньше — выстреливает в начале.
         /// У натяжения это нарастающее усилие, у выпуска — мгновенный сброс.
         /// </remarks>
+        [Tooltip("Shape of the movement in time. One is even; below one starts fast and brakes; above one starts slow and accelerates.")]
         [SerializeField, Range(0.25f, 4f)] private float _ease = 1f;
 
         public BowPhaseMotion()
@@ -134,9 +155,16 @@ namespace _Project.Code.Client.Presentation.Combat
     [Serializable]
     public sealed class BowMotionData
     {
+        [Tooltip("Draw: the string is pulled back.")]
         [SerializeField] private BowPhaseMotion _draw = new BowPhaseMotion();
+
+        [Tooltip("Hold: the string stays drawn while the player aims.")]
         [SerializeField] private BowPhaseMotion _hold = new BowPhaseMotion();
+
+        [Tooltip("Release: the string is let go and the arrow leaves.")]
         [SerializeField] private BowPhaseMotion _release = new BowPhaseMotion();
+
+        [Tooltip("Recovery: the arms come back to the guard.")]
         [SerializeField] private BowPhaseMotion _recovery = new BowPhaseMotion();
 
         public BowMotionData()

@@ -18,7 +18,10 @@ namespace _Project.Code.Shared.Characters
     [CreateAssetMenu(fileName = "CharacterPartCatalog", menuName = "CubePG/Character Part Catalog")]
     public sealed class CharacterPartCatalog : ScriptableObject
     {
+        [Tooltip("Every body part a character may be built from.")]
         [SerializeField] private List<CharacterPart> _parts = new List<CharacterPart>();
+
+        [Tooltip("Ready made combinations of parts and colours. The first one is what a new player gets.")]
         [SerializeField] private List<CharacterPreset> _presets = new List<CharacterPreset>();
 
         public IReadOnlyList<CharacterPart> Parts => _parts;

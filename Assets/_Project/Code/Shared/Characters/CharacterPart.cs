@@ -19,12 +19,25 @@ namespace _Project.Code.Shared.Characters
     [Serializable]
     public sealed class CharacterPart
     {
+        [Tooltip("Stable number this part is known by on the wire. Set once and never changed.")]
         [SerializeField] private byte _id;
+
+        [Tooltip("Name for the inspector and for error messages. Does not affect the game.")]
         [SerializeField] private string _name;
+
+        [Tooltip("Which slot of the body this part fills.")]
         [SerializeField] private CharacterSlot _slot;
+
+        [Tooltip("Bone the part is attached to.")]
         [SerializeField] private HumanBodyBones _bone = HumanBodyBones.Hips;
+
+        [Tooltip("Offset from the bone, in meters.")]
         [SerializeField] private Vector3 _offset;
+
+        [Tooltip("Rotation relative to the bone, in degrees.")]
         [SerializeField] private Vector3 _rotation;
+
+        [Tooltip("Mesh drawn for this part. Its colour comes from the vertex colour.")]
         [SerializeField] private Mesh _mesh;
 
         public CharacterPart()

@@ -12,21 +12,23 @@ namespace _Project.Code.Client.Presentation.Camera
     public sealed class CameraSettings : ScriptableObject
     {
         [Header("Free camera")]
-        [Tooltip("Высота точки, вокруг которой свободная камера вращается, над ступнями персонажа.")]
+        [Tooltip("Height above the feet of the point the free camera orbits, in meters.")]
         [Min(0f)] [SerializeField] private float _freePivotHeight = 1.4f;
-        [Tooltip("Ближняя граница расстояния свободной камеры.")]
+        [Tooltip("Closest the free camera may sit behind the character, in meters.")]
         [Min(0f)] [SerializeField] private float _freeMinDistance = 3f;
-        [Tooltip("Дальняя граница расстояния свободной камеры.")]
+        [Tooltip("Furthest the free camera may sit behind the character, in meters.")]
         [Min(0f)] [SerializeField] private float _freeMaxDistance = 12f;
-        [Tooltip("На сколько метров меняется расстояние за одно деление колеса в свободном режиме.")]
+        [Tooltip("Meters the free camera moves per notch of the mouse wheel.")]
         [Min(0f)] [SerializeField] private float _freeZoomStep = 1f;
 
         [Header("Combat transition")]
+        [Tooltip("Ticks the camera takes to travel between the free pose and the combat pose over the shoulder.")]
         [Min(0)] [SerializeField] private int _combatTransitionTicks = 6;
+        [Tooltip("Meters the combat camera moves per notch of the mouse wheel.")]
         [Min(0f)] [SerializeField] private float _combatZoomStep = 2f;
 
         [Header("Presentation")]
-        [Tooltip("Скорость, с которой точка камеры догоняет персонажа. Больше — жёстче следует, меньше — сильнее отстаёт.")]
+        [Tooltip("How fast the camera pivot chases the character. Higher follows tighter, lower lags further behind.")]
         [Min(0f)] [SerializeField] private float _followResponsiveness = 12f;
 
         public float FreePivotHeight => _freePivotHeight;

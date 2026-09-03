@@ -21,6 +21,7 @@ namespace _Project.Code.Client.Presentation.Combat
     [CreateAssetMenu(fileName = "WeaponVisualCatalog", menuName = "CubePG/Combat/Weapon Visual Catalog")]
     public sealed class WeaponVisualCatalog : ScriptableObject
     {
+        [Tooltip("Model set for every weapon of the combat catalog.")]
         [SerializeField] private List<WeaponVisual> _weapons = new List<WeaponVisual>();
 
         public IReadOnlyList<WeaponVisual> Weapons => _weapons;
@@ -54,6 +55,8 @@ namespace _Project.Code.Client.Presentation.Combat
     {
         [Tooltip("Weapon from the combat catalog these models belong to.")]
         [SerializeField] private WeaponDefinition _weapon;
+
+        [Tooltip("Name for the inspector and for error messages. Does not affect the game.")]
         [SerializeField] private string _name;
 
         /// <remarks>
@@ -66,8 +69,10 @@ namespace _Project.Code.Client.Presentation.Combat
         /// в стойке нет. Отсутствие анимации читалось как «убрано», и лук не попадал в руку
         /// вообще никогда: он оставался на спине даже в натяжении.
         /// </remarks>
+        [Tooltip("Whether the weapon stays put away while the character stands in the combat guard. True for a katana, which waits in its sheath; false for a bow, which has no sheath at all.")]
         [SerializeField] private bool _stowsInGuard;
 
+        [Tooltip("Separate pieces the weapon is drawn from: blade, sheath, quiver, arrow.")]
         [SerializeField] private List<WeaponVisualPiece> _pieces = new List<WeaponVisualPiece>();
 
         public WeaponVisual()
@@ -106,9 +111,16 @@ namespace _Project.Code.Client.Presentation.Combat
     [Serializable]
     public sealed class WeaponVisualPiece
     {
+        [Tooltip("Name for the inspector and for error messages. Does not affect the game.")]
         [SerializeField] private string _name;
+
+        [Tooltip("Mesh of this piece. Its colour comes from the vertex colour.")]
         [SerializeField] private Mesh _mesh;
+
+        [Tooltip("Where the piece sits while the weapon is in hand.")]
         [SerializeField] private WeaponVisualPlacement _held = new WeaponVisualPlacement();
+
+        [Tooltip("Where the piece sits while the weapon is put away.")]
         [SerializeField] private WeaponVisualPlacement _holstered = new WeaponVisualPlacement();
 
         /// <remarks>
@@ -119,6 +131,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// сохранённых до появления этого поля: Unity отдаёт им ноль, а ноль в маске значит
         /// «ни в одной», и все куски оружия молча исчезли бы с экрана.
         /// </remarks>
+        [Tooltip("Action phases during which the piece exists at all. The arrow on the string uses this: it is there while the bow is drawn and held, and gone otherwise.")]
         [SerializeField] private CombatActionPhaseMask _visibleInPhases = CombatActionPhaseMask.Everything;
 
         /// <remarks>
@@ -131,6 +144,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// точно, поэтому вторая кисть просто приезжает в неё — как стопа приезжает в найденную
         /// точку земли.
         /// </remarks>
+        [Tooltip("How far along the piece the second hand grips it, in meters. Zero means this piece is not held with two hands.")]
         [SerializeField, Min(0f)] private float _offHandGripDistance;
 
         /// <remarks>
@@ -142,6 +156,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// рукой, но ведёт его поза; катану держат двумя, но вторая кисть просто лежит
         /// на рукояти. Это два разных свойства, и совпадали они только пока оружие было одно.
         /// </remarks>
+        [Tooltip("Whether the pose code moves this piece, rather than the placement above pinning it to a bone.")]
         [SerializeField] private bool _isPosed;
 
         /// <remarks>
@@ -149,6 +164,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// её пивот стоит на хвосте, поэтому код ставит его ровно в тянущую кисть
         /// и направляет древко по линии выстрела.
         /// </remarks>
+        [Tooltip("Whether the piece rides the bow string, so it is pulled back with the draw.")]
         [SerializeField] private bool _followsBowString;
 
         /// <remarks>
@@ -157,6 +173,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// от тела — а двуручный меч держат перед собой. Отсюда же начинаются и клипы ударов:
         /// стойка и первый кадр замаха обязаны совпадать, иначе на входе в удар рука прыгает.
         /// </remarks>
+        [Tooltip("Where the hand holds this piece while the character stands in the combat guard, relative to the piece.")]
         [SerializeField] private Vector3 _guardHandLocalPosition;
 
         /// <remarks>
@@ -165,6 +182,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// из трансформа ножен нельзя, потому что держаться надо за устье, а начало модели
         /// стоит у другого её конца.
         /// </remarks>
+        [Tooltip("Where the second hand rests on this piece when it is not on the grip, relative to the piece.")]
         [SerializeField] private Vector3 _offHandRestLocalPosition;
 
         public WeaponVisualPiece()
@@ -253,9 +271,16 @@ namespace _Project.Code.Client.Presentation.Combat
     [Serializable]
     public sealed class WeaponVisualPlacement
     {
+        [Tooltip("Whether the piece is drawn at all in this state.")]
         [SerializeField] private bool _isVisible;
+
+        [Tooltip("Bone the piece hangs from in this state.")]
         [SerializeField] private HumanBodyBones _bone = HumanBodyBones.Hips;
+
+        [Tooltip("Offset from the bone, in meters.")]
         [SerializeField] private Vector3 _offset;
+
+        [Tooltip("Rotation relative to the bone, in degrees.")]
         [SerializeField] private Vector3 _rotation;
 
         public WeaponVisualPlacement()

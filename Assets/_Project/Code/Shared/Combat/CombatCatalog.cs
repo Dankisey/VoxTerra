@@ -21,14 +21,31 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Значение буфера ввода для ассетов, сохранённых до появления поля.</summary>
         public const int DEFAULT_INPUT_BUFFER_TICKS = 15;
 
+        [Tooltip("Every ability that exists this session. An asset missing from the list does not exist for the game.")]
         [SerializeField] private List<AbilityDefinition> _abilities = new List<AbilityDefinition>();
+
+        [Tooltip("Every status that exists this session.")]
         [SerializeField] private List<StatusDefinition> _statuses = new List<StatusDefinition>();
+
+        [Tooltip("Every stat that exists this session.")]
         [SerializeField] private List<StatDefinition> _stats = new List<StatDefinition>();
+
+        [Tooltip("Every damage type that exists this session.")]
         [SerializeField] private List<DamageTypeDefinition> _damageTypes = new List<DamageTypeDefinition>();
+
+        [Tooltip("Every animation the presentation may be asked for this session.")]
         [SerializeField] private List<CombatAnimationDefinition> _animations = new List<CombatAnimationDefinition>();
+
+        [Tooltip("Every weapon that exists this session, melee and ranged alike.")]
         [SerializeField] private List<WeaponDefinition> _weapons = new List<WeaponDefinition>();
+
+        [Tooltip("Every projectile that exists this session.")]
         [SerializeField] private List<ProjectileDefinition> _projectiles = new List<ProjectileDefinition>();
+
+        [Tooltip("The dodge. One for everybody, so it is not a separate asset.")]
         [SerializeField] private DodgeDefinition _dodge = DodgeDefinition.Default;
+
+        [Tooltip("Health, regeneration and respawn. One for everybody, so it is not a separate asset.")]
         [SerializeField] private HealthDefinition _health = HealthDefinition.Default;
 
         /// <remarks>
@@ -40,6 +57,7 @@ namespace _Project.Code.Shared.Combat
         /// Плата — рывок, нажатый заранее, тоже подождёт и сработает позже. Для коммитного
         /// боя это скорее плюс, но если начнёт мешать, крутить надо здесь.
         /// </remarks>
+        [Tooltip("How long a button press waits for a window in which it may run, in ticks. Long on purpose: the combo window opens at the very end of a strike, and a press made at its start must wait rather than vanish.")]
         [SerializeField, Min(1)] private int _inputBufferTicks = DEFAULT_INPUT_BUFFER_TICKS;
 
         public IReadOnlyList<AbilityDefinition> Abilities => _abilities;
@@ -182,10 +200,11 @@ namespace _Project.Code.Shared.Combat
     public sealed class CombatCatalog : ScriptableObject
     {
         [Header("Combat camera and aim (shared with server)")]
-        [Tooltip("Геометрия боевой камеры и aim ray. Её получает сервер, поэтому эти числа не лежат в локальном CameraSettings.")]
+        [Tooltip("Geometry of the combat camera and of the aim ray. The server reads it too, which is why it does not live in the local camera settings.")]
         [SerializeField] private CombatAimParams _aim = CombatAimParams.Default;
 
         [Header("Combat definitions")]
+        [Tooltip("Everything the combat simulation reads. Rebuilt from code by CubePG > Combat > Rebuild Combat Content.")]
         [SerializeField] private CombatCatalogData _definitions = new CombatCatalogData();
 
         public CombatAimParams Aim => _aim;

@@ -16,10 +16,19 @@ namespace _Project.Code.Shared.Combat
         public const int DEFAULT_RESPAWN_TICKS = 90;
         public const int DEFAULT_SPAWN_PROTECTION_TICKS = 60;
 
+        [Tooltip("Full health pool of a player.")]
         [SerializeField, Min(1f)] private float _maxHealth = DEFAULT_MAX_HEALTH;
+
+        [Tooltip("Health regained per tick once regeneration resumes.")]
         [SerializeField, Min(0f)] private float _regenPerTick = DEFAULT_REGEN_PER_TICK;
+
+        [Tooltip("Ticks after taking damage during which health does not regenerate at all.")]
         [SerializeField, Min(0)] private int _regenDelayTicks = DEFAULT_REGEN_DELAY_TICKS;
+
+        [Tooltip("Ticks a dead player waits before respawning.")]
         [SerializeField, Min(0)] private int _respawnTicks = DEFAULT_RESPAWN_TICKS;
+
+        [Tooltip("Ticks after appearing in the world during which the player cannot be hurt.")]
         [SerializeField, Min(0)] private int _spawnProtectionTicks = DEFAULT_SPAWN_PROTECTION_TICKS;
 
         public float MaxHealth => _maxHealth;
