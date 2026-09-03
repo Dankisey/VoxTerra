@@ -121,7 +121,8 @@ namespace _Project.Code.Client.UI.CombatDebug
                 isPvPEnabled,
                 hasTeam,
                 (long)_network.TimeManager.RoundTripTime,
-                _history.LastRejectReason(networkId));
+                _history.LastRejectReason(networkId),
+                _bridge.Abilities);
         }
     }
 }

@@ -6,7 +6,8 @@ using Zenject;
 namespace _Project.Code.Client.Features.Input
 {
     /// <summary>
-    /// Отладочные клавиши боя: F9 меняет команду, F10 переключает флаг PvP.
+    /// Отладочные клавиши боя: F9 меняет команду, F10 переключает флаг PvP,
+    /// Alt с Q, E или R перебирает способности в этом слоте.
     /// </summary>
     /// <remarks>
     /// Нужны затем, чтобы было чем проверить таблицу PvP вдвоём: без них оба игрока
@@ -17,8 +18,13 @@ namespace _Project.Code.Client.Features.Input
     /// синхронизируемым полем моста, тем же путём, каким его увидят остальные. Видно его
     /// в боевом оверлее на F8.
     ///
-    /// В вехе M5 полноценного UI выбора команды нет сознательно, и эти клавиши уйдут
-    /// вместе с его появлением.
+    /// Перебор слота повешен на <b>ту же клавишу, которой слот применяется</b>, только
+    /// с Alt: так не приходится помнить вторую раскладку. Alt при этом не запускает саму
+    /// способность — нажатие с модификатором отдаётся перебору целиком, иначе каждая смена
+    /// слота тратила бы заряд.
+    ///
+    /// В вехе M5 полноценного UI выбора команды и окна способностей нет сознательно,
+    /// и эти клавиши уйдут вместе с их появлением.
     /// </remarks>
     public sealed class CombatDebugKeys : ITickable
     {
@@ -41,6 +47,23 @@ namespace _Project.Code.Client.Features.Input
 
             if (keyboard.f10Key.wasPressedThisFrame)
                 Send(CombatDebugRequest.TogglePvP);
+
+            if (IsAltHeld(keyboard) == false)
+                return;
+
+            if (keyboard.qKey.wasPressedThisFrame)
+                Send(CombatDebugRequest.NextAbilityInFirstSlot);
+
+            if (keyboard.eKey.wasPressedThisFrame)
+                Send(CombatDebugRequest.NextAbilityInSecondSlot);
+
+            if (keyboard.rKey.wasPressedThisFrame)
+                Send(CombatDebugRequest.NextAbilityInThirdSlot);
+        }
+
+        private static bool IsAltHeld(Keyboard keyboard)
+        {
+            return keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed;
         }
 
         private void Send(CombatDebugRequest request)

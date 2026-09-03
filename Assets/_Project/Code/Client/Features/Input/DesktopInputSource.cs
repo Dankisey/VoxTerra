@@ -165,12 +165,22 @@ namespace _Project.Code.Client.Features.Input
             return keyboard != null && keyboard.spaceKey.isPressed;
         }
 
+        /// <summary>Зажатый Alt отдаёт клавиши способностей отладочному перебору слотов.</summary>
+        /// <remarks>
+        /// Иначе каждая смена способности в слоте тратила бы заряд той, что в нём стояла:
+        /// перебор висит на тех же Q, E и R, и без этой проверки нажатие уходило бы обоим.
+        /// </remarks>
+        private static bool IsSlotSwapHeld(Keyboard keyboard)
+        {
+            return keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed;
+        }
+
         private static PlayerInputButtons ReadHeldButtons()
         {
             PlayerInputButtons buttons = PlayerInputButtons.None;
             Keyboard keyboard = Keyboard.current;
 
-            if (keyboard != null)
+            if (keyboard != null && IsSlotSwapHeld(keyboard) == false)
             {
                 if (keyboard.leftShiftKey.isPressed)
                     buttons |= PlayerInputButtons.Dodge;
@@ -199,6 +209,9 @@ namespace _Project.Code.Client.Features.Input
 
             if (keyboard.leftShiftKey.wasPressedThisFrame)
                 buttons |= PlayerInputButtons.Dodge;
+
+            if (IsSlotSwapHeld(keyboard))
+                return buttons;
 
             if (keyboard.qKey.wasPressedThisFrame)
                 buttons |= PlayerInputButtons.AbilityOne;

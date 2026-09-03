@@ -1,5 +1,6 @@
 using System.Globalization;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
 namespace _Project.Code.Client.UI.CombatDebug
@@ -113,9 +114,21 @@ namespace _Project.Code.Client.UI.CombatDebug
 
         private static string AbilityLine(PlayerSimulationState state, CombatDebugContext context)
         {
-            return $"abilities Q {state.AbilityOneCharges}/{Remaining(state.AbilityOneReadyAtTick, context.Tick)}, "
-                   + $"E {state.AbilityTwoCharges}/{Remaining(state.AbilityTwoReadyAtTick, context.Tick)}, "
-                   + $"R {state.AbilityThreeCharges}/{Remaining(state.AbilityThreeReadyAtTick, context.Tick)}";
+            return $"abilities Q {NameOf(context, 0)} {state.AbilityOneCharges}/{Remaining(state.AbilityOneReadyAtTick, context.Tick)}, "
+                   + $"E {NameOf(context, 1)} {state.AbilityTwoCharges}/{Remaining(state.AbilityTwoReadyAtTick, context.Tick)}, "
+                   + $"R {NameOf(context, 2)} {state.AbilityThreeCharges}/{Remaining(state.AbilityThreeReadyAtTick, context.Tick)}";
+        }
+
+        /// <summary>Имя способности в слоте: им отладочный перебор перестаёт быть слепым.</summary>
+        /// <remarks>
+        /// Берётся имя ассета, а не номер: номера у способностей, снарядов и статусов живут
+        /// в независимых пространствах, и «3» в строке не сказало бы ничего.
+        /// </remarks>
+        private static string NameOf(CombatDebugContext context, int slot)
+        {
+            AbilityDefinition definition = context.Abilities.At(slot);
+
+            return definition == null ? NO_VALUE : definition.name;
         }
 
         private static string TeamLine(PlayerSimulationState state, CombatDebugContext context)
