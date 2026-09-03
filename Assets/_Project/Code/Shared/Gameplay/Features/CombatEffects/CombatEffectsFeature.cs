@@ -15,7 +15,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         {
             Add(systems.Get<ApplyKnockbackRequestsSystem>());
             Add(systems.Get<ApplyStaggerRequestsSystem>());
-            Add(systems.Get<ApplyResourceChangeRequestsSystem>());
             Add(systems.Get<ApplyPendingImpulsesSystem>());
             Add(systems.Get<CleanupCombatEffectRequestsSystem>());
         }

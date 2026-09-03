@@ -118,8 +118,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             DodgeDefinition dodge,
             WeaponDefinition katana,
             WeaponDefinition bow,
-            AbilitySlots abilities = default(AbilitySlots),
-            AbilityResourceDefinition resource = null)
+            AbilitySlots abilities = default(AbilitySlots))
         {
             if (input.ClaimedTick >= state.BufferedInputUntilTick || state.BufferedButtons == PlayerInputButtons.None)
             {
@@ -162,7 +161,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             int abilitySlot = AbilityRules.SlotOf(state.BufferedButtons);
 
             if (abilitySlot != AbilityRules.NO_SLOT)
-                return TryStartAbility(state, input, abilities, resource, abilitySlot);
+                return TryStartAbility(state, input, abilities, abilitySlot);
 
             if (state.BufferedButtons != PlayerInputButtons.PrimaryAttack)
                 return state;
@@ -221,14 +220,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             DodgeDefinition dodge,
             WeaponDefinition katana,
             WeaponDefinition bow,
-            AbilitySlots abilities = default(AbilitySlots),
-            AbilityResourceDefinition resource = null)
+            AbilitySlots abilities = default(AbilitySlots))
         {
             if (tick >= state.StaminaRegenBlockedUntilTick)
                 state.Stamina = math.min(dodge.StaminaMax, state.Stamina + dodge.StaminaRegenPerTick);
 
-            if (resource != null && tick >= state.AbilityResourceRegenBlockedUntilTick)
-                state.AbilityResource = math.min(resource.Max, state.AbilityResource + resource.RegenPerTick);
+            state = AbilityRules.Recharge(state, abilities, tick);
 
             if (state.ActionPhaseIndex == (byte)CombatActionPhase.Stagger
                 && tick + 1u >= state.ActionPhaseEndsAtTick)
@@ -419,24 +416,16 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             PlayerSimulationState state,
             InputCommand input,
             AbilitySlots abilities,
-            AbilityResourceDefinition resource,
             int slot)
         {
             if (CanStartAbility(state) == false)
                 return state;
 
-            if (AbilityRules.CanUse(state, abilities, slot, input.ClaimedTick) == false)
+            if (AbilityRules.CanUse(state, abilities, slot) == false)
                 return ClearBuffer(state);
 
             AbilityDefinition definition = abilities.At(slot);
             state = AbilityRules.Use(state, definition, slot, input.ClaimedTick);
-
-            if (resource != null)
-            {
-                state.AbilityResourceRegenBlockedUntilTick = math.max(
-                    state.AbilityResourceRegenBlockedUntilTick,
-                    input.ClaimedTick + (uint)resource.RegenDelayTicks);
-            }
 
             state.ActionId = (ushort)CombatActionId.Ability;
             state.ActionPhaseIndex = (byte)CombatActionPhase.Windup;

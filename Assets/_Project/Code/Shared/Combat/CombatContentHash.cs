@@ -23,7 +23,6 @@ namespace _Project.Code.Shared.Combat
             AddProjectiles(ref hash, data.Projectiles);
             AddDodge(ref hash, data.Dodge);
             AddHealth(ref hash, data.Health);
-            AddAbilityResource(ref hash, data.AbilityResource);
             AddInt(ref hash, data.InputBufferTicks);
 
             return hash;
@@ -53,7 +52,7 @@ namespace _Project.Code.Shared.Combat
                 AddUshort(ref hash, definition.Id);
                 AddUshort(ref hash, definition.AnimationId);
                 AddInt(ref hash, definition.CooldownTicks);
-                AddFloat(ref hash, definition.ResourceCost);
+                AddInt(ref hash, definition.MaxCharges);
                 AddInt(ref hash, definition.WindupTicks);
                 AddInt(ref hash, definition.ActiveTicks);
                 AddInt(ref hash, definition.RecoveryTicks);
@@ -216,13 +215,6 @@ namespace _Project.Code.Shared.Combat
             AddInt(ref hash, definition.StaminaRegenBlockTicks);
         }
 
-        private static void AddAbilityResource(ref ulong hash, AbilityResourceDefinition definition)
-        {
-            AddFloat(ref hash, definition.Max);
-            AddFloat(ref hash, definition.RegenPerTick);
-            AddInt(ref hash, definition.RegenDelayTicks);
-        }
-
         private static void AddHealth(ref ulong hash, HealthDefinition definition)
         {
             AddFloat(ref hash, definition.MaxHealth);
@@ -340,11 +332,6 @@ namespace _Project.Code.Shared.Combat
                     AddByte(ref hash, 8);
                     AddFloat(ref hash, lifesteal.Fraction);
                     AddInt(ref hash, lifesteal.DurationTicks);
-                }
-                else if (effect is ResourceChangeCombatEffectData resource)
-                {
-                    AddByte(ref hash, 9);
-                    AddFloat(ref hash, resource.Amount);
                 }
                 else if (effect is DispelStatusCombatEffectData dispel)
                 {

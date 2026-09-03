@@ -128,7 +128,7 @@ namespace _Project.Code.Tests.Combat
                 DodgeIFramesUntilTick = TICK - 1u,
                 HealthCurrent = 80f,
                 HealthMax = 100f,
-                AbilityResource = 55f,
+                AbilityOneCharges = 2,
                 AbilityOneReadyAtTick = TICK + 18u,
                 PredictedStatusCount = 2,
                 MoveSpeed = 6f

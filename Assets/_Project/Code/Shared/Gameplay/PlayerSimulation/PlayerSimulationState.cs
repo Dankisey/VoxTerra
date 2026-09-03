@@ -65,10 +65,14 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         public bool IsDead;
 
-        public float AbilityResource;
+        /// <summary>Накопленные заряды слотов. Ресурса у способностей нет — только заряды и откат.</summary>
+        public byte AbilityOneCharges;
 
-        public uint AbilityResourceRegenBlockedUntilTick;
+        public byte AbilityTwoCharges;
 
+        public byte AbilityThreeCharges;
+
+        /// <summary>Тик, на котором в слот вернётся очередной заряд.</summary>
         public uint AbilityOneReadyAtTick;
 
         public uint AbilityTwoReadyAtTick;

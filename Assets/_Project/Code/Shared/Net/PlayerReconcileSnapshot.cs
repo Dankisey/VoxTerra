@@ -73,15 +73,17 @@ namespace _Project.Code.Shared.Net
 
         public bool IsDead;
 
-        public float AbilityResource;
+        public byte AbilityOneCharges;
+
+        public byte AbilityTwoCharges;
+
+        public byte AbilityThreeCharges;
 
         public uint AbilityOneReadyAtTick;
 
         public uint AbilityTwoReadyAtTick;
 
         public uint AbilityThreeReadyAtTick;
-
-        public uint AbilityResourceRegenBlockedUntilTick;
 
         public byte PredictedStatusCount;
 
@@ -121,11 +123,12 @@ namespace _Project.Code.Shared.Net
             RespawnAtTick = state.RespawnAtTick;
             SpawnProtectionUntilTick = state.SpawnProtectionUntilTick;
             IsDead = state.IsDead;
-            AbilityResource = state.AbilityResource;
+            AbilityOneCharges = state.AbilityOneCharges;
+            AbilityTwoCharges = state.AbilityTwoCharges;
+            AbilityThreeCharges = state.AbilityThreeCharges;
             AbilityOneReadyAtTick = state.AbilityOneReadyAtTick;
             AbilityTwoReadyAtTick = state.AbilityTwoReadyAtTick;
             AbilityThreeReadyAtTick = state.AbilityThreeReadyAtTick;
-            AbilityResourceRegenBlockedUntilTick = state.AbilityResourceRegenBlockedUntilTick;
             PredictedStatusCount = state.PredictedStatusCount;
             MoveSpeed = state.MoveSpeed;
             PendingImpulse = state.PendingImpulse;
@@ -171,11 +174,12 @@ namespace _Project.Code.Shared.Net
                 RespawnAtTick = RespawnAtTick,
                 SpawnProtectionUntilTick = SpawnProtectionUntilTick,
                 IsDead = IsDead,
-                AbilityResource = AbilityResource,
+                AbilityOneCharges = AbilityOneCharges,
+                AbilityTwoCharges = AbilityTwoCharges,
+                AbilityThreeCharges = AbilityThreeCharges,
                 AbilityOneReadyAtTick = AbilityOneReadyAtTick,
                 AbilityTwoReadyAtTick = AbilityTwoReadyAtTick,
                 AbilityThreeReadyAtTick = AbilityThreeReadyAtTick,
-                AbilityResourceRegenBlockedUntilTick = AbilityResourceRegenBlockedUntilTick,
                 PredictedStatusCount = PredictedStatusCount,
                 MoveSpeed = MoveSpeed,
                 PendingImpulse = PendingImpulse

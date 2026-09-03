@@ -132,11 +132,17 @@ namespace _Project.Code.Tests.Combat
             Assert.That(caster.health.Current, Is.GreaterThan(50f));
         }
 
+        /// <remarks>
+        /// Пустой слот описывается двумя числами сразу: зарядов нет и срок возврата ещё
+        /// не наступил. Одного нуля зарядов мало — такое состояние восстановление считает
+        /// просроченным и чинит, выдавая заряд немедленно.
+        /// </remarks>
         [Test]
-        public void Ability_WithoutResource_DoesNotStart()
+        public void Ability_WithoutCharges_DoesNotStart()
         {
             PlayerSimulationState state = NeutralState();
-            state.AbilityResource = 0f;
+            state.AbilityOneCharges = 0;
+            state.AbilityOneReadyAtTick = 50u;
 
             state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne));
 
@@ -144,7 +150,7 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void Ability_SpendsResourceAndBlocksItselfUntilCooldownEnds()
+        public void Ability_SpendsChargeAndBlocksItselfUntilCooldownEnds()
         {
             PlayerSimulationState state = NeutralState();
             AbilityDefinition dashStrike = _catalog.Definitions.AbilityById(DASH_STRIKE_ID);
@@ -152,7 +158,7 @@ namespace _Project.Code.Tests.Combat
             state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne));
 
             Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
-            Assert.That(state.AbilityResource, Is.EqualTo(100f - dashStrike.ResourceCost).Within(0.0001f));
+            Assert.That(state.AbilityOneCharges, Is.EqualTo(dashStrike.MaxCharges - 1));
             Assert.That(state.AbilityOneReadyAtTick, Is.EqualTo(1u + (uint)dashStrike.CooldownTicks));
 
             for (uint tick = 2u; tick < 20u; tick++)
@@ -197,8 +203,7 @@ namespace _Project.Code.Tests.Combat
                 DodgeDefinition.Default,
                 null,
                 null,
-                AbilitySlots.FromCatalog(_catalog.Definitions, DASH_STRIKE_ID, SHOCKWAVE_ID, HEAL_ID),
-                _catalog.Definitions.AbilityResource);
+                AbilitySlots.FromCatalog(_catalog.Definitions, DASH_STRIKE_ID, SHOCKWAVE_ID, HEAL_ID));
         }
 
         private Systems CreateSystems()
@@ -223,7 +228,6 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new ResolveCombatStatsSystem(_contexts));
             systems.Add(new CleanupStatModifierRequestsSystem(_contexts));
             systems.Add(new ApplyKnockbackRequestsSystem(_contexts));
-            systems.Add(new ApplyResourceChangeRequestsSystem(_contexts));
             systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
             systems.Add(new GrantLifestealSystem(_contexts));
             systems.Add(new ValidateDamageRequestsSystem(_contexts));
@@ -255,7 +259,7 @@ namespace _Project.Code.Tests.Combat
                 DASH_STRIKE_ID,
                 1,
                 30,
-                20f,
+                1,
                 0,
                 1,
                 4,
@@ -266,7 +270,7 @@ namespace _Project.Code.Tests.Combat
                 SHOCKWAVE_ID,
                 2,
                 45,
-                30f,
+                1,
                 0,
                 1,
                 4,
@@ -278,7 +282,7 @@ namespace _Project.Code.Tests.Combat
                 HEAL_ID,
                 3,
                 60,
-                25f,
+                1,
                 0,
                 1,
                 4,
@@ -289,7 +293,7 @@ namespace _Project.Code.Tests.Combat
                 BURNING_VOLLEY_ID,
                 4,
                 90,
-                0f,
+                1,
                 0,
                 1,
                 4,
@@ -391,7 +395,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Neutral, 0u, 0u, 0u, 0u, 0, 0f, 0u, 0);
             entity.AddAbilityLoadout(0, 0, 0);
             entity.AddAbilityCooldowns(0u, 0u, 0u);
-            entity.AddAbilityResource(100f, 100f);
+            entity.AddAbilityCharges(1, 1, 1);
             entity.AddCombatStatuses(default(CombatStatusBuffer));
             entity.AddCombatStats(stats);
             entity.AddCombatStatModifiers(default(CombatStatModifierBuffer));
@@ -413,7 +417,9 @@ namespace _Project.Code.Tests.Combat
                 },
                 EquippedWeaponId = (ushort)CombatActionId.Katana,
                 Stamina = DodgeDefinition.Default.StaminaMax,
-                AbilityResource = 100f,
+                AbilityOneCharges = 1,
+                AbilityTwoCharges = 1,
+                AbilityThreeCharges = 1,
                 MoveSpeed = BASE_MOVE_SPEED
             };
         }

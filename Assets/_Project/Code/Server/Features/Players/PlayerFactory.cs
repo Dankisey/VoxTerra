@@ -286,6 +286,14 @@ namespace _Project.Code.Server.Features.Players
         /// вместе с габаритами и её же читает предсказание владельца. Каталог задаёт только
         /// идентификатор стата, его вид и запасное значение.
         /// </remarks>
+        /// <summary>Полный запас зарядов слота. Пустой слот получает ноль и не запускается.</summary>
+        private static byte FullChargesOf(CombatCatalogData definitions, ushort abilityId)
+        {
+            AbilityDefinition definition = definitions.AbilityById(abilityId);
+
+            return definition == null ? (byte)0 : (byte)definition.MaxCharges;
+        }
+
         private void AddCombatState(GameEntity entity)
         {
             CombatCatalogData definitions = _combatCatalog.Definitions;
@@ -302,8 +310,10 @@ namespace _Project.Code.Server.Features.Players
             entity.AddPendingImpulse(float3.zero);
             entity.AddAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
             entity.AddAbilityCooldowns(0u, 0u, 0u);
-            entity.AddAbilityResource(definitions.AbilityResource.Max, definitions.AbilityResource.Max);
-            entity.AddAbilityResourceRegenBlockedUntilTick(0u);
+            entity.AddAbilityCharges(
+                FullChargesOf(definitions, loadout.FirstId),
+                FullChargesOf(definitions, loadout.SecondId),
+                FullChargesOf(definitions, loadout.ThirdId));
         }
     }
 }

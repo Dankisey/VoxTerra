@@ -12,13 +12,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
     }
 
     [Game]
-    public sealed class AbilityResourceComponent : IComponent
-    {
-        public float Current;
-        public float Max;
-    }
-
-    [Game]
     public sealed class AbilityCooldownsComponent : IComponent
     {
         public uint AbilityOneReadyAtTick;
@@ -26,11 +19,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public uint AbilityThreeReadyAtTick;
     }
 
-    /// <summary>Тик, до которого общий ресурс не восстанавливается после траты.</summary>
+    /// <summary>Сколько применений накоплено в каждом слоте.</summary>
+    /// <remarks>
+    /// Заряды — единственный запас способностей: ресурса в игре нет. Обычная способность
+    /// живёт с одним зарядом, и тогда счётчик просто повторяет «готова или нет».
+    /// Число, а не флаг, потому что откат восстанавливает по одному заряду за раз.
+    /// </remarks>
     [Game]
-    public sealed class AbilityResourceRegenBlockedUntilTickComponent : IComponent
+    public sealed class AbilityChargesComponent : IComponent
     {
-        public uint Value;
+        public byte AbilityOne;
+        public byte AbilityTwo;
+        public byte AbilityThree;
     }
 
     [Game]

@@ -42,7 +42,7 @@ namespace _Project.Code.Client.UI.CombatDebug
                    + ActionLine(state, context) + "\n"
                    + BufferLine(state, context) + "\n"
                    + StaminaLine(state, context) + "\n"
-                   + ResourceLine(state, context) + "\n"
+                   + AbilityLine(state, context) + "\n"
                    + TeamLine(state, context) + "\n"
                    + NetworkLine(state, context) + "\n"
                    + RejectLine(context) + "\n"
@@ -111,12 +111,11 @@ namespace _Project.Code.Client.UI.CombatDebug
                    + $"i-frames {Remaining(state.DodgeIFramesUntilTick, context.Tick)}";
         }
 
-        private static string ResourceLine(PlayerSimulationState state, CombatDebugContext context)
+        private static string AbilityLine(PlayerSimulationState state, CombatDebugContext context)
         {
-            return $"resource {Number(state.AbilityResource, VALUE_FORMAT)}, cooldowns "
-                   + $"Q {Remaining(state.AbilityOneReadyAtTick, context.Tick)}, "
-                   + $"E {Remaining(state.AbilityTwoReadyAtTick, context.Tick)}, "
-                   + $"R {Remaining(state.AbilityThreeReadyAtTick, context.Tick)}";
+            return $"abilities Q {state.AbilityOneCharges}/{Remaining(state.AbilityOneReadyAtTick, context.Tick)}, "
+                   + $"E {state.AbilityTwoCharges}/{Remaining(state.AbilityTwoReadyAtTick, context.Tick)}, "
+                   + $"R {state.AbilityThreeCharges}/{Remaining(state.AbilityThreeReadyAtTick, context.Tick)}";
         }
 
         private static string TeamLine(PlayerSimulationState state, CombatDebugContext context)

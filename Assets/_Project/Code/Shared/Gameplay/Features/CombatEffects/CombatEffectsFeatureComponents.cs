@@ -15,14 +15,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         public uint Value;
     }
 
-    /// <summary>Запрос изменить общий ресурс способностей у сетевой цели.</summary>
-    [Game]
-    public sealed class ResourceChangeRequestComponent : IComponent
-    {
-        public uint TargetNetworkId;
-        public float Amount;
-    }
-
     /// <summary>Запрос оттолкнуть цель в уже посчитанном мировом направлении.</summary>
     [Game]
     public sealed class KnockbackRequestComponent : IComponent

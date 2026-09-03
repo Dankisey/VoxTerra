@@ -230,7 +230,7 @@ namespace _Project.Code.Tests.Combat
                 SECOND_ABILITY_ID,
                 SECOND_ABILITY_ANIMATION_ID,
                 0,
-                0f,
+                1,
                 ABILITY_WINDUP_TICKS,
                 ABILITY_ACTIVE_TICKS,
                 ABILITY_RECOVERY_TICKS,

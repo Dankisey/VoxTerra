@@ -64,7 +64,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             WeaponDefinition katana,
             WeaponDefinition bow)
         {
-            return Execute(state, input, body, world, settings, dodge, katana, bow, default(AbilitySlots), null);
+            return Execute(state, input, body, world, settings, dodge, katana, bow, default(AbilitySlots));
         }
 
         /// <summary>Считает тик со всем предсказываемым боевым содержимым владельца.</summary>
@@ -78,7 +78,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             WeaponDefinition katana,
             WeaponDefinition bow,
             AbilitySlots abilities,
-            AbilityResourceDefinition resource,
             int inputBufferTicks = CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS)
         {
             MovementState movement = state.Movement;
@@ -103,7 +102,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             state.Movement = movement;
             state = CombatActionStateMachine.TrySwitchWeapon(state, input);
             state = CombatActionStateMachine.AcceptInput(state, input, (uint)inputBufferTicks);
-            state = CombatActionStateMachine.TryStartBufferedAction(state, input, dodge, katana, bow, abilities, resource);
+            // Заряды возвращаются до попытки старта, а не после: иначе нажатие ровно в тик
+            // возврата заряда видит слот ещё пустым и пропадает. Вызов идемпотентен, поэтому
+            // повторный внутри Advance ничего не меняет.
+            state = AbilityRules.Recharge(state, abilities, input.ClaimedTick);
+            state = CombatActionStateMachine.TryStartBufferedAction(state, input, dodge, katana, bow, abilities);
 
             // Режим продлевает не только нажатие, но и само идущее действие. Иначе долгая
             // связка на зажатой кнопке выпадает из боевого режима посреди себя: продление
@@ -156,7 +159,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             state.Movement = movement;
 
-            state = CombatActionStateMachine.Advance(state, input, input.ClaimedTick, dodge, katana, bow, abilities, resource);
+            state = CombatActionStateMachine.Advance(state, input, input.ClaimedTick, dodge, katana, bow, abilities);
 
             return state;
         }

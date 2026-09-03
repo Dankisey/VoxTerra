@@ -18,7 +18,7 @@ namespace _Project.Code.Tests.Net
         private const int INPUT_COMMAND_BYTES = 24;
         // 103, а не 104: вместе с «памятью связки» из снимка ушёл упакованный
         // ComboGraceUntilTick, который на этих данных занимал один байт.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 103;
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 100;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -83,11 +83,12 @@ namespace _Project.Code.Tests.Net
                 RespawnAtTick = 190u,
                 SpawnProtectionUntilTick = 210u,
                 IsDead = true,
-                AbilityResource = 40f,
+                AbilityOneCharges = 2,
+                AbilityTwoCharges = 1,
+                AbilityThreeCharges = 0,
                 AbilityOneReadyAtTick = 120u,
                 AbilityTwoReadyAtTick = 130u,
                 AbilityThreeReadyAtTick = 140u,
-                AbilityResourceRegenBlockedUntilTick = 128u,
                 PredictedStatusCount = 2,
                 MoveSpeed = 6.5f,
                 PendingImpulse = new float3(2f, 0f, -3f)

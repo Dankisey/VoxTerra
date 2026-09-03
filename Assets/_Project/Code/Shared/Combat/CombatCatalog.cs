@@ -24,7 +24,6 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private List<ProjectileDefinition> _projectiles = new List<ProjectileDefinition>();
         [SerializeField] private DodgeDefinition _dodge = DodgeDefinition.Default;
         [SerializeField] private HealthDefinition _health = HealthDefinition.Default;
-        [SerializeField] private AbilityResourceDefinition _abilityResource = AbilityResourceDefinition.Default;
 
         /// <remarks>
         /// Сколько тиков помнится нажатие, которому ещё нельзя исполниться. Число большое
@@ -46,7 +45,6 @@ namespace _Project.Code.Shared.Combat
         public IReadOnlyList<ProjectileDefinition> Projectiles => _projectiles;
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
         public HealthDefinition Health => _health ?? HealthDefinition.Default;
-        public AbilityResourceDefinition AbilityResource => _abilityResource ?? AbilityResourceDefinition.Default;
 
         /// <summary>Сколько тиков живёт нажатие, ожидающее разрешённого окна.</summary>
         public int InputBufferTicks => _inputBufferTicks < 1 ? DEFAULT_INPUT_BUFFER_TICKS : _inputBufferTicks;
@@ -129,8 +127,7 @@ namespace _Project.Code.Shared.Combat
             IEnumerable<WeaponDefinition> weapons,
             IEnumerable<ProjectileDefinition> projectiles,
             DodgeDefinition dodge = null,
-            HealthDefinition health = null,
-            AbilityResourceDefinition abilityResource = null)
+            HealthDefinition health = null)
         {
             _abilities = Copy(abilities);
             _statuses = Copy(statuses);
@@ -141,7 +138,6 @@ namespace _Project.Code.Shared.Combat
             _projectiles = Copy(projectiles);
             _dodge = dodge ?? DodgeDefinition.Default;
             _health = health ?? HealthDefinition.Default;
-            _abilityResource = abilityResource ?? AbilityResourceDefinition.Default;
         }
 
         private static List<T> Copy<T>(IEnumerable<T> source)

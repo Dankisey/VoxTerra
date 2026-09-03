@@ -44,7 +44,7 @@ namespace _Project.Code.Tests.Movement
                 },
                 CombatModeUntilTick = 90u,
                 Stamina = 70f,
-                AbilityResource = 45f
+                AbilityOneCharges = 2
             };
             MovementBody body = new MovementBody
             {
@@ -73,7 +73,7 @@ namespace _Project.Code.Tests.Movement
             Assert.That(first.Movement.Yaw, Is.EqualTo(replay.Movement.Yaw));
             Assert.That(first.CombatModeUntilTick, Is.EqualTo(source.CombatModeUntilTick));
             Assert.That(first.Stamina, Is.EqualTo(source.Stamina + DodgeDefinition.Default.StaminaRegenPerTick));
-            Assert.That(first.AbilityResource, Is.EqualTo(source.AbilityResource));
+            Assert.That(first.AbilityOneCharges, Is.EqualTo(source.AbilityOneCharges));
         }
 
         [Test]

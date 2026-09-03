@@ -4,11 +4,15 @@ using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <summary>Чистые правила запуска способности: слот, кулдаун и общий ресурс.</summary>
+    /// <summary>Чистые правила запуска способности: слот, заряды и откат.</summary>
     /// <remarks>
     /// Правила лежат отдельно от машины действий, потому что их считают обе стороны:
-    /// владелец предсказывает списание ресурса и кулдаун, сервер повторяет тот же расчёт.
+    /// владелец предсказывает списание заряда и откат, сервер повторяет тот же расчёт.
     /// Все границы — абсолютные тики, поэтому переигранный тик даёт тот же ответ.
+    ///
+    /// <b>Ресурса способностей в игре нет.</b> Ограничителей ровно два: сколько зарядов
+    /// накоплено и когда вернётся следующий. Обычная способность живёт с одним зарядом,
+    /// и тогда всё это вырождается в привычное «готова или на откате».
     /// </remarks>
     public static class AbilityRules
     {
@@ -49,29 +53,121 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return state;
         }
 
-        /// <summary>Готова ли способность слота: есть definition, вышел кулдаун и хватает ресурса.</summary>
-        public static bool CanUse(PlayerSimulationState state, AbilitySlots slots, int slot, uint tick)
+        public static byte Charges(PlayerSimulationState state, int slot)
+        {
+            if (slot == 0)
+                return state.AbilityOneCharges;
+
+            if (slot == 1)
+                return state.AbilityTwoCharges;
+
+            return slot == 2 ? state.AbilityThreeCharges : (byte)0;
+        }
+
+        public static PlayerSimulationState WithCharges(PlayerSimulationState state, int slot, int charges)
+        {
+            byte value = charges < 0 ? (byte)0 : (byte)charges;
+
+            if (slot == 0)
+                state.AbilityOneCharges = value;
+            else if (slot == 1)
+                state.AbilityTwoCharges = value;
+            else if (slot == 2)
+                state.AbilityThreeCharges = value;
+
+            return state;
+        }
+
+        /// <summary>Полный запас зарядов слота. Пустой слот даёт ноль и не запускается.</summary>
+        public static byte FullChargesOf(AbilitySlots slots, int slot)
+        {
+            AbilityDefinition definition = slots.At(slot);
+
+            return definition == null ? (byte)0 : (byte)definition.MaxCharges;
+        }
+
+        /// <summary>Готова ли способность слота: есть definition, жив владелец и остался заряд.</summary>
+        public static bool CanUse(PlayerSimulationState state, AbilitySlots slots, int slot)
         {
             AbilityDefinition definition = slots.At(slot);
 
             if (definition == null || state.IsDead)
                 return false;
 
-            if (tick < ReadyAtTick(state, slot))
-                return false;
-
-            return state.AbilityResource >= definition.ResourceCost;
+            return Charges(state, slot) > 0;
         }
 
-        /// <summary>Списывает ресурс и заводит кулдаун от текущего тика.</summary>
+        /// <summary>Тратит заряд и, если откат ещё не идёт, заводит его от текущего тика.</summary>
+        /// <remarks>
+        /// Условие «откат ещё не идёт» и есть вся разница между зарядами и обычным откатом:
+        /// пока восстановление запущено, трата следующего заряда его не продлевает. Иначе
+        /// способность с запасом восстанавливалась бы тем медленнее, чем чаще ей пользуются,
+        /// и запас переставал бы что-либо значить.
+        ///
+        /// Проверяется именно срок, а не «был ли запас полон». Полный запас всегда держит
+        /// срок нулевым (см. <see cref="Recharge"/>), поэтому оба случая ловятся одним
+        /// сравнением, а слот, оставшийся с просроченным сроком, не зависает навсегда.
+        /// </remarks>
         public static PlayerSimulationState Use(PlayerSimulationState state, AbilityDefinition definition, int slot, uint tick)
         {
-            state.AbilityResource -= definition.ResourceCost;
+            bool isRechargeIdle = tick >= ReadyAtTick(state, slot);
 
-            if (state.AbilityResource < 0f)
-                state.AbilityResource = 0f;
+            state = WithCharges(state, slot, Charges(state, slot) - 1);
 
-            return WithReadyAtTick(state, slot, tick + (uint)definition.CooldownTicks);
+            if (isRechargeIdle)
+                state = WithReadyAtTick(state, slot, tick + (uint)definition.CooldownTicks);
+
+            return state;
+        }
+
+        /// <summary>Возвращает в слоты то, что успело восстановиться к этому тику.</summary>
+        /// <remarks>
+        /// Заряд возвращается по одному: дошли до срока — плюс один, и если запас всё ещё
+        /// не полон, следующий срок отсчитывается от предыдущего. Догон циклом, а не одним
+        /// прибавлением, потому что тик может прийти сильно позже срока — например после
+        /// отката предсказания на десяток тиков назад и переигрывания вперёд.
+        ///
+        /// <b>Полный запас обнуляет срок.</b> Это и делает <see cref="Use"/> однозначным:
+        /// нулевой срок всегда в прошлом, значит трата из полного запаса всегда заводит
+        /// откат заново.
+        ///
+        /// <b>Нулевой откат означает «всегда готова».</b> Такой способности нечем
+        /// восстанавливаться, и без этого она сработала бы ровно один раз за жизнь.
+        ///
+        /// Вызов идемпотентен внутри одного тика: после выдачи заряда срок уходит вперёд
+        /// либо обнуляется при полном запасе, и второй вызов на том же тике не даёт ничего.
+        /// </remarks>
+        public static PlayerSimulationState Recharge(PlayerSimulationState state, AbilitySlots slots, uint tick)
+        {
+            for (int slot = 0; slot < AbilitySlots.CAPACITY; slot++)
+            {
+                AbilityDefinition definition = slots.At(slot);
+
+                if (definition == null)
+                    continue;
+
+                int charges = Charges(state, slot);
+
+                if (definition.CooldownTicks <= 0)
+                {
+                    charges = definition.MaxCharges;
+                }
+                else
+                {
+                    while (charges < definition.MaxCharges && tick >= ReadyAtTick(state, slot))
+                    {
+                        charges++;
+                        state = WithReadyAtTick(state, slot, ReadyAtTick(state, slot) + (uint)definition.CooldownTicks);
+                    }
+                }
+
+                if (charges >= definition.MaxCharges)
+                    state = WithReadyAtTick(state, slot, 0u);
+
+                state = WithCharges(state, slot, charges);
+            }
+
+            return state;
         }
     }
 }

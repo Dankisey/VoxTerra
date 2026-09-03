@@ -23,7 +23,7 @@ MonoBehaviour:
     - _id: 1
       _animationId: 8
       _cooldownTicks: 90
-      _resourceCost: 20
+      _maxCharges: 2
       _windupTicks: 5
       _activeTicks: 3
       _recoveryTicks: 10
@@ -34,7 +34,7 @@ MonoBehaviour:
     - _id: 2
       _animationId: 9
       _cooldownTicks: 150
-      _resourceCost: 30
+      _maxCharges: 1
       _windupTicks: 9
       _activeTicks: 2
       _recoveryTicks: 12
@@ -46,7 +46,7 @@ MonoBehaviour:
     - _id: 3
       _animationId: 10
       _cooldownTicks: 180
-      _resourceCost: 25
+      _maxCharges: 1
       _windupTicks: 7
       _activeTicks: 2
       _recoveryTicks: 12
@@ -75,9 +75,6 @@ MonoBehaviour:
       _baseValue: 100
     - _id: 3
       _kind: 3
-      _baseValue: 100
-    - _id: 4
-      _kind: 4
       _baseValue: 6
     _damageTypes:
     - _id: 1
@@ -194,10 +191,6 @@ MonoBehaviour:
       _respawnTicks: 90
       _spawnProtectionTicks: 60
     _inputBufferTicks: 15
-    _abilityResource:
-      _max: 100
-      _regenPerTick: 0.5
-      _regenDelayTicks: 30
   references:
     version: 2
     RefIds:

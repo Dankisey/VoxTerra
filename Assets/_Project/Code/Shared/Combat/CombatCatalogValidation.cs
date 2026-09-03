@@ -145,8 +145,14 @@ namespace _Project.Code.Shared.Combat
             if (ability.Targeting == null)
                 errors.Add("Способность " + ability.Id + ": targeting не задан или потерян");
 
-            if (ability.CooldownTicks < 0 || ability.ResourceCost < 0f)
-                errors.Add("Способность " + ability.Id + ": cooldown и стоимость не могут быть отрицательными");
+            if (ability.CooldownTicks < 0)
+                errors.Add("Способность " + ability.Id + ": cooldown не может быть отрицательным");
+
+            if (ability.MaxCharges < 1)
+                errors.Add("Способность " + ability.Id + ": зарядов не может быть меньше одного");
+
+            if (ability.MaxCharges > 1 && ability.CooldownTicks <= 0)
+                errors.Add("Способность " + ability.Id + ": запас зарядов без отката не восстанавливается");
 
             if (ability.WindupTicks < 0 || ability.ActiveTicks < 0 || ability.RecoveryTicks < 0)
                 errors.Add("Способность " + ability.Id + ": длительности фаз не могут быть отрицательными");
@@ -392,9 +398,6 @@ namespace _Project.Code.Shared.Combat
 
                     if (lifesteal.Fraction < 0f || lifesteal.Fraction > 1f)
                         errors.Add(owner + ": доля lifesteal " + i + " должна быть от нуля до единицы");
-                }
-                else if (effect is ResourceChangeCombatEffectData)
-                {
                 }
                 else if (effect is DispelStatusCombatEffectData dispel)
                 {

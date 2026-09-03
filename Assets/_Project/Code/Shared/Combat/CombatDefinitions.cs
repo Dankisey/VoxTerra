@@ -319,23 +319,6 @@ namespace _Project.Code.Shared.Combat
     }
 
     [Serializable]
-    public sealed class ResourceChangeCombatEffectData : CombatEffectData
-    {
-        [SerializeField] private float _amount;
-
-        public float Amount => _amount;
-
-        public ResourceChangeCombatEffectData()
-        {
-        }
-
-        public ResourceChangeCombatEffectData(float amount)
-        {
-            _amount = amount;
-        }
-    }
-
-    [Serializable]
     public sealed class DispelStatusCombatEffectData : CombatEffectData
     {
         [SerializeField] private ushort _statusId;
@@ -363,7 +346,7 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private ushort _id;
         [SerializeField] private ushort _animationId;
         [Min(0)] [SerializeField] private int _cooldownTicks;
-        [Min(0f)] [SerializeField] private float _resourceCost;
+        [Min(1)] [SerializeField] private int _maxCharges = 1;
         [Min(0)] [SerializeField] private int _windupTicks = DEFAULT_WINDUP_TICKS;
         [Min(0)] [SerializeField] private int _activeTicks = DEFAULT_ACTIVE_TICKS;
         [Min(0)] [SerializeField] private int _recoveryTicks = DEFAULT_RECOVERY_TICKS;
@@ -373,7 +356,13 @@ namespace _Project.Code.Shared.Combat
         public ushort Id => _id;
         public ushort AnimationId => _animationId;
         public int CooldownTicks => _cooldownTicks;
-        public float ResourceCost => _resourceCost;
+
+        /// <summary>Сколько применений копится про запас. Единица — обычная способность без запаса.</summary>
+        /// <remarks>
+        /// Откат восстанавливает <b>один</b> заряд, а не весь запас: иначе способность
+        /// с тремя зарядами отличалась бы от способности с одним только силой залпа.
+        /// </remarks>
+        public int MaxCharges => _maxCharges < 1 ? 1 : _maxCharges;
         public int WindupTicks => _windupTicks;
         public int ActiveTicks => _activeTicks;
         public int RecoveryTicks => _recoveryTicks;
@@ -385,7 +374,7 @@ namespace _Project.Code.Shared.Combat
         }
 
         public AbilityDefinition(ushort id, ushort animationId, CombatTargetingData targeting, params CombatEffectData[] effects)
-            : this(id, animationId, 0, 0f, targeting, effects)
+            : this(id, animationId, 0, 1, targeting, effects)
         {
         }
 
@@ -393,14 +382,14 @@ namespace _Project.Code.Shared.Combat
             ushort id,
             ushort animationId,
             int cooldownTicks,
-            float resourceCost,
+            int maxCharges,
             CombatTargetingData targeting,
             params CombatEffectData[] effects)
             : this(
                 id,
                 animationId,
                 cooldownTicks,
-                resourceCost,
+                maxCharges,
                 DEFAULT_WINDUP_TICKS,
                 DEFAULT_ACTIVE_TICKS,
                 DEFAULT_RECOVERY_TICKS,
@@ -413,7 +402,7 @@ namespace _Project.Code.Shared.Combat
             ushort id,
             ushort animationId,
             int cooldownTicks,
-            float resourceCost,
+            int maxCharges,
             int windupTicks,
             int activeTicks,
             int recoveryTicks,
@@ -423,7 +412,7 @@ namespace _Project.Code.Shared.Combat
             _id = id;
             _animationId = animationId;
             _cooldownTicks = cooldownTicks;
-            _resourceCost = resourceCost;
+            _maxCharges = maxCharges < 1 ? 1 : maxCharges;
             _windupTicks = windupTicks;
             _activeTicks = activeTicks;
             _recoveryTicks = recoveryTicks;
@@ -521,7 +510,6 @@ namespace _Project.Code.Shared.Combat
         None,
         Health,
         Stamina,
-        AbilityResource,
         MoveSpeed
     }
 

@@ -43,11 +43,12 @@ namespace _Project.Code.Shared.Net
                 && left.RespawnAtTick == right.RespawnAtTick
                 && left.SpawnProtectionUntilTick == right.SpawnProtectionUntilTick
                 && left.IsDead == right.IsDead
-                && left.AbilityResource == right.AbilityResource
+                && left.AbilityOneCharges == right.AbilityOneCharges
+                && left.AbilityTwoCharges == right.AbilityTwoCharges
+                && left.AbilityThreeCharges == right.AbilityThreeCharges
                 && left.AbilityOneReadyAtTick == right.AbilityOneReadyAtTick
                 && left.AbilityTwoReadyAtTick == right.AbilityTwoReadyAtTick
                 && left.AbilityThreeReadyAtTick == right.AbilityThreeReadyAtTick
-                && left.AbilityResourceRegenBlockedUntilTick == right.AbilityResourceRegenBlockedUntilTick
                 && left.PredictedStatusCount == right.PredictedStatusCount
                 && left.MoveSpeed == right.MoveSpeed
                 && left.PendingImpulse.x == right.PendingImpulse.x
@@ -91,11 +92,12 @@ namespace _Project.Code.Shared.Net
             writer.WriteUInt32(value.RespawnAtTick);
             writer.WriteUInt32(value.SpawnProtectionUntilTick);
             writer.WriteBoolean(value.IsDead);
-            writer.WriteSingle(value.AbilityResource);
+            writer.WriteUInt8Unpacked(value.AbilityOneCharges);
+            writer.WriteUInt8Unpacked(value.AbilityTwoCharges);
+            writer.WriteUInt8Unpacked(value.AbilityThreeCharges);
             writer.WriteUInt32(value.AbilityOneReadyAtTick);
             writer.WriteUInt32(value.AbilityTwoReadyAtTick);
             writer.WriteUInt32(value.AbilityThreeReadyAtTick);
-            writer.WriteUInt32(value.AbilityResourceRegenBlockedUntilTick);
             writer.WriteUInt8Unpacked(value.PredictedStatusCount);
             writer.WriteSingle(value.MoveSpeed);
             writer.WriteSingle(value.PendingImpulse.x);
@@ -143,11 +145,12 @@ namespace _Project.Code.Shared.Net
                 RespawnAtTick = reader.ReadUInt32(),
                 SpawnProtectionUntilTick = reader.ReadUInt32(),
                 IsDead = reader.ReadBoolean(),
-                AbilityResource = reader.ReadSingle(),
+                AbilityOneCharges = reader.ReadUInt8Unpacked(),
+                AbilityTwoCharges = reader.ReadUInt8Unpacked(),
+                AbilityThreeCharges = reader.ReadUInt8Unpacked(),
                 AbilityOneReadyAtTick = reader.ReadUInt32(),
                 AbilityTwoReadyAtTick = reader.ReadUInt32(),
                 AbilityThreeReadyAtTick = reader.ReadUInt32(),
-                AbilityResourceRegenBlockedUntilTick = reader.ReadUInt32(),
                 PredictedStatusCount = reader.ReadUInt8Unpacked(),
                 MoveSpeed = reader.ReadSingle(),
                 PendingImpulse = new Unity.Mathematics.float3(

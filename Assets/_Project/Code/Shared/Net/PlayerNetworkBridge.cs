@@ -468,6 +468,17 @@ namespace _Project.Code.Shared.Net
             _entity.ReplaceAbilityLoadout(_abilityOneId.Value, _abilityTwoId.Value, _abilityThreeId.Value);
         }
 
+        /// <summary>Заводит слоты с полным запасом зарядов: у каждого слота потолок свой.</summary>
+        private void AddFullCharges()
+        {
+            AbilitySlots slots = AbilitiesOf();
+
+            _entity.AddAbilityCharges(
+                AbilityRules.FullChargesOf(slots, 0),
+                AbilityRules.FullChargesOf(slots, 1),
+                AbilityRules.FullChargesOf(slots, 2));
+        }
+
         /// <summary>Проставляет зеркальной сущности клиента номер, который назвал сервер.</summary>
         /// <remarks>
         /// Серверную сущность это не трогает: у неё номер уже стоит от фабрики. Зеркало же
@@ -635,10 +646,6 @@ namespace _Project.Code.Shared.Net
 
         private DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
 
-        private AbilityResourceDefinition Resource => _catalog == null
-            ? AbilityResourceDefinition.Default
-            : _catalog.Definitions.AbilityResource;
-
         /// <summary>Способности владельца по его loadout: сервер и клиент читают один каталог.</summary>
         private AbilitySlots AbilitiesOf()
         {
@@ -762,7 +769,6 @@ namespace _Project.Code.Shared.Net
                 _katana,
                 _bow,
                 AbilitiesOf(),
-                Resource,
                 InputBufferTicks);
 
             ApplyToEntity(result);
@@ -982,11 +988,8 @@ namespace _Project.Code.Shared.Net
             if (_entity.hasPvPEnabled == false)
                 _entity.AddPvPEnabled(false);
 
-            if (_entity.hasAbilityResource == false)
-                _entity.AddAbilityResource(Resource.Max, Resource.Max);
-
-            if (_entity.hasAbilityResourceRegenBlockedUntilTick == false)
-                _entity.AddAbilityResourceRegenBlockedUntilTick(0u);
+            if (_entity.hasAbilityCharges == false)
+                AddFullCharges();
 
             if (_entity.hasAbilityCooldowns == false)
                 _entity.AddAbilityCooldowns(0u, 0u, 0u);
@@ -1094,8 +1097,9 @@ namespace _Project.Code.Shared.Net
                 RespawnAtTick = _entity.respawnAtTick.Value,
                 SpawnProtectionUntilTick = _entity.spawnProtectionUntilTick.Value,
                 IsDead = _entity.isDead,
-                AbilityResource = _entity.abilityResource.Current,
-                AbilityResourceRegenBlockedUntilTick = _entity.abilityResourceRegenBlockedUntilTick.Value,
+                AbilityOneCharges = _entity.abilityCharges.AbilityOne,
+                AbilityTwoCharges = _entity.abilityCharges.AbilityTwo,
+                AbilityThreeCharges = _entity.abilityCharges.AbilityThree,
                 AbilityOneReadyAtTick = _entity.abilityCooldowns.AbilityOneReadyAtTick,
                 AbilityTwoReadyAtTick = _entity.abilityCooldowns.AbilityTwoReadyAtTick,
                 AbilityThreeReadyAtTick = _entity.abilityCooldowns.AbilityThreeReadyAtTick,
@@ -1138,8 +1142,7 @@ namespace _Project.Code.Shared.Net
             _entity.ReplaceRespawnAtTick(state.RespawnAtTick);
             _entity.ReplaceSpawnProtectionUntilTick(state.SpawnProtectionUntilTick);
             _entity.isDead = state.IsDead;
-            _entity.ReplaceAbilityResource(state.AbilityResource, Resource.Max);
-            _entity.ReplaceAbilityResourceRegenBlockedUntilTick(state.AbilityResourceRegenBlockedUntilTick);
+            _entity.ReplaceAbilityCharges(state.AbilityOneCharges, state.AbilityTwoCharges, state.AbilityThreeCharges);
             _entity.ReplaceAbilityCooldowns(
                 state.AbilityOneReadyAtTick,
                 state.AbilityTwoReadyAtTick,

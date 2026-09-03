@@ -182,14 +182,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             {
                 GameEntity request = game.CreateEntity();
                 request.AddStaggerRequest(targetNetworkId, stagger.DurationTicks);
-
-                return;
-            }
-
-            if (effect is ResourceChangeCombatEffectData resource)
-            {
-                GameEntity request = game.CreateEntity();
-                request.AddResourceChangeRequest(targetNetworkId, resource.Amount * context.Potency);
             }
         }
 

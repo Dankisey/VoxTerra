@@ -28,8 +28,7 @@ namespace _Project.Code.Shared.Combat
 
         private const ushort HEALTH_STAT_ID = 1;
         private const ushort STAMINA_STAT_ID = 2;
-        private const ushort ABILITY_RESOURCE_STAT_ID = 3;
-        private const ushort MOVE_SPEED_STAT_ID = 4;
+        private const ushort MOVE_SPEED_STAT_ID = 3;
 
         /// <remarks>
         /// <b>Тайминги разложены по правилу «медленный замах, мгновенный рез, короткий отход,
@@ -138,9 +137,9 @@ namespace _Project.Code.Shared.Combat
         private const float HEAL_AMOUNT = 25f;
         private const float BURN_DAMAGE = 2f;
         private const float MAX_AIM_DISTANCE = 8f;
-        private const float DASH_STRIKE_RESOURCE_COST = 20f;
-        private const float SHOCKWAVE_RESOURCE_COST = 30f;
-        private const float HEAL_RESOURCE_COST = 25f;
+        private const int DASH_STRIKE_CHARGES = 2;
+        private const int SHOCKWAVE_CHARGES = 1;
+        private const int HEAL_CHARGES = 1;
         private const float SHOCKWAVE_RADIUS = 3f;
         private const float SHOCKWAVE_KNOCKBACK = 8f;
         private const float DASH_STRIKE_DISTANCE = 2.5f;
@@ -171,7 +170,7 @@ namespace _Project.Code.Shared.Combat
                     DASH_STRIKE_ABILITY_ID,
                     DASH_STRIKE_ANIMATION_ID,
                     DASH_STRIKE_COOLDOWN_TICKS,
-                    DASH_STRIKE_RESOURCE_COST,
+                    DASH_STRIKE_CHARGES,
                     DASH_STRIKE_WINDUP_TICKS,
                     DASH_STRIKE_ACTIVE_TICKS,
                     DASH_STRIKE_RECOVERY_TICKS,
@@ -181,7 +180,7 @@ namespace _Project.Code.Shared.Combat
                     SHOCKWAVE_ABILITY_ID,
                     SHOCKWAVE_ANIMATION_ID,
                     SHOCKWAVE_COOLDOWN_TICKS,
-                    SHOCKWAVE_RESOURCE_COST,
+                    SHOCKWAVE_CHARGES,
                     SHOCKWAVE_WINDUP_TICKS,
                     SHOCKWAVE_ACTIVE_TICKS,
                     SHOCKWAVE_RECOVERY_TICKS,
@@ -192,7 +191,7 @@ namespace _Project.Code.Shared.Combat
                     HEAL_ABILITY_ID,
                     HEAL_ANIMATION_ID,
                     HEAL_COOLDOWN_TICKS,
-                    HEAL_RESOURCE_COST,
+                    HEAL_CHARGES,
                     HEAL_WINDUP_TICKS,
                     HEAL_ACTIVE_TICKS,
                     HEAL_RECOVERY_TICKS,
@@ -225,7 +224,6 @@ namespace _Project.Code.Shared.Combat
             {
                 new StatDefinition(HEALTH_STAT_ID, CombatStatKind.Health, 100f),
                 new StatDefinition(STAMINA_STAT_ID, CombatStatKind.Stamina, 100f),
-                new StatDefinition(ABILITY_RESOURCE_STAT_ID, CombatStatKind.AbilityResource, 100f),
                 new StatDefinition(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, MOVE_SPEED)
             };
         }
