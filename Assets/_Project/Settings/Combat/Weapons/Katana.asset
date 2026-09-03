@@ -28,7 +28,7 @@ MonoBehaviour:
       _zoneIndex: 0
       _damageMultiplier: 1
     _effects:
-    - rid: 4283931583617433617
+    - rid: 4283931584083525653
   - _windupTicks: 6
     _activeTicks: 2
     _recoveryTicks: 4
@@ -43,7 +43,7 @@ MonoBehaviour:
       _zoneIndex: 0
       _damageMultiplier: 1
     _effects:
-    - rid: 4283931583617433618
+    - rid: 4283931584083525654
   - _windupTicks: 8
     _activeTicks: 3
     _recoveryTicks: 5
@@ -58,21 +58,21 @@ MonoBehaviour:
       _zoneIndex: 0
       _damageMultiplier: 1
     _effects:
-    - rid: 4283931583617433619
+    - rid: 4283931584083525655
   references:
     version: 2
     RefIds:
-    - rid: 4283931583617433617
+    - rid: 4283931584083525653
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 20
         _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
-    - rid: 4283931583617433618
+    - rid: 4283931584083525654
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 25
         _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
-    - rid: 4283931583617433619
+    - rid: 4283931584083525655
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 35

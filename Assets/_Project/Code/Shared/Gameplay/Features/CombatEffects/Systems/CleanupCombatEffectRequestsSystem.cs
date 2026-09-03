@@ -3,25 +3,28 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
 {
-    /// <summary>Убирает запросы толчка и прерывания после всех фич тика.</summary>
+    /// <summary>Убирает запросы толчка, прерывания и неуязвимости после всех фич тика.</summary>
     public sealed class CleanupCombatEffectRequestsSystem : ICleanupSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
 
         private readonly IGroup<GameEntity> _knockbacks;
         private readonly IGroup<GameEntity> _staggers;
+        private readonly IGroup<GameEntity> _invulnerabilities;
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
 
         public CleanupCombatEffectRequestsSystem(Contexts contexts)
         {
             _knockbacks = contexts.game.GetGroup(GameMatcher.KnockbackRequest);
             _staggers = contexts.game.GetGroup(GameMatcher.StaggerRequest);
+            _invulnerabilities = contexts.game.GetGroup(GameMatcher.InvulnerabilityRequest);
         }
 
         public void Cleanup()
         {
             Destroy(_knockbacks);
             Destroy(_staggers);
+            Destroy(_invulnerabilities);
         }
 
         private void Destroy(IGroup<GameEntity> group)

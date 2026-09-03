@@ -38,6 +38,8 @@ namespace _Project.Code.Tests.Combat
         private const ushort BURNING_VOLLEY_ID = 4;
         private const ushort BATTLE_CRY_ID = 5;
         private const ushort MARK_ID = 6;
+        private const ushort LEAP_ID = 7;
+        private const ushort SMOKE_SCREEN_ID = 8;
         private const ushort BURN_STATUS_ID = 1;
         private const ushort ARROW_PROJECTILE_ID = 1;
         private const ushort MOVE_SPEED_STAT_ID = 4;
@@ -47,6 +49,9 @@ namespace _Project.Code.Tests.Combat
         private const float BASE_MOVE_SPEED = 6f;
         private const float BATTLE_CRY_SPEED_MULTIPLIER = 1.25f;
         private const float MARK_DAMAGE_TAKEN_MULTIPLIER = 1.5f;
+        private const float LEAP_FORCE = 12f;
+        private const float LEAP_LIFT_SHARE = 0.5f;
+        private const int SMOKE_SCREEN_INVULNERABLE_TICKS = 10;
         private const float DASH_STRIKE_DAMAGE = 25f;
 
         /// <summary>Команда исполнителя. Всё, что стоит в другой команде, ему враг.</summary>
@@ -141,6 +146,64 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.LessThan(100f));
             Assert.That(target.combatStatuses.Value.Count, Is.GreaterThan(0));
             Assert.That(caster.health.Current, Is.GreaterThan(50f));
+        }
+
+        /// <remarks>
+        /// Скачок толкает <b>самого исполнителя</b>, и направление ему даёт прицел: от
+        /// источника к цели тут вырождается в ноль, потому что источник и цель — один и тот же.
+        /// Импульс не ложится в скорость сразу — он копится в компоненте, откуда его забирает
+        /// шаг владельца, и именно поэтому скачок переживает откат предсказания.
+        /// </remarks>
+        [Test]
+        public void Leap_PushesTheCasterAlongTheAimAndUpwards()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+
+            StartAbility(caster, LEAP_ID, 0);
+            ExecuteAndClean(1u);
+
+            float3 impulse = caster.pendingImpulse.Value;
+
+            Assert.That(impulse.z, Is.GreaterThan(0f), "скачок не унёс исполнителя вперёд");
+            Assert.That(impulse.y, Is.GreaterThan(0f), "скачок не оторвал исполнителя от земли");
+            Assert.That(math.abs(impulse.x), Is.LessThan(0.001f), "скачок увёл исполнителя вбок");
+            Assert.That(math.length(impulse), Is.EqualTo(LEAP_FORCE).Within(0.001f));
+        }
+
+        /// <remarks>
+        /// Дым режется тем же фильтром, что кадры рывка и защита появления: срок берётся
+        /// из общего <c>CombatInvulnerability</c>, а не из своего поля. Иначе сервер и клиент
+        /// разошлись бы в том, показывать ли попадание.
+        /// </remarks>
+        [Test]
+        public void SmokeScreen_BlocksDamageUntilItsWindowEnds()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+
+            // Враг стоит позади: его сектор удара смотрит вперёд, в сторону исполнителя.
+            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+
+            StartAbility(caster, SMOKE_SCREEN_ID, 0);
+            ExecuteAndClean(1u);
+
+            Assert.That(
+                caster.effectInvulnerabilityUntilTick.Value,
+                Is.EqualTo(1u + (uint)SMOKE_SCREEN_INVULNERABLE_TICKS));
+
+            StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
+            ExecuteAndClean(2u);
+
+            Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "дым не спас от удара");
+
+            // Без этого действие исполнителя осталось бы «начавшимся в этот же тик» навсегда,
+            // и дым выдавался бы заново каждый тик: в игре так не бывает, а в тесте состояние
+            // застывает, потому что его никто не двигает.
+            StopAction(caster);
+
+            StartAbility(enemy, DASH_STRIKE_ID, 0, 20u);
+            ExecuteAndClean(20u);
+
+            Assert.That(caster.health.Current, Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f));
         }
 
         /// <remarks>
@@ -306,6 +369,7 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new CleanupStatModifierRequestsSystem(_contexts));
             systems.Add(new ApplyKnockbackRequestsSystem(_contexts));
             systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
+            systems.Add(new ApplyInvulnerabilityRequestsSystem(_contexts));
             systems.Add(new GrantLifestealSystem(_contexts));
             systems.Add(new ValidateDamageRequestsSystem(_contexts));
             systems.Add(new FilterDamageByPvPSystem(_contexts));
@@ -396,6 +460,26 @@ namespace _Project.Code.Tests.Combat
                 new TargetsInVolumeCombatTargetingData(sector, 1),
                 new ModifyStatCombatEffectData(damageTaken, 0f, MARK_DAMAGE_TAKEN_MULTIPLIER, 60));
 
+            AbilityDefinition leap = AbilityDefinition.Create(
+                LEAP_ID,
+                60,
+                1,
+                0,
+                1,
+                4,
+                new SelfCombatTargetingData(),
+                new KnockbackCombatEffectData(LEAP_FORCE, KnockbackDirectionSource.AlongAim, LEAP_LIFT_SHARE));
+
+            AbilityDefinition smokeScreen = AbilityDefinition.Create(
+                SMOKE_SCREEN_ID,
+                60,
+                1,
+                0,
+                1,
+                4,
+                new SelfCombatTargetingData(),
+                new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS));
+
             StatusDefinition burn = StatusDefinition.Create(
                 BURN_STATUS_ID,
                 60,
@@ -423,7 +507,7 @@ namespace _Project.Code.Tests.Combat
                 VolleyEffects(arrow, moveSpeed));
 
             return new CombatCatalogData(
-                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark },
+                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen },
                 new[] { burn },
                 new[] { moveSpeed, damageDealt, damageTaken },
                 new[] { physical },
@@ -474,6 +558,22 @@ namespace _Project.Code.Tests.Combat
                 0f,
                 tick,
                 (ushort)tick);
+        }
+
+        /// <summary>Возвращает сущность в нейтральное состояние: действия больше нет.</summary>
+        private static void StopAction(GameEntity entity)
+        {
+            entity.ReplaceCombatActionState(
+                (ushort)CombatActionId.None,
+                (byte)CombatActionPhase.Neutral,
+                0u,
+                0u,
+                0u,
+                0u,
+                0,
+                0f,
+                0u,
+                0);
         }
 
         /// <summary>Исполнитель способности: он в своей команде, всё остальное — чужие.</summary>

@@ -19,15 +19,15 @@ MonoBehaviour:
   _activeTicks: 2
   _recoveryTicks: 12
   _targeting:
-    rid: 4283931583617433603
+    rid: 4283931584083525635
   _effects:
-  - rid: 4283931583617433604
-  - rid: 4283931583617433605
-  - rid: 4283931583617433606
+  - rid: 4283931584083525636
+  - rid: 4283931584083525637
+  - rid: 4283931584083525638
   references:
     version: 2
     RefIds:
-    - rid: 4283931583617433603
+    - rid: 4283931584083525635
       type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _volume:
@@ -41,16 +41,18 @@ MonoBehaviour:
         _maxTargets: 2
         _side: 0
         _includesSelf: 0
-    - rid: 4283931583617433604
+    - rid: 4283931584083525636
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 10
         _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
-    - rid: 4283931583617433605
+    - rid: 4283931584083525637
       type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _force: 9
-    - rid: 4283931583617433606
+        _direction: 0
+        _liftShare: 0
+    - rid: 4283931584083525638
       type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _durationTicks: 12

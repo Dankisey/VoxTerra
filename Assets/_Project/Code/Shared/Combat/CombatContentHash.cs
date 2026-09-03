@@ -318,10 +318,17 @@ namespace _Project.Code.Shared.Combat
                     AddByte(ref hash, 5);
                     AddDefinition(ref hash, projectile.Projectile);
                 }
+                else if (effect is GrantInvulnerabilityCombatEffectData invulnerability)
+                {
+                    AddByte(ref hash, 10);
+                    AddInt(ref hash, invulnerability.DurationTicks);
+                }
                 else if (effect is KnockbackCombatEffectData knockback)
                 {
                     AddByte(ref hash, 6);
                     AddFloat(ref hash, knockback.Force);
+                    AddByte(ref hash, (byte)knockback.Direction);
+                    AddFloat(ref hash, knockback.LiftShare);
                 }
                 else if (effect is StaggerCombatEffectData stagger)
                 {

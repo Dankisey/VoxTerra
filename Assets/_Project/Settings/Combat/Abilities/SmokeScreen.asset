@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6e39530ce9040d59aec0923d774c6c9, type: 3}
+  m_Name: SmokeScreen
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
+  _id: 7
+  _cooldownTicks: 360
+  _maxCharges: 1
+  _windupTicks: 4
+  _activeTicks: 1
+  _recoveryTicks: 11
+  _targeting:
+    rid: 4283931584083525651
+  _effects:
+  - rid: 4283931584083525652
+  references:
+    version: 2
+    RefIds:
+    - rid: 4283931584083525651
+      type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data: 
+    - rid: 4283931584083525652
+      type: {class: GrantInvulnerabilityCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _durationTicks: 24

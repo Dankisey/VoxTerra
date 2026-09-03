@@ -61,6 +61,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public bool Value;
     }
 
+    /// <summary>До какого тика цель неуязвима из-за применённого к ней эффекта.</summary>
+    /// <remarks>
+    /// Отдельно от защиты появления и от кадров рывка: у каждого источника свой срок, и
+    /// складывать их в одно поле нельзя — дым, выданный во время рывка, обрезал бы кадры
+    /// рывка своим более ранним концом. Итоговую границу выбирает
+    /// <see cref="CombatInvulnerability"/>, беря самый поздний срок.
+    /// </remarks>
+    [Game]
+    public sealed class EffectInvulnerabilityUntilTickComponent : IComponent
+    {
+        public uint Value;
+    }
+
+    /// <summary>Запрос выдать цели неуязвимость на срок.</summary>
+    [Game]
+    public sealed class InvulnerabilityRequestComponent : IComponent
+    {
+        public uint TargetNetworkId;
+        public int DurationTicks;
+    }
+
     /// <summary>Сущность мертва и не принимает обычный ввод.</summary>
     [Game]
     public sealed class DeadComponent : IComponent

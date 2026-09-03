@@ -15,6 +15,8 @@ namespace _Project.Code.Shared.Combat
         private const ushort BATTLE_CRY_ABILITY_ID = 3;
         private const ushort SECOND_WIND_ABILITY_ID = 4;
         private const ushort MARK_ABILITY_ID = 5;
+        private const ushort LEAP_ABILITY_ID = 6;
+        private const ushort SMOKE_SCREEN_ABILITY_ID = 7;
 
         private const ushort HEALTH_STAT_ID = 1;
         private const ushort STAMINA_STAT_ID = 2;
@@ -82,6 +84,8 @@ namespace _Project.Code.Shared.Combat
         private const int BATTLE_CRY_COOLDOWN_TICKS = 450;
         private const int SECOND_WIND_COOLDOWN_TICKS = 600;
         private const int MARK_COOLDOWN_TICKS = 240;
+        private const int LEAP_COOLDOWN_TICKS = 240;
+        private const int SMOKE_SCREEN_COOLDOWN_TICKS = 360;
 
         /// <remarks>
         /// <b>Фазы способностей разложены по тому же правилу, что и удары катаны</b>, и по той
@@ -106,6 +110,17 @@ namespace _Project.Code.Shared.Combat
         private const int MARK_WINDUP_TICKS = 5;
         private const int MARK_ACTIVE_TICKS = 1;
         private const int MARK_RECOVERY_TICKS = 9;
+
+        /// <remarks>
+        /// У скачка замах короткий: это движение спасения, и длинное предупреждение обесценило
+        /// бы его. Отход длинный, потому что персонаж всё это время ещё летит.
+        /// </remarks>
+        private const int LEAP_WINDUP_TICKS = 4;
+        private const int LEAP_ACTIVE_TICKS = 1;
+        private const int LEAP_RECOVERY_TICKS = 12;
+        private const int SMOKE_SCREEN_WINDUP_TICKS = 4;
+        private const int SMOKE_SCREEN_ACTIVE_TICKS = 1;
+        private const int SMOKE_SCREEN_RECOVERY_TICKS = 11;
 
         /// <remarks>
         /// Досягаемость удара считается от клинка, а не назначается на глаз: у катаны
@@ -185,6 +200,24 @@ namespace _Project.Code.Shared.Combat
         private const int MARK_DURATION_TICKS = 240;
         private const float MARK_DAMAGE_TAKEN_MULTIPLIER = 1.3f;
         private const int MARK_CHARGES = 1;
+
+        /// <remarks>
+        /// Толчок себе задан скоростью, а не расстоянием: дальше персонажа несёт та же
+        /// арифметика движения, что и после отбрасывания, — импульс гаснет по
+        /// <c>KnockbackKeptPerTick</c> и складывается с гравитацией. Вертикаль отдельным
+        /// числом, иначе высота прыжка зависела бы от наклона взгляда.
+        /// </remarks>
+        private const float LEAP_FORCE = 13f;
+        private const float LEAP_LIFT_SHARE = 0.55f;
+        private const int LEAP_CHARGES = 1;
+
+        /// <remarks>
+        /// Двадцать четыре тика — 0.8 секунды, вдвое длиннее кадров неуязвимости рывка (6
+        /// из 12 тиков). Рывок спасает от одного удара, в который надо попасть вовремя;
+        /// дым — от связки, и за это платят самым долгим откатом в наборе.
+        /// </remarks>
+        private const int SMOKE_SCREEN_INVULNERABLE_TICKS = 24;
+        private const int SMOKE_SCREEN_CHARGES = 1;
 
         /// <summary>Высота ударного сектора катаны: 1.5 м прежней арматуры, умноженные на 32/27.</summary>
         private const float KATANA_HIT_HEIGHT = 1.7778f;
@@ -321,6 +354,29 @@ namespace _Project.Code.Shared.Combat
                     MARK_DAMAGE_TAKEN_MULTIPLIER,
                     MARK_DURATION_TICKS)), "Mark");
 
+            AbilityDefinition leap = Named(AbilityDefinition.Create(
+                LEAP_ABILITY_ID,
+                LEAP_COOLDOWN_TICKS,
+                LEAP_CHARGES,
+                LEAP_WINDUP_TICKS,
+                LEAP_ACTIVE_TICKS,
+                LEAP_RECOVERY_TICKS,
+                new SelfCombatTargetingData(),
+                new KnockbackCombatEffectData(
+                    LEAP_FORCE,
+                    KnockbackDirectionSource.AlongAim,
+                    LEAP_LIFT_SHARE)), "Leap");
+
+            AbilityDefinition smokeScreen = Named(AbilityDefinition.Create(
+                SMOKE_SCREEN_ABILITY_ID,
+                SMOKE_SCREEN_COOLDOWN_TICKS,
+                SMOKE_SCREEN_CHARGES,
+                SMOKE_SCREEN_WINDUP_TICKS,
+                SMOKE_SCREEN_ACTIVE_TICKS,
+                SMOKE_SCREEN_RECOVERY_TICKS,
+                new SelfCombatTargetingData(),
+                new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS)), "SmokeScreen");
+
             MeleeWeaponDefinition katana = Named(MeleeWeaponDefinition.Create(
                 KATANA_ID,
                 new CombatActionTiming(
@@ -362,7 +418,7 @@ namespace _Project.Code.Shared.Combat
                 BOW_RECOVERY_TICKS), "Bow");
 
             return new CombatCatalogData(
-                new[] { kick, knifeThrow, battleCry, secondWind, mark },
+                new[] { kick, knifeThrow, battleCry, secondWind, mark, leap, smokeScreen },
                 new[] { burn },
                 new[] { health, stamina, moveSpeed, damageDealt, damageTaken },
                 new[] { physical },

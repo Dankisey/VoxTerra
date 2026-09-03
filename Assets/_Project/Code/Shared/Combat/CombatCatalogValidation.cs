@@ -358,6 +358,14 @@ namespace _Project.Code.Shared.Combat
                 {
                     if (knockback.Force < 0f)
                         errors.Add(owner + ": сила knockback " + i + " не может быть отрицательной");
+
+                    if (knockback.LiftShare < 0f)
+                        errors.Add(owner + ": вертикаль knockback " + i + " не может быть отрицательной");
+                }
+                else if (effect is GrantInvulnerabilityCombatEffectData invulnerability)
+                {
+                    if (invulnerability.DurationTicks <= 0)
+                        errors.Add(owner + ": неуязвимость " + i + " должна длиться дольше нуля тиков");
                 }
                 else if (effect is StaggerCombatEffectData stagger)
                 {

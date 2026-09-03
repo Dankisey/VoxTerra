@@ -172,7 +172,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                 GameEntity request = game.CreateEntity();
                 request.AddKnockbackRequest(
                     targetNetworkId,
-                    KnockbackDirection(game, context, targetNetworkId),
+                    KnockbackDirection(game, context, knockback, targetNetworkId),
                     knockback.Force * context.Potency);
 
                 return;
@@ -182,11 +182,50 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             {
                 GameEntity request = game.CreateEntity();
                 request.AddStaggerRequest(targetNetworkId, stagger.DurationTicks);
+
+                return;
+            }
+
+            if (effect is GrantInvulnerabilityCombatEffectData invulnerability)
+            {
+                GameEntity request = game.CreateEntity();
+                request.AddInvulnerabilityRequest(targetNetworkId, invulnerability.DurationTicks);
             }
         }
 
-        /// <summary>Толкает от источника к цели; без разницы позиций остаётся направление удара.</summary>
-        private static float3 KnockbackDirection(GameContext game, in CombatEffectContext context, uint targetNetworkId)
+        /// <summary>Куда толкать: от источника к цели или туда, куда целится исполнитель.</summary>
+        /// <remarks>
+        /// Вертикаль в горизонтальное направление добавляется отдельным числом, а не берётся
+        /// из наклона взгляда: иначе высота скачка зависела бы от того, куда игрок смотрит,
+        /// и прицел под ноги превращал бы прыжок в подскок на месте.
+        /// </remarks>
+        private static float3 KnockbackDirection(
+            GameContext game,
+            in CombatEffectContext context,
+            KnockbackCombatEffectData knockback,
+            uint targetNetworkId)
+        {
+            float3 horizontal = knockback.Direction == KnockbackDirectionSource.AlongAim
+                ? AimDirection(context)
+                : AwayFromSource(game, context, targetNetworkId);
+
+            if (knockback.LiftShare <= 0f)
+                return horizontal;
+
+            return math.normalize(horizontal + new float3(0f, knockback.LiftShare, 0f));
+        }
+
+        /// <summary>Горизонтальное направление прицела исполнителя.</summary>
+        private static float3 AimDirection(in CombatEffectContext context)
+        {
+            float3 direction = context.Direction;
+            direction.y = 0f;
+
+            return math.lengthsq(direction) > math.EPSILON ? math.normalize(direction) : new float3(0f, 0f, 1f);
+        }
+
+        /// <summary>От источника к цели; без разницы позиций остаётся направление удара.</summary>
+        private static float3 AwayFromSource(GameContext game, in CombatEffectContext context, uint targetNetworkId)
         {
             GameEntity source = context.SourceNetworkId == 0u
                 ? null
@@ -202,10 +241,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                     return math.normalize(offset);
             }
 
-            float3 direction = context.Direction;
-            direction.y = 0f;
-
-            return math.lengthsq(direction) > math.EPSILON ? math.normalize(direction) : new float3(0f, 0f, 1f);
+            return AimDirection(context);
         }
     }
 }

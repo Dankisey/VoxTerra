@@ -134,13 +134,40 @@ namespace _Project.Code.Shared.Combat
         }
     }
 
+    /// <summary>Откуда берётся направление толчка.</summary>
+    /// <remarks>
+    /// <see cref="AwayFromSource"/> — обычное отбрасывание: от того, кто ударил, к тому, кого
+    /// ударили. Для цели-себя такое направление вырождается в ноль, поэтому у прыжка,
+    /// рывка и всего, что двигает самого исполнителя, есть <see cref="AlongAim"/> — толчок
+    /// идёт туда, куда игрок целится.
+    /// </remarks>
+    public enum KnockbackDirectionSource : byte
+    {
+        AwayFromSource,
+        AlongAim
+    }
+
     [Serializable]
     public sealed class KnockbackCombatEffectData : CombatEffectData
     {
-        [Tooltip("Push strength in meters per second, applied away from the source.")]
+        [Tooltip("Push strength in meters per second.")]
         [Min(0f)] [SerializeField] private float _force;
 
+        [Tooltip("Where the push points: away from whoever dealt it, or along the aim of the caster.")]
+        [SerializeField] private KnockbackDirectionSource _direction;
+
+        [Tooltip("How much of the push goes upward, relative to its horizontal part. Zero keeps the target on the ground; a leap needs about half.")]
+        [Min(0f)] [SerializeField] private float _liftShare;
+
         public float Force => _force;
+        public KnockbackDirectionSource Direction => _direction;
+
+        /// <summary>Доля вертикали в толчке. Ноль оставляет цель на земле.</summary>
+        /// <remarks>
+        /// Отдельным числом, а не наклоном взгляда: иначе высота прыжка зависела бы от того,
+        /// куда игрок смотрит, и скачок в упор под ноги превращался бы в подскок на месте.
+        /// </remarks>
+        public float LiftShare => _liftShare;
 
         public KnockbackCombatEffectData()
         {
@@ -149,6 +176,38 @@ namespace _Project.Code.Shared.Combat
         public KnockbackCombatEffectData(float force)
         {
             _force = force;
+        }
+
+        public KnockbackCombatEffectData(float force, KnockbackDirectionSource direction, float liftShare)
+        {
+            _force = force;
+            _direction = direction;
+            _liftShare = liftShare;
+        }
+    }
+
+    /// <summary>Неуязвимость на срок: тем же числом, каким её дают рывок и защита появления.</summary>
+    /// <remarks>
+    /// Отдельный атом, а не статус: срок неуязвимости читают сразу двое — фильтр урона
+    /// на сервере и клиент, решающий, рисовать ли предсказанную косметику попадания, — и
+    /// оба берут его из одного места (<c>CombatInvulnerability.UntilTick</c>). Статус пришлось
+    /// бы разбирать обоим отдельно.
+    /// </remarks>
+    [Serializable]
+    public sealed class GrantInvulnerabilityCombatEffectData : CombatEffectData
+    {
+        [Tooltip("How long the target cannot be hurt, in ticks.")]
+        [Min(0)] [SerializeField] private int _durationTicks;
+
+        public int DurationTicks => _durationTicks;
+
+        public GrantInvulnerabilityCombatEffectData()
+        {
+        }
+
+        public GrantInvulnerabilityCombatEffectData(int durationTicks)
+        {
+            _durationTicks = durationTicks;
         }
     }
 
