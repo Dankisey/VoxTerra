@@ -11,7 +11,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         private const float MIN_AIM_DISTANCE = 0.0001f;
 
         /// <summary>Число тиков, которое действие провело в натяжении, с жёсткой верхней границей.</summary>
-        public static uint DrawTicks(BowDefinition bow, uint startedAtTick, uint tick)
+        public static uint DrawTicks(BowWeaponDefinition bow, uint startedAtTick, uint tick)
         {
             if (bow == null || tick <= startedAtTick)
                 return 0u;
@@ -23,7 +23,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         }
 
         /// <summary>Нормализованное натяжение от минимально допустимого до полного.</summary>
-        public static float Charge01(BowDefinition bow, uint startedAtTick, uint tick)
+        public static float Charge01(BowWeaponDefinition bow, uint startedAtTick, uint tick)
         {
             if (bow == null)
                 return 0f;
@@ -38,17 +38,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return math.saturate((drawn - minimum) / (float)(maximum - minimum));
         }
 
-        public static bool IsReleasedEarly(BowDefinition bow, uint startedAtTick, uint tick)
+        public static bool IsReleasedEarly(BowWeaponDefinition bow, uint startedAtTick, uint tick)
         {
             return bow == null || DrawTicks(bow, startedAtTick, tick) < (uint)math.max(0, bow.MinDrawTicks);
         }
 
-        public static float Speed(BowDefinition bow, uint startedAtTick, uint tick)
+        public static float Speed(BowWeaponDefinition bow, uint startedAtTick, uint tick)
         {
             return bow == null ? 0f : math.lerp(bow.MinSpeed, bow.MaxSpeed, Charge01(bow, startedAtTick, tick));
         }
 
-        public static float DamageMultiplier(BowDefinition bow, uint startedAtTick, uint tick)
+        public static float DamageMultiplier(BowWeaponDefinition bow, uint startedAtTick, uint tick)
         {
             return bow == null ? 0f : math.lerp(
                 bow.MinDamageMultiplier,

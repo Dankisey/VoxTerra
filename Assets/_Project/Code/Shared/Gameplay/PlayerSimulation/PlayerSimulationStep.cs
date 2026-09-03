@@ -48,7 +48,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IWorld world,
             MovementSettings settings,
             DodgeDefinition dodge,
-            WeaponDefinition katana)
+            MeleeWeaponDefinition katana)
         {
             return Execute(state, input, body, world, settings, dodge, katana, null);
         }
@@ -61,8 +61,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IWorld world,
             MovementSettings settings,
             DodgeDefinition dodge,
-            WeaponDefinition katana,
-            WeaponDefinition bow)
+            MeleeWeaponDefinition katana,
+            BowWeaponDefinition bow)
         {
             return Execute(state, input, body, world, settings, dodge, katana, bow, default(AbilitySlots));
         }
@@ -75,8 +75,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IWorld world,
             MovementSettings settings,
             DodgeDefinition dodge,
-            WeaponDefinition katana,
-            WeaponDefinition bow,
+            MeleeWeaponDefinition katana,
+            BowWeaponDefinition bow,
             AbilitySlots abilities,
             int inputBufferTicks = CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS)
         {
@@ -127,8 +127,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 movement.IsJumpRequested |= input.IsJumpHeld;
 
             float baseSpeed = SpeedOf(state, body);
-            float movementSpeed = CombatActionStateMachine.IsDrawingBow(state) && bow?.Bow != null
-                ? baseSpeed * bow.Bow.MovementMultiplier
+            float movementSpeed = CombatActionStateMachine.IsDrawingBow(state) && bow != null
+                ? baseSpeed * bow.MovementMultiplier
                 : baseSpeed;
             movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);
             movement.Velocity = CombatActionStateMachine.HorizontalVelocity(state, movement.Velocity, input.ClaimedTick, dodge);

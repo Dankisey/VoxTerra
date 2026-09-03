@@ -84,7 +84,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
                 return;
             }
 
-            WeaponDefinition katana = _catalog.Definitions.WeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = _catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
 
             if (katana == null || actionState.ComboIndex >= katana.Actions.Count)
                 return;

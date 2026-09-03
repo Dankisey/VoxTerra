@@ -144,10 +144,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_BowHasAnimationWithMotion()
         {
-            BowDefinition bow = LoadBow();
+            BowWeaponDefinition bow = LoadBow();
 
-            Assert.That(bow.AnimationId, Is.Not.Zero, "у лука не задан animation натяжения");
-            Assert.That(LoadPresentation().TryGetAnimation(bow.AnimationId, out CombatAnimation animation), Is.True);
+            Assert.That(bow.Animation, Is.Not.Zero, "у лука не задан animation натяжения");
+            Assert.That(LoadPresentation().TryGetAnimation(bow.Animation, out CombatAnimation animation), Is.True);
             Assert.That(animation.HasBowMotion, Is.True, "animation лука без движения");
         }
 
@@ -290,18 +290,18 @@ namespace _Project.Code.Tests.Combat
 
         private static BowMotionData LoadBowMotion()
         {
-            LoadPresentation().TryGetAnimation(LoadBow().AnimationId, out CombatAnimation animation);
+            LoadPresentation().TryGetAnimation(LoadBow().Animation, out CombatAnimation animation);
 
             return animation.Bow;
         }
 
-        private static BowDefinition LoadBow()
+        private static BowWeaponDefinition LoadBow()
         {
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
 
             Assert.That(combat, Is.Not.Null, "боевой каталог не найден");
 
-            return combat.Definitions.WeaponById(BOW_WEAPON_ID).Bow;
+            return combat.Definitions.BowWeaponById(BOW_WEAPON_ID);
         }
 
         private static CombatAnimationCatalog LoadPresentation()

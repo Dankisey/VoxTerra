@@ -21,7 +21,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class WeaponVisualCatalogTests
     {
-        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/Weapons/WeaponVisualCatalog.asset";
+        private const string CATALOG_PATH = "Assets/_Project/Settings/Combat/WeaponModels/WeaponVisualCatalog.asset";
         private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string WEAPON_ART_DIRECTORY = "Assets/_Project/Art/Weapons/";
         private const string CHARACTER_MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";

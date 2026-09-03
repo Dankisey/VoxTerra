@@ -244,8 +244,21 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <summary>Каталог теста: три игровые способности и синтетическая пачка из данных.</summary>
+        /// <remarks>
+        /// Определения связаны ссылками, поэтому порядок здесь — порядок зависимостей:
+        /// анимации и тип урона раньше всех, снаряд раньше залпа, который его выпускает.
+        /// </remarks>
         private static CombatCatalogData TestCatalog()
         {
+            CombatAnimationDefinition dashAnimation = CombatAnimationDefinition.Create(1);
+            CombatAnimationDefinition shockwaveAnimation = CombatAnimationDefinition.Create(2);
+            CombatAnimationDefinition healAnimation = CombatAnimationDefinition.Create(3);
+            CombatAnimationDefinition volleyAnimation = CombatAnimationDefinition.Create(4);
+            CombatAnimationDefinition burnAnimation = CombatAnimationDefinition.Create(5);
+            CombatAnimationDefinition arrowAnimation = CombatAnimationDefinition.Create(6);
+            DamageTypeDefinition physical = DamageTypeDefinition.Create(1);
+            StatDefinition moveSpeed = StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED);
+
             CombatHitShapeDefinition sector = new CombatHitShapeDefinition(
                 CombatHitShapeType.YawSector,
                 Vector3.zero,
@@ -255,32 +268,32 @@ namespace _Project.Code.Tests.Combat
                 0,
                 1f);
 
-            AbilityDefinition dashStrike = new AbilityDefinition(
+            AbilityDefinition dashStrike = AbilityDefinition.Create(
                 DASH_STRIKE_ID,
-                1,
+                dashAnimation,
                 30,
                 1,
                 0,
                 1,
                 4,
                 new TargetsInVolumeCombatTargetingData(sector, 4),
-                new DamageCombatEffectData(25f, 1));
+                new DamageCombatEffectData(25f, physical));
 
-            AbilityDefinition shockwave = new AbilityDefinition(
+            AbilityDefinition shockwave = AbilityDefinition.Create(
                 SHOCKWAVE_ID,
-                2,
+                shockwaveAnimation,
                 45,
                 1,
                 0,
                 1,
                 4,
                 new RadialAroundSelfCombatTargetingData(3f),
-                new DamageCombatEffectData(20f, 1),
+                new DamageCombatEffectData(20f, physical),
                 new KnockbackCombatEffectData(8f));
 
-            AbilityDefinition heal = new AbilityDefinition(
+            AbilityDefinition heal = AbilityDefinition.Create(
                 HEAL_ID,
-                3,
+                healAnimation,
                 60,
                 1,
                 0,
@@ -289,63 +302,59 @@ namespace _Project.Code.Tests.Combat
                 new SelfCombatTargetingData(),
                 new HealCombatEffectData(25f));
 
-            AbilityDefinition burningVolley = new AbilityDefinition(
+            StatusDefinition burn = StatusDefinition.Create(
+                BURN_STATUS_ID,
+                burnAnimation,
+                60,
+                10,
+                new DamageCombatEffectData(2f, physical));
+
+            ProjectileDefinition arrow = ProjectileDefinition.Create(
+                ARROW_PROJECTILE_ID,
+                arrowAnimation,
+                30f,
+                0f,
+                0.05f,
+                90,
+                0.5f,
+                new DamageCombatEffectData(5f, physical),
+                new ApplyStatusCombatEffectData(burn));
+
+            AbilityDefinition burningVolley = AbilityDefinition.Create(
                 BURNING_VOLLEY_ID,
-                4,
+                volleyAnimation,
                 90,
                 1,
                 0,
                 1,
                 4,
                 new SelfCombatTargetingData(),
-                VolleyEffects());
-
-            StatusDefinition burn = new StatusDefinition(
-                BURN_STATUS_ID,
-                5,
-                60,
-                10,
-                new DamageCombatEffectData(2f, 1));
-
-            ProjectileDefinition arrow = new ProjectileDefinition(
-                ARROW_PROJECTILE_ID,
-                6,
-                30f,
-                0f,
-                0.05f,
-                90,
-                0.5f,
-                new DamageCombatEffectData(5f, 1),
-                new ApplyStatusCombatEffectData(BURN_STATUS_ID));
+                VolleyEffects(arrow, moveSpeed));
 
             return new CombatCatalogData(
                 new[] { dashStrike, shockwave, heal, burningVolley },
                 new[] { burn },
-                new[] { new StatDefinition(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED) },
-                new[] { new DamageTypeDefinition(1) },
+                new[] { moveSpeed },
+                new[] { physical },
                 new[]
                 {
-                    new CombatAnimationDefinition(1),
-                    new CombatAnimationDefinition(2),
-                    new CombatAnimationDefinition(3),
-                    new CombatAnimationDefinition(4),
-                    new CombatAnimationDefinition(5),
-                    new CombatAnimationDefinition(6)
+                    dashAnimation, shockwaveAnimation, healAnimation,
+                    volleyAnimation, burnAnimation, arrowAnimation
                 },
                 new WeaponDefinition[0],
                 new[] { arrow });
         }
 
         /// <summary>Десять стрел, вампиризм и временное ускорение — одним списком данных.</summary>
-        private static CombatEffectData[] VolleyEffects()
+        private static CombatEffectData[] VolleyEffects(ProjectileDefinition arrow, StatDefinition moveSpeed)
         {
             CombatEffectData[] effects = new CombatEffectData[VOLLEY_PROJECTILE_COUNT + 2];
 
             for (int index = 0; index < VOLLEY_PROJECTILE_COUNT; index++)
-                effects[index] = new SpawnProjectileCombatEffectData(ARROW_PROJECTILE_ID);
+                effects[index] = new SpawnProjectileCombatEffectData(arrow);
 
             effects[VOLLEY_PROJECTILE_COUNT] = new LifestealCombatEffectData(0.5f);
-            effects[VOLLEY_PROJECTILE_COUNT + 1] = new ModifyStatCombatEffectData(MOVE_SPEED_STAT_ID, 0f, 1.5f, 60);
+            effects[VOLLEY_PROJECTILE_COUNT + 1] = new ModifyStatCombatEffectData(moveSpeed, 0f, 1.5f, 60);
 
             return effects;
         }
@@ -379,7 +388,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(new[]
             {
-                new StatDefinition(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED)
+                StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED)
             });
 
             GameEntity entity = _contexts.game.CreateEntity();

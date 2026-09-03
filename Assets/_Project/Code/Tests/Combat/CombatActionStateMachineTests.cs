@@ -179,7 +179,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Katana_UsesCatalogPhasesAndWaitsForTheWindowInsteadOfCuttingTheStrike()
         {
-            WeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().WeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
             state = CombatActionStateMachine.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack));
@@ -345,7 +345,7 @@ namespace _Project.Code.Tests.Combat
         /// </summary>
         private static uint SecondStrikeTick(uint pressTick)
         {
-            WeaponDefinition katana = Katana();
+            MeleeWeaponDefinition katana = Katana();
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
             state.EquippedWeaponId = (ushort)CombatActionId.Katana;
 
@@ -393,9 +393,9 @@ namespace _Project.Code.Tests.Combat
             return CombatActionStateMachine.Advance(state, endedAtTick - 1u, DodgeDefinition.Default, Katana());
         }
 
-        private static WeaponDefinition Katana()
+        private static MeleeWeaponDefinition Katana()
         {
-            return new WeaponDefinition(
+            return MeleeWeaponDefinition.Create(
                 (ushort)CombatActionId.Katana,
                 Strike(1, 4, 2, 6),
                 Strike(2, 5, 2, 6),
@@ -404,7 +404,14 @@ namespace _Project.Code.Tests.Combat
 
         private static CombatActionTiming Strike(ushort animationId, int windup, int active, int recovery)
         {
-            return new CombatActionTiming(animationId, windup, active, recovery, FINISH_TICKS, CONTINUE_WINDOW_TICKS, null);
+            return new CombatActionTiming(
+                CombatAnimationDefinition.Create(animationId),
+                windup,
+                active,
+                recovery,
+                FINISH_TICKS,
+                CONTINUE_WINDOW_TICKS,
+                null);
         }
 
         /// <remarks>
@@ -415,7 +422,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void HeldAttack_ContinuesTheComboWithoutANewPress()
         {
-            WeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().WeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
             state = CombatActionStateMachine.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack));
@@ -443,7 +450,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void HeldAttack_StartsNothingOnItsOwn()
         {
-            WeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().WeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
             for (uint tick = 0u; tick <= 10u; tick++)
@@ -469,7 +476,7 @@ namespace _Project.Code.Tests.Combat
         {
             const uint CLICK_TICKS = 3u;
 
-            WeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().WeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
             state = CombatActionStateMachine.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack));

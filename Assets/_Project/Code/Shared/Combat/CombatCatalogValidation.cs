@@ -79,14 +79,15 @@ namespace _Project.Code.Shared.Combat
                 errors.Add("Здоровье: длительности не могут быть отрицательными");
         }
 
-        private static HashSet<ushort> ValidateIds<T>(IReadOnlyList<T> definitions, string kind, List<string> errors) where T : class
+        private static HashSet<ushort> ValidateIds<T>(IReadOnlyList<T> definitions, string kind, List<string> errors)
+            where T : CombatDefinition
         {
             HashSet<ushort> ids = new HashSet<ushort>();
 
             for (int i = 0; i < definitions.Count; i++)
             {
                 T definition = definitions[i];
-                ushort id = IdOf(definition);
+                ushort id = CombatDefinition.IdOf(definition);
 
                 if (definition == null)
                 {
@@ -102,32 +103,6 @@ namespace _Project.Code.Shared.Combat
             }
 
             return ids;
-        }
-
-        private static ushort IdOf<T>(T definition) where T : class
-        {
-            if (definition is AbilityDefinition ability)
-                return ability.Id;
-
-            if (definition is StatusDefinition status)
-                return status.Id;
-
-            if (definition is StatDefinition stat)
-                return stat.Id;
-
-            if (definition is DamageTypeDefinition damageType)
-                return damageType.Id;
-
-            if (definition is CombatAnimationDefinition animation)
-                return animation.Id;
-
-            if (definition is WeaponDefinition weapon)
-                return weapon.Id;
-
-            if (definition is ProjectileDefinition projectile)
-                return projectile.Id;
-
-            return 0;
         }
 
         private static void ValidateAbility(
@@ -162,7 +137,7 @@ namespace _Project.Code.Shared.Combat
 
             ValidateTargeting(ability.Targeting, "Способность " + ability.Id, errors);
 
-            ValidateAnimation(ability.AnimationId, "Способность " + ability.Id, animationIds, errors);
+            ValidateAnimation(ability.Animation, "Способность " + ability.Id, animationIds, errors);
             ValidateEffects(ability.Effects, "Способность " + ability.Id, statusIds, statIds, damageTypeIds, projectileIds, errors);
         }
 
@@ -193,7 +168,7 @@ namespace _Project.Code.Shared.Combat
             if (status.StackScope == StatusStackScope.Global && status.MaximumSourceInstances != 1)
                 errors.Add("Статус " + status.Id + ": global scope допускает ровно один instance");
 
-            ValidateAnimation(status.AnimationId, "Статус " + status.Id, animationIds, errors);
+            ValidateAnimation(status.Animation, "Статус " + status.Id, animationIds, errors);
             ValidateEffects(status.PeriodicEffects, "Статус " + status.Id, statusIds, statIds, damageTypeIds, projectileIds, errors);
         }
 
@@ -209,19 +184,28 @@ namespace _Project.Code.Shared.Combat
             if (weapon == null)
                 return;
 
-            if (weapon.Actions.Count == 0 && weapon.Bow != null)
+            if (weapon is BowWeaponDefinition bow)
             {
-                ValidateBow(weapon.Bow, weapon.Id, projectileIds, animationIds, errors);
+                ValidateBow(bow, weapon.Id, projectileIds, animationIds, errors);
 
                 return;
             }
 
-            if (weapon.Actions.Count == 0)
+            MeleeWeaponDefinition melee = weapon as MeleeWeaponDefinition;
+
+            if (melee == null)
+            {
+                errors.Add("Оружие " + weapon.Id + ": неизвестный вид оружия");
+
+                return;
+            }
+
+            if (melee.Actions.Count == 0)
                 errors.Add("Оружие " + weapon.Id + ": нет базовых действий");
 
-            for (int i = 0; i < weapon.Actions.Count; i++)
+            for (int i = 0; i < melee.Actions.Count; i++)
             {
-                CombatActionTiming action = weapon.Actions[i];
+                CombatActionTiming action = melee.Actions[i];
 
                 if (action == null)
                 {
@@ -243,14 +227,14 @@ namespace _Project.Code.Shared.Combat
 
                 ValidateHitShape(action.HitShape, action.Effects, "Оружие " + weapon.Id + ", действие " + i, errors);
 
-                ValidateAnimation(action.AnimationId, "Оружие " + weapon.Id + ", действие " + i, animationIds, errors);
+                ValidateAnimation(action.Animation, "Оружие " + weapon.Id + ", действие " + i, animationIds, errors);
                 ValidateEffects(action.Effects, "Оружие " + weapon.Id + ", действие " + i,
                     statusIds, statIds, damageTypeIds, projectileIds, errors);
             }
         }
 
         private static void ValidateBow(
-            BowDefinition bow,
+            BowWeaponDefinition bow,
             ushort weaponId,
             HashSet<ushort> projectileIds,
             HashSet<ushort> animationIds,
@@ -276,8 +260,8 @@ namespace _Project.Code.Shared.Combat
                 errors.Add("Оружие " + weaponId + ": неверные кривые скорости или урона лука");
             }
 
-            ValidateReference(bow.ProjectileId, "снаряд", "Оружие " + weaponId, projectileIds, errors);
-            ValidateAnimation(bow.AnimationId, "Оружие " + weaponId, animationIds, errors);
+            ValidateReference(bow.Projectile, "снаряд", "Оружие " + weaponId, projectileIds, errors);
+            ValidateAnimation(bow.Animation, "Оружие " + weaponId, animationIds, errors);
         }
 
         private static void ValidateHitShape(
@@ -323,7 +307,7 @@ namespace _Project.Code.Shared.Combat
                 || projectile.LifetimeTicks <= 0 || projectile.MaxSubstep <= 0f)
             errors.Add("Снаряд " + projectile.Id + ": скорость и радиус не могут быть отрицательными");
 
-            ValidateAnimation(projectile.ImpactAnimationId, "Снаряд " + projectile.Id, animationIds, errors);
+            ValidateAnimation(projectile.ImpactAnimation, "Снаряд " + projectile.Id, animationIds, errors);
             ValidateEffects(projectile.ImpactEffects, "Снаряд " + projectile.Id, statusIds, statIds, damageTypeIds, projectileIds, errors);
         }
 
@@ -356,7 +340,7 @@ namespace _Project.Code.Shared.Combat
                     if (damage.Amount < 0f)
                         errors.Add(owner + ": урон " + i + " не может быть отрицательным");
 
-                    ValidateReference(damage.DamageTypeId, "тип урона", owner, damageTypeIds, errors);
+                    ValidateReference(damage.DamageType, "тип урона", owner, damageTypeIds, errors);
                 }
                 else if (effect is HealCombatEffectData heal)
                 {
@@ -368,18 +352,18 @@ namespace _Project.Code.Shared.Combat
                     if (applyStatus.Potency < 0f)
                         errors.Add(owner + ": potency статуса " + i + " не может быть отрицательной");
 
-                    ValidateReference(applyStatus.StatusId, "статус", owner, statusIds, errors);
+                    ValidateReference(applyStatus.Status, "статус", owner, statusIds, errors);
                 }
                 else if (effect is ModifyStatCombatEffectData modifier)
                 {
                     if (modifier.DurationTicks < 0)
                         errors.Add(owner + ": длительность модификатора " + i + " не может быть отрицательной");
 
-                    ValidateReference(modifier.StatId, "стат", owner, statIds, errors);
+                    ValidateReference(modifier.Stat, "стат", owner, statIds, errors);
                 }
                 else if (effect is SpawnProjectileCombatEffectData projectile)
                 {
-                    ValidateReference(projectile.ProjectileId, "снаряд", owner, projectileIds, errors);
+                    ValidateReference(projectile.Projectile, "снаряд", owner, projectileIds, errors);
                 }
                 else if (effect is KnockbackCombatEffectData knockback)
                 {
@@ -401,7 +385,7 @@ namespace _Project.Code.Shared.Combat
                 }
                 else if (effect is DispelStatusCombatEffectData dispel)
                 {
-                    ValidateReference(dispel.StatusId, "статус", owner, statusIds, errors);
+                    ValidateReference(dispel.Status, "статус", owner, statusIds, errors);
                 }
                 else
                 {
@@ -544,15 +528,42 @@ namespace _Project.Code.Shared.Combat
             return count;
         }
 
-        private static void ValidateAnimation(ushort animationId, string owner, HashSet<ushort> animationIds, List<string> errors)
+        private static void ValidateAnimation(
+            CombatAnimationDefinition animation,
+            string owner,
+            HashSet<ushort> animationIds,
+            List<string> errors)
         {
-            ValidateReference(animationId, "animation", owner, animationIds, errors);
+            ValidateReference(animation, "анимация", owner, animationIds, errors);
         }
 
-        private static void ValidateReference(ushort id, string kind, string owner, HashSet<ushort> knownIds, List<string> errors)
+        /// <summary>
+        /// Проверяет ссылку на другое определение: она заполнена и это определение
+        /// перечислено в каталоге.
+        /// </summary>
+        /// <remarks>
+        /// Второй половины мало кто ждёт, но она главная. Ассет можно завести и указать
+        /// на него ссылкой, забыв добавить его в списки каталога, — тогда он существует
+        /// в редакторе, но не существует для сети: по номеру его не найдёт ни клиент,
+        /// ни сервер, и в хэш контента он не попадёт. Снаружи это выглядит как способность,
+        /// которая просто ничего не делает.
+        /// </remarks>
+        private static void ValidateReference(
+            CombatDefinition definition,
+            string kind,
+            string owner,
+            HashSet<ushort> knownIds,
+            List<string> errors)
         {
-            if (id == 0 || knownIds.Contains(id) == false)
-                errors.Add(owner + ": неизвестный " + kind + " " + id);
+            if (definition == null)
+            {
+                errors.Add(owner + ": не задана ссылка на " + kind);
+
+                return;
+            }
+
+            if (knownIds.Contains(definition.Id) == false)
+                errors.Add(owner + ": " + kind + " " + definition.Id + " не перечислен в каталоге");
         }
 
         private static void ValidateStatusCycles(IReadOnlyList<StatusDefinition> statuses, List<string> errors)
@@ -597,7 +608,7 @@ namespace _Project.Code.Shared.Combat
                 if ((status.PeriodicEffects[i] is ApplyStatusCombatEffectData applyStatus) == false)
                     continue;
 
-                if (byId.TryGetValue(applyStatus.StatusId, out StatusDefinition child))
+                if (byId.TryGetValue(CombatDefinition.IdOf(applyStatus.Status), out StatusDefinition child))
                     VisitStatus(child.Id, child, byId, visited, visiting, errors);
             }
 

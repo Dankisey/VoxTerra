@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90b12d6676d8481a8be4333e3cf0fc1b, type: 3}
+  m_Name: Bow
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.BowWeaponDefinition
+  _id: 2
+  _animation: {fileID: 11400000, guid: 0906edc7b2253e24aa205896ec3e40e1, type: 2}
+  _projectile: {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
+  _minDrawTicks: 6
+  _maxDrawTicks: 30
+  _movementMultiplier: 0.5
+  _minSpeed: 16
+  _maxSpeed: 30
+  _minDamageMultiplier: 0.5
+  _maxDamageMultiplier: 1
+  _releaseTicks: 1
+  _recoveryTicks: 8

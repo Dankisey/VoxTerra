@@ -221,14 +221,14 @@ namespace _Project.Code.Tests.Combat
 
         private static AbilityDefinition FirstAbility()
         {
-            return new AbilityDefinition(1, 8, new SelfCombatTargetingData());
+            return AbilityDefinition.Create(1, CombatAnimationDefinition.Create(8), new SelfCombatTargetingData());
         }
 
         private static AbilityDefinition SecondAbility()
         {
-            return new AbilityDefinition(
+            return AbilityDefinition.Create(
                 SECOND_ABILITY_ID,
-                SECOND_ABILITY_ANIMATION_ID,
+                CombatAnimationDefinition.Create(SECOND_ABILITY_ANIMATION_ID),
                 0,
                 1,
                 ABILITY_WINDUP_TICKS,
@@ -261,7 +261,7 @@ namespace _Project.Code.Tests.Combat
         private static CombatCatalog CatalogWithKatana()
         {
             CombatActionTiming strike = new CombatActionTiming(
-                STRIKE_ANIMATION_ID,
+                CombatAnimationDefinition.Create(STRIKE_ANIMATION_ID),
                 WINDUP_TICKS,
                 ACTIVE_TICKS,
                 RECOVERY_TICKS,
@@ -275,7 +275,7 @@ namespace _Project.Code.Tests.Combat
                 null,
                 null,
                 null,
-                new List<WeaponDefinition> { new WeaponDefinition(KATANA_WEAPON_ID, strike) },
+                new List<WeaponDefinition> { MeleeWeaponDefinition.Create(KATANA_WEAPON_ID, strike) },
                 null));
 
             return catalog;

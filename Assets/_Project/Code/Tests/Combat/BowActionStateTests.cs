@@ -18,18 +18,18 @@ namespace _Project.Code.Tests.Combat
         private const float JUMP_SPEED = 9f;
 
         private MovementTestWorld _world;
-        private WeaponDefinition _katana;
-        private WeaponDefinition _bowWeapon;
-        private BowDefinition _bow;
+        private MeleeWeaponDefinition _katana;
+        private BowWeaponDefinition _bowWeapon;
+        private BowWeaponDefinition _bow;
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
             CombatCatalogData catalog = CombatCatalogDefaults.CreateM5Baseline();
-            _katana = catalog.WeaponById((ushort)CombatActionId.Katana);
-            _bowWeapon = catalog.WeaponById((ushort)CombatActionId.Bow);
-            _bow = _bowWeapon.Bow;
+            _katana = catalog.MeleeWeaponById((ushort)CombatActionId.Katana);
+            _bowWeapon = catalog.BowWeaponById((ushort)CombatActionId.Bow);
+            _bow = _bowWeapon;
         }
 
         [TearDown]

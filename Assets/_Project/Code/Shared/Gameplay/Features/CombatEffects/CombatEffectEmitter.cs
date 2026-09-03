@@ -79,7 +79,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             {
                 GameEntity request = game.CreateEntity();
                 request.AddProjectileSpawnRequest(
-                    projectile.ProjectileId,
+                    CombatDefinition.IdOf(projectile.Projectile),
                     context.SourceNetworkId,
                     context.Origin,
                     context.Direction,
@@ -112,7 +112,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                     context.SourceKind,
                     context.DefinitionId,
                     effectId,
-                    damage.DamageTypeId,
+                    CombatDefinition.IdOf(damage.DamageType),
                     context.Tick,
                     context.BatchId);
                 request.isDamageHistoricalStateValidated = context.IsHistoricallyValidated;
@@ -134,7 +134,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                 request.AddStatusApplyRequest(
                     targetNetworkId,
                     context.SourceNetworkId,
-                    applyStatus.StatusId,
+                    CombatDefinition.IdOf(applyStatus.Status),
                     applyStatus.Potency,
                     context.Tick);
 
@@ -144,7 +144,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             if (effect is DispelStatusCombatEffectData dispel)
             {
                 GameEntity request = game.CreateEntity();
-                request.AddStatusDispelRequest(targetNetworkId, dispel.StatusId);
+                request.AddStatusDispelRequest(targetNetworkId, CombatDefinition.IdOf(dispel.Status));
 
                 return;
             }
@@ -157,7 +157,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                     context.SourceNetworkId,
                     context.DefinitionId,
                     effectId,
-                    modifier.StatId,
+                    CombatDefinition.IdOf(modifier.Stat),
                     modifier.Add,
                     modifier.Multiply,
                     modifier.DurationTicks,

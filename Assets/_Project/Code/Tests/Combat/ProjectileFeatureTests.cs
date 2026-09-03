@@ -25,7 +25,7 @@ namespace _Project.Code.Tests.Combat
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private ProjectileDefinition _arrow;
-        private BowDefinition _bow;
+        private BowWeaponDefinition _bow;
 
         [SetUp]
         public void SetUp()
@@ -34,7 +34,7 @@ namespace _Project.Code.Tests.Combat
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyM5BaselineForAuthoring();
             _arrow = _catalog.Definitions.ProjectileById(1);
-            _bow = _catalog.Definitions.WeaponById((ushort)CombatActionId.Bow).Bow;
+            _bow = _catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
         }
 
         [TearDown]

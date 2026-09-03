@@ -172,8 +172,8 @@ namespace _Project.Code.Shared.Net
         private MovementSettings _settings;
         private DodgeDefinition _dodge;
         private HealthDefinition _health;
-        private WeaponDefinition _katana;
-        private WeaponDefinition _bow;
+        private MeleeWeaponDefinition _katana;
+        private BowWeaponDefinition _bow;
         private ProjectileDefinition _projectile;
         private CombatAimParams _aim;
         private CombatCatalog _catalog;
@@ -550,9 +550,9 @@ namespace _Project.Code.Shared.Net
             _catalog = catalog;
             _dodge = catalog.Definitions.Dodge;
             _health = catalog.Definitions.Health;
-            _katana = catalog.Definitions.WeaponById((ushort)CombatActionId.Katana);
-            _bow = catalog.Definitions.WeaponById((ushort)CombatActionId.Bow);
-            _projectile = _bow?.Bow == null ? null : catalog.Definitions.ProjectileById(_bow.Bow.ProjectileId);
+            _katana = catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
+            _bow = catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
+            _projectile = _bow == null ? null : _bow.Projectile;
             _aim = catalog.Aim;
 
             ApplyBodyToEntity(_body.Value);
@@ -856,7 +856,7 @@ namespace _Project.Code.Shared.Net
                 || _entity == null
                 || _entity.isEnabled == false
                 || _projectile == null
-                || _bow?.Bow == null)
+                || _bow == null)
             {
                 return;
             }
@@ -866,7 +866,7 @@ namespace _Project.Code.Shared.Net
             if (_hasPublishedPredictedProjectile && _lastPredictedProjectileKey == predictionKey)
                 return;
 
-            float speed = BowMath.Speed(_bow.Bow, result.ActionClaimedTick, input.ClaimedTick);
+            float speed = BowMath.Speed(_bow, result.ActionClaimedTick, input.ClaimedTick);
             float3 position = result.Movement.Position + new float3(
                 0f,
                 _body.Value.Height * PROJECTILE_LAUNCH_HEIGHT_RATIO,

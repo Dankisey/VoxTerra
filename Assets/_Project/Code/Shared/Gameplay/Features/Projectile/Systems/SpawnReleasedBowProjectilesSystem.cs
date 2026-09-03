@@ -73,13 +73,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
                 return;
             }
 
-            WeaponDefinition weapon = _catalog.Definitions.WeaponById((ushort)CombatActionId.Bow);
-            BowDefinition bow = weapon?.Bow;
+            BowWeaponDefinition bow = _catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
 
             if (bow == null)
                 return;
 
-            ProjectileDefinition projectileDefinition = _catalog.Definitions.ProjectileById(bow.ProjectileId);
+            ProjectileDefinition projectileDefinition = bow.Projectile;
 
             if (projectileDefinition == null)
                 return;

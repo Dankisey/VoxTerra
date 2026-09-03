@@ -28,6 +28,17 @@ namespace _Project.Code.Shared.Combat
             return hash;
         }
 
+        /// <summary>Кладёт в хэш номер ссылки. Пустая ссылка — ноль, и это законное значение.</summary>
+        /// <remarks>
+        /// Ссылки на ассеты в хэш не годятся сами по себе: на сервере и на клиенте это разные
+        /// объекты в памяти. Сводится именно номер — то единственное, что обе стороны видят
+        /// одинаково и что потом едет по сети.
+        /// </remarks>
+        private static void AddDefinition(ref ulong hash, CombatDefinition definition)
+        {
+            AddUshort(ref hash, definition == null ? (ushort)0 : definition.Id);
+        }
+
         private static void AddAim(ref ulong hash, CombatAimParams aim)
         {
             AddFloat(ref hash, aim.MinZoom);
@@ -50,7 +61,7 @@ namespace _Project.Code.Shared.Combat
             {
                 AbilityDefinition definition = sorted[i];
                 AddUshort(ref hash, definition.Id);
-                AddUshort(ref hash, definition.AnimationId);
+                AddDefinition(ref hash, definition.Animation);
                 AddInt(ref hash, definition.CooldownTicks);
                 AddInt(ref hash, definition.MaxCharges);
                 AddInt(ref hash, definition.WindupTicks);
@@ -70,7 +81,7 @@ namespace _Project.Code.Shared.Combat
             {
                 StatusDefinition definition = sorted[i];
                 AddUshort(ref hash, definition.Id);
-                AddUshort(ref hash, definition.AnimationId);
+                AddDefinition(ref hash, definition.Animation);
                 AddInt(ref hash, definition.DurationTicks);
                 AddInt(ref hash, definition.PeriodTicks);
                 AddInt(ref hash, definition.MaxStacks);
@@ -122,13 +133,14 @@ namespace _Project.Code.Shared.Combat
             {
                 WeaponDefinition definition = sorted[i];
                 AddUshort(ref hash, definition.Id);
-                AddBow(ref hash, definition.Actions.Count == 0 ? definition.Bow : null);
-                AddInt(ref hash, definition.Actions.Count);
+                MeleeWeaponDefinition melee = definition as MeleeWeaponDefinition;
+                AddBow(ref hash, definition as BowWeaponDefinition);
+                AddInt(ref hash, melee == null ? 0 : melee.Actions.Count);
 
-                for (int actionIndex = 0; actionIndex < definition.Actions.Count; actionIndex++)
+                for (int actionIndex = 0; melee != null && actionIndex < melee.Actions.Count; actionIndex++)
                 {
-                    CombatActionTiming action = definition.Actions[actionIndex];
-                    AddUshort(ref hash, action.AnimationId);
+                    CombatActionTiming action = melee.Actions[actionIndex];
+                    AddDefinition(ref hash, action.Animation);
                     AddInt(ref hash, action.WindupTicks);
                     AddInt(ref hash, action.ActiveTicks);
                     AddInt(ref hash, action.RecoveryTicks);
@@ -140,7 +152,7 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
-        private static void AddBow(ref ulong hash, BowDefinition definition)
+        private static void AddBow(ref ulong hash, BowWeaponDefinition definition)
         {
             if (definition == null)
             {
@@ -159,8 +171,8 @@ namespace _Project.Code.Shared.Combat
             AddFloat(ref hash, definition.MaxDamageMultiplier);
             AddInt(ref hash, definition.ReleaseTicks);
             AddInt(ref hash, definition.RecoveryTicks);
-            AddUshort(ref hash, definition.ProjectileId);
-            AddUshort(ref hash, definition.AnimationId);
+            AddDefinition(ref hash, definition.Projectile);
+            AddDefinition(ref hash, definition.Animation);
         }
 
         private static void AddHitShape(ref ulong hash, CombatHitShapeDefinition definition)
@@ -193,7 +205,7 @@ namespace _Project.Code.Shared.Combat
             {
                 ProjectileDefinition definition = sorted[i];
                 AddUshort(ref hash, definition.Id);
-                AddUshort(ref hash, definition.ImpactAnimationId);
+                AddDefinition(ref hash, definition.ImpactAnimation);
                 AddFloat(ref hash, definition.Speed);
                 AddFloat(ref hash, definition.Gravity);
                 AddFloat(ref hash, definition.Radius);
@@ -290,7 +302,7 @@ namespace _Project.Code.Shared.Combat
                 {
                     AddByte(ref hash, 1);
                     AddFloat(ref hash, damage.Amount);
-                    AddUshort(ref hash, damage.DamageTypeId);
+                    AddDefinition(ref hash, damage.DamageType);
                 }
                 else if (effect is HealCombatEffectData heal)
                 {
@@ -300,13 +312,13 @@ namespace _Project.Code.Shared.Combat
                 else if (effect is ApplyStatusCombatEffectData applyStatus)
                 {
                     AddByte(ref hash, 3);
-                    AddUshort(ref hash, applyStatus.StatusId);
+                    AddDefinition(ref hash, applyStatus.Status);
                     AddFloat(ref hash, applyStatus.Potency);
                 }
                 else if (effect is ModifyStatCombatEffectData modifier)
                 {
                     AddByte(ref hash, 4);
-                    AddUshort(ref hash, modifier.StatId);
+                    AddDefinition(ref hash, modifier.Stat);
                     AddFloat(ref hash, modifier.Add);
                     AddFloat(ref hash, modifier.Multiply);
                     AddInt(ref hash, modifier.DurationTicks);
@@ -315,7 +327,7 @@ namespace _Project.Code.Shared.Combat
                 else if (effect is SpawnProjectileCombatEffectData projectile)
                 {
                     AddByte(ref hash, 5);
-                    AddUshort(ref hash, projectile.ProjectileId);
+                    AddDefinition(ref hash, projectile.Projectile);
                 }
                 else if (effect is KnockbackCombatEffectData knockback)
                 {
@@ -336,7 +348,7 @@ namespace _Project.Code.Shared.Combat
                 else if (effect is DispelStatusCombatEffectData dispel)
                 {
                     AddByte(ref hash, 10);
-                    AddUshort(ref hash, dispel.StatusId);
+                    AddDefinition(ref hash, dispel.Status);
                 }
                 else
                 {

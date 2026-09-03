@@ -138,7 +138,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (actionId != (ushort)CombatActionId.Katana)
                 return;
 
-            WeaponDefinition katana = _combatCatalog.Definitions.WeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = _combatCatalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
 
             if (katana == null || comboIndex >= katana.Actions.Count)
                 return;

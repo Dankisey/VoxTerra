@@ -1,10 +1,16 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using NUnit.Framework;
 
 namespace _Project.Code.Tests.Combat
 {
     /// <summary>Фикстуры проверяют, что валидатор и хэш ловят именно те поломки, ради которых написаны.</summary>
+    /// <remarks>
+    /// Определения здесь собираются фабриками <c>Create</c>, а не конструкторами: это
+    /// ScriptableObject, и создать их иначе нельзя. Связаны они ссылками, поэтому каждая
+    /// фикстура сначала заводит анимации, тип урона и статы, а потом уже то, что на них
+    /// ссылается.
+    /// </remarks>
     [TestFixture]
     public sealed class CombatCatalogValidationTests
     {
@@ -31,18 +37,14 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Validate_DuplicateAbilityId_Fails()
         {
-            CombatCatalogData data = new CombatCatalogData(
+            Fixture fixture = new Fixture();
+            CombatCatalogData data = fixture.Build(
                 new[]
                 {
-                    new AbilityDefinition(1, 1, new SelfCombatTargetingData(), new DamageCombatEffectData(10f, 1)),
-                    new AbilityDefinition(1, 1, new SelfCombatTargetingData(), new DamageCombatEffectData(20f, 1))
+                    fixture.Ability(1, 10f),
+                    fixture.Ability(1, 20f)
                 },
-                new StatusDefinition[0],
-                new[] { new StatDefinition(1, 100f) },
-                new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
-                new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4)) },
-                new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
+                new StatusDefinition[0]);
 
             Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("идентификатор уже занят"));
@@ -51,49 +53,68 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Validate_LostManagedReference_Fails()
         {
-            CombatCatalogData data = new CombatCatalogData(
-                new[] { new AbilityDefinition(1, 1, null, new CombatEffectData[] { null }) },
-                new StatusDefinition[0],
-                new[] { new StatDefinition(1, 100f) },
-                new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
-                new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4)) },
-                new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
+            Fixture fixture = new Fixture();
+            AbilityDefinition broken = AbilityDefinition.Create(1, fixture.FirstAnimation, null, new CombatEffectData[] { null });
+            CombatCatalogData data = fixture.Build(new[] { broken }, new StatusDefinition[0]);
 
             Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("targeting не задан или потерян"));
             Assert.That(JoinErrors(), Does.Contain("эффект 0 потерян или не задан"));
         }
 
+        /// <remarks>
+        /// Ссылка есть, но её ассет не перечислен в каталоге — то есть для сети он
+        /// не существует. Раньше эту же поломку изображали выдуманным номером стата,
+        /// но номеров в конфигах больше нет, а дыра осталась той же.
+        /// </remarks>
         [Test]
-        public void Validate_UnknownStatReference_Fails()
+        public void Validate_ReferenceOutsideCatalog_Fails()
         {
-            CombatCatalogData data = new CombatCatalogData(
-                new[] { new AbilityDefinition(1, 1, new SelfCombatTargetingData(), new ModifyStatCombatEffectData(999, 1f, 1f, 30)) },
-                new StatusDefinition[0],
-                new[] { new StatDefinition(1, 100f) },
-                new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
-                new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4)) },
-                new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
+            Fixture fixture = new Fixture();
+            StatDefinition orphan = StatDefinition.Create(999, CombatStatKind.None, 1f);
+            AbilityDefinition ability = AbilityDefinition.Create(
+                1,
+                fixture.FirstAnimation,
+                new SelfCombatTargetingData(),
+                new ModifyStatCombatEffectData(orphan, 1f, 1f, 30));
+
+            CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
             Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("неизвестный стат 999"));
+            Assert.That(JoinErrors(), Does.Contain("не перечислен в каталоге"));
+        }
+
+        [Test]
+        public void Validate_MissingReference_Fails()
+        {
+            Fixture fixture = new Fixture();
+            AbilityDefinition ability = AbilityDefinition.Create(
+                1,
+                fixture.FirstAnimation,
+                new SelfCombatTargetingData(),
+                new DamageCombatEffectData(10f, null));
+
+            CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
+
+            Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("не задана ссылка на тип урона"));
         }
 
         [Test]
         public void Validate_InvalidActionPhases_Fails()
         {
-            CombatCatalogData data = new CombatCatalogData(
-                new[] { new AbilityDefinition(1, 1, new SelfCombatTargetingData(), new DamageCombatEffectData(10f, 1)) },
+            Fixture fixture = new Fixture();
+
+            // Ноль активных тиков — неверные фазы; окно продолжения 9 при фиксации 7 —
+            // следующий удар начался бы раньше, чем персонаж пришёл в финальную позу.
+            MeleeWeaponDefinition weapon = MeleeWeaponDefinition.Create(
+                1,
+                new CombatActionTiming(fixture.SecondAnimation, 4, 0, 6, 7, 9, null));
+
+            CombatCatalogData data = fixture.Build(
+                new[] { fixture.Ability(1, 10f) },
                 new StatusDefinition[0],
-                new[] { new StatDefinition(1, 100f) },
-                new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
-                // Ноль активных тиков — неверные фазы; окно продолжения 9 при фиксации 7 —
-                // следующий удар начался бы раньше, чем персонаж пришёл в финальную позу.
-                new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 0, 6, 7, 9, null)) },
-                new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
+                new WeaponDefinition[] { weapon });
 
             Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("неверные фазы"));
@@ -103,18 +124,14 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Validate_StatusCycle_Fails()
         {
-            CombatCatalogData data = new CombatCatalogData(
-                new[] { new AbilityDefinition(1, 1, new SelfCombatTargetingData(), new DamageCombatEffectData(10f, 1)) },
-                new[]
-                {
-                    new StatusDefinition(1, 1, 30, 1, new ApplyStatusCombatEffectData(2)),
-                    new StatusDefinition(2, 1, 30, 1, new ApplyStatusCombatEffectData(1))
-                },
-                new[] { new StatDefinition(1, 100f) },
-                new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
-                new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4)) },
-                new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
+            Fixture fixture = new Fixture();
+            StatusDefinition first = StatusDefinition.Create(1, fixture.FirstAnimation, 30, 1);
+            StatusDefinition second = StatusDefinition.Create(2, fixture.FirstAnimation, 30, 1, new ApplyStatusCombatEffectData(first));
+            StatusDefinition looping = StatusDefinition.Create(1, fixture.FirstAnimation, 30, 1, new ApplyStatusCombatEffectData(second));
+
+            CombatCatalogData data = fixture.Build(
+                new[] { fixture.Ability(1, 10f) },
+                new[] { looping, second });
 
             Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("циклическая ссылка"));
@@ -123,74 +140,105 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Hash_ListOrderDoesNotChangeHash()
         {
-            CombatCatalogData first = ValidCatalog();
-            CombatCatalogData second = new CombatCatalogData(
-                new[]
-                {
-                    new AbilityDefinition(2, 1, new SelfCombatTargetingData(), new DamageCombatEffectData(5f, 1)),
-                    new AbilityDefinition(1, 1, new SelfCombatTargetingData(), new DamageCombatEffectData(10f, 1))
-                },
-                new StatusDefinition[0],
-                new[] { new StatDefinition(2, 10f), new StatDefinition(1, 100f) },
-                new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatAnimationDefinition(3), new CombatAnimationDefinition(2), new CombatAnimationDefinition(1) },
-                new[]
-                {
-                    new WeaponDefinition(2, new CombatActionTiming(2, 6, 2, 6, 4, new DamageCombatEffectData(5f, 1))),
-                    new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4, new DamageCombatEffectData(10f, 1)))
-                },
-                new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
+            Fixture fixture = new Fixture();
+            CombatCatalogData first = fixture.Build(
+                new[] { fixture.Ability(1, 10f), fixture.Ability(2, 5f) },
+                new StatusDefinition[0]);
 
-            Assert.That(CombatContentHash.Compute(second, CombatAimParams.Default), Is.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default)));
+            CombatCatalogData second = fixture.Build(
+                new[] { fixture.Ability(2, 5f), fixture.Ability(1, 10f) },
+                new StatusDefinition[0]);
+
+            Assert.That(
+                CombatContentHash.Compute(second, CombatAimParams.Default),
+                Is.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default)));
         }
 
         [Test]
         public void Hash_SimulationValueChangesHash()
         {
-            CombatCatalogData first = ValidCatalog();
-            CombatCatalogData changed = new CombatCatalogData(
-                new[]
-                {
-                    new AbilityDefinition(1, 1, new SelfCombatTargetingData(), new DamageCombatEffectData(11f, 1)),
-                    new AbilityDefinition(2, 1, new SelfCombatTargetingData(), new DamageCombatEffectData(5f, 1))
-                },
-                new StatusDefinition[0],
-                new[] { new StatDefinition(1, 100f), new StatDefinition(2, 10f) },
-                new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
-                new[]
-                {
-                    new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4, new DamageCombatEffectData(10f, 1))),
-                    new WeaponDefinition(2, new CombatActionTiming(2, 6, 2, 6, 4, new DamageCombatEffectData(5f, 1)))
-                },
-                new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
+            Fixture fixture = new Fixture();
+            CombatCatalogData first = fixture.Build(
+                new[] { fixture.Ability(1, 10f), fixture.Ability(2, 5f) },
+                new StatusDefinition[0]);
 
-            Assert.That(CombatContentHash.Compute(changed, CombatAimParams.Default), Is.Not.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default)));
+            CombatCatalogData changed = fixture.Build(
+                new[] { fixture.Ability(1, 11f), fixture.Ability(2, 5f) },
+                new StatusDefinition[0]);
+
+            Assert.That(
+                CombatContentHash.Compute(changed, CombatAimParams.Default),
+                Is.Not.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default)));
         }
 
         private static CombatCatalogData ValidCatalog()
         {
-            return new CombatCatalogData(
-                new[]
-                {
-                    new AbilityDefinition(1, 1, new SelfCombatTargetingData(), new DamageCombatEffectData(10f, 1)),
-                    new AbilityDefinition(2, 1, new SelfCombatTargetingData(), new DamageCombatEffectData(5f, 1))
-                },
-                new StatusDefinition[0],
-                new[] { new StatDefinition(1, 100f), new StatDefinition(2, 10f) },
-                new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
-                new[]
-                {
-                    new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4, new DamageCombatEffectData(10f, 1))),
-                    new WeaponDefinition(2, new CombatActionTiming(2, 6, 2, 6, 4, new DamageCombatEffectData(5f, 1)))
-                },
-                new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
+            Fixture fixture = new Fixture();
+
+            return fixture.Build(
+                new[] { fixture.Ability(1, 10f), fixture.Ability(2, 5f) },
+                new StatusDefinition[0]);
         }
 
         private string JoinErrors()
         {
             return string.Join("\n", _errors);
+        }
+
+        /// <summary>Минимальный связный каталог, вокруг которого фикстуры ломают что-то одно.</summary>
+        private sealed class Fixture
+        {
+            public readonly CombatAnimationDefinition FirstAnimation = CombatAnimationDefinition.Create(1);
+            public readonly CombatAnimationDefinition SecondAnimation = CombatAnimationDefinition.Create(2);
+            public readonly CombatAnimationDefinition ThirdAnimation = CombatAnimationDefinition.Create(3);
+            public readonly DamageTypeDefinition Physical = DamageTypeDefinition.Create(1);
+            public readonly StatDefinition FirstStat = StatDefinition.Create(1, CombatStatKind.None, 100f);
+            public readonly StatDefinition SecondStat = StatDefinition.Create(2, CombatStatKind.None, 10f);
+
+            public AbilityDefinition Ability(ushort id, float damage)
+            {
+                return AbilityDefinition.Create(
+                    id,
+                    FirstAnimation,
+                    new SelfCombatTargetingData(),
+                    new DamageCombatEffectData(damage, Physical));
+            }
+
+            public CombatCatalogData Build(
+                IReadOnlyList<AbilityDefinition> abilities,
+                IReadOnlyList<StatusDefinition> statuses,
+                IReadOnlyList<WeaponDefinition> weapons = null)
+            {
+                ProjectileDefinition arrow = ProjectileDefinition.Create(
+                    1,
+                    ThirdAnimation,
+                    10f,
+                    -1f,
+                    0.1f,
+                    new DamageCombatEffectData(10f, Physical));
+
+                return new CombatCatalogData(
+                    abilities,
+                    statuses,
+                    new[] { FirstStat, SecondStat },
+                    new[] { Physical },
+                    new[] { FirstAnimation, SecondAnimation, ThirdAnimation },
+                    weapons ?? DefaultWeapons(),
+                    new[] { arrow });
+            }
+
+            private IReadOnlyList<WeaponDefinition> DefaultWeapons()
+            {
+                return new WeaponDefinition[]
+                {
+                    MeleeWeaponDefinition.Create(
+                        1,
+                        new CombatActionTiming(SecondAnimation, 4, 2, 6, 4, new DamageCombatEffectData(10f, Physical))),
+                    MeleeWeaponDefinition.Create(
+                        2,
+                        new CombatActionTiming(SecondAnimation, 6, 2, 6, 4, new DamageCombatEffectData(5f, Physical)))
+                };
+            }
         }
     }
 }

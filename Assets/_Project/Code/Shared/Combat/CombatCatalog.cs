@@ -8,6 +8,12 @@ namespace _Project.Code.Shared.Combat
     /// <remarks>
     /// Это не каталог отображения: здесь намеренно нет клипов, моделей и VFX. Один и тот
     /// же блок читает сервер и клиентское предсказание, а его хэш участвует в рукопожатии.
+    ///
+    /// <b>Списки держат ссылки на ассеты, а не сами данные.</b> Каждое определение —
+    /// отдельный файл, и здесь перечислено, что вообще существует в этой сессии: по этому
+    /// списку считается хэш и по нему же номер из сети находит своё определение. Забыл
+    /// добавить новый ассет в список — он не существует для игры, и валидация об этом
+    /// не скажет, потому что искать ей негде.
     /// </remarks>
     [Serializable]
     public sealed class CombatCatalogData
@@ -48,6 +54,18 @@ namespace _Project.Code.Shared.Combat
 
         /// <summary>Сколько тиков живёт нажатие, ожидающее разрешённого окна.</summary>
         public int InputBufferTicks => _inputBufferTicks < 1 ? DEFAULT_INPUT_BUFFER_TICKS : _inputBufferTicks;
+
+        /// <summary>Оружие ближнего боя под этим номером, или null, если номер не его.</summary>
+        public MeleeWeaponDefinition MeleeWeaponById(ushort id)
+        {
+            return WeaponById(id) as MeleeWeaponDefinition;
+        }
+
+        /// <summary>Лук под этим номером, или null, если номер не его.</summary>
+        public BowWeaponDefinition BowWeaponById(ushort id)
+        {
+            return WeaponById(id) as BowWeaponDefinition;
+        }
 
         public WeaponDefinition WeaponById(ushort id)
         {
@@ -96,6 +114,19 @@ namespace _Project.Code.Shared.Combat
 
                 if (status != null && status.Id == id)
                     return status;
+            }
+
+            return null;
+        }
+
+        public CombatAnimationDefinition AnimationById(ushort id)
+        {
+            for (int i = 0; i < _animations.Count; i++)
+            {
+                CombatAnimationDefinition animation = _animations[i];
+
+                if (animation != null && animation.Id == id)
+                    return animation;
             }
 
             return null;

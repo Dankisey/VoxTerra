@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using _Project.Code.Shared.Combat;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -25,6 +26,18 @@ namespace _Project.Code.Client.Presentation.Combat
 
                 return _feedback;
             }
+        }
+
+        /// <summary>Находит запись по ссылке из боевого каталога.</summary>
+        /// <remarks>
+        /// Ключ здесь всё равно номер: клиентская запись не имеет права ссылаться на данные
+        /// симуляции в обратную сторону, а номер обе стороны видят одинаково. Перегрузка
+        /// нужна затем, чтобы вызывающий код не разворачивал ссылку в номер сам и не путал
+        /// пустую ссылку с номером ноль.
+        /// </remarks>
+        public bool TryGetAnimation(CombatAnimationDefinition definition, out CombatAnimation animation)
+        {
+            return TryGetAnimation(CombatDefinition.IdOf(definition), out animation);
         }
 
         public bool TryGetAnimation(ushort id, out CombatAnimation animation)

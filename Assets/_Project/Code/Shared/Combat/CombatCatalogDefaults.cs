@@ -1,5 +1,3 @@
-﻿using System.Collections.Generic;
-
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Стартовый контент M5. Числа живут здесь, пока не записаны в asset один раз.</summary>
@@ -149,135 +147,172 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Высота ударного сектора катаны: 1.5 м прежней арматуры, умноженные на 32/27.</summary>
         private const float KATANA_HIT_HEIGHT = 1.7778f;
 
+        /// <summary>
+        /// Собирает весь боевой контент в памяти и связывает его ссылками.
+        /// </summary>
+        /// <remarks>
+        /// Порядок здесь — это порядок зависимостей, а не вкусовщина: анимация обязана
+        /// существовать раньше удара, который на неё ссылается, снаряд — раньше лука,
+        /// который его выпускает. Собранный граф потом раскладывается по ассетам
+        /// редакторским инструментом, и ссылки переживают раскладку как есть.
+        ///
+        /// <b>Числа живут в коде, а ассет остаётся производным.</b> Тогда переезд,
+        /// переименование или дробление ассетов не теряет ни одного определения: файлы
+        /// собираются заново. Обратный порядок — набрать значения руками в инспекторе
+        /// и хранить их только там — ровно то, из-за чего однажды разъехались четыре числа
+        /// боя. Подобрал число в инспекторе — перенеси его сюда той же задачей.
+        /// </remarks>
         public static CombatCatalogData CreateM5Baseline()
         {
+            CombatAnimationDefinition katanaFirst = Named(CombatAnimationDefinition.Create(KATANA_FIRST_ANIMATION_ID), "KatanaFirstStrike");
+            CombatAnimationDefinition katanaSecond = Named(CombatAnimationDefinition.Create(KATANA_SECOND_ANIMATION_ID), "KatanaSecondStrike");
+            CombatAnimationDefinition katanaThird = Named(CombatAnimationDefinition.Create(KATANA_THIRD_ANIMATION_ID), "KatanaThirdStrike");
+            CombatAnimationDefinition bowDraw = Named(CombatAnimationDefinition.Create(BOW_DRAW_ANIMATION_ID), "BowDraw");
+            CombatAnimationDefinition bowRelease = Named(CombatAnimationDefinition.Create(BOW_RELEASE_ANIMATION_ID), "BowRelease");
+            CombatAnimationDefinition arrowImpact = Named(CombatAnimationDefinition.Create(ARROW_IMPACT_ANIMATION_ID), "ArrowImpact");
+            CombatAnimationDefinition dodge = Named(CombatAnimationDefinition.Create(DODGE_ANIMATION_ID), "Dodge");
+            CombatAnimationDefinition dashStrikeAnimation = Named(CombatAnimationDefinition.Create(DASH_STRIKE_ANIMATION_ID), "DashStrike");
+            CombatAnimationDefinition shockwaveAnimation = Named(CombatAnimationDefinition.Create(SHOCKWAVE_ANIMATION_ID), "Shockwave");
+            CombatAnimationDefinition healAnimation = Named(CombatAnimationDefinition.Create(HEAL_ANIMATION_ID), "Heal");
+
+            DamageTypeDefinition physical = Named(DamageTypeDefinition.Create(PHYSICAL_DAMAGE_TYPE_ID), "Physical");
+
+            StatDefinition health = Named(StatDefinition.Create(HEALTH_STAT_ID, CombatStatKind.Health, 100f), "Health");
+            StatDefinition stamina = Named(StatDefinition.Create(STAMINA_STAT_ID, CombatStatKind.Stamina, 100f), "Stamina");
+            StatDefinition moveSpeed = Named(StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, MOVE_SPEED), "MoveSpeed");
+
+            ProjectileDefinition arrow = Named(ProjectileDefinition.Create(
+                ARROW_ID,
+                arrowImpact,
+                ARROW_SPEED,
+                GRAVITY,
+                ARROW_RADIUS,
+                ARROW_LIFETIME_TICKS,
+                ARROW_MAX_SUBSTEP,
+                new DamageCombatEffectData(ARROW_DAMAGE, physical)), "Arrow");
+
+            StatusDefinition burn = Named(StatusDefinition.Create(
+                BURN_STATUS_ID,
+                arrowImpact,
+                BURN_DURATION_TICKS,
+                BURN_PERIOD_TICKS,
+                BURN_MAX_STACKS,
+                StatusStackPolicy.AddStack,
+                StatusStackScope.PerSource,
+                true,
+                BURN_MAX_SOURCES,
+                new DamageCombatEffectData(BURN_DAMAGE, physical)), "Burn");
+
+            AbilityDefinition dashStrike = Named(AbilityDefinition.Create(
+                DASH_STRIKE_ABILITY_ID,
+                dashStrikeAnimation,
+                DASH_STRIKE_COOLDOWN_TICKS,
+                DASH_STRIKE_CHARGES,
+                DASH_STRIKE_WINDUP_TICKS,
+                DASH_STRIKE_ACTIVE_TICKS,
+                DASH_STRIKE_RECOVERY_TICKS,
+                new TargetsInVolumeCombatTargetingData(KatanaStrikeShape(DASH_STRIKE_DISTANCE, 80f), 4),
+                new DamageCombatEffectData(DASH_STRIKE_DAMAGE, physical)), "DashStrike");
+
+            AbilityDefinition shockwave = Named(AbilityDefinition.Create(
+                SHOCKWAVE_ABILITY_ID,
+                shockwaveAnimation,
+                SHOCKWAVE_COOLDOWN_TICKS,
+                SHOCKWAVE_CHARGES,
+                SHOCKWAVE_WINDUP_TICKS,
+                SHOCKWAVE_ACTIVE_TICKS,
+                SHOCKWAVE_RECOVERY_TICKS,
+                new RadialAroundSelfCombatTargetingData(SHOCKWAVE_RADIUS),
+                new DamageCombatEffectData(SHOCKWAVE_DAMAGE, physical),
+                new KnockbackCombatEffectData(SHOCKWAVE_KNOCKBACK)), "Shockwave");
+
+            AbilityDefinition heal = Named(AbilityDefinition.Create(
+                HEAL_ABILITY_ID,
+                healAnimation,
+                HEAL_COOLDOWN_TICKS,
+                HEAL_CHARGES,
+                HEAL_WINDUP_TICKS,
+                HEAL_ACTIVE_TICKS,
+                HEAL_RECOVERY_TICKS,
+                new SelfCombatTargetingData(),
+                new HealCombatEffectData(HEAL_AMOUNT)), "Heal");
+
+            MeleeWeaponDefinition katana = Named(MeleeWeaponDefinition.Create(
+                KATANA_ID,
+                new CombatActionTiming(
+                    katanaFirst,
+                    FIRST_WINDUP_TICKS,
+                    FIRST_ACTIVE_TICKS,
+                    FIRST_RECOVERY_TICKS,
+                    FIRST_FINISH_TICKS,
+                    FIRST_CONTINUE_WINDOW_TICKS,
+                    KatanaStrikeShape(FIRST_KATANA_REACH, 100f),
+                    new DamageCombatEffectData(FIRST_KATANA_DAMAGE, physical)),
+                new CombatActionTiming(
+                    katanaSecond,
+                    SECOND_WINDUP_TICKS,
+                    SECOND_ACTIVE_TICKS,
+                    SECOND_RECOVERY_TICKS,
+                    SECOND_FINISH_TICKS,
+                    SECOND_CONTINUE_WINDOW_TICKS,
+                    KatanaStrikeShape(SECOND_KATANA_REACH, 115f),
+                    new DamageCombatEffectData(SECOND_KATANA_DAMAGE, physical)),
+                new CombatActionTiming(
+                    katanaThird,
+                    THIRD_WINDUP_TICKS,
+                    THIRD_ACTIVE_TICKS,
+                    THIRD_RECOVERY_TICKS,
+                    THIRD_FINISH_TICKS,
+                    THIRD_CONTINUE_WINDOW_TICKS,
+                    KatanaStrikeShape(THIRD_KATANA_REACH, 130f),
+                    new DamageCombatEffectData(THIRD_KATANA_DAMAGE, physical))), "Katana");
+
+            BowWeaponDefinition bow = Named(BowWeaponDefinition.Create(
+                BOW_ID,
+                bowDraw,
+                arrow,
+                BOW_MIN_DRAW_TICKS,
+                BOW_MAX_DRAW_TICKS,
+                BOW_MOVEMENT_MULTIPLIER,
+                BOW_MIN_SPEED,
+                BOW_MAX_SPEED,
+                BOW_MIN_DAMAGE_MULTIPLIER,
+                BOW_MAX_DAMAGE_MULTIPLIER,
+                BOW_RELEASE_TICKS,
+                BOW_RECOVERY_TICKS), "Bow");
+
             return new CombatCatalogData(
-                CreateAbilities(),
-                CreateStatuses(),
-                CreateStats(),
-                new[] { new DamageTypeDefinition(PHYSICAL_DAMAGE_TYPE_ID) },
-                CreateAnimations(),
-                CreateWeapons(),
-                CreateProjectiles(),
+                new[] { dashStrike, shockwave, heal },
+                new[] { burn },
+                new[] { health, stamina, moveSpeed },
+                new[] { physical },
+                new[]
+                {
+                    katanaFirst, katanaSecond, katanaThird, bowDraw, bowRelease,
+                    arrowImpact, dodge, dashStrikeAnimation, shockwaveAnimation, healAnimation
+                },
+                new WeaponDefinition[] { katana, bow },
+                new[] { arrow },
                 DodgeDefinition.Default);
         }
 
-        private static IEnumerable<AbilityDefinition> CreateAbilities()
+        /// <summary>Даёт определению имя, под которым оно ляжет в файл ассета.</summary>
+        /// <remarks>
+        /// Имя живёт рядом с числами, а не в редакторском инструменте: инструмент только
+        /// раскладывает по файлам то, что собрал этот класс, и придумывать имена ему неоткуда.
+        /// В хэш имя не входит — на симуляцию оно не влияет.
+        /// </remarks>
+        private static T Named<T>(T definition, string name) where T : CombatDefinition
         {
-            return new[]
-            {
-                new AbilityDefinition(
-                    DASH_STRIKE_ABILITY_ID,
-                    DASH_STRIKE_ANIMATION_ID,
-                    DASH_STRIKE_COOLDOWN_TICKS,
-                    DASH_STRIKE_CHARGES,
-                    DASH_STRIKE_WINDUP_TICKS,
-                    DASH_STRIKE_ACTIVE_TICKS,
-                    DASH_STRIKE_RECOVERY_TICKS,
-                    new TargetsInVolumeCombatTargetingData(KatanaStrikeShape(DASH_STRIKE_DISTANCE, 80f), 4),
-                    new DamageCombatEffectData(DASH_STRIKE_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
-                new AbilityDefinition(
-                    SHOCKWAVE_ABILITY_ID,
-                    SHOCKWAVE_ANIMATION_ID,
-                    SHOCKWAVE_COOLDOWN_TICKS,
-                    SHOCKWAVE_CHARGES,
-                    SHOCKWAVE_WINDUP_TICKS,
-                    SHOCKWAVE_ACTIVE_TICKS,
-                    SHOCKWAVE_RECOVERY_TICKS,
-                    new RadialAroundSelfCombatTargetingData(SHOCKWAVE_RADIUS),
-                    new DamageCombatEffectData(SHOCKWAVE_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID),
-                    new KnockbackCombatEffectData(SHOCKWAVE_KNOCKBACK)),
-                new AbilityDefinition(
-                    HEAL_ABILITY_ID,
-                    HEAL_ANIMATION_ID,
-                    HEAL_COOLDOWN_TICKS,
-                    HEAL_CHARGES,
-                    HEAL_WINDUP_TICKS,
-                    HEAL_ACTIVE_TICKS,
-                    HEAL_RECOVERY_TICKS,
-                    new SelfCombatTargetingData(),
-                    new HealCombatEffectData(HEAL_AMOUNT))
-            };
-        }
+            definition.name = name;
 
-        private static IEnumerable<StatusDefinition> CreateStatuses()
-        {
-            return new[]
-            {
-                new StatusDefinition(
-                    BURN_STATUS_ID,
-                    ARROW_IMPACT_ANIMATION_ID,
-                    BURN_DURATION_TICKS,
-                    BURN_PERIOD_TICKS,
-                    BURN_MAX_STACKS,
-                    StatusStackPolicy.AddStack,
-                    StatusStackScope.PerSource,
-                    true,
-                    BURN_MAX_SOURCES,
-                    new DamageCombatEffectData(BURN_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))
-            };
-        }
-
-        private static IEnumerable<StatDefinition> CreateStats()
-        {
-            return new[]
-            {
-                new StatDefinition(HEALTH_STAT_ID, CombatStatKind.Health, 100f),
-                new StatDefinition(STAMINA_STAT_ID, CombatStatKind.Stamina, 100f),
-                new StatDefinition(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, MOVE_SPEED)
-            };
-        }
-
-        private static IEnumerable<CombatAnimationDefinition> CreateAnimations()
-        {
-            return new[]
-            {
-                new CombatAnimationDefinition(KATANA_FIRST_ANIMATION_ID),
-                new CombatAnimationDefinition(KATANA_SECOND_ANIMATION_ID),
-                new CombatAnimationDefinition(KATANA_THIRD_ANIMATION_ID),
-                new CombatAnimationDefinition(BOW_DRAW_ANIMATION_ID),
-                new CombatAnimationDefinition(BOW_RELEASE_ANIMATION_ID),
-                new CombatAnimationDefinition(ARROW_IMPACT_ANIMATION_ID),
-                new CombatAnimationDefinition(DODGE_ANIMATION_ID),
-                new CombatAnimationDefinition(DASH_STRIKE_ANIMATION_ID),
-                new CombatAnimationDefinition(SHOCKWAVE_ANIMATION_ID),
-                new CombatAnimationDefinition(HEAL_ANIMATION_ID)
-            };
-        }
-
-        private static IEnumerable<WeaponDefinition> CreateWeapons()
-        {
-            return new[]
-            {
-                new WeaponDefinition(KATANA_ID,
-                    new CombatActionTiming(KATANA_FIRST_ANIMATION_ID, FIRST_WINDUP_TICKS, FIRST_ACTIVE_TICKS, FIRST_RECOVERY_TICKS,
-                        FIRST_FINISH_TICKS, FIRST_CONTINUE_WINDOW_TICKS, KatanaStrikeShape(FIRST_KATANA_REACH, 100f),
-                        new DamageCombatEffectData(FIRST_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
-                    new CombatActionTiming(KATANA_SECOND_ANIMATION_ID, SECOND_WINDUP_TICKS, SECOND_ACTIVE_TICKS, SECOND_RECOVERY_TICKS,
-                        SECOND_FINISH_TICKS, SECOND_CONTINUE_WINDOW_TICKS, KatanaStrikeShape(SECOND_KATANA_REACH, 115f),
-                        new DamageCombatEffectData(SECOND_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
-                    new CombatActionTiming(KATANA_THIRD_ANIMATION_ID, THIRD_WINDUP_TICKS, THIRD_ACTIVE_TICKS, THIRD_RECOVERY_TICKS,
-                        THIRD_FINISH_TICKS, THIRD_CONTINUE_WINDOW_TICKS, KatanaStrikeShape(THIRD_KATANA_REACH, 130f),
-                        new DamageCombatEffectData(THIRD_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))),
-                new WeaponDefinition(BOW_ID, new BowDefinition(
-                    BOW_MIN_DRAW_TICKS,
-                    BOW_MAX_DRAW_TICKS,
-                    BOW_MOVEMENT_MULTIPLIER,
-                    BOW_MIN_SPEED,
-                    BOW_MAX_SPEED,
-                    BOW_MIN_DAMAGE_MULTIPLIER,
-                    BOW_MAX_DAMAGE_MULTIPLIER,
-                    BOW_RELEASE_TICKS,
-                    BOW_RECOVERY_TICKS,
-                    ARROW_ID,
-                    BOW_DRAW_ANIMATION_ID))
-            };
+            return definition;
         }
 
         /// <remarks>
         /// Высота сектора привязана к росту персонажа: при пересборке арматуры с 27 арт-вокселей
         /// на 32 все набранные против тела метры умножились на 32/27, и эта высота вместе с ними.
-        /// Число живёт здесь и в <c>CombatCatalog.asset</c>; расхождение между ними ловится
+        /// Число живёт здесь и в ассете боевого каталога; расхождение между ними ловится
         /// сравнением хэшей, а не глазами.
         /// </remarks>
         private static CombatHitShapeDefinition KatanaStrikeShape(float distance, float fullAngleDegrees)
@@ -290,16 +325,6 @@ namespace _Project.Code.Shared.Combat
                 fullAngleDegrees * 0.5f,
                 0,
                 1f);
-        }
-
-        private static IEnumerable<ProjectileDefinition> CreateProjectiles()
-        {
-            return new[]
-            {
-                new ProjectileDefinition(ARROW_ID, ARROW_IMPACT_ANIMATION_ID, ARROW_SPEED, GRAVITY, ARROW_RADIUS,
-                    ARROW_LIFETIME_TICKS, ARROW_MAX_SUBSTEP,
-                    new DamageCombatEffectData(ARROW_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))
-            };
         }
     }
 }

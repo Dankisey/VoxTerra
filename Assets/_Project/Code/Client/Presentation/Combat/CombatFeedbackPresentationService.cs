@@ -118,7 +118,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 _predictedTargets.Clear();
             }
 
-            WeaponDefinition weapon = _combatCatalog.Definitions.WeaponById(owner.EquippedWeaponId);
+            MeleeWeaponDefinition weapon = _combatCatalog.Definitions.MeleeWeaponById(owner.EquippedWeaponId);
 
             if (weapon == null || state.ComboIndex >= weapon.Actions.Count)
                 return;

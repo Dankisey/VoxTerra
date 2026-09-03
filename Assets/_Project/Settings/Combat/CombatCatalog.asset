@@ -20,161 +20,33 @@ MonoBehaviour:
     CollisionMargin: 0.1
   _definitions:
     _abilities:
-    - _id: 1
-      _animationId: 8
-      _cooldownTicks: 90
-      _maxCharges: 2
-      _windupTicks: 5
-      _activeTicks: 3
-      _recoveryTicks: 10
-      _targeting:
-        rid: 1431341580194152518
-      _effects:
-      - rid: 1431341580194152519
-    - _id: 2
-      _animationId: 9
-      _cooldownTicks: 150
-      _maxCharges: 1
-      _windupTicks: 9
-      _activeTicks: 2
-      _recoveryTicks: 12
-      _targeting:
-        rid: 1431341580194152520
-      _effects:
-      - rid: 1431341580194152521
-      - rid: 1431341580194152522
-    - _id: 3
-      _animationId: 10
-      _cooldownTicks: 180
-      _maxCharges: 1
-      _windupTicks: 7
-      _activeTicks: 2
-      _recoveryTicks: 12
-      _targeting:
-        rid: 1431341580194152523
-      _effects:
-      - rid: 1431341580194152524
+    - {fileID: 11400000, guid: cabbcff276e2b534784dd8c8378aa115, type: 2}
+    - {fileID: 11400000, guid: 63ebb99b62a89ef44b7e8098570acc50, type: 2}
+    - {fileID: 11400000, guid: 27bb415173747634ebcc7875b3999347, type: 2}
     _statuses:
-    - _id: 1
-      _animationId: 6
-      _durationTicks: 90
-      _maxStacks: 10
-      _stackPolicy: 1
-      _stackScope: 1
-      _removeOnDeath: 1
-      _maximumSourceInstances: 4
-      _periodTicks: 15
-      _periodicEffects:
-      - rid: 1431341580194152525
+    - {fileID: 11400000, guid: 5763dd205962f4045bcf3a327aa4cd90, type: 2}
     _stats:
-    - _id: 1
-      _kind: 1
-      _baseValue: 100
-    - _id: 2
-      _kind: 2
-      _baseValue: 100
-    - _id: 3
-      _kind: 3
-      _baseValue: 6
+    - {fileID: 11400000, guid: 1c79f97f5d026d6428a766985a8be742, type: 2}
+    - {fileID: 11400000, guid: 6427ec4e8c09d0f429c46fe1d131d8b8, type: 2}
+    - {fileID: 11400000, guid: 5e0da4567c08c8e408a5f2b3a90ada3b, type: 2}
     _damageTypes:
-    - _id: 1
+    - {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
     _animations:
-    - _id: 1
-    - _id: 2
-    - _id: 3
-    - _id: 4
-    - _id: 5
-    - _id: 6
-    - _id: 7
-    - _id: 8
-    - _id: 9
-    - _id: 10
+    - {fileID: 11400000, guid: f41f2d49001fad04f8ae6f7ed27d30fe, type: 2}
+    - {fileID: 11400000, guid: c3ccf15dbc74c964cad9b1cea623f15c, type: 2}
+    - {fileID: 11400000, guid: ad6ff617a5c506e448d9e0e0a4348ba3, type: 2}
+    - {fileID: 11400000, guid: 0906edc7b2253e24aa205896ec3e40e1, type: 2}
+    - {fileID: 11400000, guid: aefa4f7ba4e48af46a599c79619af8ce, type: 2}
+    - {fileID: 11400000, guid: 05514b1a07c31c647bfd33fa241aaa20, type: 2}
+    - {fileID: 11400000, guid: a68c6cd3adf8da945a98bf95615510c3, type: 2}
+    - {fileID: 11400000, guid: 4b3336fad35599f45a19a4ff43142f35, type: 2}
+    - {fileID: 11400000, guid: 7e90c954587752a4483aebde573b92e0, type: 2}
+    - {fileID: 11400000, guid: 3486835e1a1867343ae6559cc4dcd10f, type: 2}
     _weapons:
-    - _id: 1
-      _actions:
-      - _animationId: 1
-        _windupTicks: 6
-        _activeTicks: 2
-        _recoveryTicks: 4
-        _finishTicks: 18
-        _continueWindowTicks: 13
-        _hitShape:
-          _type: 2
-          _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 1.98
-          _height: 1.7778
-          _halfAngleDegrees: 50
-          _zoneIndex: 0
-          _damageMultiplier: 1
-        _effects:
-        - rid: 1431341580194152526
-      - _animationId: 2
-        _windupTicks: 6
-        _activeTicks: 2
-        _recoveryTicks: 4
-        _finishTicks: 18
-        _continueWindowTicks: 13
-        _hitShape:
-          _type: 2
-          _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 2.02
-          _height: 1.7778
-          _halfAngleDegrees: 57.5
-          _zoneIndex: 0
-          _damageMultiplier: 1
-        _effects:
-        - rid: 1431341580194152527
-      - _animationId: 3
-        _windupTicks: 8
-        _activeTicks: 3
-        _recoveryTicks: 5
-        _finishTicks: 15
-        _continueWindowTicks: 2
-        _hitShape:
-          _type: 2
-          _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 2.11
-          _height: 1.7778
-          _halfAngleDegrees: 65
-          _zoneIndex: 0
-          _damageMultiplier: 1
-        _effects:
-        - rid: 1431341580194152528
-      _bow:
-        _minDrawTicks: 0
-        _maxDrawTicks: 0
-        _movementMultiplier: 0.5
-        _minSpeed: 0
-        _maxSpeed: 0
-        _minDamageMultiplier: 0.5
-        _maxDamageMultiplier: 1
-        _releaseTicks: 0
-        _recoveryTicks: 0
-        _projectileId: 0
-    - _id: 2
-      _actions: []
-      _bow:
-        _minDrawTicks: 6
-        _maxDrawTicks: 30
-        _movementMultiplier: 0.5
-        _minSpeed: 16
-        _maxSpeed: 30
-        _minDamageMultiplier: 0.5
-        _maxDamageMultiplier: 1
-        _releaseTicks: 1
-        _recoveryTicks: 8
-        _projectileId: 1
-        _animationId: 4
+    - {fileID: 11400000, guid: d164b6dbd7b8fff46b28d94530e53de1, type: 2}
+    - {fileID: 11400000, guid: 76362bf529516fb4d8fc4cafaa635044, type: 2}
     _projectiles:
-    - _id: 1
-      _impactAnimationId: 6
-      _speed: 30
-      _gravity: -25
-      _radius: 0.05
-      _lifetimeTicks: 90
-      _maxSubstep: 0.5
-      _impactEffects:
-      - rid: 1431341580194152529
+    - {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
     _dodge:
       _durationTicks: 12
       _iframeStartTick: 1
@@ -191,69 +63,3 @@ MonoBehaviour:
       _respawnTicks: 90
       _spawnProtectionTicks: 60
     _inputBufferTicks: 15
-  references:
-    version: 2
-    RefIds:
-    - rid: 1431341580194152518
-      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _volume:
-          _type: 2
-          _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 2.5
-          _height: 1.7778
-          _halfAngleDegrees: 40
-          _zoneIndex: 0
-          _damageMultiplier: 1
-        _maxTargets: 4
-    - rid: 1431341580194152519
-      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 25
-        _damageTypeId: 1
-    - rid: 1431341580194152520
-      type: {class: RadialAroundSelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _radius: 3
-        _maxTargets: 16
-    - rid: 1431341580194152521
-      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 20
-        _damageTypeId: 1
-    - rid: 1431341580194152522
-      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _force: 8
-    - rid: 1431341580194152523
-      type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data: 
-    - rid: 1431341580194152524
-      type: {class: HealCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 25
-    - rid: 1431341580194152525
-      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 2
-        _damageTypeId: 1
-    - rid: 1431341580194152526
-      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 20
-        _damageTypeId: 1
-    - rid: 1431341580194152527
-      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 25
-        _damageTypeId: 1
-    - rid: 1431341580194152528
-      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 35
-        _damageTypeId: 1
-    - rid: 1431341580194152529
-      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 15
-        _damageTypeId: 1

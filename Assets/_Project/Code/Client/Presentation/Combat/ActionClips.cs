@@ -42,7 +42,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (action.ActionId != (ushort)CombatActionId.Katana)
                 return false;
 
-            WeaponDefinition weapon = combat.Definitions.WeaponById(weaponId);
+            MeleeWeaponDefinition weapon = combat.Definitions.MeleeWeaponById(weaponId);
 
             if (weapon == null || action.ComboIndex >= weapon.Actions.Count)
                 return false;
@@ -52,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (timing == null)
                 return false;
 
-            if (presentation.TryGetAnimation(timing.AnimationId, out CombatAnimation animation) == false || animation.HasClip == false)
+            if (presentation.TryGetAnimation(timing.Animation, out CombatAnimation animation) == false || animation.HasClip == false)
                 return false;
 
             stateName = animation.AnimatorStateName;
@@ -93,12 +93,12 @@ namespace _Project.Code.Client.Presentation.Combat
                 return false;
 
             if (TryFindAbility(abilities, action, out AbilityDefinition ability))
-                return presentation.TryGetAnimation(ability.AnimationId, out animation);
+                return presentation.TryGetAnimation(ability.Animation, out animation);
 
             if (TryFindTiming(combat, weaponId, action, out CombatActionTiming timing) == false)
                 return false;
 
-            return presentation.TryGetAnimation(timing.AnimationId, out animation);
+            return presentation.TryGetAnimation(timing.Animation, out animation);
         }
 
         /// <summary>
@@ -134,7 +134,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
             if (TryFindAbility(abilities, action, out AbilityDefinition ability))
             {
-                if (presentation.TryGetAnimation(ability.AnimationId, out CombatAnimation abilityAnimation) == false
+                if (presentation.TryGetAnimation(ability.Animation, out CombatAnimation abilityAnimation) == false
                     || abilityAnimation.HasMotion == false)
                 {
                     return false;
@@ -149,7 +149,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (TryFindTiming(combat, weaponId, action, out CombatActionTiming timing) == false)
                 return false;
 
-            if (presentation.TryGetAnimation(timing.AnimationId, out CombatAnimation animation) == false || animation.HasMotion == false)
+            if (presentation.TryGetAnimation(timing.Animation, out CombatAnimation animation) == false || animation.HasMotion == false)
                 return false;
 
             motion = animation.Motion;
@@ -162,7 +162,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// Находит движение лука и длительность его текущей фазы.
         /// </summary>
         /// <remarks>
-        /// Анимация у лука одна на все фазы, и её номер лежит в <c>BowDefinition</c> — там же,
+        /// Анимация у лука одна на все фазы, и её номер лежит в <c>BowWeaponDefinition</c> — там же,
         /// где остальные авторитетные числа выстрела. Длительности фаз берутся оттуда же:
         /// натяжение длится столько, сколько считает симуляция, и рисунок обязан уложиться
         /// ровно в него.
@@ -188,13 +188,12 @@ namespace _Project.Code.Client.Presentation.Combat
             if (action.ActionId != (ushort)CombatActionId.Bow)
                 return false;
 
-            WeaponDefinition weapon = combat.Definitions.WeaponById(weaponId);
-            BowDefinition bow = weapon?.Bow;
+            BowWeaponDefinition bow = combat.Definitions.BowWeaponById(weaponId);
 
             if (bow == null)
                 return false;
 
-            if (presentation.TryGetAnimation(bow.AnimationId, out CombatAnimation animation) == false || animation.HasBowMotion == false)
+            if (presentation.TryGetAnimation(bow.Animation, out CombatAnimation animation) == false || animation.HasBowMotion == false)
                 return false;
 
             motion = animation.Bow;
@@ -203,7 +202,7 @@ namespace _Project.Code.Client.Presentation.Combat
             return phaseDurationTicks > 0;
         }
 
-        private static int BowPhaseTicksOf(BowDefinition bow, CombatActionPhase phase)
+        private static int BowPhaseTicksOf(BowWeaponDefinition bow, CombatActionPhase phase)
         {
             if (phase == CombatActionPhase.Draw)
                 return bow.MaxDrawTicks;
@@ -283,7 +282,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (combat == null || action.ActionId != (ushort)CombatActionId.Katana)
                 return false;
 
-            WeaponDefinition weapon = combat.Definitions.WeaponById(weaponId);
+            MeleeWeaponDefinition weapon = combat.Definitions.MeleeWeaponById(weaponId);
 
             if (weapon == null || action.ComboIndex >= weapon.Actions.Count)
                 return false;

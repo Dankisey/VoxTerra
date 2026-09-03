@@ -214,9 +214,12 @@ namespace _Project.Code.Tests.Combat
 
         private static CombatCatalogData CatalogWith(StatusStackPolicy policy, StatusStackScope scope, bool removeOnDeath)
         {
-            StatusDefinition burn = new StatusDefinition(
+            CombatAnimationDefinition burnAnimation = CombatAnimationDefinition.Create(BURN_ANIMATION_ID);
+            DamageTypeDefinition physical = DamageTypeDefinition.Create(PHYSICAL_DAMAGE_TYPE_ID);
+
+            StatusDefinition burn = StatusDefinition.Create(
                 BURN_STATUS_ID,
-                BURN_ANIMATION_ID,
+                burnAnimation,
                 BURN_DURATION_TICKS,
                 BURN_PERIOD_TICKS,
                 BURN_MAX_STACKS,
@@ -224,14 +227,14 @@ namespace _Project.Code.Tests.Combat
                 scope,
                 removeOnDeath,
                 CombatRuntimeLimits.STATUS_CAPACITY,
-                new DamageCombatEffectData(BURN_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID));
+                new DamageCombatEffectData(BURN_DAMAGE, physical));
 
             return new CombatCatalogData(
                 new AbilityDefinition[0],
                 new[] { burn },
                 new StatDefinition[0],
-                new[] { new DamageTypeDefinition(PHYSICAL_DAMAGE_TYPE_ID) },
-                new[] { new CombatAnimationDefinition(BURN_ANIMATION_ID) },
+                new[] { physical },
+                new[] { burnAnimation },
                 new WeaponDefinition[0],
                 new ProjectileDefinition[0]);
         }

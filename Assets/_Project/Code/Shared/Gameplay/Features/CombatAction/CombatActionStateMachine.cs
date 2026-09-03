@@ -106,7 +106,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             PlayerSimulationState state,
             InputCommand input,
             DodgeDefinition dodge,
-            WeaponDefinition katana)
+            MeleeWeaponDefinition katana)
         {
             return TryStartBufferedAction(state, input, dodge, katana, null);
         }
@@ -116,8 +116,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             PlayerSimulationState state,
             InputCommand input,
             DodgeDefinition dodge,
-            WeaponDefinition katana,
-            WeaponDefinition bow,
+            MeleeWeaponDefinition katana,
+            BowWeaponDefinition bow,
             AbilitySlots abilities = default(AbilitySlots))
         {
             if (input.ClaimedTick >= state.BufferedInputUntilTick || state.BufferedButtons == PlayerInputButtons.None)
@@ -207,7 +207,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         }
 
         /// <summary>Продвигает фазу катаны по данным действия, не зашивая её тайминги в код.</summary>
-        public static PlayerSimulationState Advance(PlayerSimulationState state, uint tick, DodgeDefinition dodge, WeaponDefinition katana)
+        public static PlayerSimulationState Advance(PlayerSimulationState state, uint tick, DodgeDefinition dodge, MeleeWeaponDefinition katana)
         {
             return Advance(state, default(InputCommand), tick, dodge, katana, null);
         }
@@ -218,8 +218,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             InputCommand input,
             uint tick,
             DodgeDefinition dodge,
-            WeaponDefinition katana,
-            WeaponDefinition bow,
+            MeleeWeaponDefinition katana,
+            BowWeaponDefinition bow,
             AbilitySlots abilities = default(AbilitySlots))
         {
             if (tick >= state.StaminaRegenBlockedUntilTick)
@@ -336,7 +336,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return state;
         }
 
-        private static PlayerSimulationState AdvanceKatana(PlayerSimulationState state, uint tick, WeaponDefinition katana)
+        private static PlayerSimulationState AdvanceKatana(PlayerSimulationState state, uint tick, MeleeWeaponDefinition katana)
         {
             if (katana == null || state.ComboIndex >= katana.Actions.Count)
                 return ClearAction(state);
@@ -368,10 +368,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             PlayerSimulationState state,
             InputCommand input,
             uint tick,
-            WeaponDefinition weapon)
+            BowWeaponDefinition bow)
         {
-            BowDefinition bow = weapon?.Bow;
-
             if (bow == null)
                 return ClearAction(state);
 
@@ -470,10 +468,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 && state.ActionPhaseIndex != (byte)CombatActionPhase.Dead;
         }
 
-        private static PlayerSimulationState TryStartBow(PlayerSimulationState state, InputCommand input, WeaponDefinition weapon)
+        private static PlayerSimulationState TryStartBow(PlayerSimulationState state, InputCommand input, BowWeaponDefinition bow)
         {
-            BowDefinition bow = weapon?.Bow;
-
             if (bow == null || state.ActionId != (ushort)CombatActionId.None)
                 return state;
 
@@ -505,7 +501,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return state;
         }
 
-        private static bool CanStartKatana(PlayerSimulationState state, uint tick, WeaponDefinition katana)
+        private static bool CanStartKatana(PlayerSimulationState state, uint tick, MeleeWeaponDefinition katana)
         {
             if (katana == null || katana.Actions.Count == 0)
                 return false;
@@ -560,7 +556,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         /// памяти связки после конца действия нет намеренно: фиксация длиннее любого разумного
         /// опоздания нажатия, и одно правило вместо двух не расходится само с собой.
         /// </remarks>
-        private static int NextKatanaComboIndex(PlayerSimulationState state, WeaponDefinition katana)
+        private static int NextKatanaComboIndex(PlayerSimulationState state, MeleeWeaponDefinition katana)
         {
             int next = state.ComboIndex + 1;
 

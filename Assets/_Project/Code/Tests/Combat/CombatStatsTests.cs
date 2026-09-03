@@ -150,7 +150,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(new[]
             {
-                new StatDefinition(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED)
+                StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED)
             });
 
             GameEntity entity = _contexts.game.CreateEntity();

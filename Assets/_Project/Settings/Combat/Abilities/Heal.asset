@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6e39530ce9040d59aec0923d774c6c9, type: 3}
+  m_Name: Heal
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
+  _id: 3
+  _animation: {fileID: 11400000, guid: 3486835e1a1867343ae6559cc4dcd10f, type: 2}
+  _cooldownTicks: 180
+  _maxCharges: 1
+  _windupTicks: 7
+  _activeTicks: 2
+  _recoveryTicks: 12
+  _targeting:
+    rid: 4283931576077647879
+  _effects:
+  - rid: 4283931576077647880
+  references:
+    version: 2
+    RefIds:
+    - rid: 4283931576077647879
+      type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data: 
+    - rid: 4283931576077647880
+      type: {class: HealCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _amount: 25
