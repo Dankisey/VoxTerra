@@ -28,9 +28,6 @@ namespace _Project.Code.Shared.Combat
     [CreateAssetMenu(fileName = "Status", menuName = "CubePG/Combat/Status")]
     public sealed class StatusDefinition : CombatDefinition
     {
-        [Tooltip("Animation the presentation plays while this status is on a target.")]
-        [SerializeField] private CombatAnimationDefinition _animation;
-
         [Tooltip("How long the status lasts, in ticks.")]
         [Min(0)] [SerializeField] private int _durationTicks;
 
@@ -55,9 +52,6 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Effects fired on every period. Leave empty for a status that only carries stat modifiers.")]
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _periodicEffects = new List<CombatEffectData>();
 
-        /// <summary>Движение, которое отображение показывает на этот статус.</summary>
-        public CombatAnimationDefinition Animation => _animation;
-
         public int DurationTicks => _durationTicks;
         public int MaxStacks => _maxStacks;
         public StatusStackPolicy StackPolicy => _stackPolicy;
@@ -70,14 +64,12 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static StatusDefinition Create(
             ushort id,
-            CombatAnimationDefinition animation,
             int durationTicks,
             int periodTicks,
             params CombatEffectData[] periodicEffects)
         {
             return Create(
                 id,
-                animation,
                 durationTicks,
                 periodTicks,
                 1,
@@ -91,7 +83,6 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Собирает определение в памяти со всеми правилами стопки.</summary>
         public static StatusDefinition Create(
             ushort id,
-            CombatAnimationDefinition animation,
             int durationTicks,
             int periodTicks,
             int maxStacks,
@@ -103,7 +94,6 @@ namespace _Project.Code.Shared.Combat
         {
             StatusDefinition definition = CreateInstance<StatusDefinition>();
             definition.SetId(id);
-            definition._animation = animation;
             definition._durationTicks = durationTicks;
             definition._periodTicks = periodTicks;
             definition._maxStacks = maxStacks;

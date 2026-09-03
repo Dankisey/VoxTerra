@@ -9,7 +9,86 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a22d5cdb165549829b7c945e45074be6, type: 3}
+  m_Script: {fileID: 11500000, guid: ea50229e1dce4fed82005aca4dc545eb, type: 3}
   m_Name: KatanaSecondStrike
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.CombatAnimationDefinition
-  _id: 2
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.StrikeAnimation
+  _motion:
+    _windup:
+      _from:
+        _hand: {x: 0.5600, y: 1.3450, z: 0.4500}
+        _bladeDirection: {x: 0.0000, y: 1.0000, z: 0.0000}
+        _bladeRollDegrees: 0
+        _leanDegrees: 2
+        _twistDegrees: 12
+        _headPitchDegrees: -1
+      _to:
+        _hand: {x: 0.5800, y: 1.4600, z: 0.1000}
+        _bladeDirection: {x: 0.3410, y: 0.5215, z: -0.7822}
+        _bladeRollDegrees: 0
+        _leanDegrees: -14
+        _twistDegrees: 44
+        _headPitchDegrees: 10
+      _handArc: {x: 0.2200, y: 0.0350, z: 0.0900}
+      _tipArc: {x: 0.2591, y: 0.5200, z: 0.3990}
+      _ease: 0.7
+      _holdShare: 0
+    _active:
+      _from:
+        _hand: {x: 0.5800, y: 1.4600, z: 0.1000}
+        _bladeDirection: {x: 0.3410, y: 0.5215, z: -0.7822}
+        _bladeRollDegrees: 0
+        _leanDegrees: -14
+        _twistDegrees: 44
+        _headPitchDegrees: 10
+      _to:
+        _hand: {x: -0.1200, y: 0.8400, z: 0.4400}
+        _bladeDirection: {x: -0.6004, y: -0.4203, z: 0.6804}
+        _bladeRollDegrees: 0
+        _leanDegrees: 24
+        _twistDegrees: -38
+        _headPitchDegrees: -17
+      _handArc: {x: 0.6600, y: -0.1000, z: 0.7800}
+      _tipArc: {x: 0.3211, y: 0.1513, z: 3.1095}
+      _ease: 0.9
+      _holdShare: 0
+    _recovery:
+      _from:
+        _hand: {x: -0.1200, y: 0.8400, z: 0.4400}
+        _bladeDirection: {x: -0.6004, y: -0.4203, z: 0.6804}
+        _bladeRollDegrees: 0
+        _leanDegrees: 24
+        _twistDegrees: -38
+        _headPitchDegrees: -17
+      _to:
+        _hand: {x: -0.3000, y: 0.9000, z: 0.5000}
+        _bladeDirection: {x: -0.4511, y: -0.5514, z: 0.7018}
+        _bladeRollDegrees: 0
+        _leanDegrees: 10
+        _twistDegrees: -20
+        _headPitchDegrees: -7
+      _handArc: {x: -0.0200, y: -0.0400, z: 0.1000}
+      _tipArc: {x: 0.1646, y: -0.0127, z: 0.1296}
+      _ease: 0.6
+      _holdShare: 0
+    _finish:
+      _from:
+        _hand: {x: -0.3000, y: 0.9000, z: 0.5000}
+        _bladeDirection: {x: -0.4511, y: -0.5514, z: 0.7018}
+        _bladeRollDegrees: 0
+        _leanDegrees: 10
+        _twistDegrees: -20
+        _headPitchDegrees: -7
+      _to:
+        _hand: {x: -0.3000, y: 0.8850, z: 0.4900}
+        _bladeDirection: {x: -0.4511, y: -0.5514, z: 0.7018}
+        _bladeRollDegrees: 0
+        _leanDegrees: 10
+        _twistDegrees: -18
+        _headPitchDegrees: -7
+      _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _ease: 0.45
+      _holdShare: 0
+  _drawsFromSheath: 0
+  _isTwoHandedGrip: 0
+  _sheathesOnFinish: 0

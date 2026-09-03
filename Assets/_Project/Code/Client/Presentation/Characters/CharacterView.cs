@@ -466,56 +466,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
             return leanDegrees > 0f;
         }
-
-        /// <summary>
-        /// Запускает клип действия, которое началось с прошлого кадра.
-        /// </summary>
-        /// <remarks>
-        /// Запуск идёт по счётчику запусков, а не по фазе: второй удар связки начинается
-        /// той же фазой замаха, что и первый, и по фазе его от продолжения не отличить.
-        /// Счётчик же меняется ровно один раз на действие, поэтому переигрывание
-        /// предсказания клип не перезапускает — а оно случается каждый раз, когда приходит
-        /// поправка от сервера.
-        ///
-        /// Владелец начинает клип со стартового тика действия, то есть клип встаёт на фазы
-        /// точно, даже если кадр запуска опоздал. Зритель стартового тика не знает и
-        /// начинает с текущего: на экране это опоздание на половину RTT, зато позиция
-        /// внутри клипа остаётся честной функцией от тика.
-        ///
-        /// Действия без клипа — обычное дело: у рывка своя процедурная поза, у способностей
-        /// клипов пока нет. Счётчик при этом всё равно запоминается, иначе каждый кадр
-        /// уходил бы на поиск того же самого отсутствующего клипа.
-        /// </remarks>
-        public void UpdateActionClip(uint tick)
-        {
-            if (IsAlive == false || _bridge.TryGetVisibleAction(out VisibleCombatAction action) == false)
-                return;
-
-            if (_hasStartedAction && action.InstanceId == _startedActionInstanceId)
-                return;
-
-            _startedActionInstanceId = action.InstanceId;
-            _hasStartedAction = true;
-
-            bool resolved = ActionClips.TryResolve(
-                _combatCatalog,
-                _presentationCatalog,
-                _bridge.EquippedWeaponId,
-                action,
-                out string stateName,
-                out int durationTicks);
-
-            if (resolved == false)
-                return;
-
-            _clip.Start(
-                action.HasStartedAtTick ? action.StartedAtTick : tick,
-                durationTicks,
-                stateName,
-                _settings.Pose.ClipBlendInTicks,
-                _settings.Pose.ClipBlendOutTicks);
-        }
-
         public void Update(uint tick)
         {
             if (IsAlive == false)
@@ -640,15 +590,15 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private bool IsBladeStowed()
         {
-            CombatAnimation animation = null;
-            bool hasAnimation = _bridge.TryGetVisibleAction(out VisibleCombatAction action)
-                && ActionClips.TryResolveAnimation(
+            StrikeAnimation strike = null;
+            bool hasStrike = _bridge.TryGetVisibleAction(out VisibleCombatAction action)
+                && ActionClips.TryResolveStrike(
                     _combatCatalog,
                     _presentationCatalog,
                     _bridge.EquippedWeaponId,
                     _bridge.Abilities,
                     action,
-                    out animation);
+                    out strike);
 
             // Действия нет — оружие в стойке, и убрано оно или нет, знает каталог моделей.
             // У катаны убрано: клинок переезжает в ножны сразу, потому что у удара,
@@ -657,12 +607,12 @@ namespace _Project.Code.Client.Presentation.Characters
             // в натяжении — анимация у лука не разбирается, и её отсутствие читалось как «убрано».
             // Ножны спрашиваются и в ветке с анимацией: способности играются любым оружием,
             // а «вынимает из ножен» у лука не значит ничего.
-            if (hasAnimation == false)
+            if (hasStrike == false)
                 return _weapon != null && _weapon.StowsInGuard;
 
             return _weapon != null
                 && _weapon.StowsInGuard
-                && animation.DrawsFromSheath
+                && strike.DrawsFromSheath
                 && _bridge.VisibleActionPhase == CombatActionPhase.Windup;
         }
 
@@ -683,13 +633,13 @@ namespace _Project.Code.Client.Presentation.Characters
             if (_bridge.TryGetVisibleAction(out VisibleCombatAction action) == false)
                 return false;
 
-            if (ActionClips.TryResolveAnimation(
+            if (ActionClips.TryResolveStrike(
                     _combatCatalog,
                     _presentationCatalog,
                     _bridge.EquippedWeaponId,
                     _bridge.Abilities,
                     action,
-                    out CombatAnimation animation) == false)
+                    out StrikeAnimation strike) == false)
                 return true;
 
             // Вторая кисть сходит с рукояти ровно в тот момент, когда клинок поехал в ножны,
@@ -697,7 +647,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // отхода — то есть пока удар ещё держал позу, — и хват выглядел брошенным;
             // а проверка одной только фазы возвращала двуручный хват на фиксации, и кисть
             // прыгала с ножен на рукоять и обратно.
-            return animation.IsTwoHandedGrip && IsCarryingToSheath(animation) == false;
+            return strike.IsTwoHandedGrip && IsCarryingToSheath(strike) == false;
         }
 
         /// <summary>Идёт ли прямо сейчас перенос клинка в ножны.</summary>
@@ -706,12 +656,12 @@ namespace _Project.Code.Client.Presentation.Characters
         /// доля фиксации (<c>HoldShare</c> движения) уводит клинок. Момент берётся из того же
         /// числа, что ведёт саму дугу, — второе число тут разошлось бы с первым.
         /// </remarks>
-        private bool IsCarryingToSheath(CombatAnimation animation)
+        private bool IsCarryingToSheath(StrikeAnimation strike)
         {
-            return animation.SheathesOnFinish
+            return strike.SheathesOnFinish
                 && _bridge.VisibleActionPhase == CombatActionPhase.Finish
                 && _strike.IsActive
-                && _strike.Progress >= animation.Motion.Finish.HoldShare;
+                && _strike.Progress >= strike.Motion.Finish.HoldShare;
         }
 
         /// <summary>Точка покоя свободной кисти, когда её не зовут на рукоять.</summary>

@@ -54,7 +54,7 @@ namespace _Project.Code.Tests.Combat
         public void Validate_LostManagedReference_Fails()
         {
             Fixture fixture = new Fixture();
-            AbilityDefinition broken = AbilityDefinition.Create(1, fixture.FirstAnimation, null, new CombatEffectData[] { null });
+            AbilityDefinition broken = AbilityDefinition.Create(1, (CombatTargetingData)null, new CombatEffectData[] { null });
             CombatCatalogData data = fixture.Build(new[] { broken }, new StatusDefinition[0]);
 
             Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
@@ -74,7 +74,6 @@ namespace _Project.Code.Tests.Combat
             StatDefinition orphan = StatDefinition.Create(999, CombatStatKind.None, 1f);
             AbilityDefinition ability = AbilityDefinition.Create(
                 1,
-                fixture.FirstAnimation,
                 new SelfCombatTargetingData(),
                 new ModifyStatCombatEffectData(orphan, 1f, 1f, 30));
 
@@ -90,7 +89,6 @@ namespace _Project.Code.Tests.Combat
             Fixture fixture = new Fixture();
             AbilityDefinition ability = AbilityDefinition.Create(
                 1,
-                fixture.FirstAnimation,
                 new SelfCombatTargetingData(),
                 new DamageCombatEffectData(10f, null));
 
@@ -109,7 +107,7 @@ namespace _Project.Code.Tests.Combat
             // следующий удар начался бы раньше, чем персонаж пришёл в финальную позу.
             MeleeWeaponDefinition weapon = MeleeWeaponDefinition.Create(
                 1,
-                new CombatActionTiming(fixture.SecondAnimation, 4, 0, 6, 7, 9, null));
+                new CombatActionTiming(4, 0, 6, 7, 9, null));
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
@@ -125,9 +123,9 @@ namespace _Project.Code.Tests.Combat
         public void Validate_StatusCycle_Fails()
         {
             Fixture fixture = new Fixture();
-            StatusDefinition first = StatusDefinition.Create(1, fixture.FirstAnimation, 30, 1);
-            StatusDefinition second = StatusDefinition.Create(2, fixture.FirstAnimation, 30, 1, new ApplyStatusCombatEffectData(first));
-            StatusDefinition looping = StatusDefinition.Create(1, fixture.FirstAnimation, 30, 1, new ApplyStatusCombatEffectData(second));
+            StatusDefinition first = StatusDefinition.Create(1, 30, 1);
+            StatusDefinition second = StatusDefinition.Create(2, 30, 1, new ApplyStatusCombatEffectData(first));
+            StatusDefinition looping = StatusDefinition.Create(1, 30, 1, new ApplyStatusCombatEffectData(second));
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
@@ -188,9 +186,6 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Минимальный связный каталог, вокруг которого фикстуры ломают что-то одно.</summary>
         private sealed class Fixture
         {
-            public readonly CombatAnimationDefinition FirstAnimation = CombatAnimationDefinition.Create(1);
-            public readonly CombatAnimationDefinition SecondAnimation = CombatAnimationDefinition.Create(2);
-            public readonly CombatAnimationDefinition ThirdAnimation = CombatAnimationDefinition.Create(3);
             public readonly DamageTypeDefinition Physical = DamageTypeDefinition.Create(1);
             public readonly StatDefinition FirstStat = StatDefinition.Create(1, CombatStatKind.None, 100f);
             public readonly StatDefinition SecondStat = StatDefinition.Create(2, CombatStatKind.None, 10f);
@@ -199,7 +194,6 @@ namespace _Project.Code.Tests.Combat
             {
                 return AbilityDefinition.Create(
                     id,
-                    FirstAnimation,
                     new SelfCombatTargetingData(),
                     new DamageCombatEffectData(damage, Physical));
             }
@@ -211,7 +205,6 @@ namespace _Project.Code.Tests.Combat
             {
                 ProjectileDefinition arrow = ProjectileDefinition.Create(
                     1,
-                    ThirdAnimation,
                     10f,
                     -1f,
                     0.1f,
@@ -222,7 +215,6 @@ namespace _Project.Code.Tests.Combat
                     statuses,
                     new[] { FirstStat, SecondStat },
                     new[] { Physical },
-                    new[] { FirstAnimation, SecondAnimation, ThirdAnimation },
                     weapons ?? DefaultWeapons(),
                     new[] { arrow });
             }
@@ -233,10 +225,10 @@ namespace _Project.Code.Tests.Combat
                 {
                     MeleeWeaponDefinition.Create(
                         1,
-                        new CombatActionTiming(SecondAnimation, 4, 2, 6, 4, new DamageCombatEffectData(10f, Physical))),
+                        new CombatActionTiming(4, 2, 6, 4, new DamageCombatEffectData(10f, Physical))),
                     MeleeWeaponDefinition.Create(
                         2,
-                        new CombatActionTiming(SecondAnimation, 6, 2, 6, 4, new DamageCombatEffectData(5f, Physical)))
+                        new CombatActionTiming(6, 2, 6, 4, new DamageCombatEffectData(5f, Physical)))
                 };
             }
         }

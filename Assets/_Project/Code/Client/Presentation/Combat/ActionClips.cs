@@ -24,43 +24,6 @@ namespace _Project.Code.Client.Presentation.Combat
     {
         /// <summary>Длина цикла дыхания на удержании лука. Своей длительности у фазы нет.</summary>
         private const int HOLD_CYCLE_TICKS = 30;
-
-        public static bool TryResolve(
-            CombatCatalog combat,
-            CombatAnimationCatalog presentation,
-            ushort weaponId,
-            in VisibleCombatAction action,
-            out string stateName,
-            out int durationTicks)
-        {
-            stateName = null;
-            durationTicks = 0;
-
-            if (combat == null || presentation == null)
-                return false;
-
-            if (action.ActionId != (ushort)CombatActionId.Katana)
-                return false;
-
-            MeleeWeaponDefinition weapon = combat.Definitions.MeleeWeaponById(weaponId);
-
-            if (weapon == null || action.ComboIndex >= weapon.Actions.Count)
-                return false;
-
-            CombatActionTiming timing = weapon.Actions[action.ComboIndex];
-
-            if (timing == null)
-                return false;
-
-            if (presentation.TryGetAnimation(timing.Animation, out CombatAnimation animation) == false || animation.HasClip == false)
-                return false;
-
-            stateName = animation.AnimatorStateName;
-            durationTicks = timing.WindupTicks + timing.ActiveTicks + timing.RecoveryTicks + timing.FinishTicks;
-
-            return durationTicks > 0;
-        }
-
         /// <summary>
         /// Находит по действию его процедурное движение и длительность текущей фазы.
         /// </summary>
@@ -79,26 +42,36 @@ namespace _Project.Code.Client.Presentation.Combat
         /// Находит анимацию текущего действия. Нужен тем, кто читает не движение, а его признаки:
         /// вынимает ли удар оружие из ножен и двуручный ли на нём хват.
         /// </summary>
-        public static bool TryResolveAnimation(
+        public static bool TryResolveStrike(
             CombatCatalog combat,
             CombatAnimationCatalog presentation,
             ushort weaponId,
             in AbilitySlots abilities,
             in VisibleCombatAction action,
-            out CombatAnimation animation)
+            out StrikeAnimation strike)
         {
-            animation = null;
+            strike = null;
 
             if (presentation == null)
                 return false;
 
             if (TryFindAbility(abilities, action, out AbilityDefinition ability))
-                return presentation.TryGetAnimation(ability.Animation, out animation);
+            {
+                return presentation.TryGetAbility(ability, out strike);
+            }
 
-            if (TryFindTiming(combat, weaponId, action, out CombatActionTiming timing) == false)
-                return false;
+            MeleeWeaponDefinition weapon = MeleeWeaponOf(combat, weaponId, action);
 
-            return presentation.TryGetAnimation(timing.Animation, out animation);
+            return weapon != null && presentation.TryGetStrike(weapon, action.ComboIndex, out strike);
+        }
+
+        /// <summary>Оружие ближнего боя действия, если это вообще его удар.</summary>
+        private static MeleeWeaponDefinition MeleeWeaponOf(CombatCatalog combat, ushort weaponId, in VisibleCombatAction action)
+        {
+            if (combat == null || action.ActionId != (ushort)CombatActionId.Katana)
+                return null;
+
+            return combat.Definitions.MeleeWeaponById(weaponId);
         }
 
         /// <summary>
@@ -134,13 +107,13 @@ namespace _Project.Code.Client.Presentation.Combat
 
             if (TryFindAbility(abilities, action, out AbilityDefinition ability))
             {
-                if (presentation.TryGetAnimation(ability.Animation, out CombatAnimation abilityAnimation) == false
-                    || abilityAnimation.HasMotion == false)
+                if (presentation.TryGetAbility(ability, out StrikeAnimation abilityStrike) == false
+                    || abilityStrike.HasMotion == false)
                 {
                     return false;
                 }
 
-                motion = abilityAnimation.Motion;
+                motion = abilityStrike.Motion;
                 phaseDurationTicks = AbilityPhaseTicksOf(ability, (CombatActionPhase)action.PhaseIndex);
 
                 return phaseDurationTicks > 0;
@@ -149,10 +122,15 @@ namespace _Project.Code.Client.Presentation.Combat
             if (TryFindTiming(combat, weaponId, action, out CombatActionTiming timing) == false)
                 return false;
 
-            if (presentation.TryGetAnimation(timing.Animation, out CombatAnimation animation) == false || animation.HasMotion == false)
-                return false;
+            MeleeWeaponDefinition weapon = MeleeWeaponOf(combat, weaponId, action);
 
-            motion = animation.Motion;
+            if (weapon == null || presentation.TryGetStrike(weapon, action.ComboIndex, out StrikeAnimation strike) == false
+                || strike.HasMotion == false)
+            {
+                return false;
+            }
+
+            motion = strike.Motion;
             phaseDurationTicks = PhaseTicksOf(timing, (CombatActionPhase)action.PhaseIndex);
 
             return phaseDurationTicks > 0;
@@ -162,8 +140,8 @@ namespace _Project.Code.Client.Presentation.Combat
         /// Находит движение лука и длительность его текущей фазы.
         /// </summary>
         /// <remarks>
-        /// Анимация у лука одна на все фазы, и её номер лежит в <c>BowWeaponDefinition</c> — там же,
-        /// где остальные авторитетные числа выстрела. Длительности фаз берутся оттуда же:
+        /// Анимация у лука одна на все фазы: каталог отображения называет её один раз на лук.
+        /// Длительности фаз берутся из самого лука:
         /// натяжение длится столько, сколько считает симуляция, и рисунок обязан уложиться
         /// ровно в него.
         ///
@@ -193,10 +171,10 @@ namespace _Project.Code.Client.Presentation.Combat
             if (bow == null)
                 return false;
 
-            if (presentation.TryGetAnimation(bow.Animation, out CombatAnimation animation) == false || animation.HasBowMotion == false)
+            if (presentation.TryGetBow(bow, out BowAnimation animation) == false || animation.HasMotion == false)
                 return false;
 
-            motion = animation.Bow;
+            motion = animation.Motion;
             phaseDurationTicks = BowPhaseTicksOf(bow, (CombatActionPhase)action.PhaseIndex);
 
             return phaseDurationTicks > 0;

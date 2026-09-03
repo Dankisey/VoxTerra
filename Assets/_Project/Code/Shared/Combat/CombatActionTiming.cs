@@ -9,8 +9,6 @@ namespace _Project.Code.Shared.Combat
     [Serializable]
     public sealed class CombatActionTiming
     {
-        [Tooltip("Animation the presentation plays for this strike.")]
-        [SerializeField] private CombatAnimationDefinition _animation;
         [Tooltip("Ticks of wind up before the strike can hit anything. Reads as the intent to attack.")]
         [Min(0)] [SerializeField] private int _windupTicks;
 
@@ -42,8 +40,6 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private CombatHitShapeDefinition _hitShape;
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _effects = new List<CombatEffectData>();
 
-        /// <summary>Движение, которое отображение показывает на этот удар.</summary>
-        public CombatAnimationDefinition Animation => _animation;
         public int WindupTicks => _windupTicks;
         public int ActiveTicks => _activeTicks;
         public int RecoveryTicks => _recoveryTicks;
@@ -66,30 +62,27 @@ namespace _Project.Code.Shared.Combat
         /// где правило окна не проверяется вовсе, — в тестах остальных полей.
         /// </remarks>
         public CombatActionTiming(
-            CombatAnimationDefinition animation,
             int windupTicks,
             int activeTicks,
             int recoveryTicks,
             int finishTicks,
             params CombatEffectData[] effects)
-            : this(animation, windupTicks, activeTicks, recoveryTicks, finishTicks, finishTicks, null, effects)
+            : this(windupTicks, activeTicks, recoveryTicks, finishTicks, finishTicks, null, effects)
         {
         }
 
         public CombatActionTiming(
-            CombatAnimationDefinition animation,
             int windupTicks,
             int activeTicks,
             int recoveryTicks,
             int finishTicks,
             CombatHitShapeDefinition hitShape,
             params CombatEffectData[] effects)
-            : this(animation, windupTicks, activeTicks, recoveryTicks, finishTicks, finishTicks, hitShape, effects)
+            : this(windupTicks, activeTicks, recoveryTicks, finishTicks, finishTicks, hitShape, effects)
         {
         }
 
         public CombatActionTiming(
-            CombatAnimationDefinition animation,
             int windupTicks,
             int activeTicks,
             int recoveryTicks,
@@ -98,7 +91,6 @@ namespace _Project.Code.Shared.Combat
             CombatHitShapeDefinition hitShape,
             params CombatEffectData[] effects)
         {
-            _animation = animation;
             _windupTicks = windupTicks;
             _activeTicks = activeTicks;
             _recoveryTicks = recoveryTicks;

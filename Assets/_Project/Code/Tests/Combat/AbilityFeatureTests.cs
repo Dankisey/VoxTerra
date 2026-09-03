@@ -250,12 +250,6 @@ namespace _Project.Code.Tests.Combat
         /// </remarks>
         private static CombatCatalogData TestCatalog()
         {
-            CombatAnimationDefinition dashAnimation = CombatAnimationDefinition.Create(1);
-            CombatAnimationDefinition shockwaveAnimation = CombatAnimationDefinition.Create(2);
-            CombatAnimationDefinition healAnimation = CombatAnimationDefinition.Create(3);
-            CombatAnimationDefinition volleyAnimation = CombatAnimationDefinition.Create(4);
-            CombatAnimationDefinition burnAnimation = CombatAnimationDefinition.Create(5);
-            CombatAnimationDefinition arrowAnimation = CombatAnimationDefinition.Create(6);
             DamageTypeDefinition physical = DamageTypeDefinition.Create(1);
             StatDefinition moveSpeed = StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED);
 
@@ -270,7 +264,6 @@ namespace _Project.Code.Tests.Combat
 
             AbilityDefinition dashStrike = AbilityDefinition.Create(
                 DASH_STRIKE_ID,
-                dashAnimation,
                 30,
                 1,
                 0,
@@ -281,7 +274,6 @@ namespace _Project.Code.Tests.Combat
 
             AbilityDefinition shockwave = AbilityDefinition.Create(
                 SHOCKWAVE_ID,
-                shockwaveAnimation,
                 45,
                 1,
                 0,
@@ -293,7 +285,6 @@ namespace _Project.Code.Tests.Combat
 
             AbilityDefinition heal = AbilityDefinition.Create(
                 HEAL_ID,
-                healAnimation,
                 60,
                 1,
                 0,
@@ -304,14 +295,12 @@ namespace _Project.Code.Tests.Combat
 
             StatusDefinition burn = StatusDefinition.Create(
                 BURN_STATUS_ID,
-                burnAnimation,
                 60,
                 10,
                 new DamageCombatEffectData(2f, physical));
 
             ProjectileDefinition arrow = ProjectileDefinition.Create(
                 ARROW_PROJECTILE_ID,
-                arrowAnimation,
                 30f,
                 0f,
                 0.05f,
@@ -322,7 +311,6 @@ namespace _Project.Code.Tests.Combat
 
             AbilityDefinition burningVolley = AbilityDefinition.Create(
                 BURNING_VOLLEY_ID,
-                volleyAnimation,
                 90,
                 1,
                 0,
@@ -336,11 +324,6 @@ namespace _Project.Code.Tests.Combat
                 new[] { burn },
                 new[] { moveSpeed },
                 new[] { physical },
-                new[]
-                {
-                    dashAnimation, shockwaveAnimation, healAnimation,
-                    volleyAnimation, burnAnimation, arrowAnimation
-                },
                 new WeaponDefinition[0],
                 new[] { arrow });
         }

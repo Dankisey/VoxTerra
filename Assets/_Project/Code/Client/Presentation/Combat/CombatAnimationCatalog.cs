@@ -1,24 +1,45 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Визуальный ответ на анимацию из симуляции. Этот каталог не входит в хэш боевой симуляции.</summary>
+    /// <summary>Что показывать на каждое боевое действие. Этот каталог не входит в хэш боевой симуляции.</summary>
     /// <remarks>
-    /// Связь с симуляцией — один номер анимации. Боевой каталог знает, что у первого удара катаны
-    /// анимация номер 1; что именно показать на этот номер, знает только клиент, и поменять клип
-    /// можно не трогая ни одного числа боя.
+    /// <b>Связь идёт отсюда к бою, а не наоборот.</b> Каталог называет, какому удару, какой
+    /// способности и какому луку принадлежит поза; сама симуляция про позы не знает и ни одним
+    /// полем на них не ссылается. Раньше между ними стоял ассет-номер, и открытый файл
+    /// «первый удар катаны» содержал одно число вместо позы — посредник убран.
+    ///
+    /// Списков три, потому что и способов найти позу ровно три: по удару оружия, по
+    /// способности и по луку. Снаряды и статусы своих поз не имеют — показывать на них пока
+    /// нечего, и пустых полей ради симметрии здесь нет.
+    ///
+    /// <b>Клипов здесь нет и не будет.</b> Боевые действия рисуются только кодом: траекторию
+    /// клипа нельзя проверить тестом. Машинерия клипов в проекте осталась, но принадлежит
+    /// отладочному пробнику, а не бою.
     /// </remarks>
     [CreateAssetMenu(fileName = "CombatAnimationCatalog", menuName = "CubePG/Combat/Animation Catalog")]
     public sealed class CombatAnimationCatalog : ScriptableObject
     {
-        [Tooltip("What to show for every animation of the combat catalog.")]
-        [SerializeField] private List<CombatAnimation> _animations = new List<CombatAnimation>();
+        [Tooltip("Strikes of every melee weapon, in combo order.")]
+        [SerializeField] private List<MeleeWeaponAnimations> _weapons = new List<MeleeWeaponAnimations>();
+
+        [Tooltip("Shot of every bow.")]
+        [SerializeField] private List<BowWeaponAnimations> _bows = new List<BowWeaponAnimations>();
+
+        [Tooltip("Animation of every ability.")]
+        [SerializeField] private List<AbilityAnimation> _abilities = new List<AbilityAnimation>();
+
         [Tooltip("How a landed hit reads on screen: hit stop, camera kick, damage numbers and the flash.")]
         [SerializeField] private CombatFeedbackSettings _feedback = new CombatFeedbackSettings();
 
-        public IReadOnlyList<CombatAnimation> Animations => _animations;
+        public IReadOnlyList<MeleeWeaponAnimations> Weapons => _weapons;
+        public IReadOnlyList<BowWeaponAnimations> Bows => _bows;
+        public IReadOnlyList<AbilityAnimation> Abilities => _abilities;
+
         public CombatFeedbackSettings Feedback
         {
             get
@@ -30,44 +51,164 @@ namespace _Project.Code.Client.Presentation.Combat
             }
         }
 
-        /// <summary>Находит запись по ссылке из боевого каталога.</summary>
-        /// <remarks>
-        /// Ключ здесь всё равно номер: клиентская запись не имеет права ссылаться на данные
-        /// симуляции в обратную сторону, а номер обе стороны видят одинаково. Перегрузка
-        /// нужна затем, чтобы вызывающий код не разворачивал ссылку в номер сам и не путал
-        /// пустую ссылку с номером ноль.
-        /// </remarks>
-        public bool TryGetAnimation(CombatAnimationDefinition definition, out CombatAnimation animation)
+        /// <summary>Находит позу удара по оружию и номеру удара в связке.</summary>
+        public bool TryGetStrike(MeleeWeaponDefinition weapon, int comboIndex, out StrikeAnimation strike)
         {
-            return TryGetAnimation(CombatDefinition.IdOf(definition), out animation);
-        }
+            strike = null;
 
-        public bool TryGetAnimation(ushort id, out CombatAnimation animation)
-        {
-            for (int i = 0; i < _animations.Count; i++)
+            if (weapon == null || comboIndex < 0)
+                return false;
+
+            for (int i = 0; i < _weapons.Count; i++)
             {
-                if (_animations[i].Id != id)
+                MeleeWeaponAnimations entry = _weapons[i];
+
+                if (entry == null || entry.Weapon != weapon)
                     continue;
 
-                animation = _animations[i];
+                if (comboIndex >= entry.Strikes.Count)
+                    return false;
 
-                return true;
+                strike = entry.Strikes[comboIndex];
+
+                return strike != null;
             }
-
-            animation = null;
 
             return false;
         }
 
-        /// <summary>Подменяет весь список. Только для авторинга и тестов.</summary>
-        public void ApplyAnimationsForAuthoring(IEnumerable<CombatAnimation> animations)
+        /// <summary>Находит позу выстрела по луку.</summary>
+        public bool TryGetBow(BowWeaponDefinition bow, out BowAnimation animation)
         {
-            _animations = animations == null ? new List<CombatAnimation>() : new List<CombatAnimation>(animations);
+            animation = null;
+
+            if (bow == null)
+                return false;
+
+            for (int i = 0; i < _bows.Count; i++)
+            {
+                BowWeaponAnimations entry = _bows[i];
+
+                if (entry == null || entry.Bow != bow)
+                    continue;
+
+                animation = entry.Animation;
+
+                return animation != null;
+            }
+
+            return false;
+        }
+
+        /// <summary>Находит позу способности. Способности рисуются тем же движением, что и удары.</summary>
+        public bool TryGetAbility(AbilityDefinition ability, out StrikeAnimation strike)
+        {
+            strike = null;
+
+            if (ability == null)
+                return false;
+
+            for (int i = 0; i < _abilities.Count; i++)
+            {
+                AbilityAnimation entry = _abilities[i];
+
+                if (entry == null || entry.Ability != ability)
+                    continue;
+
+                strike = entry.Animation;
+
+                return strike != null;
+            }
+
+            return false;
+        }
+
+        /// <summary>Подменяет весь состав. Только для авторинга и тестов.</summary>
+        public void ApplyForAuthoring(
+            IEnumerable<MeleeWeaponAnimations> weapons,
+            IEnumerable<BowWeaponAnimations> bows,
+            IEnumerable<AbilityAnimation> abilities)
+        {
+            _weapons = weapons == null ? new List<MeleeWeaponAnimations>() : new List<MeleeWeaponAnimations>(weapons);
+            _bows = bows == null ? new List<BowWeaponAnimations>() : new List<BowWeaponAnimations>(bows);
+            _abilities = abilities == null ? new List<AbilityAnimation>() : new List<AbilityAnimation>(abilities);
         }
     }
 
+    /// <summary>Позы всех ударов одного оружия ближнего боя.</summary>
+    [Serializable]
+    public sealed class MeleeWeaponAnimations
+    {
+        [Tooltip("Weapon these strikes belong to.")]
+        [SerializeField] private MeleeWeaponDefinition _weapon;
+
+        [Tooltip("One strike per action of the weapon, in the same order as in the weapon asset.")]
+        [SerializeField] private List<StrikeAnimation> _strikes = new List<StrikeAnimation>();
+
+        public MeleeWeaponAnimations()
+        {
+        }
+
+        public MeleeWeaponAnimations(MeleeWeaponDefinition weapon, params StrikeAnimation[] strikes)
+        {
+            _weapon = weapon;
+            _strikes = new List<StrikeAnimation>(strikes);
+        }
+
+        public MeleeWeaponDefinition Weapon => _weapon;
+        public IReadOnlyList<StrikeAnimation> Strikes => _strikes;
+    }
+
+    /// <summary>Поза выстрела одного лука.</summary>
+    [Serializable]
+    public sealed class BowWeaponAnimations
+    {
+        [Tooltip("Bow this shot belongs to.")]
+        [SerializeField] private BowWeaponDefinition _bow;
+
+        [Tooltip("Movement of the whole shot, from the first tick of the draw to the end of the recovery.")]
+        [SerializeField] private BowAnimation _animation;
+
+        public BowWeaponAnimations()
+        {
+        }
+
+        public BowWeaponAnimations(BowWeaponDefinition bow, BowAnimation animation)
+        {
+            _bow = bow;
+            _animation = animation;
+        }
+
+        public BowWeaponDefinition Bow => _bow;
+        public BowAnimation Animation => _animation;
+    }
+
+    /// <summary>Анимация одной способности.</summary>
+    [Serializable]
+    public sealed class AbilityAnimation
+    {
+        [Tooltip("Ability this animation belongs to.")]
+        [SerializeField] private AbilityDefinition _ability;
+
+        [Tooltip("Movement of the ability. Abilities are drawn by the same arcs as strikes.")]
+        [SerializeField] private StrikeAnimation _animation;
+
+        public AbilityAnimation()
+        {
+        }
+
+        public AbilityAnimation(AbilityDefinition ability, StrikeAnimation animation)
+        {
+            _ability = ability;
+            _animation = animation;
+        }
+
+        public AbilityDefinition Ability => _ability;
+        public StrikeAnimation Animation => _animation;
+    }
+
     /// <summary>Только клиентские длительности и амплитуды обратной связи от попадания.</summary>
-    [System.Serializable]
+    [Serializable]
     public sealed class CombatFeedbackSettings
     {
         [Tooltip("How long the attacker freezes on a landed hit, in seconds.")]
@@ -106,141 +247,5 @@ namespace _Project.Code.Client.Presentation.Combat
         public float ReactionLeanDegrees => _reactionLeanDegrees;
         public float FlashPeak => _flashPeak;
         public Color FlashColor => _flashColor;
-    }
-
-    /// <summary>Клип, модель и эффект существуют только на клиенте и не могут менять правила боя.</summary>
-    /// <remarks>
-    /// <b>Клип задаётся именем состояния в контроллере, а не ссылкой на <c>AnimationClip</c>.</b>
-    /// Позицию внутри клипа ведём мы сами, а сэмплирует её аниматор — и просят его о позе
-    /// через <c>Animator.Play(имя состояния)</c>. Ссылка на сам клип рядом остаётся, но
-    /// служит не игре, а проверке: по ней тест сверяет длину клипа с длиной действия
-    /// в тиках, а человек в инспекторе видит, о каком клипе речь.
-    /// </remarks>
-    [System.Serializable]
-    public sealed class CombatAnimation
-    {
-        [Tooltip("Animation from the combat catalog this entry draws.")]
-        [SerializeField] private CombatAnimationDefinition _definition;
-
-        [Tooltip("State name in the character animator controller. Leave empty when the pose is computed in code.")]
-        [SerializeField] private string _animatorStateName;
-        [Tooltip("The clip itself. The game plays it by state name, not by this reference; it is here so a test can check the length and a human can see which clip is meant.")]
-        [SerializeField] private AnimationClip _clip;
-
-        /// <remarks>
-        /// Движение удара, заданное числами по фазам. Если оно заполнено, клип не нужен вовсе:
-        /// кисть и клинок ведёт код. Клип остаётся для того, что удобнее нарисовать целиком —
-        /// жестов, эмоций, смерти.
-        /// </remarks>
-        [Tooltip("Strike movement written as numbers per phase. When it is filled the clip is not needed at all: the hand and the blade are driven by code.")]
-        [SerializeField] private StrikeMotionData _motion = new StrikeMotionData();
-
-        /// <remarks>
-        /// Движение лука по своим фазам. Отдельным полем, а не тем же <see cref="_motion"/>:
-        /// у лука фазы другие (натяжение, удержание, выпуск, отход) и кистей две, а поля
-        /// с чужими именами — прямой путь к каталогу, в котором «замах» держит натяжение.
-        /// </remarks>
-        [Tooltip("Bow movement written as numbers per phase. Separate from the strike movement because the phases differ and the second hand does work of its own.")]
-        [SerializeField] private BowMotionData _bowMotion = new BowMotionData();
-
-        [Tooltip("Effect spawned when this animation plays.")]
-        [SerializeField] private GameObject _effectPrefab;
-
-        [Tooltip("Sound played when this animation plays.")]
-        [SerializeField] private AudioClip _sound;
-
-        [Tooltip("Whether this strike draws the weapon out of its sheath. A property of the strike, not of the weapon: only the first strike of the katana combo draws.")]
-        [SerializeField] private bool _drawsFromSheath;
-
-        [Tooltip("Whether the second hand joins the grip on this strike.")]
-        [SerializeField] private bool _isTwoHandedGrip;
-
-        [Tooltip("Whether this strike puts the weapon back into its sheath while holding the final pose.")]
-        [SerializeField] private bool _sheathesOnFinish;
-
-        public CombatAnimation()
-        {
-        }
-
-        public CombatAnimation(CombatAnimationDefinition definition, string animatorStateName, AnimationClip clip = null)
-        {
-            _definition = definition;
-            _animatorStateName = animatorStateName;
-            _clip = clip;
-        }
-
-        public CombatAnimation(CombatAnimationDefinition definition, StrikeMotionData motion)
-        {
-            _definition = definition;
-            _motion = motion;
-        }
-
-        public CombatAnimation(CombatAnimationDefinition definition, BowMotionData bowMotion)
-        {
-            _definition = definition;
-            _bowMotion = bowMotion;
-        }
-
-        /// <summary>Определение, которое эта запись рисует.</summary>
-        public CombatAnimationDefinition Definition => _definition;
-
-        /// <summary>Номер определения. Ключ поиска: сущность знает номер, а не ссылку.</summary>
-        public ushort Id => CombatDefinition.IdOf(_definition);
-
-        /// <summary>Имя состояния в контроллере персонажа. Пустое означает «клипа на эту анимацию нет».</summary>
-        public string AnimatorStateName => _animatorStateName;
-
-        public AnimationClip Clip => _clip;
-        public GameObject EffectPrefab => _effectPrefab;
-        public AudioClip Sound => _sound;
-
-        /// <summary>Есть ли у анимации клип, который вообще можно проиграть.</summary>
-        public bool HasClip => string.IsNullOrEmpty(_animatorStateName) == false;
-
-        /// <summary>Движение удара, посчитанное кодом. Приоритетнее клипа.</summary>
-        public StrikeMotionData Motion => _motion;
-
-        /// <summary>Задано ли у анимации процедурное движение удара.</summary>
-        public bool HasMotion => _motion != null && _motion.IsFilled;
-
-        /// <summary>Движение лука, посчитанное кодом.</summary>
-        public BowMotionData Bow => _bowMotion;
-
-        /// <summary>Задано ли у анимации процедурное движение лука.</summary>
-        public bool HasBowMotion => _bowMotion != null && _bowMotion.IsFilled;
-
-        /// <summary>
-        /// Вынимает ли этот удар оружие из ножен.
-        /// </summary>
-        /// <remarks>
-        /// Пока идёт замах такого удара, клинок ещё лежит в ножнах, а кисть держит рукоять;
-        /// наружу он выходит в активной фазе. Свойство удара, а не оружия: у катаны из ножен
-        /// бьёт только первый удар связки, остальные начинаются уже с обнажённым клинком.
-        /// </remarks>
-        public bool DrawsFromSheath => _drawsFromSheath;
-
-        /// <summary>
-        /// Кладётся ли на этом ударе вторая кисть на рукоять.
-        /// </summary>
-        /// <remarks>
-        /// У катаны первые два удара одноручные — левая кисть в это время остаётся на ножнах, —
-        /// и двуручным становится только третий. Раньше вторая кисть приезжала на рукоять
-        /// всегда: оружие считалось двуручным целиком, без разбора по ударам.
-        /// </remarks>
-        public bool IsTwoHandedGrip => _isTwoHandedGrip;
-
-        /// <summary>
-        /// Убирает ли этот удар клинок в ножны на своей фиксации.
-        /// </summary>
-        /// <remarks>
-        /// Свойство последнего удара связки: его отход и есть ното — кисть уводит клинок
-        /// к бедру, а фиксация держит уже боевую стойку с убранным клинком. Поэтому конец
-        /// связки совпадает с её началом, и перезапуск не выглядит рваным.
-        ///
-        /// Момент переезда модели в ножны отдельным числом не задаётся: он совпадает
-        /// с началом фиксации, а довести кисть до ножен обязан отход. Второе число тут
-        /// разошлось бы с первым.
-        /// </remarks>
-        public bool SheathesOnFinish => _sheathesOnFinish;
     }
 }

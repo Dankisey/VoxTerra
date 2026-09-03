@@ -22,7 +22,6 @@ namespace _Project.Code.Tests.Combat
     public sealed class ActionClipsTests
     {
         private const ushort KATANA_WEAPON_ID = 1;
-        private const ushort STRIKE_ANIMATION_ID = 1;
         private const int WINDUP_TICKS = 4;
         private const int ACTIVE_TICKS = 2;
         private const int RECOVERY_TICKS = 6;
@@ -32,79 +31,6 @@ namespace _Project.Code.Tests.Combat
         private const int ABILITY_WINDUP_TICKS = 5;
         private const int ABILITY_ACTIVE_TICKS = 3;
         private const int ABILITY_RECOVERY_TICKS = 11;
-
-        [Test]
-        public void Resolve_TakesStateFromAnimationAndLengthFromCombatCatalog()
-        {
-            CombatCatalog combat = CatalogWithKatana();
-            CombatAnimationCatalog presentation = PresentationWithStrikeClip("KatanaStrike1");
-
-            bool resolved = ActionClips.TryResolve(
-                combat,
-                presentation,
-                KATANA_WEAPON_ID,
-                Strike(0),
-                out string stateName,
-                out int durationTicks);
-
-            Assert.That(resolved, Is.True);
-            Assert.That(stateName, Is.EqualTo("KatanaStrike1"));
-            Assert.That(durationTicks, Is.EqualTo(WINDUP_TICKS + ACTIVE_TICKS + RECOVERY_TICKS));
-        }
-
-        /// <remarks>
-        /// Анимация без имени состояния — это «клипа ещё нет», обычное состояние для ударов
-        /// связки, которых пока не нарисовали. Ответ на такое — отказ, а не пустое имя
-        /// в аниматоре.
-        /// </remarks>
-        [Test]
-        public void Resolve_RefusesAnimationWithoutClip()
-        {
-            CombatCatalog combat = CatalogWithKatana();
-            CombatAnimationCatalog presentation = PresentationWithStrikeClip(string.Empty);
-
-            Assert.That(
-                ActionClips.TryResolve(combat, presentation, KATANA_WEAPON_ID, Strike(0), out string _, out int _),
-                Is.False);
-        }
-
-        [Test]
-        public void Resolve_RefusesComboIndexBeyondWeaponActions()
-        {
-            CombatCatalog combat = CatalogWithKatana();
-            CombatAnimationCatalog presentation = PresentationWithStrikeClip("KatanaStrike1");
-
-            Assert.That(
-                ActionClips.TryResolve(combat, presentation, KATANA_WEAPON_ID, Strike(1), out string _, out int _),
-                Is.False);
-        }
-
-        /// <remarks>
-        /// У рывка своя процедурная поза, и клипа у него нет намеренно. Отказ обязан быть
-        /// тихим: иначе каждый рывок писал бы ошибку в консоль.
-        /// </remarks>
-        [Test]
-        public void Resolve_RefusesActionWithoutClips()
-        {
-            CombatCatalog combat = CatalogWithKatana();
-            CombatAnimationCatalog presentation = PresentationWithStrikeClip("KatanaStrike1");
-            VisibleCombatAction dodge = new VisibleCombatAction((ushort)CombatActionId.Dodge, 0, 1u, 0u, false);
-
-            Assert.That(
-                ActionClips.TryResolve(combat, presentation, KATANA_WEAPON_ID, dodge, out string _, out int _),
-                Is.False);
-        }
-
-        [Test]
-        public void Resolve_RefusesUnknownWeapon()
-        {
-            CombatCatalog combat = CatalogWithKatana();
-            CombatAnimationCatalog presentation = PresentationWithStrikeClip("KatanaStrike1");
-
-            Assert.That(
-                ActionClips.TryResolve(combat, presentation, 77, Strike(0), out string _, out int _),
-                Is.False);
-        }
 
         /// <remarks>
         /// Проверок настоящего каталога на клипы здесь больше нет: удары катаны считаются
@@ -120,14 +46,15 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ResolveMotion_TakesAbilityFromSlotAndLengthFromItsDefinition()
         {
-            CombatCatalog combat = CatalogWithKatana();
-            CombatAnimationCatalog presentation = PresentationWithAbilityMotion();
+            AbilityDefinition ability = SecondAbility();
+            CombatCatalog combat = CatalogWith(Katana());
+            CombatAnimationCatalog presentation = PresentationWithAbilityMotion(ability);
 
             bool resolved = ActionClips.TryResolveMotion(
                 combat,
                 presentation,
                 KATANA_WEAPON_ID,
-                Loadout(),
+                Loadout(ability),
                 Ability(1),
                 out StrikeMotionData motion,
                 out int phaseDurationTicks);
@@ -147,9 +74,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ResolveMotion_FollowsPlayerSlotsRatherThanCatalogOrder()
         {
-            CombatCatalog combat = CatalogWithKatana();
-            CombatAnimationCatalog presentation = PresentationWithAbilityMotion();
-            AbilitySlots swapped = new AbilitySlots(SecondAbility(), FirstAbility(), null);
+            AbilityDefinition ability = SecondAbility();
+            CombatCatalog combat = CatalogWith(Katana());
+            CombatAnimationCatalog presentation = PresentationWithAbilityMotion(ability);
+            AbilitySlots swapped = new AbilitySlots(ability, FirstAbility(), null);
 
             bool resolved = ActionClips.TryResolveMotion(
                 combat,
@@ -187,15 +115,16 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void ResolveMotion_RefusesEmptyAbilitySlot()
         {
-            CombatCatalog combat = CatalogWithKatana();
-            CombatAnimationCatalog presentation = PresentationWithAbilityMotion();
+            AbilityDefinition ability = SecondAbility();
+            CombatCatalog combat = CatalogWith(Katana());
+            CombatAnimationCatalog presentation = PresentationWithAbilityMotion(ability);
 
             Assert.That(
                 ActionClips.TryResolveMotion(
                     combat,
                     presentation,
                     KATANA_WEAPON_ID,
-                    Loadout(),
+                    Loadout(ability),
                     Ability(2),
                     out StrikeMotionData _,
                     out int _),
@@ -214,21 +143,25 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <summary>Набор игрока: первый слот без рисунка, второй с рисунком, третий пустой.</summary>
-        private static AbilitySlots Loadout()
+        /// <remarks>
+        /// Способность передаётся тем же экземпляром, что лёг в каталог отображения: поза
+        /// ищется по ссылке на ассет, а не по номеру, и второй такой же объект для поиска
+        /// уже чужой.
+        /// </remarks>
+        private static AbilitySlots Loadout(AbilityDefinition drawn)
         {
-            return new AbilitySlots(FirstAbility(), SecondAbility(), null);
+            return new AbilitySlots(FirstAbility(), drawn, null);
         }
 
         private static AbilityDefinition FirstAbility()
         {
-            return AbilityDefinition.Create(1, CombatAnimationDefinition.Create(8), new SelfCombatTargetingData());
+            return AbilityDefinition.Create(1, new SelfCombatTargetingData());
         }
 
         private static AbilityDefinition SecondAbility()
         {
             return AbilityDefinition.Create(
                 SECOND_ABILITY_ID,
-                CombatAnimationDefinition.Create(SECOND_ABILITY_ANIMATION_ID),
                 0,
                 1,
                 ABILITY_WINDUP_TICKS,
@@ -237,7 +170,7 @@ namespace _Project.Code.Tests.Combat
                 new SelfCombatTargetingData());
         }
 
-        private static CombatAnimationCatalog PresentationWithAbilityMotion()
+        private static CombatAnimationCatalog PresentationWithAbilityMotion(AbilityDefinition ability)
         {
             StrikePose from = new StrikePose(new Vector3(-0.35f, 0.82f, 0.52f), Vector3.down);
             StrikePose to = new StrikePose(new Vector3(0.3f, 1.1f, 0.6f), Vector3.forward);
@@ -245,10 +178,10 @@ namespace _Project.Code.Tests.Combat
 
             CombatAnimationCatalog catalog = ScriptableObject.CreateInstance<CombatAnimationCatalog>();
 
-            catalog.ApplyAnimationsForAuthoring(new List<CombatAnimation>
-            {
-                new CombatAnimation(CombatAnimationDefinition.Create(SECOND_ABILITY_ANIMATION_ID), new StrikeMotionData(phase, phase, phase))
-            });
+            catalog.ApplyForAuthoring(
+                null,
+                null,
+                new[] { new AbilityAnimation(ability, StrikeAnimation.Create(new StrikeMotionData(phase, phase, phase))) });
 
             return catalog;
         }
@@ -258,15 +191,16 @@ namespace _Project.Code.Tests.Combat
             return new VisibleCombatAction((ushort)CombatActionId.Katana, comboIndex, 1u, 0u, false);
         }
 
-        private static CombatCatalog CatalogWithKatana()
+        /// <summary>Катана теста: одно оружие, на которое ссылаются оба каталога.</summary>
+        private static MeleeWeaponDefinition Katana()
         {
-            CombatActionTiming strike = new CombatActionTiming(
-                CombatAnimationDefinition.Create(STRIKE_ANIMATION_ID),
-                WINDUP_TICKS,
-                ACTIVE_TICKS,
-                RECOVERY_TICKS,
-                0);
+            return MeleeWeaponDefinition.Create(
+                KATANA_WEAPON_ID,
+                new CombatActionTiming(WINDUP_TICKS, ACTIVE_TICKS, RECOVERY_TICKS, 0));
+        }
 
+        private static CombatCatalog CatalogWith(MeleeWeaponDefinition katana)
+        {
             CombatCatalog catalog = ScriptableObject.CreateInstance<CombatCatalog>();
 
             catalog.ApplyDefinitionsForAuthoring(new CombatCatalogData(
@@ -274,21 +208,8 @@ namespace _Project.Code.Tests.Combat
                 null,
                 null,
                 null,
-                null,
-                new List<WeaponDefinition> { MeleeWeaponDefinition.Create(KATANA_WEAPON_ID, strike) },
+                new List<WeaponDefinition> { katana },
                 null));
-
-            return catalog;
-        }
-
-        private static CombatAnimationCatalog PresentationWithStrikeClip(string stateName)
-        {
-            CombatAnimationCatalog catalog = ScriptableObject.CreateInstance<CombatAnimationCatalog>();
-
-            catalog.ApplyAnimationsForAuthoring(new List<CombatAnimation>
-            {
-                new CombatAnimation(CombatAnimationDefinition.Create(STRIKE_ANIMATION_ID), stateName)
-            });
 
             return catalog;
         }

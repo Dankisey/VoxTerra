@@ -33,9 +33,6 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Every damage type that exists this session.")]
         [SerializeField] private List<DamageTypeDefinition> _damageTypes = new List<DamageTypeDefinition>();
 
-        [Tooltip("Every animation the presentation may be asked for this session.")]
-        [SerializeField] private List<CombatAnimationDefinition> _animations = new List<CombatAnimationDefinition>();
-
         [Tooltip("Every weapon that exists this session, melee and ranged alike.")]
         [SerializeField] private List<WeaponDefinition> _weapons = new List<WeaponDefinition>();
 
@@ -64,7 +61,6 @@ namespace _Project.Code.Shared.Combat
         public IReadOnlyList<StatusDefinition> Statuses => _statuses;
         public IReadOnlyList<StatDefinition> Stats => _stats;
         public IReadOnlyList<DamageTypeDefinition> DamageTypes => _damageTypes;
-        public IReadOnlyList<CombatAnimationDefinition> Animations => _animations;
         public IReadOnlyList<WeaponDefinition> Weapons => _weapons;
         public IReadOnlyList<ProjectileDefinition> Projectiles => _projectiles;
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
@@ -137,19 +133,6 @@ namespace _Project.Code.Shared.Combat
             return null;
         }
 
-        public CombatAnimationDefinition AnimationById(ushort id)
-        {
-            for (int i = 0; i < _animations.Count; i++)
-            {
-                CombatAnimationDefinition animation = _animations[i];
-
-                if (animation != null && animation.Id == id)
-                    return animation;
-            }
-
-            return null;
-        }
-
         public StatDefinition StatByKind(CombatStatKind kind)
         {
             for (int i = 0; i < _stats.Count; i++)
@@ -172,7 +155,6 @@ namespace _Project.Code.Shared.Combat
             IEnumerable<StatusDefinition> statuses,
             IEnumerable<StatDefinition> stats,
             IEnumerable<DamageTypeDefinition> damageTypes,
-            IEnumerable<CombatAnimationDefinition> animations,
             IEnumerable<WeaponDefinition> weapons,
             IEnumerable<ProjectileDefinition> projectiles,
             DodgeDefinition dodge = null,
@@ -182,7 +164,6 @@ namespace _Project.Code.Shared.Combat
             _statuses = Copy(statuses);
             _stats = Copy(stats);
             _damageTypes = Copy(damageTypes);
-            _animations = Copy(animations);
             _weapons = Copy(weapons);
             _projectiles = Copy(projectiles);
             _dodge = dodge ?? DodgeDefinition.Default;

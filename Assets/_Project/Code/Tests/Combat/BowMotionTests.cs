@@ -146,9 +146,8 @@ namespace _Project.Code.Tests.Combat
         {
             BowWeaponDefinition bow = LoadBow();
 
-            Assert.That(bow.Animation, Is.Not.Zero, "у лука не задан animation натяжения");
-            Assert.That(LoadPresentation().TryGetAnimation(bow.Animation, out CombatAnimation animation), Is.True);
-            Assert.That(animation.HasBowMotion, Is.True, "animation лука без движения");
+            Assert.That(LoadPresentation().TryGetBow(bow, out BowAnimation animation), Is.True, "у лука нет ответа отображения");
+            Assert.That(animation.HasMotion, Is.True, "поза лука без движения");
         }
 
         /// <remarks>
@@ -290,9 +289,9 @@ namespace _Project.Code.Tests.Combat
 
         private static BowMotionData LoadBowMotion()
         {
-            LoadPresentation().TryGetAnimation(LoadBow().Animation, out CombatAnimation animation);
+            LoadPresentation().TryGetBow(LoadBow(), out BowAnimation animation);
 
-            return animation.Bow;
+            return animation.Motion;
         }
 
         private static BowWeaponDefinition LoadBow()

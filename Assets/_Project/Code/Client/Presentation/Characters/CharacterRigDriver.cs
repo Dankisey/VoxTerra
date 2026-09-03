@@ -224,7 +224,6 @@ namespace _Project.Code.Client.Presentation.Characters
             // Запуск идёт здесь же, до пересчёта позиции: реестр персонажей ходит по кадру
             // позже шагателя, и клип, начатый там, опаздывал бы на кадр — на удар длиной
             // в двенадцать тиков это заметная доля замаха.
-            character.UpdateActionClip(tick);
 
             clip.Update(tick, alpha);
 

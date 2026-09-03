@@ -15,9 +15,6 @@ namespace _Project.Code.Shared.Combat
         private const int DEFAULT_LIFETIME_TICKS = 90;
         private const float DEFAULT_MAX_SUBSTEP = 0.5f;
 
-        [Tooltip("Animation the presentation plays where the projectile lands.")]
-        [SerializeField] private CombatAnimationDefinition _impactAnimation;
-
         [Tooltip("Starting speed in meters per second. A bow overrides it with its own draw strength.")]
         [Min(0f)] [SerializeField] private float _speed;
 
@@ -36,9 +33,6 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("What happens to whatever the projectile hits.")]
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _impactEffects = new List<CombatEffectData>();
 
-        /// <summary>Движение, которое отображение показывает в точке попадания.</summary>
-        public CombatAnimationDefinition ImpactAnimation => _impactAnimation;
-
         public float Speed => _speed;
         public float Gravity => _gravity;
         public float Radius => _radius;
@@ -49,19 +43,17 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static ProjectileDefinition Create(
             ushort id,
-            CombatAnimationDefinition impactAnimation,
             float speed,
             float gravity,
             float radius,
             params CombatEffectData[] impactEffects)
         {
-            return Create(id, impactAnimation, speed, gravity, radius, DEFAULT_LIFETIME_TICKS, DEFAULT_MAX_SUBSTEP, impactEffects);
+            return Create(id, speed, gravity, radius, DEFAULT_LIFETIME_TICKS, DEFAULT_MAX_SUBSTEP, impactEffects);
         }
 
         /// <summary>Собирает определение в памяти со сроком жизни и длиной подшага.</summary>
         public static ProjectileDefinition Create(
             ushort id,
-            CombatAnimationDefinition impactAnimation,
             float speed,
             float gravity,
             float radius,
@@ -71,7 +63,6 @@ namespace _Project.Code.Shared.Combat
         {
             ProjectileDefinition definition = CreateInstance<ProjectileDefinition>();
             definition.SetId(id);
-            definition._impactAnimation = impactAnimation;
             definition._speed = speed;
             definition._gravity = gravity;
             definition._radius = radius;

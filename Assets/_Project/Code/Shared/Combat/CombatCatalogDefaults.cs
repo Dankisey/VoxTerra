@@ -9,16 +9,6 @@ namespace _Project.Code.Shared.Combat
         private const ushort ARROW_ID = 1;
         private const ushort BURN_STATUS_ID = 1;
 
-        private const ushort KATANA_FIRST_ANIMATION_ID = 1;
-        private const ushort KATANA_SECOND_ANIMATION_ID = 2;
-        private const ushort KATANA_THIRD_ANIMATION_ID = 3;
-        private const ushort BOW_DRAW_ANIMATION_ID = 4;
-        private const ushort BOW_RELEASE_ANIMATION_ID = 5;
-        private const ushort ARROW_IMPACT_ANIMATION_ID = 6;
-        private const ushort DODGE_ANIMATION_ID = 7;
-        private const ushort DASH_STRIKE_ANIMATION_ID = 8;
-        private const ushort SHOCKWAVE_ANIMATION_ID = 9;
-        private const ushort HEAL_ANIMATION_ID = 10;
 
         private const ushort DASH_STRIKE_ABILITY_ID = 1;
         private const ushort SHOCKWAVE_ABILITY_ID = 2;
@@ -164,17 +154,6 @@ namespace _Project.Code.Shared.Combat
         /// </remarks>
         public static CombatCatalogData CreateM5Baseline()
         {
-            CombatAnimationDefinition katanaFirst = Named(CombatAnimationDefinition.Create(KATANA_FIRST_ANIMATION_ID), "KatanaFirstStrike");
-            CombatAnimationDefinition katanaSecond = Named(CombatAnimationDefinition.Create(KATANA_SECOND_ANIMATION_ID), "KatanaSecondStrike");
-            CombatAnimationDefinition katanaThird = Named(CombatAnimationDefinition.Create(KATANA_THIRD_ANIMATION_ID), "KatanaThirdStrike");
-            CombatAnimationDefinition bowDraw = Named(CombatAnimationDefinition.Create(BOW_DRAW_ANIMATION_ID), "BowDraw");
-            CombatAnimationDefinition bowRelease = Named(CombatAnimationDefinition.Create(BOW_RELEASE_ANIMATION_ID), "BowRelease");
-            CombatAnimationDefinition arrowImpact = Named(CombatAnimationDefinition.Create(ARROW_IMPACT_ANIMATION_ID), "ArrowImpact");
-            CombatAnimationDefinition dodge = Named(CombatAnimationDefinition.Create(DODGE_ANIMATION_ID), "Dodge");
-            CombatAnimationDefinition dashStrikeAnimation = Named(CombatAnimationDefinition.Create(DASH_STRIKE_ANIMATION_ID), "DashStrike");
-            CombatAnimationDefinition shockwaveAnimation = Named(CombatAnimationDefinition.Create(SHOCKWAVE_ANIMATION_ID), "Shockwave");
-            CombatAnimationDefinition healAnimation = Named(CombatAnimationDefinition.Create(HEAL_ANIMATION_ID), "Heal");
-
             DamageTypeDefinition physical = Named(DamageTypeDefinition.Create(PHYSICAL_DAMAGE_TYPE_ID), "Physical");
 
             StatDefinition health = Named(StatDefinition.Create(HEALTH_STAT_ID, CombatStatKind.Health, 100f), "Health");
@@ -183,7 +162,6 @@ namespace _Project.Code.Shared.Combat
 
             ProjectileDefinition arrow = Named(ProjectileDefinition.Create(
                 ARROW_ID,
-                arrowImpact,
                 ARROW_SPEED,
                 GRAVITY,
                 ARROW_RADIUS,
@@ -193,7 +171,6 @@ namespace _Project.Code.Shared.Combat
 
             StatusDefinition burn = Named(StatusDefinition.Create(
                 BURN_STATUS_ID,
-                arrowImpact,
                 BURN_DURATION_TICKS,
                 BURN_PERIOD_TICKS,
                 BURN_MAX_STACKS,
@@ -205,7 +182,6 @@ namespace _Project.Code.Shared.Combat
 
             AbilityDefinition dashStrike = Named(AbilityDefinition.Create(
                 DASH_STRIKE_ABILITY_ID,
-                dashStrikeAnimation,
                 DASH_STRIKE_COOLDOWN_TICKS,
                 DASH_STRIKE_CHARGES,
                 DASH_STRIKE_WINDUP_TICKS,
@@ -216,7 +192,6 @@ namespace _Project.Code.Shared.Combat
 
             AbilityDefinition shockwave = Named(AbilityDefinition.Create(
                 SHOCKWAVE_ABILITY_ID,
-                shockwaveAnimation,
                 SHOCKWAVE_COOLDOWN_TICKS,
                 SHOCKWAVE_CHARGES,
                 SHOCKWAVE_WINDUP_TICKS,
@@ -228,7 +203,6 @@ namespace _Project.Code.Shared.Combat
 
             AbilityDefinition heal = Named(AbilityDefinition.Create(
                 HEAL_ABILITY_ID,
-                healAnimation,
                 HEAL_COOLDOWN_TICKS,
                 HEAL_CHARGES,
                 HEAL_WINDUP_TICKS,
@@ -240,7 +214,6 @@ namespace _Project.Code.Shared.Combat
             MeleeWeaponDefinition katana = Named(MeleeWeaponDefinition.Create(
                 KATANA_ID,
                 new CombatActionTiming(
-                    katanaFirst,
                     FIRST_WINDUP_TICKS,
                     FIRST_ACTIVE_TICKS,
                     FIRST_RECOVERY_TICKS,
@@ -249,7 +222,6 @@ namespace _Project.Code.Shared.Combat
                     KatanaStrikeShape(FIRST_KATANA_REACH, 100f),
                     new DamageCombatEffectData(FIRST_KATANA_DAMAGE, physical)),
                 new CombatActionTiming(
-                    katanaSecond,
                     SECOND_WINDUP_TICKS,
                     SECOND_ACTIVE_TICKS,
                     SECOND_RECOVERY_TICKS,
@@ -258,7 +230,6 @@ namespace _Project.Code.Shared.Combat
                     KatanaStrikeShape(SECOND_KATANA_REACH, 115f),
                     new DamageCombatEffectData(SECOND_KATANA_DAMAGE, physical)),
                 new CombatActionTiming(
-                    katanaThird,
                     THIRD_WINDUP_TICKS,
                     THIRD_ACTIVE_TICKS,
                     THIRD_RECOVERY_TICKS,
@@ -269,7 +240,6 @@ namespace _Project.Code.Shared.Combat
 
             BowWeaponDefinition bow = Named(BowWeaponDefinition.Create(
                 BOW_ID,
-                bowDraw,
                 arrow,
                 BOW_MIN_DRAW_TICKS,
                 BOW_MAX_DRAW_TICKS,
@@ -286,11 +256,6 @@ namespace _Project.Code.Shared.Combat
                 new[] { burn },
                 new[] { health, stamina, moveSpeed },
                 new[] { physical },
-                new[]
-                {
-                    katanaFirst, katanaSecond, katanaThird, bowDraw, bowRelease,
-                    arrowImpact, dodge, dashStrikeAnimation, shockwaveAnimation, healAnimation
-                },
                 new WeaponDefinition[] { katana, bow },
                 new[] { arrow },
                 DodgeDefinition.Default);

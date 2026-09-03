@@ -12,9 +12,6 @@ namespace _Project.Code.Shared.Combat
     [CreateAssetMenu(fileName = "BowWeapon", menuName = "CubePG/Combat/Weapon/Bow")]
     public sealed class BowWeaponDefinition : WeaponDefinition
     {
-        [Tooltip("Animation the presentation plays across the whole shot.")]
-        [SerializeField] private CombatAnimationDefinition _animation;
-
         [Tooltip("Arrow this bow shoots.")]
         [SerializeField] private ProjectileDefinition _projectile;
 
@@ -45,9 +42,6 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Ticks of recovery after the release before the character can act again.")]
         [Min(0)] [SerializeField] private int _recoveryTicks;
 
-        /// <summary>Движение, которое отображение показывает на весь выстрел.</summary>
-        public CombatAnimationDefinition Animation => _animation;
-
         /// <summary>Стрела, которую выпускает этот лук.</summary>
         public ProjectileDefinition Projectile => _projectile;
 
@@ -64,7 +58,6 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static BowWeaponDefinition Create(
             ushort id,
-            CombatAnimationDefinition animation,
             ProjectileDefinition projectile,
             int minDrawTicks,
             int maxDrawTicks,
@@ -78,7 +71,6 @@ namespace _Project.Code.Shared.Combat
         {
             BowWeaponDefinition definition = CreateInstance<BowWeaponDefinition>();
             definition.SetId(id);
-            definition._animation = animation;
             definition._projectile = projectile;
             definition._minDrawTicks = minDrawTicks;
             definition._maxDrawTicks = maxDrawTicks;

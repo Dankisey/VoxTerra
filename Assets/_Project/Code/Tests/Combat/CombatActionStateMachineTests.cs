@@ -397,15 +397,14 @@ namespace _Project.Code.Tests.Combat
         {
             return MeleeWeaponDefinition.Create(
                 (ushort)CombatActionId.Katana,
-                Strike(1, 4, 2, 6),
-                Strike(2, 5, 2, 6),
-                Strike(3, 7, 3, 7));
+                Strike(4, 2, 6),
+                Strike(5, 2, 6),
+                Strike(7, 3, 7));
         }
 
-        private static CombatActionTiming Strike(ushort animationId, int windup, int active, int recovery)
+        private static CombatActionTiming Strike(int windup, int active, int recovery)
         {
             return new CombatActionTiming(
-                CombatAnimationDefinition.Create(animationId),
                 windup,
                 active,
                 recovery,

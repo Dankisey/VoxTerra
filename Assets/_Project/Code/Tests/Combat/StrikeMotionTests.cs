@@ -116,10 +116,8 @@ namespace _Project.Code.Tests.Combat
         {
             CombatAnimationCatalog presentation = LoadPresentation();
 
-            for (int index = 0; index < presentation.Animations.Count; index++)
+            foreach (StrikeAnimation animation in AllStrikes(presentation))
             {
-                CombatAnimation animation = presentation.Animations[index];
-
                 if (animation.HasMotion == false)
                     continue;
 
@@ -150,7 +148,7 @@ namespace _Project.Code.Tests.Combat
             {
                 CombatActionTiming action = katana.Actions[index];
 
-                Assert.That(presentation.TryGetAnimation(action.Animation, out CombatAnimation animation), Is.True);
+                StrikeAnimation animation = StrikeOf(presentation, katana, index);
                 Assert.That(animation.HasMotion, Is.True, "Удар " + index + " остался без движения");
 
                 foreach (CombatActionPhase phase in PHASE_ORDER)
@@ -169,7 +167,7 @@ namespace _Project.Code.Tests.Combat
             // Круг обязан замкнуться: после последнего удара связка начинается заново,
             // и если её первый замах стартует не оттуда, где кончился третий удар,
             // перезапуск выглядит рывком.
-            Assert.That(presentation.TryGetAnimation(katana.Actions[0].Animation, out CombatAnimation first), Is.True);
+            StrikeAnimation first = StrikeOf(presentation, katana, 0);
             AssertSamePose(previous, first.Motion.Windup.From, previousName + " -> связка заново");
         }
 
@@ -188,7 +186,7 @@ namespace _Project.Code.Tests.Combat
 
             for (int index = 0; index < katana.Actions.Count; index++)
             {
-                Assert.That(presentation.TryGetAnimation(katana.Actions[index].Animation, out CombatAnimation animation), Is.True);
+                StrikeAnimation animation = StrikeOf(presentation, katana, index);
                 Assert.That(animation.SheathesOnFinish, Is.EqualTo(index == last), "удар " + (index + 1) + ": ното не на своём месте");
                 Assert.That(animation.DrawsFromSheath, Is.EqualTo(index == 0), "удар " + (index + 1) + ": вынимание не на своём месте");
             }
@@ -209,7 +207,7 @@ namespace _Project.Code.Tests.Combat
 
             for (int index = 0; index < katana.Actions.Count; index++)
             {
-                Assert.That(presentation.TryGetAnimation(katana.Actions[index].Animation, out CombatAnimation animation), Is.True);
+                StrikeAnimation animation = StrikeOf(presentation, katana, index);
 
                 blades[index] = animation.Motion.Finish.To.BladeDirection;
             }
@@ -240,10 +238,8 @@ namespace _Project.Code.Tests.Combat
         {
             CombatAnimationCatalog presentation = LoadPresentation();
 
-            for (int index = 0; index < presentation.Animations.Count; index++)
+            foreach (StrikeAnimation animation in AllStrikes(presentation))
             {
-                CombatAnimation animation = presentation.Animations[index];
-
                 if (animation.HasMotion == false)
                     continue;
 
@@ -254,7 +250,7 @@ namespace _Project.Code.Tests.Combat
                     Assert.That(
                         finish.HoldShare,
                         Is.GreaterThan(MIN_SHEATHE_HOLD_SHARE),
-                        "Animation " + animation.Id + ": ното начинается раньше, чем поза успевает постоять");
+                        "Поза " + animation.name + ": ното начинается раньше, чем поза успевает постоять");
 
                     continue;
                 }
@@ -263,8 +259,8 @@ namespace _Project.Code.Tests.Combat
                 float blade = math.degrees(math.acos(math.clamp(
                     math.dot((float3)finish.From.BladeDirection, (float3)finish.To.BladeDirection), -1f, 1f)));
 
-                Assert.That(hand, Is.LessThan(MAX_FINISH_DRIFT), "Animation " + animation.Id + ": кисть уехала за фиксацию");
-                Assert.That(blade, Is.LessThan(MAX_FINISH_BLADE_DEGREES), "Animation " + animation.Id + ": клинок повернулся за фиксацию");
+                Assert.That(hand, Is.LessThan(MAX_FINISH_DRIFT), "Поза " + animation.name + ": кисть уехала за фиксацию");
+                Assert.That(blade, Is.LessThan(MAX_FINISH_BLADE_DEGREES), "Поза " + animation.name + ": клинок повернулся за фиксацию");
             }
         }
 
@@ -284,7 +280,7 @@ namespace _Project.Code.Tests.Combat
             {
                 CombatActionTiming action = katana.Actions[index];
 
-                Assert.That(presentation.TryGetAnimation(action.Animation, out CombatAnimation animation), Is.True);
+                StrikeAnimation animation = StrikeOf(presentation, katana, index);
 
                 if (animation.SheathesOnFinish == false)
                     continue;
@@ -305,7 +301,7 @@ namespace _Project.Code.Tests.Combat
         {
             CombatAnimationCatalog presentation = LoadPresentation();
 
-            Assert.That(presentation.TryGetAnimation(FIRST_STRIKE_ANIMATION_ID, out CombatAnimation animation), Is.True);
+            StrikeAnimation animation = FirstKatanaStrike(presentation);
 
             StrikePose finish = animation.Motion.Finish.To;
             StrikePose start = animation.Motion.Windup.From;
@@ -333,10 +329,7 @@ namespace _Project.Code.Tests.Combat
             {
                 AbilityDefinition ability = abilities[index];
 
-                Assert.That(
-                    presentation.TryGetAnimation(ability.Animation, out CombatAnimation animation),
-                    Is.True,
-                    "способность " + ability.Id + ": у animation " + ability.Animation + " нет ответа отображения");
+                StrikeAnimation animation = StrikeOf(presentation, ability);
                 Assert.That(animation.HasMotion, Is.True, "способность " + ability.Id + " осталась без движения");
             }
         }
@@ -357,7 +350,7 @@ namespace _Project.Code.Tests.Combat
             CombatAnimationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
 
-            Assert.That(presentation.TryGetAnimation(FIRST_STRIKE_ANIMATION_ID, out CombatAnimation first), Is.True);
+            StrikeAnimation first = FirstKatanaStrike(presentation);
 
             StrikePose guard = first.Motion.Windup.From;
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
@@ -366,7 +359,7 @@ namespace _Project.Code.Tests.Combat
             {
                 AbilityDefinition ability = abilities[index];
 
-                Assert.That(presentation.TryGetAnimation(ability.Animation, out CombatAnimation animation), Is.True);
+                StrikeAnimation animation = StrikeOf(presentation, ability);
 
                 string name = "способность " + ability.Id;
                 StrikeMotionData motion = animation.Motion;
@@ -380,24 +373,24 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <summary>Анимации действий, у которых есть направленный объём попадания.</summary>
-        private static HashSet<ushort> DirectedAnimationIds(CombatCatalog combat)
+        /// <summary>Позы действий, у которых есть направленный объём попадания.</summary>
+        private static HashSet<StrikeAnimation> DirectedStrikes(CombatCatalog combat, CombatAnimationCatalog presentation)
         {
-            HashSet<ushort> ids = new HashSet<ushort>();
+            HashSet<StrikeAnimation> strikes = new HashSet<StrikeAnimation>();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
 
             for (int index = 0; index < katana.Actions.Count; index++)
-                ids.Add(CombatDefinition.IdOf(katana.Actions[index].Animation));
+                strikes.Add(StrikeOf(presentation, katana, index));
 
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
 
             for (int index = 0; index < abilities.Count; index++)
             {
                 if (abilities[index].Targeting is TargetsInVolumeCombatTargetingData)
-                    ids.Add(CombatDefinition.IdOf(abilities[index].Animation));
+                    strikes.Add(StrikeOf(presentation, abilities[index]));
             }
 
-            return ids;
+            return strikes;
         }
 
         private static void AssertSamePose(StrikePose left, StrikePose right, string where)
@@ -425,22 +418,20 @@ namespace _Project.Code.Tests.Combat
         public void Asset_ActivePhasePointsForward()
         {
             CombatAnimationCatalog presentation = LoadPresentation();
-            HashSet<ushort> directed = DirectedAnimationIds(LoadCombat());
+            HashSet<StrikeAnimation> directed = DirectedStrikes(LoadCombat(), presentation);
 
-            for (int index = 0; index < presentation.Animations.Count; index++)
+            foreach (StrikeAnimation animation in AllStrikes(presentation))
             {
-                CombatAnimation animation = presentation.Animations[index];
-
-                if (animation.HasMotion == false || directed.Contains(animation.Id) == false)
+                if (animation.HasMotion == false || directed.Contains(animation) == false)
                     continue;
 
                 float3 middle = StrikeMotion.TipOf(StrikeMotion.Evaluate(animation.Motion, CombatActionPhase.Active, 0.5f));
 
-                Assert.That(middle.z, Is.GreaterThan(0.8f), "Animation " + animation.Id + ": середина удара не перед персонажем");
+                Assert.That(middle.z, Is.GreaterThan(0.8f), "Поза " + animation.name + ": середина удара не перед персонажем");
                 Assert.That(
                     math.abs(math.degrees(math.atan2(middle.x, middle.z))),
                     Is.LessThan(45f),
-                    "Animation " + animation.Id + ": середина удара уехала вбок");
+                    "Поза " + animation.name + ": середина удара уехала вбок");
             }
         }
 
@@ -460,7 +451,7 @@ namespace _Project.Code.Tests.Combat
             {
                 CombatActionTiming action = katana.Actions[index];
 
-                Assert.That(presentation.TryGetAnimation(action.Animation, out CombatAnimation animation), Is.True);
+                StrikeAnimation animation = StrikeOf(presentation, katana, index);
                 Assert.That(animation.HasMotion, Is.True, "Удар " + index + " остался без движения");
 
                 float reach = ReachOf(animation.Motion);
@@ -491,7 +482,53 @@ namespace _Project.Code.Tests.Combat
             return reach;
         }
 
-        private static void AssertPhaseIsClear(CombatAnimation animation, CombatActionPhase phase)
+        /// <summary>Все позы ударов каталога: удары оружия плюс способности.</summary>
+        private static IEnumerable<StrikeAnimation> AllStrikes(CombatAnimationCatalog presentation)
+        {
+            for (int index = 0; index < presentation.Weapons.Count; index++)
+            {
+                IReadOnlyList<StrikeAnimation> strikes = presentation.Weapons[index].Strikes;
+
+                for (int strike = 0; strike < strikes.Count; strike++)
+                {
+                    if (strikes[strike] != null)
+                        yield return strikes[strike];
+                }
+            }
+
+            for (int index = 0; index < presentation.Abilities.Count; index++)
+            {
+                if (presentation.Abilities[index].Animation != null)
+                    yield return presentation.Abilities[index].Animation;
+            }
+        }
+
+        private static StrikeAnimation StrikeOf(CombatAnimationCatalog presentation, MeleeWeaponDefinition weapon, int comboIndex)
+        {
+            Assert.That(
+                presentation.TryGetStrike(weapon, comboIndex, out StrikeAnimation strike),
+                Is.True,
+                "у удара " + comboIndex + " нет ответа отображения");
+
+            return strike;
+        }
+
+        private static StrikeAnimation StrikeOf(CombatAnimationCatalog presentation, AbilityDefinition ability)
+        {
+            Assert.That(
+                presentation.TryGetAbility(ability, out StrikeAnimation strike),
+                Is.True,
+                "способность " + ability.Id + ": нет ответа отображения");
+
+            return strike;
+        }
+
+        private static StrikeAnimation FirstKatanaStrike(CombatAnimationCatalog presentation)
+        {
+            return StrikeOf(presentation, LoadCombat().Definitions.MeleeWeaponById(KATANA_WEAPON_ID), 0);
+        }
+
+        private static void AssertPhaseIsClear(StrikeAnimation animation, CombatActionPhase phase)
         {
             float worst = 0f;
             float worstAt = 0f;
@@ -511,7 +548,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 worst,
                 Is.LessThan(ALLOWED_PENETRATION),
-                "Animation " + animation.Id + ", фаза " + phase + ": клинок в теле на " + worst + " м при t=" + worstAt);
+                "Поза " + animation.name + ", фаза " + phase + ": клинок в теле на " + worst + " м при t=" + worstAt);
         }
 
         private static CombatAnimationCatalog LoadPresentation()

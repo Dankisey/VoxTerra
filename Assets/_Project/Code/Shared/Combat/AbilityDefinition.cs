@@ -20,9 +20,6 @@ namespace _Project.Code.Shared.Combat
         private const int DEFAULT_ACTIVE_TICKS = 1;
         private const int DEFAULT_RECOVERY_TICKS = 6;
 
-        [Tooltip("Animation the presentation plays for this ability.")]
-        [SerializeField] private CombatAnimationDefinition _animation;
-
         [Tooltip("Ticks before one spent charge comes back. Zero means the ability is always ready.")]
         [Min(0)] [SerializeField] private int _cooldownTicks;
 
@@ -44,9 +41,6 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("What the ability does to everything it picked, in order.")]
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _effects = new List<CombatEffectData>();
 
-        /// <summary>Движение, которое отображение показывает на эту способность.</summary>
-        public CombatAnimationDefinition Animation => _animation;
-
         public int CooldownTicks => _cooldownTicks;
 
         /// <summary>Сколько применений копится про запас. Единица — обычная способность без запаса.</summary>
@@ -65,17 +59,15 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static AbilityDefinition Create(
             ushort id,
-            CombatAnimationDefinition animation,
             CombatTargetingData targeting,
             params CombatEffectData[] effects)
         {
-            return Create(id, animation, 0, 1, targeting, effects);
+            return Create(id, 0, 1, targeting, effects);
         }
 
         /// <summary>Собирает определение в памяти с откатом и запасом зарядов.</summary>
         public static AbilityDefinition Create(
             ushort id,
-            CombatAnimationDefinition animation,
             int cooldownTicks,
             int maxCharges,
             CombatTargetingData targeting,
@@ -83,7 +75,6 @@ namespace _Project.Code.Shared.Combat
         {
             return Create(
                 id,
-                animation,
                 cooldownTicks,
                 maxCharges,
                 DEFAULT_WINDUP_TICKS,
@@ -96,7 +87,6 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Собирает определение в памяти со всеми фазами.</summary>
         public static AbilityDefinition Create(
             ushort id,
-            CombatAnimationDefinition animation,
             int cooldownTicks,
             int maxCharges,
             int windupTicks,
@@ -107,7 +97,6 @@ namespace _Project.Code.Shared.Combat
         {
             AbilityDefinition definition = CreateInstance<AbilityDefinition>();
             definition.SetId(id);
-            definition._animation = animation;
             definition._cooldownTicks = cooldownTicks;
             definition._maxCharges = maxCharges < 1 ? 1 : maxCharges;
             definition._windupTicks = windupTicks;

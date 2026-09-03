@@ -31,7 +31,6 @@ namespace _Project.Code.Editor.Combat
         {
             CombatCatalogData definitions = CombatCatalogDefaults.CreateM5Baseline();
 
-            ClearDefinitions("Animations");
             ClearDefinitions("DamageTypes");
             ClearDefinitions("Stats");
             ClearDefinitions("Statuses");
@@ -39,7 +38,6 @@ namespace _Project.Code.Editor.Combat
             ClearDefinitions("Abilities");
             ClearDefinitions("Weapons");
 
-            Write("Animations", definitions.Animations);
             Write("DamageTypes", definitions.DamageTypes);
             Write("Stats", definitions.Stats);
             Write("Statuses", definitions.Statuses);
