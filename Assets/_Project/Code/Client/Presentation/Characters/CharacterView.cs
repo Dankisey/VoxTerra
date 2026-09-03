@@ -30,7 +30,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly CharacterAssembler _assembler;
         private readonly WeaponAssembler _weaponAssembler;
         private readonly CombatCatalog _combatCatalog;
-        private readonly CombatPresentationCatalog _presentationCatalog;
+        private readonly CombatAnimationCatalog _presentationCatalog;
         private readonly CharacterAnimationSettings _settings;
         private readonly FootPlacement _feet = new FootPlacement();
         private readonly BodyMotion _body = new BodyMotion();
@@ -67,7 +67,7 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAssembler assembler,
             WeaponAssembler weaponAssembler,
             CombatCatalog combatCatalog,
-            CombatPresentationCatalog presentationCatalog,
+            CombatAnimationCatalog presentationCatalog,
             CharacterAnimationSettings settings)
         {
             _rig = rig;
@@ -640,29 +640,29 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private bool IsBladeStowed()
         {
-            CombatPresentationCue cue = null;
-            bool hasCue = _bridge.TryGetVisibleAction(out VisibleCombatAction action)
-                && ActionClips.TryResolveCue(
+            CombatAnimation animation = null;
+            bool hasAnimation = _bridge.TryGetVisibleAction(out VisibleCombatAction action)
+                && ActionClips.TryResolveAnimation(
                     _combatCatalog,
                     _presentationCatalog,
                     _bridge.EquippedWeaponId,
                     _bridge.Abilities,
                     action,
-                    out cue);
+                    out animation);
 
             // Действия нет — оружие в стойке, и убрано оно или нет, знает каталог моделей.
             // У катаны убрано: клинок переезжает в ножны сразу, потому что у удара,
             // кончающегося рядом с ножнами, он иначе торчал бы у бедра лишние тики.
             // У лука ножен нет вовсе, и это же правило держало его на спине даже
-            // в натяжении — cue у лука не разбирается, и отсутствие cue читалось как «убрано».
-            // Ножны спрашиваются и в ветке с cue: способности играются любым оружием,
+            // в натяжении — анимация у лука не разбирается, и её отсутствие читалось как «убрано».
+            // Ножны спрашиваются и в ветке с анимацией: способности играются любым оружием,
             // а «вынимает из ножен» у лука не значит ничего.
-            if (hasCue == false)
+            if (hasAnimation == false)
                 return _weapon != null && _weapon.StowsInGuard;
 
             return _weapon != null
                 && _weapon.StowsInGuard
-                && cue.DrawsFromSheath
+                && animation.DrawsFromSheath
                 && _bridge.VisibleActionPhase == CombatActionPhase.Windup;
         }
 
@@ -683,13 +683,13 @@ namespace _Project.Code.Client.Presentation.Characters
             if (_bridge.TryGetVisibleAction(out VisibleCombatAction action) == false)
                 return false;
 
-            if (ActionClips.TryResolveCue(
+            if (ActionClips.TryResolveAnimation(
                     _combatCatalog,
                     _presentationCatalog,
                     _bridge.EquippedWeaponId,
                     _bridge.Abilities,
                     action,
-                    out CombatPresentationCue cue) == false)
+                    out CombatAnimation animation) == false)
                 return true;
 
             // Вторая кисть сходит с рукояти ровно в тот момент, когда клинок поехал в ножны,
@@ -697,7 +697,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // отхода — то есть пока удар ещё держал позу, — и хват выглядел брошенным;
             // а проверка одной только фазы возвращала двуручный хват на фиксации, и кисть
             // прыгала с ножен на рукоять и обратно.
-            return cue.IsTwoHandedGrip && IsCarryingToSheath(cue) == false;
+            return animation.IsTwoHandedGrip && IsCarryingToSheath(animation) == false;
         }
 
         /// <summary>Идёт ли прямо сейчас перенос клинка в ножны.</summary>
@@ -706,12 +706,12 @@ namespace _Project.Code.Client.Presentation.Characters
         /// доля фиксации (<c>HoldShare</c> движения) уводит клинок. Момент берётся из того же
         /// числа, что ведёт саму дугу, — второе число тут разошлось бы с первым.
         /// </remarks>
-        private bool IsCarryingToSheath(CombatPresentationCue cue)
+        private bool IsCarryingToSheath(CombatAnimation animation)
         {
-            return cue.SheathesOnFinish
+            return animation.SheathesOnFinish
                 && _bridge.VisibleActionPhase == CombatActionPhase.Finish
                 && _strike.IsActive
-                && _strike.Progress >= cue.Motion.Finish.HoldShare;
+                && _strike.Progress >= animation.Motion.Finish.HoldShare;
         }
 
         /// <summary>Точка покоя свободной кисти, когда её не зовут на рукоять.</summary>

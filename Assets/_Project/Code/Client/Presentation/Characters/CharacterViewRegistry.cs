@@ -32,7 +32,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly WeaponAssembler _weaponAssembler;
         private readonly CharacterAnimationSettings _settings;
         private readonly CombatCatalog _combatCatalog;
-        private readonly CombatPresentationCatalog _presentationCatalog;
+        private readonly CombatAnimationCatalog _presentationCatalog;
         private readonly IWorld _world;
         private readonly Dictionary<int, CharacterView> _views = new Dictionary<int, CharacterView>();
 
@@ -42,7 +42,7 @@ namespace _Project.Code.Client.Presentation.Characters
             WeaponAssembler weaponAssembler,
             CharacterAnimationSettings settings,
             CombatCatalog combatCatalog,
-            CombatPresentationCatalog presentationCatalog,
+            CombatAnimationCatalog presentationCatalog,
             IWorld world)
         {
             _network = network;

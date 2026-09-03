@@ -3,19 +3,19 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Визуальный ответ на simulation cue. Этот каталог не входит в хэш боевой симуляции.</summary>
+    /// <summary>Визуальный ответ на анимацию из симуляции. Этот каталог не входит в хэш боевой симуляции.</summary>
     /// <remarks>
-    /// Связь с симуляцией — один номер cue. Боевой каталог знает, что у первого удара катаны
-    /// cue номер 1; что именно показать на этот номер, знает только клиент, и поменять клип
+    /// Связь с симуляцией — один номер анимации. Боевой каталог знает, что у первого удара катаны
+    /// анимация номер 1; что именно показать на этот номер, знает только клиент, и поменять клип
     /// можно не трогая ни одного числа боя.
     /// </remarks>
-    [CreateAssetMenu(fileName = "CombatPresentationCatalog", menuName = "CubePG/Combat/Presentation Catalog")]
-    public sealed class CombatPresentationCatalog : ScriptableObject
+    [CreateAssetMenu(fileName = "CombatAnimationCatalog", menuName = "CubePG/Combat/Animation Catalog")]
+    public sealed class CombatAnimationCatalog : ScriptableObject
     {
-        [SerializeField] private List<CombatPresentationCue> _cues = new List<CombatPresentationCue>();
+        [SerializeField] private List<CombatAnimation> _animations = new List<CombatAnimation>();
         [SerializeField] private CombatFeedbackSettings _feedback = new CombatFeedbackSettings();
 
-        public IReadOnlyList<CombatPresentationCue> Cues => _cues;
+        public IReadOnlyList<CombatAnimation> Animations => _animations;
         public CombatFeedbackSettings Feedback
         {
             get
@@ -27,27 +27,27 @@ namespace _Project.Code.Client.Presentation.Combat
             }
         }
 
-        public bool TryGetCue(ushort id, out CombatPresentationCue cue)
+        public bool TryGetAnimation(ushort id, out CombatAnimation animation)
         {
-            for (int i = 0; i < _cues.Count; i++)
+            for (int i = 0; i < _animations.Count; i++)
             {
-                if (_cues[i].Id != id)
+                if (_animations[i].Id != id)
                     continue;
 
-                cue = _cues[i];
+                animation = _animations[i];
 
                 return true;
             }
 
-            cue = null;
+            animation = null;
 
             return false;
         }
 
         /// <summary>Подменяет весь список. Только для авторинга и тестов.</summary>
-        public void ApplyCuesForAuthoring(IEnumerable<CombatPresentationCue> cues)
+        public void ApplyAnimationsForAuthoring(IEnumerable<CombatAnimation> animations)
         {
-            _cues = cues == null ? new List<CombatPresentationCue>() : new List<CombatPresentationCue>(cues);
+            _animations = animations == null ? new List<CombatAnimation>() : new List<CombatAnimation>(animations);
         }
     }
 
@@ -85,7 +85,7 @@ namespace _Project.Code.Client.Presentation.Combat
     /// в тиках, а человек в инспекторе видит, о каком клипе речь.
     /// </remarks>
     [System.Serializable]
-    public sealed class CombatPresentationCue
+    public sealed class CombatAnimation
     {
         [SerializeField] private ushort _id;
         [SerializeField] private string _animatorStateName;
@@ -111,24 +111,24 @@ namespace _Project.Code.Client.Presentation.Combat
         [SerializeField] private bool _isTwoHandedGrip;
         [SerializeField] private bool _sheathesOnFinish;
 
-        public CombatPresentationCue()
+        public CombatAnimation()
         {
         }
 
-        public CombatPresentationCue(ushort id, string animatorStateName, AnimationClip clip = null)
+        public CombatAnimation(ushort id, string animatorStateName, AnimationClip clip = null)
         {
             _id = id;
             _animatorStateName = animatorStateName;
             _clip = clip;
         }
 
-        public CombatPresentationCue(ushort id, StrikeMotionData motion)
+        public CombatAnimation(ushort id, StrikeMotionData motion)
         {
             _id = id;
             _motion = motion;
         }
 
-        public CombatPresentationCue(ushort id, BowMotionData bowMotion)
+        public CombatAnimation(ushort id, BowMotionData bowMotion)
         {
             _id = id;
             _bowMotion = bowMotion;
@@ -136,26 +136,26 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public ushort Id => _id;
 
-        /// <summary>Имя состояния в контроллере персонажа. Пустое означает «клипа на этот cue нет».</summary>
+        /// <summary>Имя состояния в контроллере персонажа. Пустое означает «клипа на эту анимацию нет».</summary>
         public string AnimatorStateName => _animatorStateName;
 
         public AnimationClip Clip => _clip;
         public GameObject EffectPrefab => _effectPrefab;
         public AudioClip Sound => _sound;
 
-        /// <summary>Есть ли у cue клип, который вообще можно проиграть.</summary>
+        /// <summary>Есть ли у анимации клип, который вообще можно проиграть.</summary>
         public bool HasClip => string.IsNullOrEmpty(_animatorStateName) == false;
 
         /// <summary>Движение удара, посчитанное кодом. Приоритетнее клипа.</summary>
         public StrikeMotionData Motion => _motion;
 
-        /// <summary>Задано ли у cue процедурное движение удара.</summary>
+        /// <summary>Задано ли у анимации процедурное движение удара.</summary>
         public bool HasMotion => _motion != null && _motion.IsFilled;
 
         /// <summary>Движение лука, посчитанное кодом.</summary>
         public BowMotionData Bow => _bowMotion;
 
-        /// <summary>Задано ли у cue процедурное движение лука.</summary>
+        /// <summary>Задано ли у анимации процедурное движение лука.</summary>
         public bool HasBowMotion => _bowMotion != null && _bowMotion.IsFilled;
 
         /// <summary>

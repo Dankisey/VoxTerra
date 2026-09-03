@@ -361,7 +361,7 @@ namespace _Project.Code.Shared.Combat
         private const int DEFAULT_RECOVERY_TICKS = 6;
 
         [SerializeField] private ushort _id;
-        [SerializeField] private ushort _cueId;
+        [SerializeField] private ushort _animationId;
         [Min(0)] [SerializeField] private int _cooldownTicks;
         [Min(0f)] [SerializeField] private float _resourceCost;
         [Min(0)] [SerializeField] private int _windupTicks = DEFAULT_WINDUP_TICKS;
@@ -371,7 +371,7 @@ namespace _Project.Code.Shared.Combat
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _effects = new List<CombatEffectData>();
 
         public ushort Id => _id;
-        public ushort CueId => _cueId;
+        public ushort AnimationId => _animationId;
         public int CooldownTicks => _cooldownTicks;
         public float ResourceCost => _resourceCost;
         public int WindupTicks => _windupTicks;
@@ -384,21 +384,21 @@ namespace _Project.Code.Shared.Combat
         {
         }
 
-        public AbilityDefinition(ushort id, ushort cueId, CombatTargetingData targeting, params CombatEffectData[] effects)
-            : this(id, cueId, 0, 0f, targeting, effects)
+        public AbilityDefinition(ushort id, ushort animationId, CombatTargetingData targeting, params CombatEffectData[] effects)
+            : this(id, animationId, 0, 0f, targeting, effects)
         {
         }
 
         public AbilityDefinition(
             ushort id,
-            ushort cueId,
+            ushort animationId,
             int cooldownTicks,
             float resourceCost,
             CombatTargetingData targeting,
             params CombatEffectData[] effects)
             : this(
                 id,
-                cueId,
+                animationId,
                 cooldownTicks,
                 resourceCost,
                 DEFAULT_WINDUP_TICKS,
@@ -411,7 +411,7 @@ namespace _Project.Code.Shared.Combat
 
         public AbilityDefinition(
             ushort id,
-            ushort cueId,
+            ushort animationId,
             int cooldownTicks,
             float resourceCost,
             int windupTicks,
@@ -421,7 +421,7 @@ namespace _Project.Code.Shared.Combat
             params CombatEffectData[] effects)
         {
             _id = id;
-            _cueId = cueId;
+            _animationId = animationId;
             _cooldownTicks = cooldownTicks;
             _resourceCost = resourceCost;
             _windupTicks = windupTicks;
@@ -451,7 +451,7 @@ namespace _Project.Code.Shared.Combat
     public sealed class StatusDefinition
     {
         [SerializeField] private ushort _id;
-        [SerializeField] private ushort _cueId;
+        [SerializeField] private ushort _animationId;
         [Min(0)] [SerializeField] private int _durationTicks;
         [Min(1)] [SerializeField] private int _maxStacks = 1;
         [SerializeField] private StatusStackPolicy _stackPolicy;
@@ -462,7 +462,7 @@ namespace _Project.Code.Shared.Combat
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _periodicEffects = new List<CombatEffectData>();
 
         public ushort Id => _id;
-        public ushort CueId => _cueId;
+        public ushort AnimationId => _animationId;
         public int DurationTicks => _durationTicks;
         public int MaxStacks => _maxStacks;
         public StatusStackPolicy StackPolicy => _stackPolicy;
@@ -476,10 +476,10 @@ namespace _Project.Code.Shared.Combat
         {
         }
 
-        public StatusDefinition(ushort id, ushort cueId, int durationTicks, int periodTicks, params CombatEffectData[] periodicEffects)
+        public StatusDefinition(ushort id, ushort animationId, int durationTicks, int periodTicks, params CombatEffectData[] periodicEffects)
             : this(
                 id,
-                cueId,
+                animationId,
                 durationTicks,
                 periodTicks,
                 1,
@@ -493,7 +493,7 @@ namespace _Project.Code.Shared.Combat
 
         public StatusDefinition(
             ushort id,
-            ushort cueId,
+            ushort animationId,
             int durationTicks,
             int periodTicks,
             int maxStacks,
@@ -504,7 +504,7 @@ namespace _Project.Code.Shared.Combat
             params CombatEffectData[] periodicEffects)
         {
             _id = id;
-            _cueId = cueId;
+            _animationId = animationId;
             _durationTicks = durationTicks;
             _maxStacks = maxStacks;
             _stackPolicy = stackPolicy;
@@ -571,17 +571,17 @@ namespace _Project.Code.Shared.Combat
     }
 
     [Serializable]
-    public sealed class CombatCueDefinition
+    public sealed class CombatAnimationDefinition
     {
         [SerializeField] private ushort _id;
 
         public ushort Id => _id;
 
-        public CombatCueDefinition()
+        public CombatAnimationDefinition()
         {
         }
 
-        public CombatCueDefinition(ushort id)
+        public CombatAnimationDefinition(ushort id)
         {
             _id = id;
         }
@@ -591,7 +591,7 @@ namespace _Project.Code.Shared.Combat
     [Serializable]
     public sealed class CombatActionTiming
     {
-        [SerializeField] private ushort _cueId;
+        [SerializeField] private ushort _animationId;
         [Min(0)] [SerializeField] private int _windupTicks;
         [Min(0)] [SerializeField] private int _activeTicks;
         [Min(0)] [SerializeField] private int _recoveryTicks;
@@ -614,7 +614,7 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private CombatHitShapeDefinition _hitShape;
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _effects = new List<CombatEffectData>();
 
-        public ushort CueId => _cueId;
+        public ushort AnimationId => _animationId;
         public int WindupTicks => _windupTicks;
         public int ActiveTicks => _activeTicks;
         public int RecoveryTicks => _recoveryTicks;
@@ -637,30 +637,30 @@ namespace _Project.Code.Shared.Combat
         /// где правило окна не проверяется вовсе, — в тестах остальных полей.
         /// </remarks>
         public CombatActionTiming(
-            ushort cueId,
+            ushort animationId,
             int windupTicks,
             int activeTicks,
             int recoveryTicks,
             int finishTicks,
             params CombatEffectData[] effects)
-            : this(cueId, windupTicks, activeTicks, recoveryTicks, finishTicks, finishTicks, null, effects)
+            : this(animationId, windupTicks, activeTicks, recoveryTicks, finishTicks, finishTicks, null, effects)
         {
         }
 
         public CombatActionTiming(
-            ushort cueId,
+            ushort animationId,
             int windupTicks,
             int activeTicks,
             int recoveryTicks,
             int finishTicks,
             CombatHitShapeDefinition hitShape,
             params CombatEffectData[] effects)
-            : this(cueId, windupTicks, activeTicks, recoveryTicks, finishTicks, finishTicks, hitShape, effects)
+            : this(animationId, windupTicks, activeTicks, recoveryTicks, finishTicks, finishTicks, hitShape, effects)
         {
         }
 
         public CombatActionTiming(
-            ushort cueId,
+            ushort animationId,
             int windupTicks,
             int activeTicks,
             int recoveryTicks,
@@ -669,7 +669,7 @@ namespace _Project.Code.Shared.Combat
             CombatHitShapeDefinition hitShape,
             params CombatEffectData[] effects)
         {
-            _cueId = cueId;
+            _animationId = animationId;
             _windupTicks = windupTicks;
             _activeTicks = activeTicks;
             _recoveryTicks = recoveryTicks;
@@ -783,12 +783,12 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private ushort _projectileId;
 
         /// <remarks>
-        /// Cue натяжения. Отображение берёт по нему позу лука так же, как удар берёт свою
-        /// по cue действия: номер живёт в общем каталоге, а сама поза — в клиентском.
-        /// У лука cue один на все четыре фазы, потому что натяжение, удержание, выпуск
+        /// Анимация натяжения. Отображение берёт по ней позу лука так же, как удар берёт свою
+        /// по анимации действия: номер живёт в общем каталоге, а сама поза — в клиентском.
+        /// У лука анимация одна на все четыре фазы, потому что натяжение, удержание, выпуск
         /// и отход — это одно непрерывное движение рук, а не четыре разных.
         /// </remarks>
-        [SerializeField] private ushort _cueId;
+        [SerializeField] private ushort _animationId;
 
         public int MinDrawTicks => _minDrawTicks;
         public int MaxDrawTicks => _maxDrawTicks;
@@ -801,8 +801,8 @@ namespace _Project.Code.Shared.Combat
         public int RecoveryTicks => _recoveryTicks;
         public ushort ProjectileId => _projectileId;
 
-        /// <summary>Номер cue, по которому отображение находит позу натяжения.</summary>
-        public ushort CueId => _cueId;
+        /// <summary>Номер анимации, по которой отображение находит позу натяжения.</summary>
+        public ushort AnimationId => _animationId;
 
         public BowDefinition()
         {
@@ -819,7 +819,7 @@ namespace _Project.Code.Shared.Combat
             int releaseTicks,
             int recoveryTicks,
             ushort projectileId,
-            ushort cueId = 0)
+            ushort animationId = 0)
         {
             _minDrawTicks = minDrawTicks;
             _maxDrawTicks = maxDrawTicks;
@@ -831,7 +831,7 @@ namespace _Project.Code.Shared.Combat
             _releaseTicks = releaseTicks;
             _recoveryTicks = recoveryTicks;
             _projectileId = projectileId;
-            _cueId = cueId;
+            _animationId = animationId;
         }
     }
 
@@ -839,7 +839,7 @@ namespace _Project.Code.Shared.Combat
     public sealed class ProjectileDefinition
     {
         [SerializeField] private ushort _id;
-        [SerializeField] private ushort _impactCueId;
+        [SerializeField] private ushort _impactAnimationId;
         [Min(0f)] [SerializeField] private float _speed;
         [SerializeField] private float _gravity;
         [Min(0f)] [SerializeField] private float _radius;
@@ -848,7 +848,7 @@ namespace _Project.Code.Shared.Combat
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _impactEffects = new List<CombatEffectData>();
 
         public ushort Id => _id;
-        public ushort ImpactCueId => _impactCueId;
+        public ushort ImpactAnimationId => _impactAnimationId;
         public float Speed => _speed;
         public float Gravity => _gravity;
         public float Radius => _radius;
@@ -860,14 +860,14 @@ namespace _Project.Code.Shared.Combat
         {
         }
 
-        public ProjectileDefinition(ushort id, ushort impactCueId, float speed, float gravity, float radius, params CombatEffectData[] impactEffects)
-            : this(id, impactCueId, speed, gravity, radius, 90, 0.5f, impactEffects)
+        public ProjectileDefinition(ushort id, ushort impactAnimationId, float speed, float gravity, float radius, params CombatEffectData[] impactEffects)
+            : this(id, impactAnimationId, speed, gravity, radius, 90, 0.5f, impactEffects)
         {
         }
 
         public ProjectileDefinition(
             ushort id,
-            ushort impactCueId,
+            ushort impactAnimationId,
             float speed,
             float gravity,
             float radius,
@@ -876,7 +876,7 @@ namespace _Project.Code.Shared.Combat
             params CombatEffectData[] impactEffects)
         {
             _id = id;
-            _impactCueId = impactCueId;
+            _impactAnimationId = impactAnimationId;
             _speed = speed;
             _gravity = gravity;
             _radius = radius;

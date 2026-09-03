@@ -19,7 +19,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class BowMotionTests
     {
-        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatPresentationCatalog.asset";
+        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatAnimationCatalog.asset";
         private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
 
         private const ushort BOW_WEAPON_ID = 2;
@@ -142,13 +142,13 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void Asset_BowHasCueWithMotion()
+        public void Asset_BowHasAnimationWithMotion()
         {
             BowDefinition bow = LoadBow();
 
-            Assert.That(bow.CueId, Is.Not.Zero, "у лука не задан cue натяжения");
-            Assert.That(LoadPresentation().TryGetCue(bow.CueId, out CombatPresentationCue cue), Is.True);
-            Assert.That(cue.HasBowMotion, Is.True, "cue лука без движения");
+            Assert.That(bow.AnimationId, Is.Not.Zero, "у лука не задан animation натяжения");
+            Assert.That(LoadPresentation().TryGetAnimation(bow.AnimationId, out CombatAnimation animation), Is.True);
+            Assert.That(animation.HasBowMotion, Is.True, "animation лука без движения");
         }
 
         /// <remarks>
@@ -290,9 +290,9 @@ namespace _Project.Code.Tests.Combat
 
         private static BowMotionData LoadBowMotion()
         {
-            LoadPresentation().TryGetCue(LoadBow().CueId, out CombatPresentationCue cue);
+            LoadPresentation().TryGetAnimation(LoadBow().AnimationId, out CombatAnimation animation);
 
-            return cue.Bow;
+            return animation.Bow;
         }
 
         private static BowDefinition LoadBow()
@@ -304,10 +304,10 @@ namespace _Project.Code.Tests.Combat
             return combat.Definitions.WeaponById(BOW_WEAPON_ID).Bow;
         }
 
-        private static CombatPresentationCatalog LoadPresentation()
+        private static CombatAnimationCatalog LoadPresentation()
         {
-            CombatPresentationCatalog presentation =
-                AssetDatabase.LoadAssetAtPath<CombatPresentationCatalog>(PRESENTATION_CATALOG_PATH);
+            CombatAnimationCatalog presentation =
+                AssetDatabase.LoadAssetAtPath<CombatAnimationCatalog>(PRESENTATION_CATALOG_PATH);
 
             Assert.That(presentation, Is.Not.Null, "каталог отображения не найден");
 

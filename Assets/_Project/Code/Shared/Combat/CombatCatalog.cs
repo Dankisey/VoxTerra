@@ -19,7 +19,7 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private List<StatusDefinition> _statuses = new List<StatusDefinition>();
         [SerializeField] private List<StatDefinition> _stats = new List<StatDefinition>();
         [SerializeField] private List<DamageTypeDefinition> _damageTypes = new List<DamageTypeDefinition>();
-        [SerializeField] private List<CombatCueDefinition> _cues = new List<CombatCueDefinition>();
+        [SerializeField] private List<CombatAnimationDefinition> _animations = new List<CombatAnimationDefinition>();
         [SerializeField] private List<WeaponDefinition> _weapons = new List<WeaponDefinition>();
         [SerializeField] private List<ProjectileDefinition> _projectiles = new List<ProjectileDefinition>();
         [SerializeField] private DodgeDefinition _dodge = DodgeDefinition.Default;
@@ -41,7 +41,7 @@ namespace _Project.Code.Shared.Combat
         public IReadOnlyList<StatusDefinition> Statuses => _statuses;
         public IReadOnlyList<StatDefinition> Stats => _stats;
         public IReadOnlyList<DamageTypeDefinition> DamageTypes => _damageTypes;
-        public IReadOnlyList<CombatCueDefinition> Cues => _cues;
+        public IReadOnlyList<CombatAnimationDefinition> Animations => _animations;
         public IReadOnlyList<WeaponDefinition> Weapons => _weapons;
         public IReadOnlyList<ProjectileDefinition> Projectiles => _projectiles;
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
@@ -125,7 +125,7 @@ namespace _Project.Code.Shared.Combat
             IEnumerable<StatusDefinition> statuses,
             IEnumerable<StatDefinition> stats,
             IEnumerable<DamageTypeDefinition> damageTypes,
-            IEnumerable<CombatCueDefinition> cues,
+            IEnumerable<CombatAnimationDefinition> animations,
             IEnumerable<WeaponDefinition> weapons,
             IEnumerable<ProjectileDefinition> projectiles,
             DodgeDefinition dodge = null,
@@ -136,7 +136,7 @@ namespace _Project.Code.Shared.Combat
             _statuses = Copy(statuses);
             _stats = Copy(stats);
             _damageTypes = Copy(damageTypes);
-            _cues = Copy(cues);
+            _animations = Copy(animations);
             _weapons = Copy(weapons);
             _projectiles = Copy(projectiles);
             _dodge = dodge ?? DodgeDefinition.Default;

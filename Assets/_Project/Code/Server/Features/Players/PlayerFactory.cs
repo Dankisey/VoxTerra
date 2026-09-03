@@ -42,6 +42,7 @@ namespace _Project.Code.Server.Features.Players
         private readonly NetworkObjectRegistry _objects;
         private readonly WorldSeed _seed;
         private readonly PlayerSettings _settings;
+        private readonly SpawnSettings _spawn;
         private readonly IWorld _world;
         private readonly MovementSettings _movement;
         private readonly CombatCatalog _combatCatalog;
@@ -56,6 +57,7 @@ namespace _Project.Code.Server.Features.Players
             NetworkObjectRegistry objects,
             WorldSeed seed,
             PlayerSettings settings,
+            SpawnSettings spawn,
             IWorld world,
             MovementSettings movement,
             CombatCatalog combatCatalog,
@@ -67,6 +69,7 @@ namespace _Project.Code.Server.Features.Players
             _objects = objects;
             _seed = seed;
             _settings = settings;
+            _spawn = spawn;
             _world = world;
             _movement = movement;
             _combatCatalog = combatCatalog;
@@ -178,11 +181,11 @@ namespace _Project.Code.Server.Features.Players
         /// </remarks>
         private float3 SpawnPositionOf(int clientId)
         {
-            float2 origin = new float2(clientId * _settings.SpawnSpacing, 0f);
+            float2 origin = new float2(clientId * _spawn.SpacingBetweenPlayers, 0f);
 
-            for (int step = 0; step < _settings.SpawnSearchSteps; step++)
+            for (int step = 0; step < _spawn.SearchSteps; step++)
             {
-                float2 column = origin + SpiralOffsetOf(step) * _settings.SpawnSearchStep;
+                float2 column = origin + SpiralOffsetOf(step) * _spawn.SearchStepDistance;
                 int surfaceHeight = TerrainShape.SurfaceHeight(column, _seed.Value, _seed.Terrain);
 
                 if (surfaceHeight > _seed.Terrain.SeaLevel)

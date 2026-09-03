@@ -130,7 +130,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);
             movement.Velocity = CombatActionStateMachine.HorizontalVelocity(state, movement.Velocity, input.ClaimedTick, dodge);
             movement.Velocity += state.PendingImpulse;
-            state.PendingImpulse *= settings.ImpulseDampingPerTick;
+            state.PendingImpulse *= settings.KnockbackKeptPerTick;
 
             if (movement.IsJumpRequested && movement.IsGrounded)
             {

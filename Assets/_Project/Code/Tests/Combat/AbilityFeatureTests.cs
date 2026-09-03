@@ -321,12 +321,12 @@ namespace _Project.Code.Tests.Combat
                 new[] { new DamageTypeDefinition(1) },
                 new[]
                 {
-                    new CombatCueDefinition(1),
-                    new CombatCueDefinition(2),
-                    new CombatCueDefinition(3),
-                    new CombatCueDefinition(4),
-                    new CombatCueDefinition(5),
-                    new CombatCueDefinition(6)
+                    new CombatAnimationDefinition(1),
+                    new CombatAnimationDefinition(2),
+                    new CombatAnimationDefinition(3),
+                    new CombatAnimationDefinition(4),
+                    new CombatAnimationDefinition(5),
+                    new CombatAnimationDefinition(6)
                 },
                 new WeaponDefinition[0],
                 new[] { arrow });

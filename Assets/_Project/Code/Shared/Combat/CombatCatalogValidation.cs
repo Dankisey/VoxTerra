@@ -22,23 +22,23 @@ namespace _Project.Code.Shared.Combat
             HashSet<ushort> statusIds = ValidateIds(data.Statuses, "Статус", errors);
             HashSet<ushort> statIds = ValidateIds(data.Stats, "Стат", errors);
             HashSet<ushort> damageTypeIds = ValidateIds(data.DamageTypes, "Тип урона", errors);
-            HashSet<ushort> cueIds = ValidateIds(data.Cues, "Cue", errors);
+            HashSet<ushort> animationIds = ValidateIds(data.Animations, "Animation", errors);
             HashSet<ushort> projectileIds = ValidateIds(data.Projectiles, "Снаряд", errors);
             ValidateIds(data.Abilities, "Способность", errors);
             ValidateIds(data.Weapons, "Оружие", errors);
             ValidateStatDefinitions(data.Stats, errors);
 
             for (int i = 0; i < data.Abilities.Count; i++)
-                ValidateAbility(data.Abilities[i], statusIds, statIds, damageTypeIds, projectileIds, cueIds, errors);
+                ValidateAbility(data.Abilities[i], statusIds, statIds, damageTypeIds, projectileIds, animationIds, errors);
 
             for (int i = 0; i < data.Statuses.Count; i++)
-                ValidateStatus(data.Statuses[i], statusIds, statIds, damageTypeIds, projectileIds, cueIds, errors);
+                ValidateStatus(data.Statuses[i], statusIds, statIds, damageTypeIds, projectileIds, animationIds, errors);
 
             for (int i = 0; i < data.Weapons.Count; i++)
-                ValidateWeapon(data.Weapons[i], statusIds, statIds, damageTypeIds, projectileIds, cueIds, errors);
+                ValidateWeapon(data.Weapons[i], statusIds, statIds, damageTypeIds, projectileIds, animationIds, errors);
 
             for (int i = 0; i < data.Projectiles.Count; i++)
-                ValidateProjectile(data.Projectiles[i], statusIds, statIds, damageTypeIds, projectileIds, cueIds, errors);
+                ValidateProjectile(data.Projectiles[i], statusIds, statIds, damageTypeIds, projectileIds, animationIds, errors);
 
             ValidateStatusCycles(data.Statuses, errors);
             ValidateRuntimeCapacities(data, errors);
@@ -118,8 +118,8 @@ namespace _Project.Code.Shared.Combat
             if (definition is DamageTypeDefinition damageType)
                 return damageType.Id;
 
-            if (definition is CombatCueDefinition cue)
-                return cue.Id;
+            if (definition is CombatAnimationDefinition animation)
+                return animation.Id;
 
             if (definition is WeaponDefinition weapon)
                 return weapon.Id;
@@ -136,7 +136,7 @@ namespace _Project.Code.Shared.Combat
             HashSet<ushort> statIds,
             HashSet<ushort> damageTypeIds,
             HashSet<ushort> projectileIds,
-            HashSet<ushort> cueIds,
+            HashSet<ushort> animationIds,
             List<string> errors)
         {
             if (ability == null)
@@ -156,7 +156,7 @@ namespace _Project.Code.Shared.Combat
 
             ValidateTargeting(ability.Targeting, "Способность " + ability.Id, errors);
 
-            ValidateCue(ability.CueId, "Способность " + ability.Id, cueIds, errors);
+            ValidateAnimation(ability.AnimationId, "Способность " + ability.Id, animationIds, errors);
             ValidateEffects(ability.Effects, "Способность " + ability.Id, statusIds, statIds, damageTypeIds, projectileIds, errors);
         }
 
@@ -166,7 +166,7 @@ namespace _Project.Code.Shared.Combat
             HashSet<ushort> statIds,
             HashSet<ushort> damageTypeIds,
             HashSet<ushort> projectileIds,
-            HashSet<ushort> cueIds,
+            HashSet<ushort> animationIds,
             List<string> errors)
         {
             if (status == null)
@@ -187,7 +187,7 @@ namespace _Project.Code.Shared.Combat
             if (status.StackScope == StatusStackScope.Global && status.MaximumSourceInstances != 1)
                 errors.Add("Статус " + status.Id + ": global scope допускает ровно один instance");
 
-            ValidateCue(status.CueId, "Статус " + status.Id, cueIds, errors);
+            ValidateAnimation(status.AnimationId, "Статус " + status.Id, animationIds, errors);
             ValidateEffects(status.PeriodicEffects, "Статус " + status.Id, statusIds, statIds, damageTypeIds, projectileIds, errors);
         }
 
@@ -197,7 +197,7 @@ namespace _Project.Code.Shared.Combat
             HashSet<ushort> statIds,
             HashSet<ushort> damageTypeIds,
             HashSet<ushort> projectileIds,
-            HashSet<ushort> cueIds,
+            HashSet<ushort> animationIds,
             List<string> errors)
         {
             if (weapon == null)
@@ -205,7 +205,7 @@ namespace _Project.Code.Shared.Combat
 
             if (weapon.Actions.Count == 0 && weapon.Bow != null)
             {
-                ValidateBow(weapon.Bow, weapon.Id, projectileIds, cueIds, errors);
+                ValidateBow(weapon.Bow, weapon.Id, projectileIds, animationIds, errors);
 
                 return;
             }
@@ -237,7 +237,7 @@ namespace _Project.Code.Shared.Combat
 
                 ValidateHitShape(action.HitShape, action.Effects, "Оружие " + weapon.Id + ", действие " + i, errors);
 
-                ValidateCue(action.CueId, "Оружие " + weapon.Id + ", действие " + i, cueIds, errors);
+                ValidateAnimation(action.AnimationId, "Оружие " + weapon.Id + ", действие " + i, animationIds, errors);
                 ValidateEffects(action.Effects, "Оружие " + weapon.Id + ", действие " + i,
                     statusIds, statIds, damageTypeIds, projectileIds, errors);
             }
@@ -247,7 +247,7 @@ namespace _Project.Code.Shared.Combat
             BowDefinition bow,
             ushort weaponId,
             HashSet<ushort> projectileIds,
-            HashSet<ushort> cueIds,
+            HashSet<ushort> animationIds,
             List<string> errors)
         {
             if (bow == null)
@@ -271,7 +271,7 @@ namespace _Project.Code.Shared.Combat
             }
 
             ValidateReference(bow.ProjectileId, "снаряд", "Оружие " + weaponId, projectileIds, errors);
-            ValidateCue(bow.CueId, "Оружие " + weaponId, cueIds, errors);
+            ValidateAnimation(bow.AnimationId, "Оружие " + weaponId, animationIds, errors);
         }
 
         private static void ValidateHitShape(
@@ -307,7 +307,7 @@ namespace _Project.Code.Shared.Combat
             HashSet<ushort> statIds,
             HashSet<ushort> damageTypeIds,
             HashSet<ushort> projectileIds,
-            HashSet<ushort> cueIds,
+            HashSet<ushort> animationIds,
             List<string> errors)
         {
             if (projectile == null)
@@ -317,7 +317,7 @@ namespace _Project.Code.Shared.Combat
                 || projectile.LifetimeTicks <= 0 || projectile.MaxSubstep <= 0f)
             errors.Add("Снаряд " + projectile.Id + ": скорость и радиус не могут быть отрицательными");
 
-            ValidateCue(projectile.ImpactCueId, "Снаряд " + projectile.Id, cueIds, errors);
+            ValidateAnimation(projectile.ImpactAnimationId, "Снаряд " + projectile.Id, animationIds, errors);
             ValidateEffects(projectile.ImpactEffects, "Снаряд " + projectile.Id, statusIds, statIds, damageTypeIds, projectileIds, errors);
         }
 
@@ -541,9 +541,9 @@ namespace _Project.Code.Shared.Combat
             return count;
         }
 
-        private static void ValidateCue(ushort cueId, string owner, HashSet<ushort> cueIds, List<string> errors)
+        private static void ValidateAnimation(ushort animationId, string owner, HashSet<ushort> animationIds, List<string> errors)
         {
-            ValidateReference(cueId, "cue", owner, cueIds, errors);
+            ValidateReference(animationId, "animation", owner, animationIds, errors);
         }
 
         private static void ValidateReference(ushort id, string kind, string owner, HashSet<ushort> knownIds, List<string> errors)

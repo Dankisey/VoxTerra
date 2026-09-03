@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.Combat
             AddStatuses(ref hash, data.Statuses);
             AddStats(ref hash, data.Stats);
             AddDamageTypes(ref hash, data.DamageTypes);
-            AddCues(ref hash, data.Cues);
+            AddAnimations(ref hash, data.Animations);
             AddWeapons(ref hash, data.Weapons);
             AddProjectiles(ref hash, data.Projectiles);
             AddDodge(ref hash, data.Dodge);
@@ -51,7 +51,7 @@ namespace _Project.Code.Shared.Combat
             {
                 AbilityDefinition definition = sorted[i];
                 AddUshort(ref hash, definition.Id);
-                AddUshort(ref hash, definition.CueId);
+                AddUshort(ref hash, definition.AnimationId);
                 AddInt(ref hash, definition.CooldownTicks);
                 AddFloat(ref hash, definition.ResourceCost);
                 AddInt(ref hash, definition.WindupTicks);
@@ -71,7 +71,7 @@ namespace _Project.Code.Shared.Combat
             {
                 StatusDefinition definition = sorted[i];
                 AddUshort(ref hash, definition.Id);
-                AddUshort(ref hash, definition.CueId);
+                AddUshort(ref hash, definition.AnimationId);
                 AddInt(ref hash, definition.DurationTicks);
                 AddInt(ref hash, definition.PeriodTicks);
                 AddInt(ref hash, definition.MaxStacks);
@@ -105,9 +105,9 @@ namespace _Project.Code.Shared.Combat
                 AddUshort(ref hash, sorted[i].Id);
         }
 
-        private static void AddCues(ref ulong hash, IReadOnlyList<CombatCueDefinition> definitions)
+        private static void AddAnimations(ref ulong hash, IReadOnlyList<CombatAnimationDefinition> definitions)
         {
-            List<CombatCueDefinition> sorted = Sorted(definitions, definition => definition.Id);
+            List<CombatAnimationDefinition> sorted = Sorted(definitions, definition => definition.Id);
             AddInt(ref hash, sorted.Count);
 
             for (int i = 0; i < sorted.Count; i++)
@@ -129,7 +129,7 @@ namespace _Project.Code.Shared.Combat
                 for (int actionIndex = 0; actionIndex < definition.Actions.Count; actionIndex++)
                 {
                     CombatActionTiming action = definition.Actions[actionIndex];
-                    AddUshort(ref hash, action.CueId);
+                    AddUshort(ref hash, action.AnimationId);
                     AddInt(ref hash, action.WindupTicks);
                     AddInt(ref hash, action.ActiveTicks);
                     AddInt(ref hash, action.RecoveryTicks);
@@ -161,7 +161,7 @@ namespace _Project.Code.Shared.Combat
             AddInt(ref hash, definition.ReleaseTicks);
             AddInt(ref hash, definition.RecoveryTicks);
             AddUshort(ref hash, definition.ProjectileId);
-            AddUshort(ref hash, definition.CueId);
+            AddUshort(ref hash, definition.AnimationId);
         }
 
         private static void AddHitShape(ref ulong hash, CombatHitShapeDefinition definition)
@@ -194,7 +194,7 @@ namespace _Project.Code.Shared.Combat
             {
                 ProjectileDefinition definition = sorted[i];
                 AddUshort(ref hash, definition.Id);
-                AddUshort(ref hash, definition.ImpactCueId);
+                AddUshort(ref hash, definition.ImpactAnimationId);
                 AddFloat(ref hash, definition.Speed);
                 AddFloat(ref hash, definition.Gravity);
                 AddFloat(ref hash, definition.Radius);

@@ -23,7 +23,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class StrikeMotionTests
     {
-        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatPresentationCatalog.asset";
+        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatAnimationCatalog.asset";
         private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
 
         private const ushort KATANA_WEAPON_ID = 1;
@@ -41,7 +41,7 @@ namespace _Project.Code.Tests.Combat
         private const float MAX_FINISH_DRIFT = 0.05f;
         private const float MAX_FINISH_BLADE_DEGREES = 5f;
 
-        private const ushort FIRST_STRIKE_CUE_ID = 1;
+        private const ushort FIRST_STRIKE_ANIMATION_ID = 1;
 
         /// <summary>Насколько финальные позы разных ударов обязаны отличаться.</summary>
         private const float MIN_FINISH_SPREAD_DEGREES = 30f;
@@ -114,19 +114,19 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_BladeNeverEntersBodyAlongWholeStrike()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatAnimationCatalog presentation = LoadPresentation();
 
-            for (int index = 0; index < presentation.Cues.Count; index++)
+            for (int index = 0; index < presentation.Animations.Count; index++)
             {
-                CombatPresentationCue cue = presentation.Cues[index];
+                CombatAnimation animation = presentation.Animations[index];
 
-                if (cue.HasMotion == false)
+                if (animation.HasMotion == false)
                     continue;
 
-                AssertPhaseIsClear(cue, CombatActionPhase.Windup);
-                AssertPhaseIsClear(cue, CombatActionPhase.Active);
-                AssertPhaseIsClear(cue, CombatActionPhase.Recovery);
-                AssertPhaseIsClear(cue, CombatActionPhase.Finish);
+                AssertPhaseIsClear(animation, CombatActionPhase.Windup);
+                AssertPhaseIsClear(animation, CombatActionPhase.Active);
+                AssertPhaseIsClear(animation, CombatActionPhase.Recovery);
+                AssertPhaseIsClear(animation, CombatActionPhase.Finish);
             }
         }
 
@@ -140,7 +140,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_PhasesChainWithoutJumps()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatAnimationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
             StrikePose previous = null;
@@ -150,12 +150,12 @@ namespace _Project.Code.Tests.Combat
             {
                 CombatActionTiming action = katana.Actions[index];
 
-                Assert.That(presentation.TryGetCue(action.CueId, out CombatPresentationCue cue), Is.True);
-                Assert.That(cue.HasMotion, Is.True, "Удар " + index + " остался без движения");
+                Assert.That(presentation.TryGetAnimation(action.AnimationId, out CombatAnimation animation), Is.True);
+                Assert.That(animation.HasMotion, Is.True, "Удар " + index + " остался без движения");
 
                 foreach (CombatActionPhase phase in PHASE_ORDER)
                 {
-                    StrikePhaseMotion motion = StrikeMotion.PhaseOf(cue.Motion, phase);
+                    StrikePhaseMotion motion = StrikeMotion.PhaseOf(animation.Motion, phase);
                     string name = "удар " + (index + 1) + ", " + phase;
 
                     if (previous != null)
@@ -169,7 +169,7 @@ namespace _Project.Code.Tests.Combat
             // Круг обязан замкнуться: после последнего удара связка начинается заново,
             // и если её первый замах стартует не оттуда, где кончился третий удар,
             // перезапуск выглядит рывком.
-            Assert.That(presentation.TryGetCue(katana.Actions[0].CueId, out CombatPresentationCue first), Is.True);
+            Assert.That(presentation.TryGetAnimation(katana.Actions[0].AnimationId, out CombatAnimation first), Is.True);
             AssertSamePose(previous, first.Motion.Windup.From, previousName + " -> связка заново");
         }
 
@@ -181,16 +181,16 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_OnlyTheLastStrikeSheathesTheBlade()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatAnimationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
             int last = katana.Actions.Count - 1;
 
             for (int index = 0; index < katana.Actions.Count; index++)
             {
-                Assert.That(presentation.TryGetCue(katana.Actions[index].CueId, out CombatPresentationCue cue), Is.True);
-                Assert.That(cue.SheathesOnFinish, Is.EqualTo(index == last), "удар " + (index + 1) + ": ното не на своём месте");
-                Assert.That(cue.DrawsFromSheath, Is.EqualTo(index == 0), "удар " + (index + 1) + ": вынимание не на своём месте");
+                Assert.That(presentation.TryGetAnimation(katana.Actions[index].AnimationId, out CombatAnimation animation), Is.True);
+                Assert.That(animation.SheathesOnFinish, Is.EqualTo(index == last), "удар " + (index + 1) + ": ното не на своём месте");
+                Assert.That(animation.DrawsFromSheath, Is.EqualTo(index == 0), "удар " + (index + 1) + ": вынимание не на своём месте");
             }
         }
 
@@ -202,16 +202,16 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_EveryStrikeFinishesInItsOwnPose()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatAnimationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
             float3[] blades = new float3[katana.Actions.Count];
 
             for (int index = 0; index < katana.Actions.Count; index++)
             {
-                Assert.That(presentation.TryGetCue(katana.Actions[index].CueId, out CombatPresentationCue cue), Is.True);
+                Assert.That(presentation.TryGetAnimation(katana.Actions[index].AnimationId, out CombatAnimation animation), Is.True);
 
-                blades[index] = cue.Motion.Finish.To.BladeDirection;
+                blades[index] = animation.Motion.Finish.To.BladeDirection;
             }
 
             for (int left = 0; left < blades.Length; left++)
@@ -238,23 +238,23 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_FinishHoldsThePoseBeforeAnythingMoves()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatAnimationCatalog presentation = LoadPresentation();
 
-            for (int index = 0; index < presentation.Cues.Count; index++)
+            for (int index = 0; index < presentation.Animations.Count; index++)
             {
-                CombatPresentationCue cue = presentation.Cues[index];
+                CombatAnimation animation = presentation.Animations[index];
 
-                if (cue.HasMotion == false)
+                if (animation.HasMotion == false)
                     continue;
 
-                StrikePhaseMotion finish = cue.Motion.Finish;
+                StrikePhaseMotion finish = animation.Motion.Finish;
 
-                if (cue.SheathesOnFinish)
+                if (animation.SheathesOnFinish)
                 {
                     Assert.That(
                         finish.HoldShare,
                         Is.GreaterThan(MIN_SHEATHE_HOLD_SHARE),
-                        "Cue " + cue.Id + ": ното начинается раньше, чем поза успевает постоять");
+                        "Animation " + animation.Id + ": ното начинается раньше, чем поза успевает постоять");
 
                     continue;
                 }
@@ -263,8 +263,8 @@ namespace _Project.Code.Tests.Combat
                 float blade = math.degrees(math.acos(math.clamp(
                     math.dot((float3)finish.From.BladeDirection, (float3)finish.To.BladeDirection), -1f, 1f)));
 
-                Assert.That(hand, Is.LessThan(MAX_FINISH_DRIFT), "Cue " + cue.Id + ": кисть уехала за фиксацию");
-                Assert.That(blade, Is.LessThan(MAX_FINISH_BLADE_DEGREES), "Cue " + cue.Id + ": клинок повернулся за фиксацию");
+                Assert.That(hand, Is.LessThan(MAX_FINISH_DRIFT), "Animation " + animation.Id + ": кисть уехала за фиксацию");
+                Assert.That(blade, Is.LessThan(MAX_FINISH_BLADE_DEGREES), "Animation " + animation.Id + ": клинок повернулся за фиксацию");
             }
         }
 
@@ -276,7 +276,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_SheathingStrikeHoldsItsPoseLongEnough()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatAnimationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
 
@@ -284,12 +284,12 @@ namespace _Project.Code.Tests.Combat
             {
                 CombatActionTiming action = katana.Actions[index];
 
-                Assert.That(presentation.TryGetCue(action.CueId, out CombatPresentationCue cue), Is.True);
+                Assert.That(presentation.TryGetAnimation(action.AnimationId, out CombatAnimation animation), Is.True);
 
-                if (cue.SheathesOnFinish == false)
+                if (animation.SheathesOnFinish == false)
                     continue;
 
-                float heldTicks = action.FinishTicks * cue.Motion.Finish.HoldShare;
+                float heldTicks = action.FinishTicks * animation.Motion.Finish.HoldShare;
 
                 Assert.That(heldTicks, Is.GreaterThan(MIN_SHEATHE_HOLD_TICKS), "удар " + (index + 1) + ": поза стоит слишком мало");
             }
@@ -303,12 +303,12 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_FirstStrikeEndsHighWithTheBladeUp()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatAnimationCatalog presentation = LoadPresentation();
 
-            Assert.That(presentation.TryGetCue(FIRST_STRIKE_CUE_ID, out CombatPresentationCue cue), Is.True);
+            Assert.That(presentation.TryGetAnimation(FIRST_STRIKE_ANIMATION_ID, out CombatAnimation animation), Is.True);
 
-            StrikePose finish = cue.Motion.Finish.To;
-            StrikePose start = cue.Motion.Windup.From;
+            StrikePose finish = animation.Motion.Finish.To;
+            StrikePose start = animation.Motion.Windup.From;
 
             Assert.That(finish.Hand.y, Is.GreaterThan(start.Hand.y + 0.3f), "первый удар кончается не выше, чем начался");
             Assert.That(finish.BladeDirection.y, Is.GreaterThan(0.95f), "катана в финальной позе не смотрит вверх");
@@ -317,13 +317,13 @@ namespace _Project.Code.Tests.Combat
         /// <remarks>
         /// У способностей рисунка не было вовсе: три временные способности игрались телом
         /// в стойке, и снаружи применение отличалось от бездействия только кулдауном в HUD.
-        /// Проверка держит то, что каждая из них осталась с движением: пустой cue тут снова
+        /// Проверка держит то, что каждая из них осталась с движением: пустая анимация тут снова
         /// был бы тихой ошибкой данных, а не отказом.
         /// </remarks>
         [Test]
         public void Asset_EveryAbilityHasItsOwnMotion()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatAnimationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
 
@@ -334,10 +334,10 @@ namespace _Project.Code.Tests.Combat
                 AbilityDefinition ability = abilities[index];
 
                 Assert.That(
-                    presentation.TryGetCue(ability.CueId, out CombatPresentationCue cue),
+                    presentation.TryGetAnimation(ability.AnimationId, out CombatAnimation animation),
                     Is.True,
-                    "способность " + ability.Id + ": у cue " + ability.CueId + " нет ответа отображения");
-                Assert.That(cue.HasMotion, Is.True, "способность " + ability.Id + " осталась без движения");
+                    "способность " + ability.Id + ": у animation " + ability.AnimationId + " нет ответа отображения");
+                Assert.That(animation.HasMotion, Is.True, "способность " + ability.Id + " осталась без движения");
             }
         }
 
@@ -354,10 +354,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_AbilityStartsAndEndsInTheGuardPose()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatAnimationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
 
-            Assert.That(presentation.TryGetCue(FIRST_STRIKE_CUE_ID, out CombatPresentationCue first), Is.True);
+            Assert.That(presentation.TryGetAnimation(FIRST_STRIKE_ANIMATION_ID, out CombatAnimation first), Is.True);
 
             StrikePose guard = first.Motion.Windup.From;
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
@@ -366,10 +366,10 @@ namespace _Project.Code.Tests.Combat
             {
                 AbilityDefinition ability = abilities[index];
 
-                Assert.That(presentation.TryGetCue(ability.CueId, out CombatPresentationCue cue), Is.True);
+                Assert.That(presentation.TryGetAnimation(ability.AnimationId, out CombatAnimation animation), Is.True);
 
                 string name = "способность " + ability.Id;
-                StrikeMotionData motion = cue.Motion;
+                StrikeMotionData motion = animation.Motion;
 
                 AssertSamePose(guard, motion.Windup.From, name + ": вход в способность");
                 AssertSamePose(motion.Windup.To, motion.Active.From, name + ", замах -> активная");
@@ -380,21 +380,21 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <summary>Cue действий, у которых есть направленный объём попадания.</summary>
-        private static HashSet<ushort> DirectedCueIds(CombatCatalog combat)
+        /// <summary>Анимации действий, у которых есть направленный объём попадания.</summary>
+        private static HashSet<ushort> DirectedAnimationIds(CombatCatalog combat)
         {
             HashSet<ushort> ids = new HashSet<ushort>();
             WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
 
             for (int index = 0; index < katana.Actions.Count; index++)
-                ids.Add(katana.Actions[index].CueId);
+                ids.Add(katana.Actions[index].AnimationId);
 
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
 
             for (int index = 0; index < abilities.Count; index++)
             {
                 if (abilities[index].Targeting is TargetsInVolumeCombatTargetingData)
-                    ids.Add(abilities[index].CueId);
+                    ids.Add(abilities[index].AnimationId);
             }
 
             return ids;
@@ -424,23 +424,23 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_ActivePhasePointsForward()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
-            HashSet<ushort> directed = DirectedCueIds(LoadCombat());
+            CombatAnimationCatalog presentation = LoadPresentation();
+            HashSet<ushort> directed = DirectedAnimationIds(LoadCombat());
 
-            for (int index = 0; index < presentation.Cues.Count; index++)
+            for (int index = 0; index < presentation.Animations.Count; index++)
             {
-                CombatPresentationCue cue = presentation.Cues[index];
+                CombatAnimation animation = presentation.Animations[index];
 
-                if (cue.HasMotion == false || directed.Contains(cue.Id) == false)
+                if (animation.HasMotion == false || directed.Contains(animation.Id) == false)
                     continue;
 
-                float3 middle = StrikeMotion.TipOf(StrikeMotion.Evaluate(cue.Motion, CombatActionPhase.Active, 0.5f));
+                float3 middle = StrikeMotion.TipOf(StrikeMotion.Evaluate(animation.Motion, CombatActionPhase.Active, 0.5f));
 
-                Assert.That(middle.z, Is.GreaterThan(0.8f), "Cue " + cue.Id + ": середина удара не перед персонажем");
+                Assert.That(middle.z, Is.GreaterThan(0.8f), "Animation " + animation.Id + ": середина удара не перед персонажем");
                 Assert.That(
                     math.abs(math.degrees(math.atan2(middle.x, middle.z))),
                     Is.LessThan(45f),
-                    "Cue " + cue.Id + ": середина удара уехала вбок");
+                    "Animation " + animation.Id + ": середина удара уехала вбок");
             }
         }
 
@@ -452,7 +452,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_HitConeMatchesBladeReach()
         {
-            CombatPresentationCatalog presentation = LoadPresentation();
+            CombatAnimationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             WeaponDefinition katana = combat.Definitions.WeaponById(KATANA_WEAPON_ID);
 
@@ -460,10 +460,10 @@ namespace _Project.Code.Tests.Combat
             {
                 CombatActionTiming action = katana.Actions[index];
 
-                Assert.That(presentation.TryGetCue(action.CueId, out CombatPresentationCue cue), Is.True);
-                Assert.That(cue.HasMotion, Is.True, "Удар " + index + " остался без движения");
+                Assert.That(presentation.TryGetAnimation(action.AnimationId, out CombatAnimation animation), Is.True);
+                Assert.That(animation.HasMotion, Is.True, "Удар " + index + " остался без движения");
 
-                float reach = ReachOf(cue.Motion);
+                float reach = ReachOf(animation.Motion);
 
                 Assert.That(
                     action.HitShape.Radius,
@@ -491,7 +491,7 @@ namespace _Project.Code.Tests.Combat
             return reach;
         }
 
-        private static void AssertPhaseIsClear(CombatPresentationCue cue, CombatActionPhase phase)
+        private static void AssertPhaseIsClear(CombatAnimation animation, CombatActionPhase phase)
         {
             float worst = 0f;
             float worstAt = 0f;
@@ -499,7 +499,7 @@ namespace _Project.Code.Tests.Combat
             for (int index = 0; index <= SAMPLES; index++)
             {
                 float t = (float)index / SAMPLES;
-                float depth = StrikeMotion.BodyPenetration(StrikeMotion.Evaluate(cue.Motion, phase, t), SCALE);
+                float depth = StrikeMotion.BodyPenetration(StrikeMotion.Evaluate(animation.Motion, phase, t), SCALE);
 
                 if (depth > worst)
                 {
@@ -511,13 +511,13 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 worst,
                 Is.LessThan(ALLOWED_PENETRATION),
-                "Cue " + cue.Id + ", фаза " + phase + ": клинок в теле на " + worst + " м при t=" + worstAt);
+                "Animation " + animation.Id + ", фаза " + phase + ": клинок в теле на " + worst + " м при t=" + worstAt);
         }
 
-        private static CombatPresentationCatalog LoadPresentation()
+        private static CombatAnimationCatalog LoadPresentation()
         {
-            CombatPresentationCatalog catalog =
-                AssetDatabase.LoadAssetAtPath<CombatPresentationCatalog>(PRESENTATION_CATALOG_PATH);
+            CombatAnimationCatalog catalog =
+                AssetDatabase.LoadAssetAtPath<CombatAnimationCatalog>(PRESENTATION_CATALOG_PATH);
 
             Assert.That(catalog, Is.Not.Null, PRESENTATION_CATALOG_PATH);
 

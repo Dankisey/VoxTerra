@@ -46,10 +46,11 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private TerrainSettings _terrainSettings;
         [SerializeField] private MovementSettings _movementSettings;
         [SerializeField] private PlayerSettings _playerSettings;
+        [SerializeField] private SpawnSettings _spawnSettings;
         [SerializeField] private CombatCatalog _combatCatalog;
         [SerializeField] private CharacterPartCatalog _characterCatalog;
         [SerializeField] private WeaponVisualCatalog _weaponVisualCatalog;
-        [SerializeField] private CombatPresentationCatalog _combatPresentationCatalog;
+        [SerializeField] private CombatAnimationCatalog _combatAnimationCatalog;
         [SerializeField] private Mesh _arrowMesh;
         [SerializeField] private Material _characterMaterial;
         [SerializeField] private CharacterAnimationSettings _characterAnimation;
@@ -146,6 +147,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<TerrainSettings>().FromInstance(_terrainSettings).AsSingle();
 
             Container.Bind<PlayerSettings>().FromInstance(_playerSettings).AsSingle();
+            Container.Bind<SpawnSettings>().FromInstance(_spawnSettings).AsSingle();
             Container.Bind<CombatCatalog>().FromInstance(_combatCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<CombatHistory>().AsSingle();
 
@@ -218,9 +220,9 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<WeaponAssembler>()
                 .FromMethod(_ => new WeaponAssembler(_weaponVisualCatalog, _characterMaterial))
                 .AsSingle();
-            // Каталог отображения боя: по номеру cue из боевого каталога находит клип.
+            // Каталог отображения боя: по номеру анимации из боевого каталога находит клип.
             // Числа боя он не содержит и в хэш контента не входит.
-            Container.Bind<CombatPresentationCatalog>().FromInstance(_combatPresentationCatalog).AsSingle();
+            Container.Bind<CombatAnimationCatalog>().FromInstance(_combatAnimationCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterViewRegistry>().AsSingle();
             Container.BindInterfacesAndSelfTo<ProjectilePresentationService>()
                 .AsSingle()

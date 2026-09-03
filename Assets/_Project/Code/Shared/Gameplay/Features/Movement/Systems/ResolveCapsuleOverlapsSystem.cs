@@ -53,7 +53,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             for (int i = 0; i < capsules.Count - 1; i++)
             {
                 for (int j = i + 1; j < capsules.Count; j++)
-                    Resolve(capsules[i], capsules[j], _settings.OverlapShare);
+                    Resolve(capsules[i], capsules[j], _settings.OverlapPushShare);
             }
         }
 

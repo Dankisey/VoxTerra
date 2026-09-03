@@ -402,9 +402,9 @@ namespace _Project.Code.Tests.Combat
                 Strike(3, 7, 3, 7));
         }
 
-        private static CombatActionTiming Strike(ushort cueId, int windup, int active, int recovery)
+        private static CombatActionTiming Strike(ushort animationId, int windup, int active, int recovery)
         {
-            return new CombatActionTiming(cueId, windup, active, recovery, FINISH_TICKS, CONTINUE_WINDOW_TICKS, null);
+            return new CombatActionTiming(animationId, windup, active, recovery, FINISH_TICKS, CONTINUE_WINDOW_TICKS, null);
         }
 
         /// <remarks>

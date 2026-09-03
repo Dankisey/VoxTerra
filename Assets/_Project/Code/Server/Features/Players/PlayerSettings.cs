@@ -1,15 +1,19 @@
-﻿using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using UnityEngine;
 
 namespace _Project.Code.Server.Features.Players
 {
     /// <summary>
-    /// Числа игрока, которые подбирают руками: подвижность, габариты и поиск точки появления.
+    /// Числа персонажа игрока, которые подбирают руками: подвижность, габариты и стартовый
+    /// набор способностей.
     /// </summary>
     /// <remarks>
     /// Ассет серверный: игроков создаёт сервер, и клиент этих чисел не читает никогда.
     /// Скорость, прыжок и габариты приезжают к клиенту в компонентах сущности, а не из
     /// его собственной копии настроек.
+    ///
+    /// Поиск точки появления живёт отдельно, в <see cref="SpawnSettings"/>: он описывает
+    /// расселение в мире, а не персонажа.
     ///
     /// <b>Радиус капсулы связан с масштабом меша в префабе, и связь эта ручная.</b>
     /// Встроенная капсула Unity имеет радиус 0.5, поэтому у объекта <c>Model</c> в
@@ -17,15 +21,21 @@ namespace _Project.Code.Server.Features.Players
     /// меняй и масштаб там: компилятор о расхождении не скажет, и увидеть его можно только
     /// глазами, когда персонаж встанет вплотную к стене.
     /// </remarks>
-    [CreateAssetMenu(fileName = "PlayerSettings", menuName = "CubePG/Player Settings")]
+    [CreateAssetMenu(fileName = "PlayerSettings", menuName = "CubePG/Player/Player Settings")]
     public sealed class PlayerSettings : ScriptableObject
     {
-        [Header("Подвижность")]
+        [Header("Movement")]
+        [Tooltip("Horizontal running speed in meters per second. The game has exactly one speed: the character either stands still or runs.")]
         [SerializeField, Min(0f)] private float _speed = 6f;
+
+        [Tooltip("Upward speed a jump sets instantly, in meters per second.")]
         [SerializeField, Min(0f)] private float _jumpSpeed = 9f;
 
-        [Header("Габариты")]
+        [Header("Body size")]
+        [Tooltip("Half the width of the character. Used both as the capsule radius against other characters and as half the box width against the voxel grid.")]
         [SerializeField, Min(0.1f)] private float _capsuleRadius = 0.4f;
+
+        [Tooltip("Height of the character from feet to the top of the head, in meters. One voxel lower than the model, so a two block tall character still fits under a two block ceiling.")]
         [SerializeField, Min(0.1f)] private float _capsuleHeight = 1.9375f;
 
         /// <remarks>
@@ -34,19 +44,19 @@ namespace _Project.Code.Server.Features.Players
         /// в каталоге про его выбор не говорит ничего. Пока выбора нет, сервер раздаёт всем
         /// то, что стоит в этих трёх полях.
         ///
-        /// <b>Ноль — пустой слот, и это рабочее состояние.</b> Способности будут открываться
+        /// <b>Пустой слот законен и это рабочее состояние.</b> Способности будут открываться
         /// постепенно, то есть нормальным стартовым набором станет пустой: слот без
         /// способности просто не запускается.
         /// </remarks>
-        [Header("Стартовые способности")]
+        [Header("Starting abilities")]
+        [Tooltip("Ability in the first slot. Leave empty for an empty slot.")]
         [SerializeField] private ushort _firstAbilityId = 1;
-        [SerializeField] private ushort _secondAbilityId = 2;
-        [SerializeField] private ushort _thirdAbilityId = 3;
 
-        [Header("Точка появления")]
-        [SerializeField, Min(0f)] private float _spawnSpacing = 2f;
-        [SerializeField, Min(1)] private int _spawnSearchSteps = 64;
-        [SerializeField, Min(1f)] private float _spawnSearchStep = 16f;
+        [Tooltip("Ability in the second slot. Leave empty for an empty slot.")]
+        [SerializeField] private ushort _secondAbilityId = 2;
+
+        [Tooltip("Ability in the third slot. Leave empty for an empty slot.")]
+        [SerializeField] private ushort _thirdAbilityId = 3;
 
         /// <summary>Скорость бега по горизонтали.</summary>
         public float Speed => _speed;
@@ -68,17 +78,8 @@ namespace _Project.Code.Server.Features.Players
         /// <summary>Высота персонажа от ступней до макушки.</summary>
         public float CapsuleHeight => _capsuleHeight;
 
-        /// <summary>Способности, с которыми игрок появляется в мире. Ноль в слоте — слот пуст.</summary>
+        /// <summary>Способности, с которыми игрок появляется в мире. Пустой слот — слот без способности.</summary>
         public AbilityLoadout StartingAbilities =>
             new AbilityLoadout(_firstAbilityId, _secondAbilityId, _thirdAbilityId);
-
-        /// <summary>Расстояние между точками появления соседних игроков, чтобы они не возникали друг в друге.</summary>
-        public float SpawnSpacing => _spawnSpacing;
-
-        /// <summary>Сколько точек по спирали пробуется, прежде чем сдаться и появиться на воде.</summary>
-        public int SpawnSearchSteps => _spawnSearchSteps;
-
-        /// <summary>Шаг спирали поиска суши в метрах. Крупный: соседние колонны почти всегда одной высоты.</summary>
-        public float SpawnSearchStep => _spawnSearchStep;
     }
 }

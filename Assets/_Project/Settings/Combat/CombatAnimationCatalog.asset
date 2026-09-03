@@ -10,9 +10,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 68d82ea378e3fa24ca7658626775be77, type: 3}
-  m_Name: CombatPresentationCatalog
-  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.CombatPresentationCatalog
-  _cues:
+  m_Name: CombatAnimationCatalog
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.CombatAnimationCatalog
+  _animations:
   - _id: 1
     _animatorStateName: 
     _clip: {fileID: 0}

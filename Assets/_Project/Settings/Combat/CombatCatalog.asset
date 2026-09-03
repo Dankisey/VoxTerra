@@ -21,7 +21,7 @@ MonoBehaviour:
   _definitions:
     _abilities:
     - _id: 1
-      _cueId: 8
+      _animationId: 8
       _cooldownTicks: 90
       _resourceCost: 20
       _windupTicks: 5
@@ -32,7 +32,7 @@ MonoBehaviour:
       _effects:
       - rid: 1431341580194152519
     - _id: 2
-      _cueId: 9
+      _animationId: 9
       _cooldownTicks: 150
       _resourceCost: 30
       _windupTicks: 9
@@ -44,7 +44,7 @@ MonoBehaviour:
       - rid: 1431341580194152521
       - rid: 1431341580194152522
     - _id: 3
-      _cueId: 10
+      _animationId: 10
       _cooldownTicks: 180
       _resourceCost: 25
       _windupTicks: 7
@@ -56,7 +56,7 @@ MonoBehaviour:
       - rid: 1431341580194152524
     _statuses:
     - _id: 1
-      _cueId: 6
+      _animationId: 6
       _durationTicks: 90
       _maxStacks: 10
       _stackPolicy: 1
@@ -81,7 +81,7 @@ MonoBehaviour:
       _baseValue: 6
     _damageTypes:
     - _id: 1
-    _cues:
+    _animations:
     - _id: 1
     - _id: 2
     - _id: 3
@@ -95,7 +95,7 @@ MonoBehaviour:
     _weapons:
     - _id: 1
       _actions:
-      - _cueId: 1
+      - _animationId: 1
         _windupTicks: 6
         _activeTicks: 2
         _recoveryTicks: 4
@@ -111,7 +111,7 @@ MonoBehaviour:
           _damageMultiplier: 1
         _effects:
         - rid: 1431341580194152526
-      - _cueId: 2
+      - _animationId: 2
         _windupTicks: 6
         _activeTicks: 2
         _recoveryTicks: 4
@@ -127,7 +127,7 @@ MonoBehaviour:
           _damageMultiplier: 1
         _effects:
         - rid: 1431341580194152527
-      - _cueId: 3
+      - _animationId: 3
         _windupTicks: 8
         _activeTicks: 3
         _recoveryTicks: 5
@@ -167,10 +167,10 @@ MonoBehaviour:
         _releaseTicks: 1
         _recoveryTicks: 8
         _projectileId: 1
-        _cueId: 4
+        _animationId: 4
     _projectiles:
     - _id: 1
-      _impactCueId: 6
+      _impactAnimationId: 6
       _speed: 30
       _gravity: -25
       _radius: 0.05

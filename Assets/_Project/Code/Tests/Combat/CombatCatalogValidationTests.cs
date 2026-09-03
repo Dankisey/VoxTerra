@@ -40,7 +40,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0],
                 new[] { new StatDefinition(1, 100f) },
                 new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatCueDefinition(1), new CombatCueDefinition(2), new CombatCueDefinition(3) },
+                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
                 new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4)) },
                 new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
 
@@ -56,7 +56,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0],
                 new[] { new StatDefinition(1, 100f) },
                 new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatCueDefinition(1), new CombatCueDefinition(2), new CombatCueDefinition(3) },
+                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
                 new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4)) },
                 new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
 
@@ -73,7 +73,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0],
                 new[] { new StatDefinition(1, 100f) },
                 new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatCueDefinition(1), new CombatCueDefinition(2), new CombatCueDefinition(3) },
+                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
                 new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4)) },
                 new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
 
@@ -89,7 +89,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0],
                 new[] { new StatDefinition(1, 100f) },
                 new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatCueDefinition(1), new CombatCueDefinition(2), new CombatCueDefinition(3) },
+                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
                 // Ноль активных тиков — неверные фазы; окно продолжения 9 при фиксации 7 —
                 // следующий удар начался бы раньше, чем персонаж пришёл в финальную позу.
                 new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 0, 6, 7, 9, null)) },
@@ -112,7 +112,7 @@ namespace _Project.Code.Tests.Combat
                 },
                 new[] { new StatDefinition(1, 100f) },
                 new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatCueDefinition(1), new CombatCueDefinition(2), new CombatCueDefinition(3) },
+                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
                 new[] { new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4)) },
                 new[] { new ProjectileDefinition(1, 3, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, 1)) });
 
@@ -133,7 +133,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0],
                 new[] { new StatDefinition(2, 10f), new StatDefinition(1, 100f) },
                 new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatCueDefinition(3), new CombatCueDefinition(2), new CombatCueDefinition(1) },
+                new[] { new CombatAnimationDefinition(3), new CombatAnimationDefinition(2), new CombatAnimationDefinition(1) },
                 new[]
                 {
                     new WeaponDefinition(2, new CombatActionTiming(2, 6, 2, 6, 4, new DamageCombatEffectData(5f, 1))),
@@ -157,7 +157,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0],
                 new[] { new StatDefinition(1, 100f), new StatDefinition(2, 10f) },
                 new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatCueDefinition(1), new CombatCueDefinition(2), new CombatCueDefinition(3) },
+                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
                 new[]
                 {
                     new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4, new DamageCombatEffectData(10f, 1))),
@@ -179,7 +179,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0],
                 new[] { new StatDefinition(1, 100f), new StatDefinition(2, 10f) },
                 new[] { new DamageTypeDefinition(1) },
-                new[] { new CombatCueDefinition(1), new CombatCueDefinition(2), new CombatCueDefinition(3) },
+                new[] { new CombatAnimationDefinition(1), new CombatAnimationDefinition(2), new CombatAnimationDefinition(3) },
                 new[]
                 {
                     new WeaponDefinition(1, new CombatActionTiming(2, 4, 2, 6, 4, new DamageCombatEffectData(10f, 1))),

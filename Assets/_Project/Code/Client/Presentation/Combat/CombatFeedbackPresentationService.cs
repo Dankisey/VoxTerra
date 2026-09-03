@@ -34,7 +34,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly NetworkManager _network;
         private readonly CharacterViewRegistry _characters;
         private readonly CombatCatalog _combatCatalog;
-        private readonly CombatPresentationCatalog _presentationCatalog;
+        private readonly CombatAnimationCatalog _presentationCatalog;
         private readonly IWorld _world;
         private readonly FollowCamera _camera;
         private readonly CombatFeedbackDeduplicator _deduplicator = new CombatFeedbackDeduplicator();
@@ -54,7 +54,7 @@ namespace _Project.Code.Client.Presentation.Combat
             NetworkManager network,
             CharacterViewRegistry characters,
             CombatCatalog combatCatalog,
-            CombatPresentationCatalog presentationCatalog,
+            CombatAnimationCatalog presentationCatalog,
             IWorld world,
             FollowCamera camera)
         {

@@ -18,7 +18,7 @@ namespace _Project.Code.Tests.Combat
     {
         private const ushort BURN_STATUS_ID = 1;
         private const ushort PHYSICAL_DAMAGE_TYPE_ID = 1;
-        private const ushort BURN_CUE_ID = 1;
+        private const ushort BURN_ANIMATION_ID = 1;
         private const int BURN_DURATION_TICKS = 60;
         private const int BURN_PERIOD_TICKS = 10;
         private const int BURN_MAX_STACKS = 3;
@@ -216,7 +216,7 @@ namespace _Project.Code.Tests.Combat
         {
             StatusDefinition burn = new StatusDefinition(
                 BURN_STATUS_ID,
-                BURN_CUE_ID,
+                BURN_ANIMATION_ID,
                 BURN_DURATION_TICKS,
                 BURN_PERIOD_TICKS,
                 BURN_MAX_STACKS,
@@ -231,7 +231,7 @@ namespace _Project.Code.Tests.Combat
                 new[] { burn },
                 new StatDefinition[0],
                 new[] { new DamageTypeDefinition(PHYSICAL_DAMAGE_TYPE_ID) },
-                new[] { new CombatCueDefinition(BURN_CUE_ID) },
+                new[] { new CombatAnimationDefinition(BURN_ANIMATION_ID) },
                 new WeaponDefinition[0],
                 new ProjectileDefinition[0]);
         }

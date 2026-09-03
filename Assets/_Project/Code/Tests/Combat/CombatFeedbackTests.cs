@@ -11,7 +11,7 @@ namespace _Project.Code.Tests.Combat
     public sealed class CombatFeedbackTests
     {
         private const string PRESENTATION_CATALOG_PATH =
-            "Assets/_Project/Settings/Combat/CombatPresentationCatalog.asset";
+            "Assets/_Project/Settings/Combat/CombatAnimationCatalog.asset";
 
         [Test]
         public void Deduplicator_PredictedThenAuthoritative_PresentsOnce()
@@ -64,8 +64,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void PresentationCatalog_RealAsset_HasUsableFeedbackTiming()
         {
-            CombatPresentationCatalog catalog =
-                AssetDatabase.LoadAssetAtPath<CombatPresentationCatalog>(PRESENTATION_CATALOG_PATH);
+            CombatAnimationCatalog catalog =
+                AssetDatabase.LoadAssetAtPath<CombatAnimationCatalog>(PRESENTATION_CATALOG_PATH);
 
             Assert.That(catalog, Is.Not.Null);
             Assert.That(catalog.Feedback, Is.Not.Null);

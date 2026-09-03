@@ -32,9 +32,9 @@ namespace _Project.Code.Tests.Movement
         {
             _settings = ScriptableObject.CreateInstance<MovementSettings>();
 
-            SetPrivate("_turnDeadZoneDegrees", DEAD_ZONE_DEGREES);
-            SetPrivate("_maxTurnDegreesPerTick", MAX_TURN_DEGREES);
-            SetPrivate("_turnCatchUpShare", CATCH_UP_SHARE);
+            SetPrivate("_standingTurnDeadZoneDegrees", DEAD_ZONE_DEGREES);
+            SetPrivate("_standingMaxTurnDegreesPerTick", MAX_TURN_DEGREES);
+            SetPrivate("_standingTurnCatchUpShare", CATCH_UP_SHARE);
         }
 
         [TearDown]

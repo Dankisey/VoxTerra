@@ -11,16 +11,16 @@ namespace _Project.Code.Shared.Combat
         private const ushort ARROW_ID = 1;
         private const ushort BURN_STATUS_ID = 1;
 
-        private const ushort KATANA_FIRST_CUE_ID = 1;
-        private const ushort KATANA_SECOND_CUE_ID = 2;
-        private const ushort KATANA_THIRD_CUE_ID = 3;
-        private const ushort BOW_DRAW_CUE_ID = 4;
-        private const ushort BOW_RELEASE_CUE_ID = 5;
-        private const ushort ARROW_IMPACT_CUE_ID = 6;
-        private const ushort DODGE_CUE_ID = 7;
-        private const ushort DASH_STRIKE_CUE_ID = 8;
-        private const ushort SHOCKWAVE_CUE_ID = 9;
-        private const ushort HEAL_CUE_ID = 10;
+        private const ushort KATANA_FIRST_ANIMATION_ID = 1;
+        private const ushort KATANA_SECOND_ANIMATION_ID = 2;
+        private const ushort KATANA_THIRD_ANIMATION_ID = 3;
+        private const ushort BOW_DRAW_ANIMATION_ID = 4;
+        private const ushort BOW_RELEASE_ANIMATION_ID = 5;
+        private const ushort ARROW_IMPACT_ANIMATION_ID = 6;
+        private const ushort DODGE_ANIMATION_ID = 7;
+        private const ushort DASH_STRIKE_ANIMATION_ID = 8;
+        private const ushort SHOCKWAVE_ANIMATION_ID = 9;
+        private const ushort HEAL_ANIMATION_ID = 10;
 
         private const ushort DASH_STRIKE_ABILITY_ID = 1;
         private const ushort SHOCKWAVE_ABILITY_ID = 2;
@@ -157,7 +157,7 @@ namespace _Project.Code.Shared.Combat
                 CreateStatuses(),
                 CreateStats(),
                 new[] { new DamageTypeDefinition(PHYSICAL_DAMAGE_TYPE_ID) },
-                CreateCues(),
+                CreateAnimations(),
                 CreateWeapons(),
                 CreateProjectiles(),
                 DodgeDefinition.Default);
@@ -169,7 +169,7 @@ namespace _Project.Code.Shared.Combat
             {
                 new AbilityDefinition(
                     DASH_STRIKE_ABILITY_ID,
-                    DASH_STRIKE_CUE_ID,
+                    DASH_STRIKE_ANIMATION_ID,
                     DASH_STRIKE_COOLDOWN_TICKS,
                     DASH_STRIKE_RESOURCE_COST,
                     DASH_STRIKE_WINDUP_TICKS,
@@ -179,7 +179,7 @@ namespace _Project.Code.Shared.Combat
                     new DamageCombatEffectData(DASH_STRIKE_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
                 new AbilityDefinition(
                     SHOCKWAVE_ABILITY_ID,
-                    SHOCKWAVE_CUE_ID,
+                    SHOCKWAVE_ANIMATION_ID,
                     SHOCKWAVE_COOLDOWN_TICKS,
                     SHOCKWAVE_RESOURCE_COST,
                     SHOCKWAVE_WINDUP_TICKS,
@@ -190,7 +190,7 @@ namespace _Project.Code.Shared.Combat
                     new KnockbackCombatEffectData(SHOCKWAVE_KNOCKBACK)),
                 new AbilityDefinition(
                     HEAL_ABILITY_ID,
-                    HEAL_CUE_ID,
+                    HEAL_ANIMATION_ID,
                     HEAL_COOLDOWN_TICKS,
                     HEAL_RESOURCE_COST,
                     HEAL_WINDUP_TICKS,
@@ -207,7 +207,7 @@ namespace _Project.Code.Shared.Combat
             {
                 new StatusDefinition(
                     BURN_STATUS_ID,
-                    ARROW_IMPACT_CUE_ID,
+                    ARROW_IMPACT_ANIMATION_ID,
                     BURN_DURATION_TICKS,
                     BURN_PERIOD_TICKS,
                     BURN_MAX_STACKS,
@@ -230,20 +230,20 @@ namespace _Project.Code.Shared.Combat
             };
         }
 
-        private static IEnumerable<CombatCueDefinition> CreateCues()
+        private static IEnumerable<CombatAnimationDefinition> CreateAnimations()
         {
             return new[]
             {
-                new CombatCueDefinition(KATANA_FIRST_CUE_ID),
-                new CombatCueDefinition(KATANA_SECOND_CUE_ID),
-                new CombatCueDefinition(KATANA_THIRD_CUE_ID),
-                new CombatCueDefinition(BOW_DRAW_CUE_ID),
-                new CombatCueDefinition(BOW_RELEASE_CUE_ID),
-                new CombatCueDefinition(ARROW_IMPACT_CUE_ID),
-                new CombatCueDefinition(DODGE_CUE_ID),
-                new CombatCueDefinition(DASH_STRIKE_CUE_ID),
-                new CombatCueDefinition(SHOCKWAVE_CUE_ID),
-                new CombatCueDefinition(HEAL_CUE_ID)
+                new CombatAnimationDefinition(KATANA_FIRST_ANIMATION_ID),
+                new CombatAnimationDefinition(KATANA_SECOND_ANIMATION_ID),
+                new CombatAnimationDefinition(KATANA_THIRD_ANIMATION_ID),
+                new CombatAnimationDefinition(BOW_DRAW_ANIMATION_ID),
+                new CombatAnimationDefinition(BOW_RELEASE_ANIMATION_ID),
+                new CombatAnimationDefinition(ARROW_IMPACT_ANIMATION_ID),
+                new CombatAnimationDefinition(DODGE_ANIMATION_ID),
+                new CombatAnimationDefinition(DASH_STRIKE_ANIMATION_ID),
+                new CombatAnimationDefinition(SHOCKWAVE_ANIMATION_ID),
+                new CombatAnimationDefinition(HEAL_ANIMATION_ID)
             };
         }
 
@@ -252,13 +252,13 @@ namespace _Project.Code.Shared.Combat
             return new[]
             {
                 new WeaponDefinition(KATANA_ID,
-                    new CombatActionTiming(KATANA_FIRST_CUE_ID, FIRST_WINDUP_TICKS, FIRST_ACTIVE_TICKS, FIRST_RECOVERY_TICKS,
+                    new CombatActionTiming(KATANA_FIRST_ANIMATION_ID, FIRST_WINDUP_TICKS, FIRST_ACTIVE_TICKS, FIRST_RECOVERY_TICKS,
                         FIRST_FINISH_TICKS, FIRST_CONTINUE_WINDOW_TICKS, KatanaStrikeShape(FIRST_KATANA_REACH, 100f),
                         new DamageCombatEffectData(FIRST_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
-                    new CombatActionTiming(KATANA_SECOND_CUE_ID, SECOND_WINDUP_TICKS, SECOND_ACTIVE_TICKS, SECOND_RECOVERY_TICKS,
+                    new CombatActionTiming(KATANA_SECOND_ANIMATION_ID, SECOND_WINDUP_TICKS, SECOND_ACTIVE_TICKS, SECOND_RECOVERY_TICKS,
                         SECOND_FINISH_TICKS, SECOND_CONTINUE_WINDOW_TICKS, KatanaStrikeShape(SECOND_KATANA_REACH, 115f),
                         new DamageCombatEffectData(SECOND_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID)),
-                    new CombatActionTiming(KATANA_THIRD_CUE_ID, THIRD_WINDUP_TICKS, THIRD_ACTIVE_TICKS, THIRD_RECOVERY_TICKS,
+                    new CombatActionTiming(KATANA_THIRD_ANIMATION_ID, THIRD_WINDUP_TICKS, THIRD_ACTIVE_TICKS, THIRD_RECOVERY_TICKS,
                         THIRD_FINISH_TICKS, THIRD_CONTINUE_WINDOW_TICKS, KatanaStrikeShape(THIRD_KATANA_REACH, 130f),
                         new DamageCombatEffectData(THIRD_KATANA_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))),
                 new WeaponDefinition(BOW_ID, new BowDefinition(
@@ -272,7 +272,7 @@ namespace _Project.Code.Shared.Combat
                     BOW_RELEASE_TICKS,
                     BOW_RECOVERY_TICKS,
                     ARROW_ID,
-                    BOW_DRAW_CUE_ID))
+                    BOW_DRAW_ANIMATION_ID))
             };
         }
 
@@ -298,7 +298,7 @@ namespace _Project.Code.Shared.Combat
         {
             return new[]
             {
-                new ProjectileDefinition(ARROW_ID, ARROW_IMPACT_CUE_ID, ARROW_SPEED, GRAVITY, ARROW_RADIUS,
+                new ProjectileDefinition(ARROW_ID, ARROW_IMPACT_ANIMATION_ID, ARROW_SPEED, GRAVITY, ARROW_RADIUS,
                     ARROW_LIFETIME_TICKS, ARROW_MAX_SUBSTEP,
                     new DamageCombatEffectData(ARROW_DAMAGE, PHYSICAL_DAMAGE_TYPE_ID))
             };

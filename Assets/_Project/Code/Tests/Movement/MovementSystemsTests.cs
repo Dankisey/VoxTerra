@@ -285,7 +285,7 @@ namespace _Project.Code.Tests.Movement
                 JUMP_SPEED,
                 isGrounded: false);
 
-            character.ReplaceVelocity(new float3(0f, _world.MovementSettings.TerminalFallSpeed, 0f));
+            character.ReplaceVelocity(new float3(0f, _world.MovementSettings.MaxFallSpeed, 0f));
 
             for (int tick = 0; tick < FALL_TICKS; tick++)
             {

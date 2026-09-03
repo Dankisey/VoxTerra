@@ -27,7 +27,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public static bool TryResolve(
             CombatCatalog combat,
-            CombatPresentationCatalog presentation,
+            CombatAnimationCatalog presentation,
             ushort weaponId,
             in VisibleCombatAction action,
             out string stateName,
@@ -52,10 +52,10 @@ namespace _Project.Code.Client.Presentation.Combat
             if (timing == null)
                 return false;
 
-            if (presentation.TryGetCue(timing.CueId, out CombatPresentationCue cue) == false || cue.HasClip == false)
+            if (presentation.TryGetAnimation(timing.AnimationId, out CombatAnimation animation) == false || animation.HasClip == false)
                 return false;
 
-            stateName = cue.AnimatorStateName;
+            stateName = animation.AnimatorStateName;
             durationTicks = timing.WindupTicks + timing.ActiveTicks + timing.RecoveryTicks + timing.FinishTicks;
 
             return durationTicks > 0;
@@ -76,29 +76,29 @@ namespace _Project.Code.Client.Presentation.Combat
         /// у удара из оружия, у способности из её собственного definition.
         /// </remarks>
         /// <summary>
-        /// Находит cue текущего действия. Нужен тем, кто читает не движение, а его признаки:
+        /// Находит анимацию текущего действия. Нужен тем, кто читает не движение, а его признаки:
         /// вынимает ли удар оружие из ножен и двуручный ли на нём хват.
         /// </summary>
-        public static bool TryResolveCue(
+        public static bool TryResolveAnimation(
             CombatCatalog combat,
-            CombatPresentationCatalog presentation,
+            CombatAnimationCatalog presentation,
             ushort weaponId,
             in AbilitySlots abilities,
             in VisibleCombatAction action,
-            out CombatPresentationCue cue)
+            out CombatAnimation animation)
         {
-            cue = null;
+            animation = null;
 
             if (presentation == null)
                 return false;
 
             if (TryFindAbility(abilities, action, out AbilityDefinition ability))
-                return presentation.TryGetCue(ability.CueId, out cue);
+                return presentation.TryGetAnimation(ability.AnimationId, out animation);
 
             if (TryFindTiming(combat, weaponId, action, out CombatActionTiming timing) == false)
                 return false;
 
-            return presentation.TryGetCue(timing.CueId, out cue);
+            return presentation.TryGetAnimation(timing.AnimationId, out animation);
         }
 
         /// <summary>
@@ -119,7 +119,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public static bool TryResolveMotion(
             CombatCatalog combat,
-            CombatPresentationCatalog presentation,
+            CombatAnimationCatalog presentation,
             ushort weaponId,
             in AbilitySlots abilities,
             in VisibleCombatAction action,
@@ -134,13 +134,13 @@ namespace _Project.Code.Client.Presentation.Combat
 
             if (TryFindAbility(abilities, action, out AbilityDefinition ability))
             {
-                if (presentation.TryGetCue(ability.CueId, out CombatPresentationCue abilityCue) == false
-                    || abilityCue.HasMotion == false)
+                if (presentation.TryGetAnimation(ability.AnimationId, out CombatAnimation abilityAnimation) == false
+                    || abilityAnimation.HasMotion == false)
                 {
                     return false;
                 }
 
-                motion = abilityCue.Motion;
+                motion = abilityAnimation.Motion;
                 phaseDurationTicks = AbilityPhaseTicksOf(ability, (CombatActionPhase)action.PhaseIndex);
 
                 return phaseDurationTicks > 0;
@@ -149,10 +149,10 @@ namespace _Project.Code.Client.Presentation.Combat
             if (TryFindTiming(combat, weaponId, action, out CombatActionTiming timing) == false)
                 return false;
 
-            if (presentation.TryGetCue(timing.CueId, out CombatPresentationCue cue) == false || cue.HasMotion == false)
+            if (presentation.TryGetAnimation(timing.AnimationId, out CombatAnimation animation) == false || animation.HasMotion == false)
                 return false;
 
-            motion = cue.Motion;
+            motion = animation.Motion;
             phaseDurationTicks = PhaseTicksOf(timing, (CombatActionPhase)action.PhaseIndex);
 
             return phaseDurationTicks > 0;
@@ -162,7 +162,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// Находит движение лука и длительность его текущей фазы.
         /// </summary>
         /// <remarks>
-        /// Cue у лука один на все фазы, и лежит его номер в <c>BowDefinition</c> — там же,
+        /// Анимация у лука одна на все фазы, и её номер лежит в <c>BowDefinition</c> — там же,
         /// где остальные авторитетные числа выстрела. Длительности фаз берутся оттуда же:
         /// натяжение длится столько, сколько считает симуляция, и рисунок обязан уложиться
         /// ровно в него.
@@ -173,7 +173,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// </remarks>
         public static bool TryResolveBowMotion(
             CombatCatalog combat,
-            CombatPresentationCatalog presentation,
+            CombatAnimationCatalog presentation,
             ushort weaponId,
             in VisibleCombatAction action,
             out BowMotionData motion,
@@ -194,10 +194,10 @@ namespace _Project.Code.Client.Presentation.Combat
             if (bow == null)
                 return false;
 
-            if (presentation.TryGetCue(bow.CueId, out CombatPresentationCue cue) == false || cue.HasBowMotion == false)
+            if (presentation.TryGetAnimation(bow.AnimationId, out CombatAnimation animation) == false || animation.HasBowMotion == false)
                 return false;
 
-            motion = cue.Bow;
+            motion = animation.Bow;
             phaseDurationTicks = BowPhaseTicksOf(bow, (CombatActionPhase)action.PhaseIndex);
 
             return phaseDurationTicks > 0;

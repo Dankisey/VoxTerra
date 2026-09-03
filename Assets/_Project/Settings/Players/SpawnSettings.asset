@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 40987b42d5f7487eacfdf3ca01e8950f, type: 3}
+  m_Name: SpawnSettings
+  m_EditorClassIdentifier: _Project.Server::_Project.Code.Server.Features.Players.SpawnSettings
+  _spacingBetweenPlayers: 2
+  _searchSteps: 64
+  _searchStepDistance: 16

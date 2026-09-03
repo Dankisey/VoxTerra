@@ -94,7 +94,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         {
             float fallSpeed = math.max(
                 velocity.y + settings.Gravity * SimulationTime.TICK_DELTA,
-                settings.TerminalFallSpeed);
+                settings.MaxFallSpeed);
 
             return new float3(velocity.x, fallSpeed, velocity.z);
         }
@@ -160,7 +160,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public static quaternion TurnedTowards(quaternion rotation, float3 direction, MovementSettings settings)
         {
             quaternion target = quaternion.LookRotationSafe(direction, math.up());
-            float step = math.saturate(settings.TurnResponsiveness * SimulationTime.TICK_DELTA);
+            float step = math.saturate(settings.TurnToMovementRate * SimulationTime.TICK_DELTA);
 
             return math.slerp(rotation, target, step);
         }
@@ -207,16 +207,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 return lookYaw;
 
             float difference = lookYaw - bodyYaw;
-            float deadZone = math.radians(settings.TurnDeadZoneDegrees);
+            float deadZone = math.radians(settings.StandingTurnDeadZoneDegrees);
 
             if (math.abs(difference) <= deadZone)
                 return bodyYaw;
 
-            float limit = math.radians(settings.MaxTurnDegreesPerTick);
+            float limit = math.radians(settings.StandingMaxTurnDegreesPerTick);
             float distance = math.abs(difference);
 
             if (distance > math.PI)
-                limit = math.max(limit, distance * settings.TurnCatchUpShare);
+                limit = math.max(limit, distance * settings.StandingTurnCatchUpShare);
 
             return bodyYaw + math.clamp(difference, -limit, limit);
         }
@@ -246,7 +246,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         {
             float distance = math.length(velocity) * SimulationTime.TICK_DELTA;
 
-            return math.max(1, (int)math.ceil(distance / settings.MaxSubstep));
+            return math.max(1, (int)math.ceil(distance / settings.MaxSubstepDistance));
         }
 
         private static void MoveAlongAxis(

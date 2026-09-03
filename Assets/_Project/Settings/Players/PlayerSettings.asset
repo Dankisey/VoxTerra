@@ -19,6 +19,3 @@ MonoBehaviour:
   _firstAbilityId: 1
   _secondAbilityId: 2
   _thirdAbilityId: 3
-  _spawnSpacing: 2
-  _spawnSearchSteps: 64
-  _spawnSearchStep: 16

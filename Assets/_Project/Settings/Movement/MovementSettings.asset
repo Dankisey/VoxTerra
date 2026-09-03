@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: MovementSettings
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Movement.MovementSettings
   _gravity: -25
-  _terminalFallSpeed: -50
-  _turnResponsiveness: 20
-  _turnDeadZoneDegrees: 45
-  _maxTurnDegreesPerTick: 12
-  _turnCatchUpShare: 0.25
-  _maxSubstep: 0.9
-  _overlapShare: 0.5
+  _maxFallSpeed: -50
+  _turnToMovementRate: 20
+  _standingTurnDeadZoneDegrees: 45
+  _standingMaxTurnDegreesPerTick: 12
+  _standingTurnCatchUpShare: 0.25
+  _maxSubstepDistance: 0.9
+  _overlapPushShare: 0.5
