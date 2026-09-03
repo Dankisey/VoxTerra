@@ -48,6 +48,29 @@ paths: ["**/*Components.cs", "**/Jenny.properties", "**/Generated/**"]
 
 **Что делать.** Порядок всегда такой: написали компонент → Unity скомпилировала → `./Jenny-Gen.bat gen` → Unity скомпилировала ещё раз.
 
+## Новый компонент не скомпилировать, пока его API не сгенерирован
+
+**Симптом.** Добавили компонент и сразу систему, которая его читает. Unity не собирает
+сборку: `GameMatcher does not contain a definition for X`, `GameEntity does not contain
+AddX`. Генерация при этом не помогает — она читает старую dll.
+
+**Причина.** Замкнутый круг: рефлексионные провайдеры Jenny читают **скомпилированную**
+`_Project.Shared.dll`, а она не компилируется как раз из-за систем, которым нужен ещё
+не сгенерированный API.
+
+**Что делать.** Разорвать круг, временно убрав потребителей:
+
+1. сохранить копии файлов-потребителей, вернуть их к версии из git (`git checkout --`),
+   а совсем новые файлы систем — вынести из `Assets/` вместе с их `.meta`;
+2. скомпилировать проект (`Unity.exe -batchmode -quit -nographics -projectPath . -logFile`)
+   — сборка соберётся, потому что компоненты сами по себе API не требуют;
+3. `./Jenny-Gen.bat gen`;
+4. вернуть файлы на место и скомпилировать снова.
+
+Проверять надо факт, а не отсутствие ошибок в консоли: после генерации в
+`Assets/_Project/Code/Shared/Generated/Game/Components/` обязан появиться
+`Game<ИмяКомпонента>Component.cs`.
+
 ## `auto-import` падает без консоли
 
 **Симптом.** `Cannot read keys when either application does not have a console or when console input has been redirected.`
