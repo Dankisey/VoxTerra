@@ -36,6 +36,10 @@ MonoBehaviour:
     _animation: {fileID: 11400000, guid: ef8c72b9eb904385bff5d1b879bd4726, type: 2}
   - _ability: {fileID: 11400000, guid: 9f6fce53dac6483aa5cd2c054a1f6bc0, type: 2}
     _animation: {fileID: 11400000, guid: ae06a75a8639421fb92e6513c92dc782, type: 2}
+  - _ability: {fileID: 11400000, guid: c1647d084f714fdfaade676b3a5e9352, type: 2}
+    _animation: {fileID: 11400000, guid: c3dc64116e8a434ea2890d4ede8c91a1, type: 2}
+  - _ability: {fileID: 11400000, guid: 1c626e476635422d808d45e82da1214c, type: 2}
+    _animation: {fileID: 11400000, guid: c2c8287fe65b4c9ba4ba6eece68b8c10, type: 2}
   _feedback:
     _hitStopSeconds: 0.05
     _cameraKickDegrees: 1.75

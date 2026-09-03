@@ -20,6 +20,7 @@ namespace _Project.Code.Shared.Combat
             AddDamageTypes(ref hash, data.DamageTypes);
             AddWeapons(ref hash, data.Weapons);
             AddProjectiles(ref hash, data.Projectiles);
+            AddZones(ref hash, data.Zones);
             AddDodge(ref hash, data.Dodge);
             AddHealth(ref hash, data.Health);
             AddInt(ref hash, data.InputBufferTicks);
@@ -200,6 +201,27 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
+        private static void AddZones(ref ulong hash, IReadOnlyList<ZoneDefinition> definitions)
+        {
+            List<ZoneDefinition> sorted = Sorted(definitions, definition => definition.Id);
+            AddInt(ref hash, sorted.Count);
+
+            for (int i = 0; i < sorted.Count; i++)
+            {
+                ZoneDefinition definition = sorted[i];
+                AddUshort(ref hash, definition.Id);
+                AddFloat(ref hash, definition.Radius);
+                AddFloat(ref hash, definition.Height);
+                AddInt(ref hash, definition.LifetimeTicks);
+                AddInt(ref hash, definition.PeriodTicks);
+                AddByte(ref hash, definition.FiresOnSpawn ? (byte)1 : (byte)0);
+                AddByte(ref hash, (byte)definition.Side);
+                AddByte(ref hash, definition.AffectsOwner ? (byte)1 : (byte)0);
+                AddInt(ref hash, definition.MaxTargets);
+                AddEffects(ref hash, definition.Effects);
+            }
+        }
+
         private static void AddDodge(ref ulong hash, DodgeDefinition definition)
         {
             AddInt(ref hash, definition.DurationTicks);
@@ -317,6 +339,17 @@ namespace _Project.Code.Shared.Combat
                 {
                     AddByte(ref hash, 5);
                     AddDefinition(ref hash, projectile.Projectile);
+                }
+                else if (effect is GrantParryCombatEffectData parry)
+                {
+                    AddByte(ref hash, 12);
+                    AddInt(ref hash, parry.DurationTicks);
+                    AddInt(ref hash, parry.StaggerTicks);
+                }
+                else if (effect is SpawnZoneCombatEffectData zone)
+                {
+                    AddByte(ref hash, 11);
+                    AddDefinition(ref hash, zone.Zone);
                 }
                 else if (effect is GrantInvulnerabilityCombatEffectData invulnerability)
                 {

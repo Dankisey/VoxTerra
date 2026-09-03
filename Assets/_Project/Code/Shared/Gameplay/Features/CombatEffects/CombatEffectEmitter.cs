@@ -75,6 +75,19 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                 return true;
             }
 
+            if (effect is SpawnZoneCombatEffectData zone)
+            {
+                GameEntity request = game.CreateEntity();
+                request.AddZoneSpawnRequest(
+                    CombatDefinition.IdOf(zone.Zone),
+                    context.SourceNetworkId,
+                    context.Origin,
+                    context.Potency,
+                    context.Tick);
+
+                return true;
+            }
+
             if (effect is SpawnProjectileCombatEffectData projectile)
             {
                 GameEntity request = game.CreateEntity();
@@ -190,6 +203,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             {
                 GameEntity request = game.CreateEntity();
                 request.AddInvulnerabilityRequest(targetNetworkId, invulnerability.DurationTicks);
+
+                return;
+            }
+
+            if (effect is GrantParryCombatEffectData parry)
+            {
+                GameEntity request = game.CreateEntity();
+                request.AddParryRequest(targetNetworkId, parry.DurationTicks, parry.StaggerTicks);
             }
         }
 

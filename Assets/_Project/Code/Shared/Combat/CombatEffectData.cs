@@ -186,6 +186,60 @@ namespace _Project.Code.Shared.Combat
         }
     }
 
+    /// <summary>Открывает окно парирования: урон в нём гаснет, а атакующий получает сдачи.</summary>
+    /// <remarks>
+    /// Ломает единственную оставшуюся однонаправленность боевого конвейера: до сих пор урон
+    /// только применялся, а здесь он обязан быть отменён и <b>породить встречный эффект</b>.
+    /// Порядок фич при этом не меняется — парирование живёт фильтром в фиче здоровья рядом
+    /// с PvP и неуязвимостью, потому что это решение о том же самом входящем запросе.
+    /// </remarks>
+    [Serializable]
+    public sealed class GrantParryCombatEffectData : CombatEffectData
+    {
+        [Tooltip("How long the parry window stays open, in ticks.")]
+        [Min(0)] [SerializeField] private int _durationTicks;
+
+        [Tooltip("How long the attacker is stunned out of its action when its hit is parried, in ticks.")]
+        [Min(0)] [SerializeField] private int _staggerTicks;
+
+        public int DurationTicks => _durationTicks;
+        public int StaggerTicks => _staggerTicks;
+
+        public GrantParryCombatEffectData()
+        {
+        }
+
+        public GrantParryCombatEffectData(int durationTicks, int staggerTicks)
+        {
+            _durationTicks = durationTicks;
+            _staggerTicks = staggerTicks;
+        }
+    }
+
+    /// <summary>Ставит зону в точку, которую выбрал targeting.</summary>
+    /// <remarks>
+    /// Цель этому эффекту не нужна, как и снаряду: он принадлежит самой пачке, а кого зона
+    /// накроет — решается уже в её собственных тиках, и в момент постановки там может
+    /// не быть никого.
+    /// </remarks>
+    [Serializable]
+    public sealed class SpawnZoneCombatEffectData : CombatEffectData
+    {
+        [Tooltip("Zone to place.")]
+        [SerializeField] private ZoneDefinition _zone;
+
+        public ZoneDefinition Zone => _zone;
+
+        public SpawnZoneCombatEffectData()
+        {
+        }
+
+        public SpawnZoneCombatEffectData(ZoneDefinition zone)
+        {
+            _zone = zone;
+        }
+    }
+
     /// <summary>Неуязвимость на срок: тем же числом, каким её дают рывок и защита появления.</summary>
     /// <remarks>
     /// Отдельный атом, а не статус: срок неуязвимости читают сразу двое — фильтр урона

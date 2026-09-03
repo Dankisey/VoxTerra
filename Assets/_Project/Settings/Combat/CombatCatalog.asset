@@ -27,6 +27,8 @@ MonoBehaviour:
     - {fileID: 11400000, guid: 2f94751f85854c5580b088e1c9a6112c, type: 2}
     - {fileID: 11400000, guid: ce3e6a94131543d2b388e5524ab1da0c, type: 2}
     - {fileID: 11400000, guid: 9f6fce53dac6483aa5cd2c054a1f6bc0, type: 2}
+    - {fileID: 11400000, guid: c1647d084f714fdfaade676b3a5e9352, type: 2}
+    - {fileID: 11400000, guid: 1c626e476635422d808d45e82da1214c, type: 2}
     _statuses:
     - {fileID: 11400000, guid: 5763dd205962f4045bcf3a327aa4cd90, type: 2}
     _stats:
@@ -43,6 +45,8 @@ MonoBehaviour:
     _projectiles:
     - {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
     - {fileID: 11400000, guid: 865d15873d0949efa9a72c7bfe855d97, type: 2}
+    _zones:
+    - {fileID: 11400000, guid: 23e96f896b69bc34c8df6e45738c9b36, type: 2}
     _dodge:
       _durationTicks: 12
       _iframeStartTick: 1

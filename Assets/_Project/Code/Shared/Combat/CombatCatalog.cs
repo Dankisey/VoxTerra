@@ -39,6 +39,9 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Every projectile that exists this session.")]
         [SerializeField] private List<ProjectileDefinition> _projectiles = new List<ProjectileDefinition>();
 
+        [Tooltip("Every zone that exists this session: traps, clouds and anything else that stands in the world.")]
+        [SerializeField] private List<ZoneDefinition> _zones = new List<ZoneDefinition>();
+
         [Tooltip("The dodge. One for everybody, so it is not a separate asset.")]
         [SerializeField] private DodgeDefinition _dodge = DodgeDefinition.Default;
 
@@ -63,6 +66,7 @@ namespace _Project.Code.Shared.Combat
         public IReadOnlyList<DamageTypeDefinition> DamageTypes => _damageTypes;
         public IReadOnlyList<WeaponDefinition> Weapons => _weapons;
         public IReadOnlyList<ProjectileDefinition> Projectiles => _projectiles;
+        public IReadOnlyList<ZoneDefinition> Zones => _zones;
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
         public HealthDefinition Health => _health ?? HealthDefinition.Default;
 
@@ -102,6 +106,19 @@ namespace _Project.Code.Shared.Combat
 
                 if (projectile != null && projectile.Id == id)
                     return projectile;
+            }
+
+            return null;
+        }
+
+        public ZoneDefinition ZoneById(ushort id)
+        {
+            for (int i = 0; i < _zones.Count; i++)
+            {
+                ZoneDefinition zone = _zones[i];
+
+                if (zone != null && zone.Id == id)
+                    return zone;
             }
 
             return null;
@@ -157,6 +174,7 @@ namespace _Project.Code.Shared.Combat
             IEnumerable<DamageTypeDefinition> damageTypes,
             IEnumerable<WeaponDefinition> weapons,
             IEnumerable<ProjectileDefinition> projectiles,
+            IEnumerable<ZoneDefinition> zones = null,
             DodgeDefinition dodge = null,
             HealthDefinition health = null)
         {
@@ -166,6 +184,7 @@ namespace _Project.Code.Shared.Combat
             _damageTypes = Copy(damageTypes);
             _weapons = Copy(weapons);
             _projectiles = Copy(projectiles);
+            _zones = Copy(zones);
             _dodge = dodge ?? DodgeDefinition.Default;
             _health = health ?? HealthDefinition.Default;
         }

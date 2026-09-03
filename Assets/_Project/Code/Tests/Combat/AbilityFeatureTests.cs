@@ -14,6 +14,7 @@ using _Project.Code.Shared.Gameplay.Features.Stats;
 using _Project.Code.Shared.Gameplay.Features.Stats.Systems;
 using _Project.Code.Shared.Gameplay.Features.Status;
 using _Project.Code.Shared.Gameplay.Features.Status.Systems;
+using _Project.Code.Shared.Gameplay.Features.Zone.Systems;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -40,6 +41,9 @@ namespace _Project.Code.Tests.Combat
         private const ushort MARK_ID = 6;
         private const ushort LEAP_ID = 7;
         private const ushort SMOKE_SCREEN_ID = 8;
+        private const ushort TRAP_ID = 9;
+        private const ushort PARRY_ID = 10;
+        private const ushort TRAP_ZONE_ID = 1;
         private const ushort BURN_STATUS_ID = 1;
         private const ushort ARROW_PROJECTILE_ID = 1;
         private const ushort MOVE_SPEED_STAT_ID = 4;
@@ -52,6 +56,11 @@ namespace _Project.Code.Tests.Combat
         private const float LEAP_FORCE = 12f;
         private const float LEAP_LIFT_SHARE = 0.5f;
         private const int SMOKE_SCREEN_INVULNERABLE_TICKS = 10;
+        private const float TRAP_DAMAGE = 6f;
+        private const int TRAP_PERIOD_TICKS = 5;
+        private const int TRAP_LIFETIME_TICKS = 12;
+        private const int PARRY_WINDOW_TICKS = 6;
+        private const int PARRY_STAGGER_TICKS = 20;
         private const float DASH_STRIKE_DAMAGE = 25f;
 
         /// <summary>Команда исполнителя. Всё, что стоит в другой команде, ему враг.</summary>
@@ -146,6 +155,81 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.LessThan(100f));
             Assert.That(target.combatStatuses.Value.Count, Is.GreaterThan(0));
             Assert.That(caster.health.Current, Is.GreaterThan(50f));
+        }
+
+        /// <remarks>
+        /// Зона — первая сущность боя, которая живёт своим временем: она не двигается,
+        /// повторяет эффекты по периоду и исчезает по сроку. Проверяется всё три сразу,
+        /// потому что порознь они ничего не значат: зона, которая тикает, но не исчезает,
+        /// так же сломана, как зона, которая исчезает, не тикнув ни разу.
+        /// </remarks>
+        [Test]
+        public void Trap_TicksOnItsPeriodAndDisappearsWhenItsLifetimeEnds()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, 4f));
+
+            StartAbility(caster, TRAP_ID, 0);
+            ExecuteAndClean(1u);
+
+            Assert.That(ZoneCount(), Is.EqualTo(1), "ловушка не встала");
+            Assert.That(enemy.health.Current, Is.EqualTo(100f - TRAP_DAMAGE).Within(0.0001f), "ловушка не сработала сразу");
+
+            // Замедление держится, пока цель в зоне: обычный модификатор скорости.
+            Assert.That(enemy.moveSpeed.Value, Is.LessThan(BASE_MOVE_SPEED));
+
+            StopAction(caster);
+
+            for (uint tick = 2u; tick <= 1u + (uint)TRAP_PERIOD_TICKS; tick++)
+                ExecuteAndClean(tick);
+
+            Assert.That(
+                enemy.health.Current,
+                Is.EqualTo(100f - TRAP_DAMAGE * 2f).Within(0.0001f),
+                "ловушка не тикнула во второй раз ровно через свой период");
+
+            for (uint tick = 2u + (uint)TRAP_PERIOD_TICKS; tick <= 2u + (uint)TRAP_LIFETIME_TICKS; tick++)
+                ExecuteAndClean(tick);
+
+            Assert.That(ZoneCount(), Is.EqualTo(0), "ловушка не исчезла по своему сроку");
+        }
+
+        /// <remarks>
+        /// Ловушка ставится под прицел и обязана бить только чужих: своего, стоящего в ней,
+        /// она не трогает — иначе способность контроля становится способом убить себя.
+        /// </remarks>
+        [Test]
+        public void Trap_LeavesItsOwnerAlone()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+
+            StartAbility(caster, TRAP_ID, 0);
+            ExecuteAndClean(1u);
+
+            Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f));
+        }
+
+        /// <remarks>
+        /// Парирование — единственное место, где входящий урон не просто гаснет, а порождает
+        /// встречный эффект. Прерывание применяется тем же тиком общим правилом: процессор
+        /// запросов живёт выше по тику и запрос отсюда не увидел бы.
+        /// </remarks>
+        [Test]
+        public void Parry_EatsTheHitAndStunsTheAttacker()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+
+            StartAbility(caster, PARRY_ID, 0);
+            ExecuteAndClean(1u);
+            StopAction(caster);
+
+            StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
+            ExecuteAndClean(2u);
+
+            Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "парирование пропустило урон");
+            Assert.That(enemy.hasStaggerUntilTick, Is.True, "атакующий не получил сдачи");
+            Assert.That(enemy.staggerUntilTick.Value, Is.EqualTo(2u + (uint)PARRY_STAGGER_TICKS));
         }
 
         /// <remarks>
@@ -357,6 +441,10 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new EmitAbilityEffectsSystem(_contexts, _catalog));
             systems.Add(new CleanupAbilityUsageRequestsSystem(_contexts));
             systems.Add(new SpawnRequestedProjectilesSystem(_contexts, _catalog));
+            systems.Add(new SpawnRequestedZonesSystem(_contexts, _catalog));
+            systems.Add(new EmitZoneEffectsSystem(_contexts, _world, _catalog));
+            systems.Add(new DestroyExpiredZonesSystem(_contexts));
+            systems.Add(new CleanupZoneSpawnRequestsSystem(_contexts));
             systems.Add(new AdvanceProjectilesSystem(_contexts, _world, _catalog));
             systems.Add(new CleanupProjectileSpawnRequestsSystem(_contexts));
             systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog));
@@ -370,9 +458,11 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new ApplyKnockbackRequestsSystem(_contexts));
             systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
             systems.Add(new ApplyInvulnerabilityRequestsSystem(_contexts));
+            systems.Add(new ApplyParryRequestsSystem(_contexts));
             systems.Add(new GrantLifestealSystem(_contexts));
             systems.Add(new ValidateDamageRequestsSystem(_contexts));
             systems.Add(new FilterDamageByPvPSystem(_contexts));
+            systems.Add(new FilterParriedDamageSystem(_contexts));
             systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
             systems.Add(new ApplyDamageSystem(_contexts));
             systems.Add(new ApplyLifestealSystem(_contexts));
@@ -480,6 +570,35 @@ namespace _Project.Code.Tests.Combat
                 new SelfCombatTargetingData(),
                 new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS));
 
+            ZoneDefinition trapZone = ZoneDefinition.Create(
+                TRAP_ZONE_ID,
+                2f,
+                2f,
+                TRAP_LIFETIME_TICKS,
+                TRAP_PERIOD_TICKS,
+                new DamageCombatEffectData(TRAP_DAMAGE, physical),
+                new ModifyStatCombatEffectData(moveSpeed, 0f, 0.5f, TRAP_PERIOD_TICKS));
+
+            AbilityDefinition trap = AbilityDefinition.Create(
+                TRAP_ID,
+                60,
+                1,
+                0,
+                1,
+                4,
+                new DirectionCombatTargetingData(4f),
+                new SpawnZoneCombatEffectData(trapZone));
+
+            AbilityDefinition parry = AbilityDefinition.Create(
+                PARRY_ID,
+                60,
+                1,
+                0,
+                1,
+                4,
+                new SelfCombatTargetingData(),
+                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, PARRY_STAGGER_TICKS));
+
             StatusDefinition burn = StatusDefinition.Create(
                 BURN_STATUS_ID,
                 60,
@@ -507,12 +626,13 @@ namespace _Project.Code.Tests.Combat
                 VolleyEffects(arrow, moveSpeed));
 
             return new CombatCatalogData(
-                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen },
+                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen, trap, parry },
                 new[] { burn },
                 new[] { moveSpeed, damageDealt, damageTaken },
                 new[] { physical },
                 new WeaponDefinition[0],
-                new[] { arrow });
+                new[] { arrow },
+                new[] { trapZone });
         }
 
         /// <summary>Десять стрел, вампиризм и временное ускорение — одним списком данных.</summary>
@@ -527,6 +647,11 @@ namespace _Project.Code.Tests.Combat
             effects[VOLLEY_PROJECTILE_COUNT + 1] = new ModifyStatCombatEffectData(moveSpeed, 0f, 1.5f, 60);
 
             return effects;
+        }
+
+        private int ZoneCount()
+        {
+            return _contexts.game.GetGroup(GameMatcher.Zone).count;
         }
 
         private int ProjectileCount()

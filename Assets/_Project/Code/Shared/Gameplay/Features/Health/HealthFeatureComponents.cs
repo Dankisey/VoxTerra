@@ -82,6 +82,34 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public int DurationTicks;
     }
 
+    /// <summary>Открытое окно парирования и сдача, которую получит атакующий.</summary>
+    /// <remarks>
+    /// Сдача хранится вместе с окном, а не берётся из определения способности в момент
+    /// удара: окно могла открыть любая способность со своими числами, а к моменту попадания
+    /// действие уже кончилось и спросить его не у кого.
+    /// </remarks>
+    [Game]
+    public sealed class ParryWindowComponent : IComponent
+    {
+        public uint UntilTick;
+        public int StaggerTicks;
+    }
+
+    /// <summary>Запрос открыть цели окно парирования.</summary>
+    [Game]
+    public sealed class ParryRequestComponent : IComponent
+    {
+        public uint TargetNetworkId;
+        public int DurationTicks;
+        public int StaggerTicks;
+    }
+
+    /// <summary>Запрос был погашен парированием: урона не будет.</summary>
+    [Game]
+    public sealed class DamageParriedComponent : IComponent
+    {
+    }
+
     /// <summary>Сущность мертва и не принимает обычный ввод.</summary>
     [Game]
     public sealed class DeadComponent : IComponent

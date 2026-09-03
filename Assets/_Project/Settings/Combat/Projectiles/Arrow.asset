@@ -19,11 +19,11 @@ MonoBehaviour:
   _lifetimeTicks: 90
   _maxSubstep: 0.5
   _impactEffects:
-  - rid: 4283931584083525633
+  - rid: 4283931586350284801
   references:
     version: 2
     RefIds:
-    - rid: 4283931584083525633
+    - rid: 4283931586350284801
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 15

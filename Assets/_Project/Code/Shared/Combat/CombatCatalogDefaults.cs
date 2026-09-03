@@ -17,6 +17,9 @@ namespace _Project.Code.Shared.Combat
         private const ushort MARK_ABILITY_ID = 5;
         private const ushort LEAP_ABILITY_ID = 6;
         private const ushort SMOKE_SCREEN_ABILITY_ID = 7;
+        private const ushort TRAP_ABILITY_ID = 8;
+        private const ushort TRAP_ZONE_ID = 1;
+        private const ushort PARRY_ABILITY_ID = 9;
 
         private const ushort HEALTH_STAT_ID = 1;
         private const ushort STAMINA_STAT_ID = 2;
@@ -86,6 +89,8 @@ namespace _Project.Code.Shared.Combat
         private const int MARK_COOLDOWN_TICKS = 240;
         private const int LEAP_COOLDOWN_TICKS = 240;
         private const int SMOKE_SCREEN_COOLDOWN_TICKS = 360;
+        private const int TRAP_COOLDOWN_TICKS = 300;
+        private const int PARRY_COOLDOWN_TICKS = 180;
 
         /// <remarks>
         /// <b>Фазы способностей разложены по тому же правилу, что и удары катаны</b>, и по той
@@ -121,6 +126,17 @@ namespace _Project.Code.Shared.Combat
         private const int SMOKE_SCREEN_WINDUP_TICKS = 4;
         private const int SMOKE_SCREEN_ACTIVE_TICKS = 1;
         private const int SMOKE_SCREEN_RECOVERY_TICKS = 11;
+        private const int TRAP_WINDUP_TICKS = 6;
+        private const int TRAP_ACTIVE_TICKS = 1;
+        private const int TRAP_RECOVERY_TICKS = 12;
+
+        /// <remarks>
+        /// У парирования самый короткий замах в наборе: это ответ на чужой удар, и три тика —
+        /// столько, сколько нужно, чтобы движение прочиталось, но не столько, чтобы опоздать.
+        /// </remarks>
+        private const int PARRY_WINDUP_TICKS = 3;
+        private const int PARRY_ACTIVE_TICKS = 1;
+        private const int PARRY_RECOVERY_TICKS = 14;
 
         /// <remarks>
         /// Досягаемость удара считается от клинка, а не назначается на глаз: у катаны
@@ -218,6 +234,32 @@ namespace _Project.Code.Shared.Combat
         /// </remarks>
         private const int SMOKE_SCREEN_INVULNERABLE_TICKS = 24;
         private const int SMOKE_SCREEN_CHARGES = 1;
+
+        /// <remarks>
+        /// Ловушка стоит десять секунд и бьёт раз в полсекунды — двадцать срабатываний,
+        /// если в ней стоять всё это время, чего никто не делает. Она не про урон, а про
+        /// то, чтобы через неё не пошли: замедление вдвое держится ровно до следующего тика
+        /// зоны, поэтому вышедший из неё восстанавливает скорость сам собой.
+        /// </remarks>
+        private const float TRAP_RADIUS = 2f;
+        private const float TRAP_HEIGHT = 2f;
+        private const int TRAP_LIFETIME_TICKS = 300;
+        private const int TRAP_PERIOD_TICKS = 15;
+        private const float TRAP_DAMAGE = 6f;
+        private const float TRAP_SLOW_MULTIPLIER = 0.5f;
+        private const int TRAP_SLOW_TICKS = 18;
+        private const float TRAP_PLACE_DISTANCE = 10f;
+        private const int TRAP_CHARGES = 2;
+
+        /// <remarks>
+        /// Окно в десять тиков — треть секунды, и оно открывается только в активной фазе,
+        /// то есть примерно через 0.1 с после нажатия. Промахнуться им легко, и это ровно
+        /// то, чего от парирования и ждут: угадал — атакующий стоит целую секунду, не угадал —
+        /// стоишь сам, потому что отход у парирования длинный.
+        /// </remarks>
+        private const int PARRY_WINDOW_TICKS = 10;
+        private const int PARRY_STAGGER_TICKS = 30;
+        private const int PARRY_CHARGES = 1;
 
         /// <summary>Высота ударного сектора катаны: 1.5 м прежней арматуры, умноженные на 32/27.</summary>
         private const float KATANA_HIT_HEIGHT = 1.7778f;
@@ -377,6 +419,35 @@ namespace _Project.Code.Shared.Combat
                 new SelfCombatTargetingData(),
                 new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS)), "SmokeScreen");
 
+            ZoneDefinition trapZone = Named(ZoneDefinition.Create(
+                TRAP_ZONE_ID,
+                TRAP_RADIUS,
+                TRAP_HEIGHT,
+                TRAP_LIFETIME_TICKS,
+                TRAP_PERIOD_TICKS,
+                new DamageCombatEffectData(TRAP_DAMAGE, physical),
+                new ModifyStatCombatEffectData(moveSpeed, 0f, TRAP_SLOW_MULTIPLIER, TRAP_SLOW_TICKS)), "Trap");
+
+            AbilityDefinition trap = Named(AbilityDefinition.Create(
+                TRAP_ABILITY_ID,
+                TRAP_COOLDOWN_TICKS,
+                TRAP_CHARGES,
+                TRAP_WINDUP_TICKS,
+                TRAP_ACTIVE_TICKS,
+                TRAP_RECOVERY_TICKS,
+                new PointFromAimCombatTargetingData(TRAP_PLACE_DISTANCE),
+                new SpawnZoneCombatEffectData(trapZone)), "Trap");
+
+            AbilityDefinition parry = Named(AbilityDefinition.Create(
+                PARRY_ABILITY_ID,
+                PARRY_COOLDOWN_TICKS,
+                PARRY_CHARGES,
+                PARRY_WINDUP_TICKS,
+                PARRY_ACTIVE_TICKS,
+                PARRY_RECOVERY_TICKS,
+                new SelfCombatTargetingData(),
+                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, PARRY_STAGGER_TICKS)), "Parry");
+
             MeleeWeaponDefinition katana = Named(MeleeWeaponDefinition.Create(
                 KATANA_ID,
                 new CombatActionTiming(
@@ -418,12 +489,13 @@ namespace _Project.Code.Shared.Combat
                 BOW_RECOVERY_TICKS), "Bow");
 
             return new CombatCatalogData(
-                new[] { kick, knifeThrow, battleCry, secondWind, mark, leap, smokeScreen },
+                new[] { kick, knifeThrow, battleCry, secondWind, mark, leap, smokeScreen, trap, parry },
                 new[] { burn },
                 new[] { health, stamina, moveSpeed, damageDealt, damageTaken },
                 new[] { physical },
                 new WeaponDefinition[] { katana, bow },
                 new[] { arrow, knife },
+                new[] { trapZone },
                 DodgeDefinition.Default);
         }
 

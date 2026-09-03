@@ -23,6 +23,7 @@ namespace _Project.Code.Shared.Combat
             HashSet<ushort> statIds = ValidateIds(data.Stats, "Стат", errors);
             HashSet<ushort> damageTypeIds = ValidateIds(data.DamageTypes, "Тип урона", errors);
             HashSet<ushort> projectileIds = ValidateIds(data.Projectiles, "Снаряд", errors);
+            HashSet<ushort> zoneIds = ValidateIds(data.Zones, "Зона", errors);
             ValidateIds(data.Abilities, "Способность", errors);
             ValidateIds(data.Weapons, "Оружие", errors);
             ValidateStatDefinitions(data.Stats, errors);
@@ -38,6 +39,9 @@ namespace _Project.Code.Shared.Combat
 
             for (int i = 0; i < data.Projectiles.Count; i++)
                 ValidateProjectile(data.Projectiles[i], statusIds, statIds, damageTypeIds, projectileIds, errors);
+
+            for (int i = 0; i < data.Zones.Count; i++)
+                ValidateZone(data.Zones[i], statusIds, statIds, damageTypeIds, projectileIds, errors);
 
             ValidateStatusCycles(data.Statuses, errors);
             ValidateRuntimeCapacities(data, errors);
@@ -362,6 +366,19 @@ namespace _Project.Code.Shared.Combat
                     if (knockback.LiftShare < 0f)
                         errors.Add(owner + ": вертикаль knockback " + i + " не может быть отрицательной");
                 }
+                else if (effect is GrantParryCombatEffectData parry)
+                {
+                    if (parry.DurationTicks <= 0)
+                        errors.Add(owner + ": окно парирования " + i + " должно быть длиннее нуля тиков");
+
+                    if (parry.StaggerTicks < 0)
+                        errors.Add(owner + ": сдача парирования " + i + " не может быть отрицательной");
+                }
+                else if (effect is SpawnZoneCombatEffectData zone)
+                {
+                    if (zone.Zone == null)
+                        errors.Add(owner + ": зона " + i + " не задана");
+                }
                 else if (effect is GrantInvulnerabilityCombatEffectData invulnerability)
                 {
                     if (invulnerability.DurationTicks <= 0)
@@ -441,6 +458,43 @@ namespace _Project.Code.Shared.Combat
             errors.Add(owner + ": targeting неизвестного типа");
         }
 
+        /// <summary>Проверяет зону: она обязана иметь размер, срок и период.</summary>
+        /// <remarks>
+        /// Ноль в периоде опаснее прочих опечаток: зона с ним срабатывала бы каждый тик,
+        /// то есть в тридцать раз чаще задуманного, и заметили бы это по мгновенной смерти
+        /// того, кто в неё зашёл.
+        /// </remarks>
+        private static void ValidateZone(
+            ZoneDefinition zone,
+            HashSet<ushort> statusIds,
+            HashSet<ushort> statIds,
+            HashSet<ushort> damageTypeIds,
+            HashSet<ushort> projectileIds,
+            List<string> errors)
+        {
+            if (zone == null)
+                return;
+
+            string owner = "Зона " + zone.Id;
+
+            if (zone.Radius <= 0f)
+                errors.Add(owner + ": радиус должен быть положительным");
+
+            if (zone.Height <= 0f)
+                errors.Add(owner + ": высота должна быть положительной");
+
+            if (zone.LifetimeTicks <= 0)
+                errors.Add(owner + ": срок жизни должен быть длиннее нуля тиков");
+
+            if (zone.PeriodTicks <= 0)
+                errors.Add(owner + ": период должен быть длиннее нуля тиков");
+
+            if (zone.MaxTargets < 1 || zone.MaxTargets > CombatRuntimeLimits.TARGET_CAPACITY)
+                errors.Add(owner + ": max targets вне предела");
+
+            ValidateEffects(zone.Effects, owner, statusIds, statIds, damageTypeIds, projectileIds, errors);
+        }
+
         private static void ValidateStatDefinitions(IReadOnlyList<StatDefinition> stats, List<string> errors)
         {
             if (stats.Count > CombatRuntimeLimits.STAT_CAPACITY)
@@ -505,6 +559,9 @@ namespace _Project.Code.Shared.Combat
 
             for (int index = 0; index < data.Projectiles.Count; index++)
                 count += CountModifiers(data.Projectiles[index]?.ImpactEffects);
+
+            for (int index = 0; index < data.Zones.Count; index++)
+                count += CountModifiers(data.Zones[index]?.Effects);
 
             return count;
         }

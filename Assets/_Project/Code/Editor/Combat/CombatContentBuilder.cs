@@ -32,6 +32,7 @@ namespace _Project.Code.Editor.Combat
         private const string PROJECTILES = "Projectiles";
         private const string ABILITIES = "Abilities";
         private const string WEAPONS = "Weapons";
+        private const string ZONES = "Zones";
 
         [MenuItem("CubePG/Combat/Rebuild Combat Content")]
         public static void Rebuild()
@@ -46,6 +47,7 @@ namespace _Project.Code.Editor.Combat
             EnsureFolder(PROJECTILES);
             EnsureFolder(ABILITIES);
             EnsureFolder(WEAPONS);
+            EnsureFolder(ZONES);
 
             Write(DAMAGE_TYPES, definitions.DamageTypes, assetOf, written);
             Write(STATS, definitions.Stats, assetOf, written);
@@ -53,6 +55,7 @@ namespace _Project.Code.Editor.Combat
             Write(PROJECTILES, definitions.Projectiles, assetOf, written);
             Write(ABILITIES, definitions.Abilities, assetOf, written);
             Write(WEAPONS, definitions.Weapons, assetOf, written);
+            Write(ZONES, definitions.Zones, assetOf, written);
 
             CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
 

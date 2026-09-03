@@ -19,16 +19,16 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 12
   _targeting:
-    rid: 4283931584083525649
+    rid: 4283931586350284817
   _effects:
-  - rid: 4283931584083525650
+  - rid: 4283931586350284818
   references:
     version: 2
     RefIds:
-    - rid: 4283931584083525649
+    - rid: 4283931586350284817
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283931584083525650
+    - rid: 4283931586350284818
       type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _force: 13

@@ -4,13 +4,18 @@ using _Project.Code.Shared.EntitasCore;
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
     /// <summary>Блокирует урон в защите после появления и в кадрах неуязвимости рывка.</summary>
+    /// <remarks>
+    /// Уже погашенный парированием запрос сюда не заходит: разрешать урон, который отменили
+    /// выше, нельзя, а флага «отменён навсегда» в конвейере нет — есть только «разрешён».
+    /// </remarks>
     public sealed class FilterInvulnerableDamageSystem : IteratingSystem
     {
         private readonly GameContext _game;
         private readonly DodgeDefinition _dodge;
 
         public FilterInvulnerableDamageSystem(Contexts contexts, CombatCatalog catalog)
-            : base(contexts.game, GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted))
+            : base(contexts.game, GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted)
+                .NoneOf(GameMatcher.DamageParried))
         {
             _game = contexts.game;
             _dodge = catalog.Definitions.Dodge;

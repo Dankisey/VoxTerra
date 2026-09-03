@@ -11,6 +11,7 @@ using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.Features.SimulationTick;
 using _Project.Code.Shared.Gameplay.Features.Stats;
 using _Project.Code.Shared.Gameplay.Features.Status;
+using _Project.Code.Shared.Gameplay.Features.Zone;
 using Zenject;
 
 namespace _Project.Code.EntryPoint
@@ -84,6 +85,7 @@ namespace _Project.Code.EntryPoint
                 _systems.Get<AbilityFeature>(),
                 _systems.Get<MeleeFeature>(),
                 _systems.Get<ProjectileFeature>(),
+                _systems.Get<ZoneFeature>(),
                 _systems.Get<StatusFeature>(),
                 _systems.Get<StatsFeature>(),
                 _systems.Get<CombatEffectsFeature>(),

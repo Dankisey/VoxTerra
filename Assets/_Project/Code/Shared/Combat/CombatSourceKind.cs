@@ -14,6 +14,7 @@ namespace _Project.Code.Shared.Combat
         Action = 1,
         Projectile = 2,
         Ability = 3,
-        Status = 4
+        Status = 4,
+        Zone = 5
     }
 }
