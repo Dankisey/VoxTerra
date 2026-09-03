@@ -180,7 +180,7 @@ NetworkSyncFeature</code></pre>
     <div class="table-wrap"><table><thead><tr><th>Шаг CreateEntity</th><th>Добавляемые данные</th><th>Почему сразу</th></tr></thead><tbody>
       <tr><td>Идентичность</td><td>NetworkId, OwnerConnectionId, Player</td><td>Поиск, ownership и группы серверных сервисов.</td></tr>
       <tr><td>Движение</td><td>Position, Rotation, BodyYaw, Velocity, Direction, MoveSpeed, JumpSpeed, CapsuleShape, Input, Grounded=false</td><td>Полный state одного тика; Grounded вычислит мир.</td></tr>
-      <tr><td>Статы и способности</td><td>CombatStats, CombatStatModifiers, CombatStatuses, MoveSpeed, PendingImpulse, AbilityLoadout, AbilityCooldowns, AbilityResource</td><td>Базовая скорость приезжает из настроек игрока, loadout — из общего каталога.</td></tr>
+      <tr><td>Статы и способности</td><td>CombatStats, CombatStatModifiers, CombatStatuses, MoveSpeed, PendingImpulse, AbilityLoadout, AbilityCooldowns, AbilityCharges</td><td>Базовая скорость приезжает из настроек игрока, loadout — ссылками из настроек игрока, а в компонент кладутся их номера.</td></tr>
       <tr><td>Внешность</td><td>Appearance</td><td>Уже проверенный authority набор.</td></tr>
       <tr><td>Action/dodge</td><td>CombatModeUntilTick, EquippedWeaponId, ActionState Neutral, input buffer, stamina, regen block, i-frame boundary</td><td>Prediction snapshot не должен встречать отсутствующие поля.</td></tr>
       <tr><td>Health/PvP</td><td>Health, last/death/respawn ticks, spawn protection, SpawnPosition, TeamId=0, PvP=false</td><td>HealthFeature и reconcile получают законное начальное состояние.</td></tr>
