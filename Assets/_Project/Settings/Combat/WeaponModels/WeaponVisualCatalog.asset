@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: WeaponVisualCatalog
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.WeaponVisualCatalog
   _weapons:
-  - _weaponId: 1
+  - _weapon: {fileID: 11400000, guid: d164b6dbd7b8fff46b28d94530e53de1, type: 2}
     _name: Katana
     _stowsInGuard: 1
     _pieces:
@@ -53,7 +53,7 @@ MonoBehaviour:
       _followsBowString: 0
       _guardHandLocalPosition: {x: 0, y: 0, z: 0}
       _offHandRestLocalPosition: {x: 0, y: 0, z: 0}
-  - _weaponId: 2
+  - _weapon: {fileID: 11400000, guid: 76362bf529516fb4d8fc4cafaa635044, type: 2}
     _name: Bow
     _stowsInGuard: 0
     _pieces:

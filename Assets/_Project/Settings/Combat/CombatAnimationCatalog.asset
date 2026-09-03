@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CombatAnimationCatalog
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.CombatAnimationCatalog
   _animations:
-  - _id: 1
+  - _definition: {fileID: 11400000, guid: f41f2d49001fad04f8ae6f7ed27d30fe, type: 2}
     _animatorStateName: 
     _clip: {fileID: 0}
     _effectPrefab: {fileID: 0}
@@ -98,7 +98,7 @@ MonoBehaviour:
         _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
         _ease: 0.45
         _holdShare: 0
-  - _id: 2
+  - _definition: {fileID: 11400000, guid: c3ccf15dbc74c964cad9b1cea623f15c, type: 2}
     _animatorStateName: 
     _clip: {fileID: 0}
     _effectPrefab: {fileID: 0}
@@ -183,7 +183,7 @@ MonoBehaviour:
         _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
         _ease: 0.45
         _holdShare: 0
-  - _id: 3
+  - _definition: {fileID: 11400000, guid: ad6ff617a5c506e448d9e0e0a4348ba3, type: 2}
     _animatorStateName: 
     _clip: {fileID: 0}
     _effectPrefab: {fileID: 0}
@@ -268,7 +268,7 @@ MonoBehaviour:
         _tipArc: {x: -3.9702, y: 2.1409, z: 0.5576}
         _ease: 0.75
         _holdShare: 0.867
-  - _id: 4
+  - _definition: {fileID: 11400000, guid: 0906edc7b2253e24aa205896ec3e40e1, type: 2}
     _animatorStateName: 
     _clip: {fileID: 0}
     _effectPrefab: {fileID: 0}
@@ -357,7 +357,7 @@ MonoBehaviour:
         _bowHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
         _stringHandArc: {x: 0.0600, y: 0.0000, z: 0.0600}
         _ease: 1.2
-  - _id: 8
+  - _definition: {fileID: 11400000, guid: 4b3336fad35599f45a19a4ff43142f35, type: 2}
     _animatorStateName: 
     _clip: {fileID: 0}
     _effectPrefab: {fileID: 0}
@@ -442,7 +442,7 @@ MonoBehaviour:
         _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
         _ease: 1
         _holdShare: 0
-  - _id: 9
+  - _definition: {fileID: 11400000, guid: 7e90c954587752a4483aebde573b92e0, type: 2}
     _animatorStateName: 
     _clip: {fileID: 0}
     _effectPrefab: {fileID: 0}
@@ -527,7 +527,7 @@ MonoBehaviour:
         _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
         _ease: 1
         _holdShare: 0
-  - _id: 10
+  - _definition: {fileID: 11400000, guid: 3486835e1a1867343ae6559cc4dcd10f, type: 2}
     _animatorStateName: 
     _clip: {fileID: 0}
     _effectPrefab: {fileID: 0}

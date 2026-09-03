@@ -247,7 +247,7 @@ namespace _Project.Code.Tests.Combat
 
             catalog.ApplyAnimationsForAuthoring(new List<CombatAnimation>
             {
-                new CombatAnimation(SECOND_ABILITY_ANIMATION_ID, new StrikeMotionData(phase, phase, phase))
+                new CombatAnimation(CombatAnimationDefinition.Create(SECOND_ABILITY_ANIMATION_ID), new StrikeMotionData(phase, phase, phase))
             });
 
             return catalog;
@@ -287,7 +287,7 @@ namespace _Project.Code.Tests.Combat
 
             catalog.ApplyAnimationsForAuthoring(new List<CombatAnimation>
             {
-                new CombatAnimation(STRIKE_ANIMATION_ID, stateName)
+                new CombatAnimation(CombatAnimationDefinition.Create(STRIKE_ANIMATION_ID), stateName)
             });
 
             return catalog;

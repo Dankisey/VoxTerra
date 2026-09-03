@@ -52,7 +52,8 @@ namespace _Project.Code.Client.Presentation.Combat
     [Serializable]
     public sealed class WeaponVisual
     {
-        [SerializeField] private ushort _weaponId;
+        [Tooltip("Weapon from the combat catalog these models belong to.")]
+        [SerializeField] private WeaponDefinition _weapon;
         [SerializeField] private string _name;
 
         /// <remarks>
@@ -73,21 +74,24 @@ namespace _Project.Code.Client.Presentation.Combat
         {
         }
 
-        public WeaponVisual(ushort weaponId, string name, params WeaponVisualPiece[] pieces)
-            : this(weaponId, name, false, pieces)
+        public WeaponVisual(WeaponDefinition weapon, string name, params WeaponVisualPiece[] pieces)
+            : this(weapon, name, false, pieces)
         {
         }
 
-        public WeaponVisual(ushort weaponId, string name, bool stowsInGuard, params WeaponVisualPiece[] pieces)
+        public WeaponVisual(WeaponDefinition weapon, string name, bool stowsInGuard, params WeaponVisualPiece[] pieces)
         {
-            _weaponId = weaponId;
+            _weapon = weapon;
             _name = name;
             _stowsInGuard = stowsInGuard;
             _pieces = new List<WeaponVisualPiece>(pieces);
         }
 
-        /// <summary>Номер оружия из боевого каталога. Ноль означает «оружия нет».</summary>
-        public ushort WeaponId => _weaponId;
+        /// <summary>Оружие, к которому относится этот набор моделей.</summary>
+        public WeaponDefinition Weapon => _weapon;
+
+        /// <summary>Номер оружия. Ключ поиска: сущность знает номер, а не ссылку.</summary>
+        public ushort WeaponId => CombatDefinition.IdOf(_weapon);
 
         /// <summary>Имя для инспектора и сообщений об ошибках. На игру не влияет.</summary>
         public string Name => _name;

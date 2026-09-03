@@ -100,7 +100,10 @@ namespace _Project.Code.Client.Presentation.Combat
     [System.Serializable]
     public sealed class CombatAnimation
     {
-        [SerializeField] private ushort _id;
+        [Tooltip("Animation from the combat catalog this entry draws.")]
+        [SerializeField] private CombatAnimationDefinition _definition;
+
+        [Tooltip("State name in the character animator controller. Leave empty when the pose is computed in code.")]
         [SerializeField] private string _animatorStateName;
         [SerializeField] private AnimationClip _clip;
 
@@ -128,26 +131,30 @@ namespace _Project.Code.Client.Presentation.Combat
         {
         }
 
-        public CombatAnimation(ushort id, string animatorStateName, AnimationClip clip = null)
+        public CombatAnimation(CombatAnimationDefinition definition, string animatorStateName, AnimationClip clip = null)
         {
-            _id = id;
+            _definition = definition;
             _animatorStateName = animatorStateName;
             _clip = clip;
         }
 
-        public CombatAnimation(ushort id, StrikeMotionData motion)
+        public CombatAnimation(CombatAnimationDefinition definition, StrikeMotionData motion)
         {
-            _id = id;
+            _definition = definition;
             _motion = motion;
         }
 
-        public CombatAnimation(ushort id, BowMotionData bowMotion)
+        public CombatAnimation(CombatAnimationDefinition definition, BowMotionData bowMotion)
         {
-            _id = id;
+            _definition = definition;
             _bowMotion = bowMotion;
         }
 
-        public ushort Id => _id;
+        /// <summary>Определение, которое эта запись рисует.</summary>
+        public CombatAnimationDefinition Definition => _definition;
+
+        /// <summary>Номер определения. Ключ поиска: сущность знает номер, а не ссылку.</summary>
+        public ushort Id => CombatDefinition.IdOf(_definition);
 
         /// <summary>Имя состояния в контроллере персонажа. Пустое означает «клипа на эту анимацию нет».</summary>
         public string AnimatorStateName => _animatorStateName;

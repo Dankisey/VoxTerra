@@ -377,15 +377,21 @@ namespace _Project.Code.Tests.Combat
 
             errors.Clear();
             SetWeapons(catalog,
-                new WeaponVisual(1, "Katana", VisiblePiece("Blade")),
-                new WeaponVisual(1, "Bow", VisiblePiece("Bow")),
-                new WeaponVisual(0, "Broken"),
-                new WeaponVisual(2, "Hidden", HiddenPiece("Ghost")));
+                new WeaponVisual(Weapon(1), "Katana", VisiblePiece("Blade")),
+                new WeaponVisual(Weapon(1), "Bow", VisiblePiece("Bow")),
+                new WeaponVisual(null, "Broken"),
+                new WeaponVisual(Weapon(2), "Hidden", HiddenPiece("Ghost")));
 
             Assert.That(WeaponVisualCatalogValidation.IsValid(catalog, errors), Is.False);
             Assert.That(errors.Count, Is.EqualTo(4), string.Join("; ", errors));
 
             Object.DestroyImmediate(catalog);
+        }
+
+        /// <summary>Оружие для фикстуры: важен только его номер, мувсет тут не читается.</summary>
+        private static WeaponDefinition Weapon(ushort id)
+        {
+            return MeleeWeaponDefinition.Create(id);
         }
 
         private static WeaponVisualPiece VisiblePiece(string name)

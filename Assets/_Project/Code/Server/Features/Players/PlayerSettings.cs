@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using UnityEngine;
 
@@ -49,14 +50,14 @@ namespace _Project.Code.Server.Features.Players
         /// способности просто не запускается.
         /// </remarks>
         [Header("Starting abilities")]
-        [Tooltip("Ability in the first slot. Leave empty for an empty slot.")]
-        [SerializeField] private ushort _firstAbilityId = 1;
+        [Tooltip("Ability on the first slot. Leave empty for a slot the player starts without.")]
+        [SerializeField] private AbilityDefinition _firstAbility;
 
-        [Tooltip("Ability in the second slot. Leave empty for an empty slot.")]
-        [SerializeField] private ushort _secondAbilityId = 2;
+        [Tooltip("Ability on the second slot. Leave empty for a slot the player starts without.")]
+        [SerializeField] private AbilityDefinition _secondAbility;
 
-        [Tooltip("Ability in the third slot. Leave empty for an empty slot.")]
-        [SerializeField] private ushort _thirdAbilityId = 3;
+        [Tooltip("Ability on the third slot. Leave empty for a slot the player starts without.")]
+        [SerializeField] private AbilityDefinition _thirdAbility;
 
         /// <summary>Скорость бега по горизонтали.</summary>
         public float Speed => _speed;
@@ -79,7 +80,15 @@ namespace _Project.Code.Server.Features.Players
         public float CapsuleHeight => _capsuleHeight;
 
         /// <summary>Способности, с которыми игрок появляется в мире. Пустой слот — слот без способности.</summary>
+        /// <remarks>
+        /// Наружу набор уходит номерами, потому что дальше он едет по сети и ложится
+        /// в компонент сущности, а туда ссылка на ассет не кладётся. Выбирает же его человек
+        /// ссылками: номер в инспекторе не говорит, какая это способность.
+        /// </remarks>
         public AbilityLoadout StartingAbilities =>
-            new AbilityLoadout(_firstAbilityId, _secondAbilityId, _thirdAbilityId);
+            new AbilityLoadout(
+                CombatDefinition.IdOf(_firstAbility),
+                CombatDefinition.IdOf(_secondAbility),
+                CombatDefinition.IdOf(_thirdAbility));
     }
 }
