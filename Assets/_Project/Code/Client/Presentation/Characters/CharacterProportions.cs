@@ -134,7 +134,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float armRestLength,
             CharacterAnimationSettings settings)
         {
-            float legReach = hipHeight * settings.LegReachShare;
+            float legReach = hipHeight * settings.Legs.LegReachShare;
 
             return new CharacterProportions(
                 scale,
@@ -143,12 +143,12 @@ namespace _Project.Code.Client.Presentation.Characters
                 shoulderHeight,
                 shoulderHalfWidth,
                 legReach,
-                armRestLength * settings.ArmReachShare,
-                settings.HandClearance * scale,
-                hipHeight * settings.FootClearanceShare,
-                settings.StanceHalfWidth * scale,
-                settings.MinFootSeparation * scale,
-                SidewaysLimitOf(legReach, hipHeight - ankleHeight, settings.MaxFootSideways * scale));
+                armRestLength * settings.Arms.ArmReachShare,
+                settings.Arms.HandClearance * scale,
+                hipHeight * settings.Legs.FootClearanceShare,
+                settings.Legs.StanceHalfWidth * scale,
+                settings.Legs.MinFootSeparation * scale,
+                SidewaysLimitOf(legReach, hipHeight - ankleHeight, settings.Legs.MaxFootSideways * scale));
         }
 
         /// <summary>

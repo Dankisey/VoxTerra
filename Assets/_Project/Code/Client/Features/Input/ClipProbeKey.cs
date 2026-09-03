@@ -50,10 +50,10 @@ namespace _Project.Code.Client.Features.Input
 
                 character.Clip.Start(
                     tick,
-                    _settings.ClipTicks,
-                    _settings.ClipStateName,
-                    _settings.ClipBlendInTicks,
-                    _settings.ClipBlendOutTicks);
+                    _settings.Pose.ClipTicks,
+                    _settings.Pose.ClipStateName,
+                    _settings.Pose.ClipBlendInTicks,
+                    _settings.Pose.ClipBlendOutTicks);
             }
         }
     }

@@ -144,7 +144,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             float3 shift = root - _previousRoot;
             float bodyYaw = YawOf(rotation);
-            bool isTeleport = math.length(shift) > settings.TeleportThreshold;
+            bool isTeleport = math.length(shift) > settings.Legs.TeleportThreshold;
 
             _hip = root + new float3(0f, body.HipHeight, 0f);
             _rotation = rotation;
@@ -192,7 +192,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             float bodySpeed = math.length(new float3(velocity.x, 0f, velocity.z));
             float previousBodySpeed = math.length(new float3(previousVelocity.x, 0f, previousVelocity.z));
-            float stoppingSpeed = settings.MinStepLength * settings.MinStepsPerSecond;
+            float stoppingSpeed = settings.Legs.MinStepLength * settings.Legs.MinStepsPerSecond;
             bool isMoving = bodySpeed > stoppingSpeed;
             bool wasMoving = previousBodySpeed > stoppingSpeed;
             bool justStopped = isGrounded && _wasAirborne == false
@@ -306,7 +306,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float ground = FootStepper.SupportedGroundOf(world, root, foot.Position, isGrounded, settings) + body.AnkleHeight;
             float3 settled = foot.Rendered;
 
-            settled.y = FootStepper.SmoothedScalar(settled.y, ground, deltaTime, settings.GroundSettleTimeConstant);
+            settled.y = FootStepper.SmoothedScalar(settled.y, ground, deltaTime, settings.Legs.GroundSettleTimeConstant);
             foot.Rendered = settled;
         }
 
@@ -359,7 +359,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // Поджатие считается от РАБОЧЕЙ длины ноги в покое, а не от предельного вылета.
             // От предельного оно уводило стопу ниже собственных ступней, стоило разрешить
             // ноге тянуться подальше: доля-то одна, а вылет вырос.
-            target.y = hip.y - body.LegDrop * settings.AirTuckShare;
+            target.y = hip.y - body.LegDrop * settings.Legs.AirTuckShare;
 
             return target;
         }
@@ -553,7 +553,7 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.SwingTo = home;
             foot.SwingToYaw = bodyYaw;
             foot.SwingSeconds = swingSeconds;
-            foot.ArcHeight = settings.SwingArcHeight;
+            foot.ArcHeight = settings.Legs.SwingArcHeight;
             foot.Phase = 0f;
             foot.Mode = FootMode.Stepping;
             foot.IsLanding = false;
@@ -655,8 +655,8 @@ namespace _Project.Code.Client.Presentation.Characters
         private static void Chase(ref Foot foot, float3 desired, float bodyYaw, float deltaTime, CharacterAnimationSettings settings)
         {
             foot.Mode = FootMode.Chasing;
-            foot.Rendered = FootStepper.SmoothedTowards(foot.Rendered, desired, deltaTime, settings.ChaseTimeConstant);
-            foot.RenderedYaw = FootStepper.SmoothedAngleTowards(foot.RenderedYaw, bodyYaw, deltaTime, settings.ChaseTimeConstant);
+            foot.Rendered = FootStepper.SmoothedTowards(foot.Rendered, desired, deltaTime, settings.Legs.ChaseTimeConstant);
+            foot.RenderedYaw = FootStepper.SmoothedAngleTowards(foot.RenderedYaw, bodyYaw, deltaTime, settings.Legs.ChaseTimeConstant);
             foot.Position = foot.Rendered;
             foot.Yaw = foot.RenderedYaw;
         }
@@ -766,7 +766,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // и это выглядит как опорная нога, скользящая по земле со скоростью тела.
             bool isOutOfReach = IsOutOfReach(foot, hip, body);
 
-            if (isOutOfReach == false && foot.SinceStep < 2f / math.max(settings.MaxStepsPerSecond, math.EPSILON))
+            if (isOutOfReach == false && foot.SinceStep < 2f / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON))
                 return false;
 
             float drift = math.distance(foot.Position, home);
@@ -775,7 +775,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float halfStep = FootStepper.HalfStepLengthOf(math.length(new float3(velocity.x, 0f, velocity.z)), reach, body, settings);
 
             bool hasDrifted = drift > halfStep;
-            bool hasTurned = yawDrift > math.radians(settings.MaxFootYawDrift);
+            bool hasTurned = yawDrift > math.radians(settings.Legs.MaxFootYawDrift);
 
             if (hasDrifted == false && hasTurned == false)
                 return false;
@@ -784,7 +784,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // Признак бега здесь не скорость в метрах, а то, что шаг упёрся в анатомический
             // предел: пока нога успевает шагать нужной длиной, двойная опора обязана быть.
             bool isOutrunningTheLegs = halfStep >= FootStepper.UsableStepReachOf(reach, settings) - math.EPSILON;
-            bool isFarBehind = isOutrunningTheLegs && drift > halfStep * settings.FlightThresholdShare;
+            bool isFarBehind = isOutrunningTheLegs && drift > halfStep * settings.Legs.FlightThresholdShare;
 
             if (other.Mode == FootMode.Stepping && isFarBehind == false && isOutOfReach == false)
                 return false;
@@ -796,7 +796,7 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.SwingTo = FootStepper.StepTargetOf(world, home, velocity, root, rotation, other.Position, sideSign, true, body, swingSeconds, settings);
             foot.SwingToYaw = PlantYawOf(bodyYaw, turnRate, settings);
             foot.SwingSeconds = swingSeconds;
-            foot.ArcHeight = settings.SwingArcHeight;
+            foot.ArcHeight = settings.Legs.SwingArcHeight;
             foot.Phase = 0f;
             foot.Mode = FootMode.Stepping;
 
@@ -815,8 +815,8 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </summary>
         private static float PlantYawOf(float bodyYaw, float turnRate, CharacterAnimationSettings settings)
         {
-            float lead = turnRate * settings.FootTurnLeadSeconds;
-            float limit = math.radians(settings.MaxFootYawOffsetDegrees);
+            float lead = turnRate * settings.Legs.FootTurnLeadSeconds;
+            float limit = math.radians(settings.Legs.MaxFootYawOffsetDegrees);
 
             return bodyYaw + math.clamp(lead, -limit, limit);
         }
@@ -852,14 +852,14 @@ namespace _Project.Code.Client.Presentation.Characters
                 // а потом опускает — два движения вместо одного.
                 foot.Pitch = foot.IsLanding
                     ? math.lerp(foot.SwingFromPitch, 0f, math.saturate(foot.Phase))
-                    : math.radians(settings.PushOffPitchDegrees) * (1f - math.saturate(foot.Phase));
+                    : math.radians(settings.Legs.PushOffPitchDegrees) * (1f - math.saturate(foot.Phase));
 
                 return;
             }
 
-            float desired = foot.Mode == FootMode.Chasing ? math.radians(settings.AirToePitchDegrees) : 0f;
+            float desired = foot.Mode == FootMode.Chasing ? math.radians(settings.Legs.AirToePitchDegrees) : 0f;
 
-            foot.Pitch = FootStepper.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.PitchTimeConstant);
+            foot.Pitch = FootStepper.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.Legs.PitchTimeConstant);
         }
 
         /// <summary>Прокручивает фазу походки по уже выбранному линейному или угловому периоду.</summary>

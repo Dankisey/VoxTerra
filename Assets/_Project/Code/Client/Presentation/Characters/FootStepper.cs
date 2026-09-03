@@ -155,17 +155,17 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         public static float StepPeriodOf(float speed, in CharacterProportions body, CharacterAnimationSettings settings)
         {
-            float fastest = 2f / math.max(settings.MaxStepsPerSecond, math.EPSILON);
-            float slowest = 2f / math.max(settings.MinStepsPerSecond, math.EPSILON);
+            float fastest = 2f / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON);
+            float slowest = 2f / math.max(settings.Legs.MinStepsPerSecond, math.EPSILON);
 
             if (speed <= math.EPSILON)
                 return slowest;
 
             float stance = 2f * UsableStepReachOf(MaxStepReachOf(body), settings) / speed;
-            float longestSwing = settings.MaxSwingTicks * SimulationTime.TICK_DELTA;
-            float shortestSwing = math.min(settings.MinSwingTicks * SimulationTime.TICK_DELTA, longestSwing);
-            float unbounded = stance / math.max(1f - settings.SwingShare, math.EPSILON);
-            float swing = math.clamp(unbounded * settings.SwingShare, shortestSwing, longestSwing);
+            float longestSwing = settings.Legs.MaxSwingTicks * SimulationTime.TICK_DELTA;
+            float shortestSwing = math.min(settings.Legs.MinSwingTicks * SimulationTime.TICK_DELTA, longestSwing);
+            float unbounded = stance / math.max(1f - settings.Legs.SwingShare, math.EPSILON);
+            float swing = math.clamp(unbounded * settings.Legs.SwingShare, shortestSwing, longestSwing);
 
             return math.clamp(stance + swing, fastest, slowest);
         }
@@ -190,8 +190,8 @@ namespace _Project.Code.Client.Presentation.Characters
             if (angularSpeed <= math.EPSILON)
                 return linearPeriod;
 
-            float fastest = 2f / math.max(settings.MaxStepsPerSecond, math.EPSILON);
-            float angularPeriod = 2f * math.radians(settings.MaxFootYawDrift) / angularSpeed;
+            float fastest = 2f / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON);
+            float angularPeriod = 2f * math.radians(settings.Legs.MaxFootYawDrift) / angularSpeed;
 
             return math.max(math.min(linearPeriod, angularPeriod), fastest);
         }
@@ -207,10 +207,10 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Длительность переноса для уже выбранного линейного или углового периода.</summary>
         public static float SwingSecondsForPeriod(float period, CharacterAnimationSettings settings)
         {
-            float slowest = settings.MaxSwingTicks * SimulationTime.TICK_DELTA;
-            float fastest = settings.MinSwingTicks * SimulationTime.TICK_DELTA;
+            float slowest = settings.Legs.MaxSwingTicks * SimulationTime.TICK_DELTA;
+            float fastest = settings.Legs.MinSwingTicks * SimulationTime.TICK_DELTA;
 
-            return math.clamp(period * settings.SwingShare, math.min(fastest, slowest), slowest);
+            return math.clamp(period * settings.Legs.SwingShare, math.min(fastest, slowest), slowest);
         }
 
         /// <summary>
@@ -234,7 +234,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float stanceSeconds = math.max(period - SwingSecondsOf(speed, body, settings), 0f);
             float usable = UsableStepReachOf(maxReach, settings);
 
-            return math.clamp(stanceSeconds * speed * 0.5f, math.min(settings.MinStepLength, usable), usable);
+            return math.clamp(stanceSeconds * speed * 0.5f, math.min(settings.Legs.MinStepLength, usable), usable);
         }
 
         /// <summary>
@@ -251,7 +251,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         public static float UsableStepReachOf(float maxReach, CharacterAnimationSettings settings)
         {
-            return maxReach * settings.StepReachUseShare;
+            return maxReach * settings.Legs.StepReachUseShare;
         }
 
         /// <summary>Предел вылета для шага из этого дома в сторону движения.</summary>
@@ -313,7 +313,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float3 horizontal = new float3(velocity.x, 0f, velocity.z);
             float speed = math.length(horizontal);
             float reach = StepReachOf(home, velocity, root, rotation, body);
-            float3 lead = horizontal * (swingSeconds * settings.StepLeadShare);
+            float3 lead = horizontal * (swingSeconds * settings.Legs.StepLeadShare);
 
             if (speed > math.EPSILON)
                 lead += horizontal / speed * HalfStepLengthOf(speed, reach, body, settings);
@@ -516,13 +516,13 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings)
         {
             bool hasRootGround = isGrounded
-                || TryFindGround(world, root, settings.GroundProbeUp, settings.GroundProbeDown, out _);
+                || TryFindGround(world, root, settings.Legs.GroundProbeUp, settings.Legs.GroundProbeDown, out _);
 
             float rootGround = isGrounded
                 ? root.y
                 : GroundOrDefault(world, root, root.y, settings);
 
-            bool hasGround = TryFindGround(world, point, settings.GroundProbeUp, settings.GroundProbeDown, out float ground);
+            bool hasGround = TryFindGround(world, point, settings.Legs.GroundProbeUp, settings.Legs.GroundProbeDown, out float ground);
 
             if (hasRootGround == false)
                 return hasGround ? ground : root.y;
@@ -530,12 +530,12 @@ namespace _Project.Code.Client.Presentation.Characters
             if (hasGround == false)
                 return rootGround;
 
-            return math.clamp(ground, rootGround - settings.MaxFootGroundDrop, rootGround + settings.MaxFootRise);
+            return math.clamp(ground, rootGround - settings.Legs.MaxFootGroundDrop, rootGround + settings.Legs.MaxFootRise);
         }
 
         private static float GroundOrDefault(IWorld world, float3 point, float fallback, CharacterAnimationSettings settings)
         {
-            return TryFindGround(world, point, settings.GroundProbeUp, settings.GroundProbeDown, out float ground)
+            return TryFindGround(world, point, settings.Legs.GroundProbeUp, settings.Legs.GroundProbeDown, out float ground)
                 ? ground
                 : fallback;
         }
@@ -543,7 +543,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Есть ли под телом опора: запасной признак земли, когда флаг симуляции недоступен.</summary>
         public static bool HasGroundUnder(IWorld world, float3 root, CharacterAnimationSettings settings)
         {
-            return TryFindGround(world, root, settings.GroundProbeUp, settings.GroundProbeDown, out float _);
+            return TryFindGround(world, root, settings.Legs.GroundProbeUp, settings.Legs.GroundProbeDown, out float _);
         }
 
         /// <summary>

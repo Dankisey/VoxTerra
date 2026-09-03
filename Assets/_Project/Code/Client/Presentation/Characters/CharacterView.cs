@@ -261,7 +261,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 && _strike.Phase == _lastStrikeFinalPhase;
 
             if (_lastStrikeMotion == null
-                || _strike.Release(tick, alpha, _settings.StrikeReleaseTicks, wasFinished) == false)
+                || _strike.Release(tick, alpha, _settings.Pose.StrikeReleaseTicks, wasFinished) == false)
             {
                 return false;
             }
@@ -348,7 +348,7 @@ namespace _Project.Code.Client.Presentation.Characters
             }
 
             if (_lastBowMotion == null
-                || _bow.Release(tick, alpha, _settings.StrikeReleaseTicks, true) == false)
+                || _bow.Release(tick, alpha, _settings.Pose.StrikeReleaseTicks, true) == false)
             {
                 return false;
             }
@@ -373,7 +373,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 _aimStance,
                 isAiming ? 1f : 0f,
                 deltaTime,
-                _settings.AimStanceTimeConstant);
+                _settings.Pose.AimStanceTimeConstant);
 
             return _aimStance;
         }
@@ -512,8 +512,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 action.HasStartedAtTick ? action.StartedAtTick : tick,
                 durationTicks,
                 stateName,
-                _settings.ClipBlendInTicks,
-                _settings.ClipBlendOutTicks);
+                _settings.Pose.ClipBlendInTicks,
+                _settings.Pose.ClipBlendOutTicks);
         }
 
         public void Update(uint tick)

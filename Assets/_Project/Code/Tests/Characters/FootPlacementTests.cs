@@ -57,7 +57,7 @@ namespace _Project.Code.Tests.Characters
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _settings = ScriptableObject.CreateInstance<CharacterAnimationSettings>();
+            _settings = CharacterAnimationSettings.CreateDefault();
             _feet = new FootPlacement();
             _body = CharacterProportions.From(
                 1f,
@@ -83,8 +83,8 @@ namespace _Project.Code.Tests.Characters
 
             Assert.AreEqual(MovementTestWorld.GROUND_HEIGHT + ANKLE_HEIGHT, _feet.LeftFoot.y, 0.0001f);
             Assert.AreEqual(MovementTestWorld.GROUND_HEIGHT + ANKLE_HEIGHT, _feet.RightFoot.y, 0.0001f);
-            Assert.AreEqual(-_settings.StanceHalfWidth, _feet.LeftFoot.x, 0.0001f);
-            Assert.AreEqual(_settings.StanceHalfWidth, _feet.RightFoot.x, 0.0001f);
+            Assert.AreEqual(-_settings.Legs.StanceHalfWidth, _feet.LeftFoot.x, 0.0001f);
+            Assert.AreEqual(_settings.Legs.StanceHalfWidth, _feet.RightFoot.x, 0.0001f);
         }
 
         /// <remarks>
@@ -218,7 +218,7 @@ namespace _Project.Code.Tests.Characters
             Assert.Greater(run, crawl, "на бегу шаг обязан быть длиннее");
             Assert.LessOrEqual(run, FootStepper.MaxStepReachOf(_body) + 0.0001f, "шаг вышел за предел вылета");
             Assert.AreEqual(usable, run, 0.0001f, "на бегу шаг обязан упираться в разрешённый вылет");
-            Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _body, _settings), _settings.MinStepLength - 0.0001f);
+            Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _body, _settings), _settings.Legs.MinStepLength - 0.0001f);
         }
 
         /// <remarks>
@@ -335,7 +335,7 @@ namespace _Project.Code.Tests.Characters
 
             Assert.Greater(cadence, expected * 0.75f, "шагов вышло заметно меньше, чем требует скорость");
             Assert.Less(cadence, expected * 1.35f, "шагов вышло заметно больше, чем требует скорость");
-            Assert.LessOrEqual(cadence, _settings.MaxStepsPerSecond + 0.5f, "шагов вышло больше предельной частоты");
+            Assert.LessOrEqual(cadence, _settings.Legs.MaxStepsPerSecond + 0.5f, "шагов вышло больше предельной частоты");
         }
 
         /// <remarks>
@@ -460,7 +460,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void JumpAndLanding_MoveFeetSmoothly()
         {
-            float limit = FootStepper.MaxStepReachOf(_body) + _settings.SwingArcHeight + _body.LegReach;
+            float limit = FootStepper.MaxStepReachOf(_body) + _settings.Legs.SwingArcHeight + _body.LegReach;
 
             Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
 
@@ -553,9 +553,9 @@ namespace _Project.Code.Tests.Characters
 
             Step(jumped, 0f);
 
-            Assert.AreEqual(jumped.x - _settings.StanceHalfWidth, _feet.LeftFoot.x, 0.0001f);
+            Assert.AreEqual(jumped.x - _settings.Legs.StanceHalfWidth, _feet.LeftFoot.x, 0.0001f);
             Assert.AreEqual(jumped.z, _feet.LeftFoot.z, 0.0001f);
-            Assert.AreEqual(jumped.x + _settings.StanceHalfWidth, _feet.RightFoot.x, 0.0001f);
+            Assert.AreEqual(jumped.x + _settings.Legs.StanceHalfWidth, _feet.RightFoot.x, 0.0001f);
         }
 
         [Test]
@@ -596,7 +596,7 @@ namespace _Project.Code.Tests.Characters
             }
 
             Assert.IsTrue(_feet.IsAirborne);
-            Assert.AreEqual(high.y + HIP_HEIGHT - _body.LegDrop * _settings.AirTuckShare, _feet.LeftFoot.y, 0.02f);
+            Assert.AreEqual(high.y + HIP_HEIGHT - _body.LegDrop * _settings.Legs.AirTuckShare, _feet.LeftFoot.y, 0.02f);
         }
 
         /// <remarks>
@@ -710,7 +710,7 @@ namespace _Project.Code.Tests.Characters
 
             float airPitch = math.degrees(_feet.LeftPitch);
 
-            Assert.Greater(airPitch, _settings.AirToePitchDegrees * 0.8f, "в воздухе носок не опустился");
+            Assert.Greater(airPitch, _settings.Legs.AirToePitchDegrees * 0.8f, "в воздухе носок не опустился");
 
             for (int frame = 1; frame <= 60; frame++)
                 Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
@@ -1004,7 +1004,7 @@ namespace _Project.Code.Tests.Characters
 
             // Графический корень после отпускания ввода может ещё едва ползти из-за сетевого
             // сглаживания. Это уже остановка для походки, хотя скорость математически не ноль.
-            float residualSpeed = _settings.MinStepLength * _settings.MinStepsPerSecond * 0.5f;
+            float residualSpeed = _settings.Legs.MinStepLength * _settings.Legs.MinStepsPerSecond * 0.5f;
             root += new float3(0f, 0f, residualSpeed * FRAME);
             Step(root, 0f, true);
 
@@ -1137,7 +1137,7 @@ namespace _Project.Code.Tests.Characters
 
                 Assert.GreaterOrEqual(
                     _feet.LeftFoot.y,
-                    root.y - _settings.MaxFootGroundDrop - 0.0001f,
+                    root.y - _settings.Legs.MaxFootGroundDrop - 0.0001f,
                     "кадр " + frame + ": левая стопа уехала ниже опоры тела");
             }
         }
@@ -1365,7 +1365,7 @@ namespace _Project.Code.Tests.Characters
             float3 right = _feet.RightFoot;
             float apart = math.length(new float3(right.x - left.x, 0f, right.z - left.z));
 
-            Assert.GreaterOrEqual(apart, _settings.MinFootSeparation - 0.001f, message + ": стопы сошлись на " + apart.ToString("F3") + " м");
+            Assert.GreaterOrEqual(apart, _settings.Legs.MinFootSeparation - 0.001f, message + ": стопы сошлись на " + apart.ToString("F3") + " м");
         }
 
         private void Step(float3 root, float yawDegrees)

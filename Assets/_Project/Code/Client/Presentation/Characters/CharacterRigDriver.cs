@@ -119,7 +119,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // Целясь, персонаж встаёт боком: разворачиваются таз, корпус и стопы, а кисти
             // и голова остаются на линии выстрела. Стопы считаются уже в этой системе,
             // иначе шаг разъедется с корпусом.
-            float stanceYaw = math.radians(_settings.AimStanceDegrees)
+            float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees)
                 * character.AdvanceAimStance(hasBow, deltaTime);
             Quaternion stanceRotation = rigTransform.rotation * Quaternion.Euler(0f, math.degrees(stanceYaw), 0f);
 
@@ -159,12 +159,12 @@ namespace _Project.Code.Client.Presentation.Characters
                 character.Feet.LeftFoot,
                 character.DodgeYaw,
                 character.Body.DodgePoseShare,
-                _settings.DodgeFootTrail * body.Scale);
+                _settings.Pose.DodgeFootTrail * body.Scale);
             float3 rightFoot = DodgePose.TrailingFoot(
                 character.Feet.RightFoot,
                 character.DodgeYaw,
                 character.Body.DodgePoseShare,
-                _settings.DodgeFootTrail * body.Scale);
+                _settings.Pose.DodgeFootTrail * body.Scale);
 
             PlaceBone(rig, HumanBodyBones.LeftFoot, leftFoot, character.Feet.LeftYaw, character.Feet.LeftPitch);
             PlaceBone(rig, HumanBodyBones.RightFoot, rightFoot, character.Feet.RightYaw, character.Feet.RightPitch);
@@ -266,7 +266,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float3 limitedLocalPosition = BodyMotion.LimitedAnimationHipsPosition(
                 sampledLocalPosition,
                 rig.RestHipsPosition,
-                _settings.MaxCrouch);
+                _settings.Body.MaxCrouch);
 
             hips.position = rigTransform.TransformPoint((Vector3)limitedLocalPosition);
         }

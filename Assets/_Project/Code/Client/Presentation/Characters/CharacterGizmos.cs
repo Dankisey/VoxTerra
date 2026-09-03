@@ -234,7 +234,7 @@ namespace _Project.Code.Client.Presentation.Characters
             Gizmos.DrawWireSphere(home, HOME_MARKER_RADIUS);
 
             Gizmos.color = ProbeColor;
-            Gizmos.DrawLine(home + Vector3.up * _settings.GroundProbeUp, home - Vector3.up * _settings.GroundProbeDown);
+            Gizmos.DrawLine(home + Vector3.up * _settings.Legs.GroundProbeUp, home - Vector3.up * _settings.Legs.GroundProbeDown);
 
             Gizmos.color = isPlanted ? PlantedColor : SteppingColor;
             Gizmos.DrawSphere(foot, FOOT_MARKER_RADIUS);

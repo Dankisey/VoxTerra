@@ -170,7 +170,7 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings)
         {
             float speed = math.length(new float3(velocity.x, 0f, velocity.z));
-            float swingShare = math.saturate(speed / math.max(settings.HandSwingFullSpeed, math.EPSILON));
+            float swingShare = math.saturate(speed / math.max(settings.Arms.HandSwingFullSpeed, math.EPSILON));
 
             UpdateLean(speed, swingShare, deltaTime, settings);
             UpdateCrouch(velocity.y, isAirborne, deltaTime, body.Scale, settings);
@@ -188,13 +188,13 @@ namespace _Project.Code.Client.Presentation.Characters
             // не как походка, а как дребезг тела и головы из стороны в сторону. Фильтр
             // с постоянной времени сам пропускает медленную походку и давит быструю,
             // и настраивать под каждую скорость его не надо.
-            float bobTarget = math.sin(gaitPhase * 4f * math.PI) * settings.BobHeight * swingShare * body.Scale;
-            float rollTarget = math.sin(gaitPhase * 2f * math.PI) * math.radians(settings.RollDegrees) * swingShare;
+            float bobTarget = math.sin(gaitPhase * 4f * math.PI) * settings.Body.BobHeight * swingShare * body.Scale;
+            float rollTarget = math.sin(gaitPhase * 2f * math.PI) * math.radians(settings.Body.RollDegrees) * swingShare;
 
-            _bob = FootStepper.SmoothedScalar(_bob, bobTarget, deltaTime, settings.SwayTimeConstant);
-            _roll = FootStepper.SmoothedScalar(_roll, rollTarget, deltaTime, settings.SwayTimeConstant);
+            _bob = FootStepper.SmoothedScalar(_bob, bobTarget, deltaTime, settings.Body.SwayTimeConstant);
+            _roll = FootStepper.SmoothedScalar(_roll, rollTarget, deltaTime, settings.Body.SwayTimeConstant);
 
-            HipDrop = _crouch - _bob - breath * settings.BreathHeight * body.Scale;
+            HipDrop = _crouch - _bob - breath * settings.Body.BreathHeight * body.Scale;
 
             // В воздухе качание от походки гаснет, а его место занимает крен отрыва. Складывать
             // их нельзя: качание продолжает колебаться и весь полёт тянет корпус обратно —
@@ -205,18 +205,18 @@ namespace _Project.Code.Client.Presentation.Characters
             // идёт вперёд вместе с левой ногой. Мах отдаётся синусом от -1 до 1, а не углом:
             // угол нужен только висящему маятнику, а беговая рука ходит смещениями в метрах.
             float leftSwing = math.sin(gaitPhase * 2f * math.PI + math.PI) * swingShare;
-            float landShare = math.saturate(_crouch / math.max(settings.MaxCrouch * body.Scale, math.EPSILON));
-            float spread = math.radians(settings.AirArmSpreadDegrees) * _airShare + math.radians(settings.LandingArmSpreadDegrees) * landShare;
-            float airSwing = math.radians(settings.AirArmSwingDegrees) * _airShare;
+            float landShare = math.saturate(_crouch / math.max(settings.Body.MaxCrouch * body.Scale, math.EPSILON));
+            float spread = math.radians(settings.Arms.AirArmSpreadDegrees) * _airShare + math.radians(settings.Arms.LandingArmSpreadDegrees) * landShare;
+            float airSwing = math.radians(settings.Arms.AirArmSwingDegrees) * _airShare;
             float3 dodgeTrail = new float3(-_dodgeLocalDirection.x, 0f, -_dodgeLocalDirection.y)
-                * settings.DodgeHandTrail * _dodgePoseShare * body.Scale;
+                * settings.Pose.DodgeHandTrail * _dodgePoseShare * body.Scale;
 
             quaternion torso = math.mul(quaternion.RotateX(_lean), quaternion.RotateZ(_roll));
 
             // Подъём кистей приходит одним числом на обе позы: в воздухе руки идут не только
             // шире, но и выше, а в покое их поднимает дыхание. Разведение отвечает только
             // за ширину и поднять кисть не может.
-            float lift = (settings.AirArmLiftShare * _airShare + settings.BreathHandLiftShare * breath)
+            float lift = (settings.Arms.AirArmLiftShare * _airShare + settings.Body.BreathHandLiftShare * breath)
                 * body.ArmReach;
 
             float3 leftTarget = WithDodgeTrail(
@@ -238,8 +238,8 @@ namespace _Project.Code.Client.Presentation.Characters
             }
             else
             {
-                _leftLocalHand = FootStepper.SmoothedTowards(_leftLocalHand, leftTarget, deltaTime, settings.HandTimeConstant);
-                _rightLocalHand = FootStepper.SmoothedTowards(_rightLocalHand, rightTarget, deltaTime, settings.HandTimeConstant);
+                _leftLocalHand = FootStepper.SmoothedTowards(_leftLocalHand, leftTarget, deltaTime, settings.Arms.HandTimeConstant);
+                _rightLocalHand = FootStepper.SmoothedTowards(_rightLocalHand, rightTarget, deltaTime, settings.Arms.HandTimeConstant);
             }
 
             _leftHand = root + math.mul(rotation, _leftLocalHand);
@@ -302,7 +302,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // Кисти опускаются ниже того, куда дотягивается рука. Локтя в кадре нет,
             // ломаться нечему, а рука коротка: висящая прямо вниз кисть встаёт у пояса.
             // На бегу поправка не нужна — там кисть и так несётся выше.
-            local.y -= settings.HandRestDrop * body.Scale * (1f - runShare);
+            local.y -= settings.Arms.HandRestDrop * body.Scale * (1f - runShare);
 
             // Зазор до торса — правило, а не число для подстройки: кисть внутри тела
             // считается поломкой.
@@ -346,7 +346,7 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings)
         {
             float spread = SpreadOf(body) + extraSpread;
-            float angle = swing * math.radians(settings.HandSwingDegrees) + airSwing;
+            float angle = swing * math.radians(settings.Arms.HandSwingDegrees) + airSwing;
             float3 arm = new float3(sideSign * math.sin(spread), -math.cos(spread), 0f) * body.ArmReach;
             float3 swung = math.mul(quaternion.RotateX(angle), arm);
 
@@ -355,7 +355,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // по вертикали она колеблется вдвое чаще, чем шагают ноги. Сзади продольного
             // движения не видно вовсе — видно только это вертикальное дёрганье. У живого
             // человека его гасит локоть; локтя у нас нет, поэтому гасим числом.
-            swung.y = arm.y + (swung.y - arm.y) * settings.HandArcRise;
+            swung.y = arm.y + (swung.y - arm.y) * settings.Arms.HandArcRise;
 
             return swung;
         }
@@ -381,13 +381,13 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings)
         {
             float reach = body.ArmReach;
-            float sideways = settings.RunSwingSidewaysShare * reach;
+            float sideways = settings.Arms.RunSwingSidewaysShare * reach;
             float outward = math.max(body.HandClearance - body.ShoulderHalfWidth, 0f) + sideways;
 
             return new float3(
                 sideSign * (outward - sideways * swing + math.sin(extraSpread) * reach),
-                -settings.RunHandDropShare * reach + settings.RunSwingRiseShare * reach * swing,
-                settings.RunHandForwardShare * reach + settings.RunSwingLengthShare * reach * swing
+                -settings.Arms.RunHandDropShare * reach + settings.Arms.RunSwingRiseShare * reach * swing,
+                settings.Arms.RunHandForwardShare * reach + settings.Arms.RunSwingLengthShare * reach * swing
                     + math.sin(airSwing) * reach);
         }
 
@@ -433,15 +433,15 @@ namespace _Project.Code.Client.Presentation.Characters
 
             if (isCombatMode)
             {
-                float yawLimit = math.radians(settings.MaxHeadYawDegrees);
-                float pitchLimit = math.radians(settings.MaxHeadPitchDegrees);
+                float yawLimit = math.radians(settings.Body.MaxHeadYawDegrees);
+                float pitchLimit = math.radians(settings.Body.MaxHeadPitchDegrees);
 
                 desiredYaw = math.clamp(FootStepper.WrappedAngle(look.x - bodyYaw), -yawLimit, yawLimit);
                 desiredPitch = math.clamp(look.y, -pitchLimit, pitchLimit);
             }
 
-            _headYaw = FootStepper.SmoothedAngleTowards(_headYaw, desiredYaw, deltaTime, settings.HeadTimeConstant);
-            _headPitch = FootStepper.SmoothedAngleTowards(_headPitch, desiredPitch, deltaTime, settings.HeadTimeConstant);
+            _headYaw = FootStepper.SmoothedAngleTowards(_headYaw, desiredYaw, deltaTime, settings.Body.HeadTimeConstant);
+            _headPitch = FootStepper.SmoothedAngleTowards(_headPitch, desiredPitch, deltaTime, settings.Body.HeadTimeConstant);
         }
 
         private void UpdateDodgePose(
@@ -452,12 +452,12 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings)
         {
             float targetShare = isDodging ? 1f : 0f;
-            _dodgeLeanRadians = math.radians(settings.DodgeLeanDegrees);
+            _dodgeLeanRadians = math.radians(settings.Pose.DodgeLeanDegrees);
             _dodgePoseShare = math.saturate(FootStepper.SmoothedTowards(
                 new float3(_dodgePoseShare, 0f, 0f),
                 new float3(targetShare, 0f, 0f),
                 deltaTime,
-                settings.DodgePoseTimeConstant).x);
+                settings.Pose.DodgePoseTimeConstant).x);
 
             if (isDodging)
                 _dodgeLocalDirection = DodgePose.LocalDirection(bodyYaw, dodgeYaw);
@@ -497,12 +497,12 @@ namespace _Project.Code.Client.Presentation.Characters
 
             _previousSpeed = speed;
 
-            float limit = math.radians(settings.MaxLeanDegrees);
-            float steady = math.radians(settings.RunLeanDegrees) * speedShare;
-            float fromAcceleration = math.radians(acceleration * settings.LeanDegreesPerAcceleration);
+            float limit = math.radians(settings.Body.MaxLeanDegrees);
+            float steady = math.radians(settings.Body.RunLeanDegrees) * speedShare;
+            float fromAcceleration = math.radians(acceleration * settings.Body.LeanDegreesPerAcceleration);
             float desired = math.clamp(steady + fromAcceleration, -limit, limit);
 
-            _lean = FootStepper.SmoothedAngleTowards(_lean, desired, deltaTime, settings.LeanTimeConstant);
+            _lean = FootStepper.SmoothedAngleTowards(_lean, desired, deltaTime, settings.Body.LeanTimeConstant);
         }
 
         /// <summary>Насколько сильно персонаж «в полёте» с точки зрения рук. Сглажено.</summary>
@@ -512,7 +512,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 new float3(_airShare, 0f, 0f),
                 new float3(isAirborne ? 1f : 0f, 0f, 0f),
                 deltaTime,
-                settings.AirArmTimeConstant).x);
+                settings.Arms.AirArmTimeConstant).x);
         }
 
         /// <summary>
@@ -547,10 +547,10 @@ namespace _Project.Code.Client.Presentation.Characters
             // и был жалобой «наклонился и тут же вернулся»: тело успевало выпрямиться ещё
             // в воздухе, и на земле от прыжка не оставалось следа.
             float target = isAirborne
-                ? _jumpRollSign * math.radians(settings.JumpRollDegrees) * _jumpRollShare
+                ? _jumpRollSign * math.radians(settings.Body.JumpRollDegrees) * _jumpRollShare
                 : 0f;
 
-            _jumpRoll = FootStepper.SmoothedScalar(_jumpRoll, target, deltaTime, settings.JumpRollTimeConstant);
+            _jumpRoll = FootStepper.SmoothedScalar(_jumpRoll, target, deltaTime, settings.Body.JumpRollTimeConstant);
         }
 
         /// <summary>
@@ -568,7 +568,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             _breathTime += deltaTime;
 
-            float period = math.max(settings.BreathSeconds, math.EPSILON);
+            float period = math.max(settings.Body.BreathSeconds, math.EPSILON);
             float share = math.saturate(1f - speedShare) * math.saturate(1f - _airShare);
 
             return math.sin(_breathTime * 2f * math.PI / period) * share;
@@ -600,8 +600,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 float fallSpeed = math.max(-_previousVerticalSpeed, 0f);
 
                 _crouch = math.min(
-                    fallSpeed * settings.LandingCrouchPerFallSpeed * scale,
-                    settings.MaxCrouch * scale);
+                    fallSpeed * settings.Body.LandingCrouchPerFallSpeed * scale,
+                    settings.Body.MaxCrouch * scale);
 
                 return;
             }
@@ -611,7 +611,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private static float Recovered(float crouch, float deltaTime, float scale, CharacterAnimationSettings settings)
         {
-            float step = deltaTime / math.max(settings.CrouchRecoverySeconds, math.EPSILON) * settings.MaxCrouch * scale;
+            float step = deltaTime / math.max(settings.Body.CrouchRecoverySeconds, math.EPSILON) * settings.Body.MaxCrouch * scale;
 
             return math.max(crouch - step, 0f);
         }

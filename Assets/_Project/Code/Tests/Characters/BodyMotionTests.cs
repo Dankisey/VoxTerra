@@ -34,7 +34,7 @@ namespace _Project.Code.Tests.Characters
         [SetUp]
         public void SetUp()
         {
-            _settings = ScriptableObject.CreateInstance<CharacterAnimationSettings>();
+            _settings = CharacterAnimationSettings.CreateDefault();
             _body = new BodyMotion();
             _proportions = CharacterProportions.From(
                 SCALE,
@@ -63,8 +63,8 @@ namespace _Project.Code.Tests.Characters
         {
             Step(float3.zero, float3.zero, 0f, false);
 
-            Assert.AreEqual(-_settings.HandClearance, _body.LeftHand.x, 0.001f);
-            Assert.AreEqual(_settings.HandClearance, _body.RightHand.x, 0.001f);
+            Assert.AreEqual(-_settings.Arms.HandClearance, _body.LeftHand.x, 0.001f);
+            Assert.AreEqual(_settings.Arms.HandClearance, _body.RightHand.x, 0.001f);
             Assert.Less(_body.LeftHand.y, SHOULDER_HEIGHT, "кисть оказалась выше плеча");
             Assert.Greater(_body.LeftHand.y, HIP_HEIGHT, "кисть оказалась ниже таза");
         }
@@ -88,8 +88,8 @@ namespace _Project.Code.Tests.Characters
                 float3 localLeft = _body.LeftHand - PositionAt(frame);
                 float3 localRight = _body.RightHand - PositionAt(frame);
 
-                Assert.LessOrEqual(localLeft.x, -_settings.HandClearance + 0.001f, "левая, кадр " + frame);
-                Assert.GreaterOrEqual(localRight.x, _settings.HandClearance - 0.001f, "правая, кадр " + frame);
+                Assert.LessOrEqual(localLeft.x, -_settings.Arms.HandClearance + 0.001f, "левая, кадр " + frame);
+                Assert.GreaterOrEqual(localRight.x, _settings.Arms.HandClearance - 0.001f, "правая, кадр " + frame);
             }
         }
 
@@ -149,8 +149,8 @@ namespace _Project.Code.Tests.Characters
                 float3 localLeft = _body.LeftHand - root;
                 float3 localRight = _body.RightHand - root;
 
-                Assert.LessOrEqual(localLeft.x, -_settings.HandClearance + 0.001f, "левая, кадр " + frame);
-                Assert.GreaterOrEqual(localRight.x, _settings.HandClearance - 0.001f, "правая, кадр " + frame);
+                Assert.LessOrEqual(localLeft.x, -_settings.Arms.HandClearance + 0.001f, "левая, кадр " + frame);
+                Assert.GreaterOrEqual(localRight.x, _settings.Arms.HandClearance - 0.001f, "правая, кадр " + frame);
             }
         }
 
@@ -234,7 +234,7 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 1; frame <= 120; frame++)
                 Step(new float3(0f, 0f, RUN_SPEED), PositionAt(frame), 0f, false);
 
-            Assert.AreEqual(_settings.RunLeanDegrees, math.degrees(_body.Lean), 0.5f);
+            Assert.AreEqual(_settings.Body.RunLeanDegrees, math.degrees(_body.Lean), 0.5f);
         }
 
         /// <remarks>
@@ -254,7 +254,7 @@ namespace _Project.Code.Tests.Characters
             float crouch = _body.HipDrop;
 
             Assert.Greater(crouch, 0.05f, "приземление не дало приседа");
-            Assert.LessOrEqual(crouch, _settings.MaxCrouch + 0.0001f, "присед глубже предела");
+            Assert.LessOrEqual(crouch, _settings.Body.MaxCrouch + 0.0001f, "присед глубже предела");
 
             for (int frame = 1; frame <= 60; frame++)
                 Step(float3.zero, float3.zero, 0f, false);
@@ -280,9 +280,9 @@ namespace _Project.Code.Tests.Characters
             float3 rest = new float3(0f, HIP_HEIGHT, 0f);
             float3 sampled = new float3(0f, -0.2f, 0f);
 
-            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.MaxCrouch);
+            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.Body.MaxCrouch);
 
-            Assert.AreEqual(HIP_HEIGHT - _settings.MaxCrouch, limited.y, 0.0001f);
+            Assert.AreEqual(HIP_HEIGHT - _settings.Body.MaxCrouch, limited.y, 0.0001f);
         }
 
         [Test]
@@ -292,9 +292,9 @@ namespace _Project.Code.Tests.Characters
 
             // Высота берётся от позы покоя, а не числом: предел приседа отсчитывается от неё,
             // и абсолютное число разъезжалось с арматурой при каждой правке пропорций.
-            float3 sampled = new float3(0.03f, HIP_HEIGHT - _settings.MaxCrouch * 0.5f, -0.07f);
+            float3 sampled = new float3(0.03f, HIP_HEIGHT - _settings.Body.MaxCrouch * 0.5f, -0.07f);
 
-            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.MaxCrouch);
+            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.Body.MaxCrouch);
 
             Assert.AreEqual(sampled, limited);
         }
@@ -305,7 +305,7 @@ namespace _Project.Code.Tests.Characters
             float3 rest = new float3(0f, HIP_HEIGHT, 0f);
             float3 sampled = new float3(0.18f, -0.2f, -0.11f);
 
-            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.MaxCrouch);
+            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.Body.MaxCrouch);
 
             Assert.AreEqual(sampled.x, limited.x);
             Assert.AreEqual(sampled.z, limited.z);
