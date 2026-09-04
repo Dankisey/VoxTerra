@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 
@@ -120,6 +120,60 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return state;
         }
 
+
+        /// <summary>Тик, с которого способность бьёт: конец замаха, но не раньше следующего тика.</summary>
+        /// <remarks>
+        /// Момент считается из definition, а не ловится по текущей фазе. Фазы двигаются в конце
+        /// шага владельца и начинаются со следующего тика, поэтому активная фаза длиной в один
+        /// тик заменяется в том же шаге, в котором завелась: состояния «сейчас Active, и началась
+        /// она сегодня» не бывает ни на одном тике. Максимум с единицей — не перестраховка:
+        /// замах нулевой длины всё равно занимает тик, в который действие началось.
+        ///
+        /// Число читают двое: система, заводящая запрос применения на сервере, и шаг владельца,
+        /// который предсказывает собственный импульс. Оба обязаны получить один и тот же тик.
+        /// </remarks>
+        public static uint ActiveStartTickOf(uint actionStartedAtTick, AbilityDefinition definition)
+        {
+            if (definition == null)
+                return 0u;
+
+            uint windup = definition.WindupTicks > 1 ? (uint)definition.WindupTicks : 1u;
+
+            return actionStartedAtTick + windup;
+        }
+
+        /// <summary>Кладёт собственный импульс способности в накопитель владельца.</summary>
+        /// <remarks>
+        /// <b>Своё движение способности живёт в шаге владельца, а не в списке эффектов, и это
+        /// не отступление от «способность — это данные».</b> Эффекты выпускает серверный
+        /// конвейер, и до владельца толчок доезжает вместе с reconcile — то есть спустя ping.
+        /// Клиент всё это время стоит на месте, а потом его переносит: снаружи это читается
+        /// телепортом, а не прыжком. Импульс, посчитанный шагом, отрабатывается у владельца
+        /// в тот же тик, что и на сервере, и переигрывается при откате сам собой.
+        ///
+        /// Направление берётся из курса и наклона взгляда, а доля вертикали задана числом:
+        /// иначе высота прыжка зависела бы от того, куда смотрит игрок.
+        /// </remarks>
+        public static PlayerSimulationState WithSelfImpulse(
+            PlayerSimulationState state,
+            AbilitySlots slots,
+            InputCommand input)
+        {
+            if (state.ActionId != (ushort)CombatActionId.Ability)
+                return state;
+
+            AbilityDefinition definition = slots.At(state.ComboIndex);
+
+            if (definition == null || definition.SelfImpulse.Speed <= 0f)
+                return state;
+
+            if (ActiveStartTickOf(state.ActionStartedAtTick, definition) != input.ClaimedTick)
+                return state;
+
+            state.PendingImpulse += definition.SelfImpulse.Of(state.LockedYaw, input.Pitch);
+
+            return state;
+        }
         /// <summary>Возвращает в слоты то, что успело восстановиться к этому тику.</summary>
         /// <remarks>
         /// Заряд возвращается по одному: дошли до срока — плюс один, и если запас всё ещё

@@ -401,6 +401,11 @@ namespace _Project.Code.Shared.Combat
                 {
                     ValidateReference(dispel.Status, "статус", owner, statusIds, errors);
                 }
+                else if (effect is CleanseCombatEffectData)
+                {
+                    // Проверять нечего: у очистки нет ни ссылок, ни чисел. Ветка нужна,
+                    // потому что «эффект неизвестного типа» — это ошибка, а не пропуск.
+                }
                 else
                 {
                     errors.Add(owner + ": эффект " + i + " неизвестного типа");

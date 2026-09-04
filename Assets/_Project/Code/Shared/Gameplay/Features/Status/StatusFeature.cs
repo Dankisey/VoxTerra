@@ -22,6 +22,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
             Add(systems.Get<EmitPeriodicStatusEffectsSystem>());
             Add(systems.Get<ExpireStatusesSystem>());
             Add(systems.Get<DispelStatusesSystem>());
+            Add(systems.Get<CleanseStatusesSystem>());
             Add(systems.Get<RemoveStatusesOnDeathSystem>());
             Add(systems.Get<CleanupStatusRequestsSystem>());
         }

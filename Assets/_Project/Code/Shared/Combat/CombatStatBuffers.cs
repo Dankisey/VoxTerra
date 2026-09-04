@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
 {
@@ -148,7 +148,8 @@ namespace _Project.Code.Shared.Combat
             return -1;
         }
 
-        private void RemoveAt(int index)
+        /// <summary>Снимает модификатор по номеру. Нужен очистке: она перебирает и решает по источнику.</summary>
+        public void RemoveAt(int index)
         {
             int last = _count - 1;
 

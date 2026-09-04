@@ -1,4 +1,4 @@
-using _Project.Code.Shared.EntitasCore;
+﻿using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Stats.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats
@@ -15,6 +15,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats
         public StatsFeature(SystemsFactory systems) : base(nameof(StatsFeature))
         {
             Add(systems.Get<ApplyStatModifierRequestsSystem>());
+            Add(systems.Get<CleanseStatModifiersSystem>());
             Add(systems.Get<ExpireStatModifiersSystem>());
             Add(systems.Get<RemoveStatModifiersOnDeathSystem>());
             Add(systems.Get<ResolveCombatStatsSystem>());

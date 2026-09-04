@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using SaintsField;
 using UnityEngine;
 
@@ -41,6 +41,9 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("What the ability does to everything it picked, in order.")]
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _effects = new List<CombatEffectData>();
 
+        [Tooltip("Push the ability gives to the caster. Leave the speed at zero for an ability that does not move anyone.")]
+        [SerializeField] private AbilitySelfImpulse _selfImpulse = new AbilitySelfImpulse();
+
         public int CooldownTicks => _cooldownTicks;
 
         /// <summary>Сколько применений копится про запас. Единица — обычная способность без запаса.</summary>
@@ -55,6 +58,14 @@ namespace _Project.Code.Shared.Combat
         public int RecoveryTicks => _recoveryTicks;
         public CombatTargetingData Targeting => _targeting;
         public IReadOnlyList<CombatEffectData> Effects => _effects;
+
+        /// <summary>Толчок, который способность даёт самому исполнителю.</summary>
+        /// <remarks>
+        /// Живёт полем, а не эффектом, потому что его обязан предсказывать владелец:
+        /// эффект приехал бы с reconcile спустя ping и выглядел телепортом. Разбор —
+        /// в <see cref="AbilitySelfImpulse"/>.
+        /// </remarks>
+        public AbilitySelfImpulse SelfImpulse => _selfImpulse ?? (_selfImpulse = new AbilitySelfImpulse());
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         public static AbilityDefinition Create(
@@ -104,6 +115,33 @@ namespace _Project.Code.Shared.Combat
             definition._recoveryTicks = recoveryTicks;
             definition._targeting = targeting;
             definition._effects = new List<CombatEffectData>(effects);
+
+            return definition;
+        }
+
+        /// <summary>Собирает определение, которое вдобавок двигает самого исполнителя.</summary>
+        public static AbilityDefinition Create(
+            ushort id,
+            int cooldownTicks,
+            int maxCharges,
+            int windupTicks,
+            int activeTicks,
+            int recoveryTicks,
+            AbilitySelfImpulse selfImpulse,
+            CombatTargetingData targeting,
+            params CombatEffectData[] effects)
+        {
+            AbilityDefinition definition = Create(
+                id,
+                cooldownTicks,
+                maxCharges,
+                windupTicks,
+                activeTicks,
+                recoveryTicks,
+                targeting,
+                effects);
+
+            definition._selfImpulse = selfImpulse;
 
             return definition;
         }

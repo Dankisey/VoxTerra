@@ -22,6 +22,10 @@ MonoBehaviour:
     rid: 4283931586350284817
   _effects:
   - rid: 4283931586350284818
+  _selfImpulse:
+    _speed: 20
+    _liftShare: 0.25
+    _awayFromAim: 1
   references:
     version: 2
     RefIds:
@@ -29,8 +33,6 @@ MonoBehaviour:
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
     - rid: 4283931586350284818
-      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: GrantInvulnerabilityCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
-        _force: 13
-        _direction: 1
-        _liftShare: 0.55
+        _durationTicks: 12

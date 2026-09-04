@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Stats;
@@ -150,6 +150,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                     CombatDefinition.IdOf(applyStatus.Status),
                     applyStatus.Potency,
                     context.Tick);
+
+                return;
+            }
+
+            if (effect is CleanseCombatEffectData)
+            {
+                GameEntity request = game.CreateEntity();
+                request.AddCleanseRequest(targetNetworkId);
 
                 return;
             }

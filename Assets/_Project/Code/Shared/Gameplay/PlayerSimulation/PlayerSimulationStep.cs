@@ -108,6 +108,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             state = AbilityRules.Recharge(state, abilities, input.ClaimedTick);
             state = CombatActionStateMachine.TryStartBufferedAction(state, input, dodge, katana, bow, abilities);
 
+            // Собственный толчок способности считает шаг, а не серверный конвейер эффектов:
+            // эффект доехал бы до владельца вместе с reconcile, то есть спустя ping, и отскок
+            // выглядел бы телепортом. Здесь он ложится в тот же накопитель, из которого ниже
+            // его забирает скорость, и переигрывается при откате сам собой.
+            state = AbilityRules.WithSelfImpulse(state, abilities, input);
+
             // Режим продлевает не только нажатие, но и само идущее действие. Иначе долгая
             // связка на зажатой кнопке выпадает из боевого режима посреди себя: продление
             // висело на PressedButtons, а новых нажатий при удержании нет. Ровно та же болезнь

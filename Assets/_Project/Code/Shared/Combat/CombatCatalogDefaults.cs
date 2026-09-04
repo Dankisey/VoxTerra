@@ -187,7 +187,12 @@
         private const float KICK_ANGLE_DEGREES = 70f;
         private const float KICK_HIT_HEIGHT = 1.4f;
         private const float KICK_DAMAGE = 10f;
-        private const float KICK_KNOCKBACK = 9f;
+        /// <remarks>
+        /// Отталкивание у пинка самое сильное в наборе, и это его смысл: у класса с луком
+        /// это способ разорвать дистанцию, а не добавка к урону. При <c>KnockbackKeptPerTick</c>
+        /// 0.75 импульс в 18 м/с уносит цель примерно на два с половиной метра.
+        /// </remarks>
+        private const float KICK_KNOCKBACK = 18f;
         private const int KICK_STAGGER_TICKS = 12;
         private const int KICK_MAX_TARGETS = 2;
         private const int KICK_CHARGES = 1;
@@ -225,9 +230,19 @@
         /// арифметика движения, что и после отбрасывания, — импульс гаснет по
         /// <c>KnockbackKeptPerTick</c> и складывается с гравитацией. Вертикаль отдельным
         /// числом, иначе высота прыжка зависела бы от наклона взгляда.
+        ///
+        /// <b>Отскок идёт назад от прицела, а не вперёд.</b> Это уход, а не сближение:
+        /// им разрывают дистанцию, продолжая смотреть на противника, и потому он достался
+        /// классу с луком. Вертикали в нём вдвое меньше прежнего — высокий прыжок отдавал
+        /// прыжком через препятствие, а не отскоком.
+        ///
+        /// Кадры неуязвимости тут не украшение: без них отскок опаздывает ровно на тот удар,
+        /// от которого его и нажимают. Двенадцать тиков — 0.4 секунды, столько же, сколько
+        /// длится сам полёт.
         /// </remarks>
-        private const float LEAP_FORCE = 13f;
-        private const float LEAP_LIFT_SHARE = 0.55f;
+        private const float LEAP_SPEED = 20f;
+        private const float LEAP_LIFT_SHARE = 0.25f;
+        private const int LEAP_INVULNERABLE_TICKS = 12;
         private const int LEAP_CHARGES = 1;
 
         /// <remarks>
@@ -381,7 +396,7 @@
                 SECOND_WIND_RECOVERY_TICKS,
                 new SelfCombatTargetingData(),
                 new HealCombatEffectData(SECOND_WIND_HEAL),
-                new DispelStatusCombatEffectData(burn)), "SecondWind");
+                new CleanseCombatEffectData()), "SecondWind");
 
             AbilityDefinition mark = Named(AbilityDefinition.Create(
                 MARK_ABILITY_ID,
@@ -406,11 +421,9 @@
                 LEAP_WINDUP_TICKS,
                 LEAP_ACTIVE_TICKS,
                 LEAP_RECOVERY_TICKS,
+                new AbilitySelfImpulse(LEAP_SPEED, LEAP_LIFT_SHARE, true),
                 new SelfCombatTargetingData(),
-                new KnockbackCombatEffectData(
-                    LEAP_FORCE,
-                    KnockbackDirectionSource.AlongAim,
-                    LEAP_LIFT_SHARE)), "Leap");
+                new GrantInvulnerabilityCombatEffectData(LEAP_INVULNERABLE_TICKS)), "Leap");
 
             AbilityDefinition smokeScreen = Named(AbilityDefinition.Create(
                 SMOKE_SCREEN_ABILITY_ID,

@@ -20,9 +20,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
     /// девяти способностей класса живут именно с одним тиком, и проверка по текущей фазе
     /// не пропускала ни одну из них — работал только пинок с двумя тиками.
     ///
-    /// Начало активной фазы — это <c>ActionStartedAtTick + WindupTicks</c>, но не раньше
-    /// следующего тика после старта: замах нулевой длины всё равно занимает тот тик, в котором
-    /// действие началось.
+    /// Сам момент считает <see cref="AbilityRules.ActiveStartTickOf"/>, и число это общее:
+    /// тот же тик читает шаг владельца, когда предсказывает собственный импульс способности.
+    /// Разойдись они — сервер ударил бы в один тик, а клиент прыгнул в другой.
     ///
     /// Сверка с тиком последней команды остаётся: FishNet переигрывает тики владельца, и без
     /// неё одна способность выпустила бы эффекты несколько раз.
@@ -81,7 +81,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
             uint tick = source.input.Value.ClaimedTick;
 
-            if (ActiveStartTickOf(action, definition) != tick)
+            if (AbilityRules.ActiveStartTickOf(action.ActionStartedAtTick, definition) != tick)
                 return;
 
             GameEntity request = _game.CreateEntity();
@@ -93,14 +93,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 action.LockedYaw,
                 source.input.Value.Pitch,
                 source.input.Value.CombatZoom);
-        }
-
-        /// <summary>Тик, с которого способность бьёт. Замах короче тика всё равно занимает тик.</summary>
-        private static uint ActiveStartTickOf(CombatActionStateComponent action, AbilityDefinition definition)
-        {
-            uint windup = definition.WindupTicks > 1 ? (uint)definition.WindupTicks : 1u;
-
-            return action.ActionStartedAtTick + windup;
         }
 
         private static ushort AbilityIdOf(AbilityLoadoutComponent loadout, byte slot)

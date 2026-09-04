@@ -34,6 +34,5 @@ MonoBehaviour:
       data:
         _amount: 35
     - rid: 4283931586350284814
-      type: {class: DispelStatusCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _status: {fileID: 11400000, guid: 5763dd205962f4045bcf3a327aa4cd90, type: 2}
+      type: {class: CleanseCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data: 

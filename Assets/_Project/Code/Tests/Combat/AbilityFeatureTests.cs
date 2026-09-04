@@ -43,6 +43,7 @@ namespace _Project.Code.Tests.Combat
         private const ushort SMOKE_SCREEN_ID = 8;
         private const ushort TRAP_ID = 9;
         private const ushort PARRY_ID = 10;
+        private const ushort SECOND_WIND_ID = 11;
         private const ushort TRAP_ZONE_ID = 1;
         private const ushort BURN_STATUS_ID = 1;
         private const ushort ARROW_PROJECTILE_ID = 1;
@@ -53,7 +54,7 @@ namespace _Project.Code.Tests.Combat
         private const float BASE_MOVE_SPEED = 6f;
         private const float BATTLE_CRY_SPEED_MULTIPLIER = 1.25f;
         private const float MARK_DAMAGE_TAKEN_MULTIPLIER = 1.5f;
-        private const float LEAP_FORCE = 12f;
+        private const float LEAP_SPEED = 12f;
         private const float LEAP_LIFT_SHARE = 0.5f;
         private const int SMOKE_SCREEN_INVULNERABLE_TICKS = 10;
         private const float TRAP_DAMAGE = 6f;
@@ -233,25 +234,66 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Скачок толкает <b>самого исполнителя</b>, и направление ему даёт прицел: от
-        /// источника к цели тут вырождается в ноль, потому что источник и цель — один и тот же.
-        /// Импульс не ложится в скорость сразу — он копится в компоненте, откуда его забирает
-        /// шаг владельца, и именно поэтому скачок переживает откат предсказания.
+        /// Отскок двигает <b>самого исполнителя</b>, и делает это шаг владельца, а не серверный
+        /// конвейер эффектов. Проверка идёт через настоящий шаг именно поэтому: эффект доехал бы
+        /// до клиента вместе с reconcile, то есть спустя ping, и снаружи это читалось бы
+        /// телепортом. Направление — назад от прицела: это уход, а не сближение.
         /// </remarks>
         [Test]
-        public void Leap_PushesTheCasterAlongTheAimAndUpwards()
+        public void Leap_IsPredictedByTheOwnerStepAndPushesBackFromTheAim()
+        {
+            AbilitySlots slots = AbilitySlots.FromCatalog(_catalog.Definitions, LEAP_ID, 0, 0);
+            PlayerSimulationState state = NeutralState();
+
+            state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne), slots);
+
+            Assert.That(
+                math.length(state.PendingImpulse),
+                Is.EqualTo(0f).Within(0.0001f),
+                "отскок сработал прямо в тик нажатия, не отстояв замах");
+
+            state = Step(state, Idle(2u), slots);
+
+            Assert.That(state.Movement.Velocity.z, Is.LessThan(0f), "отскок не унёс исполнителя назад");
+            Assert.That(state.Movement.Velocity.y, Is.GreaterThan(0f), "отскок не оторвал исполнителя от земли");
+            Assert.That(math.abs(state.Movement.Velocity.x), Is.LessThan(0.001f), "отскок увёл исполнителя вбок");
+        }
+
+        /// <remarks>
+        /// Очистка снимает <b>чужое</b> и не трогает своё: метка врага уходит, союзный клич
+        /// остаётся. Отличать одно от другого по флагу в определении нельзя — первая же
+        /// опечатка авторинга снимала бы собственный бафф.
+        /// </remarks>
+        [Test]
+        public void SecondWind_TakesOffWhatEnemiesPutOn_AndKeepsAlliedBuffs()
         {
             GameEntity caster = Caster(1u, float3.zero);
+            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
 
-            StartAbility(caster, LEAP_ID, 0);
+            StartAbility(enemy, MARK_ID, 0);
             ExecuteAndClean(1u);
+            StopAction(enemy);
 
-            float3 impulse = caster.pendingImpulse.Value;
+            Assert.That(
+                caster.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken),
+                Is.EqualTo(MARK_DAMAGE_TAKEN_MULTIPLIER).Within(0.0001f),
+                "метка не встала, и снимать нечего");
 
-            Assert.That(impulse.z, Is.GreaterThan(0f), "скачок не унёс исполнителя вперёд");
-            Assert.That(impulse.y, Is.GreaterThan(0f), "скачок не оторвал исполнителя от земли");
-            Assert.That(math.abs(impulse.x), Is.LessThan(0.001f), "скачок увёл исполнителя вбок");
-            Assert.That(math.length(impulse), Is.EqualTo(LEAP_FORCE).Within(0.001f));
+            StartAbility(caster, BATTLE_CRY_ID, 0, 2u);
+            ExecuteAndClean(2u);
+            StopAction(caster);
+
+            StartAbility(caster, SECOND_WIND_ID, 0, 3u);
+            ExecuteAndClean(3u);
+
+            Assert.That(
+                caster.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken),
+                Is.EqualTo(1f).Within(0.0001f),
+                "второе дыхание не сняло чужую метку");
+            Assert.That(
+                caster.moveSpeed.Value,
+                Is.EqualTo(BASE_MOVE_SPEED * BATTLE_CRY_SPEED_MULTIPLIER).Within(0.0001f),
+                "второе дыхание сняло собственный клич");
         }
 
         /// <remarks>
@@ -462,6 +504,11 @@ namespace _Project.Code.Tests.Combat
 
         private PlayerSimulationState Step(PlayerSimulationState state, InputCommand input)
         {
+            return Step(state, input, AbilitySlots.FromCatalog(_catalog.Definitions, DASH_STRIKE_ID, SHOCKWAVE_ID, HEAL_ID));
+        }
+
+        private PlayerSimulationState Step(PlayerSimulationState state, InputCommand input, AbilitySlots slots)
+        {
             return PlayerSimulationStep.Execute(
                 state,
                 input,
@@ -477,7 +524,7 @@ namespace _Project.Code.Tests.Combat
                 DodgeDefinition.Default,
                 null,
                 null,
-                AbilitySlots.FromCatalog(_catalog.Definitions, DASH_STRIKE_ID, SHOCKWAVE_ID, HEAL_ID));
+                slots);
         }
 
         private Systems CreateSystems()
@@ -500,8 +547,10 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog));
             systems.Add(new EmitPeriodicStatusEffectsSystem(_contexts, _catalog));
             systems.Add(new ExpireStatusesSystem(_contexts));
+            systems.Add(new CleanseStatusesSystem(_contexts));
             systems.Add(new CleanupStatusRequestsSystem(_contexts));
             systems.Add(new ApplyStatModifierRequestsSystem(_contexts));
+            systems.Add(new CleanseStatModifiersSystem(_contexts));
             systems.Add(new ExpireStatModifiersSystem(_contexts));
             systems.Add(new ResolveCombatStatsSystem(_contexts));
             systems.Add(new CleanupStatModifierRequestsSystem(_contexts));
@@ -607,8 +656,19 @@ namespace _Project.Code.Tests.Combat
                 0,
                 1,
                 4,
+                new AbilitySelfImpulse(LEAP_SPEED, LEAP_LIFT_SHARE, true),
+                new SelfCombatTargetingData());
+
+            AbilityDefinition secondWind = AbilityDefinition.Create(
+                SECOND_WIND_ID,
+                60,
+                1,
+                0,
+                1,
+                4,
                 new SelfCombatTargetingData(),
-                new KnockbackCombatEffectData(LEAP_FORCE, KnockbackDirectionSource.AlongAim, LEAP_LIFT_SHARE));
+                new HealCombatEffectData(10f),
+                new CleanseCombatEffectData());
 
             AbilityDefinition smokeScreen = AbilityDefinition.Create(
                 SMOKE_SCREEN_ID,
@@ -676,7 +736,7 @@ namespace _Project.Code.Tests.Combat
                 VolleyEffects(arrow, moveSpeed));
 
             return new CombatCatalogData(
-                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen, trap, parry },
+                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen, trap, parry, secondWind },
                 new[] { burn },
                 new[] { moveSpeed, damageDealt, damageTaken },
                 new[] { physical },

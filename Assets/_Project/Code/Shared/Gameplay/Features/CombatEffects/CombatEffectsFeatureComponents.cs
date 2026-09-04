@@ -1,4 +1,4 @@
-using Entitas;
+﻿using Entitas;
 using Entitas.CodeGeneration.Attributes;
 using Unity.Mathematics;
 
@@ -44,6 +44,18 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
     public sealed class StaggerUntilTickComponent : IComponent
     {
         public uint Value;
+    }
+
+    /// <summary>Запрос снять с цели всё, что навесил не союзник.</summary>
+    /// <remarks>
+    /// Запрос один, а разбирают его две фичи: статусы снимает <c>Status</c>, модификаторы
+    /// статов — <c>Stats</c>. Обе стоят в тике ниже источников эффектов, поэтому запрос,
+    /// заведённый способностью, виден им обеим в тот же тик.
+    /// </remarks>
+    [Game]
+    public sealed class CleanseRequestComponent : IComponent
+    {
+        public uint TargetNetworkId;
     }
 
     /// <summary>Запрос выпустить снаряд из каталога: сам спавн делает фича снарядов.</summary>
