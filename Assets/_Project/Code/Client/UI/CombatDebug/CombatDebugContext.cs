@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 
 namespace _Project.Code.Client.UI.CombatDebug
@@ -30,6 +30,21 @@ namespace _Project.Code.Client.UI.CombatDebug
         /// <summary>Причина последнего отказа лаг-компенсации, известная в этом процессе.</summary>
         public readonly CombatLagCompensationRejectReason RejectReason;
 
+        /// <summary>Множители урона своей сущности: их пишут клич и метка.</summary>
+        /// <remarks>
+        /// Читаются с сущности, а не из снимка: статы в reconcile не едут, и слать их ради
+        /// отладки дороже, чем это стоит. Поэтому строка живёт там же, где причина отказа
+        /// лаг-компенсации, — в процессе, где крутится сервер. У чистого клиента прочерк.
+        /// </remarks>
+        public readonly bool HasStats;
+
+        public readonly float DamageDealtMultiplier;
+
+        public readonly float DamageTakenMultiplier;
+
+        /// <summary>Сколько модификаторов статов висит на сущности прямо сейчас.</summary>
+        public readonly int StatModifierCount;
+
         /// <summary>Что стоит в слотах прямо сейчас. Пустой слот — законное состояние.</summary>
         /// <remarks>
         /// Нужно ради отладочного перебора слотов: без имён он идёт вслепую, а по одним
@@ -45,7 +60,11 @@ namespace _Project.Code.Client.UI.CombatDebug
             bool hasTeam,
             long pingMilliseconds,
             CombatLagCompensationRejectReason rejectReason,
-            AbilitySlots abilities = default(AbilitySlots))
+            AbilitySlots abilities = default(AbilitySlots),
+            bool hasStats = false,
+            float damageDealtMultiplier = 1f,
+            float damageTakenMultiplier = 1f,
+            int statModifierCount = 0)
         {
             Tick = tick;
             NetworkId = networkId;
@@ -55,6 +74,10 @@ namespace _Project.Code.Client.UI.CombatDebug
             PingMilliseconds = pingMilliseconds;
             RejectReason = rejectReason;
             Abilities = abilities;
+            HasStats = hasStats;
+            DamageDealtMultiplier = damageDealtMultiplier;
+            DamageTakenMultiplier = damageTakenMultiplier;
+            StatModifierCount = statModifierCount;
         }
     }
 }

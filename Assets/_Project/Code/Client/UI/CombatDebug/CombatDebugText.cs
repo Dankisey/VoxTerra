@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -21,12 +21,13 @@ namespace _Project.Code.Client.UI.CombatDebug
     public static class CombatDebugText
     {
         /// <summary>Сколько строк занимает результат: по нему оверлей задаёт размер панели.</summary>
-        public const int LINE_COUNT = 9;
+        public const int LINE_COUNT = 10;
 
         public const string NO_VALUE = "—";
 
         private const string VALUE_FORMAT = "0.0";
         private const string SPEED_FORMAT = "0.00";
+        private const string MULTIPLIER_FORMAT = "0.00";
 
         private const ushort KATANA_WEAPON_ID = 1;
         private const ushort BOW_WEAPON_ID = 2;
@@ -44,6 +45,7 @@ namespace _Project.Code.Client.UI.CombatDebug
                    + BufferLine(state, context) + "\n"
                    + StaminaLine(state, context) + "\n"
                    + AbilityLine(state, context) + "\n"
+                   + StatsLine(context) + "\n"
                    + TeamLine(state, context) + "\n"
                    + NetworkLine(state, context) + "\n"
                    + RejectLine(context) + "\n"
@@ -129,6 +131,22 @@ namespace _Project.Code.Client.UI.CombatDebug
             AbilityDefinition definition = context.Abilities.At(slot);
 
             return definition == null ? NO_VALUE : definition.name;
+        }
+
+        /// <summary>Множители урона и число висящих на сущности модификаторов.</summary>
+        /// <remarks>
+        /// Клич и метка не заводят статуса и не трогают здоровье — они множат урон, а это
+        /// стат. Без этой строки обе способности проверялись вслепую: снаружи у них нет
+        /// ни искры, ни цифры, а поле статусов у них по определению пустое.
+        /// </remarks>
+        private static string StatsLine(CombatDebugContext context)
+        {
+            if (context.HasStats == false)
+                return "stats " + NO_VALUE + " (server-side)";
+
+            return $"stats damage dealt x{Number(context.DamageDealtMultiplier, MULTIPLIER_FORMAT)}, "
+                   + $"damage taken x{Number(context.DamageTakenMultiplier, MULTIPLIER_FORMAT)}, "
+                   + $"modifiers {context.StatModifierCount}";
         }
 
         private static string TeamLine(PlayerSimulationState state, CombatDebugContext context)

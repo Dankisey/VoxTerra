@@ -1,5 +1,6 @@
-using _Project.Code.Client.UI.CombatDebug;
+﻿using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using NUnit.Framework;
@@ -101,6 +102,32 @@ namespace _Project.Code.Tests.Combat
             string text = CombatDebugText.Build(StateOf(), context);
 
             Assert.IsTrue(text.Contains("team " + CombatDebugText.NO_VALUE));
+        }
+
+        /// <remarks>
+        /// Клич и метка не заводят статуса и не трогают здоровье: единственный их след —
+        /// множитель стата. Пока его не печатали, обе способности проверялись вслепую.
+        /// </remarks>
+        [Test]
+        public void Build_WithStats_ShowsDamageMultipliers()
+        {
+            CombatDebugContext context = new CombatDebugContext(
+                TICK, 7u, 2, true, true, 30L, CombatLagCompensationRejectReason.None,
+                default(AbilitySlots), true, 1.2f, 1.3f, 2);
+
+            string text = CombatDebugText.Build(StateOf(), context);
+
+            Assert.IsTrue(text.Contains("damage dealt x1.20"), "Не виден множитель наносимого урона");
+            Assert.IsTrue(text.Contains("damage taken x1.30"), "Не виден множитель получаемого урона");
+            Assert.IsTrue(text.Contains("modifiers 2"), "Не видно, сколько модификаторов висит");
+        }
+
+        [Test]
+        public void Build_WithoutStats_ShowsNoValue()
+        {
+            string text = CombatDebugText.Build(StateOf(), ContextOf(CombatLagCompensationRejectReason.None));
+
+            Assert.IsTrue(text.Contains("stats " + CombatDebugText.NO_VALUE));
         }
 
         private static CombatDebugContext ContextOf(CombatLagCompensationRejectReason reason)

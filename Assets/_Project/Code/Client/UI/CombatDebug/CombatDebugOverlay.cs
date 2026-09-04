@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Shared.Combat;
@@ -27,6 +27,12 @@ namespace _Project.Code.Client.UI.CombatDebug
     /// <see cref="CombatDebugText"/>, здесь остаётся только поиск своего объекта,
     /// клавиша и обновление.
     ///
+    /// <b>Статы читаются с сущности, а не из снимка.</b> В reconcile они не едут, и слать
+    /// их ради отладки дороже, чем это стоит, — поэтому строка статов живёт на тех же
+    /// правах, что причина отказа ниже: она есть там, где есть сущность с посчитанными
+    /// статами, то есть на хосте и в редакторе. Нужна она затем, что клич и метка не
+    /// заводят статуса и не трогают здоровье: снаружи у них нет ни одного признака.
+    ///
     /// <b>Причина отказа лаг-компенсации видна только там, где в этом же процессе крутится
     /// сервер</b> — то есть на хосте и в редакторе. У чистого клиента история пуста, и там
     /// всегда прочерк: сервер её по сети не рассылает, а лишний пакет ради отладки дороже,
@@ -42,15 +48,17 @@ namespace _Project.Code.Client.UI.CombatDebug
 
         private readonly NetworkManager _network;
         private readonly ICombatHistory _history;
+        private readonly GameContext _game;
 
         private DebugOverlayView _view;
         private PlayerNetworkBridge _bridge;
         private float _refreshCountdown;
 
-        public CombatDebugOverlay(NetworkManager network, ICombatHistory history)
+        public CombatDebugOverlay(NetworkManager network, ICombatHistory history, Contexts contexts)
         {
             _network = network;
             _history = history;
+            _game = contexts.game;
         }
 
         public void Initialize()
@@ -113,6 +121,10 @@ namespace _Project.Code.Client.UI.CombatDebug
         {
             uint networkId = _bridge.NetworkId;
             bool hasTeam = _bridge.TryGetTeam(out byte teamId, out bool isPvPEnabled);
+            GameEntity entity = networkId == 0u ? null : _game.GetEntityWithNetworkId(networkId);
+            bool hasStats = entity != null && entity.hasCombatStats;
+            CombatStatBuffer stats = hasStats ? entity.combatStats.Value : default(CombatStatBuffer);
+            int modifiers = entity != null && entity.hasCombatStatModifiers ? entity.combatStatModifiers.Value.Count : 0;
 
             return new CombatDebugContext(
                 _network.TimeManager.Tick,
@@ -122,7 +134,11 @@ namespace _Project.Code.Client.UI.CombatDebug
                 hasTeam,
                 (long)_network.TimeManager.RoundTripTime,
                 _history.LastRejectReason(networkId),
-                _bridge.Abilities);
+                _bridge.Abilities,
+                hasStats,
+                stats.MultiplierOf(CombatStatKind.DamageDealt),
+                stats.MultiplierOf(CombatStatKind.DamageTaken),
+                modifiers);
         }
     }
 }
