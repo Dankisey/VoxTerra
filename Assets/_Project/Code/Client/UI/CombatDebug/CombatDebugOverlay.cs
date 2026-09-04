@@ -125,6 +125,10 @@ namespace _Project.Code.Client.UI.CombatDebug
             bool hasStats = entity != null && entity.hasCombatStats;
             CombatStatBuffer stats = hasStats ? entity.combatStats.Value : default(CombatStatBuffer);
             int modifiers = entity != null && entity.hasCombatStatModifiers ? entity.combatStatModifiers.Value.Count : 0;
+            uint untouchableUntilTick = entity != null && entity.hasEffectInvulnerabilityUntilTick
+                ? entity.effectInvulnerabilityUntilTick.Value
+                : 0u;
+            uint parryUntilTick = entity != null && entity.hasParryWindow ? entity.parryWindow.UntilTick : 0u;
 
             return new CombatDebugContext(
                 _network.TimeManager.Tick,
@@ -138,7 +142,9 @@ namespace _Project.Code.Client.UI.CombatDebug
                 hasStats,
                 stats.MultiplierOf(CombatStatKind.DamageDealt),
                 stats.MultiplierOf(CombatStatKind.DamageTaken),
-                modifiers);
+                modifiers,
+                untouchableUntilTick,
+                parryUntilTick);
         }
     }
 }

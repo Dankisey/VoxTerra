@@ -379,6 +379,14 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Кость, держащая оружие, и постоянный доворот куска на ней.</summary>
+        /// <summary>Держит ли кисть оружие прямо сейчас, а не просто «персонаж вооружён».</summary>
+        /// <remarks>
+        /// Разница видна на способностях: катана в бою всегда «взята», но на телесной
+        /// способности лежит в ножнах. Пока кисть пуста, доворачивать её по направлению
+        /// клинка нельзя — клинка на экране нет, а кисть от этого крутится вокруг себя.
+        /// </remarks>
+        public bool IsHoldingWeapon => IsAlive && _weapon != null && _weapon.IsDrawn && _weapon.IsStowed == false;
+
         public bool TryGetHeldPiece(out HumanBodyBones bone, out Quaternion placementRotation)
         {
             bone = HumanBodyBones.RightHand;

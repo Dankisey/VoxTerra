@@ -146,7 +146,12 @@ namespace _Project.Code.Client.Presentation.Characters
             if (hasStrike)
                 PlaceStrike(character, rigTransform, strike, strikeWeight);
 
-            PlaceOffHandOnGrip(character);
+            // Пока поза ведёт вторую кисть, она главнее хвата и ножен: жест двумя руками
+            // иначе получает одну поднятую руку и одну, прибитую к бедру.
+            if (hasStrike && strike.UsesOffHand)
+                PlaceOffHand(character, rigTransform, strike, strikeWeight);
+            else
+                PlaceOffHandOnGrip(character);
 
             // Лук ставится последним: он ведёт обе кисти сразу, и хват второй руки ему
             // не нужен — тянущая кисть держит тетиву, а не оружие.
@@ -434,16 +439,24 @@ namespace _Project.Code.Client.Presentation.Characters
             TurnTorso(rig, HumanBodyBones.Spine, bodyYaw, strike.Lean, strike.Twist, SPINE_SHARE, weight);
             TurnTorso(rig, HumanBodyBones.Chest, bodyYaw, strike.Lean, strike.Twist, CHEST_SHARE, weight);
 
-            if (character.TryGetHeldPiece(out HumanBodyBones holdBone, out Quaternion placement) == false)
-                return;
-
+            HumanBodyBones holdBone = HumanBodyBones.RightHand;
+            Quaternion placement = Quaternion.identity;
+            bool holdsWeapon = character.IsHoldingWeapon
+                && character.TryGetHeldPiece(out holdBone, out placement);
             Transform hand = rig.BoneOf(holdBone);
 
             if (hand == null)
                 return;
 
             Vector3 position = rigTransform.TransformPoint((Vector3)strike.Hand);
-            Quaternion weapon = rigTransform.rotation * (Quaternion)StrikeMotion.WeaponRotation(strike);
+
+            // Пустая кисть доворачивается по корпусу, а не по направлению клинка. Направление
+            // в позе задано всегда — им рисуется оружие, если оно вдруг в руке, — но у телесной
+            // способности клинок лежит в ножнах, и кисть, послушная невидимому клинку,
+            // проворачивается вокруг себя. Снаружи это и читается как дёрганая анимация.
+            Quaternion weapon = holdsWeapon
+                ? rigTransform.rotation * (Quaternion)StrikeMotion.WeaponRotation(strike)
+                : rigTransform.rotation;
             Quaternion rotation = weapon * Quaternion.Inverse(placement) * rig.RestRotationOf(holdBone);
 
             if (weight >= 1f)
@@ -555,6 +568,31 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Кладёт свободную кисть на рукоять двуручного оружия.</summary>
+        /// <summary>Ставит свободную кисть в точку, заданную позой действия.</summary>
+        /// <remarks>
+        /// Нужно жестам, которые делают обеими руками: клич поднимает два кулака, и одной
+        /// поднятой рукой он не читается. Поворот кисти берётся от корпуса — в свободной руке
+        /// оружия нет, и доворачивать её нечему.
+        /// </remarks>
+        private static void PlaceOffHand(
+            CharacterView character,
+            Transform rigTransform,
+            in StrikeSample strike,
+            float weight)
+        {
+            HumanBodyBones bone = character.TryGetOffHandRest(out Vector3 _, out HumanBodyBones offHandBone)
+                ? offHandBone
+                : HumanBodyBones.LeftHand;
+
+            PlaceBone(
+                character.Rig,
+                bone,
+                rigTransform.TransformPoint((Vector3)strike.OffHand),
+                MovementStep.YawOf(rigTransform.rotation),
+                0f,
+                weight);
+        }
+
         /// <remarks>
         /// Идёт после всех остальных костей: оружие висит на кисти, а значит точка хвата
         /// известна только когда эта кисть уже поставлена — хоть клипом, хоть процедурно.

@@ -21,6 +21,12 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Какую стопу забирает поза. <see cref="StrikeFootSide.None"/> — ни одной.</summary>
         public readonly StrikeFootSide FootSide;
 
+        /// <summary>Точка свободной кисти. Значима только вместе с <see cref="UsesOffHand"/>.</summary>
+        public readonly float3 OffHand;
+
+        /// <summary>Ведёт ли поза вторую кисть. Ударам оружия она не нужна, жесту двумя руками — да.</summary>
+        public readonly bool UsesOffHand;
+
         /// <summary>Наклон ведомой стопы в градусах: плюс — носок вниз, минус — носок на себя.</summary>
         /// <remarks>
         /// Знак тот же, что у шагателя (<c>PushOffPitchDegrees</c>), чтобы одно и то же число
@@ -49,7 +55,9 @@ namespace _Project.Code.Client.Presentation.Characters
             float headPitch,
             float3 foot,
             StrikeFootSide footSide,
-            float footPitchDegrees = 0f)
+            float footPitchDegrees = 0f,
+            float3 offHand = default(float3),
+            bool usesOffHand = false)
         {
             Hand = hand;
             BladeDirection = bladeDirection;
@@ -60,12 +68,30 @@ namespace _Project.Code.Client.Presentation.Characters
             Foot = foot;
             FootSide = footSide;
             FootPitchDegrees = footPitchDegrees;
+            OffHand = offHand;
+            UsesOffHand = usesOffHand;
         }
 
-        /// <summary>Та же поза, но с ведомой ногой. Сторону знает всё движение, а не фаза.</summary>
-        public StrikeSample WithFootSide(StrikeFootSide side)
+        /// <summary>Та же поза с признаками всего движения: ведомая нога и вторая кисть.</summary>
+        /// <remarks>
+        /// Оба признака принадлежат движению целиком, а не отдельной фазе: нога, сменившаяся
+        /// посреди пинка, и рука, появившаяся посреди жеста, — это ошибки авторинга, и запретить
+        /// их проще всего тем, что фаза про них не знает вовсе.
+        /// </remarks>
+        public StrikeSample WithMotion(StrikeFootSide side, bool usesOffHand)
         {
-            return new StrikeSample(Hand, BladeDirection, BladeRoll, Lean, Twist, HeadPitch, Foot, side, FootPitchDegrees);
+            return new StrikeSample(
+                Hand,
+                BladeDirection,
+                BladeRoll,
+                Lean,
+                Twist,
+                HeadPitch,
+                Foot,
+                side,
+                FootPitchDegrees,
+                OffHand,
+                usesOffHand);
         }
     }
 
@@ -106,7 +132,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             StrikeSample sample = EvaluatePhase(PhaseOf(motion, phase), t);
 
-            return motion == null ? sample : sample.WithFootSide(motion.FootSide);
+            return motion == null ? sample : sample.WithMotion(motion.FootSide, motion.UsesOffHand);
         }
 
         /// <summary>Фаза удара, из которой берётся движение. Неизвестная считается отходом.</summary>
@@ -159,7 +185,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 math.lerp(phase.From.HeadPitchDegrees, phase.To.HeadPitchDegrees, s),
                 foot,
                 StrikeFootSide.None,
-                math.lerp(phase.FootPitchFromDegrees, phase.FootPitchToDegrees, s));
+                math.lerp(phase.FootPitchFromDegrees, phase.FootPitchToDegrees, s),
+                Arc(phase.From.OffHand, phase.To.OffHand, phase.OffHandArc, s));
         }
 
         /// <summary>Кончик клинка для позы. Им же меряется досягаемость удара.</summary>
@@ -190,6 +217,15 @@ namespace _Project.Code.Client.Presentation.Characters
         public static float BodyPenetration(in StrikeSample sample, float scale, bool withBlade)
         {
             float hand = CharacterBodyVolume.Penetration(sample.Hand, CharacterBodyVolume.HAND_MARGIN, scale);
+
+            // Свободная кисть проверяется на тех же правах, но только когда её ведёт поза:
+            // в остальное время она принадлежит стойке, и её точка в позе ничего не значит.
+            if (sample.UsesOffHand)
+            {
+                hand = math.max(
+                    hand,
+                    CharacterBodyVolume.Penetration(sample.OffHand, CharacterBodyVolume.HAND_MARGIN, scale));
+            }
 
             if (withBlade == false)
                 return hand;

@@ -48,6 +48,9 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("Head tilt up or down, in degrees.")]
         [SerializeField, Range(-60f, 60f)] private float _headPitchDegrees;
 
+        [Tooltip("Where the free hand is, in the same axes. Only read when the motion says it drives the off hand.")]
+        [SerializeField] private Vector3 _offHand;
+
         public StrikePose()
         {
         }
@@ -58,7 +61,8 @@ namespace _Project.Code.Client.Presentation.Combat
             float bladeRollDegrees = 0f,
             float leanDegrees = 0f,
             float twistDegrees = 0f,
-            float headPitchDegrees = 0f)
+            float headPitchDegrees = 0f,
+            Vector3 offHand = default(Vector3))
         {
             _hand = hand;
             _bladeDirection = bladeDirection;
@@ -66,6 +70,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _leanDegrees = leanDegrees;
             _twistDegrees = twistDegrees;
             _headPitchDegrees = headPitchDegrees;
+            _offHand = offHand;
         }
 
         /// <summary>Точка хвата правой руки в осях персонажа от ступней.</summary>
@@ -86,6 +91,9 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Встречный наклон головы. Держит её горизонтально, когда корпус складывается.</summary>
         public float HeadPitchDegrees => _headPitchDegrees;
+
+        /// <summary>Точка свободной кисти. Значима только у движения, которое её ведёт.</summary>
+        public Vector3 OffHand => _offHand;
     }
 
     /// <summary>
@@ -123,6 +131,9 @@ namespace _Project.Code.Client.Presentation.Combat
 
         [Tooltip("How far the foot bows away from the straight line between the two points, in meters.")]
         [SerializeField] private Vector3 _footArc;
+
+        [Tooltip("How far the free hand bows away from its straight line, in meters. Only read when the motion drives the off hand.")]
+        [SerializeField] private Vector3 _offHandArc;
 
         [Tooltip("Tilt of the driven foot at the start of the phase, in degrees. Plus points the toes down, minus pulls them up towards the shin.")]
         [SerializeField, Range(-60f, 60f)] private float _footPitchFromDegrees;
@@ -172,7 +183,8 @@ namespace _Project.Code.Client.Presentation.Combat
             float ease = 1f,
             float holdShare = 0f,
             float footPitchFromDegrees = 0f,
-            float footPitchToDegrees = 0f)
+            float footPitchToDegrees = 0f,
+            Vector3 offHandArc = default(Vector3))
         {
             _from = from;
             _to = to;
@@ -185,6 +197,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _holdShare = holdShare;
             _footPitchFromDegrees = footPitchFromDegrees;
             _footPitchToDegrees = footPitchToDegrees;
+            _offHandArc = offHandArc;
         }
 
         public StrikePose From => _from;
@@ -210,6 +223,14 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Смещение контрольной точки дуги стопы: пинок идёт по дуге, а не по прямой.</summary>
         public Vector3 FootArc => _footArc;
+
+        /// <summary>Смещение контрольной точки дуги свободной кисти.</summary>
+        /// <remarks>
+        /// Своя дуга, а не общая с ведущей кистью: руки в жесте расходятся, и общая дуга
+        /// увела бы их в одну сторону. Прямая между двумя точками при этом обычно проходит
+        /// сквозь голову — ровно за этим дуга и нужна.
+        /// </remarks>
+        public Vector3 OffHandArc => _offHandArc;
 
         /// <summary>Наклон ведомой стопы в начале фазы. Минус — носок на себя.</summary>
         public float FootPitchFromDegrees => _footPitchFromDegrees;
@@ -252,6 +273,9 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("Which foot the motion drives, if any. Leave at None for anything that hits with the weapon: the walker keeps both feet.")]
         [SerializeField] private StrikeFootSide _footSide;
 
+        [Tooltip("Drive the free hand too, from the off hand point of each pose. Needed by gestures made with both hands, like a war cry.")]
+        [SerializeField] private bool _usesOffHand;
+
         public StrikeMotionData()
         {
         }
@@ -273,10 +297,12 @@ namespace _Project.Code.Client.Presentation.Combat
             StrikePhaseMotion active,
             StrikePhaseMotion recovery,
             StrikePhaseMotion finish,
-            StrikeFootSide footSide)
+            StrikeFootSide footSide,
+            bool usesOffHand = false)
             : this(windup, active, recovery, finish)
         {
             _footSide = footSide;
+            _usesOffHand = usesOffHand;
         }
 
         public StrikePhaseMotion Windup => _windup;
@@ -288,6 +314,14 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Нога, которую ведёт это движение. <see cref="StrikeFootSide.None"/> — никакая.</summary>
         public StrikeFootSide FootSide => _footSide;
+
+        /// <summary>Ведёт ли движение вторую кисть. Нужно жестам, которые делают обеими руками.</summary>
+        /// <remarks>
+        /// По умолчанию вторая кисть принадлежит процедурной стойке или лежит на рукояти,
+        /// и это верно для всех ударов оружия. Клич — первый случай, где поза обязана вести
+        /// обе руки: жест силы одной рукой не читается.
+        /// </remarks>
+        public bool UsesOffHand => _usesOffHand;
 
         /// <summary>Есть ли у удара заданное движение. Пустой блок означает «рисунка нет».</summary>
         public bool IsFilled =>

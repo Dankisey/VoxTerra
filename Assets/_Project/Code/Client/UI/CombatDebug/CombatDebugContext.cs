@@ -45,6 +45,17 @@ namespace _Project.Code.Client.UI.CombatDebug
         /// <summary>Сколько модификаторов статов висит на сущности прямо сейчас.</summary>
         public readonly int StatModifierCount;
 
+        /// <summary>До какого тика цель нельзя ранить эффектом: дым, отскок и всё, что их выдаёт.</summary>
+        /// <remarks>
+        /// Единственный признак дыма и отскока на экране. Косметики у них нет вовсе, и без
+        /// этого числа обе способности проверяются вслепую: «не успел» и «не работает»
+        /// выглядят одинаково.
+        /// </remarks>
+        public readonly uint EffectInvulnerableUntilTick;
+
+        /// <summary>До какого тика открыто окно парирования.</summary>
+        public readonly uint ParryUntilTick;
+
         /// <summary>Что стоит в слотах прямо сейчас. Пустой слот — законное состояние.</summary>
         /// <remarks>
         /// Нужно ради отладочного перебора слотов: без имён он идёт вслепую, а по одним
@@ -64,7 +75,9 @@ namespace _Project.Code.Client.UI.CombatDebug
             bool hasStats = false,
             float damageDealtMultiplier = 1f,
             float damageTakenMultiplier = 1f,
-            int statModifierCount = 0)
+            int statModifierCount = 0,
+            uint effectInvulnerableUntilTick = 0u,
+            uint parryUntilTick = 0u)
         {
             Tick = tick;
             NetworkId = networkId;
@@ -78,6 +91,8 @@ namespace _Project.Code.Client.UI.CombatDebug
             DamageDealtMultiplier = damageDealtMultiplier;
             DamageTakenMultiplier = damageTakenMultiplier;
             StatModifierCount = statModifierCount;
+            EffectInvulnerableUntilTick = effectInvulnerableUntilTick;
+            ParryUntilTick = parryUntilTick;
         }
     }
 }
