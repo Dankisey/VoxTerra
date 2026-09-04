@@ -93,11 +93,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
             }
 
-            state.CombatModeUntilTick = CombatMode.ExtendedByInput(
-                state.CombatModeUntilTick,
-                input.ClaimedTick,
-                input.PressedButtons);
-
             movement.Direction = MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw);
             state.Movement = movement;
             state = CombatActionStateMachine.TrySwitchWeapon(state, input);
@@ -106,7 +101,22 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             // возврата заряда видит слот ещё пустым и пропадает. Вызов идемпотентен, поэтому
             // повторный внутри Advance ничего не меняет.
             state = AbilityRules.Recharge(state, abilities, input.ClaimedTick);
+            uint actionInstanceBeforeStart = state.ActionInstanceId;
+
             state = CombatActionStateMachine.TryStartBufferedAction(state, input, dodge, katana, bow, abilities);
+
+            // Боевой режим включает начавшееся действие, а не нажатие. Иначе способность
+            // на откате, пустой слот и клик в чужое действие отбирают камеру ни за что:
+            // игрок промахнулся мимо механики, а игра перевела его в бой на три секунды.
+            // Рывок сюда не входит: им нельзя загонять себя в бой.
+            if (state.ActionInstanceId != actionInstanceBeforeStart
+                && state.ActionId != (ushort)CombatActionId.Dodge)
+            {
+                state.CombatModeUntilTick = CombatMode.ExtendedUntil(
+                    state.CombatModeUntilTick,
+                    input.ClaimedTick,
+                    CombatMode.ACTION_DURATION_TICKS);
+            }
 
             // Собственный толчок способности считает шаг, а не серверный конвейер эффектов:
             // эффект доехал бы до владельца вместе с reconcile, то есть спустя ping, и отскок

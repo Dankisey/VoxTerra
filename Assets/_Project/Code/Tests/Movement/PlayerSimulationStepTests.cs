@@ -1,4 +1,5 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
@@ -145,7 +146,7 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void Execute_AttackStartsCombatModeAndUsesLookYawInTheSameTick()
+        public void Execute_StartedAbilityStartsCombatModeAndUsesLookYawInTheSameTick()
         {
             float3 position = MovementTestWorld.GroundPosition(0.5f, 0.5f);
             PlayerSimulationState source = new PlayerSimulationState
@@ -175,15 +176,90 @@ namespace _Project.Code.Tests.Movement
                 byte.MinValue,
                 1);
 
+            AbilityDefinition ability = AbilityDefinition.Create(
+                1,
+                new SelfCombatTargetingData(),
+                new HealCombatEffectData(1f));
+
+            PlayerSimulationState result = PlayerSimulationStep.Execute(
+                source,
+                Pressing(input, PlayerInputButtons.AbilityOne),
+                body,
+                _world,
+                _world.MovementSettings,
+                DodgeDefinition.Default,
+                null,
+                null,
+                new AbilitySlots(ability, null, null));
+
+            Assert.AreEqual(10u + CombatMode.ACTION_DURATION_TICKS, result.CombatModeUntilTick);
+            Assert.AreEqual(input.Yaw, result.Movement.Yaw, 0.0001f);
+        }
+
+        /// <remarks>
+        /// Нажатие само по себе боевого режима не включает: пустой слот, откат и клик в чужое
+        /// действие — это промах мимо механики, а не бой. Раньше камера отбиралась на три
+        /// секунды за любое нажатие, включая заведомо невозможное.
+        /// </remarks>
+        [Test]
+        public void Execute_AbilityThatCannotStart_LeavesTheCameraAlone()
+        {
+            float3 position = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            PlayerSimulationState source = new PlayerSimulationState
+            {
+                Movement = new MovementState
+                {
+                    Position = position,
+                    Rotation = quaternion.identity,
+                    IsGrounded = true
+                }
+            };
+            MovementBody body = new MovementBody
+            {
+                Radius = MovementTestWorld.CHARACTER_RADIUS,
+                Height = MovementTestWorld.CHARACTER_HEIGHT,
+                Speed = SPEED,
+                JumpSpeed = JUMP_SPEED
+            };
+            InputCommand input = new InputCommand(
+                10u,
+                float2.zero,
+                math.radians(75f),
+                0f,
+                false,
+                PlayerInputButtons.None,
+                PlayerInputButtons.AbilityOne,
+                byte.MinValue,
+                1);
+
             PlayerSimulationState result = PlayerSimulationStep.Execute(
                 source,
                 input,
                 body,
                 _world,
-                _world.MovementSettings);
+                _world.MovementSettings,
+                DodgeDefinition.Default,
+                null,
+                null,
+                default(AbilitySlots));
 
-            Assert.AreEqual(10u + CombatMode.ACTION_DURATION_TICKS, result.CombatModeUntilTick);
-            Assert.AreEqual(input.Yaw, result.Movement.Yaw, 0.0001f);
+            Assert.AreEqual(0u, result.CombatModeUntilTick);
+        }
+
+        /// <summary>Та же команда, но с другой нажатой кнопкой.</summary>
+        private static InputCommand Pressing(InputCommand input, PlayerInputButtons button)
+        {
+            return new InputCommand(
+                input.Tick,
+                input.MoveAxis,
+                input.Yaw,
+                input.Pitch,
+                input.IsJumpHeld,
+                input.HeldButtons,
+                button,
+                input.CombatZoom,
+                input.RequestId,
+                input.ClaimedTick);
         }
     }
 }

@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Net;
@@ -47,7 +47,8 @@ namespace _Project.Code.Server.Net.Systems
                 entity.isGrounded,
                 LookOf(entity),
                 entity.isDead,
-                CombatInvulnerability.UntilTick(entity, _dodge, tick));
+                CombatInvulnerability.UntilTick(entity, _dodge, tick),
+                entity.hasParryWindow ? entity.parryWindow.UntilTick : 0u);
         }
 
         /// <summary>

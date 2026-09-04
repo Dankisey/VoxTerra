@@ -128,6 +128,7 @@ namespace _Project.Code.Shared.Net
         /// в защите появления и в i-frames рывка, где сервер урон не засчитал.
         /// </remarks>
         private readonly SyncVar<uint> _invulnerableUntilTick = new SyncVar<uint>();
+        private readonly SyncVar<uint> _parryUntilTick = new SyncVar<uint>();
 
         /// <remarks>
         /// Фаза действия едет зрителям тем же путём и по той же причине, что номер оружия:
@@ -171,6 +172,8 @@ namespace _Project.Code.Shared.Net
         private IWorld _world;
         private MovementSettings _settings;
         private DodgeDefinition _dodge;
+        private float _lastKnownYaw;
+        private float _lastKnownPitch;
         private HealthDefinition _health;
         private MeleeWeaponDefinition _katana;
         private BowWeaponDefinition _bow;
@@ -396,6 +399,17 @@ namespace _Project.Code.Shared.Net
             ? _entity.isDead
             : _isDead.Value;
 
+        /// <summary>До какого тика игрока нельзя ранить. Ноль означает «можно всегда».</summary>
+        /// <remarks>
+        /// Едет отдельным полем, а не считается на месте: у чистого клиента нет ни сущности
+        /// с эффектами, ни серверных систем, и отладке дыма с отскоком показывать было бы
+        /// нечего.
+        /// </remarks>
+        public uint InvulnerableUntilTick => _invulnerableUntilTick.Value;
+
+        /// <summary>До какого тика у игрока открыто окно парирования.</summary>
+        public uint ParryUntilTick => _parryUntilTick.Value;
+
         /// <summary>Нельзя ли ранить этого игрока в указанном тике общей оси.</summary>
         public bool IsInvulnerable(uint tick)
         {
@@ -590,13 +604,15 @@ namespace _Project.Code.Shared.Net
             bool isGrounded,
             float2 look,
             bool isDead,
-            uint invulnerableUntilTick)
+            uint invulnerableUntilTick,
+            uint parryUntilTick)
         {
             _velocity.Value = velocity;
             _isGrounded.Value = isGrounded;
             _look.Value = new Vector2(look.x, look.y);
             _isDead.Value = isDead;
             _invulnerableUntilTick.Value = invulnerableUntilTick;
+            _parryUntilTick.Value = parryUntilTick;
         }
 
         /// <summary>
@@ -753,6 +769,8 @@ namespace _Project.Code.Shared.Net
             if (IsPredicted() == false)
                 return;
 
+            input = WithKnownLook(input, state);
+
             // Команда кладётся в сущность, а не только уходит в шаг: это объявленная роль
             // компонента Input, и отсюда её читает слой синхронизации, чтобы зритель узнал
             // угол взгляда. Систему движения по вводу это не задевает — она предсказываемые
@@ -775,6 +793,42 @@ namespace _Project.Code.Shared.Net
             WriteTransform(result.Movement.Position, result.Movement.Rotation);
             PublishPredictedProjectile(result, input, state);
             WriteCombatViewState(result, input, state);
+        }
+
+        /// <summary>Подставляет последний известный взгляд в команду, которой на самом деле не было.</summary>
+        /// <remarks>
+        /// FishNet вызывает шаг и на тиках, за которые команда не пришла: пакет опоздал,
+        /// потерялся или очередь опустела. Такая команда — нули, включая курс взгляда, а в
+        /// боевом режиме курс тела равен курсу взгляда. Без подстановки персонаж на первом же
+        /// пропущенном тике разворачивается ровно на +Z — и остаётся так стоять, потому что
+        /// в свободном режиме курс просто сохраняется. Снаружи это и выглядит как «дёрнуло
+        /// и довернуло на прямые координаты через какое-то время после боя».
+        ///
+        /// Подставляется <b>только взгляд</b>. Нулевые оси движения и пустые кнопки —
+        /// это правильное поведение на пропущенном тике: персонаж останавливается, а не
+        /// продолжает бежать по последней команде.
+        /// </remarks>
+        private InputCommand WithKnownLook(InputCommand input, ReplicateState state)
+        {
+            if (state.ContainsCreated())
+            {
+                _lastKnownYaw = input.Yaw;
+                _lastKnownPitch = input.Pitch;
+
+                return input;
+            }
+
+            return new InputCommand(
+                input.Tick,
+                input.MoveAxis,
+                _lastKnownYaw,
+                _lastKnownPitch,
+                input.IsJumpHeld,
+                input.HeldButtons,
+                input.PressedButtons,
+                input.CombatZoom,
+                input.RequestId,
+                input.ClaimedTick);
         }
 
         /// <summary>Рассылает зрителям оружие и боевой режим, посчитанные в одном и том же тике.</summary>

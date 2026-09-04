@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Net;
+﻿using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat
@@ -21,20 +21,6 @@ namespace _Project.Code.Shared.Combat
             uint requestedUntilTick = currentTick + durationTicks;
 
             return currentUntilTick > requestedUntilTick ? currentUntilTick : requestedUntilTick;
-        }
-
-        /// <summary>Запускает или продлевает режим от доступного боевого намерения.</summary>
-        public static uint ExtendedByInput(uint currentUntilTick, uint currentTick, PlayerInputButtons pressedButtons)
-        {
-            const PlayerInputButtons modeStartingButtons =
-                PlayerInputButtons.PrimaryAttack |
-                PlayerInputButtons.AbilityOne |
-                PlayerInputButtons.AbilityTwo |
-                PlayerInputButtons.AbilityThree;
-
-            return (pressedButtons & modeStartingButtons) == PlayerInputButtons.None
-                ? currentUntilTick
-                : ExtendedUntil(currentUntilTick, currentTick, ACTION_DURATION_TICKS);
         }
 
         /// <summary>
