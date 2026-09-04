@@ -105,8 +105,8 @@ NetworkSyncFeature</code></pre>
     <div class="table-wrap"><table><thead><tr><th>Фича</th><th>Система</th><th>Что делает</th></tr></thead><tbody>
       <tr><td>Status</td><td><code>ApplyStatusRequestsSystem</code></td><td>Кладёт статус по его области и политике стеков; переполнение пишет ошибку.</td></tr>
       <tr><td>Status</td><td><code>EmitPeriodicStatusEffectsSystem</code></td><td>Выпускает периодические эффекты силой «сила × стеки» в порядке NetworkId.</td></tr>
-      <tr><td>Status</td><td><code>ExpireStatusesSystem</code>, <code>DispelStatusesSystem</code>, <code>RemoveStatusesOnDeathSystem</code></td><td>Снятие по сроку, по явному запросу и по смерти, если так велит definition.</td></tr>
-      <tr><td>Stats</td><td><code>ApplyStatModifierRequestsSystem</code></td><td>Обновляет слот по ключу «источник + definition + индекс эффекта» и помечает набор грязным.</td></tr>
+      <tr><td>Status</td><td><code>ExpireStatusesSystem</code>, <code>DispelStatusesSystem</code>, <code>CleanseStatusesSystem</code>, <code>RemoveStatusesOnDeathSystem</code></td><td>Снятие по сроку, по явному запросу и по смерти, если так велит definition.</td></tr>
+      <tr><td>Stats</td><td><code>ApplyStatModifierRequestsSystem</code>, <code>CleanseStatModifiersSystem</code></td><td>Обновляет слот по ключу «источник + definition + индекс эффекта» и помечает набор грязным.</td></tr>
       <tr><td>Stats</td><td><code>ExpireStatModifiersSystem</code>, <code>RemoveStatModifiersOnDeathSystem</code></td><td>Снимают истёкшие и не переживающие смерть модификаторы.</td></tr>
       <tr><td>Stats</td><td><code>ResolveCombatStatsSystem</code></td><td>Пересчитывает только грязные наборы и кладёт resolved MoveSpeed в компонент.</td></tr>
     </tbody></table></div>
