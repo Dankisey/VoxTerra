@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
@@ -410,6 +410,56 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
         }
 
+        /// <remarks>
+        /// Единственная проверка, которая идёт через <b>настоящий</b> шаг владельца, а не через
+        /// выставленное руками состояние. Именно на этом стыке восемь способностей из девяти
+        /// молча не выпускали ни одного эффекта: активная фаза длиной в тик кончается в том же
+        /// шаге, в котором началась, и состояния «сейчас Active, и началась она сегодня»
+        /// не бывает ни на одном тике. Работал только пинок — он один живёт с двумя тиками.
+        /// </remarks>
+        [Test]
+        public void Ability_WithSingleTickActivePhase_EmitsItsEffectsExactlyOnce()
+        {
+            GameEntity caster = Caster(1u, new float3(0.5f, 0f, 0.5f));
+            GameEntity target = CreateCombatant(2u, new float3(0.5f, 0f, 2f));
+            PlayerSimulationState state = NeutralState();
+
+            caster.ReplaceAbilityLoadout(DASH_STRIKE_ID, SHOCKWAVE_ID, HEAL_ID);
+
+            for (uint tick = 1u; tick <= 10u; tick++)
+            {
+                InputCommand input = tick == 1u
+                    ? PressAbility(tick, PlayerInputButtons.AbilityOne)
+                    : Idle(tick);
+
+                state = Step(state, input);
+                WriteOwnerState(caster, state, input);
+                ExecuteAndClean(tick);
+            }
+
+            Assert.That(
+                target.health.Current,
+                Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f),
+                "способность с активной фазой в один тик не выпустила эффекты ровно один раз");
+        }
+
+        /// <summary>Кладёт в сущность то же, что кладёт мост после шага владельца.</summary>
+        private static void WriteOwnerState(GameEntity entity, PlayerSimulationState state, InputCommand input)
+        {
+            entity.ReplaceInput(input);
+            entity.ReplaceCombatActionState(
+                state.ActionId,
+                state.ActionPhaseIndex,
+                state.ActionPhaseStartedAtTick,
+                state.ActionPhaseEndsAtTick,
+                state.ActionStartedAtTick,
+                state.ActionInstanceId,
+                state.ComboIndex,
+                state.LockedYaw,
+                state.ActionClaimedTick,
+                state.ActionRequestId);
+        }
+
         private PlayerSimulationState Step(PlayerSimulationState state, InputCommand input)
         {
             return PlayerSimulationStep.Execute(
@@ -435,7 +485,7 @@ namespace _Project.Code.Tests.Combat
             _movementSettings = ScriptableObject.CreateInstance<MovementSettings>();
 
             Systems systems = new Systems();
-            systems.Add(new CreateAbilityUsageRequestsSystem(_contexts));
+            systems.Add(new CreateAbilityUsageRequestsSystem(_contexts, _catalog));
             systems.Add(new ValidateAbilityUsageSystem(_contexts, _catalog));
             systems.Add(new ResolveAbilityTargetsSystem(_contexts, _world, _catalog));
             systems.Add(new EmitAbilityEffectsSystem(_contexts, _catalog));
@@ -664,9 +714,19 @@ namespace _Project.Code.Tests.Combat
             StartAbility(caster, abilityId, slot, 1u);
         }
 
-        /// <summary>Ставит способность в активную фазу заданного тика: с него её и подхватит pipeline.</summary>
+        /// <summary>Ставит способность в тот тик, с которого её подхватывает pipeline.</summary>
+        /// <remarks>
+        /// Начало действия отсчитывается назад от заданного тика на длину замаха — ровно так,
+        /// как его посчитал бы шаг владельца. Раньше здесь стояло «действие началось в этот же
+        /// тик», и такого состояния машина действий не производит никогда: сам момент удара
+        /// наступает не раньше следующего тика после старта.
+        /// </remarks>
         private void StartAbility(GameEntity caster, ushort abilityId, byte slot, uint tick)
         {
+            AbilityDefinition definition = _catalog.Definitions.AbilityById(abilityId);
+            uint windup = definition != null && definition.WindupTicks > 1 ? (uint)definition.WindupTicks : 1u;
+            uint startedAtTick = tick - windup;
+
             caster.ReplaceAbilityLoadout(
                 slot == 0 ? abilityId : (ushort)0,
                 slot == 1 ? abilityId : (ushort)0,
@@ -677,7 +737,7 @@ namespace _Project.Code.Tests.Combat
                 (byte)CombatActionPhase.Active,
                 tick,
                 tick + 1u,
-                tick,
+                startedAtTick,
                 tick,
                 slot,
                 0f,
