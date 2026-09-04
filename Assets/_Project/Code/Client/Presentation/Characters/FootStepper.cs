@@ -605,6 +605,26 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Это ровно то, что даёт решатель IK своим достижимым множеством, — только явно,
         /// с разными правилами по осям и без гнутья невидимых костей.
         /// </remarks>
+        /// <summary>Держит точку в пределах длины ноги и больше ничего не требует.</summary>
+        /// <remarks>
+        /// Для авторской стопы действия. Правило «стопа всегда ниже таза» — про ходьбу:
+        /// оно держит шагатель от поз, в которых нога подламывается под себя. У пинка это
+        /// правило обрезало ровно то, ради чего пинок и рисуют, поэтому пользователь его
+        /// здесь снял: колено выше таза — нормальная фаза удара ногой.
+        ///
+        /// Длина ноги остаётся: стопа, уехавшая дальше неё, отрывается от тела.
+        /// </remarks>
+        public static float3 WithinJointReach(float3 point, float3 joint, float reach)
+        {
+            float3 offset = point - joint;
+            float distance = math.length(offset);
+
+            if (distance <= reach || distance <= math.EPSILON)
+                return point;
+
+            return joint + offset * (reach / distance);
+        }
+
         public static float3 ConstrainedToJoint(
             float3 point,
             float3 joint,
@@ -623,11 +643,18 @@ namespace _Project.Code.Client.Presentation.Characters
             float horizontal = math.sqrt(math.max(reach * reach - drop * drop, 0f));
 
             float3 local = math.mul(math.inverse(rotation), point - joint);
-            float lateral = math.sign(local.x) * math.min(math.abs(local.x), horizontal);
-            float forwardBudget = math.sqrt(math.max(horizontal * horizontal - lateral * lateral, 0f));
-            float forward = math.clamp(local.z, -forwardBudget, forwardBudget);
+            float2 flat = new float2(local.x, local.z);
+            float length = math.length(flat);
 
-            return joint + math.mul(rotation, new float3(lateral, local.y, forward));
+            // Горизонталь ужимается целиком и пропорционально, а не по осям поочерёдно.
+            // Прежний порядок — сначала обрезать поперечный вылет, потом отдать продольному
+            // остаток `sqrt(horizontal² - lateral²)` — даёт обрыв: у корня возле нуля
+            // производная бесконечна, и последний сантиметр поперечного ухода сдвигал стопу
+            // вперёд сразу на семь. На стрейфе это и была та самая скользящая опорная нога.
+            if (length > horizontal && length > math.EPSILON)
+                flat *= horizontal / length;
+
+            return joint + math.mul(rotation, new float3(flat.x, local.y, flat.y));
         }
 
         /// <summary>Точка стопы в середине переноса: прямая от старой точки к новой плюс дуга.</summary>

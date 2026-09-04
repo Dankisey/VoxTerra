@@ -419,17 +419,23 @@ namespace _Project.Code.Client.Presentation.Characters
             bool hasLateralMovement = FootStepper.IsSidewaysMovement(_bodyVelocity, _rotation)
                 || FootStepper.IsDiagonalMovement(_bodyVelocity, _rotation);
 
+            // Опорную стопу разведение не двигает: она стоит на земле, и любой её сдвиг —
+            // это проскальзывание, то самое, на которое жаловался пользователь. Всю поправку
+            // забирает переносимая стопа. Когда обе в одном состоянии, делим пополам, как
+            // и раньше.
+            float leftShare = ShareOfSeparation(_left, _right);
+            float rightShare = 1f - leftShare;
+
             if (hasLateralMovement == false && localLeft.x >= localRight.x)
             {
                 // Порядок важнее расстояния: при быстром довороте соседняя стопа сама
                 // продолжает перенос и может пересечь уже исправленную цель между кадрами.
-                // Разводим обе вокруг их общего центра в ТЕКУЩИХ осях корпуса, а не вдоль
-                // мировой линии между ними — иначе продольный разнос маскирует заступ.
-                float center = (localLeft.x + localRight.x) * 0.5f;
-                float halfSeparation = body.MinFootSeparation * 0.5f;
+                // Разводим в ТЕКУЩИХ осях корпуса, а не вдоль мировой линии между ними —
+                // иначе продольный разнос маскирует заступ.
+                float center = localLeft.x * rightShare + localRight.x * leftShare;
 
-                localLeft.x = center - halfSeparation;
-                localRight.x = center + halfSeparation;
+                localLeft.x = center - body.MinFootSeparation * rightShare;
+                localRight.x = center + body.MinFootSeparation * leftShare;
 
                 _left.Rendered = _hip + math.mul(_rotation, localLeft);
                 _right.Rendered = _hip + math.mul(_rotation, localRight);
@@ -446,10 +452,28 @@ namespace _Project.Code.Client.Presentation.Characters
                 ? flat / distance
                 : math.mul(_rotation, hasLateralMovement ? math.forward() : math.right());
 
-            float push = (body.MinFootSeparation - distance) * 0.5f;
+            float push = body.MinFootSeparation - distance;
 
-            _left.Rendered -= axis * push;
-            _right.Rendered += axis * push;
+            _left.Rendered -= axis * (push * leftShare);
+            _right.Rendered += axis * (push * rightShare);
+        }
+
+        /// <summary>Какую долю разведения берёт на себя левая стопа.</summary>
+        /// <remarks>
+        /// Ноль означает «левая стоит на земле и не двигается вовсе», единица — обратное.
+        /// Половина остаётся там, где обе стопы в одном состоянии: обе в переносе или обе
+        /// стоят. Второй случай — редкость, и делить его пополам честнее, чем выбирать
+        /// сторону по номеру.
+        /// </remarks>
+        private static float ShareOfSeparation(in Foot left, in Foot right)
+        {
+            bool isLeftPlanted = left.Mode == FootMode.Planted;
+            bool isRightPlanted = right.Mode == FootMode.Planted;
+
+            if (isLeftPlanted == isRightPlanted)
+                return 0.5f;
+
+            return isLeftPlanted ? 0f : 1f;
         }
 
         private static void Plant(ref Foot foot, float3 point, float yaw)
@@ -584,8 +608,8 @@ namespace _Project.Code.Client.Presentation.Characters
             if (_hasStepSequence == false)
                 BeginStepSequence(LeadingSideOf(velocity, rotation));
 
-            bool leftMustRecoverReach = _left.Mode != FootMode.Stepping && IsOutOfReach(_left, _hip, body);
-            bool rightMustRecoverReach = _right.Mode != FootMode.Stepping && IsOutOfReach(_right, _hip, body);
+            bool leftMustRecoverReach = _left.Mode != FootMode.Stepping && IsOutOfReach(_left, _hip, _rotation, body);
+            bool rightMustRecoverReach = _right.Mode != FootMode.Stepping && IsOutOfReach(_right, _hip, _rotation, body);
 
             if (FootStepper.IsDiagonalMovement(velocity, rotation))
             {
@@ -764,7 +788,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // Стопа, вышедшая за длину ноги, шагает немедленно — мимо запрета на частый шаг
             // и мимо очереди за соседкой. Иначе её начинает тащить ограничением вылета,
             // и это выглядит как опорная нога, скользящая по земле со скоростью тела.
-            bool isOutOfReach = IsOutOfReach(foot, hip, body);
+            bool isOutOfReach = IsOutOfReach(foot, hip, rotation, body);
 
             if (isOutOfReach == false && foot.SinceStep < 2f / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON))
                 return false;
@@ -804,9 +828,29 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Вышла ли логическая точка опоры за достижимую длину ноги.</summary>
-        private static bool IsOutOfReach(Foot foot, float3 hip, in CharacterProportions body)
+        /// <summary>Достала ли нога до своего предела так, что отрисовку уже подтягивает.</summary>
+        /// <remarks>
+        /// Меряется тем же ограничением, каким правится отрисовка, а не расстоянием до таза.
+        /// Разница между ними и была причиной проскальзывания на стрейфе: сфера длины ноги
+        /// ещё не нарушена, а поперечный вылет уже съел весь продольный запас
+        /// (<c>forwardBudget = sqrt(horizontal² - lateral²)</c>), и стопу тянет вперёд рывком —
+        /// у корня квадратного возле нуля производная бесконечна. Порог в сантиметр нужен
+        /// затем, что подтягивание на доли миллиметра идёт почти всегда и шагать от него
+        /// значит мельтешить.
+        /// </remarks>
+        private static bool IsOutOfReach(Foot foot, float3 hip, quaternion rotation, in CharacterProportions body)
         {
-            return math.distance(foot.Position, hip) > body.LegReach;
+            const float ALLOWED_PULL = 0.01f;
+
+            float3 constrained = FootStepper.ConstrainedToJoint(
+                foot.Position,
+                hip,
+                rotation,
+                body.LegReach,
+                body.FootClearance,
+                body.StanceHalfWidth);
+
+            return math.distance(constrained, foot.Position) > ALLOWED_PULL;
         }
 
         /// <summary>
