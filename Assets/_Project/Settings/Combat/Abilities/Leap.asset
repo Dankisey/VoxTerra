@@ -23,8 +23,8 @@ MonoBehaviour:
   _effects:
   - rid: 4283931586350284818
   _selfImpulse:
-    _speed: 20
-    _liftShare: 0.25
+    _speed: 32
+    _liftShare: 0.12
     _awayFromAim: 1
   references:
     version: 2

@@ -379,6 +379,17 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Кость, держащая оружие, и постоянный доворот куска на ней.</summary>
+        /// <summary>Телесное ли действие идёт сейчас: способности бьют телом, а не оружием.</summary>
+        /// <remarks>
+        /// От этого зависит, чью кисть ведёт поза. У удара оружия — ту, что держит оружие;
+        /// у телесного действия всегда правую, потому что позы нарисованы для неё, а левая
+        /// у лучника занята луком.
+        /// </remarks>
+        public bool IsBodyAction =>
+            _bridge != null
+            && _bridge.TryGetVisibleAction(out VisibleCombatAction action)
+            && action.ActionId == (ushort)CombatActionId.Ability;
+
         /// <summary>Держит ли кисть оружие прямо сейчас, а не просто «персонаж вооружён».</summary>
         /// <remarks>
         /// Разница видна на способностях: катана в бою всегда «взята», но на телесной

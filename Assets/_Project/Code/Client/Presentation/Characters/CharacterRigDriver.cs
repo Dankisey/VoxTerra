@@ -143,13 +143,15 @@ namespace _Project.Code.Client.Presentation.Characters
             // прошлого кадра с той же финальной позой и спина остаётся скрученной навсегда.
             rig.RestoreTorso(1f - math.saturate(character.Clip.Weight));
 
+            HumanBodyBones posedHand = HumanBodyBones.RightHand;
+
             if (hasStrike)
-                PlaceStrike(character, rigTransform, strike, strikeWeight);
+                posedHand = PlaceStrike(character, rigTransform, strike, strikeWeight);
 
             // Пока поза ведёт вторую кисть, она главнее хвата и ножен: жест двумя руками
             // иначе получает одну поднятую руку и одну, прибитую к бедру.
             if (hasStrike && strike.UsesOffHand)
-                PlaceOffHand(character, rigTransform, strike, strikeWeight);
+                PlaceOffHand(character, rigTransform, strike, strikeWeight, posedHand);
             else
                 PlaceOffHandOnGrip(character);
 
@@ -218,16 +220,13 @@ namespace _Project.Code.Client.Presentation.Characters
             if (strike.FootSide == StrikeFootSide.None)
                 return;
 
-            // Достижимое от таза множество накладывается и на авторскую ногу: «стопа всегда
-            // ниже таза и не дальше длины ноги» — правило персонажа, а не свойство шагателя,
-            // и авторская опечатка в позе не имеет права его отменить.
-            float3 driven = FootStepper.ConstrainedToJoint(
+            // Авторская стопа держится только длиной ноги. «Стопа ниже таза» — правило
+            // ходьбы, и на ударе ногой оно обрезает ровно то, ради чего удар рисуют:
+            // колено выше таза здесь нормальная фаза, а не ошибка авторинга.
+            float3 driven = FootStepper.WithinJointReach(
                 rigTransform.TransformPoint((Vector3)strike.Foot),
                 character.Feet.Hip,
-                rigTransform.rotation,
-                body.LegReach,
-                body.FootClearance,
-                body.StanceHalfWidth);
+                body.LegReach);
 
             // Поворот стопы приезжает вместе с точкой: пинок бьют пяткой и подошвой, а стопа,
             // оставленная шагателю, смотрит носком вниз и читается как удар по мячу.
@@ -427,7 +426,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Наклон и скрутка кладутся на позвоночник и грудь, а не на таз: таз держит ноги,
         /// и его разворот увёл бы стопы с найденных точек земли.
         /// </remarks>
-        private static void PlaceStrike(
+        private static HumanBodyBones PlaceStrike(
             CharacterView character,
             Transform rigTransform,
             in StrikeSample strike,
@@ -441,12 +440,17 @@ namespace _Project.Code.Client.Presentation.Characters
 
             HumanBodyBones holdBone = HumanBodyBones.RightHand;
             Quaternion placement = Quaternion.identity;
-            bool holdsWeapon = character.IsHoldingWeapon
+
+            // У телесного действия ведущая кисть всегда правая, а свободная — левая, чем бы
+            // персонаж ни был вооружён. Иначе с луком в левой руке поза, нарисованная для
+            // правой, уезжает в чужую кисть, и руки перекрещиваются.
+            bool holdsWeapon = character.IsBodyAction == false
+                && character.IsHoldingWeapon
                 && character.TryGetHeldPiece(out holdBone, out placement);
             Transform hand = rig.BoneOf(holdBone);
 
             if (hand == null)
-                return;
+                return holdBone;
 
             Vector3 position = rigTransform.TransformPoint((Vector3)strike.Hand);
 
@@ -463,12 +467,14 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 hand.SetPositionAndRotation(position, rotation);
 
-                return;
+                return holdBone;
             }
 
             hand.SetPositionAndRotation(
                 Vector3.Lerp(hand.position, position, weight),
                 Quaternion.Slerp(hand.rotation, rotation, weight));
+
+            return holdBone;
         }
 
         /// <summary>
@@ -578,10 +584,14 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterView character,
             Transform rigTransform,
             in StrikeSample strike,
-            float weight)
+            float weight,
+            HumanBodyBones posedHand)
         {
-            HumanBodyBones bone = character.TryGetOffHandRest(out Vector3 _, out HumanBodyBones offHandBone)
-                ? offHandBone
+            // Свободная кисть — та, которую не заняла сама поза. Спрашивать её у оружия
+            // нельзя: у лука точка покоя второй кисти не задана вовсе, и жест оставался
+            // однорукой.
+            HumanBodyBones bone = posedHand == HumanBodyBones.LeftHand
+                ? HumanBodyBones.RightHand
                 : HumanBodyBones.LeftHand;
 
             PlaceBone(

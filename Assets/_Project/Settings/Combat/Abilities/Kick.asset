@@ -49,7 +49,7 @@ MonoBehaviour:
     - rid: 4283931586350284805
       type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
-        _force: 18
+        _force: 23
         _direction: 0
         _liftShare: 0
     - rid: 4283931586350284806

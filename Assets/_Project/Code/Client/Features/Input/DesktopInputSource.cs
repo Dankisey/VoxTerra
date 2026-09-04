@@ -165,14 +165,17 @@ namespace _Project.Code.Client.Features.Input
             return keyboard != null && keyboard.spaceKey.isPressed;
         }
 
-        /// <summary>Зажатый Alt отдаёт клавиши способностей отладочному перебору слотов.</summary>
+        /// <summary>Зажатый Alt или Ctrl отдаёт клавиши способностей отладочному перебору слотов.</summary>
         /// <remarks>
         /// Иначе каждая смена способности в слоте тратила бы заряд той, что в нём стояла:
         /// перебор висит на тех же Q, E и R, и без этой проверки нажатие уходило бы обоим.
         /// </remarks>
         private static bool IsSlotSwapHeld(Keyboard keyboard)
         {
-            return keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed;
+            return keyboard.leftAltKey.isPressed
+                || keyboard.rightAltKey.isPressed
+                || keyboard.leftCtrlKey.isPressed
+                || keyboard.rightCtrlKey.isPressed;
         }
 
         private static PlayerInputButtons ReadHeldButtons()

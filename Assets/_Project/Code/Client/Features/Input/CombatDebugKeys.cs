@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Net;
+﻿using _Project.Code.Shared.Net;
 using FishNet.Managing;
 using UnityEngine.InputSystem;
 using Zenject;
@@ -7,7 +7,7 @@ namespace _Project.Code.Client.Features.Input
 {
     /// <summary>
     /// Отладочные клавиши боя: F9 меняет команду, F10 переключает флаг PvP,
-    /// Alt с Q, E или R перебирает способности в этом слоте.
+    /// Alt или Ctrl с Q, E или R перебирает способности в этом слоте.
     /// </summary>
     /// <remarks>
     /// Нужны затем, чтобы было чем проверить таблицу PvP вдвоём: без них оба игрока
@@ -48,7 +48,7 @@ namespace _Project.Code.Client.Features.Input
             if (keyboard.f10Key.wasPressedThisFrame)
                 Send(CombatDebugRequest.TogglePvP);
 
-            if (IsAltHeld(keyboard) == false)
+            if (IsSlotSwapHeld(keyboard) == false)
                 return;
 
             if (keyboard.qKey.wasPressedThisFrame)
@@ -61,9 +61,19 @@ namespace _Project.Code.Client.Features.Input
                 Send(CombatDebugRequest.NextAbilityInThirdSlot);
         }
 
-        private static bool IsAltHeld(Keyboard keyboard)
+        /// <summary>Зажат ли модификатор перебора слотов.</summary>
+        /// <remarks>
+        /// Модификаторов два, и это не роскошь: <b>Alt с R до игры не доходит вовсе</b> —
+        /// его перехватывает оверлей поверх окна (у NVIDIA этим сочетанием включается запись).
+        /// Проверено пользователем: Alt с Q и E работает, Alt с R не работает ни левым, ни
+        /// правым. Ctrl этой беды лишён, и им перебирается любой слот.
+        /// </remarks>
+        private static bool IsSlotSwapHeld(Keyboard keyboard)
         {
-            return keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed;
+            return keyboard.leftAltKey.isPressed
+                || keyboard.rightAltKey.isPressed
+                || keyboard.leftCtrlKey.isPressed
+                || keyboard.rightCtrlKey.isPressed;
         }
 
         private void Send(CombatDebugRequest request)

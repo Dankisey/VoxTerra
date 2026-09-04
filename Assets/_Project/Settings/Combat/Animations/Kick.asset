@@ -33,12 +33,13 @@ MonoBehaviour:
       _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _footFrom: {x: 0.2370, y: 0.0600, z: 0.0000}
-      _footTo: {x: 0.1600, y: 0.3000, z: 0.1500}
-      _footArc: {x: 0.0000, y: 0.0600, z: 0.0000}
+      _footTo: {x: 0.1400, y: 0.5800, z: 0.2200}
+      _footArc: {x: 0.0000, y: 0.1000, z: 0.0000}
       _ease: 0.85
       _holdShare: 0
       _footPitchFromDegrees: 0
-      _footPitchToDegrees: -35
+      _footPitchToDegrees: -40
+      _offHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
     _active:
       _from:
         _hand: {x: -0.4000, y: 0.8600, z: 0.3400}
@@ -58,13 +59,14 @@ MonoBehaviour:
         _offHand: {x: -0.3800, y: 0.7800, z: 0.2200}
       _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _footFrom: {x: 0.1600, y: 0.3000, z: 0.1500}
-      _footTo: {x: 0.0900, y: 0.3000, z: 0.8700}
-      _footArc: {x: 0.0000, y: 0.0200, z: 0.0600}
+      _footFrom: {x: 0.1400, y: 0.5800, z: 0.2200}
+      _footTo: {x: 0.0900, y: 0.4400, z: 0.8700}
+      _footArc: {x: 0.0000, y: 0.0400, z: 0.0600}
       _ease: 1
       _holdShare: 0
-      _footPitchFromDegrees: -35
-      _footPitchToDegrees: -50
+      _footPitchFromDegrees: -40
+      _footPitchToDegrees: -55
+      _offHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
     _recovery:
       _from:
         _hand: {x: -0.4600, y: 0.7800, z: 0.1400}
@@ -84,13 +86,14 @@ MonoBehaviour:
         _offHand: {x: -0.3800, y: 0.7800, z: 0.2200}
       _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _footFrom: {x: 0.0900, y: 0.3000, z: 0.8700}
+      _footFrom: {x: 0.0900, y: 0.4400, z: 0.8700}
       _footTo: {x: 0.2370, y: 0.0600, z: 0.0000}
-      _footArc: {x: 0.0000, y: 0.1200, z: 0.0600}
+      _footArc: {x: 0.0000, y: 0.1400, z: 0.0600}
       _ease: 1.2
       _holdShare: 0
-      _footPitchFromDegrees: -50
+      _footPitchFromDegrees: -55
       _footPitchToDegrees: 0
+      _offHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
     _finish:
       _from:
         _hand: {x: -0.3500, y: 0.8160, z: 0.5200}
@@ -117,6 +120,7 @@ MonoBehaviour:
       _holdShare: 0
       _footPitchFromDegrees: 0
       _footPitchToDegrees: 0
+      _offHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
     _footSide: 2
     _usesOffHand: 0
   _drawsFromSheath: 0

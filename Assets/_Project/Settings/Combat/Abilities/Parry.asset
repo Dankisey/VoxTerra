@@ -31,5 +31,5 @@ MonoBehaviour:
     - rid: 4283931586350284824
       type: {class: GrantParryCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
-        _durationTicks: 10
+        _durationTicks: 18
         _staggerTicks: 30

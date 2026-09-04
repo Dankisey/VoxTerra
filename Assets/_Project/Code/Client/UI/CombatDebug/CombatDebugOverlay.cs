@@ -125,10 +125,11 @@ namespace _Project.Code.Client.UI.CombatDebug
             bool hasStats = entity != null && entity.hasCombatStats;
             CombatStatBuffer stats = hasStats ? entity.combatStats.Value : default(CombatStatBuffer);
             int modifiers = entity != null && entity.hasCombatStatModifiers ? entity.combatStatModifiers.Value.Count : 0;
-            uint untouchableUntilTick = entity != null && entity.hasEffectInvulnerabilityUntilTick
-                ? entity.effectInvulnerabilityUntilTick.Value
-                : 0u;
-            uint parryUntilTick = entity != null && entity.hasParryWindow ? entity.parryWindow.UntilTick : 0u;
+            // Оба окна берутся с моста, а не с сущности: у чистого клиента сущность есть,
+            // но эффекты на ней не живут — их считает сервер. Мост же везёт оба числа
+            // всем, и на хосте они те же самые.
+            uint untouchableUntilTick = _bridge.InvulnerableUntilTick;
+            uint parryUntilTick = _bridge.ParryUntilTick;
 
             return new CombatDebugContext(
                 _network.TimeManager.Tick,
