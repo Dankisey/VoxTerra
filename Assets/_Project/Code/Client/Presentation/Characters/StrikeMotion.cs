@@ -21,6 +21,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Какую стопу забирает поза. <see cref="StrikeFootSide.None"/> — ни одной.</summary>
         public readonly StrikeFootSide FootSide;
 
+        /// <summary>Наклон ведомой стопы в градусах: плюс — носок вниз, минус — носок на себя.</summary>
+        /// <remarks>
+        /// Знак тот же, что у шагателя (<c>PushOffPitchDegrees</c>), чтобы одно и то же число
+        /// значило одно и то же в обоих слоях. Пинок бьёт пяткой и подошвой, а не подъёмом,
+        /// и без этого угла нога выглядит как удар по мячу.
+        /// </remarks>
+        public readonly float FootPitchDegrees;
+
         public StrikeSample(
             float3 hand,
             float3 bladeDirection,
@@ -40,7 +48,8 @@ namespace _Project.Code.Client.Presentation.Characters
             float twist,
             float headPitch,
             float3 foot,
-            StrikeFootSide footSide)
+            StrikeFootSide footSide,
+            float footPitchDegrees = 0f)
         {
             Hand = hand;
             BladeDirection = bladeDirection;
@@ -50,12 +59,13 @@ namespace _Project.Code.Client.Presentation.Characters
             HeadPitch = headPitch;
             Foot = foot;
             FootSide = footSide;
+            FootPitchDegrees = footPitchDegrees;
         }
 
         /// <summary>Та же поза, но с ведомой ногой. Сторону знает всё движение, а не фаза.</summary>
         public StrikeSample WithFootSide(StrikeFootSide side)
         {
-            return new StrikeSample(Hand, BladeDirection, BladeRoll, Lean, Twist, HeadPitch, Foot, side);
+            return new StrikeSample(Hand, BladeDirection, BladeRoll, Lean, Twist, HeadPitch, Foot, side, FootPitchDegrees);
         }
     }
 
@@ -148,7 +158,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 math.lerp(phase.From.TwistDegrees, phase.To.TwistDegrees, s),
                 math.lerp(phase.From.HeadPitchDegrees, phase.To.HeadPitchDegrees, s),
                 foot,
-                StrikeFootSide.None);
+                StrikeFootSide.None,
+                math.lerp(phase.FootPitchFromDegrees, phase.FootPitchToDegrees, s));
         }
 
         /// <summary>Кончик клинка для позы. Им же меряется досягаемость удара.</summary>

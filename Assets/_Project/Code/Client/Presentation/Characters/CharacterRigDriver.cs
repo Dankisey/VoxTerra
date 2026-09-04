@@ -166,11 +166,25 @@ namespace _Project.Code.Client.Presentation.Characters
                 character.Body.DodgePoseShare,
                 _settings.Pose.DodgeFootTrail * body.Scale);
 
-            if (hasStrike)
-                DriveFoot(character, rigTransform, body, strike, strikeWeight, ref leftFoot, ref rightFoot);
+            float leftPitch = character.Feet.LeftPitch;
+            float rightPitch = character.Feet.RightPitch;
 
-            PlaceBone(rig, HumanBodyBones.LeftFoot, leftFoot, character.Feet.LeftYaw, character.Feet.LeftPitch);
-            PlaceBone(rig, HumanBodyBones.RightFoot, rightFoot, character.Feet.RightYaw, character.Feet.RightPitch);
+            if (hasStrike)
+            {
+                DriveFoot(
+                    character,
+                    rigTransform,
+                    body,
+                    strike,
+                    strikeWeight,
+                    ref leftFoot,
+                    ref rightFoot,
+                    ref leftPitch,
+                    ref rightPitch);
+            }
+
+            PlaceBone(rig, HumanBodyBones.LeftFoot, leftFoot, character.Feet.LeftYaw, leftPitch);
+            PlaceBone(rig, HumanBodyBones.RightFoot, rightFoot, character.Feet.RightYaw, rightPitch);
             ApplyDamageReaction(character, rig, Time.unscaledTime);
         }
 
@@ -182,7 +196,8 @@ namespace _Project.Code.Client.Presentation.Characters
         /// вес, и её по-прежнему ведёт шагатель.
         ///
         /// Смешивание идёт тем же весом, что у кисти, поэтому нога возвращается шагателю
-        /// не рывком, а за те же тики, за которые уходит поза удара.
+        /// не рывком, а за те же тики, за которые уходит поза удара. Тем же весом приходит
+        /// и наклон стопы: точка без поворота — это удар подъёмом, то есть пинок мяча.
         /// </remarks>
         private static void DriveFoot(
             CharacterView character,
@@ -191,7 +206,9 @@ namespace _Project.Code.Client.Presentation.Characters
             in StrikeSample strike,
             float weight,
             ref float3 leftFoot,
-            ref float3 rightFoot)
+            ref float3 rightFoot,
+            ref float leftPitch,
+            ref float rightPitch)
         {
             if (strike.FootSide == StrikeFootSide.None)
                 return;
@@ -207,10 +224,20 @@ namespace _Project.Code.Client.Presentation.Characters
                 body.FootClearance,
                 body.StanceHalfWidth);
 
+            // Поворот стопы приезжает вместе с точкой: пинок бьют пяткой и подошвой, а стопа,
+            // оставленная шагателю, смотрит носком вниз и читается как удар по мячу.
+            float drivenPitch = math.radians(strike.FootPitchDegrees);
+
             if (strike.FootSide == StrikeFootSide.Left)
+            {
                 leftFoot = math.lerp(leftFoot, driven, weight);
-            else
-                rightFoot = math.lerp(rightFoot, driven, weight);
+                leftPitch = math.lerp(leftPitch, drivenPitch, weight);
+
+                return;
+            }
+
+            rightFoot = math.lerp(rightFoot, driven, weight);
+            rightPitch = math.lerp(rightPitch, drivenPitch, weight);
         }
 
         /// <summary>Наклоняет верх тела от источника, не прерывая gameplay action.</summary>

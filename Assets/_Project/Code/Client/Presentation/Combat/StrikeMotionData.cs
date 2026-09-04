@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -124,6 +124,12 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("How far the foot bows away from the straight line between the two points, in meters.")]
         [SerializeField] private Vector3 _footArc;
 
+        [Tooltip("Tilt of the driven foot at the start of the phase, in degrees. Plus points the toes down, minus pulls them up towards the shin.")]
+        [SerializeField, Range(-60f, 60f)] private float _footPitchFromDegrees;
+
+        [Tooltip("Tilt of the driven foot at the end of the phase, in degrees.")]
+        [SerializeField, Range(-60f, 60f)] private float _footPitchToDegrees;
+
         /// <remarks>
         /// Больше единицы — движение копится к концу фазы, меньше — выстреливает в начале.
         /// У замаха это разгон, у отхода — торможение.
@@ -164,7 +170,9 @@ namespace _Project.Code.Client.Presentation.Combat
             Vector3 footTo,
             Vector3 footArc,
             float ease = 1f,
-            float holdShare = 0f)
+            float holdShare = 0f,
+            float footPitchFromDegrees = 0f,
+            float footPitchToDegrees = 0f)
         {
             _from = from;
             _to = to;
@@ -175,6 +183,8 @@ namespace _Project.Code.Client.Presentation.Combat
             _footArc = footArc;
             _ease = ease;
             _holdShare = holdShare;
+            _footPitchFromDegrees = footPitchFromDegrees;
+            _footPitchToDegrees = footPitchToDegrees;
         }
 
         public StrikePose From => _from;
@@ -200,6 +210,12 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Смещение контрольной точки дуги стопы: пинок идёт по дуге, а не по прямой.</summary>
         public Vector3 FootArc => _footArc;
+
+        /// <summary>Наклон ведомой стопы в начале фазы. Минус — носок на себя.</summary>
+        public float FootPitchFromDegrees => _footPitchFromDegrees;
+
+        /// <summary>Наклон ведомой стопы в конце фазы.</summary>
+        public float FootPitchToDegrees => _footPitchToDegrees;
 
         public float Ease => _ease < 0.25f ? 1f : _ease;
 

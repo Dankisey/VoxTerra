@@ -27,14 +27,16 @@ MonoBehaviour:
         _bladeRollDegrees: 0
         _leanDegrees: -6
         _twistDegrees: -18
-        _headPitchDegrees: 0
+        _headPitchDegrees: 2
       _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _footFrom: {x: 0.2370, y: 0.0600, z: 0.0000}
-      _footTo: {x: 0.2370, y: 0.1600, z: -0.1200}
-      _footArc: {x: 0.0000, y: 0.0400, z: 0.0000}
+      _footTo: {x: 0.2000, y: 0.2200, z: -0.2200}
+      _footArc: {x: 0.0000, y: 0.0600, z: 0.0000}
       _ease: 0.8
       _holdShare: 0
+      _footPitchFromDegrees: 0
+      _footPitchToDegrees: -12
     _active:
       _from:
         _hand: {x: -0.4000, y: 0.8600, z: 0.3400}
@@ -42,29 +44,31 @@ MonoBehaviour:
         _bladeRollDegrees: 0
         _leanDegrees: -6
         _twistDegrees: -18
-        _headPitchDegrees: 0
+        _headPitchDegrees: 2
       _to:
-        _hand: {x: -0.4400, y: 0.8400, z: 0.2600}
+        _hand: {x: -0.4600, y: 0.7800, z: 0.1400}
         _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
-        _leanDegrees: -14
-        _twistDegrees: -10
-        _headPitchDegrees: 2
+        _leanDegrees: -28
+        _twistDegrees: -8
+        _headPitchDegrees: 12
       _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _footFrom: {x: 0.2370, y: 0.1600, z: -0.1200}
-      _footTo: {x: 0.2400, y: 0.2800, z: 0.8200}
-      _footArc: {x: 0.0000, y: 0.1000, z: 0.1400}
+      _footFrom: {x: 0.2000, y: 0.2200, z: -0.2200}
+      _footTo: {x: 0.0900, y: 0.3000, z: 0.8700}
+      _footArc: {x: 0.0000, y: 0.1000, z: 0.1600}
       _ease: 1
       _holdShare: 0
+      _footPitchFromDegrees: -12
+      _footPitchToDegrees: -40
     _recovery:
       _from:
-        _hand: {x: -0.4400, y: 0.8400, z: 0.2600}
+        _hand: {x: -0.4600, y: 0.7800, z: 0.1400}
         _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
-        _leanDegrees: -14
-        _twistDegrees: -10
-        _headPitchDegrees: 2
+        _leanDegrees: -28
+        _twistDegrees: -8
+        _headPitchDegrees: 12
       _to:
         _hand: {x: -0.3500, y: 0.8160, z: 0.5200}
         _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
@@ -74,11 +78,13 @@ MonoBehaviour:
         _headPitchDegrees: -3
       _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _footFrom: {x: 0.2400, y: 0.2800, z: 0.8200}
+      _footFrom: {x: 0.0900, y: 0.3000, z: 0.8700}
       _footTo: {x: 0.2370, y: 0.0600, z: 0.0000}
       _footArc: {x: 0.0000, y: 0.1200, z: 0.0600}
       _ease: 1.2
       _holdShare: 0
+      _footPitchFromDegrees: -40
+      _footPitchToDegrees: 0
     _finish:
       _from:
         _hand: {x: -0.3500, y: 0.8160, z: 0.5200}
@@ -101,6 +107,8 @@ MonoBehaviour:
       _footArc: {x: 0.0000, y: 0.0000, z: 0.0000}
       _ease: 1
       _holdShare: 0
+      _footPitchFromDegrees: 0
+      _footPitchToDegrees: 0
     _footSide: 2
   _drawsFromSheath: 0
   _isTwoHandedGrip: 0

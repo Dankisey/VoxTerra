@@ -33,7 +33,7 @@ MonoBehaviour:
         _volume:
           _type: 2
           _localPosition: {x: 0, y: 0, z: 0}
-          _radius: 1.2
+          _radius: 1.4
           _height: 1.4
           _halfAngleDegrees: 35
           _zoneIndex: 0
