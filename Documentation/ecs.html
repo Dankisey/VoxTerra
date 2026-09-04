@@ -94,7 +94,7 @@ NetworkSyncFeature</code></pre>
 
     <h3>AbilityFeature</h3>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
-      <tr><td>1</td><td><code>CreateAbilityUsageRequestsSystem</code></td><td>ActionState=Ability в первом тике активной фазы, Input, AbilityLoadout</td><td>AbilityUsageRequest-entity</td></tr>
+      <tr><td>1</td><td><code>CreateAbilityUsageRequestsSystem</code></td><td>ActionState=Ability, Input, AbilityLoadout, тайминги definition: запрос заводится на тике <code>ActionStartedAtTick + max(1, WindupTicks)</code></td><td>AbilityUsageRequest-entity</td></tr>
       <tr><td>2</td><td><code>ValidateAbilityUsageSystem</code></td><td>definition, живой источник, принадлежность loadout</td><td>ставит AbilityUsageValidated</td></tr>
       <tr><td>3</td><td><code>ResolveAbilityTargetsSystem</code></td><td>targeting definition, цели с Health, IWorld</td><td>AbilityTargets: точка, направление и NetworkId целей</td></tr>
       <tr><td>4</td><td><code>EmitAbilityEffectsSystem</code></td><td>эффекты definition и посчитанные цели</td><td>запросы урона, лечения, статусов, статов, толчка, снарядов</td></tr>
