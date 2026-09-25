@@ -149,7 +149,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);
             movement.Velocity = CombatActionStateMachine.HorizontalVelocity(state, movement.Velocity, input.ClaimedTick, dodge);
             movement.Velocity += state.PendingImpulse;
-            state.PendingImpulse *= settings.KnockbackKeptPerTick;
 
             if (movement.IsJumpRequested && movement.IsGrounded)
             {
@@ -169,6 +168,13 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 ref movement.Velocity);
 
             movement.IsGrounded = VoxelBox.IsSupported(world, movement.Position, body.Radius);
+
+            // Что остаётся от толчка, решается уже здесь, по тому, кончился тик на земле или
+            // в воздухе: в воздухе горизонталь не гаснет, а вертикаль отрабатывается один раз.
+            // Правило целиком — в MovementStep.ImpulseKeptAfterTick. Порядок важен: спроси
+            // опору до перемещения, и первый тик скачка потерял бы четверть разгона, потому
+            // что в нём персонаж ещё стоит на земле.
+            state.PendingImpulse = MovementStep.ImpulseKeptAfterTick(state.PendingImpulse, movement.IsGrounded, settings);
             movement.Yaw = BodyYawOf(state.CombatModeUntilTick, input, movement, settings);
             movement.Rotation = quaternion.RotateY(movement.Yaw);
             movement.IsJumpRequested = false;

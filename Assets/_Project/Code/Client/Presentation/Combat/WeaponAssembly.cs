@@ -23,10 +23,15 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly bool _stowsInGuard;
         private readonly BowStringVisual _bowString;
 
+        private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
+
         private bool _isDrawn;
         private bool _isStowed;
         private CombatActionPhase _phase;
         private bool _hasApplied;
+        private float _ghost;
+
+        private static readonly int GhostId = Shader.PropertyToID("_Ghost");
 
         public WeaponAssembly(
             CharacterRigView view,
@@ -51,6 +56,42 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Фаза действия, под которую куски расставлены сейчас.</summary>
         public CombatActionPhase Phase => _phase;
+
+        /// <summary>Делает оружие таким же призрачным, как и его хозяина.</summary>
+        /// <remarks>
+        /// Иначе невидимый персонаж держал бы совершенно плотный меч и колчан: куски оружия
+        /// живут отдельными объектами от частей тела, и одним вызовом на сборку тела
+        /// их не достать. Материал у них общий с телом, поэтому и свойство то же самое.
+        ///
+        /// Повторная установка того же числа пропускается: кусков мало, но зовётся это
+        /// каждый кадр.
+        /// </remarks>
+        public void SetGhost(float weight)
+        {
+            float value = Mathf.Clamp01(weight);
+
+            if (Mathf.Approximately(value, _ghost))
+                return;
+
+            _ghost = value;
+
+            for (int index = 0; index < _pieces.Count; index++)
+            {
+                GameObject instance = _pieces[index].Instance;
+
+                if (instance == null)
+                    continue;
+
+                MeshRenderer renderer = instance.GetComponent<MeshRenderer>();
+
+                if (renderer == null)
+                    continue;
+
+                renderer.GetPropertyBlock(_properties);
+                _properties.SetFloat(GhostId, value);
+                renderer.SetPropertyBlock(_properties);
+            }
+        }
 
         /// <summary>
         /// Ставит куски по состоянию оружия и фазе действия. Повторный вызов с той же парой

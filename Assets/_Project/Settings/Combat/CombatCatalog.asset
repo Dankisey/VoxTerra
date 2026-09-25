@@ -18,6 +18,7 @@ MonoBehaviour:
     ShoulderOffset: {x: 0.75, y: 0.237, z: 0}
     PivotOffset: {x: 0, y: 1.4815, z: 0}
     CollisionMargin: 0.1
+    CollisionProbeRadius: 0.35
   _definitions:
     _abilities:
     - {fileID: 11400000, guid: 9f1705b8836045b6ba816d1b91f33279, type: 2}
@@ -45,8 +46,10 @@ MonoBehaviour:
     _projectiles:
     - {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
     - {fileID: 11400000, guid: 865d15873d0949efa9a72c7bfe855d97, type: 2}
+    - {fileID: 11400000, guid: 73a0ae4d4d910ec4bba4c09b0ad5ef24, type: 2}
     _zones:
     - {fileID: 11400000, guid: 23e96f896b69bc34c8df6e45738c9b36, type: 2}
+    - {fileID: 11400000, guid: 8c75bb7dfb5eb3e49b402a4cdd8aebd2, type: 2}
     _dodge:
       _durationTicks: 12
       _iframeStartTick: 1

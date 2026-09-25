@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using FishNet.Serializing;
 using UnityEngine;
 
@@ -28,6 +28,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteVector3(value.ShoulderOffset);
             writer.WriteVector3(value.PivotOffset);
             writer.WriteSingle(value.CollisionMargin);
+            writer.WriteSingle(value.CollisionProbeRadius);
         }
 
         public static CombatAimParams ReadCombatAimParams(this Reader reader)
@@ -38,7 +39,8 @@ namespace _Project.Code.Shared.Net
                 MaxZoom = reader.ReadSingle(),
                 ShoulderOffset = reader.ReadVector3(),
                 PivotOffset = reader.ReadVector3(),
-                CollisionMargin = reader.ReadSingle()
+                CollisionMargin = reader.ReadSingle(),
+                CollisionProbeRadius = reader.ReadSingle()
             };
         }
     }

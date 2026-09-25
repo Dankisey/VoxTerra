@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
@@ -105,15 +105,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             float3 feet = SourceFeetAtRelease(source, releaseTick);
             float3 position = feet + new float3(0f, source.capsuleShape.Height * LAUNCH_HEIGHT_RATIO, 0f);
             float speed = BowMath.Speed(bow, action.ClaimedTick, releaseTick);
-            float maximumDistance = speed * projectileDefinition.LifetimeTicks * SimulationTime.TICK_DELTA;
-            float3 direction = BowMath.DirectionFromAimRay(
+            float maximumDistance = ProjectileAim.SightDistance(
+                speed,
+                projectileDefinition.Gravity,
+                speed * projectileDefinition.LifetimeTicks * SimulationTime.TICK_DELTA);
+            float3 aimPoint = ProjectileAim.PointOf(
                 _world,
                 _catalog.Aim,
                 feet,
-                position,
                 input,
-                maximumDistance);
-            float3 velocity = direction * speed;
+                maximumDistance,
+                targets,
+                source.networkId.Value);
+            float3 velocity = ProjectileAim.VelocityToward(position, aimPoint, speed, projectileDefinition.Gravity);
             GameEntity projectile = _game.CreateEntity();
             projectile.AddPosition(position);
             projectile.AddVelocity(velocity);

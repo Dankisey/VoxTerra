@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
@@ -80,6 +80,7 @@ namespace _Project.Code.Server.Net.Systems
             ProjectileVisualMessage message = new ProjectileVisualMessage(
                 state.SourceNetworkId,
                 state.PredictionKey,
+                state.DefinitionId,
                 projectile.position.Value,
                 projectile.velocity.Value,
                 GravityOf(state.DefinitionId),

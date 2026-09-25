@@ -118,7 +118,9 @@ namespace _Project.Code.Client.Features.Input
                 ReadHeldButtons(),
                 pressedButtons,
                 _combatCamera.Zoom,
-                _nextRequestId);
+                _nextRequestId,
+                0u,
+                _combatCamera.Position);
         }
 
         public float ConsumeZoomDelta()

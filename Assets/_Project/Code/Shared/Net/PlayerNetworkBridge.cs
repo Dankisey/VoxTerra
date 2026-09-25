@@ -8,6 +8,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.World;
+using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Prediction;
 using FishNet.Object.Synchronizing;
@@ -54,6 +55,15 @@ namespace _Project.Code.Shared.Net
         /// <summary>Локальные и авторитетные visual-события стрелы для presentation-слоя.</summary>
         public event System.Action<ProjectileVisualMessage> ProjectileSpawned;
         public event System.Action<uint, uint> ProjectileCancelled;
+
+        /// <summary>Авторитетные visual-события зоны: появилась и исчезла.</summary>
+        /// <remarks>
+        /// Предсказанного варианта у зоны нет. Ловушку ставит серверная зона по упавшему
+        /// снаряду, а сам полёт владелец уже видит предсказанной косметикой снаряда: рисовать
+        /// область заранее значило бы показать её там, где снаряд ещё не упал.
+        /// </remarks>
+        public event System.Action<ZoneVisualMessage> ZoneSpawned;
+        public event System.Action<uint> ZoneRemoved;
 
         private const float PROJECTILE_LAUNCH_HEIGHT_RATIO = 0.65f;
 
@@ -130,6 +140,22 @@ namespace _Project.Code.Shared.Net
         private readonly SyncVar<uint> _invulnerableUntilTick = new SyncVar<uint>();
         private readonly SyncVar<uint> _parryUntilTick = new SyncVar<uint>();
 
+        /// <summary>До какого тика персонаж невидим.</summary>
+        /// <remarks>
+        /// Едет всем, а не только владельцу: призрака рисуют все, кто его видит. Владелец
+        /// своё состояние тоже берёт отсюда, а не из предсказания — невидимость выдаёт
+        /// серверный конвейер эффектов, и предсказывать за него нечего.
+        /// </remarks>
+        private readonly SyncVar<uint> _invisibleUntilTick = new SyncVar<uint>();
+
+        /// <summary>До какого тика на персонаже висит чужая метка уязвимости.</summary>
+        /// <remarks>
+        /// Едет зрителям затем, что метку рисует обводка, а видеть её обязан прежде всего тот,
+        /// кто её поставил. Само число выводится из статов и живёт в них же — здесь только
+        /// готовый срок, как у неуязвимости.
+        /// </remarks>
+        private readonly SyncVar<uint> _markedUntilTick = new SyncVar<uint>();
+
         /// <remarks>
         /// Фаза действия едет зрителям тем же путём и по той же причине, что номер оружия:
         /// у зрителя нет ни ввода этого игрока, ни его предсказания, а от фазы зависит,
@@ -172,8 +198,7 @@ namespace _Project.Code.Shared.Net
         private IWorld _world;
         private MovementSettings _settings;
         private DodgeDefinition _dodge;
-        private float _lastKnownYaw;
-        private float _lastKnownPitch;
+        private LastKnownInput _lastKnownInput;
         private HealthDefinition _health;
         private MeleeWeaponDefinition _katana;
         private BowWeaponDefinition _bow;
@@ -410,10 +435,31 @@ namespace _Project.Code.Shared.Net
         /// <summary>До какого тика у игрока открыто окно парирования.</summary>
         public uint ParryUntilTick => _parryUntilTick.Value;
 
+        /// <summary>До какого тика персонаж невидим. Нужно отладочному HUD.</summary>
+        public uint InvisibleUntilTick => _invisibleUntilTick.Value;
+
         /// <summary>Нельзя ли ранить этого игрока в указанном тике общей оси.</summary>
         public bool IsInvulnerable(uint tick)
         {
             return tick < _invulnerableUntilTick.Value;
+        }
+
+        /// <summary>Невидим ли персонаж в этом тике.</summary>
+        public bool IsInvisible(uint tick)
+        {
+            return tick < _invisibleUntilTick.Value;
+        }
+
+        /// <summary>Висит ли на персонаже чужая метка уязвимости.</summary>
+        public bool IsMarked(uint tick)
+        {
+            return tick < _markedUntilTick.Value;
+        }
+
+        /// <summary>Открыто ли у персонажа окно парирования.</summary>
+        public bool IsParrying(uint tick)
+        {
+            return tick < _parryUntilTick.Value;
         }
 
         private HealthDefinition Health => _health ?? HealthDefinition.Default;
@@ -605,7 +651,9 @@ namespace _Project.Code.Shared.Net
             float2 look,
             bool isDead,
             uint invulnerableUntilTick,
-            uint parryUntilTick)
+            uint parryUntilTick,
+            uint invisibleUntilTick,
+            uint markedUntilTick)
         {
             _velocity.Value = velocity;
             _isGrounded.Value = isGrounded;
@@ -613,6 +661,8 @@ namespace _Project.Code.Shared.Net
             _isDead.Value = isDead;
             _invulnerableUntilTick.Value = invulnerableUntilTick;
             _parryUntilTick.Value = parryUntilTick;
+            _invisibleUntilTick.Value = invisibleUntilTick;
+            _markedUntilTick.Value = markedUntilTick;
         }
 
         /// <summary>
@@ -740,6 +790,47 @@ namespace _Project.Code.Shared.Net
             ReceiveAuthoritativeProjectileCancel(sourceNetworkId, predictionKey);
         }
 
+        /// <summary>Рассылает появление зоны всем, кто видит её хозяина.</summary>
+        /// <remarks>
+        /// Зона едет через мост своего хозяина, потому что своего сетевого объекта у неё нет,
+        /// а обзервёры хозяина — это ровно те, кому она интересна: поставить её дальше, чем
+        /// видно самого игрока, ни одна способность не может.
+        /// </remarks>
+        public void BroadcastZoneSpawn(ZoneVisualMessage message)
+        {
+            if (IsServerStarted == false)
+                return;
+
+            ReceiveAuthoritativeZoneSpawn(message);
+        }
+
+        /// <summary>Убирает область, когда зона истекла.</summary>
+        public void BroadcastZoneRemoved(uint key)
+        {
+            if (IsServerStarted == false)
+                return;
+
+            ReceiveAuthoritativeZoneRemoved(key);
+        }
+
+        /// <summary>Досылает уже стоящую зону одному игроку — тому, чей это мост.</summary>
+        /// <remarks>
+        /// Появление зоны уходит разовым сообщением, и тот, кто подключился позже, его не
+        /// застал: без досылки ловушка, поставленная до его входа, оставалась для него
+        /// невидимой все десять секунд. Отправляется это <b>его собственным</b> мостом,
+        /// потому что свой объект наблюдает каждый, а объект поставившего зону — не всякий.
+        ///
+        /// Срок жизни в сообщении при этом остаточный, а не полный: зона к этому моменту
+        /// уже сколько-то простояла.
+        /// </remarks>
+        public void SendZoneSnapshot(ZoneVisualMessage message)
+        {
+            if (IsServerStarted == false || Owner == null || Owner.IsValid == false)
+                return;
+
+            ReceiveZoneSnapshot(Owner, message);
+        }
+
         /// <summary>
         /// Снимает состояние движения для сверки. FishNet зовёт это на сервере после тика.
         /// </summary>
@@ -795,40 +886,23 @@ namespace _Project.Code.Shared.Net
             WriteCombatViewState(result, input, state);
         }
 
-        /// <summary>Подставляет последний известный взгляд в команду, которой на самом деле не было.</summary>
+        /// <summary>Достраивает команду, которой на самом деле не было.</summary>
         /// <remarks>
         /// FishNet вызывает шаг и на тиках, за которые команда не пришла: пакет опоздал,
-        /// потерялся или очередь опустела. Такая команда — нули, включая курс взгляда, а в
-        /// боевом режиме курс тела равен курсу взгляда. Без подстановки персонаж на первом же
-        /// пропущенном тике разворачивается ровно на +Z — и остаётся так стоять, потому что
-        /// в свободном режиме курс просто сохраняется. Снаружи это и выглядит как «дёрнуло
-        /// и довернуло на прямые координаты через какое-то время после боя».
-        ///
-        /// Подставляется <b>только взгляд</b>. Нулевые оси движения и пустые кнопки —
-        /// это правильное поведение на пропущенном тике: персонаж останавливается, а не
-        /// продолжает бежать по последней команде.
+        /// потерялся или очередь опустела. Такая команда — нули, и опасны в ней ровно два поля:
+        /// курс взгляда и заявленный тик. Что именно они ломают и почему достраиваются только
+        /// они — в <see cref="LastKnownInput"/>.
         /// </remarks>
         private InputCommand WithKnownLook(InputCommand input, ReplicateState state)
         {
             if (state.ContainsCreated())
             {
-                _lastKnownYaw = input.Yaw;
-                _lastKnownPitch = input.Pitch;
+                _lastKnownInput.Remember(input);
 
                 return input;
             }
 
-            return new InputCommand(
-                input.Tick,
-                input.MoveAxis,
-                _lastKnownYaw,
-                _lastKnownPitch,
-                input.IsJumpHeld,
-                input.HeldButtons,
-                input.PressedButtons,
-                input.CombatZoom,
-                input.RequestId,
-                input.ClaimedTick);
+            return _lastKnownInput.Filled(input);
         }
 
         /// <summary>Рассылает зрителям оружие и боевой режим, посчитанные в одном и том же тике.</summary>
@@ -891,6 +965,27 @@ namespace _Project.Code.Shared.Net
             ProjectileCancelled?.Invoke(sourceNetworkId, predictionKey);
         }
 
+        [ObserversRpc(RunLocally = true)]
+        private void ReceiveAuthoritativeZoneSpawn(ZoneVisualMessage message, Channel channel = Channel.Reliable)
+        {
+            ZoneSpawned?.Invoke(message);
+        }
+
+        [ObserversRpc(RunLocally = true)]
+        private void ReceiveAuthoritativeZoneRemoved(uint key, Channel channel = Channel.Reliable)
+        {
+            ZoneRemoved?.Invoke(key);
+        }
+
+        [TargetRpc(RunLocally = true)]
+        private void ReceiveZoneSnapshot(
+            NetworkConnection connection,
+            ZoneVisualMessage message,
+            Channel channel = Channel.Reliable)
+        {
+            ZoneSpawned?.Invoke(message);
+        }
+
         /// <summary>Показывает владельцу стрелу без ожидания серверного round-trip.</summary>
         /// <remarks>
         /// Повторный replay того же действия здесь не создаёт ещё один visual: ключ — это
@@ -926,18 +1021,19 @@ namespace _Project.Code.Shared.Net
                 _body.Value.Height * PROJECTILE_LAUNCH_HEIGHT_RATIO,
                 0f);
             float lifetimeSeconds = _projectile.LifetimeTicks * SimulationTime.TICK_DELTA;
-            float3 direction = BowMath.DirectionFromAimRay(
+            float3 aimPoint = ProjectileAim.PointOf(
                 _world,
                 _aim,
                 result.Movement.Position,
-                position,
                 input,
-                speed * lifetimeSeconds);
+                ProjectileAim.SightDistance(speed, _projectile.Gravity, speed * lifetimeSeconds));
+            float3 velocity = ProjectileAim.VelocityToward(position, aimPoint, speed, _projectile.Gravity);
             ProjectileVisualMessage message = new ProjectileVisualMessage(
                 NetworkId,
                 predictionKey,
+                _projectile.Id,
                 position,
-                direction * speed,
+                velocity,
                 _projectile.Gravity,
                 lifetimeSeconds);
 

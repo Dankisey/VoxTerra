@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 
@@ -24,14 +24,16 @@ namespace _Project.Code.Client.Presentation.Characters
     {
         private readonly CharacterPartCatalog _catalog;
         private readonly Material _material;
+        private readonly Material _outlineMaterial;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
 
         private static readonly int TintId = Shader.PropertyToID("_Tint");
 
-        public CharacterAssembler(CharacterPartCatalog catalog, Material material)
+        public CharacterAssembler(CharacterPartCatalog catalog, Material material, Material outlineMaterial)
         {
             _catalog = catalog;
             _material = material;
+            _outlineMaterial = outlineMaterial;
         }
 
         /// <summary>Строит персонажа по набору внешности. Возвращает сборку, которую надо уничтожить при смене.</summary>
@@ -72,7 +74,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 CreateOnBone(view, part, Color.white, objects, renderers);
             }
 
-            CharacterAssembly assembly = new CharacterAssembly(view, objects, renderers, torso);
+            CharacterAssembly assembly = new CharacterAssembly(view, objects, renderers, torso, _outlineMaterial);
 
             assembly.FitTorso();
 

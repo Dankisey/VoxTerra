@@ -18,17 +18,36 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Kind of damage this deals.")]
         [SerializeField] private DamageTypeDefinition _damageType;
 
+        [Tooltip("Indirect damage nobody struck for: a trap somebody stepped into, a fire still burning. It does not give away anyone hiding.")]
+        [SerializeField] private bool _isIndirect;
+
         public float Amount => _amount;
         public DamageTypeDefinition DamageType => _damageType;
+
+        /// <summary>
+        /// Непрямой ли это урон — тот, который никто не наносил рукой.
+        /// </summary>
+        /// <remarks>
+        /// Ловушка, в которую кто-то наступил, горение, шипы под ногами: источник у такого
+        /// урона есть, но удара в этот момент не было ни с одной стороны. Отсюда единственное
+        /// на сегодня последствие флага — <b>непрямой урон не выводит из невидимости</b>:
+        /// ни того, кто в него попал, ни того, кто его когда-то поставил.
+        ///
+        /// Флаг живёт в данных эффекта, а не выводится из вида источника, потому что зона
+        /// умеет и прямой урон тоже: волна, накрывшая площадь в момент применения, — это
+        /// удар, и прятаться после неё нельзя.
+        /// </remarks>
+        public bool IsIndirect => _isIndirect;
 
         public DamageCombatEffectData()
         {
         }
 
-        public DamageCombatEffectData(float amount, DamageTypeDefinition damageType)
+        public DamageCombatEffectData(float amount, DamageTypeDefinition damageType, bool isIndirect = false)
         {
             _amount = amount;
             _damageType = damageType;
+            _isIndirect = isIndirect;
         }
     }
 
@@ -260,6 +279,34 @@ namespace _Project.Code.Shared.Combat
         }
 
         public GrantInvulnerabilityCombatEffectData(int durationTicks)
+        {
+            _durationTicks = durationTicks;
+        }
+    }
+
+    /// <summary>Невидимость на срок: цель перестают замечать, пока она не ударит и не получит удар.</summary>
+    /// <remarks>
+    /// Атом, а не статус, по той же причине, что и неуязвимость: срок читают сразу трое —
+    /// выбор целей на сервере, отображение на клиенте и правило «любой урон снимает», —
+    /// и все обязаны брать его из одного места (<c>CombatInvisibility</c>).
+    ///
+    /// Снимается невидимость <b>уроном в обе стороны</b>: и полученным, и нанесённым.
+    /// Это не поле эффекта, а правило механики, и живёт оно в <c>ApplyDamageSystem</c> —
+    /// там, где урон действительно списан, а не там, где его только попросили.
+    /// </remarks>
+    [Serializable]
+    public sealed class GrantInvisibilityCombatEffectData : CombatEffectData
+    {
+        [Tooltip("How long the target stays unseen, in ticks. Any damage taken or dealt ends it early.")]
+        [Min(0)] [SerializeField] private int _durationTicks;
+
+        public int DurationTicks => _durationTicks;
+
+        public GrantInvisibilityCombatEffectData()
+        {
+        }
+
+        public GrantInvisibilityCombatEffectData(int durationTicks)
         {
             _durationTicks = durationTicks;
         }

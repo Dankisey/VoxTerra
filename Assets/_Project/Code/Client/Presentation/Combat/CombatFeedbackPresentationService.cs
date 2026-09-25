@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Combat;
@@ -36,6 +36,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly CombatCatalog _combatCatalog;
         private readonly CombatAnimationCatalog _presentationCatalog;
         private readonly IWorld _world;
+        private readonly ParrySparkPresentationService _sparks;
         private readonly FollowCamera _camera;
         private readonly CombatFeedbackDeduplicator _deduplicator = new CombatFeedbackDeduplicator();
         private readonly List<CharacterView> _targetBuffer = new List<CharacterView>(INITIAL_BUFFER_CAPACITY);
@@ -56,7 +57,8 @@ namespace _Project.Code.Client.Presentation.Combat
             CombatCatalog combatCatalog,
             CombatAnimationCatalog presentationCatalog,
             IWorld world,
-            FollowCamera camera)
+            FollowCamera camera,
+            ParrySparkPresentationService sparks)
         {
             _network = network;
             _characters = characters;
@@ -64,6 +66,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _presentationCatalog = presentationCatalog;
             _world = world;
             _camera = camera;
+            _sparks = sparks;
         }
 
         public void Initialize()
@@ -168,6 +171,20 @@ namespace _Project.Code.Client.Presentation.Combat
             Vector3 direction = DirectionFrom(owner.FeetPosition, target.FeetPosition);
             _predictedTargets.Add(target.NetworkId);
 
+            // Удар, попавший в чужое окно, урона не наносит — но и в пустоту не уходит.
+            // Владелец знает про окно столько же, сколько сервер (срок едет полем моста),
+            // поэтому показывает отбитый удар сам, а не ждёт подтверждения круг сети.
+            if (target.IsParrying(tick))
+            {
+                _sparks.PredictParry(new CombatParryMessage(
+                    target.NetworkId,
+                    owner.NetworkId,
+                    hit.TargetPoint,
+                    state.ActionClaimedTick));
+
+                return;
+            }
+
             for (int effectIndex = 0; effectIndex < action.Effects.Count; effectIndex++)
             {
                 DamageCombatEffectData damage = action.Effects[effectIndex] as DamageCombatEffectData;
@@ -193,9 +210,13 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <remarks>
         /// Набор проверок обязан совпадать с серверным, иначе предсказание рисует цифры там,
-        /// где урона не было. Неуязвимость приезжает от сервера одним номером тика:
-        /// вывести её на клиенте неоткуда — ни защиты появления, ни кадров рывка чужой
-        /// сущности у зрителя нет.
+        /// где урона не было. Неуязвимость приезжает от сервера номером тика: вывести её
+        /// на клиенте неоткуда — ни защиты появления, ни кадров рывка чужой сущности
+        /// у зрителя нет.
+        ///
+        /// Парирования здесь нет намеренно: попавший в окно удар — это не отказ, а другое
+        /// событие. Геометрию ему считают ту же самую, а вместо цифры урона показывают
+        /// искры и отдачу, поэтому ветка стоит ниже, уже после проверки попадания.
         /// </remarks>
         private static bool CanPredictPlayerDamage(CharacterView source, CharacterView target, uint tick)
         {

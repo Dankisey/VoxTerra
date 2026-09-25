@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
@@ -15,6 +15,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
     public sealed class AdvanceProjectilesSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
+
+        /// <summary>Попадание без цели: снаряд ткнулся в землю или в стену.</summary>
+        private const uint NO_TARGET = 0u;
 
         private readonly GameContext _game;
         private readonly IWorld _world;
@@ -83,12 +86,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
                     position += math.normalizesafe(substep) * wallDistance;
                     projectile.ReplacePosition(position);
                     projectile.ReplaceVelocity(velocity);
+                    EmitImpactEffects(state, definition, NO_TARGET, position, velocity, false);
                     projectile.Destroy();
 
                     return;
                 }
 
                 position += substep;
+
+                if (definition.HitsCharacters == false)
+                    continue;
+
                 GameEntity target = FirstHitTarget(position, definition.Radius, state.SourceNetworkId, targets);
 
                 if (target == null)
@@ -140,7 +148,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             return null;
         }
 
-        /// <summary>Отдаёт эффекты попадания общему эмиттеру вместе с силой натяжения.</summary>
+        /// <summary>
+        /// Отдаёт эффекты попадания общему эмиттеру вместе с силой натяжения.
+        /// </summary>
+        /// <remarks>
+        /// <b>Цель может отсутствовать, и это законный случай.</b> Снаряд, ткнувшийся в землю
+        /// или в стену, зовёт то же самое с <see cref="NO_TARGET"/>: эффекты, которым цель
+        /// не нужна, — постановка зоны и выпуск другого снаряда — отрабатывают, а урон
+        /// и статусы просто не находят, на кого лечь. На этом стоит ловушка: она летит
+        /// обычным снарядом и превращается в зону там, где упала.
+        ///
+        /// Срок жизни этого пути не касается: снаряд, истёкший в воздухе, исчезает молча.
+        /// Иначе ловушка, кинутая с обрыва, ставила бы зону посреди воздуха.
+        /// </remarks>
         private void EmitImpactEffects(
             ProjectileComponent projectile,
             ProjectileDefinition definition,

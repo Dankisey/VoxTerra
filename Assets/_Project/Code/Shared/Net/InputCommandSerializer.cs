@@ -1,4 +1,4 @@
-using FishNet.CodeGenerating;
+﻿using FishNet.CodeGenerating;
 using FishNet.Serializing;
 using Unity.Mathematics;
 
@@ -40,7 +40,10 @@ namespace _Project.Code.Shared.Net
                 && left.PressedButtons == right.PressedButtons
                 && left.CombatZoom == right.CombatZoom
                 && left.RequestId == right.RequestId
-                && left.ClaimedTick == right.ClaimedTick;
+                && left.ClaimedTick == right.ClaimedTick
+                && left.CameraPosition.x == right.CameraPosition.x
+                && left.CameraPosition.y == right.CameraPosition.y
+                && left.CameraPosition.z == right.CameraPosition.z;
         }
 
         public static void WriteInputCommand(this Writer writer, InputCommand value)
@@ -56,6 +59,9 @@ namespace _Project.Code.Shared.Net
             writer.WriteUInt8Unpacked(value.CombatZoom);
             writer.WriteUInt16(value.RequestId);
             writer.WriteUInt32(value.ClaimedTick);
+            writer.WriteSingle(value.CameraPosition.x);
+            writer.WriteSingle(value.CameraPosition.y);
+            writer.WriteSingle(value.CameraPosition.z);
         }
 
         public static InputCommand ReadInputCommand(this Reader reader)
@@ -71,6 +77,9 @@ namespace _Project.Code.Shared.Net
             byte combatZoom = reader.ReadUInt8Unpacked();
             ushort requestId = reader.ReadUInt16();
             uint claimedTick = reader.ReadUInt32();
+            float cameraX = reader.ReadSingle();
+            float cameraY = reader.ReadSingle();
+            float cameraZ = reader.ReadSingle();
 
             return new InputCommand(
                 tick,
@@ -82,7 +91,8 @@ namespace _Project.Code.Shared.Net
                 pressedButtons,
                 combatZoom,
                 requestId,
-                claimedTick);
+                claimedTick,
+                new float3(cameraX, cameraY, cameraZ));
         }
     }
 }

@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
@@ -39,6 +39,9 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("Ticks the strike pose takes to hand the hand and body back to the standing pose after the action ends.")]
         [SerializeField, Min(1)] private int _strikeReleaseTicks = 1;
 
+        [Tooltip("Ticks an interrupted strike keeps moving while it fades out. A parried swing is cut at the start of its active phase and would vanish in one frame without this.")]
+        [SerializeField, Min(1)] private int _strikeInterruptTicks = 4;
+
         [Tooltip("How far the hips, torso and feet turn sideways while the bow is drawn, in degrees. An archer stands in profile.")]
         [SerializeField, Range(0f, 90f)] private float _aimStanceDegrees = 90f;
 
@@ -78,6 +81,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// своим замахом.
         /// </remarks>
         public int StrikeReleaseTicks => _strikeReleaseTicks;
+
+        /// <summary>Сколько тиков прерванный удар продолжает движение, гасясь.</summary>
+        /// <remarks>
+        /// Больше обычного возврата, и намеренно: обычный отдаёт кости после <b>доигранного</b>
+        /// удара, которому двигаться уже некуда, а прерванный гасят в начале активной фазы —
+        /// то есть ровно там, где начинается видимый рез.
+        /// </remarks>
+        public int StrikeInterruptTicks => _strikeInterruptTicks;
 
         /// <summary>
         /// На сколько градусов корпус и ноги разворачиваются от курса взгляда, пока игрок целится.

@@ -50,6 +50,7 @@ namespace _Project.Code.Shared.Combat
             AddFloat(ref hash, aim.PivotOffset.y);
             AddFloat(ref hash, aim.PivotOffset.z);
             AddFloat(ref hash, aim.CollisionMargin);
+            AddFloat(ref hash, aim.CollisionProbeRadius);
         }
 
         private static void AddAbilities(ref ulong hash, IReadOnlyList<AbilityDefinition> definitions)
@@ -197,6 +198,7 @@ namespace _Project.Code.Shared.Combat
                 AddFloat(ref hash, definition.Radius);
                 AddInt(ref hash, definition.LifetimeTicks);
                 AddFloat(ref hash, definition.MaxSubstep);
+                AddByte(ref hash, definition.HitsCharacters ? (byte)1 : (byte)0);
                 AddEffects(ref hash, definition.ImpactEffects);
             }
         }
@@ -314,6 +316,7 @@ namespace _Project.Code.Shared.Combat
                     AddByte(ref hash, 1);
                     AddFloat(ref hash, damage.Amount);
                     AddDefinition(ref hash, damage.DamageType);
+                    AddByte(ref hash, damage.IsIndirect ? (byte)1 : (byte)0);
                 }
                 else if (effect is HealCombatEffectData heal)
                 {
@@ -355,6 +358,11 @@ namespace _Project.Code.Shared.Combat
                 {
                     AddByte(ref hash, 10);
                     AddInt(ref hash, invulnerability.DurationTicks);
+                }
+                else if (effect is GrantInvisibilityCombatEffectData invisibility)
+                {
+                    AddByte(ref hash, 13);
+                    AddInt(ref hash, invisibility.DurationTicks);
                 }
                 else if (effect is KnockbackCombatEffectData knockback)
                 {

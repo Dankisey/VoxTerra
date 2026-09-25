@@ -5,6 +5,7 @@ using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.UI.CombatDebug;
+using _Project.Code.Client.UI.Crosshair;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.World;
 using _Project.Code.Server.Features.Combat;
@@ -51,8 +52,10 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private CharacterPartCatalog _characterCatalog;
         [SerializeField] private WeaponVisualCatalog _weaponVisualCatalog;
         [SerializeField] private CombatAnimationCatalog _combatAnimationCatalog;
-        [SerializeField] private Mesh _arrowMesh;
+        [SerializeField] private CombatVisualCatalog _combatVisualCatalog;
         [SerializeField] private Material _characterMaterial;
+        [SerializeField] private Material _areaMaterial;
+        [SerializeField] private Material _outlineMaterial;
         [SerializeField] private CharacterAnimationSettings _characterAnimation;
         [SerializeField] private CameraSettings _cameraSettings;
 
@@ -212,7 +215,7 @@ namespace _Project.Code.EntryPoint.Installers
 #if !UNITY_SERVER
             // Сборка персонажа — чистое отображение, на выделенном сервере её нет.
             Container.Bind<CharacterAssembler>()
-                .FromMethod(_ => new CharacterAssembler(_characterCatalog, _characterMaterial))
+                .FromMethod(_ => new CharacterAssembler(_characterCatalog, _characterMaterial, _outlineMaterial))
                 .AsSingle();
 
             // Материал у оружия тот же, что у частей тела: цвет приезжает вершинами меша,
@@ -223,12 +226,28 @@ namespace _Project.Code.EntryPoint.Installers
             // Каталог отображения боя: по номеру анимации из боевого каталога находит клип.
             // Числа боя он не содержит и в хэш контента не входит.
             Container.Bind<CombatAnimationCatalog>().FromInstance(_combatAnimationCatalog).AsSingle();
+
+            // Каталог мира боя: модели снарядов и вид областей. Тоже чистая косметика —
+            // симуляция знает только номера, и в хэш контента он не входит.
+            Container.Bind<CombatVisualCatalog>().FromInstance(_combatVisualCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterViewRegistry>().AsSingle();
             Container.BindInterfacesAndSelfTo<ProjectilePresentationService>()
                 .AsSingle()
-                .WithArguments(_arrowMesh, _characterMaterial);
+                .WithArguments(_combatVisualCatalog, _characterMaterial);
+
+            // Области зон рисуются своим прозрачным материалом: он unlit, потому что подсветка
+            // поверх мира не имеет права уходить в тень вместе с ним.
+            Container.BindInterfacesAndSelfTo<ZonePresentationService>()
+                .AsSingle()
+                .WithArguments(_combatVisualCatalog, _areaMaterial, _characterMaterial);
             Container.BindInterfacesAndSelfTo<CombatFeedbackPresentationService>()
                 .AsSingle();
+
+            // Искры парирования — тем же материалом областей: вспышка обязана светиться
+            // сама, а не уходить в тень вместе с миром.
+            Container.BindInterfacesAndSelfTo<ParrySparkPresentationService>()
+                .AsSingle()
+                .WithArguments(_combatVisualCatalog, _combatAnimationCatalog, _areaMaterial);
 
             // Шагатель: правит кости после аниматора и до подтяжки торса.
             Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();
@@ -247,6 +266,10 @@ namespace _Project.Code.EntryPoint.Installers
             // иначе он показывал бы состояние до работы WorldService.
             Container.BindInterfacesAndSelfTo<WorldDebugOverlay>().AsSingle();
             Container.BindExecutionOrder<WorldDebugOverlay>(1000);
+
+            // Прицел: середина экрана и есть направление луча прицеливания, поэтому
+            // считать ему нечего и настроек у него нет.
+            Container.BindInterfacesAndSelfTo<Crosshair>().AsSingle();
 
             // Боевой оверлей читает снимок владельца, который мост обновляет в тике,
             // а не в кадре, поэтому порядок ему безразличен — но пусть идёт рядом

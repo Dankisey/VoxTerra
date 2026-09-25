@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
@@ -144,15 +144,21 @@ namespace _Project.Code.Tests.Combat
             GameEntity projectile = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
             float3 expectedPosition = new float3(0f, TARGET_HEIGHT * 0.65f, 0f);
             InputCommand input = source.input.Value;
-            float maximumDistance = _bow.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA;
-            float3 expectedDirection = BowMath.DirectionFromAimRay(
+            float maximumDistance = ProjectileAim.SightDistance(
+                _bow.MinSpeed,
+                _arrow.Gravity,
+                _bow.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA);
+            float3 aimPoint = ProjectileAim.PointOf(
                 new TestWorld(),
                 _catalog.Aim,
                 float3.zero,
-                expectedPosition,
                 input,
                 maximumDistance);
-            float3 expectedVelocity = expectedDirection * _bow.MinSpeed;
+            float3 expectedVelocity = ProjectileAim.VelocityToward(
+                expectedPosition,
+                aimPoint,
+                _bow.MinSpeed,
+                _arrow.Gravity);
 
             ProjectileMotion.MoveThroughVoxels(new TestWorld(), _arrow, ref expectedPosition, ref expectedVelocity, out _);
             ProjectileMotion.MoveThroughVoxels(new TestWorld(), _arrow, ref expectedPosition, ref expectedVelocity, out _);
@@ -163,8 +169,14 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
+        /// <remarks>
+        /// Камера стоит у правого плеча, поэтому снаряд из руки обязан уходить чуть вправо:
+        /// иначе он летит параллельно лучу прицела и всегда мимо перекрестия влево. Положение
+        /// камеры приходит в самой команде — считать его по формуле нельзя, пока камера
+        /// едет к плечу.
+        /// </remarks>
         [Test]
-        public void DirectionFromAimRay_CorrectsShoulderCameraOffset()
+        public void VelocityToward_CorrectsShoulderCameraOffset()
         {
             float3 launchPosition = new float3(0f, TARGET_HEIGHT * 0.65f, 0f);
             InputCommand input = new InputCommand(
@@ -176,17 +188,241 @@ namespace _Project.Code.Tests.Combat
                 PlayerInputButtons.None,
                 PlayerInputButtons.None,
                 byte.MinValue,
-                1);
-            float3 direction = BowMath.DirectionFromAimRay(
+                1,
+                0u,
+                new float3(0.75f, 1.48f, -2f));
+            float3 aimPoint = ProjectileAim.PointOf(
                 new TestWorld(),
                 _catalog.Aim,
                 float3.zero,
-                launchPosition,
                 input,
                 _bow.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA);
+            float3 velocity = ProjectileAim.VelocityToward(launchPosition, aimPoint, _bow.MinSpeed, _arrow.Gravity);
 
-            Assert.That(direction.x, Is.GreaterThan(0f));
-            Assert.That(direction.z, Is.GreaterThan(0f));
+            Assert.That(velocity.x, Is.GreaterThan(0f));
+            Assert.That(velocity.z, Is.GreaterThan(0f));
+        }
+
+        /// <summary>
+        /// Луч, не попавший ни во что, даёт точку, до которой снаряд долетает.
+        /// </summary>
+        /// <remarks>
+        /// Иначе баллистического решения нет вовсе и выстрел сваливается в прямую линию без
+        /// поправки — то есть ровно в то поведение, из-за которого перекрестие и не совпадало.
+        /// У стрелы предел дальности 36 м, а «сколько она пролетит за срок жизни» даёт 90.
+        /// </remarks>
+        [Test]
+        public void SightDistance_StaysInsideWhatTheProjectileCanReach()
+        {
+            float lifetimeDistance = _arrow.Speed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA;
+            float sight = ProjectileAim.SightDistance(_arrow.Speed, _arrow.Gravity, lifetimeDistance);
+            float maximumRange = _arrow.Speed * _arrow.Speed / -_arrow.Gravity;
+
+            Assert.That(lifetimeDistance, Is.GreaterThan(maximumRange), "срок жизни обещает больше, чем стрела может");
+            Assert.That(sight, Is.LessThan(maximumRange), "прицел обязан лежать внутри предельной дальности");
+
+            float3 launch = new float3(0f, 1.26f, 0f);
+            float3 target = launch + new float3(0f, 0f, sight);
+            float3 velocity = ProjectileAim.VelocityToward(launch, target, _arrow.Speed, _arrow.Gravity);
+            float3 position = launch;
+            float closest = float.MaxValue;
+            TestWorld world = new TestWorld();
+
+            for (int tick = 0; tick < _arrow.LifetimeTicks; tick++)
+            {
+                float3 previous = position;
+                ProjectileMotion.MoveThroughVoxels(world, _arrow, ref position, ref velocity, out _);
+                closest = math.min(closest, DistanceToSegment(target, previous, position));
+            }
+
+            Assert.That(closest, Is.LessThan(0.15f), "дуга обязана дойти до точки прицела");
+        }
+
+        /// <summary>Без тяжести предел дальности не считается: снаряд летит прямо.</summary>
+        [Test]
+        public void SightDistance_KeepsTheWholeRangeForAStraightProjectile()
+        {
+            Assert.That(ProjectileAim.SightDistance(30f, 0f, 90f), Is.EqualTo(90f));
+        }
+
+        /// <summary>
+        /// Дуга снаряда проходит через точку прицела, а не под ней.
+        /// </summary>
+        /// <remarks>
+        /// Это и есть жалоба «снаряды летят сильно ниже перекрестия»: прямая линия от руки
+        /// к точке — это линия полёта без тяжести, и стрела падала тем ниже, чем дальше цель.
+        /// Проверка гоняет настоящий интегратор полёта тик за тиком, а не формулу: в него
+        /// входит и поправка на полушаговый метод.
+        /// </remarks>
+        [TestCase(6f, 0f)]
+        [TestCase(18f, 0f)]
+        [TestCase(30f, 2f)]
+        [TestCase(12f, -3f)]
+        public void VelocityToward_ArcPassesThroughTheAimPoint(float distance, float height)
+        {
+            float3 launch = new float3(0f, 1.26f, 0f);
+            float3 target = launch + new float3(0f, height, distance);
+            float3 velocity = ProjectileAim.VelocityToward(launch, target, _arrow.Speed, _arrow.Gravity);
+            float3 position = launch;
+            float closest = float.MaxValue;
+            TestWorld world = new TestWorld();
+
+            for (int tick = 0; tick < _arrow.LifetimeTicks; tick++)
+            {
+                float3 previous = position;
+                ProjectileMotion.MoveThroughVoxels(world, _arrow, ref position, ref velocity, out _);
+                closest = math.min(closest, DistanceToSegment(target, previous, position));
+            }
+
+            Assert.That(closest, Is.LessThan(0.15f), "дуга обязана пройти через точку прицела");
+        }
+
+        /// <summary>
+        /// Снаряд, ткнувшийся в блок, выпускает эффекты без цели — и на этом стоит ловушка.
+        /// </summary>
+        /// <remarks>
+        /// Раньше попадание в стену просто уничтожало снаряд, и <c>SpawnZone</c> в его эффектах
+        /// не срабатывал никогда. Зона обязана встать ровно в точке касания: смысл броска
+        /// в том, что игрок видит, куда она легла.
+        /// </remarks>
+        [Test]
+        public void Advance_ProjectileThatHitsABlock_FiresItsTargetlessEffects()
+        {
+            ProjectileDefinition trapDart = _catalog.Definitions.ProjectileById(3);
+            ZoneDefinition trapZone = _catalog.Definitions.ZoneById(1);
+
+            Assert.That(trapDart, Is.Not.Null, "в каталоге нет снаряда ловушки");
+            Assert.That(trapZone, Is.Not.Null, "в каталоге нет зоны ловушки");
+
+            Systems systems = new Systems();
+            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
+            systems.Initialize();
+
+            GameEntity projectile = _contexts.game.CreateEntity();
+            projectile.AddPosition(new float3(0.5f, 1.5f, 0.5f));
+            projectile.AddVelocity(new float3(0f, 0f, trapDart.Speed));
+            projectile.AddProjectile(trapDart.Id, 1u, 1u, 0u, 90u, PROJECTILE_DAMAGE_MULTIPLIER);
+            SetTick(1u);
+
+            systems.Execute();
+
+            GameEntity[] requests = _contexts.game.GetGroup(GameMatcher.ZoneSpawnRequest).GetEntities();
+
+            Assert.That(requests.Length, Is.EqualTo(1));
+            Assert.That(requests[0].zoneSpawnRequest.DefinitionId, Is.EqualTo(trapZone.Id));
+            Assert.That(requests[0].zoneSpawnRequest.Position.z, Is.EqualTo(1f).Within(0.0001f));
+            Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.EqualTo(0));
+            systems.TearDown();
+        }
+
+        /// <remarks>
+        /// Урон и статусы цели требуют, а её у попадания в стену нет: стрела, воткнувшаяся
+        /// в землю, не имеет права никого ранить.
+        /// </remarks>
+        [Test]
+        public void Advance_ArrowThatHitsABlock_DoesNotDamageAnyone()
+        {
+            Systems systems = new Systems();
+            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
+            systems.Initialize();
+
+            CreateProjectile(new float3(0.5f, 1.5f, 0.5f), new float3(0f, 0f, _arrow.Speed));
+            SetTick(1u);
+
+            systems.Execute();
+
+            Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
+            systems.TearDown();
+        }
+
+        /// <summary>
+        /// Ловушка пролетает сквозь персонажа и ставит зону на землю, а не на грудь.
+        /// </summary>
+        /// <remarks>
+        /// Объём зоны растёт от точки постановки вверх: прилипнув к цели, ловушка накрывала бы
+        /// воздух над её головой, а не пол. Поэтому снаряд ловушки персонажей не замечает
+        /// вовсе — ни своих, ни чужих.
+        /// </remarks>
+        [Test]
+        public void Advance_TrapDart_FliesThroughCharacters()
+        {
+            ProjectileDefinition trapDart = _catalog.Definitions.ProjectileById(3);
+
+            Assert.That(trapDart, Is.Not.Null);
+            Assert.That(trapDart.HitsCharacters, Is.False, "снаряд ловушки не должен замечать персонажей");
+
+            Systems systems = new Systems();
+            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog));
+            systems.Initialize();
+
+            GameEntity projectile = _contexts.game.CreateEntity();
+            projectile.AddPosition(new float3(0f, 1f, 0f));
+            projectile.AddVelocity(new float3(0f, 0f, trapDart.Speed));
+            projectile.AddProjectile(trapDart.Id, 1u, 1u, 0u, 90u, PROJECTILE_DAMAGE_MULTIPLIER);
+            CreateTarget(2u, new float3(0f, 0f, 0.4f));
+            SetTick(1u);
+
+            systems.Execute();
+
+            Assert.That(_contexts.game.GetGroup(GameMatcher.ZoneSpawnRequest).count, Is.EqualTo(0), "зона не ставится на персонаже");
+            Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.EqualTo(1), "снаряд летит дальше");
+            systems.TearDown();
+        }
+
+        /// <summary>Дым прячет надолго, а прикрывает коротко — и облако показывает второе.</summary>
+        /// <remarks>
+        /// Облако и есть индикатор окна: разъедутся эти два числа — и картинка начнёт врать
+        /// про защиту, а именно из-за этого дым и нельзя было проверить глазами.
+        /// </remarks>
+        [Test]
+        public void SmokeScreen_CloudLastsExactlyAsLongAsItsInvulnerability()
+        {
+            AbilityDefinition smokeScreen = _catalog.Definitions.AbilityById(7);
+
+            Assert.That(smokeScreen, Is.Not.Null, "в каталоге нет дымовой завесы");
+
+            int invulnerableTicks = 0;
+            int invisibleTicks = 0;
+            ZoneDefinition cloud = null;
+
+            for (int index = 0; index < smokeScreen.Effects.Count; index++)
+            {
+                if (smokeScreen.Effects[index] is GrantInvulnerabilityCombatEffectData invulnerability)
+                    invulnerableTicks = invulnerability.DurationTicks;
+
+                if (smokeScreen.Effects[index] is GrantInvisibilityCombatEffectData invisibility)
+                    invisibleTicks = invisibility.DurationTicks;
+
+                if (smokeScreen.Effects[index] is SpawnZoneCombatEffectData zone)
+                    cloud = zone.Zone;
+            }
+
+            Assert.That(invulnerableTicks, Is.GreaterThan(0));
+            Assert.That(cloud, Is.Not.Null, "дымовая завеса не ставит облако");
+            Assert.That(cloud.Effects.Count, Is.EqualTo(0), "облако ничего не делает, оно показывает");
+            Assert.That(cloud.LifetimeTicks, Is.EqualTo(invulnerableTicks));
+            Assert.That(invisibleTicks, Is.GreaterThan(invulnerableTicks), "прятать дым обязан дольше, чем прикрывать");
+        }
+
+        /// <summary>
+        /// Расстояние от точки до отрезка полёта за один тик.
+        /// </summary>
+        /// <remarks>
+        /// Считать по точкам на границах тиков нельзя: стрела летит по метру за тик,
+        /// и ближайшая к цели точка дуги почти всегда лежит внутри тика. Это дало бы
+        /// полметра «промаха» там, где траектория проходит ровно через цель.
+        /// </remarks>
+        private static float DistanceToSegment(float3 point, float3 from, float3 to)
+        {
+            float3 segment = to - from;
+            float lengthSquared = math.lengthsq(segment);
+
+            if (lengthSquared <= math.EPSILON)
+                return math.distance(point, from);
+
+            float share = math.saturate(math.dot(point - from, segment) / lengthSquared);
+
+            return math.distance(point, from + segment * share);
         }
 
         private GameEntity CreateProjectile(float3 position, float3 velocity)

@@ -15,21 +15,25 @@ MonoBehaviour:
   _id: 9
   _cooldownTicks: 180
   _maxCharges: 1
-  _windupTicks: 3
+  _windupTicks: 6
   _activeTicks: 1
-  _recoveryTicks: 14
+  _recoveryTicks: 29
   _targeting:
-    rid: 4283931586350284823
+    rid: 4283932071950811397
   _effects:
-  - rid: 4283931586350284824
+  - rid: 4283932071950811398
+  _selfImpulse:
+    _speed: 0
+    _liftShare: 0
+    _awayFromAim: 0
   references:
     version: 2
     RefIds:
-    - rid: 4283931586350284823
+    - rid: 4283932071950811397
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283931586350284824
+    - rid: 4283932071950811398
       type: {class: GrantParryCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
-        _durationTicks: 18
+        _durationTicks: 30
         _staggerTicks: 30

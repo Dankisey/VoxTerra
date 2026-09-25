@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using Entitas;
 using Entitas.CodeGeneration.Attributes;
 
@@ -82,6 +82,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public int DurationTicks;
     }
 
+    /// <summary>До какого тика сущность невидима.</summary>
+    /// <remarks>
+    /// Состояние симуляции, а не косметика: по нему чужой ИИ решает, видит ли он цель,
+    /// и его же снимает любой прошедший урон. Клиенту оно едет отдельным полем моста,
+    /// потому что рисовать призрака обязаны все, кто его видит, а не только владелец.
+    /// </remarks>
+    [Game]
+    public sealed class InvisibleUntilTickComponent : IComponent
+    {
+        public uint Value;
+    }
+
+    /// <summary>Запрос сделать цель невидимой на срок.</summary>
+    [Game]
+    public sealed class InvisibilityRequestComponent : IComponent
+    {
+        public uint TargetNetworkId;
+        public int DurationTicks;
+    }
+
     /// <summary>Открытое окно парирования и сдача, которую получит атакующий.</summary>
     /// <remarks>
     /// Сдача хранится вместе с окном, а не берётся из определения способности в момент
@@ -132,6 +152,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public ushort DamageTypeId;
         public uint OriginalTick;
         public uint EffectBatchId;
+
+        /// <summary>Урон, который никто не наносил рукой: из ловушки, из горения.</summary>
+        /// <remarks>
+        /// Нужен здесь, а не только в данных эффекта: решение «выводить ли из невидимости»
+        /// принимается там, где урон уже списан, и до определения эффекта оттуда не дотянуться.
+        /// </remarks>
+        public bool IsIndirect;
     }
 
     /// <summary>Запрос прошёл базовую проверку формы и ссылок.</summary>

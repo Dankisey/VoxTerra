@@ -107,6 +107,17 @@ namespace _Project.Code.Client.Presentation.Characters
         public bool IsDead => IsAlive && _bridge.IsDead;
 
         /// <summary>Нельзя ли ранить персонажа в этом тике: защита появления и кадры рывка.</summary>
+        /// <summary>Открыто ли у персонажа окно парирования прямо сейчас.</summary>
+        /// <remarks>
+        /// Срок серверный и едет полем моста, как и неуязвимость: вывести его на клиенте
+        /// неоткуда. Спрашивает это не только обводка, но и косметика попадания — удар,
+        /// который поймает окно, урона не нанесёт, и рисовать по нему цифру нельзя.
+        /// </remarks>
+        public bool IsParrying(uint tick)
+        {
+            return IsAlive && _bridge.IsParrying(tick);
+        }
+
         public bool IsInvulnerable(uint tick)
         {
             return IsAlive && _bridge.IsInvulnerable(tick);
@@ -260,13 +271,23 @@ namespace _Project.Code.Client.Presentation.Characters
                 && _bridge.VisibleActionPhase == CombatActionPhase.Neutral
                 && _strike.Phase == _lastStrikeFinalPhase;
 
+            // Прерванный удар тоже доигрывается, и это не то же самое, что «держать позу
+            // незаконченного удара». Прерывание гасит действие в тот же тик, в который удар
+            // попал в чужое окно, то есть в самом начале активной фазы: без этой ветки замах
+            // пропадал за один кадр, и отбитый удар выглядел как не начинавшийся вовсе.
+            // Теперь клинок проходит остаток дуги с падающим весом.
+            bool wasInterrupted = _bridge.VisibleActionPhase == CombatActionPhase.Stagger;
+            int releaseTicks = wasInterrupted
+                ? _settings.Pose.StrikeInterruptTicks
+                : _settings.Pose.StrikeReleaseTicks;
+
             if (_lastStrikeMotion == null
-                || _strike.Release(tick, alpha, _settings.Pose.StrikeReleaseTicks, wasFinished) == false)
+                || _strike.Release(tick, alpha, releaseTicks, wasFinished || wasInterrupted) == false)
             {
                 return false;
             }
 
-            sample = StrikeMotion.Evaluate(_lastStrikeMotion, _lastStrikeFinalPhase, 1f);
+            sample = StrikeMotion.Evaluate(_lastStrikeMotion, _strike.Phase, _strike.Progress);
             weight = _strike.Weight;
 
             return true;
@@ -388,7 +409,21 @@ namespace _Project.Code.Client.Presentation.Characters
         public bool IsBodyAction =>
             _bridge != null
             && _bridge.TryGetVisibleAction(out VisibleCombatAction action)
-            && action.ActionId == (ushort)CombatActionId.Ability;
+            && action.ActionId == (ushort)CombatActionId.Ability
+            && IsAbilityArmed == false;
+
+        /// <summary>Держит ли идущая способность оружие в ведущей кисти.</summary>
+        /// <remarks>
+        /// Телесных способностей восемь из девяти, и у них кисть пуста. Девятая —
+        /// парирование: она сама вынимает клинок и держит его перед собой, а значит ведёт
+        /// ту кисть, в которой оружие, и доворачивает её по направлению клинка. Без этого
+        /// вопроса поза парирования считалась телесной, и меч оставался торчать вверх
+        /// в своём постоянном довороте на кости.
+        ///
+        /// Ножны спрашиваются отдельно от «оружие в руке»: лук в руке всегда, и без этого
+        /// условия любая телесная способность лучника уехала бы в кисть с луком.
+        /// </remarks>
+        private bool IsAbilityArmed => _weapon != null && _weapon.StowsInGuard && IsHoldingWeapon;
 
         /// <summary>Держит ли кисть оружие прямо сейчас, а не просто «персонаж вооружён».</summary>
         /// <remarks>
@@ -457,6 +492,30 @@ namespace _Project.Code.Client.Presentation.Characters
             float now,
             CombatFeedbackSettings settings)
         {
+            ApplyBodyReaction(direction, now, settings, settings == null ? 0f : settings.FlashPeak);
+        }
+
+        /// <summary>Та же реакция тела, но без красной вспышки: толчок был, урона не было.</summary>
+        /// <remarks>
+        /// Нужно отбитому удару. Красный цвет в игре означает ровно одно — «мне прошёл урон», —
+        /// и красить им участников парирования значит врать: урон погашен, а на экране они
+        /// выглядят ранеными. Корпус при этом двигается точно так же: толчок в тело одинаков,
+        /// чем бы он ни кончился.
+        /// </remarks>
+        public void ApplyPushReaction(
+            Vector3 direction,
+            float now,
+            CombatFeedbackSettings settings)
+        {
+            ApplyBodyReaction(direction, now, settings, 0f);
+        }
+
+        private void ApplyBodyReaction(
+            Vector3 direction,
+            float now,
+            CombatFeedbackSettings settings,
+            float flashPeak)
+        {
             if (settings == null)
                 return;
 
@@ -464,7 +523,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _reactionEndsAtTime = now + settings.ReactionSeconds;
             _reactionLeanDegrees = settings.ReactionLeanDegrees;
             _reactionDirection = direction.sqrMagnitude > Mathf.Epsilon ? direction.normalized : Vector3.forward;
-            _flashPeak = settings.FlashPeak;
+            _flashPeak = flashPeak;
             _flashColor = settings.FlashColor;
             _hasDamageReaction = true;
         }
@@ -494,6 +553,7 @@ namespace _Project.Code.Client.Presentation.Characters
             ApplyAppearance();
             ApplyWeapon(tick);
             ApplyDamageFlash(Time.unscaledTime);
+            ApplyBodyState(tick);
 
             if (_assembly != null)
                 _assembly.FitTorso();
@@ -509,6 +569,72 @@ namespace _Project.Code.Client.Presentation.Characters
             _assembly.Destroy();
             _assembly = null;
             _hasAppliedDamageFlash = false;
+        }
+
+        /// <summary>
+        /// Показывает два состояния тела: белую обводку неуязвимости и призрака невидимости.
+        /// </summary>
+        /// <remarks>
+        /// Оба срока приезжают от сервера полями моста и потому одинаковы у всех, кто смотрит
+        /// на этого персонажа. Считать их здесь из предсказания нельзя: неуязвимость и
+        /// невидимость выдаёт серверный конвейер эффектов, владелец их не предсказывает.
+        ///
+        /// Ставится это каждый кадр, а не по событию: срок кончается по номеру тика, и ловить
+        /// его отдельным таймером значило бы завести второе представление того же числа.
+        /// </remarks>
+        private void ApplyBodyState(uint tick)
+        {
+            if (_assembly == null)
+                return;
+
+            CombatFeedbackSettings feedback = _presentationCatalog.Feedback;
+
+            _assembly.SetOutline(
+                TryGetOutlineColor(tick, feedback, out Color outlineColor) ? feedback.StateOutlineWidth : 0f,
+                outlineColor);
+
+            float ghost = _bridge.IsInvisible(tick) ? feedback.InvisibleGhost : 0f;
+            _assembly.SetGhost(ghost);
+
+            if (_weapon != null)
+                _weapon.SetGhost(ghost);
+        }
+
+        /// <summary>
+        /// Какого цвета обводка сейчас — и нужна ли она вообще.
+        /// </summary>
+        /// <remarks>
+        /// Состояния перебираются по важности для того, кто на персонажа смотрит:
+        /// «его нельзя ранить» отменяет любое действие атакующего, «у него открыто
+        /// парирование» отменяет только удар, «он помечен» не отменяет ничего. Показывать
+        /// их одновременно нечем — обводка одна, и второй цвет пришлось бы мигать.
+        /// </remarks>
+        private bool TryGetOutlineColor(uint tick, CombatFeedbackSettings feedback, out Color color)
+        {
+            if (_bridge.IsInvulnerable(tick))
+            {
+                color = feedback.InvulnerableOutlineColor;
+
+                return true;
+            }
+
+            if (_bridge.IsParrying(tick))
+            {
+                color = feedback.ParryOutlineColor;
+
+                return true;
+            }
+
+            if (_bridge.IsMarked(tick))
+            {
+                color = feedback.MarkedOutlineColor;
+
+                return true;
+            }
+
+            color = Color.clear;
+
+            return false;
         }
 
         private void ApplyDamageFlash(float now)
@@ -627,13 +753,21 @@ namespace _Project.Code.Client.Presentation.Characters
             // Ножны спрашиваются и в ветке с анимацией: способности играются любым оружием,
             // а «вынимает из ножен» у лука не значит ничего.
             //
-            // Способность оружие не достаёт вовсе, и это отдельная ветка, а не частный случай
-            // удара. У связки «этот удар не вынимает» означает «клинок уже снаружи, его вынул
-            // предыдущий», у способности — ровно обратное: она бьёт телом, а клинок обязан
-            // остаться в ножнах. Без этой ветки катана торчала в руке весь бросок ножа,
-            // и заодно спорила с проверкой поз, которая считает заход в тело без клинка.
-            if (hasStrike == false || action.ActionId == (ushort)CombatActionId.Ability)
+            if (hasStrike == false)
                 return _weapon != null && _weapon.StowsInGuard;
+
+            // Способность — отдельная ветка, а не частный случай удара, и читается флаг
+            // в ней ровно наоборот. У связки «этот удар не вынимает» означает «клинок уже
+            // снаружи, его вынул предыдущий»; у способности связки нет вовсе, она начинается
+            // из стойки, и «не вынимает» значит «клинок остаётся в ножнах».
+            //
+            // Почти все способности телесные, и клинок им не нужен: без этой ветки катана
+            // торчала в руке весь бросок ножа и спорила с проверкой поз, которая считает
+            // заход в тело без клинка. Но парирование держит меч перед собой — оно вынимает
+            // его само, на всё действие, и тогда клинок обязан быть в руке с первого кадра:
+            // ловить чужой удар нечем, если меча на экране нет.
+            if (action.ActionId == (ushort)CombatActionId.Ability)
+                return _weapon != null && _weapon.StowsInGuard && strike.DrawsFromSheath == false;
 
             return _weapon != null
                 && _weapon.StowsInGuard

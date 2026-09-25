@@ -127,7 +127,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                     effectId,
                     CombatDefinition.IdOf(damage.DamageType),
                     context.Tick,
-                    context.BatchId);
+                    context.BatchId,
+                    damage.IsIndirect);
                 request.isDamageHistoricalStateValidated = context.IsHistoricallyValidated;
 
                 return;
@@ -211,6 +212,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             {
                 GameEntity request = game.CreateEntity();
                 request.AddInvulnerabilityRequest(targetNetworkId, invulnerability.DurationTicks);
+
+                return;
+            }
+
+            if (effect is GrantInvisibilityCombatEffectData invisibility)
+            {
+                GameEntity request = game.CreateEntity();
+                request.AddInvisibilityRequest(targetNetworkId, invisibility.DurationTicks);
 
                 return;
             }

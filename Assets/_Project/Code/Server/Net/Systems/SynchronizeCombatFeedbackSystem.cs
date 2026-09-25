@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
@@ -27,7 +27,9 @@ namespace _Project.Code.Server.Net.Systems
         private readonly NetworkManager _network;
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _appliedDamage;
+        private readonly IGroup<GameEntity> _parriedDamage;
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _parriedBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _byFeedbackKey = CompareFeedbackKeys;
 
         public SynchronizeCombatFeedbackSystem(
@@ -39,6 +41,7 @@ namespace _Project.Code.Server.Net.Systems
             _network = network;
             _catalog = catalog;
             _appliedDamage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageApplied));
+            _parriedDamage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageParried));
         }
 
         public void Execute()
@@ -48,6 +51,28 @@ namespace _Project.Code.Server.Net.Systems
 
             for (int index = 0; index < requests.Count; index++)
                 Synchronize(requests[index]);
+
+            List<GameEntity> parried = _parriedDamage.GetEntities(_parriedBuffer);
+            parried.Sort(_byFeedbackKey);
+
+            for (int index = 0; index < parried.Count; index++)
+                SynchronizeParry(parried[index]);
+        }
+
+        /// <summary>Рассылает удавшееся парирование: урона в нём нет, есть только искры.</summary>
+        /// <remarks>
+        /// Погашенный запрос живёт один тик и до cleanup виден отсюда, как и применённый урон.
+        /// Без этого сообщения парирование на экране неотличимо от промаха атакующего.
+        /// </remarks>
+        private void SynchronizeParry(GameEntity entity)
+        {
+            DamageRequestComponent request = entity.damageRequest;
+
+            _network.ServerManager.Broadcast(new CombatParryMessage(
+                request.TargetNetworkId,
+                request.SourceNetworkId,
+                ImpactPosition(request.TargetNetworkId),
+                request.OriginalTick));
         }
 
         private void Synchronize(GameEntity entity)

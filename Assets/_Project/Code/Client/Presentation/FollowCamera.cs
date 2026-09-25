@@ -1,4 +1,4 @@
-using _Project.Code.Client.Features.Input;
+﻿using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Shared.Combat;
@@ -129,9 +129,23 @@ namespace _Project.Code.Client.Presentation
         {
             Quaternion freeRotation = math.mul(quaternion.RotateY(_look.Yaw), quaternion.RotateX(_look.Pitch));
             Vector3 freePosition = _pivot - freeRotation * Vector3.forward * _freeDistance;
+
+            // До рукопожатия чисел прицела ещё нет, но столкновение камеры нужно с первого
+            // кадра: без него свободная камера проходит сквозь рельеф и показывает мир снизу.
+            // Берутся умолчания — они же в ассете, и расходиться им незачем.
+            CombatAimParams aim = _combatContent.IsValidated ? _combatContent.Aim : CombatAimParams.Default;
+
             if (_combatContent.IsValidated == false)
             {
-                transform.SetPositionAndRotation(freePosition, ApplyKick(freeRotation));
+                Vector3 freeSafePosition = CombatCameraMath.ResolveCollision(
+                    _world,
+                    new CombatCameraPose(_pivot, freePosition, freeRotation * Vector3.forward),
+                    aim.CollisionMargin,
+                    aim.CollisionProbeRadius).Position;
+
+                transform.SetPositionAndRotation(freeSafePosition, ApplyKick(freeRotation));
+                _combatInput.SetPosition(freeSafePosition);
+
                 return;
             }
 
@@ -142,7 +156,7 @@ namespace _Project.Code.Client.Presentation
                 _look.Pitch,
                 _combatInput.Zoom,
                 _combatContent.Aim);
-            combat = CombatCameraMath.ResolveCollision(_world, combat, _combatContent.Aim.CollisionMargin);
+            combat = CombatCameraMath.ResolveCollision(_world, combat, aim.CollisionMargin, aim.CollisionProbeRadius);
 
             Quaternion combatRotation = Quaternion.LookRotation(combat.Forward, Vector3.up);
             Vector3 transitionPivot = Vector3.Lerp(_pivot, combat.Pivot, weight);
@@ -155,9 +169,14 @@ namespace _Project.Code.Client.Presentation
             Vector3 position = CombatCameraMath.ResolveCollision(
                 _world,
                 transition,
-                _combatContent.Aim.CollisionMargin).Position;
+                aim.CollisionMargin,
+                aim.CollisionProbeRadius).Position;
 
             transform.SetPositionAndRotation(position, ApplyKick(rotation));
+
+            // Прицел считается от этого же числа: пока камера летит к плечу, формула боевой
+            // позы даёт конечную точку, а игрок смотрит через ту камеру, что на экране.
+            _combatInput.SetPosition(position);
         }
 
         private Quaternion ApplyKick(Quaternion rotation)

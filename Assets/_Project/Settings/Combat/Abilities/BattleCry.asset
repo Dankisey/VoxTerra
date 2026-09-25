@@ -19,21 +19,25 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 14
   _targeting:
-    rid: 4283931586350284809
+    rid: 4283932071950811381
   _effects:
-  - rid: 4283931586350284810
-  - rid: 4283931586350284811
+  - rid: 4283932071950811382
+  - rid: 4283932071950811383
+  _selfImpulse:
+    _speed: 0
+    _liftShare: 0
+    _awayFromAim: 0
   references:
     version: 2
     RefIds:
-    - rid: 4283931586350284809
+    - rid: 4283932071950811381
       type: {class: RadialAroundSelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _radius: 8
         _maxTargets: 16
         _side: 1
         _includesSelf: 1
-    - rid: 4283931586350284810
+    - rid: 4283932071950811382
       type: {class: ModifyStatCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _stat: {fileID: 11400000, guid: b6682abad0bd4c419ca021e3b9c52e21, type: 2}
@@ -41,7 +45,7 @@ MonoBehaviour:
         _multiply: 1.2
         _durationTicks: 300
         _removeOnDeath: 1
-    - rid: 4283931586350284811
+    - rid: 4283932071950811383
       type: {class: ModifyStatCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _stat: {fileID: 11400000, guid: 5e0da4567c08c8e408a5f2b3a90ada3b, type: 2}

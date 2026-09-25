@@ -1,4 +1,4 @@
-using _Project.Code.Shared.EntitasCore;
+﻿using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
@@ -21,6 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public HealthFeature(SystemsFactory systems) : base(nameof(HealthFeature))
         {
             Add(systems.Get<ApplyInvulnerabilityRequestsSystem>());
+            Add(systems.Get<ApplyInvisibilityRequestsSystem>());
             Add(systems.Get<ApplyParryRequestsSystem>());
             Add(systems.Get<GrantLifestealSystem>());
             Add(systems.Get<ValidateDamageRequestsSystem>());

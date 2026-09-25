@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
@@ -43,6 +43,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public float Yaw;
         public float Pitch;
         public byte CombatZoom;
+
+        /// <summary>Где стояла камера игрока в тик нажатия: из неё выходит луч прицела.</summary>
+        public Unity.Mathematics.float3 CameraPosition;
     }
 
     [Game]

@@ -1,6 +1,8 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Health.Systems;
 using _Project.Code.Shared.Gameplay.Features.Dodge;
 using _Project.Code.Shared.Net;
@@ -177,6 +179,119 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.combatActionState.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
         }
 
+        /// <summary>
+        /// Невидимость снимается любым прошедшим уроном — и с получившего, и с нанёсшего.
+        /// </summary>
+        /// <remarks>
+        /// Это вся механика дыма кроме сроков: спрятаться можно надолго, но первый же удар
+        /// в любую сторону выдаёт. Проверяются обе стороны разом, потому что правило одно
+        /// и живёт в одном месте.
+        /// </remarks>
+        [Test]
+        public void Execute_AppliedDamage_RevealsBothTheVictimAndTheAttacker()
+        {
+            GameEntity source = CreateCombatant(1u, 100f, 1, true);
+            GameEntity target = CreateCombatant(2u, 100f, 2, true);
+            source.AddInvisibleUntilTick(900u);
+            target.AddInvisibleUntilTick(900u);
+
+            CreateDamageRequest(target.networkId.Value, source.networkId.Value, 20f, 1u);
+            ExecuteAndClean(1u);
+
+            Assert.That(target.health.Current, Is.EqualTo(80f));
+            Assert.That(CombatInvisibility.IsHidden(target, 1u), Is.False, "получивший урон обязан проявиться");
+            Assert.That(CombatInvisibility.IsHidden(source, 1u), Is.False, "ударивший обязан проявиться");
+        }
+
+        /// <remarks>
+        /// Урон, который не прошёл, невидимость не снимает: иначе прятаться было бы
+        /// бессмысленно рядом с любым, кто машет в воздух по неуязвимой цели.
+        /// </remarks>
+        [Test]
+        public void Execute_DamageBlockedBySpawnProtection_KeepsInvisibility()
+        {
+            GameEntity source = CreateCombatant(1u, 100f, 1, true);
+            GameEntity target = CreateCombatant(2u, 100f, 2, true);
+            target.ReplaceSpawnProtectionUntilTick(5u);
+            source.AddInvisibleUntilTick(900u);
+            target.AddInvisibleUntilTick(900u);
+
+            CreateDamageRequest(target.networkId.Value, source.networkId.Value, 20f, 1u);
+            ExecuteAndClean(1u);
+
+            Assert.That(target.health.Current, Is.EqualTo(100f));
+            Assert.That(CombatInvisibility.IsHidden(target, 1u), Is.True);
+            Assert.That(CombatInvisibility.IsHidden(source, 1u), Is.True);
+        }
+
+        /// <summary>Выдача невидимости продлевает уже висящую, а не укорачивает её.</summary>
+        [Test]
+        public void ApplyInvisibility_KeepsTheLaterDeadline()
+        {
+            GameEntity target = CreateCombatant(2u, 100f, 2, true);
+            ApplyInvisibilityRequestsSystem system = new ApplyInvisibilityRequestsSystem(_contexts);
+
+            SetTick(10);
+            _contexts.game.CreateEntity().AddInvisibilityRequest(target.networkId.Value, 900);
+            system.Execute();
+
+            Assert.That(target.invisibleUntilTick.Value, Is.EqualTo(910u));
+
+            _contexts.game.CreateEntity().AddInvisibilityRequest(target.networkId.Value, 30);
+            system.Execute();
+
+            Assert.That(target.invisibleUntilTick.Value, Is.EqualTo(910u));
+        }
+
+        /// <summary>
+        /// Запрос защиты живёт один тик, поэтому её срок перестаёт уезжать вперёд.
+        /// </summary>
+        /// <remarks>
+        /// На этом обожглись обе срочные защиты сразу: запросы невидимости и парирования
+        /// не попали в список очистки, процессор находил их в группе каждый тик и каждый тик
+        /// переставлял срок на «сейчас плюс длительность». Невидимость дыма поэтому не кончалась
+        /// никогда — на отладочном HUD навсегда застывшие 899 тиков, — а окно парирования
+        /// оставалось открытым после первого же нажатия.
+        ///
+        /// Тест гоняет два тика подряд: со старым правилом второй тик сдвинул бы срок,
+        /// с новым — нет.
+        /// </remarks>
+        [Test]
+        public void Cleanup_ProtectionRequests_LiveExactlyOneTick()
+        {
+            GameEntity target = CreateCombatant(2u, 100f, 2, true);
+            Systems systems = new Systems();
+            systems.Add(new ApplyInvisibilityRequestsSystem(_contexts));
+            systems.Add(new ApplyParryRequestsSystem(_contexts));
+            systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
+            systems.Initialize();
+
+            SetTick(10);
+            _contexts.game.CreateEntity().AddInvisibilityRequest(target.networkId.Value, 900);
+            _contexts.game.CreateEntity().AddParryRequest(target.networkId.Value, 18, 30);
+            systems.Execute();
+            systems.Cleanup();
+
+            Assert.That(target.invisibleUntilTick.Value, Is.EqualTo(910u));
+            Assert.That(target.parryWindow.UntilTick, Is.EqualTo(28u));
+
+            SetTick(11);
+            systems.Execute();
+            systems.Cleanup();
+
+            Assert.That(target.invisibleUntilTick.Value, Is.EqualTo(910u), "невидимость обязана кончаться");
+            Assert.That(target.parryWindow.UntilTick, Is.EqualTo(28u), "окно парирования обязано закрываться");
+            systems.TearDown();
+        }
+
+        private void SetTick(int tick)
+        {
+            if (_contexts.game.hasSimulationTick)
+                _contexts.game.ReplaceSimulationTick(tick);
+            else
+                _contexts.game.SetSimulationTick(tick);
+        }
+
         private GameEntity CreateCombatant(uint networkId, float health, byte teamId, bool isPvPEnabled)
         {
             GameEntity entity = _contexts.game.CreateEntity();
@@ -220,7 +335,8 @@ namespace _Project.Code.Tests.Combat
                 1,
                 1,
                 tick,
-                0u);
+                0u,
+                false);
         }
 
         private void ExecuteAndClean(uint tick)

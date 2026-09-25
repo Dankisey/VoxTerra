@@ -15,7 +15,9 @@ namespace _Project.Code.Tests.Net
     {
         // FishNet packs UInt16/UInt32 values. These are the on-wire payload sizes for the
         // fixed representative inputs below, not a sum of the unmanaged field sizes.
-        private const int INPUT_COMMAND_BYTES = 24;
+        // Двенадцать байт из них — положение камеры: прицел выходит из неё, и считать его
+        // по формуле нельзя, пока камера едет к плечу.
+        private const int INPUT_COMMAND_BYTES = 36;
         // 103, а не 104: вместе с «памятью связки» из снимка ушёл упакованный
         // ComboGraceUntilTick, который на этих данных занимал один байт.
         private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 100;
@@ -33,7 +35,8 @@ namespace _Project.Code.Tests.Net
                 PlayerInputButtons.Dodge | PlayerInputButtons.AbilityOne,
                 180,
                 42,
-                121u);
+                121u,
+                new float3(2.5f, 1.75f, -3.25f));
 
             Writer writer = new Writer();
             writer.WriteInputCommand(source);
@@ -43,6 +46,7 @@ namespace _Project.Code.Tests.Net
             InputCommand received = reader.ReadInputCommand();
 
             Assert.That(InputCommandSerializer.CompareInputCommand(source, received), Is.True);
+            Assert.That(received.CameraPosition, Is.EqualTo(source.CameraPosition));
             Assert.That(bytes.Count, Is.EqualTo(INPUT_COMMAND_BYTES));
         }
 

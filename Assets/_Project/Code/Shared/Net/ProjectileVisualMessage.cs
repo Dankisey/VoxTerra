@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace _Project.Code.Shared.Net
 {
@@ -12,6 +12,14 @@ namespace _Project.Code.Shared.Net
     {
         public readonly uint SourceNetworkId;
         public readonly uint PredictionKey;
+
+        /// <summary>Номер снаряда из боевого каталога: по нему отображение находит модель.</summary>
+        /// <remarks>
+        /// Едет номер, а не ссылка на меш: состав сообщения — это сеть, а модели живут
+        /// в клиентском каталоге и в хэш боевого контента не входят. Без номера все снаряды
+        /// рисовались одним мешем, и брошенный нож летел стрелой.
+        /// </remarks>
+        public readonly ushort DefinitionId;
         public readonly Vector3 Position;
         public readonly Vector3 Velocity;
         public readonly float Gravity;
@@ -20,6 +28,7 @@ namespace _Project.Code.Shared.Net
         public ProjectileVisualMessage(
             uint sourceNetworkId,
             uint predictionKey,
+            ushort definitionId,
             Vector3 position,
             Vector3 velocity,
             float gravity,
@@ -27,6 +36,7 @@ namespace _Project.Code.Shared.Net
         {
             SourceNetworkId = sourceNetworkId;
             PredictionKey = predictionKey;
+            DefinitionId = definitionId;
             Position = position;
             Velocity = velocity;
             Gravity = gravity;

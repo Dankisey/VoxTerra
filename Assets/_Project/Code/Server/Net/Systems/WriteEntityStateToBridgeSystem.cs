@@ -1,6 +1,7 @@
 ﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Stats;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
@@ -48,7 +49,9 @@ namespace _Project.Code.Server.Net.Systems
                 LookOf(entity),
                 entity.isDead,
                 CombatInvulnerability.UntilTick(entity, _dodge, tick),
-                entity.hasParryWindow ? entity.parryWindow.UntilTick : 0u);
+                entity.hasParryWindow ? entity.parryWindow.UntilTick : 0u,
+                entity.hasInvisibleUntilTick ? entity.invisibleUntilTick.Value : 0u,
+                CombatMark.UntilTick(entity));
         }
 
         /// <summary>

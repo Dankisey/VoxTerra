@@ -1,4 +1,4 @@
-using FishNet.Serializing;
+﻿using FishNet.Serializing;
 
 namespace _Project.Code.Shared.Net
 {
@@ -9,6 +9,7 @@ namespace _Project.Code.Shared.Net
         {
             writer.WriteUInt32(value.SourceNetworkId);
             writer.WriteUInt32(value.PredictionKey);
+            writer.WriteUInt16(value.DefinitionId);
             writer.WriteVector3(value.Position);
             writer.WriteVector3(value.Velocity);
             writer.WriteSingle(value.Gravity);
@@ -19,10 +20,12 @@ namespace _Project.Code.Shared.Net
         {
             uint sourceNetworkId = reader.ReadUInt32();
             uint predictionKey = reader.ReadUInt32();
+            ushort definitionId = reader.ReadUInt16();
 
             return new ProjectileVisualMessage(
                 sourceNetworkId,
                 predictionKey,
+                definitionId,
                 reader.ReadVector3(),
                 reader.ReadVector3(),
                 reader.ReadSingle(),

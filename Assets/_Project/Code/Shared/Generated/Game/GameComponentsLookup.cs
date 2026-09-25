@@ -57,33 +57,35 @@ public static class GameComponentsLookup {
     public const int EffectInvulnerabilityUntilTick = 46;
     public const int HealRequest = 47;
     public const int Health = 48;
-    public const int InvulnerabilityRequest = 49;
-    public const int LastDamagedTick = 50;
-    public const int Lifesteal = 51;
-    public const int LifestealRequest = 52;
-    public const int ParryRequest = 53;
-    public const int ParryWindow = 54;
-    public const int PvPEnabled = 55;
-    public const int RespawnAtTick = 56;
-    public const int SpawnPosition = 57;
-    public const int SpawnProtectionUntilTick = 58;
-    public const int TeamId = 59;
-    public const int MeleeHitRecord = 60;
-    public const int CapsuleShape = 61;
-    public const int Projectile = 62;
-    public const int SimulationTick = 63;
-    public const int CombatStatModifiers = 64;
-    public const int CombatStats = 65;
-    public const int CombatStatsDirty = 66;
-    public const int MoveSpeed = 67;
-    public const int StatModifierRequest = 68;
-    public const int CombatStatuses = 69;
-    public const int StatusApplyRequest = 70;
-    public const int StatusDispelRequest = 71;
-    public const int Zone = 72;
-    public const int ZoneSpawnRequest = 73;
+    public const int InvisibilityRequest = 49;
+    public const int InvisibleUntilTick = 50;
+    public const int InvulnerabilityRequest = 51;
+    public const int LastDamagedTick = 52;
+    public const int Lifesteal = 53;
+    public const int LifestealRequest = 54;
+    public const int ParryRequest = 55;
+    public const int ParryWindow = 56;
+    public const int PvPEnabled = 57;
+    public const int RespawnAtTick = 58;
+    public const int SpawnPosition = 59;
+    public const int SpawnProtectionUntilTick = 60;
+    public const int TeamId = 61;
+    public const int MeleeHitRecord = 62;
+    public const int CapsuleShape = 63;
+    public const int Projectile = 64;
+    public const int SimulationTick = 65;
+    public const int CombatStatModifiers = 66;
+    public const int CombatStats = 67;
+    public const int CombatStatsDirty = 68;
+    public const int MoveSpeed = 69;
+    public const int StatModifierRequest = 70;
+    public const int CombatStatuses = 71;
+    public const int StatusApplyRequest = 72;
+    public const int StatusDispelRequest = 73;
+    public const int Zone = 74;
+    public const int ZoneSpawnRequest = 75;
 
-    public const int TotalComponents = 74;
+    public const int TotalComponents = 76;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -135,6 +137,8 @@ public static class GameComponentsLookup {
         "EffectInvulnerabilityUntilTick",
         "HealRequest",
         "Health",
+        "InvisibilityRequest",
+        "InvisibleUntilTick",
         "InvulnerabilityRequest",
         "LastDamagedTick",
         "Lifesteal",
@@ -212,6 +216,8 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Health.EffectInvulnerabilityUntilTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.HealRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.HealthComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Health.InvisibilityRequestComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Health.InvisibleUntilTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.InvulnerabilityRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.LastDamagedTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.LifestealComponent),

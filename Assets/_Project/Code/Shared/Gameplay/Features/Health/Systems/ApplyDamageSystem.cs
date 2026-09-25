@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using Unity.Mathematics;
 using CombatModeRules = _Project.Code.Shared.Combat.CombatMode;
@@ -42,6 +42,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             target.ReplaceHealth(current - applied, target.health.Max);
             target.ReplaceLastDamagedTick((uint)_game.simulationTick.Value);
             ExtendCombatMode(target, request.SourceNetworkId);
+            RevealBothSides(target, request);
             entity.AddDamageApplied(applied);
         }
 
@@ -61,6 +62,34 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             return target.hasCombatStats == false
                 ? 1f
                 : target.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken);
+        }
+
+        /// <summary>
+        /// Снимает невидимость и с получившего урон, и с нанёсшего.
+        /// </summary>
+        /// <remarks>
+        /// Правило живёт здесь, а не в фиче невидимости, потому что «урон случился» известно
+        /// ровно в этой точке: выше по тику запрос ещё может отвалиться на проверке, PvP,
+        /// парировании или неуязвимости, и снимать укрытие за несостоявшийся удар нельзя.
+        ///
+        /// Обе стороны сразу: спрятавшийся выдаёт себя и когда ударил сам, и когда его задели.
+        ///
+        /// <b>Непрямой урон не выдаёт никого.</b> Ловушка, в которую наступили, и горение —
+        /// это не удар: бьющего в этот момент нет ни с одной стороны, и прятаться от того,
+        /// что уже стоит на земле, игрок права не теряет. Флаг приходит из данных эффекта,
+        /// а не выводится из вида источника: зона умеет и прямой урон тоже.
+        /// </remarks>
+        private void RevealBothSides(GameEntity target, DamageRequestComponent request)
+        {
+            if (request.IsIndirect)
+                return;
+
+            CombatInvisibility.Reveal(target);
+
+            if (request.SourceNetworkId == 0u)
+                return;
+
+            CombatInvisibility.Reveal(_game.GetEntityWithNetworkId(request.SourceNetworkId));
         }
 
         private void ExtendCombatMode(GameEntity target, uint sourceNetworkId)

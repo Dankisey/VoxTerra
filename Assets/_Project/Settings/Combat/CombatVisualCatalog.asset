@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 24ed5d8a2f5416540b39af878e445e82, type: 3}
+  m_Name: CombatVisualCatalog
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.CombatVisualCatalog
+  _projectiles:
+  - _projectile: {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
+    _name: Arrow
+    _mesh: {fileID: -8670151273213183110, guid: 0019bd45590544b5a8866be253312f90, type: 3}
+  - _projectile: {fileID: 11400000, guid: 865d15873d0949efa9a72c7bfe855d97, type: 2}
+    _name: Thrown dagger
+    _mesh: {fileID: -8670151273213183110, guid: 5ec70cb6a9ec4ea0a4d586e283c47a2f, type: 3}
+  - _projectile: {fileID: 11400000, guid: 73a0ae4d4d910ec4bba4c09b0ad5ef24, type: 2}
+    _name: Trap body in flight
+    _mesh: {fileID: -8670151273213183110, guid: 3b4c009b72b74ddbbdb9062b3d3cca45, type: 3}
+  _zones:
+  - _zone: {fileID: 11400000, guid: 23e96f896b69bc34c8df6e45738c9b36, type: 2}
+    _name: Trap ring on the ground
+    _shape: 1
+    _color: {r: 0.92, g: 0.27, b: 0.16, a: 0.6}
+    _cubeSize: 0.3
+    _cubeCount: 20
+    _spinDegreesPerSecond: 24
+    _riseMetersPerSecond: 0
+    _fadeShare: 0.15
+    _propMesh: {fileID: -8670151273213183110, guid: 3b4c009b72b74ddbbdb9062b3d3cca45, type: 3}
+  - _zone: {fileID: 11400000, guid: 8c75bb7dfb5eb3e49b402a4cdd8aebd2, type: 2}
+    _name: Smoke cloud
+    _shape: 0
+    _color: {r: 0.78, g: 0.8, b: 0.84, a: 0.5}
+    _cubeSize: 0.65
+    _cubeCount: 28
+    _spinDegreesPerSecond: 16
+    _riseMetersPerSecond: 0.35
+    _fadeShare: 0.45
+    _propMesh: {fileID: 0}

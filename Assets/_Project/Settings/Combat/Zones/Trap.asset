@@ -22,17 +22,18 @@ MonoBehaviour:
   _affectsOwner: 0
   _maxTargets: 16
   _effects:
-  - rid: 4283931586350284828
-  - rid: 4283931586350284829
+  - rid: 4283932071950811402
+  - rid: 4283932071950811403
   references:
     version: 2
     RefIds:
-    - rid: 4283931586350284828
+    - rid: 4283932071950811402
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 6
         _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
-    - rid: 4283931586350284829
+        _isIndirect: 1
+    - rid: 4283932071950811403
       type: {class: ModifyStatCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _stat: {fileID: 11400000, guid: 5e0da4567c08c8e408a5f2b3a90ada3b, type: 2}

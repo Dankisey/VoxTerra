@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
@@ -29,6 +29,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private bool _isReleasing;
         private uint _releasedAtTick;
         private int _releaseTicks;
+        private float _releaseFromProgress;
 
         /// <summary>Идёт ли сейчас удар, у которого есть заданное движение.</summary>
         public bool IsActive => _isActive;
@@ -125,12 +126,18 @@ namespace _Project.Code.Client.Presentation.Characters
                 _isReleasing = true;
                 _releasedAtTick = tick;
                 _releaseTicks = math.max(releaseTicks, 1);
-                Progress = 1f;
+                _releaseFromProgress = Progress;
             }
 
             float elapsed = tick < _releasedAtTick ? 0f : tick - _releasedAtTick + math.saturate(alpha);
+            float share = math.saturate(elapsed / _releaseTicks);
 
-            Weight = 1f - math.saturate(elapsed / _releaseTicks);
+            // Дуга доводится до конца своей фазы, а не бросается там, где её застали.
+            // Доигранному удару это ничего не меняет — он и так стоит на единице, — а
+            // прерванный за эти тики успевает показать остаток движения вместо того, чтобы
+            // исчезнуть. Вес при этом падает, поэтому поза уходит в стойку, а не застывает.
+            Progress = math.lerp(_releaseFromProgress, 1f, share);
+            Weight = 1f - share;
 
             if (Weight > 0f)
                 return true;

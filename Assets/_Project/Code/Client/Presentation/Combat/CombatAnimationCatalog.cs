@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using UnityEngine;
@@ -238,6 +238,22 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("Colour the character flashes when hit.")]
         [SerializeField] private Color _flashColor = new Color(1f, 0.05f, 0.02f, 1f);
 
+        [Header("States the body itself shows")]
+        [Tooltip("Width of the outline around a character in a state worth seeing, in meters. Zero turns it off.")]
+        [Min(0f)] [SerializeField] private float _stateOutlineWidth = 0.035f;
+
+        [Tooltip("Colour of the outline around a character that cannot be hurt.")]
+        [SerializeField] private Color _invulnerableOutlineColor = Color.white;
+
+        [Tooltip("Colour of the outline while the parry window is open.")]
+        [SerializeField] private Color _parryOutlineColor = new Color(0.35f, 0.8f, 1f, 1f);
+
+        [Tooltip("Colour of the outline around a character somebody has marked.")]
+        [SerializeField] private Color _markedOutlineColor = new Color(1f, 0.35f, 0.05f, 1f);
+
+        [Tooltip("How ghostly an unseen character looks: grey and see-through. One is the full ghost.")]
+        [Range(0f, 1f)] [SerializeField] private float _invisibleGhost = 1f;
+
         public float HitStopSeconds => _hitStopSeconds;
         public float CameraKickDegrees => _cameraKickDegrees;
         public float CameraKickSeconds => _cameraKickSeconds;
@@ -247,5 +263,26 @@ namespace _Project.Code.Client.Presentation.Combat
         public float ReactionLeanDegrees => _reactionLeanDegrees;
         public float FlashPeak => _flashPeak;
         public Color FlashColor => _flashColor;
+
+        /// <summary>Ширина обводки состояния. Одна на все состояния — их различает цвет.</summary>
+        public float StateOutlineWidth => _stateOutlineWidth;
+
+        /// <summary>Цвет обводки у того, кого нельзя ранить.</summary>
+        /// <remarks>
+        /// Обводка означает ровно «неуязвим», а не «применил дым»: срок берётся из общего
+        /// <c>CombatInvulnerability</c>, где источников три — защита появления, кадры рывка
+        /// и выданная эффектом неуязвимость. Разводить их по виду значило бы учить игрока
+        /// трём разным картинкам для одного и того же правила.
+        /// </remarks>
+        public Color InvulnerableOutlineColor => _invulnerableOutlineColor;
+
+        /// <summary>Цвет обводки открытого окна парирования.</summary>
+        public Color ParryOutlineColor => _parryOutlineColor;
+
+        /// <summary>Цвет обводки помеченной цели.</summary>
+        public Color MarkedOutlineColor => _markedOutlineColor;
+
+        /// <summary>Насколько сильно невидимый персонаж уходит в серое и в прозрачность.</summary>
+        public float InvisibleGhost => _invisibleGhost;
     }
 }

@@ -18,13 +18,15 @@ MonoBehaviour:
   _radius: 0.05
   _lifetimeTicks: 60
   _maxSubstep: 0.5
+  _hitsCharacters: 1
   _impactEffects:
-  - rid: 4283931586350284802
+  - rid: 4283932071950811373
   references:
     version: 2
     RefIds:
-    - rid: 4283931586350284802
+    - rid: 4283932071950811373
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 18
         _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0

@@ -130,6 +130,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             // всем, и на хосте они те же самые.
             uint untouchableUntilTick = _bridge.InvulnerableUntilTick;
             uint parryUntilTick = _bridge.ParryUntilTick;
+            uint invisibleUntilTick = _bridge.InvisibleUntilTick;
 
             return new CombatDebugContext(
                 _network.TimeManager.Tick,
@@ -145,7 +146,8 @@ namespace _Project.Code.Client.UI.CombatDebug
                 stats.MultiplierOf(CombatStatKind.DamageTaken),
                 modifiers,
                 untouchableUntilTick,
-                parryUntilTick);
+                parryUntilTick,
+                invisibleUntilTick);
         }
     }
 }

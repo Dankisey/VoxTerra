@@ -113,7 +113,8 @@ namespace _Project.Code.Client.UI.CombatDebug
                    + $"regen blocked {Remaining(state.StaminaRegenBlockedUntilTick, context.Tick)}, "
                    + $"i-frames {Remaining(state.DodgeIFramesUntilTick, context.Tick)}, "
                    + $"untouchable {Remaining(context.EffectInvulnerableUntilTick, context.Tick)}, "
-                   + $"parry {Remaining(context.ParryUntilTick, context.Tick)}";
+                   + $"parry {Remaining(context.ParryUntilTick, context.Tick)}, "
+                   + $"unseen {Remaining(context.InvisibleUntilTick, context.Tick)}";
         }
 
         private static string AbilityLine(PlayerSimulationState state, CombatDebugContext context)

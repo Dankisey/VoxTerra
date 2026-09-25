@@ -76,6 +76,33 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Сокращает путь камеры до первой твёрдой клетки, не пуская её внутрь блока.</summary>
         public static CombatCameraPose ResolveCollision(IWorld world, CombatCameraPose desired, float collisionMargin)
         {
+            return ResolveCollision(world, desired, collisionMargin, 0f);
+        }
+
+        /// <summary>
+        /// Сокращает путь камеры, проверяя не одну линию, а четыре её сдвига в стороны.
+        /// </summary>
+        /// <remarks>
+        /// <b>Одной линии не хватает, и это видно глазами.</b> Камера — не точка: у неё есть
+        /// ближняя плоскость, и рельеф рядом с линией «глаз — камера» в эту плоскость попадает,
+        /// хотя саму линию не пересекает. Снаружи это выглядит как «поймал ракурс и заглянул
+        /// под карту»: задние грани блоков не рисуются, и сквозь склон видно пустоту.
+        ///
+        /// Проверка идёт четырьмя параллельными лучами, сдвинутыми на радиус щупа поперёк
+        /// направления, и берётся самый короткий результат. Это грубее настоящего движения
+        /// сферы, но стоит четырёх лучей DDA и решает ровно тот случай, ради которого
+        /// заводится.
+        ///
+        /// Радиус приезжает от сервера вместе с остальными числами прицела: по этому же
+        /// положению камеры считается точка прицеливания, и разойдись они — перекрестие
+        /// перестанет совпадать с попаданием.
+        /// </remarks>
+        public static CombatCameraPose ResolveCollision(
+            IWorld world,
+            CombatCameraPose desired,
+            float collisionMargin,
+            float probeRadius)
+        {
             float3 displacement = desired.Position - desired.Pivot;
             float distance = math.length(displacement);
 
@@ -83,14 +110,47 @@ namespace _Project.Code.Shared.Combat
                 return desired;
 
             float3 direction = displacement / distance;
+            float safeDistance = FreeDistanceOf(world, desired.Pivot, direction, distance, probeRadius);
 
-            if (VoxelRaycast.TryFirstSolid(world, desired.Pivot, direction, distance, out float hitDistance) == false)
+            if (safeDistance >= distance)
                 return desired;
 
-            float safeDistance = math.max(0f, hitDistance - math.max(0f, collisionMargin));
-            float3 position = desired.Pivot + direction * safeDistance;
+            safeDistance = math.max(0f, safeDistance - math.max(0f, collisionMargin));
 
-            return new CombatCameraPose(desired.Pivot, position, desired.Forward);
+            return new CombatCameraPose(desired.Pivot, desired.Pivot + direction * safeDistance, desired.Forward);
+        }
+
+        /// <summary>Сколько можно отойти от точки вращения, чтобы ни один щуп не вошёл в блок.</summary>
+        private static float FreeDistanceOf(
+            IWorld world,
+            float3 pivot,
+            float3 direction,
+            float distance,
+            float probeRadius)
+        {
+            float free = VoxelRaycast.TryFirstSolid(world, pivot, direction, distance, out float hitDistance)
+                ? hitDistance
+                : distance;
+
+            if (probeRadius <= MIN_DIRECTION_LENGTH)
+                return free;
+
+            float3 right = math.normalizesafe(math.cross(math.up(), direction), new float3(1f, 0f, 0f));
+            float3 up = math.normalizesafe(math.cross(direction, right), new float3(0f, 1f, 0f));
+
+            free = math.min(free, ProbeDistance(world, pivot + right * probeRadius, direction, distance));
+            free = math.min(free, ProbeDistance(world, pivot - right * probeRadius, direction, distance));
+            free = math.min(free, ProbeDistance(world, pivot + up * probeRadius, direction, distance));
+            free = math.min(free, ProbeDistance(world, pivot - up * probeRadius, direction, distance));
+
+            return free;
+        }
+
+        private static float ProbeDistance(IWorld world, float3 origin, float3 direction, float distance)
+        {
+            return VoxelRaycast.TryFirstSolid(world, origin, direction, distance, out float hitDistance)
+                ? hitDistance
+                : distance;
         }
 
         /// <summary>Строит aim ray после того, как позиция камеры уже сокращена столкновением.</summary>

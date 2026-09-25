@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using SaintsField;
 using UnityEngine;
 
@@ -30,6 +30,9 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Longest single step of flight, in meters. Keep it below a block or fast projectiles pass through walls.")]
         [Min(0f)] [SerializeField] private float _maxSubstep = DEFAULT_MAX_SUBSTEP;
 
+        [Tooltip("Whether the projectile can hit characters. A thrown trap cannot: it flies past everyone and only lands on the ground.")]
+        [SerializeField] private bool _hitsCharacters = true;
+
         [Tooltip("What happens to whatever the projectile hits.")]
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _impactEffects = new List<CombatEffectData>();
 
@@ -38,6 +41,17 @@ namespace _Project.Code.Shared.Combat
         public float Radius => _radius;
         public int LifetimeTicks => _lifetimeTicks;
         public float MaxSubstep => _maxSubstep;
+
+        /// <summary>
+        /// Может ли снаряд попасть в персонажа.
+        /// </summary>
+        /// <remarks>
+        /// Ловушка не может, и это не мелочь: её эффект — поставить зону, а объём зоны растёт
+        /// от точки постановки вверх. Прилипнув к груди противника, ловушка вставала бы
+        /// в воздухе и накрывала бы не пол, а небо над головой. Пролетающий мимо снаряд
+        /// кладёт её туда, где ей место, — на землю.
+        /// </remarks>
+        public bool HitsCharacters => _hitsCharacters;
         public IReadOnlyList<CombatEffectData> ImpactEffects => _impactEffects;
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
@@ -61,6 +75,20 @@ namespace _Project.Code.Shared.Combat
             float maxSubstep,
             params CombatEffectData[] impactEffects)
         {
+            return Create(id, speed, gravity, radius, lifetimeTicks, maxSubstep, true, impactEffects);
+        }
+
+        /// <summary>Собирает определение снаряда, который пролетает сквозь персонажей.</summary>
+        public static ProjectileDefinition Create(
+            ushort id,
+            float speed,
+            float gravity,
+            float radius,
+            int lifetimeTicks,
+            float maxSubstep,
+            bool hitsCharacters,
+            params CombatEffectData[] impactEffects)
+        {
             ProjectileDefinition definition = CreateInstance<ProjectileDefinition>();
             definition.SetId(id);
             definition._speed = speed;
@@ -68,6 +96,7 @@ namespace _Project.Code.Shared.Combat
             definition._radius = radius;
             definition._lifetimeTicks = lifetimeTicks;
             definition._maxSubstep = maxSubstep;
+            definition._hitsCharacters = hitsCharacters;
             definition._impactEffects = new List<CombatEffectData>(impactEffects);
 
             return definition;

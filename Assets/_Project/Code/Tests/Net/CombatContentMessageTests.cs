@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 using FishNet.Serializing;
@@ -22,7 +22,8 @@ namespace _Project.Code.Tests.Net
                 MaxZoom = 7.5f,
                 ShoulderOffset = new Vector3(0.4f, 0.8f, -0.2f),
                 PivotOffset = new Vector3(-0.1f, 1.2f, 0.3f),
-                CollisionMargin = 0.125f
+                CollisionMargin = 0.125f,
+                CollisionProbeRadius = 0.375f
             };
 
             CombatContentMessage received = RoundTrip(new CombatContentMessage(HASH, aim));
@@ -33,6 +34,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.Aim.ShoulderOffset, Is.EqualTo(aim.ShoulderOffset));
             Assert.That(received.Aim.PivotOffset, Is.EqualTo(aim.PivotOffset));
             Assert.That(received.Aim.CollisionMargin, Is.EqualTo(aim.CollisionMargin));
+            Assert.That(received.Aim.CollisionProbeRadius, Is.EqualTo(aim.CollisionProbeRadius));
         }
 
         [Test]
@@ -61,6 +63,7 @@ namespace _Project.Code.Tests.Net
             ProjectileVisualMessage message = new ProjectileVisualMessage(
                 14u,
                 91u,
+                3,
                 new Vector3(1.25f, 2.5f, -3.75f),
                 new Vector3(-4.5f, 6.25f, 7.5f),
                 -9.81f,
@@ -75,10 +78,63 @@ namespace _Project.Code.Tests.Net
 
             Assert.That(received.SourceNetworkId, Is.EqualTo(message.SourceNetworkId));
             Assert.That(received.PredictionKey, Is.EqualTo(message.PredictionKey));
+            Assert.That(received.DefinitionId, Is.EqualTo(message.DefinitionId));
             Assert.That(received.Position, Is.EqualTo(message.Position));
             Assert.That(received.Velocity, Is.EqualTo(message.Velocity));
             Assert.That(received.Gravity, Is.EqualTo(message.Gravity));
             Assert.That(received.LifetimeSeconds, Is.EqualTo(message.LifetimeSeconds));
+        }
+
+        /// <remarks>
+        /// У зоны нет ни сетевого объекта, ни потока состояния, поэтому это единственное
+        /// сообщение о ней: потеряется формат — и области не будет видно совсем.
+        /// </remarks>
+        [Test]
+        public void ZoneVisualMessage_SurvivesSerialization()
+        {
+            ZoneVisualMessage message = new ZoneVisualMessage(
+                77u,
+                2,
+                new Vector3(-8.5f, 12.25f, 4.75f),
+                2.5f,
+                2f,
+                9.5f);
+
+            Writer writer = new Writer();
+            writer.WriteZoneVisualMessage(message);
+
+            ArraySegment<byte> bytes = writer.GetArraySegment();
+            Reader reader = new Reader(bytes, null);
+            ZoneVisualMessage received = reader.ReadZoneVisualMessage();
+
+            Assert.That(received.Key, Is.EqualTo(message.Key));
+            Assert.That(received.DefinitionId, Is.EqualTo(message.DefinitionId));
+            Assert.That(received.Position, Is.EqualTo(message.Position));
+            Assert.That(received.Radius, Is.EqualTo(message.Radius));
+            Assert.That(received.Height, Is.EqualTo(message.Height));
+            Assert.That(received.LifetimeSeconds, Is.EqualTo(message.LifetimeSeconds));
+        }
+
+        /// <remarks>
+        /// Тик удара едет в сообщении не для красоты: по нему подтверждение сервера узнаёт
+        /// вспышку, которую атакующий уже показал сам. Потеряйся он в формате — и владелец
+        /// получал бы вторую вспышку поверх своей.
+        /// </remarks>
+        [Test]
+        public void CombatParryMessage_SurvivesSerialization()
+        {
+            CombatParryMessage message = new CombatParryMessage(7u, 12u, new Vector3(1.5f, 2.25f, -3f), 812u);
+            Writer writer = new Writer();
+            writer.WriteCombatParryMessage(message);
+
+            ArraySegment<byte> bytes = writer.GetArraySegment();
+            Reader reader = new Reader(bytes, null);
+            CombatParryMessage received = reader.ReadCombatParryMessage();
+
+            Assert.That(received.TargetNetworkId, Is.EqualTo(message.TargetNetworkId));
+            Assert.That(received.SourceNetworkId, Is.EqualTo(message.SourceNetworkId));
+            Assert.That(received.Position, Is.EqualTo(message.Position));
+            Assert.That(received.OriginalTick, Is.EqualTo(message.OriginalTick));
         }
 
         [Test]

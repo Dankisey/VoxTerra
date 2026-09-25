@@ -1,8 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using Entitas;
 using Unity.Mathematics;
@@ -86,18 +87,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                     break;
 
                 case DirectionCombatTargetingData direction:
-                    targets.Direction = forward;
-                    targets.Point = origin + forward * direction.Distance;
+                    ResolveAimPoint(source, usage, origin, direction.Distance, candidates, ref targets);
 
                     break;
 
                 case AimPointCombatTargetingData aimPoint:
-                    ResolveAimPoint(source, usage, origin, aimPoint.MaxDistance, ref targets);
+                    ResolveAimPoint(source, usage, origin, aimPoint.MaxDistance, candidates, ref targets);
 
                     break;
 
                 case PointFromAimCombatTargetingData pointFromAim:
-                    ResolveAimPoint(source, usage, origin, pointFromAim.MaxDistance, ref targets);
+                    ResolveAimPoint(source, usage, origin, pointFromAim.MaxDistance, candidates, ref targets);
 
                     break;
 
@@ -139,30 +139,52 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             request.AddAbilityTargets(targets);
         }
 
-        /// <summary>Точка под виртуальным прицелом: та же геометрия, по которой летит стрела.</summary>
+        /// <summary>
+        /// Точка под виртуальным прицелом: та же геометрия, по которой летит стрела.
+        /// </summary>
+        /// <remarks>
+        /// Ею пользуется и направленный targeting: «по прицелу» означает «в точку, которую
+        /// показывает перекрестие», а не «вдоль взгляда персонажа». Луч взгляда выходит
+        /// из середины камеры, а камера стоит у плеча и выше руки — снаряд, пущенный вдоль
+        /// взгляда из руки, уходил левее и ниже перекрестия ровно на это смещение.
+        ///
+        /// Дальность targeting работает пределом: дальше неё способность не бросает, и точка
+        /// прицела обрезается по ней же.
+        /// </remarks>
         private void ResolveAimPoint(
             GameEntity source,
             AbilityUsageRequestComponent usage,
             float3 origin,
             float maxDistance,
+            List<GameEntity> candidates,
             ref AbilityTargetBuffer targets)
         {
-            CombatCameraPose desired = CombatCameraMath.DesiredPose(
-                origin,
-                usage.Yaw,
-                usage.Pitch,
-                usage.CombatZoom,
-                _catalog.Aim);
-            CombatCameraPose camera = CombatCameraMath.ResolveCollision(_world, desired, _catalog.Aim.CollisionMargin);
-            CombatAimRay ray = CombatCameraMath.AimRayOf(camera);
-            float distance = math.max(MIN_DISTANCE, maxDistance);
+            CombatAimRay ray = new CombatAimRay(
+                CombatAimOrigin.Of(origin, _catalog.Aim, InputOf(usage)),
+                BowMathDirection(usage));
 
-            if (VoxelRaycast.TryFirstSolid(_world, ray.Origin, ray.Direction, distance, out float wallDistance))
-                distance = wallDistance;
+            // Дальность способности отмеряется от персонажа, а не от камеры: камера висит
+            // в двух-шести метрах позади, и луч, обрезанный её дальностью, ставил бы точку
+            // вдвое ближе заявленного. Поэтому луч сначала пускается с запасом на это
+            // расстояние, а результат уже подрезается по настоящему пределу.
+            float reach = math.max(MIN_DISTANCE, maxDistance);
+            float distance = CombatAimRayCast.DistanceToFirstBlocker(
+                _world,
+                ray,
+                reach + math.distance(ray.Origin, origin),
+                candidates,
+                usage.SourceNetworkId);
 
             float3 point = ray.Origin + ray.Direction * distance;
             float3 offset = point - origin;
             float length = math.length(offset);
+
+            if (length > reach)
+            {
+                point = origin + offset / length * reach;
+                offset = point - origin;
+                length = reach;
+            }
 
             targets.Point = point;
             targets.Direction = length > MIN_DISTANCE ? offset / length : ray.Direction;
@@ -182,6 +204,28 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 0f,
                 0,
                 1f);
+        }
+
+        /// <summary>Часть намерения, из которой считается прицел: углы взгляда и камера.</summary>
+        /// <remarks>
+        /// Запрос способности несёт эти поля отдельно — самой команды ввода у него нет,
+        /// она к моменту применения уже сменилась. Собрать их обратно в команду дешевле,
+        /// чем заводить второй способ спросить «откуда смотрит прицел».
+        /// </remarks>
+        private static InputCommand InputOf(AbilityUsageRequestComponent usage)
+        {
+            return new InputCommand(
+                usage.Tick,
+                float2.zero,
+                usage.Yaw,
+                usage.Pitch,
+                false,
+                PlayerInputButtons.None,
+                PlayerInputButtons.None,
+                usage.CombatZoom,
+                usage.RequestId,
+                usage.Tick,
+                usage.CameraPosition);
         }
 
         private static float3 BowMathDirection(AbilityUsageRequestComponent usage)

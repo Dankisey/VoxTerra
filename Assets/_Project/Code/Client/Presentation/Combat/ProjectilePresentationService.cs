@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Net;
 using FishNet.Managing;
@@ -8,25 +8,29 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Показывает transient-стрелы, не вмешиваясь в авторитетную симуляцию.</summary>
+    /// <summary>Показывает transient-снаряды, не вмешиваясь в авторитетную симуляцию.</summary>
     /// <remarks>
     /// Владелец получает событие сразу из своего предсказанного моста; серверное сообщение
     /// с тем же ключом только выравнивает положение и скорость. Зрители получают только
     /// серверное сообщение, поэтому никогда не увидят непринятую сервером стрелу.
+    ///
+    /// <b>Модель берётся по номеру снаряда из клиентского каталога.</b> Раньше сервис получал
+    /// один меш на все снаряды — пока снаряд был один, это было правдой, а с появлением
+    /// метательного ножа он рисовал нож стрелой.
     /// </remarks>
     public sealed class ProjectilePresentationService : IInitializable, IDisposable, ITickable
     {
         private readonly NetworkManager _network;
-        private readonly Mesh _arrowMesh;
+        private readonly CombatVisualCatalog _catalog;
         private readonly Material _material;
         private readonly Dictionary<int, PlayerNetworkBridge> _bridges = new Dictionary<int, PlayerNetworkBridge>();
-        private readonly Dictionary<ulong, ProjectileVisual> _visuals = new Dictionary<ulong, ProjectileVisual>();
+        private readonly Dictionary<ulong, FlyingProjectile> _visuals = new Dictionary<ulong, FlyingProjectile>();
         private readonly List<ulong> _expiredKeys = new List<ulong>();
 
-        public ProjectilePresentationService(NetworkManager network, Mesh arrowMesh, Material material)
+        public ProjectilePresentationService(NetworkManager network, CombatVisualCatalog catalog, Material material)
         {
             _network = network;
-            _arrowMesh = arrowMesh;
+            _catalog = catalog;
             _material = material;
         }
 
@@ -62,7 +66,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
             _expiredKeys.Clear();
 
-            foreach (KeyValuePair<ulong, ProjectileVisual> pair in _visuals)
+            foreach (KeyValuePair<ulong, FlyingProjectile> pair in _visuals)
             {
                 if (pair.Value.Advance(deltaTime) == false)
                     continue;
@@ -109,14 +113,17 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             ulong key = KeyOf(message.SourceNetworkId, message.PredictionKey);
 
-            if (_visuals.TryGetValue(key, out ProjectileVisual visual))
+            if (_visuals.TryGetValue(key, out FlyingProjectile flying))
             {
-                visual.Apply(message);
+                flying.Apply(message);
 
                 return;
             }
 
-            _visuals.Add(key, new ProjectileVisual(message, _arrowMesh, _material));
+            if (_catalog.TryGetProjectile(message.DefinitionId, out ProjectileVisual visual) == false)
+                return;
+
+            _visuals.Add(key, new FlyingProjectile(message, visual.Mesh, _material));
         }
 
         private void OnProjectileCancelled(uint sourceNetworkId, uint predictionKey)
@@ -126,16 +133,16 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private void RemoveVisual(ulong key)
         {
-            if (_visuals.TryGetValue(key, out ProjectileVisual visual) == false)
+            if (_visuals.TryGetValue(key, out FlyingProjectile flying) == false)
                 return;
 
-            visual.Destroy();
+            flying.Destroy();
             _visuals.Remove(key);
         }
 
         private void DestroyAll()
         {
-            foreach (KeyValuePair<ulong, ProjectileVisual> pair in _visuals)
+            foreach (KeyValuePair<ulong, FlyingProjectile> pair in _visuals)
                 pair.Value.Destroy();
 
             _visuals.Clear();
@@ -153,7 +160,8 @@ namespace _Project.Code.Client.Presentation.Combat
             return ((ulong)sourceNetworkId << 32) | predictionKey;
         }
 
-        private sealed class ProjectileVisual
+        /// <summary>Один снаряд на экране: меш, скорость и страховочный срок.</summary>
+        private sealed class FlyingProjectile
         {
             private readonly GameObject _object;
 
@@ -166,7 +174,7 @@ namespace _Project.Code.Client.Presentation.Combat
             /// как её ждёт <see cref="RotateAlongVelocity"/>. Масштаб не трогается: воксельный
             /// меш уже приходит в метрах.
             /// </remarks>
-            public ProjectileVisual(ProjectileVisualMessage message, Mesh mesh, Material material)
+            public FlyingProjectile(ProjectileVisualMessage message, Mesh mesh, Material material)
             {
                 _object = new GameObject("ProjectileVisual");
                 _object.AddComponent<MeshFilter>().sharedMesh = mesh;

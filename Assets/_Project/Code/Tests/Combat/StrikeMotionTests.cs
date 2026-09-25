@@ -43,6 +43,9 @@ namespace _Project.Code.Tests.Combat
 
         private const ushort FIRST_STRIKE_ANIMATION_ID = 1;
 
+        /// <summary>Парирование. Единственная способность, которая держит оружие в руке.</summary>
+        private const ushort PARRY_ABILITY_ID = 9;
+
         /// <summary>Насколько финальные позы разных ударов обязаны отличаться.</summary>
         private const float MIN_FINISH_SPREAD_DEGREES = 30f;
 
@@ -436,6 +439,59 @@ namespace _Project.Code.Tests.Combat
                 AssertSamePose(motion.Recovery.To, motion.Finish.From, name + ", отход -> фиксация");
                 AssertSamePose(motion.Finish.From, motion.Finish.To, name + ", фиксация");
             }
+        }
+
+        /// <remarks>
+        /// Требование к рисунку парирования, заданное словами: персонаж держит меч перед собой
+        /// <b>горизонтально</b> и придерживает лезвие второй рукой. Из этого видно, чем он
+        /// собирается ловить удар, — а из позы, в которой клинок смотрит куда попало, не видно
+        /// ничего, и защита выглядит случайной.
+        ///
+        /// Проверяется вся активная фаза, а не одна поза: это окно парирования целиком, и
+        /// стойка обязана означать состояние каждый его тик.
+        /// </remarks>
+        [Test]
+        public void Asset_ParryHoldsTheBladeAcrossTheFrontWithBothHands()
+        {
+            CombatAnimationCatalog presentation = LoadPresentation();
+            AbilityDefinition parry = LoadCombat().Definitions.AbilityById(PARRY_ABILITY_ID);
+
+            StrikeAnimation animation = StrikeOf(presentation, parry);
+
+            Assert.That(animation.DrawsFromSheath, Is.True, "парирование ловит удар без клинка в руке");
+            Assert.That(animation.Motion.UsesOffHand, Is.True, "вторая кисть не придерживает лезвие");
+
+            for (int index = 0; index <= SAMPLES; index++)
+            {
+                StrikeSample sample = StrikeMotion.Evaluate(
+                    animation.Motion,
+                    CombatActionPhase.Active,
+                    (float)index / SAMPLES);
+                string where = "парирование, t=" + (float)index / SAMPLES;
+
+                Assert.That(math.abs(sample.BladeDirection.y), Is.LessThan(0.2f), where + ": клинок не горизонтален");
+                Assert.That(math.abs(sample.BladeDirection.x), Is.GreaterThan(0.9f), where + ": клинок не лежит поперёк");
+                Assert.That(sample.Hand.z, Is.GreaterThan(0.3f), where + ": кисть с рукоятью не вынесена вперёд");
+                Assert.That(sample.OffHand.z, Is.GreaterThan(0.3f), where + ": вторая кисть не вынесена вперёд");
+                Assert.That(
+                    DistanceToBlade(sample, sample.OffHand),
+                    Is.LessThan(0.12f),
+                    where + ": вторая кисть не лежит на лезвии");
+            }
+        }
+
+        /// <summary>Насколько точка отстоит от отрезка клинка.</summary>
+        private static float DistanceToBlade(in StrikeSample sample, float3 point)
+        {
+            float3 blade = StrikeMotion.TipOf(sample) - sample.Hand;
+            float length = math.lengthsq(blade);
+
+            if (length < math.EPSILON)
+                return math.distance(point, sample.Hand);
+
+            float t = math.saturate(math.dot(point - sample.Hand, blade) / length);
+
+            return math.distance(point, sample.Hand + blade * t);
         }
 
         /// <summary>Позы действий, которые бьют: удар оружия или удар конечностью.</summary>

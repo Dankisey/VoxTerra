@@ -56,6 +56,9 @@ namespace _Project.Code.Shared.Combat
 
             if (aim.CollisionMargin < 0f)
                 errors.Add("Боевой прицел: collision margin не может быть отрицательным");
+
+            if (aim.CollisionProbeRadius < 0f)
+                errors.Add("Прицел: радиус щупа камеры не может быть отрицательным");
         }
 
         private static void ValidateDodge(DodgeDefinition dodge, List<string> errors)
@@ -384,6 +387,11 @@ namespace _Project.Code.Shared.Combat
                     if (invulnerability.DurationTicks <= 0)
                         errors.Add(owner + ": неуязвимость " + i + " должна длиться дольше нуля тиков");
                 }
+                else if (effect is GrantInvisibilityCombatEffectData invisibility)
+                {
+                    if (invisibility.DurationTicks <= 0)
+                        errors.Add(owner + ": невидимость " + i + " должна длиться дольше нуля тиков");
+                }
                 else if (effect is StaggerCombatEffectData stagger)
                 {
                     if (stagger.DurationTicks < 0)
@@ -468,6 +476,12 @@ namespace _Project.Code.Shared.Combat
         /// Ноль в периоде опаснее прочих опечаток: зона с ним срабатывала бы каждый тик,
         /// то есть в тридцать раз чаще задуманного, и заметили бы это по мгновенной смерти
         /// того, кто в неё зашёл.
+        ///
+        /// <b>Пустой список эффектов у зоны законен</b>, в отличие от способности и снаряда.
+        /// Зона — единственное, что умеет просто стоять в мире и быть видимым: облако дыма
+        /// ничего не делает, оно показывает окно неуязвимости, которое выдал себе сам
+        /// исполнитель. Проверять тут нечего, а требовать эффект значило бы просить приписать
+        /// дыму механику, которой у него нет.
         /// </remarks>
         private static void ValidateZone(
             ZoneDefinition zone,
@@ -497,7 +511,7 @@ namespace _Project.Code.Shared.Combat
             if (zone.MaxTargets < 1 || zone.MaxTargets > CombatRuntimeLimits.TARGET_CAPACITY)
                 errors.Add(owner + ": max targets вне предела");
 
-            ValidateEffects(zone.Effects, owner, statusIds, statIds, damageTypeIds, projectileIds, errors);
+            ValidateEffects(zone.Effects, owner, statusIds, statIds, damageTypeIds, projectileIds, errors, false);
         }
 
         private static void ValidateStatDefinitions(IReadOnlyList<StatDefinition> stats, List<string> errors)

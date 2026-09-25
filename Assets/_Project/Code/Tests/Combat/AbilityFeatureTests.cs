@@ -137,6 +137,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(other.health.Current, Is.EqualTo(50f).Within(0.0001f));
         }
 
+        /// <remarks>
+        /// Залп собран на targeting «на себя»: точки прицела у него нет вовсе, и снаряды летят
+        /// вдоль взгляда из груди. Это и проверяется заодно — способность, которая не считала
+        /// точку, не имеет права стрелять себе под ноги.
+        /// </remarks>
         [Test]
         public void BurningVolley_IsAssembledFromDataAlone()
         {
@@ -231,6 +236,57 @@ namespace _Project.Code.Tests.Combat
             Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "парирование пропустило урон");
             Assert.That(enemy.hasStaggerUntilTick, Is.True, "атакующий не получил сдачи");
             Assert.That(enemy.staggerUntilTick.Value, Is.EqualTo(2u + (uint)PARRY_STAGGER_TICKS));
+        }
+
+        /// <remarks>
+        /// Окно ловит <b>один</b> удар и закрывается им же. Без этого одно нажатие держало
+        /// защиту весь свой срок, и парирование превращалось в блок: секунда неуязвимости
+        /// к ближнему бою вместо угаданного момента. Закрытое окно заодно гасит обводку —
+        /// по ней игрок и видит, что защита израсходована.
+        /// </remarks>
+        [Test]
+        public void Parry_ClosesItsWindowWithTheHitItCaught()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+
+            StartAbility(caster, PARRY_ID, 0);
+            ExecuteAndClean(1u);
+            StopAction(caster);
+
+            StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
+            ExecuteAndClean(2u);
+
+            Assert.That(caster.parryWindow.UntilTick, Is.LessThanOrEqualTo(2u), "окно осталось открытым после пойманного удара");
+
+            StopAction(enemy);
+            StartAbility(enemy, DASH_STRIKE_ID, 0, 3u);
+            ExecuteAndClean(3u);
+
+            Assert.That(caster.health.Current, Is.LessThan(100f), "закрытое окно продолжает гасить удары");
+        }
+
+        /// <remarks>
+        /// Стойка защиты кончается вместе с окном. Действие парирования длится ровно столько,
+        /// сколько открыто окно, поэтому после пойманного удара персонаж, продолжающий стоять
+        /// с клинком перед собой, показывает защиту, которой у него уже нет.
+        /// </remarks>
+        [Test]
+        public void Parry_EndsTheGuardWhenItCatchesAHit()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+
+            StartAbility(caster, PARRY_ID, 0);
+            ExecuteAndClean(1u);
+
+            StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
+            ExecuteAndClean(2u);
+
+            Assert.That(
+                caster.combatActionState.ActionId,
+                Is.EqualTo((ushort)CombatActionId.None),
+                "стойка защиты осталась стоять после пойманного удара");
         }
 
         /// <remarks>

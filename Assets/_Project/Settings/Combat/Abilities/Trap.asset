@@ -19,17 +19,21 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 12
   _targeting:
-    rid: 4283931586350284821
+    rid: 4283932071950811395
   _effects:
-  - rid: 4283931586350284822
+  - rid: 4283932071950811396
+  _selfImpulse:
+    _speed: 0
+    _liftShare: 0
+    _awayFromAim: 0
   references:
     version: 2
     RefIds:
-    - rid: 4283931586350284821
-      type: {class: PointFromAimCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+    - rid: 4283932071950811395
+      type: {class: DirectionCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
-        _maxDistance: 10
-    - rid: 4283931586350284822
-      type: {class: SpawnZoneCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+        _distance: 10
+    - rid: 4283932071950811396
+      type: {class: SpawnProjectileCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
-        _zone: {fileID: 11400000, guid: 23e96f896b69bc34c8df6e45738c9b36, type: 2}
+        _projectile: {fileID: 11400000, guid: 73a0ae4d4d910ec4bba4c09b0ad5ef24, type: 2}

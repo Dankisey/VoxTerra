@@ -246,6 +246,98 @@ namespace _Project.Code.Tests.Movement
             Assert.AreEqual(0u, result.CombatModeUntilTick);
         }
 
+        /// <summary>
+        /// Толчок в воздухе не тормозится, а его вертикаль отрабатывается один раз.
+        /// </summary>
+        /// <remarks>
+        /// Это жалоба на скачок целиком. Раньше накопитель затухал каждый тик вместе
+        /// с вертикалью, поэтому подъём подкачивался заново весь полёт, а горизонталь
+        /// к апогею падала до трети: снаружи скачок увязал в воздухе.
+        /// </remarks>
+        [Test]
+        public void Execute_AirborneImpulse_KeepsItsHorizontalSpeedAndSpendsLiftOnce()
+        {
+            const float PUSH = 32f;
+            const float LIFT = 32f * 0.12f;
+
+            PlayerSimulationState state = new PlayerSimulationState
+            {
+                Movement = new MovementState
+                {
+                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Rotation = quaternion.identity,
+                    IsGrounded = true
+                },
+                PendingImpulse = new float3(0f, LIFT, PUSH)
+            };
+            MovementBody body = Body();
+            InputCommand input = new InputCommand(1u, float2.zero, 0f, 0f, false);
+
+            PlayerSimulationState first = PlayerSimulationStep.Execute(
+                state,
+                input,
+                body,
+                _world,
+                _world.MovementSettings);
+
+            Assert.That(first.Movement.IsGrounded, Is.False, "скачок обязан оторвать персонажа от земли");
+            Assert.That(first.PendingImpulse.y, Is.EqualTo(0f), "вертикаль отрабатывается один раз");
+            Assert.That(first.PendingImpulse.z, Is.EqualTo(PUSH), "в воздухе горизонталь не гаснет");
+
+            PlayerSimulationState second = PlayerSimulationStep.Execute(
+                first,
+                new InputCommand(2u, float2.zero, 0f, 0f, false),
+                body,
+                _world,
+                _world.MovementSettings);
+
+            Assert.That(second.Movement.Velocity.z, Is.EqualTo(PUSH).Within(0.001f));
+        }
+
+        /// <remarks>
+        /// На земле затухание остаётся: там горизонтальную скорость и так перезадаёт ввод,
+        /// и без множителя отброс в один тик не сдвинул бы никого.
+        /// </remarks>
+        [Test]
+        public void Execute_GroundedImpulse_FadesByItsShare()
+        {
+            const float PUSH = 20f;
+
+            PlayerSimulationState state = new PlayerSimulationState
+            {
+                Movement = new MovementState
+                {
+                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Rotation = quaternion.identity,
+                    IsGrounded = true
+                },
+                PendingImpulse = new float3(0f, 0f, PUSH)
+            };
+
+            PlayerSimulationState result = PlayerSimulationStep.Execute(
+                state,
+                new InputCommand(1u, float2.zero, 0f, 0f, false),
+                Body(),
+                _world,
+                _world.MovementSettings);
+
+            Assert.That(result.Movement.IsGrounded, Is.True);
+            Assert.That(
+                result.PendingImpulse.z,
+                Is.EqualTo(PUSH * _world.MovementSettings.KnockbackKeptPerTick).Within(0.001f));
+        }
+
+        private static MovementBody Body()
+        {
+            return new MovementBody
+            {
+                Radius = MovementTestWorld.CHARACTER_RADIUS,
+                Height = MovementTestWorld.CHARACTER_HEIGHT,
+                Speed = SPEED,
+                JumpSpeed = JUMP_SPEED
+            };
+        }
+
         /// <summary>Та же команда, но с другой нажатой кнопкой.</summary>
         private static InputCommand Pressing(InputCommand input, PlayerInputButtons button)
         {

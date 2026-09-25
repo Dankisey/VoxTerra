@@ -11,7 +11,7 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Ability.AbilityUsageRequestComponent abilityUsageRequest { get { return (_Project.Code.Shared.Gameplay.Features.Ability.AbilityUsageRequestComponent)GetComponent(GameComponentsLookup.AbilityUsageRequest); } }
     public bool hasAbilityUsageRequest { get { return HasComponent(GameComponentsLookup.AbilityUsageRequest); } }
 
-    public void AddAbilityUsageRequest(uint newSourceNetworkId, ushort newAbilityId, ushort newRequestId, uint newTick, float newYaw, float newPitch, byte newCombatZoom) {
+    public void AddAbilityUsageRequest(uint newSourceNetworkId, ushort newAbilityId, ushort newRequestId, uint newTick, float newYaw, float newPitch, byte newCombatZoom, Unity.Mathematics.float3 newCameraPosition) {
         var index = GameComponentsLookup.AbilityUsageRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.Ability.AbilityUsageRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityUsageRequestComponent));
         component.SourceNetworkId = newSourceNetworkId;
@@ -21,10 +21,11 @@ public partial class GameEntity {
         component.Yaw = newYaw;
         component.Pitch = newPitch;
         component.CombatZoom = newCombatZoom;
+        component.CameraPosition = newCameraPosition;
         AddComponent(index, component);
     }
 
-    public void ReplaceAbilityUsageRequest(uint newSourceNetworkId, ushort newAbilityId, ushort newRequestId, uint newTick, float newYaw, float newPitch, byte newCombatZoom) {
+    public void ReplaceAbilityUsageRequest(uint newSourceNetworkId, ushort newAbilityId, ushort newRequestId, uint newTick, float newYaw, float newPitch, byte newCombatZoom, Unity.Mathematics.float3 newCameraPosition) {
         var index = GameComponentsLookup.AbilityUsageRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.Ability.AbilityUsageRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityUsageRequestComponent));
         component.SourceNetworkId = newSourceNetworkId;
@@ -34,6 +35,7 @@ public partial class GameEntity {
         component.Yaw = newYaw;
         component.Pitch = newPitch;
         component.CombatZoom = newCombatZoom;
+        component.CameraPosition = newCameraPosition;
         ReplaceComponent(index, component);
     }
 

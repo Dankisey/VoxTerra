@@ -1,4 +1,4 @@
-using _Project.Code.Server.Net.Systems;
+﻿using _Project.Code.Server.Net.Systems;
 using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Server.Net
@@ -14,6 +14,7 @@ namespace _Project.Code.Server.Net
             Add(systems.Get<WriteEntityStateToTransformSystem>());
             Add(systems.Get<WriteEntityStateToBridgeSystem>());
             Add(systems.Get<SynchronizeProjectileVisualsSystem>());
+            Add(systems.Get<SynchronizeZoneVisualsSystem>());
             Add(systems.Get<SynchronizeCombatFeedbackSystem>());
         }
     }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
@@ -92,7 +92,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 tick,
                 action.LockedYaw,
                 source.input.Value.Pitch,
-                source.input.Value.CombatZoom);
+                source.input.Value.CombatZoom,
+                source.input.Value.CameraPosition);
         }
 
         private static ushort AbilityIdOf(AbilityLoadoutComponent loadout, byte slot)

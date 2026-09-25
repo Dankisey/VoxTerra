@@ -348,7 +348,7 @@ MonoBehaviour:
   _maximumClientPacketSize: 20480
   _intermediateLayer: {fileID: 0}
   _latencySimulator:
-    _enabled: 1
+    _enabled: 0
     _simulateHost: 1
     _latency: 75
     _outOfOrder: 0.20000000298023224
@@ -497,8 +497,10 @@ MonoBehaviour:
   _characterCatalog: {fileID: 11400000, guid: 3c9268f19efafb04bb01c2c0208464af, type: 2}
   _weaponVisualCatalog: {fileID: 11400000, guid: 714924ffcf0b4f65aae0c3ba43ce4b76, type: 2}
   _combatAnimationCatalog: {fileID: 11400000, guid: 4b0f1c6d2e8a4d3fb1c7a95d6e3f2a10, type: 2}
-  _arrowMesh: {fileID: -8670151273213183110, guid: 0019bd45590544b5a8866be253312f90, type: 3}
+  _combatVisualCatalog: {fileID: 11400000, guid: cef24bd10515e3d4694b386ff539eaca, type: 2}
   _characterMaterial: {fileID: 2100000, guid: cd1b213033cf70f44beb35df6b8b1325, type: 2}
+  _areaMaterial: {fileID: 2100000, guid: 25a459410d5ba5541bbeb923418fddd5, type: 2}
+  _outlineMaterial: {fileID: 2100000, guid: 41ac281ac46c0714a98c12c5bdbd4382, type: 2}
   _characterAnimation: {fileID: 11400000, guid: 3cbf68dc8db980246849b73af10c4a91, type: 2}
   _cameraSettings: {fileID: 11400000, guid: 9d27d6a58b3a23c4c8e66c16b6c3bf66, type: 2}
 --- !u!114 &1010886990

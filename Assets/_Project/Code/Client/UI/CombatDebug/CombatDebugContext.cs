@@ -63,6 +63,9 @@ namespace _Project.Code.Client.UI.CombatDebug
         /// </remarks>
         public readonly AbilitySlots Abilities;
 
+        /// <summary>До какого тика игрок невидим: без этого числа дым проверяется вслепую.</summary>
+        public readonly uint InvisibleUntilTick;
+
         public CombatDebugContext(
             uint tick,
             uint networkId,
@@ -77,7 +80,8 @@ namespace _Project.Code.Client.UI.CombatDebug
             float damageTakenMultiplier = 1f,
             int statModifierCount = 0,
             uint effectInvulnerableUntilTick = 0u,
-            uint parryUntilTick = 0u)
+            uint parryUntilTick = 0u,
+            uint invisibleUntilTick = 0u)
         {
             Tick = tick;
             NetworkId = networkId;
@@ -93,6 +97,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             StatModifierCount = statModifierCount;
             EffectInvulnerableUntilTick = effectInvulnerableUntilTick;
             ParryUntilTick = parryUntilTick;
+            InvisibleUntilTick = invisibleUntilTick;
         }
     }
 }

@@ -19,20 +19,24 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 14
   _targeting:
-    rid: 4283931586350284812
+    rid: 4283932071950811384
   _effects:
-  - rid: 4283931586350284813
-  - rid: 4283931586350284814
+  - rid: 4283932071950811385
+  - rid: 4283932071950811386
+  _selfImpulse:
+    _speed: 0
+    _liftShare: 0
+    _awayFromAim: 0
   references:
     version: 2
     RefIds:
-    - rid: 4283931586350284812
+    - rid: 4283932071950811384
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283931586350284813
+    - rid: 4283932071950811385
       type: {class: HealCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 35
-    - rid: 4283931586350284814
+    - rid: 4283932071950811386
       type: {class: CleanseCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 

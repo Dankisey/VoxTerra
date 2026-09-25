@@ -1,4 +1,4 @@
-// Материал частей персонажа: цвет вершины из .vox, умноженный на тонировку части.
+﻿// Материал частей персонажа: цвет вершины из .vox, умноженный на тонировку части.
 //
 // Отличий от ChunkVertexColor два. Первое: появилось свойство _Tint, и правило цвета такое —
 // белый воксель даёт ровно цвет тонировки, серый даёт затемнённый её вариант. Второе:
@@ -7,6 +7,19 @@
 // MaterialPropertyBlock, не плодя материалы.
 //
 // Освещение то же самое, что у чанков: один направленный источник плюс сферические гармоники.
+//
+// ДВА СОСТОЯНИЯ ПОВЕРХ ОБЫЧНОГО ВИДА, и оба ставятся через MaterialPropertyBlock.
+//
+// _Ghost — невидимость. Цвет уходит в серый, а прозрачность сделана «сеткой»: пиксели
+// выбрасываются по шуму (clip), а не смешиваются альфой. Так сделано потому, что честная
+// альфа потребовала бы другой очереди рендера и выключенной записи в глубину — то есть
+// второго материала и сортировки персонажа относительно мира. Выбрасывание пикселей даёт
+// тот же эффект «сквозь него видно», не трогая ни очередь, ни глубину, и работает во всех
+// трёх проходах сразу, так что у призрака слабеет и тень.
+//
+// Обводка состояния живёт НЕ здесь, а в отдельном шейдере OutlineHull.shader на своих
+// объектах: её проход обязан идти после всех непрозрачных, иначе части персонажа затирают
+// обводку друг друга в том порядке, в каком их рисуют.
 Shader "CubePG/Character Vertex Color"
 {
     Properties
@@ -15,6 +28,7 @@ Shader "CubePG/Character Vertex Color"
         _AmbientBoost ("Ambient Boost", Range(0, 1)) = 0.05
         _DamageFlashColor ("Damage Flash Color", Color) = (1, 0.18, 0.08, 1)
         _DamageFlash ("Damage Flash", Range(0, 1)) = 0
+        _Ghost ("Ghost", Range(0, 1)) = 0
     }
 
     SubShader
@@ -46,12 +60,14 @@ Shader "CubePG/Character Vertex Color"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "CharacterGhost.hlsl"
 
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
+                UNITY_DEFINE_INSTANCED_PROP(float, _Ghost)
             UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
 
             struct Attributes
@@ -93,6 +109,9 @@ Shader "CubePG/Character Vertex Color"
             {
                 UNITY_SETUP_INSTANCE_ID(input);
 
+                half ghost = saturate(UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Ghost));
+                ClipByGhost(input.positionCS.xy, ghost);
+
                 float3 normalWS = normalize(input.normalWS);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
@@ -106,7 +125,7 @@ Shader "CubePG/Character Vertex Color"
                 half3 flashColor = UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _DamageFlashColor).rgb;
                 half flash = saturate(UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _DamageFlash));
 
-                return half4(lerp(litColor, flashColor, flash), 1);
+                return half4(GrayedByGhost(lerp(litColor, flashColor, flash), ghost), 1);
             }
             ENDHLSL
         }
@@ -129,12 +148,14 @@ Shader "CubePG/Character Vertex Color"
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            #include "CharacterGhost.hlsl"
 
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
+                UNITY_DEFINE_INSTANCED_PROP(float, _Ghost)
             UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
 
             float3 _LightDirection;
@@ -149,6 +170,7 @@ Shader "CubePG/Character Vertex Color"
             struct ShadowVaryings
             {
                 float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             ShadowVaryings ShadowVertex(ShadowAttributes input)
@@ -156,6 +178,7 @@ Shader "CubePG/Character Vertex Color"
                 ShadowVaryings output = (ShadowVaryings)0;
 
                 UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
 
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
                 float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
@@ -174,6 +197,10 @@ Shader "CubePG/Character Vertex Color"
 
             half4 ShadowFragment(ShadowVaryings input) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(input);
+
+                ClipByGhost(input.positionCS.xy, saturate(UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Ghost)));
+
                 return 0;
             }
             ENDHLSL
@@ -195,12 +222,14 @@ Shader "CubePG/Character Vertex Color"
             #pragma multi_compile_instancing
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "CharacterGhost.hlsl"
 
             UNITY_INSTANCING_BUFFER_START(UnityPerMaterial)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _Tint)
                 UNITY_DEFINE_INSTANCED_PROP(float, _AmbientBoost)
                 UNITY_DEFINE_INSTANCED_PROP(float4, _DamageFlashColor)
                 UNITY_DEFINE_INSTANCED_PROP(float, _DamageFlash)
+                UNITY_DEFINE_INSTANCED_PROP(float, _Ghost)
             UNITY_INSTANCING_BUFFER_END(UnityPerMaterial)
 
             struct DepthAttributes
@@ -212,6 +241,7 @@ Shader "CubePG/Character Vertex Color"
             struct DepthVaryings
             {
                 float4 positionCS : SV_POSITION;
+                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             DepthVaryings DepthVertex(DepthAttributes input)
@@ -219,6 +249,7 @@ Shader "CubePG/Character Vertex Color"
                 DepthVaryings output = (DepthVaryings)0;
 
                 UNITY_SETUP_INSTANCE_ID(input);
+                UNITY_TRANSFER_INSTANCE_ID(input, output);
 
                 output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
 
@@ -227,6 +258,10 @@ Shader "CubePG/Character Vertex Color"
 
             half4 DepthFragment(DepthVaryings input) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(input);
+
+                ClipByGhost(input.positionCS.xy, saturate(UNITY_ACCESS_INSTANCED_PROP(UnityPerMaterial, _Ghost)));
+
                 return 0;
             }
             ENDHLSL

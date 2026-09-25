@@ -8,6 +8,7 @@
         private const ushort BOW_ID = 2;
         private const ushort ARROW_ID = 1;
         private const ushort KNIFE_ID = 2;
+        private const ushort TRAP_DART_ID = 3;
         private const ushort BURN_STATUS_ID = 1;
 
         private const ushort KICK_ABILITY_ID = 1;
@@ -19,6 +20,7 @@
         private const ushort SMOKE_SCREEN_ABILITY_ID = 7;
         private const ushort TRAP_ABILITY_ID = 8;
         private const ushort TRAP_ZONE_ID = 1;
+        private const ushort SMOKE_ZONE_ID = 2;
         private const ushort PARRY_ABILITY_ID = 9;
 
         private const ushort HEALTH_STAT_ID = 1;
@@ -131,12 +133,27 @@
         private const int TRAP_RECOVERY_TICKS = 12;
 
         /// <remarks>
-        /// У парирования самый короткий замах в наборе: это ответ на чужой удар, и три тика —
-        /// столько, сколько нужно, чтобы движение прочиталось, но не столько, чтобы опоздать.
+        /// Замах короткий — это ответ на чужой удар, — но не короче шести тиков: за три
+        /// персонаж выбрасывал клинок перед собой за десятую долю секунды, и снаружи это
+        /// читалось не движением, а телепортацией кисти. Окно от этого открывается на 0.2 с
+        /// после нажатия вместо 0.1.
         /// </remarks>
-        private const int PARRY_WINDUP_TICKS = 3;
+        private const int PARRY_WINDUP_TICKS = 6;
         private const int PARRY_ACTIVE_TICKS = 1;
-        private const int PARRY_RECOVERY_TICKS = 14;
+
+        /// <remarks>
+        /// Отход держит стойку ровно столько, сколько открыто окно: персонаж стоит с клинком
+        /// перед собой, пока парирование работает, и опускает его, когда оно кончилось.
+        /// Разойдутся эти два числа — и поза перестанет означать состояние.
+        ///
+        /// Число подобрано так, чтобы активная фаза плюс отход накрыли всё окно: 1 + 29 = 30.
+        /// <b>Стоит поза не сама по себе, а долей стояния внутри отхода</b> (<c>HoldShare</c>
+        /// в <c>Parry.asset</c>): без неё отход — это одна длинная интерполяция от стойки
+        /// к покою, и снаружи она читается как медленно уползающая рука, а не как защита.
+        /// Доля и длина отхода ходят парой: возврат занимает оставшиеся от доли тики, и сейчас
+        /// это 0.2 от 29, то есть те же шесть тиков.
+        /// </remarks>
+        private const int PARRY_RECOVERY_TICKS = 29;
 
         /// <remarks>
         /// Досягаемость удара считается от клинка, а не назначается на глаз: у катаны
@@ -198,7 +215,17 @@
         private const int KICK_CHARGES = 1;
 
         private const int KNIFE_THROW_CHARGES = 2;
-        private const float KNIFE_THROW_DISTANCE = 8f;
+
+        /// <remarks>
+        /// <b>Это дальность прицела, а не предел броска.</b> Нож летит, пока во что-нибудь
+        /// не воткнётся, и восемь метров тут когда-то означали «точку где-то впереди», которую
+        /// никто не читал. С тех пор как снаряд летит в точку под перекрестием, число стало
+        /// важным: близкая точка означает, что за ней нож уходит в сторону от луча прицела —
+        /// он пересекает его и продолжает вбок, и на двадцати метрах это уже метр вправо.
+        /// Двадцать пять метров держат линию броска почти параллельной лучу и при этом лежат
+        /// внутри того, куда нож вообще долетает.
+        /// </remarks>
+        private const float KNIFE_THROW_DISTANCE = 25f;
 
         /// <remarks>
         /// Клич слышно на восемь метров — примерно длина боевой площадки. Множители держатся
@@ -236,25 +263,48 @@
         /// классу с луком. Вертикали в нём вдвое меньше прежнего — высокий прыжок отдавал
         /// прыжком через препятствие, а не отскоком.
         ///
-        /// Отскок плоский нарочно: любая заметная вертикаль читается как прыжок, и персонаж
-        /// сначала уезжает назад, а потом отдельно падает. Горизонталь при 32 м/с и затухании
-        /// 0.75 за тик даёт около четырёх метров — это разрыв дистанции, а не шаг.
+        /// <b>Скачок подбрасывает высоко, и это требование пользователя от 2026-09-24.</b>
+        /// Прежний плоский уход при 32 м/с и доле 0.12 поднимал всего на 0.36 м — со стороны
+        /// он читался рывком по земле, а не прыжком.
+        ///
+        /// <b>Высота и дальность считаются из этих двух чисел, а не задаются отдельно.</b>
+        /// В воздухе горизонталь не затухает (см. <c>MovementStep.ImpulseKeptAfterTick</c>),
+        /// поэтому подъём равен <c>speed · lift</c>, полёт длится <c>2 · speed · lift / |g|</c>,
+        /// апогей равен <c>(speed · lift)² / (2 · |g|)</c>, а уносит за полёт
+        /// <c>2 · lift · speed² / |g|</c>. При 14 м/с и доле 0.75 это 10.5 м/с вверх, 25 тиков
+        /// в воздухе, апогей 2.2 м и около 11.8 м назад.
+        ///
+        /// Дальность при этом сохранена прежней нарочно: её уже смотрели глазами, и менять
+        /// две вещи разом значило бы не понять, какая из них не та. Хочется дальше — поднимай
+        /// скорость, но помни, что от неё дальность растёт квадратично, а высота линейно.
         ///
         /// Кадры неуязвимости тут не украшение: без них отскок опаздывает ровно на тот удар,
-        /// от которого его и нажимают. Двенадцать тиков — 0.4 секунды, столько же, сколько
-        /// длится сам полёт.
+        /// от которого его и нажимают. Двенадцать тиков — 0.4 секунды, то есть половина
+        /// подъёма; дальше игрок уже уязвим и в воздухе.
         /// </remarks>
-        private const float LEAP_SPEED = 32f;
-        private const float LEAP_LIFT_SHARE = 0.12f;
+        private const float LEAP_SPEED = 14f;
+        private const float LEAP_LIFT_SHARE = 0.75f;
         private const int LEAP_INVULNERABLE_TICKS = 12;
         private const int LEAP_CHARGES = 1;
 
         /// <remarks>
-        /// Двадцать четыре тика — 0.8 секунды, вдвое длиннее кадров неуязвимости рывка (6
-        /// из 12 тиков). Рывок спасает от одного удара, в который надо попасть вовремя;
-        /// дым — от связки, и за это платят самым долгим откатом в наборе.
+        /// <b>Шестьдесят тиков — ровно две секунды.</b> Рывок спасает от одного удара, в который
+        /// надо попасть вовремя; дым — от связки, и за это платят самым долгим откатом в наборе.
+        /// Прежние 24 тика человек не успевал прочитать как «меня не берут».
+        ///
+        /// Ровно столько же живёт облако и ровно столько же горит белая обводка на персонаже:
+        /// картинка обязана кончаться там же, где кончается защита, иначе она врёт про механику.
         /// </remarks>
-        private const int SMOKE_SCREEN_INVULNERABLE_TICKS = 24;
+        private const int SMOKE_SCREEN_INVULNERABLE_TICKS = 60;
+
+        /// <remarks>
+        /// <b>Невидимость живёт в пятнадцать раз дольше неуязвимости — 900 тиков, полминуты.</b>
+        /// Это не продолжение защиты, а другое состояние: из боя выходят и уходят. Кончается
+        /// оно обычно не сроком, а первым же уроном в любую сторону
+        /// (<c>ApplyDamageSystem.RevealBothSides</c>), поэтому длинный срок не ломает бой —
+        /// он даёт уйти и вернуться.
+        /// </remarks>
+        private const int SMOKE_SCREEN_INVISIBLE_TICKS = 900;
         private const int SMOKE_SCREEN_CHARGES = 1;
 
         /// <remarks>
@@ -270,18 +320,56 @@
         private const float TRAP_DAMAGE = 6f;
         private const float TRAP_SLOW_MULTIPLIER = 0.5f;
         private const int TRAP_SLOW_TICKS = 18;
-        private const float TRAP_PLACE_DISTANCE = 10f;
         private const int TRAP_CHARGES = 2;
 
         /// <remarks>
-        /// Окно в восемнадцать тиков — 0.6 секунды, и оно открывается только в активной фазе,
-        /// то есть примерно через 0.1 с после нажатия. Прежние десять тиков человек не ловил
-        /// вовсе: с задержкой сети и реакцией окно закрывалось раньше, чем прилетал чужой удар,
-        /// и снаружи парирование выглядело неработающим. Промахнуться и этим окном легко,
-        /// и это ровно то, чего от парирования ждут: угадал — атакующий стоит целую секунду,
-        /// не угадал — стоишь сам, потому что отход у парирования длинный.
+        /// <b>Ловушка не ставится в точку под прицелом, а бросается.</b> Она летит обычным
+        /// снарядом и превращается в зону там, куда упала (<c>AdvanceProjectilesSystem</c>
+        /// выпускает эффекты попадания и без цели). Так у постановки появляется видимый полёт,
+        /// а у зоны — честное место: раньше она возникала из воздуха в десяти метрах, и снаружи
+        /// это не читалось вовсе.
+        ///
+        /// Дальность задана не числом, а бросковой дугой: при 16 м/с и тяжести −16 из груди
+        /// персонаж кладёт её примерно в шести метрах перед собой, а прицелом вверх добрасывает
+        /// дальше. Тяжесть заметно больше нуля нарочно — дуга обязана читаться как бросок под
+        /// ноги, а не как выстрел. Число targeting остаётся лишь ради точки, в которую смотрит
+        /// направление, и на полёт не влияет.
         /// </remarks>
-        private const int PARRY_WINDOW_TICKS = 18;
+        private const float TRAP_THROW_DISTANCE = 10f;
+        private const float TRAP_DART_SPEED = 16f;
+        private const float TRAP_DART_GRAVITY = -16f;
+        private const float TRAP_DART_RADIUS = 0.1f;
+        private const int TRAP_DART_LIFETIME_TICKS = 90;
+        private const float TRAP_DART_MAX_SUBSTEP = 0.5f;
+
+        /// <remarks>
+        /// <b>Облако дыма — это зона без эффектов, и живёт она ровно столько, сколько
+        /// неуязвимость.</b> Механика дыма — 24 тика неуязвимости самому себе, и на экране
+        /// её нечем было увидеть: «не успел» и «не работает» выглядели одинаково. Облако
+        /// и есть индикатор окна, поэтому срок жизни у него общий с ним, а не «на глаз
+        /// подольше»: игрок обязан читать по картинке, когда защита кончилась.
+        ///
+        /// Зоной, а не клиентской вспышкой, — потому что путь у зон уже есть целиком:
+        /// сервер рассылает её появление всем, кто видит исполнителя, и зрители видят облако
+        /// там, где оно стоит, а не там, где сейчас стоит сам исполнитель. Эффектов у неё нет
+        /// ни одного: дым ничего не делает, он показывает.
+        /// </remarks>
+        private const float SMOKE_RADIUS = 2.5f;
+        private const float SMOKE_HEIGHT = 2.5f;
+
+        /// <remarks>
+        /// Окно в тридцать тиков — секунда, и открывается оно только в активной фазе, то есть
+        /// через 0.2 с после нажатия. До этого пробовали восемнадцать тиков и десять, и оба
+        /// раза человек не успевал: с задержкой сети и реакцией окно закрывалось раньше, чем
+        /// прилетал чужой удар. Ловит оно <b>один</b> удар и сразу закрывается, поэтому
+        /// длинное окно не превращается в блок.
+        ///
+        /// <b>На время проверки тут стояло 150 тиков.</b> Проверять парирование пользователь
+        /// может только один, в двух окнах, и за секунду не успеть переключиться и ударить.
+        /// Понадобится снова — растягивать надо вместе с отходом, иначе стойка опустится
+        /// раньше, чем закроется окно.
+        /// </remarks>
+        private const int PARRY_WINDOW_TICKS = 30;
         private const int PARRY_STAGGER_TICKS = 30;
         private const int PARRY_CHARGES = 1;
 
@@ -334,6 +422,36 @@
                 KNIFE_LIFETIME_TICKS,
                 KNIFE_MAX_SUBSTEP,
                 new DamageCombatEffectData(KNIFE_DAMAGE, physical)), "Knife");
+
+            ZoneDefinition trapZone = Named(ZoneDefinition.Create(
+                TRAP_ZONE_ID,
+                TRAP_RADIUS,
+                TRAP_HEIGHT,
+                TRAP_LIFETIME_TICKS,
+                TRAP_PERIOD_TICKS,
+                new DamageCombatEffectData(TRAP_DAMAGE, physical, true),
+                new ModifyStatCombatEffectData(moveSpeed, 0f, TRAP_SLOW_MULTIPLIER, TRAP_SLOW_TICKS)), "Trap");
+
+            ZoneDefinition smokeZone = Named(ZoneDefinition.Create(
+                SMOKE_ZONE_ID,
+                SMOKE_RADIUS,
+                SMOKE_HEIGHT,
+                SMOKE_SCREEN_INVULNERABLE_TICKS,
+                SMOKE_SCREEN_INVULNERABLE_TICKS,
+                false,
+                CombatTargetSide.Enemies,
+                false,
+                CombatRuntimeLimits.TARGET_CAPACITY), "Smoke");
+
+            ProjectileDefinition trapDart = Named(ProjectileDefinition.Create(
+                TRAP_DART_ID,
+                TRAP_DART_SPEED,
+                TRAP_DART_GRAVITY,
+                TRAP_DART_RADIUS,
+                TRAP_DART_LIFETIME_TICKS,
+                TRAP_DART_MAX_SUBSTEP,
+                false,
+                new SpawnZoneCombatEffectData(trapZone)), "TrapDart");
 
             StatusDefinition burn = Named(StatusDefinition.Create(
                 BURN_STATUS_ID,
@@ -439,16 +557,9 @@
                 SMOKE_SCREEN_ACTIVE_TICKS,
                 SMOKE_SCREEN_RECOVERY_TICKS,
                 new SelfCombatTargetingData(),
-                new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS)), "SmokeScreen");
-
-            ZoneDefinition trapZone = Named(ZoneDefinition.Create(
-                TRAP_ZONE_ID,
-                TRAP_RADIUS,
-                TRAP_HEIGHT,
-                TRAP_LIFETIME_TICKS,
-                TRAP_PERIOD_TICKS,
-                new DamageCombatEffectData(TRAP_DAMAGE, physical),
-                new ModifyStatCombatEffectData(moveSpeed, 0f, TRAP_SLOW_MULTIPLIER, TRAP_SLOW_TICKS)), "Trap");
+                new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS),
+                new GrantInvisibilityCombatEffectData(SMOKE_SCREEN_INVISIBLE_TICKS),
+                new SpawnZoneCombatEffectData(smokeZone)), "SmokeScreen");
 
             AbilityDefinition trap = Named(AbilityDefinition.Create(
                 TRAP_ABILITY_ID,
@@ -457,8 +568,8 @@
                 TRAP_WINDUP_TICKS,
                 TRAP_ACTIVE_TICKS,
                 TRAP_RECOVERY_TICKS,
-                new PointFromAimCombatTargetingData(TRAP_PLACE_DISTANCE),
-                new SpawnZoneCombatEffectData(trapZone)), "Trap");
+                new DirectionCombatTargetingData(TRAP_THROW_DISTANCE),
+                new SpawnProjectileCombatEffectData(trapDart)), "Trap");
 
             AbilityDefinition parry = Named(AbilityDefinition.Create(
                 PARRY_ABILITY_ID,
@@ -516,8 +627,8 @@
                 new[] { health, stamina, moveSpeed, damageDealt, damageTaken },
                 new[] { physical },
                 new WeaponDefinition[] { katana, bow },
-                new[] { arrow, knife },
-                new[] { trapZone },
+                new[] { arrow, knife, trapDart },
+                new[] { trapZone, smokeZone },
                 DodgeDefinition.Default);
         }
 

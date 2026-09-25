@@ -19,13 +19,17 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 9
   _targeting:
-    rid: 4283931586350284815
+    rid: 4283932071950811387
   _effects:
-  - rid: 4283931586350284816
+  - rid: 4283932071950811388
+  _selfImpulse:
+    _speed: 0
+    _liftShare: 0
+    _awayFromAim: 0
   references:
     version: 2
     RefIds:
-    - rid: 4283931586350284815
+    - rid: 4283932071950811387
       type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _volume:
@@ -39,7 +43,7 @@ MonoBehaviour:
         _maxTargets: 1
         _side: 0
         _includesSelf: 0
-    - rid: 4283931586350284816
+    - rid: 4283932071950811388
       type: {class: ModifyStatCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _stat: {fileID: 11400000, guid: a1fdbcfd01934b93888b3ce13909ddcf, type: 2}

@@ -1,4 +1,4 @@
-using FishNet.Object.Prediction;
+﻿using FishNet.Object.Prediction;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net
@@ -79,6 +79,21 @@ namespace _Project.Code.Shared.Net
         /// <summary>Тик, в который владелец увидел нажатие до очереди FishNet.</summary>
         public uint ClaimedTick;
 
+        /// <summary>
+        /// Где стояла камера игрока в этот тик.
+        /// </summary>
+        /// <remarks>
+        /// Прицел выходит из середины камеры, поэтому её положение — часть намерения, как
+        /// и углы взгляда. Считать его в симуляции по формуле боевой камеры нельзя: пока
+        /// камера летит от свободной позы к заплечной, формула даёт конечную позу, а игрок
+        /// смотрит через ту, что на экране.
+        ///
+        /// <b>Клиенту тут не доверяют.</b> Точка, из которой он стреляет, обрезается сервером
+        /// по расстоянию до самого персонажа (<c>CombatAimOrigin</c>): иначе камера,
+        /// отправленная за угол, стреляла бы из-за стены.
+        /// </remarks>
+        public float3 CameraPosition;
+
         public InputCommand(uint tick, float2 moveAxis, float yaw, float pitch, bool isJumpRequested)
             : this(
                 tick,
@@ -104,7 +119,8 @@ namespace _Project.Code.Shared.Net
             PlayerInputButtons pressedButtons,
             byte combatZoom,
             ushort requestId,
-            uint claimedTick = 0u)
+            uint claimedTick = 0u,
+            float3 cameraPosition = default(float3))
         {
             Tick = tick;
             MoveAxis = moveAxis;
@@ -116,6 +132,7 @@ namespace _Project.Code.Shared.Net
             CombatZoom = combatZoom;
             RequestId = requestId;
             ClaimedTick = claimedTick == 0u ? tick : claimedTick;
+            CameraPosition = cameraPosition;
         }
 
         /// <summary>Временное имя для систем M4; в M5 запрос стал удерживаемым вводом.</summary>
