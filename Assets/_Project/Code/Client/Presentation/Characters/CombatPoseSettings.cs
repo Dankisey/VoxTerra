@@ -2,12 +2,10 @@
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Боевые позы и клипы: рывок, возврат после удара, стойка лучника, отладочный клип.</summary>
+    /// <summary>Боевые позы: рывок, возврат после удара и стойка лучника.</summary>
     /// <remarks>
-    /// <b>Аниматор здесь сэмплер, а не хозяин времени.</b> Позицию внутри клипа задаём мы
-    /// из номера тика, а скорость аниматора — ноль. Клип не гаснет на последнем кадре:
-    /// он держит последнюю позу ещё несколько тиков с падающим весом, и за это время
-    /// процедурный слой забирает кости обратно.
+    /// Клипов среди этих чисел нет и быть не может: боевые действия рисуются кодом по номеру
+    /// тика, а аниматор из проекта убран вместе с гуманоидным аватаром.
     /// </remarks>
     [CreateAssetMenu(fileName = "CombatPoseSettings", menuName = "CubePG/Characters/Animation/CombatPose")]
     public sealed class CombatPoseSettings : ScriptableObject
@@ -23,18 +21,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
         [Tooltip("How quickly the dodge pose blends in and out, in seconds.")]
         [SerializeField, Min(0.01f)] private float _dodgePoseTimeConstant = 0.04f;
-
-        [Tooltip("Animator state the debug clip key plays. Combat actions pick their own state from the animation catalog.")]
-        [SerializeField] private string _clipStateName = "Capoeira";
-
-        [Tooltip("How long the debug clip runs, in ticks.")]
-        [SerializeField, Min(1)] private int _clipTicks = 103;
-
-        [Tooltip("Ticks a clip takes to take the bones over from the procedural pose.")]
-        [SerializeField, Min(0)] private int _clipBlendInTicks = 2;
-
-        [Tooltip("Ticks a clip holds its last pose while the procedural layer takes the bones back. Without it the hands jump home in a single frame.")]
-        [SerializeField, Min(0)] private int _clipBlendOutTicks = 3;
 
         [Tooltip("Ticks the strike pose takes to hand the hand and body back to the standing pose after the action ends.")]
         [SerializeField, Min(1)] private int _strikeReleaseTicks = 1;
@@ -59,18 +45,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Время входа в позу рывка и выхода из неё.</summary>
         public float DodgePoseTimeConstant => _dodgePoseTimeConstant;
-
-        /// <summary>Имя состояния в контроллере аниматора, которое сэмплирует шагатель.</summary>
-        public string ClipStateName => _clipStateName;
-
-        /// <summary>Длительность клипа в тиках. По ней считается позиция внутри него.</summary>
-        public int ClipTicks => _clipTicks;
-
-        /// <summary>За сколько тиков клип забирает верх тела у процедурного слоя.</summary>
-        public int ClipBlendInTicks => _clipBlendInTicks;
-
-        /// <summary>Сколько тиков после последнего кадра клип отдаёт верх тела обратно.</summary>
-        public int ClipBlendOutTicks => _clipBlendOutTicks;
 
         /// <summary>
         /// За сколько тиков поза удара отдаёт кости процедурной стойке, когда действие кончилось.

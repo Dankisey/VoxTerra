@@ -16,10 +16,6 @@ MonoBehaviour:
   _dodgeHandTrail: 0.1896
   _dodgeFootTrail: 0.237
   _dodgePoseTimeConstant: 0.04
-  _clipStateName: Capoeira
-  _clipTicks: 103
-  _clipBlendInTicks: 2
-  _clipBlendOutTicks: 3
   _strikeReleaseTicks: 1
   _aimStanceDegrees: 90
   _aimStanceTimeConstant: 0.12

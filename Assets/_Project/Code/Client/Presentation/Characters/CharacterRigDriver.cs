@@ -10,24 +10,23 @@ using Zenject;
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>
-    /// Правит кости персонажей после того, как аниматор отработал свою фазу: сэмплирует
-    /// клип по номеру тика, ставит стопы и кисти в найденные точки мира, двигает таз
-    /// и в бою поворачивает голову к взгляду.
+    /// Правит кости персонажей раз в кадр: ставит стопы и кисти в найденные точки мира,
+    /// двигает таз, кладёт позу боевого действия и в бою поворачивает голову к взгляду.
     /// </summary>
     /// <remarks>
     /// Сервис, а не <c>MonoBehaviour</c> на префабе: порядок в кадре здесь важен, а порядок
-    /// исполнения скриптов Unity не гарантирован. Шагатель обязан идти после аниматора
-    /// и до подтяжки торса, и задаётся это явно через <c>Container.BindExecutionOrder</c>.
+    /// исполнения скриптов Unity не гарантирован. Шагатель обязан идти до подтяжки торса,
+    /// и задаётся это явно через <c>Container.BindExecutionOrder</c>.
     ///
     /// <b>Система координат берётся у объекта арматуры, а не у корня префаба.</b> Сглаживание
     /// предсказания двигает графический объект отдельно от корня; считая от корня, стопы
     /// отставали бы от видимого тела ровно на величину сглаживания — то есть постоянно
     /// на ходу.
     ///
-    /// <b>Владение костями делится по режиму, а не по частям тела.</b> В локомоции всё правит
-    /// процедурный слой. Пока играет клип, верхом тела владеет он, а стопы остаются
-    /// процедурными всегда — за проскальзывание отвечает шагатель, и отдавать его клипу
-    /// значит вернуть ровно ту проблему, ради которой локомоцию писали кодом.
+    /// <b>Кости правит только процедурный слой.</b> Аниматора и клипов у персонажа нет
+    /// вовсе: поза боевого действия считается кодом по номеру тика, а стопы ведёт шагатель.
+    /// Отдать их клипу значило бы вернуть ровно то проскальзывание, ради которого локомоцию
+    /// и писали кодом.
     ///
     /// <b>Решателя IK здесь нет, но его ограничения — есть.</b> Колена и локтя в кадре нет:
     /// конечности у персонажа плавающие, и кость стопы ставится прямо в нужную точку —
@@ -98,8 +97,6 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterRigView rig = character.Rig;
             Transform rigTransform = rig.transform;
 
-            SampleClip(character, tick, alpha);
-
             // Пропорции снимаются с позы покоя арматуры, а точки мира — мировые: масштаб
             // корня выводится из высоты формы и в эти числа обязан войти.
             CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
@@ -142,7 +139,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // Удар и лук пишут позвоночник абсолютными поворотами. Перед их текущей позой
             // возвращаем процедурную основу: иначе спад веса смешивает финальную позу
             // прошлого кадра с той же финальной позой и спина остаётся скрученной навсегда.
-            rig.RestoreTorso(1f - math.saturate(character.Clip.Weight));
+            rig.RestoreTorso(1f);
 
             CreatureBone posedHand = CreatureBone.RightHand;
 
@@ -268,82 +265,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 chest.rotation = chestKick * chest.rotation;
         }
 
-        /// <summary>
-        /// Ставит аниматор в позу, отвечающую номеру тика, и включает его только на время клипа.
-        /// </summary>
-        /// <remarks>
-        /// <b>Скорость аниматора — ноль, и это первое, что надо проверить, если поза не меняется
-        /// или дёргается.</b> С ненулевой скоростью аниматор продолжает крутить время сам,
-        /// и на экране получается смесь его времени с нашим.
-        ///
-        /// Аниматор <b>выключается</b>, когда клип не играет, а не оставляется на нулевом кадре.
-        /// Включённый он пишет позу каждый кадр, то есть спорил бы с процедурным слоем за одни
-        /// и те же кости — и кто выиграет, решал бы порядок вызовов внутри кадра. Выключен он
-        /// и до самого первого клипа: это делает <c>CharacterRigView</c> в <c>Awake</c>, иначе
-        /// аниматор успевает записать нулевой кадр раньше первого кадрового прохода.
-        ///
-        /// Кончился клип — поза возвращается в покой целиком. Клип владеет и позвоночником,
-        /// и плечами, которых процедурный слой не касается вовсе, и без возврата персонаж
-        /// остаётся стоять в последнем кадре клипа.
-        /// </remarks>
-        private void SampleClip(CharacterView character, uint tick, float alpha)
-        {
-            Animator animator = character.Rig.Animator;
-
-            if (animator == null || animator.runtimeAnimatorController == null)
-                return;
-
-            ClipPlayback clip = character.Clip;
-
-            // Запуск идёт здесь же, до пересчёта позиции: реестр персонажей ходит по кадру
-            // позже шагателя, и клип, начатый там, опаздывал бы на кадр — на удар длиной
-            // в двенадцать тиков это заметная доля замаха.
-
-            clip.Update(tick, alpha);
-
-            if (clip.ConsumeStopped())
-                character.Rig.ResetPose();
-
-            if (clip.IsPlaying == false)
-            {
-                animator.enabled = false;
-
-                return;
-            }
-
-            animator.enabled = true;
-            animator.speed = 0f;
-            animator.Play(clip.StateName, 0, clip.NormalizedTime);
-            animator.Update(0f);
-
-            LimitClipCrouch(character.Rig);
-        }
-
-        /// <summary>
-        /// Не даёт ни одному клипу опустить таз глубже общего предела приседа.
-        /// </summary>
-        /// <remarks>
-        /// Ограничение накладывается после сэмплирования, поэтому работает одинаково для
-        /// любого состояния контроллера. Правится только высота в осях персонажа: движение
-        /// таза вперёд и вбок, его поворот и вся остальная поза клипа сохраняются.
-        /// </remarks>
-        private void LimitClipCrouch(CharacterRigView rig)
-        {
-            Transform hips = rig.BoneOf(CreatureBone.Hips);
-
-            if (hips == null)
-                return;
-
-            Transform rigTransform = rig.transform;
-            Vector3 sampledLocalPosition = rigTransform.InverseTransformPoint(hips.position);
-            float3 limitedLocalPosition = BodyMotion.LimitedAnimationHipsPosition(
-                sampledLocalPosition,
-                rig.RestHipsPosition,
-                _settings.Body.MaxCrouch);
-
-            hips.position = rigTransform.TransformPoint((Vector3)limitedLocalPosition);
-        }
-
         /// <remarks>
         /// Таз двигается <b>до</b> подтяжки торса: он корень цепочки, и грудь с головой едут
         /// за ним сами. Смещение считается от позы покоя, а не от прошлого кадра, — иначе
@@ -380,13 +301,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 deltaTime,
                 _settings);
 
-            // Считается вторичное движение всегда, а применяется по весу клипа: фаза походки,
-            // наклон и присед обязаны идти и во время клипа, иначе на выходе из него кисти
-            // прыгнут к точке, посчитанной от устаревшего состояния.
-            float procedural = 1f - math.saturate(character.Clip.Weight);
-
-            if (procedural <= 0f)
-                return;
+            const float procedural = 1f;
 
             PlaceHips(rig, rigTransform, character.Body, bodyYaw + stanceYaw, procedural);
 

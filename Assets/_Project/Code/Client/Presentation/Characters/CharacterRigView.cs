@@ -34,12 +34,9 @@ namespace _Project.Code.Client.Presentation.Characters
     public sealed class CharacterRigView : MonoBehaviour
     {
         private readonly Dictionary<Transform, Quaternion> _restLocalRotations = new Dictionary<Transform, Quaternion>();
-        private readonly Dictionary<Transform, Vector3> _restLocalPositions = new Dictionary<Transform, Vector3>();
 
         [Tooltip("Rig this character is built on. Says which bone of the hierarchy fills which slot.")]
         [SerializeField] private CreatureRigDefinition _rig;
-
-        [SerializeField] private Animator _animator;
 
         private Transform[] _bones = Array.Empty<Transform>();
         private Quaternion[] _restRotations = Array.Empty<Quaternion>();
@@ -51,9 +48,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Описание арматуры: какие у существа кости и какие конечности.</summary>
         public CreatureRigDefinition Definition => _rig;
-
-        /// <summary>Аниматор арматуры. Остался ради отладочного проигрывателя клипа.</summary>
-        public Animator Animator => _animator;
 
         /// <summary>Длина отрезка <c>Hips</c>→<c>UpperChest</c> в позе покоя. По ней тянется торс.</summary>
         public float TorsoRestLength => _torsoRestLength;
@@ -89,33 +83,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private void Awake()
         {
             BindRig();
-
-            // Аниматор выключен до первого клипа, и это не мелочь. Включённый он пишет позу
-            // каждый кадр — и успевает записать нулевой кадр клипа раньше, чем шагатель его
-            // выключит. Кости, которых процедурный слой не касается вовсе — позвоночник,
-            // плечи, предплечья, — так и остаются в этой позе: замер на живом персонаже
-            // до всякого клипа показывал уход от позы покоя на 8-11° в позвоночнике и на 50°
-            // в плече. Снаружи это выглядит как перекрученное набок тело.
-            if (_animator != null)
-                _animator.enabled = false;
-        }
-
-        /// <summary>
-        /// Возвращает все кости в позу покоя.
-        /// </summary>
-        /// <remarks>
-        /// Зовётся, когда кончился клип: он владеет и теми костями, которых процедурный слой
-        /// не касается, и без возврата персонаж остаётся стоять в последнем кадре клипа.
-        /// Пишутся <b>локальные</b> трансформы, а не мировые: поза покоя — это ровно они,
-        /// и восстановление получается точным, без накопления ошибки от кадра к кадру.
-        /// </remarks>
-        public void ResetPose()
-        {
-            foreach (KeyValuePair<Transform, Quaternion> pair in _restLocalRotations)
-                pair.Key.localRotation = pair.Value;
-
-            foreach (KeyValuePair<Transform, Vector3> pair in _restLocalPositions)
-                pair.Key.localPosition = pair.Value;
         }
 
         /// <summary>Возвращает позвоночник и грудь к позе, которую им оставляет цепочка от таза.</summary>
@@ -179,7 +146,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private void CaptureRestPose()
         {
             _restLocalRotations.Clear();
-            _restLocalPositions.Clear();
 
             Quaternion inverseRoot = Quaternion.Inverse(transform.rotation);
 
@@ -192,7 +158,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
                 _restRotations[index] = inverseRoot * boneTransform.rotation;
                 _restLocalRotations[boneTransform] = boneTransform.localRotation;
-                _restLocalPositions[boneTransform] = boneTransform.localPosition;
             }
 
             Transform hips = BoneOf(CreatureBone.Hips);

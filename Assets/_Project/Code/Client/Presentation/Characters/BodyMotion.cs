@@ -103,20 +103,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public float DodgePoseShare => _dodgePoseShare;
 
         /// <summary>
-        /// Поднимает таз до нижней границы общего приседа, если клип увёл его глубже.
-        /// </summary>
-        /// <remarks>
-        /// Координаты заданы в осях арматуры, поэтому предел масштабируется вместе с ней
-        /// автоматически. Горизонтальные смещения и движение выше позы покоя не меняются.
-        /// </remarks>
-        public static float3 LimitedAnimationHipsPosition(float3 sampledPosition, float3 restPosition, float maxCrouch)
-        {
-            sampledPosition.y = math.max(sampledPosition.y, restPosition.y - math.max(maxCrouch, 0f));
-
-            return sampledPosition;
-        }
-
-        /// <summary>
         /// Считает один кадр вторичного движения.
         /// </summary>
         /// <param name="root">Ступни персонажа в мире.</param>

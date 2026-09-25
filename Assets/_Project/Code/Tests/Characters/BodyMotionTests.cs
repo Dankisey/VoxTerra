@@ -275,43 +275,6 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void AnimationHipsBelowLimit_AreRaisedToMaximumCrouch()
-        {
-            float3 rest = new float3(0f, HIP_HEIGHT, 0f);
-            float3 sampled = new float3(0f, -0.2f, 0f);
-
-            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.Body.MaxCrouch);
-
-            Assert.AreEqual(HIP_HEIGHT - _settings.Body.MaxCrouch, limited.y, 0.0001f);
-        }
-
-        [Test]
-        public void AnimationHipsWithinLimit_RemainUntouched()
-        {
-            float3 rest = new float3(0f, HIP_HEIGHT, 0f);
-
-            // Высота берётся от позы покоя, а не числом: предел приседа отсчитывается от неё,
-            // и абсолютное число разъезжалось с арматурой при каждой правке пропорций.
-            float3 sampled = new float3(0.03f, HIP_HEIGHT - _settings.Body.MaxCrouch * 0.5f, -0.07f);
-
-            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.Body.MaxCrouch);
-
-            Assert.AreEqual(sampled, limited);
-        }
-
-        [Test]
-        public void AnimationCrouchLimit_PreservesHorizontalMotion()
-        {
-            float3 rest = new float3(0f, HIP_HEIGHT, 0f);
-            float3 sampled = new float3(0.18f, -0.2f, -0.11f);
-
-            float3 limited = BodyMotion.LimitedAnimationHipsPosition(sampled, rest, _settings.Body.MaxCrouch);
-
-            Assert.AreEqual(sampled.x, limited.x);
-            Assert.AreEqual(sampled.z, limited.z);
-        }
-
-        [Test]
         public void Head_FreeCameraDoesNotTurnTheHead()
         {
             float headYaw = HeadYawAfterLooking(math.radians(40f), 0f, false, 120);

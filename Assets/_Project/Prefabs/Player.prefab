@@ -201,7 +201,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.CharacterRigView
   _rig: {fileID: 11400000, guid: 2587ae2cde404c8e2d03ace8c48b3a56, type: 2}
-  _animator: {fileID: 4099178323339251022}
 --- !u!1001 &7604786873078034655
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -254,29 +253,11 @@ PrefabInstance:
       propertyPath: m_Name
       value: CharacterRig
       objectReference: {fileID: 0}
-    - target: {fileID: 5866666021909216657, guid: 8e5673b690e51a148bee545bd3ae1f79, type: 3}
-      propertyPath: m_Controller
-      value: 
-      objectReference: {fileID: 9100000, guid: e78b8f175a3b2864eacc42d79576fe45, type: 2}
-    - target: {fileID: 5866666021909216657, guid: 8e5673b690e51a148bee545bd3ae1f79, type: 3}
-      propertyPath: m_ApplyRootMotion
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 8e5673b690e51a148bee545bd3ae1f79, type: 3}
---- !u!95 &4099178323339251022 stripped
-Animator:
-  m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: 8e5673b690e51a148bee545bd3ae1f79, type: 3}
-  m_PrefabInstance: {fileID: 7604786873078034655}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &4403919208339514811 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 6094633022169421156, guid: 8e5673b690e51a148bee545bd3ae1f79, type: 3}
-  m_PrefabInstance: {fileID: 7604786873078034655}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &7927206311947917108 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 8e5673b690e51a148bee545bd3ae1f79, type: 3}

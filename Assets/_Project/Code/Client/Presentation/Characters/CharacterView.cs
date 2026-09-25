@@ -34,7 +34,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly CharacterAnimationSettings _settings;
         private readonly FootPlacement _feet = new FootPlacement();
         private readonly BodyMotion _body = new BodyMotion();
-        private readonly ClipPlayback _clip = new ClipPlayback();
         private readonly StrikePlayback _strike = new StrikePlayback();
         private readonly RigSmoothing _rigSmoothing = new RigSmoothing();
         private readonly StrikePlayback _bow = new StrikePlayback();
@@ -87,9 +86,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Вторичное движение: кисти, качание и наклон корпуса, присед, голова.</summary>
         public BodyMotion Body => _body;
-
-        /// <summary>Позиция внутри играющего клипа. Пока он играет, верхом тела владеет он.</summary>
-        public ClipPlayback Clip => _clip;
 
         /// <summary>
         /// Куда смотрит игрок: курс и наклон в радианах. Своему персонажу — прямо

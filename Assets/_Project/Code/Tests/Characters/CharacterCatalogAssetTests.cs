@@ -33,32 +33,6 @@ namespace _Project.Code.Tests.Characters
         private const string SHAPE_HEIGHT_FIELD = "_capsuleHeight";
         private const float RIG_VOXELS = 32f;
 
-        /// <summary>Слоты описания и слоты аватара, которые обязаны указывать на одну кость.</summary>
-        private static readonly Dictionary<CreatureBone, HumanBodyBones> HumanoidSlots =
-            new Dictionary<CreatureBone, HumanBodyBones>
-            {
-                { CreatureBone.Hips, HumanBodyBones.Hips },
-                { CreatureBone.Spine, HumanBodyBones.Spine },
-                { CreatureBone.Chest, HumanBodyBones.Chest },
-                { CreatureBone.UpperChest, HumanBodyBones.UpperChest },
-                { CreatureBone.Neck, HumanBodyBones.Neck },
-                { CreatureBone.Head, HumanBodyBones.Head },
-                { CreatureBone.LeftShoulder, HumanBodyBones.LeftShoulder },
-                { CreatureBone.LeftUpperArm, HumanBodyBones.LeftUpperArm },
-                { CreatureBone.LeftLowerArm, HumanBodyBones.LeftLowerArm },
-                { CreatureBone.LeftHand, HumanBodyBones.LeftHand },
-                { CreatureBone.RightShoulder, HumanBodyBones.RightShoulder },
-                { CreatureBone.RightUpperArm, HumanBodyBones.RightUpperArm },
-                { CreatureBone.RightLowerArm, HumanBodyBones.RightLowerArm },
-                { CreatureBone.RightHand, HumanBodyBones.RightHand },
-                { CreatureBone.LeftUpperLeg, HumanBodyBones.LeftUpperLeg },
-                { CreatureBone.LeftLowerLeg, HumanBodyBones.LeftLowerLeg },
-                { CreatureBone.LeftFoot, HumanBodyBones.LeftFoot },
-                { CreatureBone.RightUpperLeg, HumanBodyBones.RightUpperLeg },
-                { CreatureBone.RightLowerLeg, HumanBodyBones.RightLowerLeg },
-                { CreatureBone.RightFoot, HumanBodyBones.RightFoot },
-            };
-
         private CharacterPartCatalog _catalog;
         private GameObject _rig;
 
@@ -112,17 +86,16 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void RigView_RestoreTorsoReturnsStrikeRotationToRest()
         {
-            Animator animator = CreateRig();
+            GameObject rig = CreateRig();
             GameObject wrapper = new GameObject("Rig View Test");
 
             wrapper.SetActive(false);
-            animator.transform.SetParent(wrapper.transform, false);
+            rig.transform.SetParent(wrapper.transform, false);
             _rig = wrapper;
 
             CharacterRigView view = wrapper.AddComponent<CharacterRigView>();
             SerializedObject serialized = new SerializedObject(view);
 
-            serialized.FindProperty("_animator").objectReferenceValue = animator;
             serialized.FindProperty("_rig").objectReferenceValue = LoadRigDefinition();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             wrapper.SetActive(true);
@@ -151,18 +124,23 @@ namespace _Project.Code.Tests.Characters
             Assert.That(Quaternion.Angle(chest.localRotation, chestRest), Is.LessThan(0.01f));
         }
 
+        /// <remarks>
+        /// Гуманоидная разметка снята с арматуры вместе с аватаром, и вернуться она может
+        /// только руками — галкой в импортёре. Вернётся — на объекте снова появится
+        /// проигрыватель поз, который пишет кости каждый кадр и спорит с процедурным слоем
+        /// за одни и те же трансформы. Симптом при этом тихий: перекрученное набок тело.
+        /// </remarks>
         [Test]
-        public void Rig_AvatarIsHuman()
+        public void Rig_ImportsWithoutAnAvatar()
         {
-            Animator animator = CreateRig();
+            ModelImporter importer = AssetImporter.GetAtPath(RIG_PATH) as ModelImporter;
 
-            Assert.IsNotNull(animator.avatar);
-            Assert.IsTrue(animator.avatar.isValid);
-            Assert.IsTrue(animator.avatar.isHuman);
+            Assert.IsNotNull(importer, RIG_PATH);
+            Assert.AreEqual(ModelImporterAnimationType.None, importer.animationType);
         }
 
         /// <remarks>
-        /// Кость, которой нет в аватаре, — это часть, которая молча не появится на персонаже:
+        /// Кость, которой нет в арматуре, — это часть, которая молча не появится на персонаже:
         /// ни ошибки, ни предупреждения, просто нет руки.
         /// </remarks>
         [Test]
@@ -196,22 +174,21 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Описание арматуры пришло на смену гуманоидному аватару, и главное требование к нему
-        /// одно: оно обязано отдавать ровно те же кости. Пока аватар ещё в проекте, это можно
-        /// проверить прямым сравнением — после его удаления сравнивать будет уже не с чем.
+        /// Описание арматуры пришло на смену гуманоидному аватару, и разъехаться с настоящей
+        /// иерархией ему теперь ничто не мешает: переименовали кость в Blender — слот молча
+        /// остался пустым. Проверка ловит ровно это.
         /// </remarks>
         [Test]
-        public void RigDefinition_FindsTheSameBonesAsTheAvatar()
+        public void RigDefinition_FindsEveryBoneItDeclares()
         {
-            Animator animator = CreateRig();
-            Transform[] bones = CreatureRigBinder.Bind(animator.transform, LoadRigDefinition());
+            CreatureRigDefinition definition = LoadRigDefinition();
+            Transform[] bones = CreatureRigBinder.Bind(CreateRig().transform, definition);
 
-            foreach (KeyValuePair<CreatureBone, HumanBodyBones> pair in HumanoidSlots)
+            foreach (CreatureRigSlot slot in definition.Slots)
             {
-                Transform expected = animator.GetBoneTransform(pair.Value);
-                Transform found = CreatureRigBinder.BoneOf(bones, pair.Key);
-
-                Assert.AreSame(expected, found, "слот " + pair.Key + " указывает не на ту кость");
+                Assert.IsNotNull(
+                    CreatureRigBinder.BoneOf(bones, slot.Slot),
+                    "в арматуре нет кости " + slot.BoneName + " для слота " + slot.Slot);
             }
         }
 
@@ -331,7 +308,7 @@ namespace _Project.Code.Tests.Characters
             return CreatureRigBinder.Bind(CreateRig().transform, LoadRigDefinition());
         }
 
-        private Animator CreateRig()
+        private GameObject CreateRig()
         {
             GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>(RIG_PATH);
 
@@ -339,11 +316,7 @@ namespace _Project.Code.Tests.Characters
 
             _rig = Object.Instantiate(asset);
 
-            Animator animator = _rig.GetComponent<Animator>();
-
-            Assert.IsNotNull(animator, "У арматуры нет Animator");
-
-            return animator;
+            return _rig;
         }
     }
 }
