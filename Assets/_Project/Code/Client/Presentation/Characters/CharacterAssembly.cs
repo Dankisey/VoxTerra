@@ -48,8 +48,8 @@ namespace _Project.Code.Client.Presentation.Characters
             _objects = objects;
             _renderers = renderers;
             _torso = torso;
-            _hips = view.BoneOf(HumanBodyBones.Hips);
-            _upperChest = view.BoneOf(HumanBodyBones.UpperChest);
+            _hips = view.BoneOf(CreatureBone.Hips);
+            _upperChest = view.BoneOf(CreatureBone.UpperChest);
             _torsoRestLength = view.TorsoRestLength;
         }
 

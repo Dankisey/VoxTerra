@@ -29,7 +29,7 @@ namespace _Project.Code.Shared.Characters
         [SerializeField] private CharacterSlot _slot;
 
         [Tooltip("Bone the part is attached to.")]
-        [SerializeField] private HumanBodyBones _bone = HumanBodyBones.Hips;
+        [SerializeField] private CreatureBone _bone = CreatureBone.Hips;
 
         [Tooltip("Offset from the bone, in meters.")]
         [SerializeField] private Vector3 _offset;
@@ -44,7 +44,7 @@ namespace _Project.Code.Shared.Characters
         {
         }
 
-        public CharacterPart(byte id, string name, CharacterSlot slot, HumanBodyBones bone, Vector3 offset, Vector3 rotation, Mesh mesh)
+        public CharacterPart(byte id, string name, CharacterSlot slot, CreatureBone bone, Vector3 offset, Vector3 rotation, Mesh mesh)
         {
             _id = id;
             _name = name;
@@ -64,7 +64,7 @@ namespace _Project.Code.Shared.Characters
         public CharacterSlot Slot => _slot;
 
         /// <summary>Кость, к которой часть крепится. У торса не используется — он тянется по отрезку.</summary>
-        public HumanBodyBones Bone => _bone;
+        public CreatureBone Bone => _bone;
 
         /// <summary>Смещение от кости в осях персонажа, метры.</summary>
         public Vector3 Offset => _offset;

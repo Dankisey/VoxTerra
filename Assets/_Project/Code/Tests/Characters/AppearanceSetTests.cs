@@ -195,7 +195,7 @@ namespace _Project.Code.Tests.Characters
 
         private CharacterPart PartOf(byte id, CharacterSlot slot)
         {
-            return new CharacterPart(id, "Часть " + id, slot, HumanBodyBones.Head, Vector3.zero, Vector3.zero, MeshOf());
+            return new CharacterPart(id, "Часть " + id, slot, CreatureBone.Head, Vector3.zero, Vector3.zero, MeshOf());
         }
 
         private static CharacterPreset PresetOf(byte[] slotParts, byte[] attachments)

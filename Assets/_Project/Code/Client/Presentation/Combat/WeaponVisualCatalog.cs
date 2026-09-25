@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using UnityEngine;
 
@@ -275,7 +276,7 @@ namespace _Project.Code.Client.Presentation.Combat
         [SerializeField] private bool _isVisible;
 
         [Tooltip("Bone the piece hangs from in this state.")]
-        [SerializeField] private HumanBodyBones _bone = HumanBodyBones.Hips;
+        [SerializeField] private CreatureBone _bone = CreatureBone.Hips;
 
         [Tooltip("Offset from the bone, in meters.")]
         [SerializeField] private Vector3 _offset;
@@ -287,7 +288,7 @@ namespace _Project.Code.Client.Presentation.Combat
         {
         }
 
-        public WeaponVisualPlacement(bool isVisible, HumanBodyBones bone, Vector3 offset, Vector3 rotation)
+        public WeaponVisualPlacement(bool isVisible, CreatureBone bone, Vector3 offset, Vector3 rotation)
         {
             _isVisible = isVisible;
             _bone = bone;
@@ -298,7 +299,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <summary>Виден ли кусок в этом состоянии оружия.</summary>
         public bool IsVisible => _isVisible;
 
-        public HumanBodyBones Bone => _bone;
+        public CreatureBone Bone => _bone;
 
         /// <summary>Смещение от кости в осях персонажа, метры.</summary>
         public Vector3 Offset => _offset;

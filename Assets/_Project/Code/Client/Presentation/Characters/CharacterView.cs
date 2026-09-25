@@ -433,9 +433,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         public bool IsHoldingWeapon => IsAlive && _weapon != null && _weapon.IsDrawn && _weapon.IsStowed == false;
 
-        public bool TryGetHeldPiece(out HumanBodyBones bone, out Quaternion placementRotation)
+        public bool TryGetHeldPiece(out CreatureBone bone, out Quaternion placementRotation)
         {
-            bone = HumanBodyBones.RightHand;
+            bone = CreatureBone.RightHand;
             placementRotation = Quaternion.identity;
 
             return IsAlive && _weapon != null && _weapon.TryGetHeldPiece(out bone, out placementRotation);
@@ -462,10 +462,10 @@ namespace _Project.Code.Client.Presentation.Characters
         /// в центр, и клинок на мгновение мелькает посреди тела — отголоском той стойки,
         /// из которой связка давно вышла.
         /// </remarks>
-        public bool TryGetGuard(out Vector3 localPosition, out HumanBodyBones holdingBone)
+        public bool TryGetGuard(out Vector3 localPosition, out CreatureBone holdingBone)
         {
             localPosition = Vector3.zero;
-            holdingBone = HumanBodyBones.RightHand;
+            holdingBone = CreatureBone.RightHand;
 
             return IsAlive
                 && _weapon != null
@@ -824,10 +824,10 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Точка покоя свободной кисти, когда её не зовут на рукоять.</summary>
-        public bool TryGetOffHandRest(out Vector3 localPosition, out HumanBodyBones offHandBone)
+        public bool TryGetOffHandRest(out Vector3 localPosition, out CreatureBone offHandBone)
         {
             localPosition = Vector3.zero;
-            offHandBone = HumanBodyBones.LeftHand;
+            offHandBone = CreatureBone.LeftHand;
 
             return IsAlive && _weapon != null && _weapon.TryGetOffHandRest(out localPosition, out offHandBone);
         }

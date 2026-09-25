@@ -16,49 +16,49 @@ MonoBehaviour:
   - _id: 1
     _name: Head
     _slot: 0
-    _bone: 10
+    _bone: 6
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: bfae18d0a369a4041889bbfd01d5497a, type: 3}
   - _id: 2
     _name: Torso
     _slot: 1
-    _bone: 0
+    _bone: 1
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 9fd35dc4d330eb54e8ae0d927e5ac33a, type: 3}
   - _id: 3
     _name: HandLeft
     _slot: 2
-    _bone: 17
+    _bone: 10
     _offset: {x: -0.0625, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: e001a85d4c0a45847aaf6d3800cd0033, type: 3}
   - _id: 4
     _name: HandRight
     _slot: 3
-    _bone: 18
+    _bone: 14
     _offset: {x: 0.0625, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 0f46e362226d1064cb41d3ad2284d48f, type: 3}
   - _id: 5
     _name: FootLeft
     _slot: 4
-    _bone: 5
+    _bone: 17
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: d7bfd73a96345b34c851d49d4bfd136e, type: 3}
   - _id: 6
     _name: FootRight
     _slot: 5
-    _bone: 6
+    _bone: 20
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: c5a56667274ff7e4ebd9135c982edeca, type: 3}
   - _id: 7
     _name: Face
     _slot: 6
-    _bone: 10
+    _bone: 6
     _offset: {x: 0, y: 0.375, z: 0.34375}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 639c9ebc12167204399e4b50ec4ede03, type: 3}

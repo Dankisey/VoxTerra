@@ -2,6 +2,7 @@
 using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -98,8 +99,8 @@ namespace _Project.Code.Tests.Combat
             WeaponVisualPiece piece = new WeaponVisualPiece(
                 "piece",
                 null,
-                new WeaponVisualPlacement(true, HumanBodyBones.RightHand, Vector3.zero, Vector3.zero),
-                new WeaponVisualPlacement(true, HumanBodyBones.Hips, Vector3.zero, Vector3.zero),
+                new WeaponVisualPlacement(true, CreatureBone.RightHand, Vector3.zero, Vector3.zero),
+                new WeaponVisualPlacement(true, CreatureBone.Hips, Vector3.zero, Vector3.zero),
                 CombatActionPhaseMask.None);
 
             Assert.That(piece.IsVisibleIn(CombatActionPhase.Neutral), Is.True);
@@ -303,8 +304,8 @@ namespace _Project.Code.Tests.Combat
 
             WeaponVisualPiece blade = katana.Pieces[0];
 
-            Assert.That(blade.Held.Bone, Is.EqualTo(HumanBodyBones.RightHand));
-            Assert.That(blade.Holstered.Bone, Is.EqualTo(HumanBodyBones.Hips));
+            Assert.That(blade.Held.Bone, Is.EqualTo(CreatureBone.RightHand));
+            Assert.That(blade.Holstered.Bone, Is.EqualTo(CreatureBone.Hips));
             Assert.That(blade.PlacementOf(true), Is.SameAs(blade.Held));
             Assert.That(blade.PlacementOf(false), Is.SameAs(blade.Holstered));
         }
@@ -399,8 +400,8 @@ namespace _Project.Code.Tests.Combat
             return new WeaponVisualPiece(
                 name,
                 Resources.GetBuiltinResource<Mesh>("Cube.fbx"),
-                new WeaponVisualPlacement(true, HumanBodyBones.RightHand, Vector3.zero, Vector3.zero),
-                new WeaponVisualPlacement(true, HumanBodyBones.Hips, Vector3.zero, Vector3.zero));
+                new WeaponVisualPlacement(true, CreatureBone.RightHand, Vector3.zero, Vector3.zero),
+                new WeaponVisualPlacement(true, CreatureBone.Hips, Vector3.zero, Vector3.zero));
         }
 
         private static WeaponVisualPiece HiddenPiece(string name)
@@ -408,8 +409,8 @@ namespace _Project.Code.Tests.Combat
             return new WeaponVisualPiece(
                 name,
                 Resources.GetBuiltinResource<Mesh>("Cube.fbx"),
-                new WeaponVisualPlacement(false, HumanBodyBones.RightHand, Vector3.zero, Vector3.zero),
-                new WeaponVisualPlacement(false, HumanBodyBones.Hips, Vector3.zero, Vector3.zero));
+                new WeaponVisualPlacement(false, CreatureBone.RightHand, Vector3.zero, Vector3.zero),
+                new WeaponVisualPlacement(false, CreatureBone.Hips, Vector3.zero, Vector3.zero));
         }
 
         /// <remarks>
@@ -439,7 +440,7 @@ namespace _Project.Code.Tests.Combat
         public void Catalog_PiecesOnTheBodyDoNotEnterIt()
         {
             WeaponVisualCatalog catalog = LoadCatalog();
-            Animator animator = LoadRig();
+            Transform[] bones = LoadRig();
 
             for (int weaponIndex = 0; weaponIndex < catalog.Weapons.Count; weaponIndex++)
             {
@@ -449,14 +450,14 @@ namespace _Project.Code.Tests.Combat
                 {
                     WeaponVisualPiece piece = weapon.Pieces[pieceIndex];
 
-                    AssertPlacementIsOutsideBody(animator, weapon, piece, piece.PlacementOf(true));
-                    AssertPlacementIsOutsideBody(animator, weapon, piece, piece.PlacementOf(false));
+                    AssertPlacementIsOutsideBody(bones, weapon, piece, piece.PlacementOf(true));
+                    AssertPlacementIsOutsideBody(bones, weapon, piece, piece.PlacementOf(false));
                 }
             }
         }
 
         private static void AssertPlacementIsOutsideBody(
-            Animator animator,
+            Transform[] bones,
             WeaponVisual weapon,
             WeaponVisualPiece piece,
             WeaponVisualPlacement placement)
@@ -464,7 +465,7 @@ namespace _Project.Code.Tests.Combat
             if (placement.IsVisible == false || piece.Mesh == null || IsHand(placement.Bone))
                 return;
 
-            Transform bone = animator.GetBoneTransform(placement.Bone);
+            Transform bone = CreatureRigBinder.BoneOf(bones, placement.Bone);
 
             Assert.That(bone, Is.Not.Null, weapon.Name + "/" + piece.Name + ": нет кости " + placement.Bone);
 
@@ -491,9 +492,9 @@ namespace _Project.Code.Tests.Combat
             Assert.That(worst, Is.LessThan(ALLOWED_BODY_PENETRATION), weapon.Name + "/" + piece.Name + ": модель в теле");
         }
 
-        private static bool IsHand(HumanBodyBones bone)
+        private static bool IsHand(CreatureBone bone)
         {
-            return bone == HumanBodyBones.LeftHand || bone == HumanBodyBones.RightHand;
+            return bone == CreatureBone.LeftHand || bone == CreatureBone.RightHand;
         }
 
         private static float SignOf(int corner, int axis)
@@ -501,17 +502,23 @@ namespace _Project.Code.Tests.Combat
             return (corner >> axis & 1) == 0 ? -1f : 1f;
         }
 
-        private static Animator LoadRig()
+        /// <remarks>
+        /// Кости берутся по описанию арматуры прямо из префаба на диске: инстанцировать его
+        /// незачем, поза покоя у ассета та же самая, а <c>Awake</c> тут всё равно не отработал
+        /// бы. Тем же поиском пользуется вью в игре — см. <see cref="CreatureRigBinder"/>.
+        /// </remarks>
+        private static Transform[] LoadRig()
         {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PLAYER_PREFAB_PATH);
 
             Assert.That(prefab, Is.Not.Null, PLAYER_PREFAB_PATH);
 
-            Animator animator = prefab.GetComponentInChildren<Animator>();
+            CharacterRigView view = prefab.GetComponentInChildren<CharacterRigView>();
 
-            Assert.That(animator, Is.Not.Null, "в префабе игрока нет аниматора");
+            Assert.That(view, Is.Not.Null, "в префабе игрока нет вью арматуры");
+            Assert.That(view.Definition, Is.Not.Null, "вью арматуры не знает своего описания");
 
-            return animator;
+            return CreatureRigBinder.Bind(view.transform, view.Definition);
         }
 
         private static WeaponVisualCatalog LoadCatalog()

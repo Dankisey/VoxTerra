@@ -21,12 +21,12 @@ MonoBehaviour:
       _mesh: {fileID: -8670151273213183110, guid: c89d01bf7a7047c3a8fb9945816c6aea, type: 3}
       _held:
         _isVisible: 1
-        _bone: 18
+        _bone: 14
         _offset: {x: 0.0593, y: 0, z: 0.0237}
         _rotation: {x: 20, y: 0, z: 0}
       _holstered:
         _isVisible: 1
-        _bone: 0
+        _bone: 1
         _offset: {x: -0.35, y: 0.3162, z: 0.5197}
         _rotation: {x: -105, y: 0, z: 0}
       _visibleInPhases: 2047
@@ -39,12 +39,12 @@ MonoBehaviour:
       _mesh: {fileID: -8670151273213183110, guid: 1a3c2734b3874b1d972ad6f5bdc9c919, type: 3}
       _held:
         _isVisible: 1
-        _bone: 0
+        _bone: 1
         _offset: {x: -0.35, y: 0.1019, z: -0.2802}
         _rotation: {x: 75, y: 0, z: 0}
       _holstered:
         _isVisible: 1
-        _bone: 0
+        _bone: 1
         _offset: {x: -0.35, y: 0.1019, z: -0.2802}
         _rotation: {x: 75, y: 0, z: 0}
       _visibleInPhases: 2047
@@ -61,12 +61,12 @@ MonoBehaviour:
       _mesh: {fileID: -8670151273213183110, guid: 54d20cc630374c6b90f571e3123daee8, type: 3}
       _held:
         _isVisible: 1
-        _bone: 17
+        _bone: 10
         _offset: {x: -0.0356, y: 0, z: 0.0237}
         _rotation: {x: 90, y: 0, z: 0}
       _holstered:
         _isVisible: 1
-        _bone: 54
+        _bone: 4
         _offset: {x: -0.1, y: -0.1, z: -0.2}
         _rotation: {x: 55, y: -90, z: 0}
       _visibleInPhases: 2047
@@ -79,12 +79,12 @@ MonoBehaviour:
       _mesh: {fileID: -8670151273213183110, guid: a1c8083de8194cd1ae581a46ddd8c9a8, type: 3}
       _held:
         _isVisible: 1
-        _bone: 54
+        _bone: 4
         _offset: {x: 0.05, y: 0, z: -0.3}
         _rotation: {x: 0, y: 0, z: -35}
       _holstered:
         _isVisible: 1
-        _bone: 54
+        _bone: 4
         _offset: {x: 0.05, y: 0, z: -0.3}
         _rotation: {x: 0, y: 0, z: -35}
       _visibleInPhases: 2047
@@ -97,12 +97,12 @@ MonoBehaviour:
       _mesh: {fileID: -8670151273213183110, guid: 0019bd45590544b5a8866be253312f90, type: 3}
       _held:
         _isVisible: 1
-        _bone: 17
+        _bone: 10
         _offset: {x: -0.0237, y: 0.0356, z: 0.0593}
         _rotation: {x: 90, y: 0, z: 0}
       _holstered:
         _isVisible: 0
-        _bone: 17
+        _bone: 10
         _offset: {x: 0, y: 0, z: 0}
         _rotation: {x: 0, y: 0, z: 0}
       _visibleInPhases: 112

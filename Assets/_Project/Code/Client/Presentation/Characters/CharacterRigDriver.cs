@@ -1,4 +1,5 @@
 ﻿using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
@@ -143,7 +144,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // прошлого кадра с той же финальной позой и спина остаётся скрученной навсегда.
             rig.RestoreTorso(1f - math.saturate(character.Clip.Weight));
 
-            HumanBodyBones posedHand = HumanBodyBones.RightHand;
+            CreatureBone posedHand = CreatureBone.RightHand;
 
             if (hasStrike)
                 posedHand = PlaceStrike(character, rigTransform, strike, strikeWeight);
@@ -190,8 +191,8 @@ namespace _Project.Code.Client.Presentation.Characters
                     ref rightPitch);
             }
 
-            PlaceBone(rig, HumanBodyBones.LeftFoot, leftFoot, character.Feet.LeftYaw, leftPitch);
-            PlaceBone(rig, HumanBodyBones.RightFoot, rightFoot, character.Feet.RightYaw, rightPitch);
+            PlaceBone(rig, CreatureBone.LeftFoot, leftFoot, character.Feet.LeftYaw, leftPitch);
+            PlaceBone(rig, CreatureBone.RightFoot, rightFoot, character.Feet.RightYaw, rightPitch);
             ApplyDamageReaction(character, rig, Time.unscaledTime);
         }
 
@@ -257,8 +258,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
             Quaternion spineKick = Quaternion.AngleAxis(leanDegrees * SPINE_SHARE, axis.normalized);
             Quaternion chestKick = Quaternion.AngleAxis(leanDegrees * CHEST_SHARE, axis.normalized);
-            Transform spine = rig.BoneOf(HumanBodyBones.Spine);
-            Transform chest = rig.BoneOf(HumanBodyBones.Chest);
+            Transform spine = rig.BoneOf(CreatureBone.Spine);
+            Transform chest = rig.BoneOf(CreatureBone.Chest);
 
             if (spine != null)
                 spine.rotation = spineKick * spine.rotation;
@@ -328,7 +329,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private void LimitClipCrouch(CharacterRigView rig)
         {
-            Transform hips = rig.BoneOf(HumanBodyBones.Hips);
+            Transform hips = rig.BoneOf(CreatureBone.Hips);
 
             if (hips == null)
                 return;
@@ -391,7 +392,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             // Кисть с оружием идёт не туда, куда пустая: двуручный меч держат перед собой,
             // а процедурная стойка про оружие ничего не знает и парковала бы её сбоку.
-            bool hasGuard = character.TryGetGuard(out Vector3 guardLocal, out HumanBodyBones holdingBone);
+            bool hasGuard = character.TryGetGuard(out Vector3 guardLocal, out CreatureBone holdingBone);
             float3 leftHand = character.Body.LeftHand;
             float3 rightHand = character.Body.RightHand;
 
@@ -399,7 +400,7 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 float3 guard = rigTransform.TransformPoint(guardLocal);
 
-                if (holdingBone == HumanBodyBones.LeftHand)
+                if (holdingBone == CreatureBone.LeftHand)
                     leftHand = guard;
                 else
                     rightHand = guard;
@@ -409,8 +410,8 @@ namespace _Project.Code.Client.Presentation.Characters
             // ляжет поза удара со своим весом, и на выходе из фиксации кисть возвращается
             // сюда плавно, а не прыжком. При весе единица результат тот же, что и раньше, —
             // поза удара просто перезаписывает кость целиком.
-            PlaceBone(rig, HumanBodyBones.LeftHand, leftHand, bodyYaw, 0f, procedural);
-            PlaceBone(rig, HumanBodyBones.RightHand, rightHand, bodyYaw, 0f, procedural);
+            PlaceBone(rig, CreatureBone.LeftHand, leftHand, bodyYaw, 0f, procedural);
+            PlaceBone(rig, CreatureBone.RightHand, rightHand, bodyYaw, 0f, procedural);
 
             TurnHead(rig, bodyYaw + character.Body.HeadYaw, character.Body.HeadPitch + headPitchOffset, procedural);
         }
@@ -426,7 +427,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Наклон и скрутка кладутся на позвоночник и грудь, а не на таз: таз держит ноги,
         /// и его разворот увёл бы стопы с найденных точек земли.
         /// </remarks>
-        private static HumanBodyBones PlaceStrike(
+        private static CreatureBone PlaceStrike(
             CharacterView character,
             Transform rigTransform,
             in StrikeSample strike,
@@ -435,10 +436,10 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterRigView rig = character.Rig;
             float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
 
-            TurnTorso(rig, HumanBodyBones.Spine, bodyYaw, strike.Lean, strike.Twist, SPINE_SHARE, weight);
-            TurnTorso(rig, HumanBodyBones.Chest, bodyYaw, strike.Lean, strike.Twist, CHEST_SHARE, weight);
+            TurnTorso(rig, CreatureBone.Spine, bodyYaw, strike.Lean, strike.Twist, SPINE_SHARE, weight);
+            TurnTorso(rig, CreatureBone.Chest, bodyYaw, strike.Lean, strike.Twist, CHEST_SHARE, weight);
 
-            HumanBodyBones holdBone = HumanBodyBones.RightHand;
+            CreatureBone holdBone = CreatureBone.RightHand;
             Quaternion placement = Quaternion.identity;
 
             // У телесного действия ведущая кисть всегда правая, а свободная — левая, чем бы
@@ -496,10 +497,10 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterRigView rig = character.Rig;
             float bodyYaw = MovementStep.YawOf(rigTransform.rotation) + stanceYaw;
 
-            TurnTorso(rig, HumanBodyBones.Spine, bodyYaw, bow.Lean, bow.Twist, SPINE_SHARE, weight);
-            TurnTorso(rig, HumanBodyBones.Chest, bodyYaw, bow.Lean, bow.Twist, CHEST_SHARE, weight);
+            TurnTorso(rig, CreatureBone.Spine, bodyYaw, bow.Lean, bow.Twist, SPINE_SHARE, weight);
+            TurnTorso(rig, CreatureBone.Chest, bodyYaw, bow.Lean, bow.Twist, CHEST_SHARE, weight);
 
-            if (character.TryGetHeldPiece(out HumanBodyBones holdBone, out Quaternion placement) == false)
+            if (character.TryGetHeldPiece(out CreatureBone holdBone, out Quaternion placement) == false)
                 return;
 
             Transform hand = rig.BoneOf(holdBone);
@@ -518,9 +519,9 @@ namespace _Project.Code.Client.Presentation.Characters
                     Vector3.Lerp(hand.position, position, weight),
                     Quaternion.Slerp(hand.rotation, rotation, weight));
 
-            HumanBodyBones stringBone = holdBone == HumanBodyBones.LeftHand
-                ? HumanBodyBones.RightHand
-                : HumanBodyBones.LeftHand;
+            CreatureBone stringBone = holdBone == CreatureBone.LeftHand
+                ? CreatureBone.RightHand
+                : CreatureBone.LeftHand;
             float3 localAim = BowMotion.AimDirection(bow);
             Vector3 aimDirection = rigTransform.TransformDirection((Vector3)localAim);
             Vector3 bowUp = rigTransform.TransformDirection((Vector3)bow.BowUp);
@@ -550,7 +551,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private static void TurnTorso(
             CharacterRigView rig,
-            HumanBodyBones bone,
+            CreatureBone bone,
             float bodyYaw,
             float leanDegrees,
             float twistDegrees,
@@ -585,14 +586,14 @@ namespace _Project.Code.Client.Presentation.Characters
             Transform rigTransform,
             in StrikeSample strike,
             float weight,
-            HumanBodyBones posedHand)
+            CreatureBone posedHand)
         {
             // Свободная кисть — та, которую не заняла сама поза. Спрашивать её у оружия
             // нельзя: у лука точка покоя второй кисти не задана вовсе, и жест оставался
             // однорукой.
-            HumanBodyBones bone = posedHand == HumanBodyBones.LeftHand
-                ? HumanBodyBones.RightHand
-                : HumanBodyBones.LeftHand;
+            CreatureBone bone = posedHand == CreatureBone.LeftHand
+                ? CreatureBone.RightHand
+                : CreatureBone.LeftHand;
 
             PlaceBone(
                 character.Rig,
@@ -641,7 +642,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private static void PlaceOffHandOnRest(CharacterView character)
         {
-            if (character.TryGetOffHandRest(out Vector3 local, out HumanBodyBones offHandBone) == false)
+            if (character.TryGetOffHandRest(out Vector3 local, out CreatureBone offHandBone) == false)
                 return;
 
             Transform hand = character.Rig.BoneOf(offHandBone);
@@ -662,7 +663,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private static void TurnHead(CharacterRigView rig, float yaw, float pitch, float weight)
         {
-            Transform head = rig.BoneOf(HumanBodyBones.Head);
+            Transform head = rig.BoneOf(CreatureBone.Head);
 
             if (head == null)
                 return;
@@ -670,7 +671,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // Порядок тот же, что у камеры: курс, потом наклон. Обратный порядок увёл бы
             // голову набок, стоит игроку посмотреть вверх и повернуться.
             quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));
-            Quaternion target = math.mul(orientation, rig.RestRotationOf(HumanBodyBones.Head));
+            Quaternion target = math.mul(orientation, rig.RestRotationOf(CreatureBone.Head));
 
             head.rotation = weight >= 1f ? target : Quaternion.Slerp(head.rotation, target, weight);
         }
@@ -682,7 +683,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float bodyYaw,
             float weight)
         {
-            Transform hips = rig.BoneOf(HumanBodyBones.Hips);
+            Transform hips = rig.BoneOf(CreatureBone.Hips);
 
             if (hips == null)
                 return;
@@ -693,7 +694,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 math.mul(quaternion.RotateX(body.Lean), quaternion.RotateZ(body.Roll)));
 
             Vector3 targetPosition = restPosition - new Vector3(0f, body.HipDrop, 0f);
-            Quaternion targetRotation = math.mul(orientation, rig.RestRotationOf(HumanBodyBones.Hips));
+            Quaternion targetRotation = math.mul(orientation, rig.RestRotationOf(CreatureBone.Hips));
 
             if (weight >= 1f)
             {
@@ -716,14 +717,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// вокруг его X опускает «вперёд» вниз. В осях кости то же самое пришлось бы искать
         /// вручную, потому что арматура приезжает из Blender с поворотом на корне.
         /// </remarks>
-        private static void PlaceBone(CharacterRigView rig, HumanBodyBones bone, float3 point, float yaw, float pitch)
+        private static void PlaceBone(CharacterRigView rig, CreatureBone bone, float3 point, float yaw, float pitch)
         {
             PlaceBone(rig, bone, point, yaw, pitch, 1f);
         }
 
         private static void PlaceBone(
             CharacterRigView rig,
-            HumanBodyBones bone,
+            CreatureBone bone,
             float3 point,
             float yaw,
             float pitch,

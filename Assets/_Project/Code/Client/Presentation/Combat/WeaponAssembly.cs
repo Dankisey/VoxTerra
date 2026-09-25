@@ -173,7 +173,7 @@ namespace _Project.Code.Client.Presentation.Combat
                     continue;
 
                 Transform transform = piece.Instance.transform;
-                HumanBodyBones holdingBone = piece.Piece.PlacementOf(true).Bone;
+                CreatureBone holdingBone = piece.Piece.PlacementOf(true).Bone;
 
                 grip = new WeaponGrip(
                     transform.TransformPoint(new Vector3(0f, -piece.Piece.OffHandGripDistance, 0f)),
@@ -195,9 +195,9 @@ namespace _Project.Code.Client.Presentation.Combat
         /// Кусок ищется по флагу «ведётся позой», а не по двуручности: лук одноручный,
         /// но позу ведёт именно он.
         /// </remarks>
-        public bool TryGetHeldPiece(out HumanBodyBones bone, out Quaternion placementRotation)
+        public bool TryGetHeldPiece(out CreatureBone bone, out Quaternion placementRotation)
         {
-            bone = HumanBodyBones.RightHand;
+            bone = CreatureBone.RightHand;
             placementRotation = Quaternion.identity;
 
             if (_isDrawn == false)
@@ -225,9 +225,9 @@ namespace _Project.Code.Client.Presentation.Combat
         /// Свободная рука — противоположная той, на которой висит оружие. Считается здесь,
         /// а не задаётся в каталоге: второе поле для того же самого разошлось бы с первым.
         /// </remarks>
-        private static HumanBodyBones OppositeHandOf(HumanBodyBones holdingBone)
+        private static CreatureBone OppositeHandOf(CreatureBone holdingBone)
         {
-            return holdingBone == HumanBodyBones.LeftHand ? HumanBodyBones.RightHand : HumanBodyBones.LeftHand;
+            return holdingBone == CreatureBone.LeftHand ? CreatureBone.RightHand : CreatureBone.LeftHand;
         }
 
         /// <summary>Отдаёт точку боевой стойки вынутого оружия и кость, которая его держит.</summary>
@@ -236,7 +236,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// сбоку от тела, — и двуручный хват уводил вторую кисть туда же. Обе руки оказывались
         /// справа от корпуса, и от этой же точки разъезжались первые кадры всех клипов.
         /// </remarks>
-        public bool TryGetGuard(out Vector3 localPosition, out HumanBodyBones holdingBone)
+        public bool TryGetGuard(out Vector3 localPosition, out CreatureBone holdingBone)
         {
             return TryGetGuard(false, out localPosition, out holdingBone);
         }
@@ -246,10 +246,10 @@ namespace _Project.Code.Client.Presentation.Combat
         /// из кадра возврат «через центр»: кисть едет сразу к ножнам, а клинок уезжает
         /// в них ровно там, где рука его и оставляет.
         /// </param>
-        public bool TryGetGuard(bool preferStowed, out Vector3 localPosition, out HumanBodyBones holdingBone)
+        public bool TryGetGuard(bool preferStowed, out Vector3 localPosition, out CreatureBone holdingBone)
         {
             localPosition = Vector3.zero;
-            holdingBone = HumanBodyBones.RightHand;
+            holdingBone = CreatureBone.RightHand;
 
             if (_isDrawn == false)
                 return false;
@@ -276,10 +276,10 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <summary>
         /// Точка покоя свободной кисти в осях персонажа: у катаны это ножны.
         /// </summary>
-        public bool TryGetOffHandRest(out Vector3 localPosition, out HumanBodyBones offHandBone)
+        public bool TryGetOffHandRest(out Vector3 localPosition, out CreatureBone offHandBone)
         {
             localPosition = Vector3.zero;
-            offHandBone = HumanBodyBones.LeftHand;
+            offHandBone = CreatureBone.LeftHand;
 
             if (_isDrawn == false)
                 return false;
@@ -309,10 +309,10 @@ namespace _Project.Code.Client.Presentation.Combat
         /// где надо. Второе число для того же самого разъехалось бы при первой правке
         /// размещения ножен.
         /// </remarks>
-        private bool TryGetStowedGrip(out Vector3 localPosition, out HumanBodyBones holdingBone)
+        private bool TryGetStowedGrip(out Vector3 localPosition, out CreatureBone holdingBone)
         {
             localPosition = Vector3.zero;
-            holdingBone = HumanBodyBones.RightHand;
+            holdingBone = CreatureBone.RightHand;
 
             for (int index = 0; index < _pieces.Count; index++)
             {
@@ -494,9 +494,9 @@ namespace _Project.Code.Client.Presentation.Combat
     {
         public readonly Vector3 Position;
         public readonly Quaternion Rotation;
-        public readonly HumanBodyBones OffHandBone;
+        public readonly CreatureBone OffHandBone;
 
-        public WeaponGrip(Vector3 position, Quaternion rotation, HumanBodyBones offHandBone)
+        public WeaponGrip(Vector3 position, Quaternion rotation, CreatureBone offHandBone)
         {
             Position = position;
             Rotation = rotation;
