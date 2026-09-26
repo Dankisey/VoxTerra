@@ -68,6 +68,7 @@
     <tr><td><code>Server/Net/NetworkObjectRegistry.cs</code></td><td>Связь игрового <code>NetworkId</code> с Unity/FishNet-объектом.</td></tr>
     <tr><td><code>Server/Net/NetworkSyncFeature.cs</code></td><td>Последний этап ECS: entity → bridge/Transform/visual RPC.</td></tr>
     <tr><td><code>Server/Net/Systems/SynchronizeZoneVisualsSystem.cs</code></td><td>Появление и исчезновение зоны: у неё нет своего сетевого объекта, и без этого сообщения клиент про неё не знает ничего.</td></tr>
+    <tr><td><code>Server/Net/Systems/SendZonesToNewPlayersSystem.cs</code></td><td>Досылает уже стоящие зоны игрокам, подключившимся после их появления, с остаточным сроком.</td></tr>
     <tr><td><code>Server/World/PlayerResidencySource.cs</code></td><td>Какие чанки должны быть в памяти ради серверной симуляции.</td></tr>
     <tr><td><code>EntryPoint/NetworkSimulationClock.cs</code></td><td>Включает ECS-тик только в серверной роли.</td></tr>
   </tbody></table></div>

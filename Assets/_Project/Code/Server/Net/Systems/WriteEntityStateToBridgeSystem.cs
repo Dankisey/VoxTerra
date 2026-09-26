@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Stats;
@@ -7,29 +7,18 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <summary>
-    /// Кладёт скорость, флаг земли и углы взгляда сущности в синхронизируемые поля её
-    /// сетевого объекта.
-    /// </summary>
-    /// <remarks>
-    /// Позицию и поворот возит <c>NetworkTransform</c>, а эти три значения — нет, хотя клиенту
-    /// они нужны: по скорости он решит, идёт персонаж или бежит, по флагу земли — прыгает
-    /// он или падает, а по углам взгляда повернёт персонажу голову. Пороги и клипы при этом
-    /// остаются данными клиента: сервер шлёт компоненты симуляции, а не готовое «состояние
-    /// анимации» (инвариант 5).
-    ///
-    /// Система живёт в слое синхронизации и идёт после всех фич, которые меняют состояние.
-    /// </remarks>
+    /// <summary>Кладёт в поля моста то, чего не возит <c>NetworkTransform</c>: скорость, землю, взгляд и боевые окна.</summary>
+    /// <remarks>Сервер шлёт данные симуляции, а не готовое «состояние анимации» — пороги остаются у клиента.</remarks>
     public sealed class WriteEntityStateToBridgeSystem : IteratingSystem
     {
+        private const uint NO_WINDOW = 0u;
+
         private readonly GameContext _game;
         private readonly NetworkObjectRegistry _objects;
         private readonly DodgeDefinition _dodge;
 
         public WriteEntityStateToBridgeSystem(Contexts contexts, NetworkObjectRegistry objects, CombatCatalog catalog)
-            : base(contexts.game, GameMatcher.AllOf(
-                GameMatcher.NetworkId,
-                GameMatcher.Velocity))
+            : base(contexts.game, GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Velocity))
         {
             _game = contexts.game;
             _objects = objects;
@@ -42,36 +31,30 @@ namespace _Project.Code.Server.Net.Systems
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
+            uint invulnerableUntilTick = CombatInvulnerability.UntilTick(entity, _dodge, tick);
+            uint parryUntilTick = entity.hasParryWindow ? entity.parryWindow.UntilTick : NO_WINDOW;
+            uint invisibleUntilTick = entity.hasInvisibleUntilTick ? entity.invisibleUntilTick.Value : NO_WINDOW;
+            uint markedUntilTick = CombatMark.UntilTick(entity);
 
             bridge.WriteSimulationState(
                 entity.velocity.Value,
                 entity.isGrounded,
                 LookOf(entity),
                 entity.isDead,
-                CombatInvulnerability.UntilTick(entity, _dodge, tick),
-                entity.hasParryWindow ? entity.parryWindow.UntilTick : 0u,
-                entity.hasInvisibleUntilTick ? entity.invisibleUntilTick.Value : 0u,
-                CombatMark.UntilTick(entity));
+                invulnerableUntilTick,
+                parryUntilTick,
+                invisibleUntilTick,
+                markedUntilTick
+            );
         }
 
-        /// <summary>
-        /// Куда смотрит сущность: курс и наклон. У кого взгляда нет — смотрит прямо туда,
-        /// куда развёрнут корпус.
-        /// </summary>
-        /// <remarks>
-        /// Взгляд есть только у игрока: он приезжает в команде ввода. У моба его нет и
-        /// не будет — монстр разворачивается в сторону движения, — и подстановка курса
-        /// корпуса с нулевым наклоном означает ровно «голова смотрит прямо».
-        /// </remarks>
+        /// <remarks>Взгляд есть только у игрока; остальные смотрят туда, куда развёрнут корпус.</remarks>
         private static float2 LookOf(GameEntity entity)
         {
             if (entity.hasInput)
                 return new float2(entity.input.Value.Yaw, entity.input.Value.Pitch);
 
-            if (entity.hasBodyYaw)
-                return new float2(entity.bodyYaw.Value, 0f);
-
-            return float2.zero;
+            return entity.hasBodyYaw ? new float2(entity.bodyYaw.Value, 0f) : float2.zero;
         }
     }
 }

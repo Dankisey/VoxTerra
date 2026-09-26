@@ -11,38 +11,28 @@ using Zenject;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <summary>
-    /// Решает, какая у игрока внешность: выдаёт её при спавне и меняет по запросу.
-    /// </summary>
+    /// <summary>Выдаёт игроку внешность при спавне и меняет её по запросу.</summary>
     /// <remarks>
-    /// Оба входа держит один сервис намеренно: и там, и там ответ на один и тот же вопрос —
-    /// «какой набор частей сервер считает законным». Разложи это по двум классам, и проверка
-    /// по каталогу окажется в двух местах, а разойдутся они на первой же новой части.
-    ///
-    /// Клиент присылает <b>намерение</b> (инвариант 10), поэтому запрос проверяется целиком
-    /// и недоверчиво: номер части в пакете — это байт, и байт может быть любым. Не прошло
-    /// проверку — запрос молча выбрасывается, внешность остаётся прежней. Ронять соединение
-    /// из-за него не за что: расхождение каталогов у клиента и сервера выглядит точно так же,
-    /// как попытка обмана.
-    ///
-    /// Ошибки складываются в переиспользуемый список: запрос приходит редко, но выделять
-    /// на каждый по списку строк незачем.
+    /// Оба входа в одном классе, чтобы проверка по каталогу была одна. Запрос клиента проверяется
+    /// недоверчиво и при ошибке выбрасывается без разрыва: расхождение каталогов выглядит
+    /// так же, как обман.
     /// </remarks>
     public sealed class AppearanceAuthority : IInitializable, IDisposable
     {
+        private readonly List<string> _errors = new();
         private readonly NetworkManager _network;
         private readonly GameContext _game;
         private readonly NetworkObjectRegistry _objects;
         private readonly CharacterPartCatalog _catalog;
         private readonly IAppearanceStorage _storage;
-        private readonly List<string> _errors = new List<string>();
 
         public AppearanceAuthority(
             NetworkManager network,
             Contexts contexts,
             NetworkObjectRegistry objects,
             CharacterPartCatalog catalog,
-            IAppearanceStorage storage)
+            IAppearanceStorage storage
+        )
         {
             _network = network;
             _game = contexts.game;
@@ -61,20 +51,15 @@ namespace _Project.Code.Server.Features.Players
             _network.ServerManager.UnregisterBroadcast<AppearanceRequestMessage>(OnAppearanceRequested);
         }
 
-        /// <summary>
-        /// Внешность, с которой игрок появляется в мире. Зовётся фабрикой игрока.
-        /// </summary>
         /// <remarks>
-        /// Сохранённая внешность проверяется по каталогу так же, как присланная клиентом:
-        /// сейв мог быть сделан на каталоге, в котором часть ещё существовала. Не прошла —
-        /// берётся набор по умолчанию, а не пустой: персонаж без головы не бывает.
+        /// Сохранённая внешность тоже проверяется: сейв мог пережить удалённую часть.
+        /// Не прошла — берётся набор по умолчанию, а не пустой: персонажа без головы не бывает.
         /// </remarks>
         public AppearanceSet AppearanceOf(int clientId)
         {
-            if (_storage.TryLoad(clientId, out AppearanceSet saved) && IsValid(saved))
-                return saved;
+            bool hasValidSave = _storage.TryLoad(clientId, out AppearanceSet saved) && IsValid(saved);
 
-            return AppearanceSet.FromPreset(_catalog.DefaultPreset);
+            return hasValidSave ? saved : AppearanceSet.FromPreset(_catalog.DefaultPreset);
         }
 
         private bool IsValid(AppearanceSet appearance)
@@ -86,24 +71,25 @@ namespace _Project.Code.Server.Features.Players
 
         private void OnAppearanceRequested(NetworkConnection connection, AppearanceRequestMessage message, Channel channel)
         {
-            if (IsValid(message.Appearance) == false)
+            int clientId = connection.ClientId;
+            AppearanceSet appearance = message.Appearance;
+
+            if (IsValid(appearance) == false)
             {
-                Debug.LogWarning($"Запрос смены внешности от соединения {connection.ClientId} отвергнут: {string.Join("; ", _errors)}");
+                string errors = string.Join("; ", _errors);
+                Debug.LogWarning($"Запрос смены внешности от соединения {clientId} отвергнут: {errors}");
 
                 return;
             }
 
-            GameEntity entity = _game.GetEntityWithOwnerConnectionId(connection.ClientId);
+            GameEntity entity = _game.GetEntityWithOwnerConnectionId(clientId);
 
-            if (entity == null)
+            if (entity == null || _objects.TryGetBridge(entity.networkId.Value, out PlayerNetworkBridge bridge) == false)
                 return;
 
-            if (_objects.TryGetBridge(entity.networkId.Value, out PlayerNetworkBridge bridge) == false)
-                return;
-
-            entity.ReplaceAppearance(message.Appearance);
-            bridge.WriteAppearance(message.Appearance);
-            _storage.Save(connection.ClientId, message.Appearance);
+            entity.ReplaceAppearance(appearance);
+            bridge.WriteAppearance(appearance);
+            _storage.Save(clientId, appearance);
         }
     }
 }

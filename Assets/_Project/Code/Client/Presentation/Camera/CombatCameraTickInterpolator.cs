@@ -2,7 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Camera
 {
-    public static class CombatCameraTickInterpolation
+    public static class CombatCameraTickInterpolator
     {
         public static float Interpolate(float currentWeight, float nextTickWeight, float tickPercent)
         {

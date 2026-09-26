@@ -43,7 +43,7 @@ namespace _Project.Code.Client.Presentation.Camera
             float currentWeight = WeightAtTick(tick);
             float nextTickWeight = WeightAtTick(tick + 1u);
 
-            return CombatCameraTickInterpolation.Interpolate(currentWeight, nextTickWeight, input.TickPercent);
+            return CombatCameraTickInterpolator.Interpolate(currentWeight, nextTickWeight, input.TickPercent);
         }
 
         private void StartAtRest(CombatCameraInputState input)

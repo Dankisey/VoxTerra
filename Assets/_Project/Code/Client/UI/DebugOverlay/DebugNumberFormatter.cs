@@ -6,7 +6,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
     /// <remarks>
     /// Инвариантная культура: текст оверлея английский, и на русской локали иначе выходит «2,1 ms».
     /// </remarks>
-    public static class DebugNumberFormat
+    public static class DebugNumberFormatter
     {
         public const string NO_VALUE = "—";
 

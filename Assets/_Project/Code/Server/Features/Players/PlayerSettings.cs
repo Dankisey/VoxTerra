@@ -4,23 +4,9 @@ using UnityEngine;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <summary>
-    /// Числа персонажа игрока, которые подбирают руками: подвижность, габариты и стартовый
-    /// набор способностей.
-    /// </summary>
     /// <remarks>
-    /// Ассет серверный: игроков создаёт сервер, и клиент этих чисел не читает никогда.
-    /// Скорость, прыжок и габариты приезжают к клиенту в компонентах сущности, а не из
-    /// его собственной копии настроек.
-    ///
-    /// Поиск точки появления живёт отдельно, в <see cref="SpawnSettings"/>: он описывает
-    /// расселение в мире, а не персонажа.
-    ///
-    /// <b>Радиус капсулы связан с масштабом меша в префабе, и связь эта ручная.</b>
-    /// Встроенная капсула Unity имеет радиус 0.5, поэтому у объекта <c>Model</c> в
-    /// <c>Player.prefab</c> стоит масштаб (0.8, 1, 0.8) под радиус 0.4. Меняешь радиус здесь —
-    /// меняй и масштаб там: компилятор о расхождении не скажет, и увидеть его можно только
-    /// глазами, когда персонаж встанет вплотную к стене.
+    /// Ассет серверный: скорость, прыжок и габариты клиент получает в компонентах сущности,
+    /// а не из своей копии настроек.
     /// </remarks>
     [CreateAssetMenu(fileName = "PlayerSettings", menuName = "CubePG/Player/Player Settings")]
     public sealed class PlayerSettings : ScriptableObject
@@ -40,14 +26,8 @@ namespace _Project.Code.Server.Features.Players
         [SerializeField, Min(0.1f)] private float _capsuleHeight = 1.9375f;
 
         /// <remarks>
-        /// <b>Способности задаются здесь, а не выводятся из каталога.</b> Набор динамический:
-        /// игрок сам решает, какую способность поставить в какой слот, и порядок definition
-        /// в каталоге про его выбор не говорит ничего. Пока выбора нет, сервер раздаёт всем
-        /// то, что стоит в этих трёх полях.
-        ///
-        /// <b>Пустой слот законен и это рабочее состояние.</b> Способности будут открываться
-        /// постепенно, то есть нормальным стартовым набором станет пустой: слот без
-        /// способности просто не запускается.
+        /// Набор задаётся здесь, а не выводится из каталога: способности в слоты расставляет
+        /// игрок. Пустой слот законен — способности будут открываться постепенно.
         /// </remarks>
         [Header("Starting abilities")]
         [Tooltip("Ability on the first slot. Leave empty for a slot the player starts without.")]
@@ -59,36 +39,19 @@ namespace _Project.Code.Server.Features.Players
         [Tooltip("Ability on the third slot. Leave empty for a slot the player starts without.")]
         [SerializeField] private AbilityDefinition _thirdAbility;
 
-        /// <summary>Скорость бега по горизонтали.</summary>
         public float Speed => _speed;
 
-        /// <summary>Вертикальная скорость, которую прыжок задаёт мгновенно.</summary>
         public float JumpSpeed => _jumpSpeed;
 
-        /// <summary>
-        /// Габарит персонажа по горизонтали. Даёт и радиус капсулы для столкновений между
-        /// персонажами, и половину ширины коробки для столкновений с воксельной сеткой.
-        /// </summary>
-        /// <remarks>
-        /// Ширина 0.8 меньше блока сознательно: коробка ровно в блок влезает в проём
-        /// шириной в блок с нулевым зазором, и дальше поведение определяет знак округления.
-        /// С запасом в 0.2 м этой проблемы нет.
-        /// </remarks>
         public float CapsuleRadius => _capsuleRadius;
 
-        /// <summary>Высота персонажа от ступней до макушки.</summary>
         public float CapsuleHeight => _capsuleHeight;
 
-        /// <summary>Способности, с которыми игрок появляется в мире. Пустой слот — слот без способности.</summary>
-        /// <remarks>
-        /// Наружу набор уходит номерами, потому что дальше он едет по сети и ложится
-        /// в компонент сущности, а туда ссылка на ассет не кладётся. Выбирает же его человек
-        /// ссылками: номер в инспекторе не говорит, какая это способность.
-        /// </remarks>
-        public AbilityLoadout StartingAbilities =>
-            new AbilityLoadout(
-                CombatDefinition.IdOf(_firstAbility),
-                CombatDefinition.IdOf(_secondAbility),
-                CombatDefinition.IdOf(_thirdAbility));
+        /// <remarks>Наружу уходят номера: набор едет по сети и ложится в компонент.</remarks>
+        public AbilityLoadout StartingAbilities => new(
+            CombatDefinition.IdOf(_firstAbility),
+            CombatDefinition.IdOf(_secondAbility),
+            CombatDefinition.IdOf(_thirdAbility)
+        );
     }
 }

@@ -1,9 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
-using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using Entitas;
 using FishNet.Managing;
@@ -12,77 +10,58 @@ using UnityEngine;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <summary>Рассылает клиентам только тот урон, который уже применил Health pipeline.</summary>
+    /// <summary>Рассылает клиентам уже применённый урон и удавшиеся парирования.</summary>
     /// <remarks>
-    /// Система стоит в последнем sync-слое и видит однотиковый <c>DamageApplied</c> до
-    /// cleanup. Она не решает, было ли попадание: к этому моменту сервер уже проверил
-    /// геометрию, PvP, исторические i-frames и изменил здоровье цели.
+    /// Однотиковые <c>DamageApplied</c> и <c>DamageParried</c> видны здесь до cleanup.
+    /// Про попадание система не решает: геометрию, PvP и здоровье к этому моменту уже проверил сервер.
     /// </remarks>
     public sealed class SynchronizeCombatFeedbackSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
         private const float IMPACT_HEIGHT_SHARE = 0.55f;
+        private const uint NO_SOURCE = 0u;
 
+        private readonly List<GameEntity> _appliedBuffer = new(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _parriedBuffer = new(INITIAL_BUFFER_CAPACITY);
+        private readonly Comparison<GameEntity> _byFeedbackKey = CompareFeedbackKeys;
         private readonly GameContext _game;
         private readonly NetworkManager _network;
-        private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _appliedDamage;
         private readonly IGroup<GameEntity> _parriedDamage;
-        private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly List<GameEntity> _parriedBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byFeedbackKey = CompareFeedbackKeys;
 
-        public SynchronizeCombatFeedbackSystem(
-            Contexts contexts,
-            NetworkManager network,
-            CombatCatalog catalog)
+        public SynchronizeCombatFeedbackSystem(Contexts contexts, NetworkManager network)
         {
             _game = contexts.game;
             _network = network;
-            _catalog = catalog;
             _appliedDamage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageApplied));
             _parriedDamage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageParried));
         }
 
         public void Execute()
         {
-            List<GameEntity> requests = _appliedDamage.GetEntities(_buffer);
-            requests.Sort(_byFeedbackKey);
-
-            for (int index = 0; index < requests.Count; index++)
-                Synchronize(requests[index]);
-
+            List<GameEntity> applied = _appliedDamage.GetEntities(_appliedBuffer);
             List<GameEntity> parried = _parriedDamage.GetEntities(_parriedBuffer);
+            applied.Sort(_byFeedbackKey);
             parried.Sort(_byFeedbackKey);
 
-            for (int index = 0; index < parried.Count; index++)
-                SynchronizeParry(parried[index]);
+            foreach (GameEntity request in applied)
+                AnnounceDamage(request);
+
+            foreach (GameEntity request in parried)
+                AnnounceParry(request);
         }
 
-        /// <summary>Рассылает удавшееся парирование: урона в нём нет, есть только искры.</summary>
-        /// <remarks>
-        /// Погашенный запрос живёт один тик и до cleanup виден отсюда, как и применённый урон.
-        /// Без этого сообщения парирование на экране неотличимо от промаха атакующего.
-        /// </remarks>
-        private void SynchronizeParry(GameEntity entity)
+        private void AnnounceDamage(GameEntity entity)
         {
             DamageRequestComponent request = entity.damageRequest;
 
-            _network.ServerManager.Broadcast(new CombatParryMessage(
-                request.TargetNetworkId,
-                request.SourceNetworkId,
-                ImpactPosition(request.TargetNetworkId),
-                request.OriginalTick));
-        }
-
-        private void Synchronize(GameEntity entity)
-        {
-            DamageRequestComponent request = entity.damageRequest;
-
-            if (request.SourceNetworkId == 0u)
+            if (request.SourceNetworkId == NO_SOURCE)
                 return;
 
-            CombatFeedbackMessage message = new CombatFeedbackMessage(
+            Vector3 impactPosition = ImpactPositionOn(request.TargetNetworkId);
+            Vector3 impactDirection = ImpactDirection(request.SourceNetworkId, request.TargetNetworkId);
+            bool isPredictedByOwner = IsPredictedByOwner(request.SourceKind, request.DefinitionId);
+            CombatFeedbackMessage message = new(
                 request.SourceNetworkId,
                 request.TargetNetworkId,
                 request.SourceKind,
@@ -90,52 +69,59 @@ namespace _Project.Code.Server.Net.Systems
                 request.EffectId,
                 request.OriginalTick,
                 entity.damageApplied.Amount,
-                ImpactPosition(request.TargetNetworkId),
-                ImpactDirection(request.SourceNetworkId, request.TargetNetworkId),
-                CanMatchPrediction(request.SourceKind, request.DefinitionId));
+                impactPosition,
+                impactDirection,
+                isPredictedByOwner
+            );
 
             _network.ServerManager.Broadcast(message);
         }
 
-        private Vector3 ImpactPosition(uint targetNetworkId)
+        /// <remarks>Без этого сообщения парирование на экране неотличимо от промаха.</remarks>
+        private void AnnounceParry(GameEntity entity)
+        {
+            DamageRequestComponent request = entity.damageRequest;
+            Vector3 impactPosition = ImpactPositionOn(request.TargetNetworkId);
+            CombatParryMessage message = new(request.TargetNetworkId, request.SourceNetworkId, impactPosition, request.OriginalTick);
+
+            _network.ServerManager.Broadcast(message);
+        }
+
+        private Vector3 ImpactPositionOn(uint targetNetworkId)
         {
             GameEntity target = _game.GetEntityWithNetworkId(targetNetworkId);
+            bool hasPosition = target != null && target.isEnabled && target.hasPosition;
 
-            if (target == null || target.isEnabled == false || target.hasPosition == false)
+            if (hasPosition == false)
                 return Vector3.zero;
 
             float height = target.hasCapsuleShape ? target.capsuleShape.Height : 0f;
+            float3 impactOffset = new(0f, height * IMPACT_HEIGHT_SHARE, 0f);
 
-            return target.position.Value + new float3(0f, height * IMPACT_HEIGHT_SHARE, 0f);
+            return target.position.Value + impactOffset;
         }
 
         private Vector3 ImpactDirection(uint sourceNetworkId, uint targetNetworkId)
         {
             GameEntity source = _game.GetEntityWithNetworkId(sourceNetworkId);
             GameEntity target = _game.GetEntityWithNetworkId(targetNetworkId);
+            bool haveBothPositions = source != null && target != null && source.hasPosition && target.hasPosition;
 
-            if (source == null || target == null || source.hasPosition == false || target.hasPosition == false)
+            if (haveBothPositions == false)
                 return Vector3.forward;
 
             float3 direction = target.position.Value - source.position.Value;
             direction.y = 0f;
+            bool hasHorizontalDirection = math.lengthsq(direction) > math.EPSILON;
 
-            return math.lengthsq(direction) > math.EPSILON
-                ? (Vector3)math.normalize(direction)
-                : Vector3.forward;
+            return hasHorizontalDirection ? (Vector3)math.normalize(direction) : Vector3.forward;
         }
 
-        /// <summary>
-        /// Есть ли у этого попадания клиентская предсказанная пара, которую подтверждение
-        /// обязано подавить.
-        /// </summary>
         /// <remarks>
-        /// Предсказывается ровно одно — попадание катаной у её владельца. Попадание стрелой
-        /// клиент не считает: он рисует только полёт, а решает про попадание сервер, — и
-        /// пометить его предсказуемым значит попросить клиент подавить единственное событие,
-        /// которое у него есть.
+        /// Владелец предсказывает только попадание катаной. Стрелу клиент не считает, и пометить
+        /// её предсказанной значило бы подавить единственное событие о попадании.
         /// </remarks>
-        private bool CanMatchPrediction(CombatSourceKind sourceKind, ushort definitionId)
+        private static bool IsPredictedByOwner(CombatSourceKind sourceKind, ushort definitionId)
         {
             return sourceKind == CombatSourceKind.Action && definitionId == (ushort)CombatActionId.Katana;
         }
@@ -144,19 +130,19 @@ namespace _Project.Code.Server.Net.Systems
         {
             DamageRequestComponent leftRequest = left.damageRequest;
             DamageRequestComponent rightRequest = right.damageRequest;
-            int source = leftRequest.SourceNetworkId.CompareTo(rightRequest.SourceNetworkId);
+            int bySource = leftRequest.SourceNetworkId.CompareTo(rightRequest.SourceNetworkId);
 
-            if (source != 0)
-                return source;
+            if (bySource != 0)
+                return bySource;
 
-            int target = leftRequest.TargetNetworkId.CompareTo(rightRequest.TargetNetworkId);
+            int byTarget = leftRequest.TargetNetworkId.CompareTo(rightRequest.TargetNetworkId);
 
-            if (target != 0)
-                return target;
+            if (byTarget != 0)
+                return byTarget;
 
-            int tick = leftRequest.OriginalTick.CompareTo(rightRequest.OriginalTick);
+            int byTick = leftRequest.OriginalTick.CompareTo(rightRequest.OriginalTick);
 
-            return tick != 0 ? tick : leftRequest.EffectId.CompareTo(rightRequest.EffectId);
+            return byTick != 0 ? byTick : leftRequest.EffectId.CompareTo(rightRequest.EffectId);
         }
     }
 }

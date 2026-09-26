@@ -6,16 +6,9 @@ using Zenject;
 
 namespace _Project.Code.Server.Features.Players
 {
-    /// <summary>
-    /// Заводит игрока на каждое подключение и убирает его на отключение.
-    /// </summary>
     /// <remarks>
-    /// Спавн повешен на загрузку клиентом стартовых сцен, а не на факт подключения:
-    /// объект, заспавненный раньше, приедет клиенту, у которого ещё нет сцены, и потеряется.
-    /// Уборка — по состоянию соединения, потому что до неё загрузка сцен уже не дойдёт.
-    ///
-    /// Хост попадает сюда наравне с остальными: его локальный клиент для сервера —
-    /// такое же соединение со своим <c>ClientId</c>.
+    /// Спавн ждёт загрузки клиентом стартовых сцен, а не подключения: объект, заспавненный
+    /// раньше, приедет туда, где ещё нет сцены, и потеряется. Хост идёт тем же путём.
     /// </remarks>
     public sealed class PlayerSpawner : IInitializable, IDisposable
     {
@@ -42,18 +35,16 @@ namespace _Project.Code.Server.Features.Players
 
         private void OnClientLoadedStartScenes(NetworkConnection connection, bool asServer)
         {
-            if (asServer == false)
-                return;
-
-            _players.Create(connection);
+            if (asServer)
+                _players.Create(connection);
         }
 
         private void OnRemoteConnectionState(NetworkConnection connection, RemoteConnectionStateArgs args)
         {
-            if (args.ConnectionState != RemoteConnectionState.Stopped)
-                return;
+            bool isDisconnected = args.ConnectionState == RemoteConnectionState.Stopped;
 
-            _players.Destroy(connection.ClientId);
+            if (isDisconnected)
+                _players.Destroy(connection.ClientId);
         }
     }
 }

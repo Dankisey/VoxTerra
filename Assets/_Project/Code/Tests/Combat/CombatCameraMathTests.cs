@@ -88,7 +88,7 @@ namespace _Project.Code.Tests.Combat
             const float nextTickWeight = 2f / 3f;
             const float tickPercent = 0.5f;
 
-            float weight = CombatCameraTickInterpolation.Interpolate(
+            float weight = CombatCameraTickInterpolator.Interpolate(
                 currentWeight,
                 nextTickWeight,
                 tickPercent);

@@ -4,23 +4,15 @@ using UnityEngine;
 
 namespace _Project.Code.Server.Net
 {
-    /// <summary>
-    /// Соответствие «сущность симуляции — сетевой объект сцены» на сервере.
-    /// </summary>
+    /// <summary>Связь «сущность — сетевой объект сцены» по <c>NetworkId</c>.</summary>
     /// <remarks>
-    /// Ссылка на объект Unity никогда не лежит в компоненте Entitas: состояние симуляции
-    /// обязано целиком сниматься снапшотом, а ссылка на сцену этого не переживёт. Поэтому
-    /// связь держит сервис, и ключ в нём — <c>NetworkId</c>, одинаковый у сервера и клиента.
-    ///
-    /// Хранится и <c>Transform</c>, и мост. Первый нужен, чтобы <c>NetworkTransform</c> было
-    /// что реплицировать; второй — чтобы разложить по синхронизируемым полям то, что
-    /// <c>NetworkTransform</c> не возит: скорость и флаг земли. Оба кладутся при спавне,
-    /// чтобы не искать компонент заново на каждом тике.
+    /// Ссылка на объект Unity не кладётся в компонент — она не переживёт снапшот. Мост хранится
+    /// рядом с трансформом, чтобы не искать компонент на каждом тике.
     /// </remarks>
     public sealed class NetworkObjectRegistry
     {
-        private readonly Dictionary<uint, Transform> _transformsByNetworkId = new Dictionary<uint, Transform>();
-        private readonly Dictionary<uint, PlayerNetworkBridge> _bridgesByNetworkId = new Dictionary<uint, PlayerNetworkBridge>();
+        private readonly Dictionary<uint, Transform> _transformsByNetworkId = new();
+        private readonly Dictionary<uint, PlayerNetworkBridge> _bridgesByNetworkId = new();
 
         public void Register(uint networkId, Transform objectTransform, PlayerNetworkBridge bridge)
         {

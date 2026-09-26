@@ -8,11 +8,12 @@ using Zenject;
 
 namespace _Project.Code.Server.Net
 {
-    /// <summary>Валидирует content сервера и отправляет его hash клиенту после загрузки стартовой сцены.</summary>
+    /// <summary>Проверяет боевой контент сервера и шлёт его хэш каждому клиенту после загрузки сцены.</summary>
     public sealed class CombatContentBroadcaster : IInitializable, IDisposable
     {
         private readonly NetworkManager _network;
         private readonly CombatCatalog _catalog;
+
         private ulong _hash;
 
         public CombatContentBroadcaster(NetworkManager network, CombatCatalog catalog)
@@ -23,7 +24,7 @@ namespace _Project.Code.Server.Net
 
         public void Initialize()
         {
-            ValidateCatalog();
+            RequireValidCatalog();
             _hash = CombatContentHash.Compute(_catalog.Definitions, _catalog.Aim);
             _network.SceneManager.OnClientLoadedStartScenes += OnClientLoadedStartScenes;
         }
@@ -33,12 +34,12 @@ namespace _Project.Code.Server.Net
             _network.SceneManager.OnClientLoadedStartScenes -= OnClientLoadedStartScenes;
         }
 
-        private void ValidateCatalog()
+        private void RequireValidCatalog()
         {
             if (_catalog == null)
                 throw new InvalidOperationException("CombatCatalog не назначен в GameplayInstaller.");
 
-            List<string> errors = new List<string>();
+            List<string> errors = new();
 
             if (CombatCatalogValidation.TryValidate(_catalog.Definitions, _catalog.Aim, errors) == false)
                 throw new InvalidOperationException("CombatCatalog сервера невалиден: " + string.Join("; ", errors));
@@ -46,10 +47,8 @@ namespace _Project.Code.Server.Net
 
         private void OnClientLoadedStartScenes(NetworkConnection connection, bool asServer)
         {
-            if (asServer == false)
-                return;
-
-            _network.ServerManager.Broadcast(connection, new CombatContentMessage(_hash, _catalog.Aim));
+            if (asServer)
+                _network.ServerManager.Broadcast(connection, new CombatContentMessage(_hash, _catalog.Aim));
         }
     }
 }

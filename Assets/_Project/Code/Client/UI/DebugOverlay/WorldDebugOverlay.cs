@@ -147,8 +147,8 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private string FrameLine()
         {
             float frameSeconds = Time.unscaledDeltaTime;
-            string frameMilliseconds = DebugNumberFormat.OneDecimal(frameSeconds * MILLISECONDS_PER_SECOND);
-            string worstMilliseconds = DebugNumberFormat.OneDecimal(_worstFrame.WorstSeconds * MILLISECONDS_PER_SECOND);
+            string frameMilliseconds = DebugNumberFormatter.OneDecimal(frameSeconds * MILLISECONDS_PER_SECOND);
+            string worstMilliseconds = DebugNumberFormatter.OneDecimal(_worstFrame.WorstSeconds * MILLISECONDS_PER_SECOND);
             int framesPerSecond = frameSeconds > 0f ? Mathf.RoundToInt(1f / frameSeconds) : 0;
 
             return $"frame {frameMilliseconds} ms ({framesPerSecond} fps), worst 1s {worstMilliseconds} ms";
@@ -156,8 +156,8 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
         private string TickLine()
         {
-            string simulation = DebugNumberFormat.Milliseconds(_runner.TickMilliseconds);
-            string world = DebugNumberFormat.Milliseconds(_world.TickMilliseconds);
+            string simulation = DebugNumberFormatter.Milliseconds(_runner.TickMilliseconds);
+            string world = DebugNumberFormatter.Milliseconds(_world.TickMilliseconds);
 
             return $"sim tick {simulation}, world tick {world}";
         }
@@ -176,16 +176,16 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
         private string MemoryLine()
         {
-            string voxels = DebugNumberFormat.Megabytes(_store.VoxelMemoryBytes);
-            string meshes = DebugNumberFormat.Megabytes(_views.MeshMemoryBytes);
-            string process = DebugNumberFormat.Memory(_systemMemoryRecorder);
+            string voxels = DebugNumberFormatter.Megabytes(_store.VoxelMemoryBytes);
+            string meshes = DebugNumberFormatter.Megabytes(_views.MeshMemoryBytes);
+            string process = DebugNumberFormatter.Memory(_systemMemoryRecorder);
 
             return $"memory: voxels {voxels}, meshes {meshes}, process {process}";
         }
 
         private string RenderLine()
         {
-            string drawCalls = DebugNumberFormat.Count(_drawCallsRecorder);
+            string drawCalls = DebugNumberFormatter.Count(_drawCallsRecorder);
 
             return $"draw calls {drawCalls}, view distance {_settings.VisualRadiusChunks} chunks";
         }
@@ -194,7 +194,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private string CombatLine()
         {
             int projectileCount = _game.GetGroup(GameMatcher.Projectile).count;
-            string allocation = DebugNumberFormat.CompactBytes(_allocationRecorder);
+            string allocation = DebugNumberFormatter.CompactBytes(_allocationRecorder);
 
             return $"projectiles {projectileCount}, alloc/frame {allocation}";
         }
@@ -202,15 +202,15 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private string ChunkShadowsLine()
         {
             string chunkShadows = _views.IsShadowCastingEnabled ? "on" : "off";
-            string cascades = _shadows.IsAvailable ? _shadows.CascadeCount.ToString() : DebugNumberFormat.NO_VALUE;
+            string cascades = _shadows.IsAvailable ? _shadows.CascadeCount.ToString() : DebugNumberFormatter.NO_VALUE;
 
             return $"F4 chunk shadows: {chunkShadows}, F5 cascades: {cascades}";
         }
 
         private string ShadowMapLine()
         {
-            string distance = _shadows.IsAvailable ? DebugNumberFormat.OneDecimal(_shadows.ShadowDistance) : DebugNumberFormat.NO_VALUE;
-            string resolution = _shadows.IsAvailable ? _shadows.ShadowmapResolution.ToString() : DebugNumberFormat.NO_VALUE;
+            string distance = _shadows.IsAvailable ? DebugNumberFormatter.OneDecimal(_shadows.ShadowDistance) : DebugNumberFormatter.NO_VALUE;
+            string resolution = _shadows.IsAvailable ? _shadows.ShadowmapResolution.ToString() : DebugNumberFormatter.NO_VALUE;
 
             return $"F6 shadow distance: {distance} m, F7 shadowmap: {resolution}";
         }

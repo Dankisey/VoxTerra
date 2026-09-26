@@ -1,12 +1,9 @@
-﻿using _Project.Code.Server.Net.Systems;
+using _Project.Code.Server.Net.Systems;
 using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Server.Net
 {
-    /// <summary>
-    /// Слой синхронизации сервера: раскладывает результат симуляции по сетевым объектам.
-    /// Регистрируется в раннере последней — после всех фич, которые меняют состояние.
-    /// </summary>
+    /// <summary>Раскладывает результат симуляции по сетевым объектам. Регистрируется в раннере последней.</summary>
     public sealed class NetworkSyncFeature : Feature
     {
         public NetworkSyncFeature(SystemsFactory systems) : base(nameof(NetworkSyncFeature))
@@ -15,6 +12,7 @@ namespace _Project.Code.Server.Net
             Add(systems.Get<WriteEntityStateToBridgeSystem>());
             Add(systems.Get<SynchronizeProjectileVisualsSystem>());
             Add(systems.Get<SynchronizeZoneVisualsSystem>());
+            Add(systems.Get<SendZonesToNewPlayersSystem>());
             Add(systems.Get<SynchronizeCombatFeedbackSystem>());
         }
     }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
@@ -9,104 +9,95 @@ using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <summary>Рассылает подтверждённые сервером стрелы и отменяет исчезнувшие visual-следы.</summary>
-    /// <remarks>
-    /// Здесь намеренно нет расчёта полёта, попадания или урона: всё это уже завершилось в
-    /// общих системах. Слой только сопоставляет авторитетную сущность с сетевым мостом
-    /// владельца и передаёт её производное состояние в presentation.
-    /// </remarks>
+    /// <summary>Рассылает подтверждённые сервером стрелы и отменяет исчезнувшие или отвергнутые.</summary>
+    /// <remarks>Полёт и попадание уже посчитаны общими системами: здесь только сообщение наблюдателям.</remarks>
     public sealed class SynchronizeProjectileVisualsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
+        private const int SOURCE_KEY_SHIFT = 32;
 
+        private readonly List<GameEntity> _projectileBuffer = new(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _shooterBuffer = new(INITIAL_BUFFER_CAPACITY);
+        private readonly HashSet<ulong> _currentKeys = new();
+        private readonly HashSet<ulong> _knownKeys = new();
+        private readonly List<ulong> _removedKeys = new(INITIAL_BUFFER_CAPACITY);
+        private readonly Comparison<GameEntity> _byProjectileKey = CompareProjectileKeys;
+        private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
         private readonly GameContext _game;
         private readonly NetworkObjectRegistry _objects;
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _projectiles;
-        private readonly IGroup<GameEntity> _releasedBows;
-        private readonly List<GameEntity> _projectileBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly List<GameEntity> _releaseBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly HashSet<ulong> _currentKeys = new HashSet<ulong>();
-        private readonly HashSet<ulong> _knownKeys = new HashSet<ulong>();
-        private readonly List<ulong> _removedKeys = new List<ulong>(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byProjectileKey = CompareProjectileKeys;
-        private readonly Comparison<GameEntity> _byNetworkId =
-            (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
+        private readonly IGroup<GameEntity> _shooters;
 
         public SynchronizeProjectileVisualsSystem(Contexts contexts, NetworkObjectRegistry objects, CombatCatalog catalog)
         {
             _game = contexts.game;
             _objects = objects;
             _catalog = catalog;
-            _projectiles = _game.GetGroup(GameMatcher.AllOf(
-                GameMatcher.Projectile,
-                GameMatcher.Position,
-                GameMatcher.Velocity));
-            _releasedBows = _game.GetGroup(GameMatcher.AllOf(
-                GameMatcher.NetworkId,
-                GameMatcher.CombatActionState));
+            _projectiles = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Projectile, GameMatcher.Position, GameMatcher.Velocity));
+            _shooters = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.CombatActionState));
         }
 
         public void Execute()
         {
             uint tick = (uint)_game.simulationTick.Value;
             List<GameEntity> projectiles = _projectiles.GetEntities(_projectileBuffer);
-            List<GameEntity> releases = _releasedBows.GetEntities(_releaseBuffer);
+            List<GameEntity> shooters = _shooters.GetEntities(_shooterBuffer);
             projectiles.Sort(_byProjectileKey);
-            releases.Sort(_byNetworkId);
+            shooters.Sort(_byNetworkId);
             _currentKeys.Clear();
 
-            for (int index = 0; index < projectiles.Count; index++)
-                SynchronizeProjectile(projectiles[index]);
+            foreach (GameEntity projectile in projectiles)
+                AnnounceIfNew(projectile, tick);
 
-            for (int index = 0; index < releases.Count; index++)
-                CancelRejectedRelease(releases[index], tick);
+            foreach (GameEntity shooter in shooters)
+                CancelReleaseWithoutArrow(shooter);
 
             CancelRemovedProjectiles();
         }
 
-        private void SynchronizeProjectile(GameEntity projectile)
+        private void AnnounceIfNew(GameEntity projectile, uint tick)
         {
             ProjectileComponent state = projectile.projectile;
             ulong key = KeyOf(state.SourceNetworkId, state.PredictionKey);
             _currentKeys.Add(key);
 
-            if (_knownKeys.Add(key) == false)
+            bool isNew = _knownKeys.Add(key);
+
+            if (isNew == false || _objects.TryGetBridge(state.SourceNetworkId, out PlayerNetworkBridge bridge) == false)
                 return;
 
-            if (_objects.TryGetBridge(state.SourceNetworkId, out PlayerNetworkBridge bridge) == false)
-                return;
-
-            ProjectileVisualMessage message = new ProjectileVisualMessage(
+            float gravity = GravityOf(state.DefinitionId);
+            float lifetimeSeconds = RemainingSeconds(state.LifetimeEndsAtTick, tick);
+            ProjectileVisualMessage message = new(
                 state.SourceNetworkId,
                 state.PredictionKey,
                 state.DefinitionId,
                 projectile.position.Value,
                 projectile.velocity.Value,
-                GravityOf(state.DefinitionId),
-                LifetimeSeconds(state.LifetimeEndsAtTick, (uint)_game.simulationTick.Value));
+                gravity,
+                lifetimeSeconds
+            );
 
             bridge.BroadcastProjectileSpawn(message);
         }
 
-        private void CancelRejectedRelease(GameEntity source, uint tick)
+        /// <remarks>
+        /// Владелец уже показал стрелу в момент выпуска. Если сервер на этом тике выпуск принял,
+        /// а стрелы не создал, предсказанную стрелу надо убрать.
+        /// </remarks>
+        private void CancelReleaseWithoutArrow(GameEntity shooter)
         {
-            CombatActionStateComponent action = source.combatActionState;
+            CombatActionStateComponent action = shooter.combatActionState;
+            uint shooterNetworkId = shooter.networkId.Value;
+            bool isBow = action.ActionId == (ushort)CombatActionId.Bow;
+            bool isRelease = action.PhaseIndex == (byte)CombatActionPhase.Release;
+            bool releasedThisTick = action.PhaseStartedAtTick == shooter.input.Value.Tick;
+            bool hasArrow = _currentKeys.Contains(KeyOf(shooterNetworkId, action.ActionInstanceId));
+            bool isReleaseWithoutArrow = isBow && isRelease && releasedThisTick && hasArrow == false;
 
-            if (action.ActionId != (ushort)CombatActionId.Bow
-                || action.PhaseIndex != (byte)CombatActionPhase.Release
-                || action.PhaseStartedAtTick != source.input.Value.Tick)
-            {
-                return;
-            }
-
-            ulong key = KeyOf(source.networkId.Value, action.ActionInstanceId);
-
-            if (_currentKeys.Contains(key))
-                return;
-
-            if (_objects.TryGetBridge(source.networkId.Value, out PlayerNetworkBridge bridge))
-                bridge.BroadcastProjectileCancel(source.networkId.Value, action.ActionInstanceId);
+            if (isReleaseWithoutArrow && _objects.TryGetBridge(shooterNetworkId, out PlayerNetworkBridge bridge))
+                bridge.BroadcastProjectileCancel(shooterNetworkId, action.ActionInstanceId);
         }
 
         private void CancelRemovedProjectiles()
@@ -121,10 +112,9 @@ namespace _Project.Code.Server.Net.Systems
 
             _removedKeys.Sort();
 
-            for (int index = 0; index < _removedKeys.Count; index++)
+            foreach (ulong key in _removedKeys)
             {
-                ulong key = _removedKeys[index];
-                uint sourceNetworkId = (uint)(key >> 32);
+                uint sourceNetworkId = (uint)(key >> SOURCE_KEY_SHIFT);
                 uint predictionKey = (uint)key;
 
                 if (_objects.TryGetBridge(sourceNetworkId, out PlayerNetworkBridge bridge))
@@ -141,25 +131,25 @@ namespace _Project.Code.Server.Net.Systems
             return definition?.Gravity ?? 0f;
         }
 
-        private static float LifetimeSeconds(uint lifetimeEndsAtTick, uint tick)
+        private static float RemainingSeconds(uint lifetimeEndsAtTick, uint tick)
         {
-            return lifetimeEndsAtTick > tick
-                ? (lifetimeEndsAtTick - tick) * SimulationTime.TICK_DELTA
-                : 0f;
+            bool isAlive = lifetimeEndsAtTick > tick;
+
+            return isAlive ? (lifetimeEndsAtTick - tick) * SimulationTime.TICK_DELTA : 0f;
         }
 
         private static int CompareProjectileKeys(GameEntity left, GameEntity right)
         {
             ProjectileComponent leftState = left.projectile;
             ProjectileComponent rightState = right.projectile;
-            int source = leftState.SourceNetworkId.CompareTo(rightState.SourceNetworkId);
+            int bySource = leftState.SourceNetworkId.CompareTo(rightState.SourceNetworkId);
 
-            return source != 0 ? source : leftState.PredictionKey.CompareTo(rightState.PredictionKey);
+            return bySource != 0 ? bySource : leftState.PredictionKey.CompareTo(rightState.PredictionKey);
         }
 
         private static ulong KeyOf(uint sourceNetworkId, uint predictionKey)
         {
-            return ((ulong)sourceNetworkId << 32) | predictionKey;
+            return ((ulong)sourceNetworkId << SOURCE_KEY_SHIFT) | predictionKey;
         }
     }
 }
