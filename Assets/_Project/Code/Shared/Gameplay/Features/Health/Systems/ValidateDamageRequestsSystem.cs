@@ -18,18 +18,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         {
             DamageRequestComponent request = entity.damageRequest;
 
-            if (request.Amount <= 0f || float.IsNaN(request.Amount) || float.IsInfinity(request.Amount))
+            bool isValidAmount = request.Amount > 0f && float.IsNaN(request.Amount) == false && float.IsInfinity(request.Amount) == false;
+            bool isFromFuture = request.OriginalTick > (uint)_game.simulationTick.Value;
+
+            if (isValidAmount == false || isFromFuture)
                 return;
 
-            if (request.TargetNetworkId == 0u || request.OriginalTick > (uint)_game.simulationTick.Value)
-                return;
+            GameEntity target = LivingEntityFinder.Find(_game, request.TargetNetworkId);
 
-            GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-
-            if (target == null || target.isEnabled == false || target.hasHealth == false || target.isDead)
-                return;
-
-            entity.isDamageValidated = true;
+            if (target != null && target.hasHealth)
+                entity.isDamageValidated = true;
         }
     }
 }

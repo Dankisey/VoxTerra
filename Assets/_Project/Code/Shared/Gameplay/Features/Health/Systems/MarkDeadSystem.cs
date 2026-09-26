@@ -24,38 +24,31 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
+            uint respawnAtTick = tick + (uint)_health.RespawnTicks;
+
             entity.ReplaceHealth(0f, entity.health.Max);
             entity.isDead = true;
+            entity.ReplaceDeathTick(tick);
+            entity.ReplaceRespawnAtTick(respawnAtTick);
+            StopMoving(entity);
+            CancelCombat(entity, tick);
+        }
 
-            if (entity.hasDeathTick)
-                entity.ReplaceDeathTick(tick);
-            else
-                entity.AddDeathTick(tick);
-
-            if (entity.hasRespawnAtTick)
-                entity.ReplaceRespawnAtTick(tick + (uint)_health.RespawnTicks);
-            else
-                entity.AddRespawnAtTick(tick + (uint)_health.RespawnTicks);
-
+        private static void StopMoving(GameEntity entity)
+        {
             if (entity.hasVelocity)
                 entity.ReplaceVelocity(float3.zero);
 
             if (entity.hasDirection)
                 entity.ReplaceDirection(float3.zero);
+        }
 
+        private static void CancelCombat(GameEntity entity, uint tick)
+        {
             if (entity.hasCombatActionState)
             {
-                entity.ReplaceCombatActionState(
-                    (ushort)CombatActionId.None,
-                    (byte)CombatActionPhase.Dead,
-                    tick,
-                    0u,
-                    0u,
-                    entity.combatActionState.ActionInstanceId,
-                    0,
-                    0f,
-                    0u,
-                    0);
+                uint actionInstanceId = entity.combatActionState.ActionInstanceId;
+                entity.ReplaceCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Dead, tick, 0u, 0u, actionInstanceId, 0, 0f, 0u, 0);
             }
 
             if (entity.hasCombatInputBuffer)

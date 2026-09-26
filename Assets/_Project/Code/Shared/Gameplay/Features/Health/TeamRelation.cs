@@ -2,16 +2,10 @@ using _Project.Code.Shared.Combat;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Кто кому союзник и кого при таком отношении берёт способность.</summary>
+    /// <summary>Союзники — одинаковый <c>TeamId</c>; сущность без команды не союзник никому.</summary>
     /// <remarks>
-    /// Отношение выводится только из команды: одинаковый <c>TeamId</c> — союзники, разный —
-    /// враги. Сущность без команды не союзник никому, поэтому моб для игрока всегда враг,
-    /// а лечащая способность его не задевает.
-    ///
-    /// <b>Фильтр урона по PvP считает край иначе, и это сознательно.</b> Там отсутствие
-    /// команды у любой из сторон блокирует урон между игроками: не бить, пока непонятно, —
-    /// безопасное умолчание для авторитета. Здесь же речь о выборе целей, и умолчание
-    /// обратное: не считать союзником того, про кого ничего не известно.
+    /// Фильтр PvP считает край наоборот — без команды урон между игроками блокируется. Там умолчание
+    /// «не бить, пока непонятно», здесь — «не считать союзником того, про кого ничего не известно».
     /// </remarks>
     public static class TeamRelation
     {
@@ -26,7 +20,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return left.hasTeamId && right.hasTeamId && left.teamId.Value == right.teamId.Value;
         }
 
-        /// <summary>Подходит ли кандидат под сторону, которую выбирает способность.</summary>
         public static bool Matches(GameEntity source, GameEntity candidate, CombatTargetSide side)
         {
             if (side == CombatTargetSide.Everyone)

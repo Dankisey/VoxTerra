@@ -3,11 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Открывает цели окно парирования, продлевая уже открытое.</summary>
-    /// <remarks>
-    /// Вместе со сроком запоминается и сдача: к моменту, когда в окно кто-то попадёт,
-    /// действие, открывшее его, уже кончится, и спрашивать числа будет не у кого.
-    /// </remarks>
+    /// <remarks>Сдача запоминается вместе со сроком: к попаданию открывшее окно действие уже кончится.</remarks>
     public sealed class ApplyParryRequestsSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -25,9 +21,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             if (request.TargetNetworkId == 0u || request.DurationTicks <= 0)
                 return;
 
-            GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
+            GameEntity target = LivingEntityFinder.Find(_game, request.TargetNetworkId);
 
-            if (target == null || target.isEnabled == false || target.isDead)
+            if (target == null)
                 return;
 
             uint until = (uint)_game.simulationTick.Value + (uint)request.DurationTicks;

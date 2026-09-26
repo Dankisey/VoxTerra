@@ -13,11 +13,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         private readonly DodgeDefinition _dodge;
 
         public RespawnDeadSystem(Contexts contexts, CombatCatalog catalog)
-            : base(contexts.game, GameMatcher.AllOf(
-                GameMatcher.Dead,
-                GameMatcher.Health,
-                GameMatcher.RespawnAtTick,
-                GameMatcher.SpawnPosition))
+            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Dead, GameMatcher.Health, GameMatcher.RespawnAtTick, GameMatcher.SpawnPosition))
         {
             _game = contexts.game;
             _health = catalog.Definitions.Health;
@@ -32,6 +28,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             entity.ReplaceHealth(entity.health.Max, entity.health.Max);
+            ReturnToSpawn(entity);
+            ResetCombat(entity);
+            RestoreStamina(entity);
+
+            uint spawnProtectionUntilTick = tick + (uint)_health.SpawnProtectionTicks;
+            entity.ReplaceSpawnProtectionUntilTick(spawnProtectionUntilTick);
+            entity.ReplaceRespawnAtTick(0u);
+            entity.isDead = false;
+        }
+
+        private static void ReturnToSpawn(GameEntity entity)
+        {
             entity.ReplacePosition(entity.spawnPosition.Value);
             entity.ReplaceRotation(quaternion.identity);
 
@@ -43,23 +51,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
             if (entity.hasDirection)
                 entity.ReplaceDirection(float3.zero);
+        }
 
+        private static void ResetCombat(GameEntity entity)
+        {
             if (entity.hasCombatModeUntilTick)
                 entity.ReplaceCombatModeUntilTick(0u);
 
             if (entity.hasCombatActionState)
             {
-                entity.ReplaceCombatActionState(
-                    (ushort)CombatActionId.None,
-                    (byte)CombatActionPhase.Neutral,
-                    0u,
-                    0u,
-                    0u,
-                    entity.combatActionState.ActionInstanceId,
-                    0,
-                    0f,
-                    0u,
-                    0);
+                uint actionInstanceId = entity.combatActionState.ActionInstanceId;
+                entity.ReplaceCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Neutral, 0u, 0u, 0u, actionInstanceId, 0, 0f, 0u, 0);
             }
 
             if (entity.hasCombatInputBuffer)
@@ -67,20 +69,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
             if (entity.hasDodgeIFramesUntilTick)
                 entity.ReplaceDodgeIFramesUntilTick(0u);
+        }
 
+        private void RestoreStamina(GameEntity entity)
+        {
             if (entity.hasStamina)
                 entity.ReplaceStamina(_dodge.StaminaMax);
 
             if (entity.hasStaminaRegenBlockedUntilTick)
                 entity.ReplaceStaminaRegenBlockedUntilTick(0u);
-
-            if (entity.hasSpawnProtectionUntilTick)
-                entity.ReplaceSpawnProtectionUntilTick(tick + (uint)_health.SpawnProtectionTicks);
-            else
-                entity.AddSpawnProtectionUntilTick(tick + (uint)_health.SpawnProtectionTicks);
-
-            entity.ReplaceRespawnAtTick(0u);
-            entity.isDead = false;
         }
     }
 }

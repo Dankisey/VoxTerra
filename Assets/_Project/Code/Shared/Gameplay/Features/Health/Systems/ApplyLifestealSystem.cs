@@ -3,13 +3,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Возвращает источнику долю урона, который он нанёс, пока открыто его окно.</summary>
-    /// <remarks>
-    /// Вампиризм не знает, чем нанесён урон: он реагирует на любой применённый урон своего
-    /// источника. Поэтому один и тот же эффект работает и у удара, и у залпа стрел, которые
-    /// долетят через несколько тиков, и любая новая комбинация получает его бесплатно.
-    /// Система обязана стоять после применения урона: до него возвращать нечего.
-    /// </remarks>
+    /// <summary>Возвращает источнику долю нанесённого урона, пока открыто его окно.</summary>
+    /// <remarks>Чем нанесён урон, неважно — поэтому работает и у залпа стрел, долетающих позже.</remarks>
     public sealed class ApplyLifestealSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -22,20 +17,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
         protected override void Execute(GameEntity entity)
         {
-            uint sourceNetworkId = entity.damageRequest.SourceNetworkId;
+            GameEntity source = LivingEntityFinder.Find(_game, entity.damageRequest.SourceNetworkId);
+            bool hasOpenWindow = source != null && source.hasLifesteal && (uint)_game.simulationTick.Value <= source.lifesteal.ExpiresAtTick;
+            bool canBeHealed = hasOpenWindow && source.hasHealth && source.health.Current > 0f;
 
-            if (sourceNetworkId == 0u)
-                return;
-
-            GameEntity source = _game.GetEntityWithNetworkId(sourceNetworkId);
-
-            if (source == null || source.isEnabled == false || source.hasLifesteal == false)
-                return;
-
-            if ((uint)_game.simulationTick.Value > source.lifesteal.ExpiresAtTick)
-                return;
-
-            if (source.hasHealth == false || source.isDead || source.health.Current <= 0f)
+            if (canBeHealed == false)
                 return;
 
             float healed = entity.damageApplied.Amount * source.lifesteal.Fraction;
@@ -44,7 +30,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             HealthComponent health = source.health;
-            source.ReplaceHealth(math.min(health.Max, health.Current + healed), health.Max);
+            float restored = math.min(health.Max, health.Current + healed);
+
+            source.ReplaceHealth(restored, health.Max);
         }
     }
 }

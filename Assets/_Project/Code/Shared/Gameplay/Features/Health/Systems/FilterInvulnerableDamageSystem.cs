@@ -3,11 +3,8 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Блокирует урон в защите после появления и в кадрах неуязвимости рывка.</summary>
-    /// <remarks>
-    /// Уже погашенный парированием запрос сюда не заходит: разрешать урон, который отменили
-    /// выше, нельзя, а флага «отменён навсегда» в конвейере нет — есть только «разрешён».
-    /// </remarks>
+    /// <summary>Блокирует урон, пока цель неуязвима.</summary>
+    /// <remarks>Парированный запрос сюда не заходит: флага «отменён» в конвейере нет, есть только «разрешён».</remarks>
     public sealed class FilterInvulnerableDamageSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -36,11 +33,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
+            bool isInvulnerable = tick < CombatInvulnerability.UntilTick(target, _dodge, tick);
 
-            if (tick < CombatInvulnerability.UntilTick(target, _dodge, tick))
-                return;
-
-            entity.isDamageAllowed = true;
+            if (isInvulnerable == false)
+                entity.isDamageAllowed = true;
         }
     }
 }

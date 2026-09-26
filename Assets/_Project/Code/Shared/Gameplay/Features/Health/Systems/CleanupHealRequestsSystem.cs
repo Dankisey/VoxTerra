@@ -3,14 +3,13 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Убирает запросы лечения и вампиризма в конце тика.</summary>
     public sealed class CleanupHealRequestsSystem : ICleanupSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
 
+        private readonly List<GameEntity> _buffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly IGroup<GameEntity> _healRequests;
         private readonly IGroup<GameEntity> _lifestealRequests;
-        private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
 
         public CleanupHealRequestsSystem(Contexts contexts)
         {
@@ -26,10 +25,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
         private void Destroy(IGroup<GameEntity> group)
         {
-            List<GameEntity> entities = group.GetEntities(_buffer);
-
-            for (int index = 0; index < entities.Count; index++)
-                entities[index].Destroy();
+            foreach (GameEntity request in group.GetEntities(_buffer))
+                request.Destroy();
         }
     }
 }

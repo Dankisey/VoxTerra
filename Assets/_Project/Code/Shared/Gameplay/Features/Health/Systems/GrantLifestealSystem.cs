@@ -26,6 +26,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             if (source == null || source.isEnabled == false)
                 return;
 
+
             uint expiresAtTick = (uint)_game.simulationTick.Value + (uint)request.DurationTicks;
             float fraction = request.Fraction;
 

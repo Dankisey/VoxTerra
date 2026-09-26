@@ -12,10 +12,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         private readonly HealthDefinition _health;
 
         public RegenerateHealthSystem(Contexts contexts, CombatCatalog catalog)
-            : base(contexts.game, GameMatcher.AllOf(
-                GameMatcher.Health,
-                GameMatcher.LastDamagedTick,
-                GameMatcher.CombatModeUntilTick).NoneOf(GameMatcher.Dead))
+            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Health, GameMatcher.LastDamagedTick, GameMatcher.CombatModeUntilTick).NoneOf(GameMatcher.Dead))
         {
             _game = contexts.game;
             _health = catalog.Definitions.Health;
@@ -27,14 +24,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
+            bool isStillHurting = tick < entity.lastDamagedTick.Value + (uint)_health.RegenDelayTicks;
+            bool isInCombat = CombatModeRules.IsActive(entity.combatModeUntilTick.Value, tick);
 
-            if (tick < entity.lastDamagedTick.Value + (uint)_health.RegenDelayTicks)
+            if (isStillHurting || isInCombat)
                 return;
 
-            if (CombatModeRules.IsActive(entity.combatModeUntilTick.Value, tick))
-                return;
-
-            entity.ReplaceHealth(math.min(entity.health.Max, entity.health.Current + _health.RegenPerTick), entity.health.Max);
+            float regenerated = math.min(entity.health.Max, entity.health.Current + _health.RegenPerTick);
+            entity.ReplaceHealth(regenerated, entity.health.Max);
         }
     }
 }

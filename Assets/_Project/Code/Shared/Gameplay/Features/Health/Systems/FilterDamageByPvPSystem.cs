@@ -17,26 +17,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         {
             DamageRequestComponent request = entity.damageRequest;
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-            GameEntity source = request.SourceNetworkId == 0u
-                ? null
-                : _game.GetEntityWithNetworkId(request.SourceNetworkId);
+            GameEntity source = request.SourceNetworkId == 0u ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
 
             if (target == null || target.isEnabled == false)
                 return;
 
-            if (source != null && source.isEnabled && source.isPlayer && target.isPlayer)
-            {
-                if (source.hasPvPEnabled == false || target.hasPvPEnabled == false
-                    || source.pvPEnabled.Value == false || target.pvPEnabled.Value == false)
-                {
-                    return;
-                }
+            bool isPlayerVersusPlayer = source != null && source.isEnabled && source.isPlayer && target.isPlayer;
 
-                if (source.hasTeamId == false || target.hasTeamId == false || source.teamId.Value == target.teamId.Value)
-                    return;
-            }
+            if (isPlayerVersusPlayer && IsAllowedBetweenPlayers(source, target) == false)
+                return;
 
             entity.isDamagePvPAccepted = true;
+        }
+
+        /// <remarks>Нужны взаимный PvP и разные команды; без команды — нельзя: не бить, пока непонятно.</remarks>
+        private static bool IsAllowedBetweenPlayers(GameEntity source, GameEntity target)
+        {
+            bool bothWantPvP = source.hasPvPEnabled && target.hasPvPEnabled && source.pvPEnabled.Value && target.pvPEnabled.Value;
+            bool areOpponents = source.hasTeamId && target.hasTeamId && source.teamId.Value != target.teamId.Value;
+
+            return bothWantPvP && areOpponents;
         }
     }
 }
