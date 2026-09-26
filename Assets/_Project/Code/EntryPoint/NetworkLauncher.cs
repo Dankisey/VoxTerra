@@ -6,17 +6,9 @@ using Zenject;
 namespace _Project.Code.EntryPoint
 {
     /// <summary>
-    /// Временный способ поднять хост или подключиться к нему: две горячие клавиши
-    /// и аргументы командной строки.
+    /// H поднимает хост, J подключается к хосту на этой машине. То же из командной строки: <c>-host</c>, <c>-connect [адрес]</c>.
     /// </summary>
-    /// <remarks>
-    /// Живёт до вехи M9, где появится нормальное меню. Аргументы нужны для запуска второго
-    /// экземпляра из консоли: собранному билду некому нажать клавишу.
-    ///
-    /// H — поднять хост (сервер плюс локальный клиент), J — подключиться к хосту на этой же
-    /// машине. Повторные нажатия игнорируются: FishNet на запуск уже запущенного соединения
-    /// отвечает ошибкой в консоль.
-    /// </remarks>
+    /// <remarks>Временно, до меню в M9. Аргументы нужны второму экземпляру билда: ему некому нажать клавишу.</remarks>
     public sealed class NetworkLauncher : IInitializable, ITickable
     {
         private const string HOST_ARGUMENT = "-host";
@@ -30,30 +22,23 @@ namespace _Project.Code.EntryPoint
             _network = network;
         }
 
+        private bool IsIdle => _network.ServerManager.Started == false && _network.ClientManager.Started == false;
+
         public void Initialize()
         {
             string[] arguments = Environment.GetCommandLineArgs();
+            int hostIndex = Array.IndexOf(arguments, HOST_ARGUMENT);
+            int connectIndex = Array.IndexOf(arguments, CONNECT_ARGUMENT);
+            bool wantsHost = hostIndex >= 0 && (connectIndex < 0 || hostIndex < connectIndex);
+            bool wantsConnect = connectIndex >= 0 && wantsHost == false;
 
-            for (int i = 0; i < arguments.Length; i++)
-            {
-                if (arguments[i] == HOST_ARGUMENT)
-                {
-                    StartHost();
-
-                    return;
-                }
-
-                if (arguments[i] == CONNECT_ARGUMENT)
-                {
-                    bool hasAddress = i + 1 < arguments.Length;
-
-                    Join(hasAddress ? arguments[i + 1] : LOCAL_ADDRESS);
-
-                    return;
-                }
-            }
+            if (wantsHost)
+                StartHost();
+            else if (wantsConnect)
+                Join(AddressAfter(arguments, connectIndex));
         }
 
+        /// <remarks>Повторные нажатия игнорируются: FishNet на повторный запуск ругается в консоль.</remarks>
         public void Tick()
         {
             Keyboard keyboard = Keyboard.current;
@@ -68,7 +53,13 @@ namespace _Project.Code.EntryPoint
                 Join(LOCAL_ADDRESS);
         }
 
-        private bool IsIdle => _network.ServerManager.Started == false && _network.ClientManager.Started == false;
+        private static string AddressAfter(string[] arguments, int argumentIndex)
+        {
+            int addressIndex = argumentIndex + 1;
+            bool hasAddress = addressIndex < arguments.Length;
+
+            return hasAddress ? arguments[addressIndex] : LOCAL_ADDRESS;
+        }
 
         private void StartHost()
         {

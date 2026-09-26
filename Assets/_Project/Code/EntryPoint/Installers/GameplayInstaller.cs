@@ -1,4 +1,4 @@
-﻿using _Project.Code.Client.Features.Input;
+using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation;
 using _Project.Code.Client.Presentation.Camera;
@@ -30,20 +30,23 @@ using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers
 {
-    /// <summary>
-    /// Состав игровой сцены: контексты Entitas, раннер систем, сервер, ввод и отображение.
-    /// </summary>
+    /// <summary>Состав игровой сцены: симуляция, мир, сервер, ввод и отображение.</summary>
     /// <remarks>
-    /// Системы и фичи здесь не биндятся: их создаёт SystemsFactory в момент сборки
-    /// раннера. В контейнере лежит только то, что системам нужно получить в конструктор.
-    ///
-    /// Серверная и клиентская половины биндятся обе, потому что разработка идёт от
-    /// listen-server: хост — это сервер и клиент в одном процессе. Серверные сервисы
-    /// на чистом клиенте существуют, но ничего не делают: события подключения приходят
-    /// только серверу, а раннер систем без сервера не тикает.
+    /// Системы здесь не биндятся — их создаёт <c>SystemsFactory</c>. Серверная и клиентская
+    /// половины биндятся обе: хост — это сервер и клиент в одном процессе, а на чистом клиенте
+    /// серверные сервисы просто молчат.
     /// </remarks>
     public sealed class GameplayInstaller : MonoInstaller
     {
+        private const int WORLD_ORDER = -100;
+        private const int CAMERA_BINDER_ORDER = 0;
+        private const int CHARACTER_RIG_ORDER = 40;
+        private const int CHARACTER_VIEWS_ORDER = 50;
+        private const int CREATURES_ORDER = 60;
+        private const int CAMERA_ORDER = 100;
+        private const int WORLD_OVERLAY_ORDER = 1000;
+        private const int COMBAT_OVERLAY_ORDER = 1001;
+
         [SerializeField] private WorldSettings _worldSettings;
         [SerializeField] private TerrainSettings _terrainSettings;
         [SerializeField] private MovementSettings _movementSettings;
@@ -67,62 +70,50 @@ namespace _Project.Code.EntryPoint.Installers
             BindWorld();
             BindServer();
             BindInput();
-            BindPresentation();
+            BindCamera();
+
+#if !UNITY_SERVER
+            BindClientHandshake();
+            BindInputDebugKeys();
+            BindCharacters();
+            BindCombatPresentation();
+            BindCreatures();
+            BindDebugUI();
+#endif
 
             Container.BindInterfacesAndSelfTo<GameplayBootstrap>().AsSingle();
         }
 
+        /// <remarks>
+        /// <c>NetworkManager</c> берётся через <c>InstanceFinder</c>: FishNet уносит его
+        /// в DontDestroyOnLoad раньше, чем собирается контейнер, и поиск по иерархии падает.
+        /// </remarks>
         private void BindSimulation()
         {
             Container.Bind<Contexts>().AsSingle();
             Container.Bind<SystemsFactory>().AsSingle();
-
-            // Настройки лежат в контейнере наравне с сервисами: системы получают их
-            // конструктором, а не читают статически.
             Container.Bind<MovementSettings>().FromInstance(_movementSettings).AsSingle();
-
             Container.Bind<NetworkIdAllocator>().AsSingle();
             Container.Bind<ECSRunner>().AsSingle();
-
-            // NetworkManager берётся через InstanceFinder, а не FromComponentInHierarchy:
-            // FishNet помечает его DontDestroyOnLoad в Awake, который благодаря
-            // [DefaultExecutionOrder(short.MinValue)] успевает отработать раньше SceneContext.
-            // К моменту сборки контейнера объекта в сцене уже нет, и поиск по иерархии падает.
             Container.Bind<NetworkManager>().FromMethod(_ => InstanceFinder.NetworkManager).AsSingle();
             Container.BindInterfacesAndSelfTo<NetworkSimulationClock>().AsSingle();
             Container.BindInterfacesAndSelfTo<NetworkLauncher>().AsSingle();
         }
 
         /// <remarks>
-        /// Мир биндится в контекст сцены, а не проекта: он принадлежит сессии, а не приложению.
-        /// Экземпляр один на процесс — в host-билде серверная и клиентская половины смотрят
-        /// в один и тот же мир.
-        ///
-        /// Сервисы с нативной памятью биндятся через <c>BindInterfacesAndSelfTo</c>. При
-        /// обычном <c>Bind</c> Zenject не увидит <c>IDisposable</c>, и при выходе из play mode
-        /// Unity напишет «A Native Collection has not been disposed».
-        ///
-        /// Приёмник геометрии выбирается сборкой, а не проверкой в рантайме: у выделенного
-        /// сервера нет ни материалов, ни рендерера, а решать это по состоянию сети поздно —
-        /// мир строится до того, как соединение поднято.
+        /// Мир один на процесс: на хосте обе половины смотрят в него. Сервисы с нативной памятью —
+        /// через <c>BindInterfacesAndSelfTo</c>, иначе Zenject не увидит <c>IDisposable</c>.
+        /// Приёмник геометрии выбирает сборка: у выделенного сервера нет рендерера.
         /// </remarks>
         private void BindWorld()
         {
             Container.Bind<WorldSettings>().FromInstance(_worldSettings).AsSingle();
             Container.Bind<WorldSeed>().AsSingle();
-
-            // Ёмкость хранилища берётся из настроек, потому что она зависит от радиуса
-            // выгрузки, а его перебирают при профилировании.
             Container.BindInterfacesAndSelfTo<ChunkStore>()
                 .FromMethod(_ => new ChunkStore(_worldSettings.ChunkSlotCapacity))
                 .AsSingle();
-
             Container.BindInterfacesAndSelfTo<BlockPropertyTables>().AsSingle();
             Container.Bind<IChunkGenerator>().To<TerrainGenerator>().AsSingle();
-
-            // Центры резидентности приходят из обеих половин: сервер держит данные вокруг
-            // игроков, клиент — картинку вокруг камеры. На хосте работают оба, и множества
-            // нужных чанков объединяются в один мир, а не в два.
             Container.Bind<IChunkResidencySource>().To<PlayerResidencySource>().AsSingle();
 
 #if UNITY_SERVER
@@ -133,55 +124,26 @@ namespace _Project.Code.EntryPoint.Installers
 #endif
 
             Container.BindInterfacesAndSelfTo<WorldService>().AsSingle();
-
-            // Конвейер чанков идёт раньше камеры и после того, как известны позиции игроков.
-            Container.BindExecutionOrder<WorldService>(-100);
+            Container.BindExecutionOrder<WorldService>(WORLD_ORDER);
         }
 
+        /// <remarks>Параметры рельефа читает только сервер: два ассета в двух процессах сломали бы инвариант 4.</remarks>
         private void BindServer()
         {
             Container.Bind<NetworkObjectRegistry>().AsSingle();
-
-            // Каталог частей нужен обеим половинам: клиент по нему собирает персонажа,
-            // сервер — проверяет запрос смены внешности.
             Container.Bind<CharacterPartCatalog>().FromInstance(_characterCatalog).AsSingle();
-
-            // Параметры рельефа читает только сервер: он превращает их в сообщение и шлёт
-            // клиенту. Клиент свой ассет не читает никогда, иначе два ассета в двух
-            // процессах разойдутся и сломают инвариант 4.
             Container.Bind<TerrainSettings>().FromInstance(_terrainSettings).AsSingle();
-
             Container.Bind<PlayerSettings>().FromInstance(_playerSettings).AsSingle();
             Container.Bind<SpawnSettings>().FromInstance(_spawnSettings).AsSingle();
             Container.Bind<CombatCatalog>().FromInstance(_combatCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<CombatHistory>().AsSingle();
-
-            // За интерфейсом хранилища внешности до вехи M10 стоит заглушка: сохранения нет
-            // никогда, игрок всегда получает набор по умолчанию из каталога.
             Container.Bind<IAppearanceStorage>().To<EmptyAppearanceStorage>().AsSingle();
             Container.BindInterfacesAndSelfTo<AppearanceAuthority>().AsSingle();
-
             Container.Bind<PlayerFactory>().AsSingle();
             Container.BindInterfacesAndSelfTo<PlayerSpawner>().AsSingle();
             Container.BindInterfacesAndSelfTo<WorldSeedBroadcaster>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatContentBroadcaster>().AsSingle();
-
-            // Отладочная смена команды и флага PvP. Живёт на сервере, потому что решение
-            // «кто кому враг» принимает он, а не тот, кто нажал клавишу.
             Container.BindInterfacesAndSelfTo<CombatDebugAuthority>().AsSingle();
-
-#if !UNITY_SERVER
-            // Приёмник сида — клиентская половина рукопожатия. На хосте сообщение приходит
-            // самому себе, и это нормальный путь: присвоение сида идемпотентно.
-            Container.BindInterfacesAndSelfTo<WorldSeedReceiver>().AsSingle();
-            Container.Bind<CombatContentState>().AsSingle();
-            Container.BindInterfacesAndSelfTo<CombatContentReceiver>().AsSingle();
-
-            // Зеркало сущностей — тоже клиентская половина. На хосте оно ничего не делает:
-            // серверные сущности игроков там уже есть.
-            Container.Bind<ClientEntityRegistry>().AsSingle();
-            Container.BindInterfacesAndSelfTo<ClientEntityMirror>().AsSingle();
-#endif
         }
 
         private void BindInput()
@@ -193,101 +155,91 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<DesktopInputSource>().AsSingle();
             Container.BindInterfacesAndSelfTo<CursorLock>().AsSingle();
             Container.BindInterfacesAndSelfTo<LocalInputSender>().AsSingle();
-
-#if !UNITY_SERVER
-            // Отладочная клавиша смены внешности. В вехе M9 её заменит экран редактора
-            // персонажа, а канал запроса останется тем же.
-            Container.BindInterfacesAndSelfTo<AppearanceDebugKey>().AsSingle();
-
-            // Отладочные клавиши команды и PvP: без них таблица PvP вдвоём не проверяется.
-            Container.BindInterfacesAndSelfTo<CombatDebugKeys>().AsSingle();
-#endif
         }
 
-        private void BindPresentation()
+        /// <remarks>Сначала камера получает цель, потом следует за ней: порядок скриптов Unity не гарантирован.</remarks>
+        private void BindCamera()
         {
             Container.BindInterfacesAndSelfTo<FollowCamera>().FromComponentInHierarchy().AsSingle();
             Container.BindInterfacesAndSelfTo<LocalPlayerCameraBinder>().AsSingle();
+            Container.BindExecutionOrder<LocalPlayerCameraBinder>(CAMERA_BINDER_ORDER);
+            Container.BindExecutionOrder<FollowCamera>(CAMERA_ORDER);
+        }
 
-            // Порядок кадрового прохода задан явно: сначала камера получает цель,
-            // потом следует за ней. Полагаться на порядок исполнения скриптов Unity
-            // здесь нельзя — он не гарантирован.
-            Container.BindExecutionOrder<LocalPlayerCameraBinder>(0);
-            Container.BindExecutionOrder<FollowCamera>(100);
+        /// <remarks>На хосте сид приходит самому себе, и это нормально: присвоение идемпотентно.</remarks>
+        private void BindClientHandshake()
+        {
+            Container.BindInterfacesAndSelfTo<WorldSeedReceiver>().AsSingle();
+            Container.Bind<CombatContentState>().AsSingle();
+            Container.BindInterfacesAndSelfTo<CombatContentReceiver>().AsSingle();
+            Container.Bind<ClientEntityRegistry>().AsSingle();
+            Container.BindInterfacesAndSelfTo<ClientEntityMirror>().AsSingle();
+        }
 
-#if !UNITY_SERVER
-            // Сборка персонажа — чистое отображение, на выделенном сервере её нет.
+        private void BindInputDebugKeys()
+        {
+            Container.BindInterfacesAndSelfTo<AppearanceDebugKey>().AsSingle();
+            Container.BindInterfacesAndSelfTo<CombatDebugKeys>().AsSingle();
+        }
+
+        /// <remarks>
+        /// Стопы встают в точки мира, затем по костям подтягивается торс, и только потом камера
+        /// следует за телом. Оружие берёт материал тела: цвет приезжает вершинами.
+        /// </remarks>
+        private void BindCharacters()
+        {
             Container.Bind<CharacterAssembler>()
                 .FromMethod(_ => new CharacterAssembler(_characterCatalog, _characterMaterial, _outlineMaterial))
                 .AsSingle();
-
-            // Материал у оружия тот же, что у частей тела: цвет приезжает вершинами меша,
-            // и второй материал ради этого не нужен.
             Container.Bind<WeaponAssembler>()
                 .FromMethod(_ => new WeaponAssembler(_weaponVisualCatalog, _characterMaterial))
                 .AsSingle();
-            // Каталог отображения боя: по номеру анимации из боевого каталога находит клип.
-            // Числа боя он не содержит и в хэш контента не входит.
-            Container.Bind<CombatAnimationCatalog>().FromInstance(_combatAnimationCatalog).AsSingle();
-
-            // Каталог мира боя: модели снарядов и вид областей. Тоже чистая косметика —
-            // симуляция знает только номера, и в хэш контента он не входит.
-            Container.Bind<CombatVisualCatalog>().FromInstance(_combatVisualCatalog).AsSingle();
+            Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterViewRegistry>().AsSingle();
+            Container.BindInterfacesAndSelfTo<CharacterRigDriver>().AsSingle();
+            Container.BindExecutionOrder<CharacterRigDriver>(CHARACTER_RIG_ORDER);
+            Container.BindExecutionOrder<CharacterViewRegistry>(CHARACTER_VIEWS_ORDER);
+        }
+
+        /// <remarks>
+        /// Каталоги отображения боя — косметика и в хэш контента не входят. Области и искры
+        /// рисуются unlit-материалом: подсветка не должна уходить в тень вместе с миром.
+        /// </remarks>
+        private void BindCombatPresentation()
+        {
+            Container.Bind<CombatAnimationCatalog>().FromInstance(_combatAnimationCatalog).AsSingle();
+            Container.Bind<CombatVisualCatalog>().FromInstance(_combatVisualCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<ProjectilePresentationService>()
                 .AsSingle()
                 .WithArguments(_combatVisualCatalog, _characterMaterial);
-
-            // Области зон рисуются своим прозрачным материалом: он unlit, потому что подсветка
-            // поверх мира не имеет права уходить в тень вместе с ним.
             Container.BindInterfacesAndSelfTo<ZonePresentationService>()
                 .AsSingle()
                 .WithArguments(_combatVisualCatalog, _areaMaterial, _characterMaterial);
-            Container.BindInterfacesAndSelfTo<CombatFeedbackPresentationService>()
-                .AsSingle();
-
-            // Искры парирования — тем же материалом областей: вспышка обязана светиться
-            // сама, а не уходить в тень вместе с миром.
+            Container.BindInterfacesAndSelfTo<CombatFeedbackPresentationService>().AsSingle();
             Container.BindInterfacesAndSelfTo<ParrySparkPresentationService>()
                 .AsSingle()
                 .WithArguments(_combatVisualCatalog, _combatAnimationCatalog, _areaMaterial);
+        }
 
-            // Шагатель: правит кости после аниматора и до подтяжки торса.
-            Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();
-            Container.BindInterfacesAndSelfTo<CharacterRigDriver>().AsSingle();
-
-            // Существа вехи M6 живут только у клиента: их собирает тот же материал, что
-            // части игрока, а по миру их гоняет отладочный водитель — ИИ появится в M7.
+        /// <remarks>Существа M6 живут только у клиента, и гоняет их отладочный водитель до ИИ в M7.</remarks>
+        private void BindCreatures()
+        {
             Container.Bind<CreatureAssembler>()
                 .FromMethod(_ => new CreatureAssembler(_characterMaterial))
                 .AsSingle();
             Container.Bind<CreatureDebugSettings>().FromInstance(_creatureDebugSettings).AsSingle();
             Container.BindInterfacesAndSelfTo<CreatureDebugDriver>().AsSingle();
+            Container.BindExecutionOrder<CreatureDebugDriver>(CREATURES_ORDER);
+        }
 
-            // Порядок кадрового прохода задан явно. Сначала стопы встают в свои точки мира,
-            // потом по костям подтягивается торс, и только потом камера следует за телом.
-            Container.BindExecutionOrder<CharacterRigDriver>(40);
-            Container.BindExecutionOrder<CharacterViewRegistry>(50);
-
-            // Водитель существ двигает корень в обычном проходе, а позу кладёт в позднем —
-            // после персонажей, но до камеры: камере до существа дела нет.
-            Container.BindExecutionOrder<CreatureDebugDriver>(60);
-
-            // Оверлей читает числа конвейера чанков, поэтому идёт последним в кадре:
-            // иначе он показывал бы состояние до работы WorldService.
+        /// <remarks>Оверлей мира идёт последним в кадре, иначе показывал бы состояние до работы конвейера чанков.</remarks>
+        private void BindDebugUI()
+        {
             Container.BindInterfacesAndSelfTo<WorldDebugOverlay>().AsSingle();
-            Container.BindExecutionOrder<WorldDebugOverlay>(1000);
-
-            // Прицел: середина экрана и есть направление луча прицеливания, поэтому
-            // считать ему нечего и настроек у него нет.
+            Container.BindExecutionOrder<WorldDebugOverlay>(WORLD_OVERLAY_ORDER);
             Container.BindInterfacesAndSelfTo<Crosshair>().AsSingle();
-
-            // Боевой оверлей читает снимок владельца, который мост обновляет в тике,
-            // а не в кадре, поэтому порядок ему безразличен — но пусть идёт рядом
-            // с соседом по углу экрана.
             Container.BindInterfacesAndSelfTo<CombatDebugOverlay>().AsSingle();
-            Container.BindExecutionOrder<CombatDebugOverlay>(1001);
-#endif
+            Container.BindExecutionOrder<CombatDebugOverlay>(COMBAT_OVERLAY_ORDER);
         }
     }
 }
