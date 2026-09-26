@@ -6,22 +6,11 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>
-    /// Отдаёт мосту собственного персонажа намерение игрока и попутно ведёт историю ввода.
-    /// </summary>
     /// <remarks>
-    /// Раньше этот класс сам отправлял команду серверу вызовом RPC. С приходом предсказания
-    /// отправкой занимается FishNet: команда едет вместе с реплицируемым вызовом, чтобы
-    /// сервер выполнил ровно тот же шаг, что клиент уже выполнил у себя. Поэтому здесь
-    /// остались две вещи — подсунуть мосту источник ввода и записать историю.
-    ///
-    /// Мост забирает команду сам, в нужный момент тика. Так снимается зависимость от порядка
-    /// подписки на <c>OnTick</c>: перепутанный порядок дал бы ввод, опоздавший на тик, — то
-    /// есть ровно ту задержку управления, которую предсказание и должно убирать.
-    ///
-    /// История пока никем не читается: переигрыванием тиков занимается FishNet, у которого
-    /// своя очередь команд. Она остаётся заделом под отладку расхождений и под серверное
-    /// сглаживание джиттера.
+    /// Отправляет команду FishNet вместе с предсказанием, поэтому здесь только передача
+    /// источника мосту и запись истории. Мост забирает команду сам — так ввод не опаздывает
+    /// на тик из-за порядка подписки на <c>OnTick</c>. Историю пока никто не читает:
+    /// она задел под отладку расхождений.
     /// </remarks>
     public sealed class LocalInputSender : IPlayerInputSource, IInitializable, IDisposable
     {
@@ -51,23 +40,16 @@ namespace _Project.Code.Client.Features.Input
         public InputCommand ReadCommand(uint tick)
         {
             InputCommand command = _inputSource.ReadCommand(tick);
-
             _history.Add(command);
 
             return command;
         }
 
-        /// <remarks>
-        /// Ищет свой объект каждый тик, пока не найдёт: сервер создаёт его не в момент
-        /// подключения, а когда доедет спавн. Найдя, только отдаёт себя мосту — дальше
-        /// инициатива у моста.
-        /// </remarks>
         private void OnTick()
         {
-            if (_bridge != null)
-                return;
+            bool isBridgeFound = _bridge != null;
 
-            if (OwnedNetworkObjects.TryFind(_network, out _bridge) == false)
+            if (isBridgeFound || OwnedNetworkObjects.TryFind(_network, out _bridge) == false)
                 return;
 
             _bridge.SetInputSource(this);

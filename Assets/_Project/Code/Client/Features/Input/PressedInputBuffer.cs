@@ -7,16 +7,10 @@ namespace _Project.Code.Client.Features.Input
     /// Копит однократные нажатия между тиками и выбрасывает те, которых никто не дождался.
     /// </summary>
     /// <remarks>
-    /// Копить нажатия обязательно: при 30 Гц кнопку успевают нажать и отпустить между
-    /// тиками, и без накопителя такое нажатие теряется — на ощупь это «игра не реагирует».
-    ///
-    /// Срок годности обязателен ровно так же. Забирает накопленное только мост собственного
-    /// персонажа, а он появляется лишь после спавна: до этого потребителя не существует
-    /// вовсе. Без срока годности щелчок по окну, которым игрок делает его активным, лежал
-    /// в накопителе до самого спавна и уходил в первый же тик — персонаж начинал игру ударом.
-    ///
-    /// Три тика, а не один: тик симуляции и кадровый проход не выстроены в жёстком порядке,
-    /// и нажатие обязано дожить до ближайшего тика даже на низком фреймрейте.
+    /// Без накопления нажатие между тиками 30 Гц теряется. Без срока годности щелчок,
+    /// которым игрок активирует окно, дожидался спавна и персонаж начинал игру ударом.
+    /// Срок — три тика, а не один: тик и кадр не выстроены в жёстком порядке, и на низком
+    /// фреймрейте нажатие обязано дожить до ближайшего тика.
     /// </remarks>
     public sealed class PressedInputBuffer
     {
@@ -25,19 +19,20 @@ namespace _Project.Code.Client.Features.Input
         private PlayerInputButtons _buttons;
         private float _filledAtTime;
 
-        /// <summary>Добавляет нажатия этого кадра. Срок годности считается от первого из них.</summary>
+        private bool IsEmpty => _buttons == PlayerInputButtons.None;
+
+        /// <summary>Срок годности считается от первого нажатия.</summary>
         public void Add(PlayerInputButtons buttons, float time)
         {
             if (buttons == PlayerInputButtons.None)
                 return;
 
-            if (_buttons == PlayerInputButtons.None)
+            if (IsEmpty)
                 _filledAtTime = time;
 
             _buttons |= buttons;
         }
 
-        /// <summary>Отдаёт накопленное тику и очищает накопитель.</summary>
         public PlayerInputButtons Consume()
         {
             PlayerInputButtons buttons = _buttons;
@@ -46,16 +41,12 @@ namespace _Project.Code.Client.Features.Input
             return buttons;
         }
 
-        /// <summary>Выбрасывает нажатия, за которыми так и не пришёл ни один тик.</summary>
         public void DropStale(float time)
         {
-            if (_buttons == PlayerInputButtons.None)
-                return;
+            bool isStale = time - _filledAtTime > LIFETIME_SECONDS;
 
-            if (time - _filledAtTime <= LIFETIME_SECONDS)
-                return;
-
-            _buttons = PlayerInputButtons.None;
+            if (IsEmpty == false && isStale)
+                _buttons = PlayerInputButtons.None;
         }
     }
 }

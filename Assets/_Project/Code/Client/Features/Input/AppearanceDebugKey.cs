@@ -6,20 +6,9 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>
-    /// Отладочная клавиша: просит у сервера следующий пресет внешности из каталога.
-    /// </summary>
     /// <remarks>
-    /// Нужна ровно затем, чтобы было чем проверить критерий вехи «два игрока с разными
-    /// персонажами видят друг друга». В вехе M9 её место займёт экран редактора персонажа,
-    /// и канал запроса останется тем же — меняется только тот, кто его дёргает.
-    ///
-    /// Клавиша <b>ничего не меняет у себя</b>, а шлёт намерение: внешность придёт обратно
-    /// синхронизируемым полем моста, тем же путём, каким её увидят остальные. Поставить её
-    /// себе локально означало бы разъезд между тем, что видит игрок, и тем, что видят другие.
-    ///
-    /// Номер пресета клиент ведёт свой и по кругу. Совпадать с чужим ему незачем: сервер
-    /// получает готовый набор частей, а не номер пресета, и про пресеты вообще не знает.
+    /// Временная замена экрану редактора персонажа из вехи M9: канал запроса останется тем же.
+    /// Номер пресета клиент ведёт свой — сервер получает готовый набор частей и про пресеты не знает.
     /// </remarks>
     public sealed class AppearanceDebugKey : ITickable
     {
@@ -37,21 +26,24 @@ namespace _Project.Code.Client.Features.Input
         public void Tick()
         {
             Keyboard keyboard = Keyboard.current;
+            bool isKeyPressed = keyboard != null && keyboard.f4Key.wasPressedThisFrame;
 
-            if (keyboard == null || keyboard.f4Key.wasPressedThisFrame == false)
-                return;
-
-            if (_network.ClientManager.Started == false)
+            if (isKeyPressed == false || _network.ClientManager.Started == false)
                 return;
 
             _presetIndex++;
-
             CharacterPreset preset = _catalog.PresetAt(_presetIndex);
 
             if (preset == null)
                 return;
 
-            _network.ClientManager.Broadcast(new AppearanceRequestMessage(AppearanceSet.FromPreset(preset)));
+            RequestAppearance(preset);
+        }
+
+        private void RequestAppearance(CharacterPreset preset)
+        {
+            AppearanceSet appearance = AppearanceSet.FromPreset(preset);
+            _network.ClientManager.Broadcast(new AppearanceRequestMessage(appearance));
         }
     }
 }

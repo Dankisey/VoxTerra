@@ -189,6 +189,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<InputHistory>().AsSingle();
             Container.Bind<CameraSettings>().FromInstance(_cameraSettings).AsSingle();
             Container.Bind<CombatCameraInputState>().AsSingle();
+            Container.BindInterfacesAndSelfTo<MouseLook>().AsSingle();
             Container.BindInterfacesAndSelfTo<DesktopInputSource>().AsSingle();
             Container.BindInterfacesAndSelfTo<CursorLock>().AsSingle();
             Container.BindInterfacesAndSelfTo<LocalInputSender>().AsSingle();

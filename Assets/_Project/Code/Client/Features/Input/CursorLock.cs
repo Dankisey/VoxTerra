@@ -5,17 +5,10 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>
-    /// Держит курсор захваченным, пока игрок находится в игре.
-    /// </summary>
     /// <remarks>
-    /// Отдельный класс, а не поле камеры: захват курсора — состояние окна, и в вехе M9
-    /// его начнут отпускать не только по Escape, но и при любом открытом окне интерфейса.
-    /// Держать это внутри камеры значило бы, что про курсор придётся помнить каждому,
-    /// кто открывает окно.
-    ///
-    /// В редакторе Unity сама отпускает курсор по Escape, поэтому обработка Escape здесь —
-    /// ради билда, а не ради редактора.
+    /// Отдельно от камеры, потому что захват курсора — состояние окна: в M9 его будет
+    /// отпускать любое открытое окно интерфейса. Escape обрабатывается ради билда —
+    /// в редакторе Unity отпускает курсор сама.
     /// </remarks>
     public sealed class CursorLock : IInitializable, ITickable, IDisposable
     {
@@ -27,8 +20,9 @@ namespace _Project.Code.Client.Features.Input
         public void Tick()
         {
             Keyboard keyboard = Keyboard.current;
+            bool isEscapePressed = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
 
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            if (isEscapePressed)
             {
                 Release();
 
@@ -36,8 +30,9 @@ namespace _Project.Code.Client.Features.Input
             }
 
             Mouse mouse = Mouse.current;
+            bool isCaptured = Cursor.lockState == CursorLockMode.Locked;
 
-            if (mouse == null || Cursor.lockState == CursorLockMode.Locked)
+            if (mouse == null || isCaptured)
                 return;
 
             if (mouse.leftButton.wasPressedThisFrame)

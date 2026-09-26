@@ -27,7 +27,7 @@
 
   <h2 id="input">Путь ввода</h2>
   <div class="flow">
-    <div class="flow-step"><strong>Кадр</strong><small><code>DesktopInputSource</code> читает WASD, mouse look, wheel, held и pressed.</small></div>
+    <div class="flow-step"><strong>Кадр</strong><small><code>DesktopKeyBindings</code> читает клавиши, <code>MouseLook</code> копит взгляд и колесо, <code>DesktopInputSource</code> собирает held и pressed.</small></div>
     <div class="flow-step"><strong>Накопление</strong><small><code>PressedInputBuffer</code>: короткие pressed-события не теряются между тиками и протухают через три тика.</small></div>
     <div class="flow-step"><strong>Тик</strong><small>Создаётся <code>InputCommand</code>: move axes, yaw, pitch, buttons, zoom, request id.</small></div>
     <div class="flow-step"><strong>Owned bridge</strong><small><code>LocalInputSender</code> подключается только к объекту, которым владеет клиент.</small></div>

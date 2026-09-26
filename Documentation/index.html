@@ -45,7 +45,7 @@
 
         <h2>Главная цепочка</h2>
         <div class="flow" aria-label="Путь команды игрока">
-          <div class="flow-step"><strong>Устройство</strong><small><code>DesktopInputSource</code> читает WASD, мышь и кнопки.</small></div>
+          <div class="flow-step"><strong>Устройство</strong><small><code>DesktopInputSource</code> собирает команду из клавиш (<code>DesktopKeyBindings</code>) и мыши (<code>MouseLook</code>).</small></div>
           <div class="flow-step"><strong>Намерение</strong><small><code>InputCommand</code> привязан к тику и не содержит результата.</small></div>
           <div class="flow-step"><strong>Предсказание</strong><small>Владелец сразу выполняет <code>PlayerSimulationStep</code>.</small></div>
           <div class="flow-step"><strong>Авторитет</strong><small>Сервер выполняет тот же шаг и все многосущностные системы.</small></div>
