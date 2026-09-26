@@ -1,60 +1,154 @@
-﻿using System.Globalization;
+using System.Globalization;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
 namespace _Project.Code.Client.UI.CombatDebug
 {
-    /// <summary>
-    /// Превращает боевое состояние игрока в текст оверлея.
-    /// </summary>
     /// <remarks>
-    /// Отдельно от оверлея, потому что это единственная его часть, у которой есть верный
-    /// и неверный ответ: остальное — поиск своего объекта, клавиша и рисование. Здесь же
-    /// проверяется главное правило этого HUD — <b>ни одного абсолютного номера тика</b>.
-    /// Абсолютные номера в проекте живут в трёх осях сразу, и человек, вычитающий их
-    /// глазами, делает неверный вывод чаще, чем верный; «через 12 тиков» одинаково честно
-    /// в любой оси. Исключений два, и оба подписаны: собственный тик — точка отсчёта,
-    /// от которой считаются остальные, а заявленный тик атаки печатается номером потому,
-    /// что смотрят на него ровно затем, чтобы сверить с логом сервера.
+    /// Главное правило этого HUD — ни одного абсолютного номера тика: номера живут в разных
+    /// осях, и вычитать их глазами значит ошибаться. Печатается остаток, «через 12 t».
+    /// Исключений два: собственный тик как точка отсчёта и заявленный тик атаки — его сверяют с логом сервера.
     /// </remarks>
     public static class CombatDebugText
     {
-        /// <summary>Сколько строк занимает результат: по нему оверлей задаёт размер панели.</summary>
         public const int LINE_COUNT = 10;
-
         public const string NO_VALUE = "—";
 
         private const string VALUE_FORMAT = "0.0";
         private const string SPEED_FORMAT = "0.00";
         private const string MULTIPLIER_FORMAT = "0.00";
-
         private const ushort KATANA_WEAPON_ID = 1;
         private const ushort BOW_WEAPON_ID = 2;
+        private const int FIRST_SLOT = 0;
+        private const int SECOND_SLOT = 1;
+        private const int THIRD_SLOT = 2;
 
-        /// <summary>Сколько тиков осталось до момента, или прочерк, если он уже прошёл.</summary>
         public static string Remaining(uint untilTick, uint tick)
         {
-            return untilTick > tick ? (untilTick - tick) + " t" : NO_VALUE;
+            bool isAhead = untilTick > tick;
+            uint ticksLeft = isAhead ? untilTick - tick : 0u;
+
+            return isAhead ? ticksLeft + " t" : NO_VALUE;
         }
 
         public static string Build(PlayerSimulationState state, CombatDebugContext context)
         {
             return HealthLine(state, context) + "\n"
-                   + ActionLine(state, context) + "\n"
-                   + BufferLine(state, context) + "\n"
-                   + StaminaLine(state, context) + "\n"
-                   + AbilityLine(state, context) + "\n"
-                   + StatsLine(context) + "\n"
-                   + TeamLine(state, context) + "\n"
-                   + NetworkLine(state, context) + "\n"
-                   + RejectLine(context) + "\n"
-                   + "F8 hide";
+                + ActionLine(state, context) + "\n"
+                + BufferLine(state, context) + "\n"
+                + StaminaLine(state, context) + "\n"
+                + AbilityLine(state, context) + "\n"
+                + StatsLine(context) + "\n"
+                + TeamLine(state, context) + "\n"
+                + NetworkLine(state, context) + "\n"
+                + RejectLine(context) + "\n"
+                + "F8 hide";
         }
 
-        private static string Number(float value, string format)
+        private static string HealthLine(PlayerSimulationState state, CombatDebugContext context)
         {
-            return value.ToString(format, CultureInfo.InvariantCulture);
+            string health = Number(state.HealthCurrent, VALUE_FORMAT) + "/" + Number(state.HealthMax, VALUE_FORMAT);
+            string dead = YesNo(state.IsDead);
+            string respawn = Remaining(state.RespawnAtTick, context.Tick);
+            string protection = Remaining(state.SpawnProtectionUntilTick, context.Tick);
+
+            return $"health {health}, dead {dead}, respawn {respawn}, protection {protection}";
+        }
+
+        private static string ActionLine(PlayerSimulationState state, CombatDebugContext context)
+        {
+            CombatActionId action = (CombatActionId)state.ActionId;
+            CombatActionPhase phase = (CombatActionPhase)state.ActionPhaseIndex;
+            string phaseEnds = Remaining(state.ActionPhaseEndsAtTick, context.Tick);
+
+            return $"action {action} / {phase}, ends {phaseEnds}, combo {state.ComboIndex}, instance {state.ActionInstanceId}";
+        }
+
+        private static string BufferLine(PlayerSimulationState state, CombatDebugContext context)
+        {
+            bool hasBufferedInput = state.BufferedInputUntilTick > context.Tick;
+            string buffered = hasBufferedInput ? state.BufferedButtons.ToString() : NO_VALUE;
+            string bufferLeft = Remaining(state.BufferedInputUntilTick, context.Tick);
+
+            return $"buffered {buffered} for {bufferLeft}, claimed tick {state.ActionClaimedTick}, request {state.ActionRequestId}";
+        }
+
+        private static string StaminaLine(PlayerSimulationState state, CombatDebugContext context)
+        {
+            string stamina = Number(state.Stamina, VALUE_FORMAT);
+            string regenBlocked = Remaining(state.StaminaRegenBlockedUntilTick, context.Tick);
+            string dodgeFrames = Remaining(state.DodgeIFramesUntilTick, context.Tick);
+            string untouchable = Remaining(context.EffectInvulnerableUntilTick, context.Tick);
+            string parry = Remaining(context.ParryUntilTick, context.Tick);
+            string unseen = Remaining(context.InvisibleUntilTick, context.Tick);
+
+            return $"stamina {stamina}, regen blocked {regenBlocked}, i-frames {dodgeFrames}, "
+                + $"untouchable {untouchable}, parry {parry}, unseen {unseen}";
+        }
+
+        private static string AbilityLine(PlayerSimulationState state, CombatDebugContext context)
+        {
+            string first = SlotText(context, FIRST_SLOT, state.AbilityOneCharges, state.AbilityOneReadyAtTick);
+            string second = SlotText(context, SECOND_SLOT, state.AbilityTwoCharges, state.AbilityTwoReadyAtTick);
+            string third = SlotText(context, THIRD_SLOT, state.AbilityThreeCharges, state.AbilityThreeReadyAtTick);
+
+            return $"abilities Q {first}, E {second}, R {third}";
+        }
+
+        private static string SlotText(CombatDebugContext context, int slot, int charges, uint readyAtTick)
+        {
+            string ability = AbilityName(context, slot);
+            string cooldown = Remaining(readyAtTick, context.Tick);
+
+            return $"{ability} {charges}/{cooldown}";
+        }
+
+        /// <remarks>Имя ассета, а не номер: номера разных видов контента пересекаются.</remarks>
+        private static string AbilityName(CombatDebugContext context, int slot)
+        {
+            AbilityDefinition definition = context.Abilities.At(slot);
+
+            return definition == null ? NO_VALUE : definition.name;
+        }
+
+        /// <remarks>
+        /// Клич и метка меняют только статы, и снаружи у них нет ни одного признака, кроме этой строки.
+        /// </remarks>
+        private static string StatsLine(CombatDebugContext context)
+        {
+            if (context.HasStats == false)
+                return $"stats {NO_VALUE} (server-side)";
+
+            string dealt = Number(context.DamageDealtMultiplier, MULTIPLIER_FORMAT);
+            string taken = Number(context.DamageTakenMultiplier, MULTIPLIER_FORMAT);
+
+            return $"stats damage dealt x{dealt}, damage taken x{taken}, modifiers {context.StatModifierCount}";
+        }
+
+        private static string TeamLine(PlayerSimulationState state, CombatDebugContext context)
+        {
+            string pvp = context.IsPvPEnabled ? "on" : "off";
+            string team = context.HasTeam ? $"{context.TeamId}, pvp {pvp}" : NO_VALUE;
+            string moveSpeed = Number(state.MoveSpeed, SPEED_FORMAT);
+
+            return $"team {team}, statuses {state.PredictedStatusCount}, move speed {moveSpeed}";
+        }
+
+        private static string NetworkLine(PlayerSimulationState state, CombatDebugContext context)
+        {
+            string combatMode = Remaining(state.CombatModeUntilTick, context.Tick);
+            string weapon = WeaponName(state.EquippedWeaponId);
+
+            return $"combat mode {combatMode}, weapon {weapon}, ping {context.PingMilliseconds} ms, own tick {context.Tick}";
+        }
+
+        private static string RejectLine(CombatDebugContext context)
+        {
+            bool hasRejection = context.RejectReason != CombatLagCompensationRejectReason.None;
+            string reason = hasRejection ? context.RejectReason.ToString() : NO_VALUE;
+
+            return $"lag-comp reject {reason} (server-side), network id {context.NetworkId}";
         }
 
         private static string WeaponName(ushort weaponId)
@@ -69,110 +163,14 @@ namespace _Project.Code.Client.UI.CombatDebug
             };
         }
 
-        private static string RejectReason(CombatLagCompensationRejectReason reason)
+        private static string YesNo(bool value)
         {
-            return reason == CombatLagCompensationRejectReason.None ? NO_VALUE : reason.ToString();
+            return value ? "yes" : "no";
         }
 
-        private static string HealthLine(PlayerSimulationState state, CombatDebugContext context)
+        private static string Number(float value, string format)
         {
-            string health = Number(state.HealthCurrent, VALUE_FORMAT) + "/" + Number(state.HealthMax, VALUE_FORMAT);
-
-            return $"health {health}, dead {(state.IsDead ? "yes" : "no")}, "
-                   + $"respawn {Remaining(state.RespawnAtTick, context.Tick)}, "
-                   + $"protection {Remaining(state.SpawnProtectionUntilTick, context.Tick)}";
-        }
-
-        private static string ActionLine(PlayerSimulationState state, CombatDebugContext context)
-        {
-            CombatActionId action = (CombatActionId)state.ActionId;
-            CombatActionPhase phase = (CombatActionPhase)state.ActionPhaseIndex;
-
-            return $"action {action} / {phase}, ends {Remaining(state.ActionPhaseEndsAtTick, context.Tick)}, "
-                   + $"combo {state.ComboIndex}, instance {state.ActionInstanceId}";
-        }
-
-        /// <remarks>
-        /// Заявленный тик печатается номером намеренно: сервер пишет в лог отказа именно
-        /// его, и сверять их приходится числом в число. Остальные границы здесь и всюду
-        /// ниже — остаток тиков.
-        /// </remarks>
-        private static string BufferLine(PlayerSimulationState state, CombatDebugContext context)
-        {
-            string buffered = state.BufferedInputUntilTick > context.Tick
-                ? state.BufferedButtons.ToString()
-                : NO_VALUE;
-
-            return $"buffered {buffered} for {Remaining(state.BufferedInputUntilTick, context.Tick)}, "
-                   + $"claimed tick {state.ActionClaimedTick}, request {state.ActionRequestId}";
-        }
-
-        private static string StaminaLine(PlayerSimulationState state, CombatDebugContext context)
-        {
-            return $"stamina {Number(state.Stamina, VALUE_FORMAT)}, "
-                   + $"regen blocked {Remaining(state.StaminaRegenBlockedUntilTick, context.Tick)}, "
-                   + $"i-frames {Remaining(state.DodgeIFramesUntilTick, context.Tick)}, "
-                   + $"untouchable {Remaining(context.EffectInvulnerableUntilTick, context.Tick)}, "
-                   + $"parry {Remaining(context.ParryUntilTick, context.Tick)}, "
-                   + $"unseen {Remaining(context.InvisibleUntilTick, context.Tick)}";
-        }
-
-        private static string AbilityLine(PlayerSimulationState state, CombatDebugContext context)
-        {
-            return $"abilities Q {NameOf(context, 0)} {state.AbilityOneCharges}/{Remaining(state.AbilityOneReadyAtTick, context.Tick)}, "
-                   + $"E {NameOf(context, 1)} {state.AbilityTwoCharges}/{Remaining(state.AbilityTwoReadyAtTick, context.Tick)}, "
-                   + $"R {NameOf(context, 2)} {state.AbilityThreeCharges}/{Remaining(state.AbilityThreeReadyAtTick, context.Tick)}";
-        }
-
-        /// <summary>Имя способности в слоте: им отладочный перебор перестаёт быть слепым.</summary>
-        /// <remarks>
-        /// Берётся имя ассета, а не номер: номера у способностей, снарядов и статусов живут
-        /// в независимых пространствах, и «3» в строке не сказало бы ничего.
-        /// </remarks>
-        private static string NameOf(CombatDebugContext context, int slot)
-        {
-            AbilityDefinition definition = context.Abilities.At(slot);
-
-            return definition == null ? NO_VALUE : definition.name;
-        }
-
-        /// <summary>Множители урона и число висящих на сущности модификаторов.</summary>
-        /// <remarks>
-        /// Клич и метка не заводят статуса и не трогают здоровье — они множат урон, а это
-        /// стат. Без этой строки обе способности проверялись вслепую: снаружи у них нет
-        /// ни искры, ни цифры, а поле статусов у них по определению пустое.
-        /// </remarks>
-        private static string StatsLine(CombatDebugContext context)
-        {
-            if (context.HasStats == false)
-                return "stats " + NO_VALUE + " (server-side)";
-
-            return $"stats damage dealt x{Number(context.DamageDealtMultiplier, MULTIPLIER_FORMAT)}, "
-                   + $"damage taken x{Number(context.DamageTakenMultiplier, MULTIPLIER_FORMAT)}, "
-                   + $"modifiers {context.StatModifierCount}";
-        }
-
-        private static string TeamLine(PlayerSimulationState state, CombatDebugContext context)
-        {
-            string team = context.HasTeam
-                ? context.TeamId + ", pvp " + (context.IsPvPEnabled ? "on" : "off")
-                : NO_VALUE;
-
-            return $"team {team}, statuses {state.PredictedStatusCount}, "
-                   + $"move speed {Number(state.MoveSpeed, SPEED_FORMAT)}";
-        }
-
-        private static string NetworkLine(PlayerSimulationState state, CombatDebugContext context)
-        {
-            return $"combat mode {Remaining(state.CombatModeUntilTick, context.Tick)}, "
-                   + $"weapon {WeaponName(state.EquippedWeaponId)}, "
-                   + $"ping {context.PingMilliseconds} ms, own tick {context.Tick}";
-        }
-
-        private static string RejectLine(CombatDebugContext context)
-        {
-            return $"lag-comp reject {RejectReason(context.RejectReason)} (server-side), "
-                   + $"network id {context.NetworkId}";
+            return value.ToString(format, CultureInfo.InvariantCulture);
         }
     }
 }
