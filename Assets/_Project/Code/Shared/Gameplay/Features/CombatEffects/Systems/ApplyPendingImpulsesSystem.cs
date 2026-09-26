@@ -3,11 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
 {
-    /// <summary>Добавляет накопленный импульс к скорости обычных сущностей.</summary>
-    /// <remarks>
-    /// Предсказываемых игроков система намеренно пропускает: их импульс применяет тот же
-    /// чистый шаг, который считает движение, иначе сервер и клиент разошлись бы на один тик.
-    /// </remarks>
+    /// <remarks>Предсказываемых игроков пропускает: их импульс применяет шаг владельца.</remarks>
     public sealed class ApplyPendingImpulsesSystem : IteratingSystem
     {
         public ApplyPendingImpulsesSystem(Contexts contexts)

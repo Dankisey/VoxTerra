@@ -3,12 +3,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
 {
-    /// <summary>Складывает толчки тика в один отложенный импульс цели.</summary>
-    /// <remarks>
-    /// Скорость здесь не меняется напрямую: у предсказываемого игрока её каждый тик заново
-    /// считает общий шаг по вводу, и записанный до него толчок был бы стёрт. Импульс копится
-    /// в компоненте, а применяют его шаг владельца и система обычных сущностей.
-    /// </remarks>
+    /// <summary>Складывает толчки тика в отложенный импульс цели.</summary>
+    /// <remarks>Не в скорость: шаг владельца пересчитывает её каждый тик и стёр бы толчок.</remarks>
     public sealed class ApplyKnockbackRequestsSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -27,8 +23,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
                 return;
 
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
+            bool isAliveTarget = target != null && target.isEnabled && target.isDead == false;
 
-            if (target == null || target.isEnabled == false || target.isDead)
+            if (isAliveTarget == false)
                 return;
 
             float3 impulse = request.Direction * request.Force;

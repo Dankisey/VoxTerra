@@ -2,7 +2,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
 {
-    /// <summary>Прерывает действие цели: сам урон действие не отменяет, отменяет только этот эффект.</summary>
     public sealed class ApplyStaggerRequestsSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -20,10 +19,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
             if (request.DurationTicks <= 0 || request.TargetNetworkId == 0u)
                 return;
 
-            StaggerRules.Apply(
-                _game.GetEntityWithNetworkId(request.TargetNetworkId),
-                request.DurationTicks,
-                (uint)_game.simulationTick.Value);
+            GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
+            uint tick = (uint)_game.simulationTick.Value;
+
+            StaggerRules.Apply(target, request.DurationTicks, tick);
         }
     }
 }

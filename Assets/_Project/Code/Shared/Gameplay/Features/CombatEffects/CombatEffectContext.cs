@@ -3,12 +3,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    /// <summary>Всё, что нужно знать об одной эмиссии эффектов, кроме самих целей.</summary>
+    /// <summary>Всё об одной эмиссии эффектов, кроме самих целей.</summary>
     /// <remarks>
-    /// Контекст не содержит поведения и ссылок на сущности: он одинаково собирается
-    /// способностью, ударом оружия, попаданием снаряда и периодическим тиком статуса.
-    /// <c>DefinitionId</c> вместе с индексом эффекта даёт стабильный ключ модификатора,
-    /// а <c>BatchId</c> связывает урон одной эмиссии с её же вампиризмом.
+    /// <c>DefinitionId</c> с индексом эффекта — стабильный ключ модификатора; <c>BatchId</c> связывает
+    /// урон эмиссии с её же вампиризмом.
     /// </remarks>
     public readonly struct CombatEffectContext
     {
@@ -24,7 +22,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         public readonly float3 Origin;
         public readonly float3 Direction;
 
-        /// <summary>Историческая проверка уже пройдена: урон минует фильтр неуязвимости текущего тика.</summary>
+        /// <summary>Урон минует фильтр неуязвимости текущего тика: историческая проверка уже пройдена.</summary>
         public readonly bool IsHistoricallyValidated;
 
         public CombatEffectContext(
@@ -36,7 +34,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             float potency,
             float3 origin,
             float3 direction,
-            bool isHistoricallyValidated = false)
+            bool isHistoricallyValidated = false
+        )
         {
             SourceNetworkId = sourceNetworkId;
             SourceKind = sourceKind;
