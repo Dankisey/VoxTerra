@@ -7,17 +7,10 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>
-    /// Кэширующая обёртка над Addressables: один адрес — одна операция загрузки.
-    /// </summary>
-    /// <remarks>
-    /// Без кэша повторный запрос того же адреса заводит вторую операцию и второй счётчик
-    /// ссылок, а забытый Release оставляет бандл в памяти навсегда. Все выданные операции
-    /// освобождаются при разрушении контейнера.
-    /// </remarks>
+    /// <summary>Один адрес Addressables — одна операция загрузки; все освобождаются вместе с контейнером.</summary>
     public sealed class AssetProvider : IAssetProvider, IDisposable
     {
-        private readonly Dictionary<string, AsyncOperationHandle> _handles = new Dictionary<string, AsyncOperationHandle>();
+        private readonly Dictionary<string, AsyncOperationHandle> _handles = new();
 
         public async UniTask<TAsset> LoadAsync<TAsset>(string address, CancellationToken cancellationToken = default)
             where TAsset : UnityEngine.Object

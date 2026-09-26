@@ -3,11 +3,7 @@ using Zenject;
 
 namespace _Project.Code.Shared.EntitasCore
 {
-    /// <summary>
-    /// Создаёт системы и фичи через контейнер, чтобы им можно было отдавать зависимости
-    /// конструктором. Прямой <c>new</c> для систем в проекте не используется: система,
-    /// созданная руками, молча останется без зависимостей.
-    /// </summary>
+    /// <remarks>Системы создаются только здесь: система через <c>new</c> молча останется без зависимостей.</remarks>
     public sealed class SystemsFactory
     {
         private readonly DiContainer _container;

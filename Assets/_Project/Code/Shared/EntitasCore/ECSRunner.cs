@@ -1,53 +1,40 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Diagnostics;
 using Unity.Profiling;
 
 namespace _Project.Code.Shared.EntitasCore
 {
-    /// <summary>
-    /// Владелец корневой фичи и единственная точка, из которой шагает симуляция.
-    /// </summary>
-    /// <remarks>
-    /// Список фич приходит снаружи и не собирается здесь намеренно: <c>_Project.Shared</c>
-    /// не видит ни клиента, ни сервера, поэтому собрать полный набор фич способна только
-    /// сборка композиции. Попытка завести список внутри сделала бы клиентские фичи
-    /// нерегистрируемыми.
-    /// </remarks>
+    /// <summary>Владелец корневой фичи и единственная точка, из которой шагает симуляция.</summary>
+    /// <remarks>Список фич приходит снаружи: полный набор знает только сборка композиции.</remarks>
     public sealed class ECSRunner
     {
-        /// <summary>Маркер шага симуляции: по нему отладочный оверлей читает время тика.</summary>
-        private static readonly ProfilerMarker TickMarker = new ProfilerMarker("Simulation.Tick");
+        private static readonly ProfilerMarker TickMarker = new("Simulation.Tick");
 
-        private readonly Feature _root = new Feature("Game");
-        private readonly SmoothedDuration _tickDuration = new SmoothedDuration();
+        private readonly Feature _root = new("Game");
+        private readonly SmoothedDuration _tickDuration = new();
 
-        private bool _isInitialized;
+        public bool IsInitialized { get; private set; }
 
-        public bool IsInitialized => _isInitialized;
-
-        /// <summary>Сколько миллисекунд занимает шаг симуляции. Ноль на процессе, который её не шагает.</summary>
+        /// <summary>Ноль на процессе, который симуляцию не шагает.</summary>
         public double TickMilliseconds => _tickDuration.Milliseconds;
 
         public void Initialize(IEnumerable<Feature> features)
         {
-            if (_isInitialized)
+            if (IsInitialized)
                 throw new InvalidOperationException($"{nameof(ECSRunner)} уже инициализирован.");
 
             foreach (Feature feature in features)
                 _root.Add(feature);
 
             _root.Initialize();
-            _isInitialized = true;
+            IsInitialized = true;
         }
 
-        /// <summary>
-        /// Один шаг симуляции: выполнение всех систем, затем очистка однотиковых компонентов.
-        /// Вызывается строго с фиксированной частотой, см. <see cref="SimulationTime"/>.
-        /// </summary>
+        /// <summary>Все системы, затем очистка однотиковых компонентов. Строго с частотой <see cref="SimulationTime"/>.</summary>
         public void Tick()
         {
-            if (_isInitialized == false)
+            if (IsInitialized == false)
                 return;
 
             _tickDuration.Begin();
@@ -63,11 +50,11 @@ namespace _Project.Code.Shared.EntitasCore
 
         public void TearDown()
         {
-            if (_isInitialized == false)
+            if (IsInitialized == false)
                 return;
 
             _root.TearDown();
-            _isInitialized = false;
+            IsInitialized = false;
         }
     }
 }
