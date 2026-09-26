@@ -1,11 +1,8 @@
 using _Project.Code.Shared.EntitasCore;
+using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>
-    /// Задаёт горизонтальную составляющую скорости из направления и скорости персонажа.
-    /// Вертикальную составляющую не трогает — ею распоряжаются прыжок и гравитация.
-    /// </summary>
     public sealed class ApplyMoveDirectionSystem : IteratingSystem
     {
         public ApplyMoveDirectionSystem(Contexts contexts)
@@ -16,10 +13,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         protected override void Execute(GameEntity entity)
         {
-            entity.ReplaceVelocity(MovementStep.WithHorizontalSpeed(
-                entity.velocity.Value,
-                entity.direction.Value,
-                entity.moveSpeed.Value));
+            float3 velocity = MovementStep.WithHorizontalSpeed(entity.velocity.Value, entity.direction.Value, entity.moveSpeed.Value);
+
+            entity.ReplaceVelocity(velocity);
         }
     }
 }

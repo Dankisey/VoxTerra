@@ -3,32 +3,18 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>
-    /// Коробка персонажа против воксельной сетки: пересечение с твёрдыми блоками
-    /// и проверка опоры под ногами.
-    /// </summary>
-    /// <remarks>
-    /// Коробка строится вверх от <c>Position</c>, потому что позиция персонажа — это ступни.
-    /// По горизонтали она уже блока (0.8 при блоке 1): ровно один блок означал бы нулевой
-    /// зазор в проёме шириной в блок, и дальше всё решал бы знак округления.
-    ///
-    /// По горизонтали коробка дополнительно сжимается на эпсилон. Без этого персонаж,
-    /// стоящий вплотную к стене, каждый тик пересекает её блок нулевым объёмом, и разрешение
-    /// столкновения срабатывает вхолостую — снаружи это выглядит как дрожь у стены.
-    /// </remarks>
+    /// <summary>Коробка персонажа против воксельной сетки. Строится вверх от ступней.</summary>
     public static class VoxelBox
     {
-        /// <summary>
-        /// Перекрывает ли коробка хотя бы один твёрдый блок. Отдаёт заодно диапазон
-        /// блоков под коробкой — он нужен, чтобы понять, к какой грани возвращать персонажа.
-        /// </summary>
+        /// <summary>Диапазон блоков отдаётся, чтобы знать, к какой грани возвращать персонажа.</summary>
         public static bool IsBlocked(
             IWorld world,
             float3 position,
             float halfWidth,
             float height,
             out int3 blockMin,
-            out int3 blockMax)
+            out int3 blockMax
+        )
         {
             RangeOf(position, halfWidth, height, out blockMin, out blockMax);
 
@@ -47,16 +33,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return false;
         }
 
-        /// <summary>
-        /// Есть ли под ногами твёрдый блок.
-        /// </summary>
-        /// <remarks>
-        /// Опора проверяется щупом вниз, а не «упёрлись ли мы в пол на этом тике». Разница
-        /// принципиальная: персонаж, который стоит на месте, никуда не двигается и ни во что
-        /// не упирается, но на земле он при этом стоит. Признак, взятый из результата
-        /// перемещения, у неподвижного персонажа мигал бы через тик, а вместе с ним мигали бы
-        /// гравитация и прыжок.
-        /// </remarks>
+        /// <remarks>Щупом вниз: признак из результата перемещения у стоящего персонажа мигал бы через тик.</remarks>
         public static bool IsSupported(IWorld world, float3 position, float halfWidth)
         {
             int probeY = (int)math.floor(position.y - MovementConstants.GROUND_PROBE_DEPTH);
@@ -80,8 +57,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         private static void RangeOf(float3 position, float halfWidth, float height, out int3 blockMin, out int3 blockMax)
         {
             float shrink = halfWidth - MovementConstants.COLLISION_EPSILON;
-            float3 minimum = new float3(position.x - shrink, position.y, position.z - shrink);
-            float3 maximum = new float3(position.x + shrink, position.y + height, position.z + shrink);
+            float3 minimum = new(position.x - shrink, position.y, position.z - shrink);
+            float3 maximum = new(position.x + shrink, position.y + height, position.z + shrink);
 
             blockMin = (int3)math.floor(minimum);
             blockMax = (int3)math.ceil(maximum) - 1;

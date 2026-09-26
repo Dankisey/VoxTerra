@@ -1,20 +1,10 @@
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Net;
+using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>
-    /// Превращает команду ввода в намерение движения: мировое направление и запрос прыжка.
-    /// </summary>
-    /// <remarks>
-    /// Живёт в Shared, а не рядом с чтением клавиатуры, потому что применение ввода —
-    /// часть симуляции: те же строки выполняет сервер по пакету от клиента и клиент при
-    /// переигрывании прошлых тиков. Отдельно от чтения устройства это единственный способ
-    /// получить одинаковый результат во всех трёх случаях.
-    ///
-    /// Превращение осей камеры в мировое направление лежит в <see cref="MovementStep"/>:
-    /// то же самое делает предсказание на клиенте.
-    /// </remarks>
+    /// <summary>Превращает команду ввода в намерение: мировое направление и запрос прыжка.</summary>
     public sealed class ApplyInputToMovementSystem : IteratingSystem
     {
         public ApplyInputToMovementSystem(Contexts contexts)
@@ -26,11 +16,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         protected override void Execute(GameEntity entity)
         {
             InputCommand command = entity.input.Value;
-            entity.ReplaceDirection(MovementStep.WorldDirectionOf(command.MoveAxis, command.Yaw));
+            float3 direction = MovementStep.WorldDirectionOf(command.MoveAxis, command.Yaw);
+
+            entity.ReplaceDirection(direction);
 
             if (command.IsJumpRequested)
                 entity.isJumpRequest = true;
         }
     }
 }
-
