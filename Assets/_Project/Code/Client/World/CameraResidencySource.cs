@@ -7,39 +7,29 @@ using UnityEngine;
 
 namespace _Project.Code.Client.World
 {
-    /// <summary>
-    /// Центр резидентности клиента: мир прогружается вокруг камеры и на её радиус
-    /// строятся меши.
-    /// </summary>
     /// <remarks>
-    /// Центром взята камера, а не позиция игрока, и это не мелочь: камера отводится орбитой
-    /// на десяток метров, и при большом отдалении граница прогрузки уезжала бы в кадр.
-    ///
-    /// Пока камере некого показывать, источник молчит. Иначе клиент в первые кадры после
-    /// подключения построил бы мир вокруг начала координат — там, где игрока нет, — и потом
-    /// сразу его выгрузил.
+    /// Центр — камера, а не игрок: на большом отдалении граница прогрузки иначе уезжала бы в кадр.
+    /// Без цели источник молчит, чтобы не строить мир вокруг начала координат.
     /// </remarks>
     public sealed class CameraResidencySource : IChunkResidencySource
     {
         private readonly FollowCamera _camera;
-        private readonly int _radiusChunks;
 
         public CameraResidencySource(FollowCamera camera, WorldSettings settings)
         {
             _camera = camera;
-            _radiusChunks = settings.VisualRadiusChunks;
+            RadiusChunks = settings.VisualRadiusChunks;
         }
 
-        public int RadiusChunks => _radiusChunks;
-
+        public int RadiusChunks { get; }
         public bool RequiresMesh => true;
 
         public void CollectCenters(List<float3> destination)
         {
-            if (_camera == null || _camera.HasTarget == false)
-                return;
+            bool hasCameraTarget = _camera != null && _camera.HasTarget;
 
-            destination.Add((float3)_camera.transform.position);
+            if (hasCameraTarget)
+                destination.Add((float3)_camera.transform.position);
         }
     }
 }

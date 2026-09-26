@@ -8,7 +8,7 @@ using Zenject;
 
 namespace _Project.Code.Client.Net
 {
-    /// <summary>Принимает combat content hash до того, как клиент начнёт предсказывать боевые действия.</summary>
+    /// <summary>Сверяет боевой контент с сервером до того, как клиент начнёт предсказывать бой.</summary>
     public sealed class CombatContentReceiver : IInitializable, IDisposable
     {
         private readonly NetworkManager _network;
@@ -35,16 +35,17 @@ namespace _Project.Code.Client.Net
 
         private void OnCombatContentReceived(CombatContentMessage message, Channel channel)
         {
-            if (CombatContentHandshake.TryValidateClient(_catalog, message, out string error) == false)
-            {
-                Debug.LogError(error);
-                _state.Reset();
-                _network.ClientManager.StopConnection();
+            if (CombatContentHandshake.TryValidateClient(_catalog, message, out string error))
+                _state.Assign(message.Aim);
+            else
+                Disconnect(error);
+        }
 
-                return;
-            }
-
-            _state.Assign(message.Aim);
+        private void Disconnect(string error)
+        {
+            Debug.LogError(error);
+            _state.Reset();
+            _network.ClientManager.StopConnection();
         }
     }
 }

@@ -5,14 +5,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Net
 {
-    /// <summary>
-    /// Поиск сетевого объекта, которым владеет этот клиент.
-    /// </summary>
     /// <remarks>
-    /// Нужен потому, что объект игрока создаёт сервер, и на клиенте он появляется не в момент
-    /// подключения, а когда доедет спавн. Ждать его приходится и вводу, и камере, поэтому
-    /// поиск вынесен в одно место. Состояния здесь нет: это чистая функция над списком
-    /// объектов соединения, который ведёт FishNet.
+    /// Свой объект появляется на клиенте не при подключении, а когда доедет спавн,
+    /// поэтому ввод и камера ищут его, пока не найдут.
     /// </remarks>
     public static class OwnedNetworkObjects
     {
@@ -20,11 +15,8 @@ namespace _Project.Code.Client.Net
             where TComponent : Component
         {
             component = null;
-
-            if (network == null || network.ClientManager.Started == false)
-                return false;
-
-            NetworkConnection connection = network.ClientManager.Connection;
+            bool isClientStarted = network != null && network.ClientManager.Started;
+            NetworkConnection connection = isClientStarted ? network.ClientManager.Connection : null;
 
             if (connection == null)
                 return false;

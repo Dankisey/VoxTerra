@@ -2,7 +2,6 @@ using _Project.Code.Shared.Combat;
 
 namespace _Project.Code.Client.Net
 {
-    /// <summary>Параметры боя, принятые от сервера после успешного рукопожатия.</summary>
     public sealed class CombatContentState
     {
         public bool IsValidated { get; private set; }

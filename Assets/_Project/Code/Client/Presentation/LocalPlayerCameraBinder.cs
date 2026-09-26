@@ -8,13 +8,8 @@ using Zenject;
 namespace _Project.Code.Client.Presentation
 {
     /// <summary>
-    /// Наводит камеру на объект игрока, как только тот приезжает от сервера.
+    /// Наводит камеру на своего игрока, как только тот приезжает от сервера, и сообщает ей боевой режим.
     /// </summary>
-    /// <remarks>
-    /// Отдельный класс, а не поле камеры: камера не должна знать про сеть, её дело —
-    /// следовать за целью. А цель на клиенте появляется не сразу и может смениться,
-    /// когда объект пересоздадут.
-    /// </remarks>
     public sealed class LocalPlayerCameraBinder : ITickable
     {
         private readonly NetworkManager _network;
@@ -24,10 +19,7 @@ namespace _Project.Code.Client.Presentation
         private PlayerNetworkBridge _bridge;
         private CharacterRigView _rig;
 
-        public LocalPlayerCameraBinder(
-            NetworkManager network,
-            FollowCamera camera,
-            CombatCameraInputState combatCamera)
+        public LocalPlayerCameraBinder(NetworkManager network, FollowCamera camera, CombatCameraInputState combatCamera)
         {
             _network = network;
             _camera = camera;
@@ -36,19 +28,28 @@ namespace _Project.Code.Client.Presentation
 
         public void Tick()
         {
+            bool hasBridge = _bridge != null || OwnedNetworkObjects.TryFind(_network, out _bridge);
+
+            if (hasBridge == false)
+                return;
+
+            UpdateCombatMode();
+
+            if (_rig == null)
+                TryBindCamera();
+        }
+
+        private void UpdateCombatMode()
+        {
             uint tick = _network.TimeManager.Tick;
+            float tickPercent = (float)_network.TimeManager.GetTickPercentAsDouble();
+            bool isCombatMode = _bridge.CombatModeUntilTick > tick;
 
-            if (_bridge == null && OwnedNetworkObjects.TryFind(_network, out _bridge) == false)
-                return;
+            _combatCamera.SetMode(isCombatMode, tick, tickPercent);
+        }
 
-            _combatCamera.SetMode(
-                _bridge.CombatModeUntilTick > tick,
-                tick,
-                (float)_network.TimeManager.GetTickPercentAsDouble());
-
-            if (_rig != null)
-                return;
-
+        private void TryBindCamera()
+        {
             _rig = _bridge.GetComponentInChildren<CharacterRigView>();
 
             if (_rig != null)

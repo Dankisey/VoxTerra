@@ -2,11 +2,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Camera
 {
-    /// <summary>Локальные параметры свободной камеры и перехода в боевой режим.</summary>
     /// <remarks>
-    /// Геометрия боевой камеры — pivot, плечо, границы zoom и запас до блока — живёт в
-    /// <c>CombatAimParams</c>: её должен разделять сервер при построении aim ray. Здесь
-    /// остаются только визуальные параметры, которые на геймплей не влияют.
+    /// Только визуальные числа. Геометрия боевой камеры лежит в <c>CombatAimParams</c>:
+    /// сервер строит по ней луч прицела.
     /// </remarks>
     [CreateAssetMenu(fileName = "CameraSettings", menuName = "CubePG/Camera/Camera Settings")]
     public sealed class CameraSettings : ScriptableObject
