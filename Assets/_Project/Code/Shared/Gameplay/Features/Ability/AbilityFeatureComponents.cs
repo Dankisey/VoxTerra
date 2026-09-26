@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
@@ -19,12 +19,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public uint AbilityThreeReadyAtTick;
     }
 
-    /// <summary>Сколько применений накоплено в каждом слоте.</summary>
-    /// <remarks>
-    /// Заряды — единственный запас способностей: ресурса в игре нет. Обычная способность
-    /// живёт с одним зарядом, и тогда счётчик просто повторяет «готова или нет».
-    /// Число, а не флаг, потому что откат восстанавливает по одному заряду за раз.
-    /// </remarks>
+    /// <remarks>Число, а не флаг: откат возвращает по одному заряду. Ресурса у способностей нет.</remarks>
     [Game]
     public sealed class AbilityChargesComponent : IComponent
     {
@@ -44,7 +39,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public float Pitch;
         public byte CombatZoom;
 
-        /// <summary>Где стояла камера игрока в тик нажатия: из неё выходит луч прицела.</summary>
+        /// <summary>Камера в тик нажатия: из неё выходит луч прицела.</summary>
         public Unity.Mathematics.float3 CameraPosition;
     }
 

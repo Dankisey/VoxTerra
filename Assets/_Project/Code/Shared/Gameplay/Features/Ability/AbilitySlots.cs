@@ -2,12 +2,7 @@ using _Project.Code.Shared.Combat;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <summary>Три способности игрока в том порядке, в котором они лежат на кнопках.</summary>
-    /// <remarks>
-    /// Ссылки на definition, а не идентификаторы: и сервер, и предсказание владельца обязаны
-    /// считать стоимость, кулдаун и фазы по одним и тем же числам, а каталог у них общий и
-    /// сверен по хэшу. Пустой слот — это null, и он просто не запускается.
-    /// </remarks>
+    /// <summary>Definition трёх способностей в порядке кнопок; пустой слот — null.</summary>
     public readonly struct AbilitySlots
     {
         public const int CAPACITY = 3;
@@ -25,25 +20,28 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
 
         public AbilityDefinition At(int slot)
         {
-            if (slot == 0)
-                return First;
+            return slot switch
+            {
+                AbilityRules.FIRST_SLOT => First,
 
-            if (slot == 1)
-                return Second;
+                AbilityRules.SECOND_SLOT => Second,
 
-            return slot == 2 ? Third : null;
+                AbilityRules.THIRD_SLOT => Third,
+
+                _ => null
+            };
         }
 
-        /// <summary>Собирает слоты по идентификаторам loadout из общего боевого каталога.</summary>
         public static AbilitySlots FromCatalog(CombatCatalogData definitions, ushort firstId, ushort secondId, ushort thirdId)
         {
             if (definitions == null)
                 return default(AbilitySlots);
 
-            return new AbilitySlots(
-                definitions.AbilityById(firstId),
-                definitions.AbilityById(secondId),
-                definitions.AbilityById(thirdId));
+            AbilityDefinition first = definitions.AbilityById(firstId);
+            AbilityDefinition second = definitions.AbilityById(secondId);
+            AbilityDefinition third = definitions.AbilityById(thirdId);
+
+            return new AbilitySlots(first, second, third);
         }
     }
 }

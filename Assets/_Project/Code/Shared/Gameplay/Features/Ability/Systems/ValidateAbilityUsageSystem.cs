@@ -4,12 +4,11 @@ using _Project.Code.Shared.EntitasCore;
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
     /// <summary>Проверяет форму запроса и право источника применить эту способность.</summary>
-    /// <remarks>
-    /// Проверка идёт отдельным шагом, а не внутри эмиссии: непрошедший запрос остаётся
-    /// сущностью и виден отладке, а targeting и эффекты работают только с проверенным.
-    /// </remarks>
+    /// <remarks>Отдельным шагом: непрошедший запрос остаётся сущностью и виден отладке.</remarks>
     public sealed class ValidateAbilityUsageSystem : IteratingSystem
     {
+        private const uint NO_SOURCE = 0u;
+
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
 
@@ -23,22 +22,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         protected override void Execute(GameEntity entity)
         {
             AbilityUsageRequestComponent request = entity.abilityUsageRequest;
+            bool hasSource = request.SourceNetworkId != NO_SOURCE;
+            bool isFromFuture = request.Tick > (uint)_game.simulationTick.Value;
+            bool isKnownAbility = _catalog.Definitions.AbilityById(request.AbilityId) != null;
 
-            if (request.SourceNetworkId == 0u || request.Tick > (uint)_game.simulationTick.Value)
-                return;
-
-            if (_catalog.Definitions.AbilityById(request.AbilityId) == null)
+            if (hasSource == false || isFromFuture || isKnownAbility == false)
                 return;
 
             GameEntity source = _game.GetEntityWithNetworkId(request.SourceNetworkId);
+            bool canUse = source != null && source.isEnabled && source.isDead == false && source.hasAbilityLoadout;
 
-            if (source == null || source.isEnabled == false || source.isDead || source.hasAbilityLoadout == false)
-                return;
-
-            if (HasInLoadout(source.abilityLoadout, request.AbilityId) == false)
-                return;
-
-            entity.isAbilityUsageValidated = true;
+            if (canUse && HasInLoadout(source.abilityLoadout, request.AbilityId))
+                entity.isAbilityUsageValidated = true;
         }
 
         private static bool HasInLoadout(AbilityLoadoutComponent loadout, ushort abilityId)

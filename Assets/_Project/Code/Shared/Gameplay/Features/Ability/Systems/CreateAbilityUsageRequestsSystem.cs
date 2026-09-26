@@ -1,52 +1,36 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Net;
 using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
     /// <summary>Заводит запрос применения в тик, с которого у способности начинается активная фаза.</summary>
     /// <remarks>
-    /// Старт, стоимость и кулдаун считает предсказываемый шаг владельца, поэтому здесь
-    /// решения нет — только перевод уже случившегося действия в запрос общего pipeline.
-    ///
-    /// <b>Момент считается из definition, а не из текущей фазы, и это не вкусовщина.</b>
-    /// Фазы двигает <see cref="CombatActionStateMachine"/> в самом конце шага владельца, и
-    /// новая фаза всегда начинается со следующего тика. У способности с активной фазой длиной
-    /// в один тик это значит, что фаза кончается в том же шаге, в котором началась: состояния
-    /// «сейчас Active, и началась она сегодня» не существует ни на одном тике. Восемь из
-    /// девяти способностей класса живут именно с одним тиком, и проверка по текущей фазе
-    /// не пропускала ни одну из них — работал только пинок с двумя тиками.
-    ///
-    /// Сам момент считает <see cref="AbilityRules.ActiveStartTickOf"/>, и число это общее:
-    /// тот же тик читает шаг владельца, когда предсказывает собственный импульс способности.
-    /// Разойдись они — сервер ударил бы в один тик, а клиент прыгнул в другой.
-    ///
-    /// Сверка с тиком последней команды остаётся: FishNet переигрывает тики владельца, и без
-    /// неё одна способность выпустила бы эффекты несколько раз.
+    /// Старт, заряды и откат уже посчитал шаг владельца — здесь только перевод случившегося
+    /// в запрос. Момент берётся из <see cref="AbilityRules.ActiveStartTickOf"/>, а не из текущей фазы:
+    /// однотиковую активную фазу по фазе не поймать. Сверка с тиком команды не даёт replay FishNet
+    /// выпустить эффекты дважды.
     /// </remarks>
     public sealed class CreateAbilityUsageRequestsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
+        private const ushort EMPTY_SLOT_ID = 0;
 
+        private readonly List<GameEntity> _buffer = new(INITIAL_BUFFER_CAPACITY);
+        private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _sources;
-        private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byNetworkId =
-            (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
 
         public CreateAbilityUsageRequestsSystem(Contexts contexts, CombatCatalog catalog)
         {
             _game = contexts.game;
             _catalog = catalog;
-            _sources = _game.GetGroup(GameMatcher.AllOf(
-                GameMatcher.NetworkId,
-                GameMatcher.Input,
-                GameMatcher.AbilityLoadout,
-                GameMatcher.CombatActionState).NoneOf(GameMatcher.Dead));
+            _sources = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Input, GameMatcher.AbilityLoadout, GameMatcher.CombatActionState)
+                .NoneOf(GameMatcher.Dead));
         }
 
         public void Execute()
@@ -58,8 +42,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
             sources.Sort(_byNetworkId);
 
-            for (int index = 0; index < sources.Count; index++)
-                CreateRequestIfActivatedThisTick(sources[index]);
+            foreach (GameEntity source in sources)
+                CreateRequestIfActivatedThisTick(source);
         }
 
         private void CreateRequestIfActivatedThisTick(GameEntity source)
@@ -70,18 +54,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 return;
 
             ushort abilityId = AbilityIdOf(source.abilityLoadout, action.ComboIndex);
-
-            if (abilityId == 0)
-                return;
-
-            AbilityDefinition definition = _catalog.Definitions.AbilityById(abilityId);
+            AbilityDefinition definition = abilityId == EMPTY_SLOT_ID ? null : _catalog.Definitions.AbilityById(abilityId);
 
             if (definition == null)
                 return;
 
-            uint tick = source.input.Value.ClaimedTick;
+            InputCommand input = source.input.Value;
+            bool isActiveStartTick = AbilityRules.ActiveStartTickOf(action.ActionStartedAtTick, definition) == input.ClaimedTick;
 
-            if (AbilityRules.ActiveStartTickOf(action.ActionStartedAtTick, definition) != tick)
+            if (isActiveStartTick == false)
                 return;
 
             GameEntity request = _game.CreateEntity();
@@ -89,22 +70,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 source.networkId.Value,
                 abilityId,
                 action.RequestId,
-                tick,
+                input.ClaimedTick,
                 action.LockedYaw,
-                source.input.Value.Pitch,
-                source.input.Value.CombatZoom,
-                source.input.Value.CameraPosition);
+                input.Pitch,
+                input.CombatZoom,
+                input.CameraPosition
+            );
         }
 
         private static ushort AbilityIdOf(AbilityLoadoutComponent loadout, byte slot)
         {
-            if (slot == 0)
-                return loadout.AbilityOneId;
+            return slot switch
+            {
+                AbilityRules.FIRST_SLOT => loadout.AbilityOneId,
 
-            if (slot == 1)
-                return loadout.AbilityTwoId;
+                AbilityRules.SECOND_SLOT => loadout.AbilityTwoId,
 
-            return slot == 2 ? loadout.AbilityThreeId : (ushort)0;
+                AbilityRules.THIRD_SLOT => loadout.AbilityThreeId,
+
+                _ => EMPTY_SLOT_ID
+            };
         }
     }
 }
