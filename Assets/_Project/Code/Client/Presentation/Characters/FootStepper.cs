@@ -152,8 +152,12 @@ namespace _Project.Code.Client.Presentation.Characters
         /// сходилось медленно и оставляло длину шага на полпроцента ниже предела вылета,
         /// а на этом сравнении стоит выбор боковой раскладки стоп — см.
         /// <see cref="IsGaitAtReachLimit"/>.
+        ///
+        /// <b>Доля переноса приходит параметром, а не из настроек ног</b>, потому что она
+        /// принадлежит походке: у шага четвероногого стопа стоит три четверти цикла, у рыси —
+        /// половину. Двуногий передаёт сюда число из настроек ног, как и раньше.
         /// </remarks>
-        public static float StepPeriodOf(float speed, in CharacterProportions body, CharacterAnimationSettings settings)
+        public static float StepPeriodOf(float speed, in CharacterProportions body, float swingShare, CharacterAnimationSettings settings)
         {
             float fastest = 2f / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON);
             float slowest = 2f / math.max(settings.Legs.MinStepsPerSecond, math.EPSILON);
@@ -164,8 +168,8 @@ namespace _Project.Code.Client.Presentation.Characters
             float stance = 2f * UsableStepReachOf(MaxStepReachOf(body), settings) / speed;
             float longestSwing = settings.Legs.MaxSwingTicks * SimulationTime.TICK_DELTA;
             float shortestSwing = math.min(settings.Legs.MinSwingTicks * SimulationTime.TICK_DELTA, longestSwing);
-            float unbounded = stance / math.max(1f - settings.Legs.SwingShare, math.EPSILON);
-            float swing = math.clamp(unbounded * settings.Legs.SwingShare, shortestSwing, longestSwing);
+            float unbounded = stance / math.max(1f - swingShare, math.EPSILON);
+            float swing = math.clamp(unbounded * swingShare, shortestSwing, longestSwing);
 
             return math.clamp(stance + swing, fastest, slowest);
         }
@@ -182,9 +186,10 @@ namespace _Project.Code.Client.Presentation.Characters
             float speed,
             float turnRate,
             in CharacterProportions body,
+            float swingShare,
             CharacterAnimationSettings settings)
         {
-            float linearPeriod = StepPeriodOf(speed, body, settings);
+            float linearPeriod = StepPeriodOf(speed, body, swingShare, settings);
             float angularSpeed = math.abs(turnRate);
 
             if (angularSpeed <= math.EPSILON)
@@ -197,20 +202,20 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Длительность переноса в секундах: доля шагового периода, но не короче пары тиков.</summary>
-        public static float SwingSecondsOf(float speed, in CharacterProportions body, CharacterAnimationSettings settings)
+        public static float SwingSecondsOf(float speed, in CharacterProportions body, float swingShare, CharacterAnimationSettings settings)
         {
-            float period = StepPeriodOf(speed, body, settings);
+            float period = StepPeriodOf(speed, body, swingShare, settings);
 
-            return SwingSecondsForPeriod(period, settings);
+            return SwingSecondsForPeriod(period, swingShare, settings);
         }
 
         /// <summary>Длительность переноса для уже выбранного линейного или углового периода.</summary>
-        public static float SwingSecondsForPeriod(float period, CharacterAnimationSettings settings)
+        public static float SwingSecondsForPeriod(float period, float swingShare, CharacterAnimationSettings settings)
         {
             float slowest = settings.Legs.MaxSwingTicks * SimulationTime.TICK_DELTA;
             float fastest = settings.Legs.MinSwingTicks * SimulationTime.TICK_DELTA;
 
-            return math.clamp(period * settings.Legs.SwingShare, math.min(fastest, slowest), slowest);
+            return math.clamp(period * swingShare, math.min(fastest, slowest), slowest);
         }
 
         /// <summary>
@@ -222,16 +227,21 @@ namespace _Project.Code.Client.Presentation.Characters
         /// вперёд и на половину назад. Сверху обрезается вылетом ноги — и именно этот
         /// предел, а не настройка, отвечает за то, что стопа больше не уезжает от тела.
         /// </remarks>
-        public static float HalfStepLengthOf(float speed, in CharacterProportions body, CharacterAnimationSettings settings)
+        public static float HalfStepLengthOf(float speed, in CharacterProportions body, float swingShare, CharacterAnimationSettings settings)
         {
-            return HalfStepLengthOf(speed, MaxStepReachOf(body), body, settings);
+            return HalfStepLengthOf(speed, MaxStepReachOf(body), body, swingShare, settings);
         }
 
         /// <summary>Та же половина шага, но с уже посчитанным пределом вылета в нужную сторону.</summary>
-        public static float HalfStepLengthOf(float speed, float maxReach, in CharacterProportions body, CharacterAnimationSettings settings)
+        public static float HalfStepLengthOf(
+            float speed,
+            float maxReach,
+            in CharacterProportions body,
+            float swingShare,
+            CharacterAnimationSettings settings)
         {
-            float period = StepPeriodOf(speed, body, settings);
-            float stanceSeconds = math.max(period - SwingSecondsOf(speed, body, settings), 0f);
+            float period = StepPeriodOf(speed, body, swingShare, settings);
+            float stanceSeconds = math.max(period - SwingSecondsOf(speed, body, swingShare, settings), 0f);
             float usable = UsableStepReachOf(maxReach, settings);
 
             return math.clamp(stanceSeconds * speed * 0.5f, math.min(settings.Legs.MinStepLength, usable), usable);
@@ -308,6 +318,7 @@ namespace _Project.Code.Client.Presentation.Characters
             bool isGrounded,
             in CharacterProportions body,
             float swingSeconds,
+            float swingShare,
             CharacterAnimationSettings settings)
         {
             float3 horizontal = new float3(velocity.x, 0f, velocity.z);
@@ -316,7 +327,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float3 lead = horizontal * (swingSeconds * settings.Legs.StepLeadShare);
 
             if (speed > math.EPSILON)
-                lead += horizontal / speed * HalfStepLengthOf(speed, reach, body, settings);
+                lead += horizontal / speed * HalfStepLengthOf(speed, reach, body, swingShare, settings);
 
             float3 target = home + lead;
 
@@ -331,7 +342,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // перенос, а к тому времени тело уедет. В нынешней они срезали каждый шаг вбок.
             float3 futureRoot = root + horizontal * swingSeconds;
 
-            bool isAtReachLimit = IsGaitAtReachLimit(speed, body, settings);
+            bool isAtReachLimit = IsGaitAtReachLimit(speed, body, swingShare, settings);
 
             bool isCappedDiagonal = isAtReachLimit && IsDiagonalMovement(velocity, rotation);
 
@@ -417,11 +428,12 @@ namespace _Project.Code.Client.Presentation.Characters
         public static bool IsGaitAtReachLimit(
             float speed,
             in CharacterProportions body,
+            float swingShare,
             CharacterAnimationSettings settings)
         {
             float usable = UsableStepReachOf(MaxStepReachOf(body), settings);
 
-            return HalfStepLengthOf(speed, body, settings) >= usable * REACH_LIMIT_TOLERANCE;
+            return HalfStepLengthOf(speed, body, swingShare, settings) >= usable * REACH_LIMIT_TOLERANCE;
         }
 
         /// <summary>Есть ли у движения заметные составляющие и вдоль, и поперёк корпуса.</summary>

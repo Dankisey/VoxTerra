@@ -212,13 +212,13 @@ namespace _Project.Code.Tests.Characters
         public void StepLength_GrowsWithSpeed()
         {
             float usable = FootStepper.UsableStepReachOf(FootStepper.MaxStepReachOf(_body), _settings);
-            float crawl = FootStepper.HalfStepLengthOf(CRAWL_SPEED, _body, _settings);
-            float run = FootStepper.HalfStepLengthOf(RUN_SPEED, _body, _settings);
+            float crawl = FootStepper.HalfStepLengthOf(CRAWL_SPEED, _body, _settings.Legs.SwingShare, _settings);
+            float run = FootStepper.HalfStepLengthOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.Greater(run, crawl, "на бегу шаг обязан быть длиннее");
             Assert.LessOrEqual(run, FootStepper.MaxStepReachOf(_body) + 0.0001f, "шаг вышел за предел вылета");
             Assert.AreEqual(usable, run, 0.0001f, "на бегу шаг обязан упираться в разрешённый вылет");
-            Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _body, _settings), _settings.Legs.MinStepLength - 0.0001f);
+            Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _body, _settings.Legs.SwingShare, _settings), _settings.Legs.MinStepLength - 0.0001f);
         }
 
         /// <remarks>
@@ -239,8 +239,8 @@ namespace _Project.Code.Tests.Characters
         public void StepPeriod_IsTheLongestThatFitsTheLegReach(float speed)
         {
             float usable = FootStepper.UsableStepReachOf(FootStepper.MaxStepReachOf(_body), _settings);
-            float period = FootStepper.StepPeriodOf(speed, _body, _settings);
-            float stance = period - FootStepper.SwingSecondsOf(speed, _body, _settings);
+            float period = FootStepper.StepPeriodOf(speed, _body, _settings.Legs.SwingShare, _settings);
+            float stance = period - FootStepper.SwingSecondsOf(speed, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.AreEqual(
                 usable,
@@ -331,7 +331,7 @@ namespace _Project.Code.Tests.Characters
             // на длину шага»: за период тело проходит не два полушага, а два полушага плюс
             // путь, пройденный за перенос. Формула без переноса завышает ожидание процентов
             // на десять и красит зелёный код.
-            float expected = 2f / FootStepper.StepPeriodOf(WALK_SPEED, _body, _settings);
+            float expected = 2f / FootStepper.StepPeriodOf(WALK_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             Assert.Greater(cadence, expected * 0.75f, "шагов вышло заметно меньше, чем требует скорость");
             Assert.Less(cadence, expected * 1.35f, "шагов вышло заметно больше, чем требует скорость");
@@ -919,20 +919,20 @@ namespace _Project.Code.Tests.Characters
             float3 root = MovementTestWorld.GroundPosition(0f, 0f);
             float3 leftHome = root + new float3(-_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
-            float swingSeconds = FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings);
+            float swingSeconds = FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             float3 rightLeading = FootStepper.StepTargetOf(
                 _world, rightHome, new float3(RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                leftHome, 1f, true, _body, swingSeconds, _settings);
+                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
             float3 leftLeading = FootStepper.StepTargetOf(
                 _world, leftHome, new float3(-RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                rightHome, -1f, true, _body, swingSeconds, _settings);
+                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
             float3 rightTrailing = FootStepper.StepTargetOf(
                 _world, leftHome, new float3(RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                rightHome, -1f, true, _body, swingSeconds, _settings);
+                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
             float3 leftTrailing = FootStepper.StepTargetOf(
                 _world, rightHome, new float3(-RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                leftHome, 1f, true, _body, swingSeconds, _settings);
+                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
 
             Assert.AreEqual(rightLeading.x - root.x, -(leftLeading.x - root.x), 0.0001f, "ведущие стопы не зеркальны по X");
             Assert.AreEqual(rightLeading.z - root.z, leftLeading.z - root.z, 0.0001f, "ведущие стопы по-разному разнесены вдоль корпуса");
@@ -955,14 +955,14 @@ namespace _Project.Code.Tests.Characters
             float3 leftHome = root + new float3(-_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float3 velocity = math.normalize(new float3(directionX, 0f, directionZ)) * RUN_SPEED;
-            float swingSeconds = FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings);
+            float swingSeconds = FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
             float3 left = FootStepper.StepTargetOf(
                 _world, leftHome, velocity, root, quaternion.identity,
-                rightHome, -1f, true, _body, swingSeconds, _settings);
+                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
             float3 right = FootStepper.StepTargetOf(
                 _world, rightHome, velocity, root, quaternion.identity,
-                leftHome, 1f, true, _body, swingSeconds, _settings);
+                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
 
             Assert.Less(left.x, right.x, motion + ": левая цель оказалась правее правой");
             Assert.GreaterOrEqual(
@@ -1019,7 +1019,7 @@ namespace _Project.Code.Tests.Characters
             // а тот — из скорости и вылета ноги. Захардкоженные шесть кадров держались только
             // пока частота упиралась в потолок и перенос был минимальным.
             int returnFrames = 1 + (int)math.ceil(
-                FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings) / FRAME);
+                FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings) / FRAME);
 
             for (int frame = 1; frame <= returnFrames; frame++)
             {
