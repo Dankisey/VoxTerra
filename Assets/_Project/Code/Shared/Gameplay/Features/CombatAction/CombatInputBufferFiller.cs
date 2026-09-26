@@ -1,0 +1,156 @@
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
+using _Project.Code.Shared.Net;
+using Unity.Mathematics;
+using CombatModeRules = _Project.Code.Shared.Combat.CombatMode;
+
+namespace _Project.Code.Shared.Gameplay.Features.CombatAction
+{
+    /// <summary>Кладёт нажатие в буфер боевого ввода, не давая слабому приоритету стереть сильный.</summary>
+    /// <remarks>
+    /// Буфер нужен, чтобы нажатие, сделанное раньше окна продолжения, его дождалось.
+    /// Приоритет: рывок, затем способности, затем атака.
+    /// </remarks>
+    public static class CombatInputBufferFiller
+    {
+        /// <summary>
+        /// Запрос от удержания живёт один тик: удержание обязано перестать работать в тот же миг,
+        /// когда кнопку отпустили.
+        /// </summary>
+        private const uint HOLD_REPEAT_BUFFER_TICKS = 1u;
+
+        private const int DODGE_PRIORITY = 0;
+        private const int ABILITY_PRIORITY = 1;
+        private const int ATTACK_PRIORITY = 2;
+
+        private const PlayerInputButtons ANY_ABILITY =
+            PlayerInputButtons.AbilityOne | PlayerInputButtons.AbilityTwo | PlayerInputButtons.AbilityThree;
+
+        public static PlayerSimulationState Fill(PlayerSimulationState state, InputCommand input, uint bufferTicks)
+        {
+            bool hasExpired = input.ClaimedTick >= state.BufferedInputUntilTick;
+
+            if (hasExpired)
+            {
+                state.BufferedButtons = PlayerInputButtons.None;
+                state.BufferedActionYaw = 0f;
+            }
+
+            PlayerInputButtons pressed = HighestPriorityButton(input.PressedButtons);
+            bool isHoldRepeat = pressed == PlayerInputButtons.None && IsEmpty(state) && IsHoldingTheCombo(state, input);
+
+            if (isHoldRepeat)
+                pressed = PlayerInputButtons.PrimaryAttack;
+
+            if (pressed == PlayerInputButtons.None)
+                return state;
+
+            bool isAtLeastAsImportant = IsEmpty(state) || PriorityOf(pressed) <= PriorityOf(state.BufferedButtons);
+
+            if (isAtLeastAsImportant == false)
+                return state;
+
+            bool isCombatMode = CombatModeRules.IsActive(state.CombatModeUntilTick, input.ClaimedTick);
+            uint lifetimeTicks = isHoldRepeat ? HOLD_REPEAT_BUFFER_TICKS : bufferTicks;
+
+            state.BufferedButtons = pressed;
+            state.BufferedInputUntilTick = input.ClaimedTick + lifetimeTicks;
+            state.BufferedActionYaw = ActionYaw(pressed, state.Movement.Direction, state.Movement.Yaw, input.Yaw, isCombatMode);
+
+            return state;
+        }
+
+        public static PlayerSimulationState Clear(PlayerSimulationState state)
+        {
+            state.BufferedButtons = PlayerInputButtons.None;
+            state.BufferedInputUntilTick = 0u;
+            state.BufferedActionYaw = 0f;
+
+            return state;
+        }
+
+        private static bool IsEmpty(PlayerSimulationState state)
+        {
+            return state.BufferedButtons == PlayerInputButtons.None;
+        }
+
+        /// <summary>Продолжает ли игрок связку удержанием кнопки, а не новым нажатием.</summary>
+        /// <remarks>
+        /// Удержание наполняет только пустой буфер и только на тик: кнопка физически зажата ещё
+        /// несколько тиков после клика, и иначе одиночный клик давал два удара. Начать связку
+        /// удержанием нельзя — у лука то же удержание означает натяжение.
+        /// </remarks>
+        private static bool IsHoldingTheCombo(PlayerSimulationState state, InputCommand input)
+        {
+            bool isAttackHeld = (input.HeldButtons & PlayerInputButtons.PrimaryAttack) != PlayerInputButtons.None;
+            bool hasBow = state.EquippedWeaponId == (ushort)CombatActionId.Bow;
+            bool isKatanaStrikeGoing = state.ActionId == (ushort)CombatActionId.Katana;
+
+            return isAttackHeld && hasBow == false && isKatanaStrikeGoing;
+        }
+
+        private static PlayerInputButtons HighestPriorityButton(PlayerInputButtons buttons)
+        {
+            if (HasButton(buttons, PlayerInputButtons.Dodge))
+                return PlayerInputButtons.Dodge;
+
+            if (HasButton(buttons, PlayerInputButtons.AbilityOne))
+                return PlayerInputButtons.AbilityOne;
+
+            if (HasButton(buttons, PlayerInputButtons.AbilityTwo))
+                return PlayerInputButtons.AbilityTwo;
+
+            if (HasButton(buttons, PlayerInputButtons.AbilityThree))
+                return PlayerInputButtons.AbilityThree;
+
+            if (HasButton(buttons, PlayerInputButtons.PrimaryAttack))
+                return PlayerInputButtons.PrimaryAttack;
+
+            return PlayerInputButtons.None;
+        }
+
+        private static bool HasButton(PlayerInputButtons buttons, PlayerInputButtons button)
+        {
+            return (buttons & button) != PlayerInputButtons.None;
+        }
+
+        private static int PriorityOf(PlayerInputButtons button)
+        {
+            if (button == PlayerInputButtons.Dodge)
+                return DODGE_PRIORITY;
+
+            return HasButton(button, ANY_ABILITY) ? ABILITY_PRIORITY : ATTACK_PRIORITY;
+        }
+
+        /// <remarks>Рывок идёт по направлению движения, а стоя в бою — от взгляда назад.</remarks>
+        private static float ActionYaw(PlayerInputButtons button, float3 direction, float bodyYaw, float lookYaw, bool isCombatMode)
+        {
+            bool hasDirection = HasHorizontalDirection(direction);
+
+            if (button == PlayerInputButtons.Dodge)
+            {
+                if (hasDirection)
+                    return YawOf(direction);
+
+                return isCombatMode ? lookYaw + math.PI : bodyYaw;
+            }
+
+            if (isCombatMode)
+                return lookYaw;
+
+            return hasDirection ? YawOf(direction) : bodyYaw;
+        }
+
+        private static bool HasHorizontalDirection(float3 direction)
+        {
+            float horizontalLengthSquared = direction.x * direction.x + direction.z * direction.z;
+
+            return horizontalLengthSquared > math.EPSILON;
+        }
+
+        private static float YawOf(float3 direction)
+        {
+            return math.atan2(direction.x, direction.z);
+        }
+    }
+}
