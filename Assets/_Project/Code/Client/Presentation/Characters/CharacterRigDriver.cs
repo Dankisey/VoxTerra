@@ -650,15 +650,14 @@ namespace _Project.Code.Client.Presentation.Characters
             if (boneTransform == null)
                 return;
 
-            quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));
-            Quaternion targetRotation = math.mul(orientation, rig.RestRotationOf(bone));
-
             if (weight >= 1f)
             {
-                boneTransform.SetPositionAndRotation(point, targetRotation);
+                BonePlacement.PlaceInWorld(rig, bone, point, yaw, pitch);
 
                 return;
             }
+
+            Quaternion targetRotation = BonePlacement.TargetRotationOf(rig, bone, yaw, pitch);
 
             boneTransform.SetPositionAndRotation(
                 Vector3.Lerp(boneTransform.position, (Vector3)point, weight),

@@ -18,8 +18,10 @@ namespace _Project.Code.Tests.Characters
     /// а не формулу, из которой они получаются.
     ///
     /// Четвероногий здесь условный: две пары ног с пропорциями двуногого, разнесённые вдоль
-    /// корпуса. Настоящая арматура появится на следующем шаге вехи — а правило «в шаге
-    /// на земле три ноги» от формы ног не зависит и проверяется уже сейчас.
+    /// корпуса. Походки — те, что решил пользователь 2026-09-26: обычная диагональная,
+    /// где на земле всегда половина ног по диагонали, и быстрая, где передняя пара
+    /// и задняя отталкиваются по очереди. Правило «на земле половина ног» от формы ног
+    /// не зависит; настоящая арматура проверяется в <see cref="QuadrupedAssetTests"/>.
     /// </remarks>
     [TestFixture]
     public sealed class CreatureGaitTests
@@ -137,8 +139,8 @@ namespace _Project.Code.Tests.Characters
             Assert.Throws<ArgumentException>(() => new FootPlacement(tripod));
         }
 
-        [TestCase(WALK_SPEED, 0, 3, "шаг")]
-        [TestCase(TROT_SPEED, 1, 2, "рысь")]
+        [TestCase(WALK_SPEED, 0, 2, "диагональная")]
+        [TestCase(TROT_SPEED, 1, 2, "парами")]
         public void Quadruped_KeepsItsGaitSupport(float speed, int expectedGait, int minPlanted, string gait)
         {
             FootPlacement feet = new FootPlacement(QuadrupedGaits());
@@ -251,15 +253,15 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <summary>
-        /// Шаг и рысь условного четвероногого. Ноги по порядку: передние левая и правая,
-        /// задние левая и правая.
+        /// Обычная и быстрая походки условного четвероногого. Ноги по порядку: передние левая
+        /// и правая, задние левая и правая.
         /// </summary>
         private static GaitSet QuadrupedGaits()
         {
             return new GaitSet(
                 SWITCH_MARGIN,
-                new Gait("Walk", 0f, 0.22f, 1, 0f, 0.5f, 0.25f, 0.75f),
-                new Gait("Trot", TROT_THRESHOLD, 0.4f, 2, 0f, 0.5f, 0.5f, 0f));
+                new Gait("Trot", 0f, 0.5f, 2, 0f, 0.5f, 0.5f, 0f),
+                new Gait("Bound", TROT_THRESHOLD, 0.5f, 2, 0f, 0f, 0.5f, 0.5f));
         }
 
         private LegPairLayout[] QuadrupedPairs()

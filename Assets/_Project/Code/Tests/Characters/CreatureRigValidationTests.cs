@@ -95,7 +95,9 @@ namespace _Project.Code.Tests.Characters
         {
             CreatureRigDefinition rig = Biped();
 
-            Limbs(rig).Add(new CreatureLimb("Пустая", CreatureLimbKind.Leg, CreatureBodySide.Center, 0f, new CreatureBone[0]));
+            // Рука, а не нога: нога без пары отвергается ещё и правилом пар, и тест перестал
+            // бы замечать, что проверка пустой цепочки сломалась.
+            Limbs(rig).Add(new CreatureLimb("Пустая", CreatureLimbKind.Arm, CreatureBodySide.Center, new CreatureBone[0]));
 
             Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
         }
@@ -113,22 +115,34 @@ namespace _Project.Code.Tests.Characters
                 "Крыло",
                 CreatureLimbKind.Wing,
                 CreatureBodySide.Left,
-                0f,
                 new[] { CreatureBone.LeftShoulder }));
 
             Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
         }
 
+        /// <remarks>
+        /// Шагатель берёт ноги парами «левая, правая» и ставит правую стопу туда, где ждёт
+        /// левую. Ошибки при этом нет никакой — стопы просто меняются местами.
+        /// </remarks>
         [Test]
-        public void Limb_WithPhaseOutsideThePeriod_IsRejected()
+        public void Legs_WrittenRightBeforeLeft_AreRejected()
+        {
+            CreatureRigDefinition rig = Biped();
+
+            Limbs(rig).Reverse();
+
+            Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
+        }
+
+        [Test]
+        public void Legs_WithoutAPair_AreRejected()
         {
             CreatureRigDefinition rig = Biped();
 
             Limbs(rig).Add(new CreatureLimb(
                 "Третья нога",
                 CreatureLimbKind.Leg,
-                CreatureBodySide.Center,
-                1.5f,
+                CreatureBodySide.Left,
                 new[] { CreatureBone.LeftUpperLeg }));
 
             Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
@@ -171,14 +185,12 @@ namespace _Project.Code.Tests.Characters
                 "Левая нога",
                 CreatureLimbKind.Leg,
                 CreatureBodySide.Left,
-                0f,
                 new[] { CreatureBone.LeftUpperLeg, CreatureBone.LeftFoot }));
 
             Limbs(rig).Add(new CreatureLimb(
                 "Правая нога",
                 CreatureLimbKind.Leg,
                 CreatureBodySide.Right,
-                0.5f,
                 new[] { CreatureBone.RightUpperLeg, CreatureBone.RightFoot }));
 
             return rig;

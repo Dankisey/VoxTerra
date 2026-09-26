@@ -152,6 +152,19 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>
+        /// Размеры одной пары ног существа: только то, что читает шагатель.
+        /// </summary>
+        /// <remarks>
+        /// У четвероногого плечевой пояс — это тоже пара ног, а не рук, поэтому поля рук
+        /// здесь нулевые: их читает только вторичное движение кистей, а у ног его нет.
+        /// Правила выведения пределов ног — те же, что у персонажа, и считаются тем же кодом.
+        /// </remarks>
+        public static CharacterProportions ForLegs(float scale, float ankleHeight, float hipHeight, CharacterAnimationSettings settings)
+        {
+            return From(scale, ankleHeight, hipHeight, 0f, 0f, 0f, settings);
+        }
+
+        /// <summary>
         /// Предел отвода стопы вбок, обрезанный тем, куда нога вообще достаёт.
         /// </summary>
         /// <remarks>

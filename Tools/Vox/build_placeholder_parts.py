@@ -123,4 +123,8 @@ def main():
               % (name, size, count, size[0] * VOXEL, size[2] * VOXEL, size[1] * VOXEL))
 
 
-main()
+
+# Запись .vox нужна и соседним скриптам (build_quadruped_parts.py), поэтому при импорте
+# модуль ничего не пишет сам.
+if __name__ == "__main__":
+    main()

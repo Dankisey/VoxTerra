@@ -62,7 +62,6 @@ MonoBehaviour:
   - _name: Left leg
     _kind: 0
     _side: 1
-    _phase: 0
     _bones:
     - 15
     - 16
@@ -70,7 +69,6 @@ MonoBehaviour:
   - _name: Right leg
     _kind: 0
     _side: 2
-    _phase: 0.5
     _bones:
     - 18
     - 19
@@ -78,7 +76,6 @@ MonoBehaviour:
   - _name: Left arm
     _kind: 1
     _side: 1
-    _phase: 0.5
     _bones:
     - 8
     - 9
@@ -86,7 +83,6 @@ MonoBehaviour:
   - _name: Right arm
     _kind: 1
     _side: 2
-    _phase: 0
     _bones:
     - 12
     - 13

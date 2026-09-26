@@ -38,6 +38,7 @@ namespace _Project.Code.Shared.Characters
                 errors.Add(title + ": корневой кости " + rig.RootBone + " нет среди слотов");
 
             ValidateLimbs(rig, title, errors);
+            ValidateLegPairs(rig, title, errors);
 
             return errors.Count == countBefore;
         }
@@ -85,6 +86,34 @@ namespace _Project.Code.Shared.Characters
             }
         }
 
+        /// <remarks>
+        /// Шагатель раскладывает ноги парами «левая, правая» от переднего пояса к заднему
+        /// и в этом же порядке берёт фазы походки. Нога без пары или пара, записанная
+        /// «правая, левая», не ломает ничего громко — просто стопы встают не на свои места.
+        /// </remarks>
+        private static void ValidateLegPairs(CreatureRigDefinition rig, string title, List<string> errors)
+        {
+            int legIndex = 0;
+
+            for (int i = 0; i < rig.Limbs.Count; i++)
+            {
+                CreatureLimb limb = rig.Limbs[i];
+
+                if (limb.Kind != CreatureLimbKind.Leg)
+                    continue;
+
+                CreatureBodySide expected = legIndex % 2 == 0 ? CreatureBodySide.Left : CreatureBodySide.Right;
+
+                if (limb.Side != expected)
+                    errors.Add(title + ", нога " + limb.Name + ": ноги идут парами «левая, правая», а тут сторона " + limb.Side);
+
+                legIndex++;
+            }
+
+            if (legIndex % 2 != 0)
+                errors.Add(title + ": ног " + legIndex + ", а шагатель раскладывает их парами");
+        }
+
         private static void ValidateLimbs(CreatureRigDefinition rig, string title, List<string> errors)
         {
             for (int i = 0; i < rig.Limbs.Count; i++)
@@ -98,9 +127,6 @@ namespace _Project.Code.Shared.Characters
 
                     continue;
                 }
-
-                if (limb.Phase < 0f || limb.Phase > 1f)
-                    errors.Add(limbTitle + ": фаза " + limb.Phase + " вне отрезка от нуля до единицы");
 
                 for (int bone = 0; bone < limb.Bones.Length; bone++)
                 {

@@ -40,6 +40,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private Transform[] _bones = Array.Empty<Transform>();
         private Quaternion[] _restRotations = Array.Empty<Quaternion>();
+        private Vector3[] _restPositions = Array.Empty<Vector3>();
         private float _torsoRestLength;
         private float _ankleHeight;
         private float _armRestLength;
@@ -82,6 +83,23 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private void Awake()
         {
+            if (_rig != null)
+                BindRig();
+        }
+
+        /// <summary>
+        /// Привязывает вью к арматуре, собранной после его создания. Зовётся один раз,
+        /// сразу после того, как модель легла внутрь объекта, и до первого движения костей.
+        /// </summary>
+        /// <remarks>
+        /// Нужно существам, которых собирают кодом: вью у них вешается на пустой объект,
+        /// и в его <c>Awake</c> арматуры внутри ещё нет. У игрока описание стоит в префабе,
+        /// и привязка идёт из <c>Awake</c>, как раньше.
+        /// </remarks>
+        public void Bind(CreatureRigDefinition rig)
+        {
+            _rig = rig;
+
             BindRig();
         }
 
@@ -119,11 +137,23 @@ namespace _Project.Code.Client.Presentation.Characters
             return _restRotations[index];
         }
 
-        /// <summary>Находит кости по описанию и снимает позу покоя. Зовётся один раз, из <c>Awake</c>.</summary>
+        /// <summary>Положение кости в позе покоя, в осях этого объекта. У вида без слота — ноль.</summary>
+        public Vector3 RestPositionOf(CreatureBone bone)
+        {
+            int index = (int)bone;
+
+            if (index < 0 || index >= _restPositions.Length)
+                return Vector3.zero;
+
+            return _restPositions[index];
+        }
+
+        /// <summary>Находит кости по описанию и снимает позу покоя. Зовётся один раз.</summary>
         private void BindRig()
         {
             _bones = CreatureRigBinder.Bind(transform, _rig);
             _restRotations = new Quaternion[_bones.Length];
+            _restPositions = new Vector3[_bones.Length];
 
             for (int index = 0; index < _restRotations.Length; index++)
                 _restRotations[index] = Quaternion.identity;
@@ -157,6 +187,7 @@ namespace _Project.Code.Client.Presentation.Characters
                     continue;
 
                 _restRotations[index] = inverseRoot * boneTransform.rotation;
+                _restPositions[index] = transform.InverseTransformPoint(boneTransform.position);
                 _restLocalRotations[boneTransform] = boneTransform.localRotation;
             }
 

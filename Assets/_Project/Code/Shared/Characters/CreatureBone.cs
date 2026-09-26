@@ -42,6 +42,16 @@ namespace _Project.Code.Shared.Characters
         RightUpperLeg = 18,
         RightLowerLeg = 19,
         RightFoot = 20,
-        WeaponSocket = 21
+        WeaponSocket = 21,
+
+        // Передние ноги четвероногого. Задние занимают те же слоты, что ноги двуногого:
+        // это тоже ноги от таза, и заводить им второе имя незачем.
+        LeftFrontUpperLeg = 22,
+        LeftFrontLowerLeg = 23,
+        LeftFrontFoot = 24,
+        RightFrontUpperLeg = 25,
+        RightFrontLowerLeg = 26,
+        RightFrontFoot = 27,
+        Tail = 28
     }
 }

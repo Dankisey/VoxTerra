@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b899947d6d2f4f04699b398185ec4820, type: 3}
+  m_Name: Quadruped
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Creatures.CreatureSpecies
+  _speciesName: Quadruped
+  _rig: {fileID: 11400000, guid: acfa295cbf3e93d43b84644fc44cbd11, type: 2}
+  _model: {fileID: 919132149155446097, guid: cd720188c96119c4b8217793ed2f2033, type: 3}
+  _animation: {fileID: 11400000, guid: ab03732f8a986844da47b924c7532505, type: 2}
+  _gaits:
+    _gaits:
+    - _name: Trot
+      _minSpeed: 0
+      _swingShare: 0.5
+      _maxLegsInAir: 2
+      _phases:
+      - 0
+      - 0.5
+      - 0.5
+      - 0
+      _bodyWaveDegrees: 0
+    - _name: Bound
+      _minSpeed: 3
+      _swingShare: 0.5
+      _maxLegsInAir: 2
+      _phases:
+      - 0
+      - 0
+      - 0.5
+      - 0.5
+      _bodyWaveDegrees: 8
+    _switchMargin: 0.3
+  _parts:
+  - _name: Torso
+    _bone: 2
+    _mesh: {fileID: -8670151273213183110, guid: ca56eacb64a73de4b8889730a16a4871, type: 3}
+    _offset: {x: 0, y: 0.0625, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.62, g: 0.47, b: 0.33, a: 1}
+  - _name: Head
+    _bone: 6
+    _mesh: {fileID: -8670151273213183110, guid: 23a1425a917e295488687f49e023743d, type: 3}
+    _offset: {x: 0, y: 0.0625, z: 0.125}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.62, g: 0.47, b: 0.33, a: 1}
+  - _name: Tail
+    _bone: 28
+    _mesh: {fileID: -8670151273213183110, guid: 22f49c0c534b4ac4c986437bba5f9832, type: 3}
+    _offset: {x: 0, y: 0.125, z: -0.1875}
+    _rotation: {x: 20, y: 0, z: 0}
+    _tint: {r: 0.62, g: 0.47, b: 0.33, a: 1}
+  - _name: Front left foot
+    _bone: 24
+    _mesh: {fileID: -8670151273213183110, guid: f062c7ae750a13642b01095b20bab92c, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.32, g: 0.25, b: 0.2, a: 1}
+  - _name: Front right foot
+    _bone: 27
+    _mesh: {fileID: -8670151273213183110, guid: f062c7ae750a13642b01095b20bab92c, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.32, g: 0.25, b: 0.2, a: 1}
+  - _name: Hind left foot
+    _bone: 17
+    _mesh: {fileID: -8670151273213183110, guid: f062c7ae750a13642b01095b20bab92c, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.32, g: 0.25, b: 0.2, a: 1}
+  - _name: Hind right foot
+    _bone: 20
+    _mesh: {fileID: -8670151273213183110, guid: f062c7ae750a13642b01095b20bab92c, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.32, g: 0.25, b: 0.2, a: 1}
+  _bodyFront: 1.1
+  _bodyBack: -0.7
+  _bodyHalfWidth: 0.25

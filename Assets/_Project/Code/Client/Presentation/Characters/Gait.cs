@@ -17,9 +17,11 @@ namespace _Project.Code.Client.Presentation.Characters
     /// от рыси по сути: у шага стопа стоит три четверти цикла, и на земле всегда три ноги,
     /// у рыси — половину, и на земле диагональная пара.
     ///
-    /// <b>Потолок ног в воздухе — жёсткий.</b> Ни опоздавшая стопа, ни стопа, вышедшая
-    /// за длину ноги, его не пробивают: четвероногое, у которого в шаге разом повисли две
-    /// ноги, выглядит падающим, и проскальзывание тут меньшее зло.
+    /// <b>Потолок ног в воздухе держит рисунок походки, но не ценой скольжения.</b>
+    /// Опоздавшая стопа его не пробивает. Пробивает стопа, которая уже упёрлась в длину
+    /// ноги и которую иначе потащило бы по земле со скоростью тела: такое скольжение
+    /// пользователь забраковал на приёмке 2026-09-26, а короткий миг лишней ноги
+    /// в воздухе на глаз не читается.
     /// </remarks>
     [Serializable]
     public sealed class Gait
@@ -41,6 +43,10 @@ namespace _Project.Code.Client.Presentation.Characters
 
         [Tooltip("Where in the cycle each leg lifts, as a share from 0 to 1. Left and right of the front pair first.")]
         [SerializeField] private float[] _phases = Array.Empty<float>();
+
+        [Tooltip("How far the body rocks front to back once per cycle, in degrees. Zero keeps it level.")]
+        [Min(0f)]
+        [SerializeField] private float _bodyWaveDegrees;
 
         public Gait()
         {
@@ -64,5 +70,15 @@ namespace _Project.Code.Client.Presentation.Characters
         public int MaxLegsInAir => _maxLegsInAir;
 
         public IReadOnlyList<float> Phases => _phases;
+
+        /// <summary>
+        /// Размах волны корпуса за цикл, градусы. Ноль — корпус ровный.
+        /// </summary>
+        /// <remarks>
+        /// Волна нужна быстрой походке четвероногого: передние лапы и задние отталкиваются
+        /// парами по очереди, и корпус между ними качается — перед вверх, потом зад.
+        /// Это пожелание пользователя от 2026-09-26: «покачивание тела волнами».
+        /// </remarks>
+        public float BodyWaveDegrees => _bodyWaveDegrees;
     }
 }

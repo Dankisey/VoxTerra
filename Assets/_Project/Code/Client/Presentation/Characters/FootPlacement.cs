@@ -64,6 +64,34 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Номер «ни одной ноги»: очередь только что начата, и прошлого отрыва нет.</summary>
         private const int NO_LEG = -1;
 
+        /// <summary>Насколько высота пояса обязана сойтись с опорой, чтобы прыжок пояса кончился, метры.</summary>
+        private const float HOP_SETTLED_HEIGHT = 0.02f;
+
+        /// <summary>
+        /// С какого остатка перепада прыжок пояса кончается и лапы садятся, метры.
+        /// </summary>
+        /// <remarks>
+        /// Не ждём, пока высота сойдётся до сантиметров: догон экспоненциальный, и его хвост
+        /// держал лапы поджатыми ещё треть секунды. На лестнице на 5 м/с это полтора метра
+        /// пути — больше ступени, и лапы не садились вовсе. Остаток добирает посадка.
+        /// </remarks>
+        private const float HOP_LANDING_HEIGHT = 0.1f;
+
+        /// <summary>Шаг, с которым пояс щупает опору под своим участком тела, метры.</summary>
+        private const float SEGMENT_PROBE_STEP = 0.25f;
+
+        /// <summary>Шаг, с которым пояс ищет рядом опору на своём уровне, метры.</summary>
+        private const float SUPPORT_SEARCH_STEP = 0.125f;
+
+        /// <summary>
+        /// Наименьшая доля полушага, с которой нога отрывается на старте с места.
+        /// </summary>
+        /// <remarks>
+        /// Не ноль: иначе первая нога отрывалась бы от смещения корня на миллиметр
+        /// сглаживания, а не от того, что тело тронулось.
+        /// </remarks>
+        private const float STARTUP_MIN_DRIFT_SHARE = 0.1f;
+
         /// <summary>Фазы двуногого без набора походок: левая в начале цикла, правая в середине.</summary>
         private static readonly float[] BipedPhases = { 0f, 0.5f };
 
@@ -74,6 +102,13 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly float3[] _homes;
         private readonly float3[] _hips;
         private readonly float3[] _pairRoots;
+        private readonly float[] _pairHeights;
+        private readonly bool[] _pairHops;
+        private readonly bool[] _pairLandings;
+        private readonly float[] _supportShifts;
+        private readonly float3[] _previousPairRoots;
+        private readonly float3[] _pairVelocities;
+        private readonly bool[] _isSteppedOutOfTurn;
         private readonly LegPairLayout[] _singlePair = new LegPairLayout[1];
 
         private float3 _previousRoot;
@@ -90,6 +125,9 @@ namespace _Project.Code.Client.Presentation.Characters
         private bool _isInitialized;
         private bool _hasStepSequence;
         private bool _isStoppingRecovery;
+        private bool _isStartingUp;
+        private int _startupLifts;
+        private float _startupPhase;
         private bool _wasAirborne;
         private float _stoppingSwingSeconds;
 
@@ -114,6 +152,13 @@ namespace _Project.Code.Client.Presentation.Characters
             _homes = new float3[pairCount * LEGS_PER_PAIR];
             _hips = new float3[pairCount];
             _pairRoots = new float3[pairCount];
+            _pairHeights = new float[pairCount];
+            _pairHops = new bool[pairCount];
+            _pairLandings = new bool[pairCount];
+            _supportShifts = new float[pairCount];
+            _previousPairRoots = new float3[pairCount];
+            _pairVelocities = new float3[pairCount];
+            _isSteppedOutOfTurn = new bool[pairCount * LEGS_PER_PAIR];
         }
 
         /// <summary>Сколько всего ног.</summary>
@@ -218,6 +263,12 @@ namespace _Project.Code.Client.Presentation.Characters
             return _homes[leg];
         }
 
+        /// <summary>Перепрыгивает ли пояс перепад опоры: его стопы поджаты в воздухе.</summary>
+        public bool IsPairHopping(int pair)
+        {
+            return _pairHops[pair];
+        }
+
         /// <summary>Точка сустава пояса в мире — таз или плечи. От неё считаются ограничения ног пары.</summary>
         public float3 HipOf(int pair)
         {
@@ -269,21 +320,25 @@ namespace _Project.Code.Client.Presentation.Characters
             _rotation = rotation;
             _timingPair = TimingPairOf(pairs);
 
+            bool isReset = _isInitialized == false || isTeleport;
+
             for (int pair = 0; pair < PairCount; pair++)
             {
+                _previousPairRoots[pair] = _pairRoots[pair];
                 _pairRoots[pair] = PairRootOf(root, rotation, pairs[pair].ForwardOffset);
+                _pairRoots[pair].y = PairHeightOf(pair, root, rotation, _pairRoots[pair], pairs[pair], isGrounded, isReset, deltaTime, world, settings);
                 _hips[pair] = _pairRoots[pair] + new float3(0f, pairs[pair].Body.HipHeight, 0f);
             }
 
             for (int leg = 0; leg < LegCount; leg++)
             {
                 CharacterProportions body = pairs[PairOf(leg)].Body;
-                float3 home = HomePointOf(_pairRoots[PairOf(leg)], rotation, SideSignOf(leg) * body.StanceHalfWidth, body, isGrounded, world, settings);
+                float3 home = HomePointOf(SupportRootOf(PairOf(leg), rotation), rotation, SideSignOf(leg) * body.StanceHalfWidth, body, isGrounded, world, settings);
 
                 _homes[leg] = Constrain(leg, home, body);
             }
 
-            if (_isInitialized == false || isTeleport)
+            if (isReset)
             {
                 _isInitialized = true;
                 _wasAirborne = false;
@@ -314,6 +369,9 @@ namespace _Project.Code.Client.Presentation.Characters
             float3 velocity = deltaTime > 0f ? shift / deltaTime : float3.zero;
 
             _bodyVelocity = velocity;
+
+            for (int pair = 0; pair < PairCount; pair++)
+                _pairVelocities[pair] = PairVelocityOf(pair, pairs[pair], velocity, deltaTime);
 
             float turnRate = deltaTime > 0f ? FootStepper.WrappedAngle(bodyYaw - _previousBodyYaw) / deltaTime : 0f;
 
@@ -383,8 +441,17 @@ namespace _Project.Code.Client.Presentation.Characters
             // стоять, потому что опорная нога не пересчитывается.
             for (int leg = 0; leg < LegCount; leg++)
             {
+                if (_pairLandings[PairOf(leg)])
+                    StartLanding(ref _feet[leg], _homes[leg], bodyYaw, swingSeconds);
+
                 if (_feet[leg].IsLanding)
                     _feet[leg].SwingTo = _homes[leg];
+            }
+
+            for (int leg = 0; leg < LegCount; leg++)
+            {
+                if (_pairHops[PairOf(leg)])
+                    Chase(ref _feet[leg], HopTargetOf(leg, rotation, pairs[PairOf(leg)].Body, world, settings), bodyYaw, deltaTime, settings.Legs.HopChaseTimeConstant);
             }
 
             if (isMoving)
@@ -396,7 +463,12 @@ namespace _Project.Code.Client.Presentation.Characters
             if (ownsStoppingRecovery == false)
             {
                 for (int leg = 0; leg < LegCount; leg++)
-                    UpdateStepTargetConstraints(leg, rotation, velocity, deltaTime, pairs[PairOf(leg)].Body, swingShare, settings);
+                {
+                    UpdateStepTargetConstraints(leg, rotation, _pairVelocities[PairOf(leg)], deltaTime, pairs[PairOf(leg)].Body, swingShare, settings);
+
+                    if (_feet[leg].Mode == FootMode.Stepping && _feet[leg].IsLanding == false)
+                        KeepPawOrder(leg, rotation, pairs);
+                }
             }
 
             for (int leg = 0; leg < LegCount; leg++)
@@ -476,6 +548,259 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>
+        /// Высота опоры под поясом: у пояса над корнем — сам корень, у вынесенного — своя.
+        /// </summary>
+        /// <remarks>
+        /// Пояс над корнем стоит на той опоре, что дала симуляция, — так было у двуногого
+        /// всегда, и эта ветка не делает ни одной операции над высотой корня.
+        ///
+        /// Вынесенный пояс щупает опору под собой сам: длинное тело въезжает на уступ
+        /// передними ногами раньше, чем корнем. Высота догоняется сглаженно, иначе на краю
+        /// блока сустав прыгал бы на метр за кадр. В воздухе щупать нечего — пояс висит
+        /// на высоте корня, как и всё тело.
+        /// </remarks>
+        private float PairHeightOf(
+            int pair,
+            float3 root,
+            quaternion rotation,
+            float3 pairRoot,
+            in LegPairLayout layout,
+            bool isGrounded,
+            bool isReset,
+            float deltaTime,
+            IWorld world,
+            CharacterAnimationSettings settings)
+        {
+            _pairLandings[pair] = false;
+
+            if (layout.ForwardOffset == 0f)
+                return pairRoot.y;
+
+            float desired = pairRoot.y;
+            float local = pairRoot.y;
+
+            if (isGrounded)
+            {
+                desired = SegmentGroundOf(root, rotation, layout, world, settings, pairRoot.y);
+
+                if (FootStepper.TryFindGround(world, pairRoot, settings.Legs.GirdleProbeUp, settings.Legs.GroundProbeDown, out float ground))
+                    local = ground;
+            }
+
+            // Пояс висит, когда его участок тела держится за опору выше той, что под самим
+            // поясом: зад уже поднят на уступ, а задние ноги ещё над нижней площадкой. Стопы
+            // такого пояса поджаты, как в прыжке, — дотянуться вниз на блок им нечем.
+            bool isHanging = math.abs(local - desired) > settings.Legs.GirdleHopHeight;
+
+            _supportShifts[pair] = 0f;
+
+            if (isHanging && TryFindSupportShift(root, rotation, layout, desired, world, settings, out float shift))
+            {
+                _supportShifts[pair] = shift;
+                isHanging = false;
+            }
+
+            if (isReset || isGrounded == false)
+            {
+                _pairHops[pair] = false;
+            }
+            else if (_pairHops[pair] == false
+                && (isHanging || math.abs(desired - _pairHeights[pair]) > settings.Legs.GirdleHopHeight))
+            {
+                _pairHops[pair] = true;
+            }
+
+            // Прыгающий пояс не опускается ниже опоры под собственными стопами: иначе на спуске
+            // сустав уходит вниз раньше, чем стопы успели сойти с уступа, и правило «стопа
+            // ниже сустава» вдавливает их прямо в край блока. Сначала стопы уходят за край,
+            // потом пояс садится. На подъёме поправка ничего не меняет: опора под стопами ниже.
+            float target = _pairHops[pair]
+                ? math.max(desired, HighestGroundUnderFeet(pair, pairRoot.y + layout.Body.HipHeight, layout.Body, world, settings))
+                : desired;
+
+            _pairHeights[pair] = isReset
+                ? desired
+                : FootStepper.SmoothedScalar(_pairHeights[pair], target, deltaTime, settings.Legs.GirdleHeightTimeConstant);
+
+            if (_pairHops[pair] && isHanging == false && math.abs(desired - _pairHeights[pair]) < HOP_LANDING_HEIGHT && AreFeetAboveTheirHomes(pair))
+            {
+                _pairHops[pair] = false;
+                _pairLandings[pair] = true;
+            }
+
+            return _pairHeights[pair];
+        }
+
+        /// <summary>
+        /// Куда тянется стопа пояса, который перепрыгивает перепад опоры.
+        /// </summary>
+        /// <remarks>
+        /// Туда же, куда в прыжке, — под сустав, поджатой, — но с одной поправкой: стопа
+        /// не имеет права срезать угол блока. Прямая от нижней опоры к верхней проходит
+        /// сквозь уступ, поэтому, пока стопа ниже опоры там, куда она тянется, она только
+        /// поднимается на месте. А пока под ней самой опора выше, чем цель, — только идёт
+        /// над ней, не опускаясь. На подъёме это даёт «сначала вверх, потом вперёд»,
+        /// на спуске — «сначала за край, потом вниз».
+        /// </remarks>
+        private float3 HopTargetOf(int leg, quaternion rotation, in CharacterProportions body, IWorld world, CharacterAnimationSettings settings)
+        {
+            float3 hip = _hips[PairOf(leg)];
+            float3 air = AirTargetOf(hip, rotation, SideSignOf(leg) * body.StanceHalfWidth, body, settings);
+            float3 current = _feet[leg].Rendered;
+            float probeDown = body.HipHeight + settings.Legs.GroundProbeDown;
+            float targetGround = GroundBelow(world, new float3(air.x, hip.y, air.z), probeDown, air.y) + body.AnkleHeight;
+            float currentGround = GroundBelow(world, new float3(current.x, hip.y, current.z), probeDown, current.y) + body.AnkleHeight;
+
+            if (current.y < targetGround - HOP_SETTLED_HEIGHT)
+                return new float3(current.x, math.max(air.y, targetGround), current.z);
+
+            return new float3(air.x, math.max(air.y, currentGround), air.z);
+        }
+
+        /// <summary>
+        /// Ищет рядом с поясом, вдоль тела, опору на уровне самого пояса.
+        /// </summary>
+        /// <remarks>
+        /// Пояс держит высоту по всей своей половине тела, и на лестнице он часто стоит над
+        /// нижней ступенью, поднятый к верхней: иначе торс въехал бы в уступ. Нога длиной
+        /// в полметра до нижней ступени, которая на метр ниже, не достаёт, и раньше такие
+        /// лапы поджимались. На лестнице из частых ступеней они так и висели — пользователь
+        /// назвал это плаванием. Теперь лапы встают на край той ступени, где стоит пояс:
+        /// впереди или позади, в пределах вылета ноги, — ближайшую из двух. Поджимаются
+        /// они, только если опоры на своём уровне рядом нет вовсе.
+        ///
+        /// Шаг поиска — восьмая метра, а к найденному краю добавляется ещё один шаг: стопа
+        /// шириной в четверть метра на самом ребре блока висела бы половиной в воздухе.
+        /// </remarks>
+        private static bool TryFindSupportShift(
+            float3 root,
+            quaternion rotation,
+            in LegPairLayout layout,
+            float level,
+            IWorld world,
+            CharacterAnimationSettings settings,
+            out float shift)
+        {
+            float reach = FootStepper.MaxStepReachOf(layout.Body) * settings.Legs.StepReachUseShare;
+
+            for (float distance = SUPPORT_SEARCH_STEP; distance <= reach; distance += SUPPORT_SEARCH_STEP)
+            {
+                for (int direction = 1; direction >= -1; direction -= 2)
+                {
+                    float edge = direction * distance;
+
+                    if (IsSupportAt(root, rotation, layout.ForwardOffset + edge, level, world, settings) == false)
+                        continue;
+
+                    float inner = edge + direction * SUPPORT_SEARCH_STEP;
+
+                    shift = math.abs(inner) <= reach && IsSupportAt(root, rotation, layout.ForwardOffset + inner, level, world, settings)
+                        ? inner
+                        : edge;
+
+                    return true;
+                }
+            }
+
+            shift = 0f;
+
+            return false;
+        }
+
+        private static bool IsSupportAt(float3 root, quaternion rotation, float along, float level, IWorld world, CharacterAnimationSettings settings)
+        {
+            float3 point = root + math.mul(rotation, new float3(0f, 0f, along));
+
+            point.y = level;
+
+            return FootStepper.TryFindGround(world, point, settings.Legs.GirdleHopHeight, settings.Legs.GirdleHopHeight, out float ground)
+                && math.abs(ground - level) <= settings.Legs.GirdleHopHeight;
+        }
+
+        /// <summary>Точка, от которой считаются дома стоп пары: пояс, сдвинутый к найденной опоре.</summary>
+        private float3 SupportRootOf(int pair, quaternion rotation)
+        {
+            float shift = _supportShifts[pair];
+
+            if (shift == 0f)
+                return _pairRoots[pair];
+
+            return _pairRoots[pair] + math.mul(rotation, new float3(0f, 0f, shift));
+        }
+
+        /// <summary>
+        /// Наибольшая опора под участком тела, который несёт пояс: по середине и по краям.
+        /// </summary>
+        private static float SegmentGroundOf(
+            float3 root,
+            quaternion rotation,
+            in LegPairLayout layout,
+            IWorld world,
+            CharacterAnimationSettings settings,
+            float fallback)
+        {
+            float highest = float.MinValue;
+            float length = layout.GroundTo - layout.GroundFrom;
+            int steps = math.max((int)math.ceil(length / SEGMENT_PROBE_STEP), 1);
+
+            for (int step = 0; step <= steps; step++)
+            {
+                float along = layout.GroundFrom + length * step / steps;
+
+                for (int side = -1; side <= 1; side++)
+                {
+                    float3 point = root + math.mul(rotation, new float3(side * layout.GroundHalfWidth, 0f, along));
+
+                    if (FootStepper.TryFindGround(world, point, settings.Legs.GirdleProbeUp, settings.Legs.GroundProbeDown, out float ground))
+                        highest = math.max(highest, ground);
+                }
+            }
+
+            return highest == float.MinValue ? fallback : highest;
+        }
+
+        private float HighestGroundUnderFeet(int pair, float probeFrom, in CharacterProportions body, IWorld world, CharacterAnimationSettings settings)
+        {
+            float probeDown = body.HipHeight + settings.Legs.GroundProbeDown;
+            float highest = float.MinValue;
+
+            for (int leg = pair * LEGS_PER_PAIR; leg < (pair + 1) * LEGS_PER_PAIR; leg++)
+            {
+                float3 foot = _feet[leg].Rendered;
+
+                if (FootStepper.TryFindGround(world, new float3(foot.x, probeFrom, foot.z), 0f, probeDown, out float ground))
+                    highest = math.max(highest, ground);
+            }
+
+            return highest;
+        }
+
+        /// <summary>
+        /// Поднялись ли стопы пояса над уровнем, на который им садиться.
+        /// </summary>
+        /// <remarks>
+        /// Посадка ведёт стопу к дому по прямой. Если стопа ещё ниже верха ступени, прямая
+        /// срезает её угол, поэтому прыжок не кончается, пока стопы не над своим уровнем.
+        /// Дом берётся прошлого кадра: этот ещё не посчитан, а за кадр он сдвигается
+        /// на сантиметры.
+        /// </remarks>
+        private bool AreFeetAboveTheirHomes(int pair)
+        {
+            for (int leg = pair * LEGS_PER_PAIR; leg < (pair + 1) * LEGS_PER_PAIR; leg++)
+            {
+                if (_feet[leg].Rendered.y < _homes[leg].y - HOP_SETTLED_HEIGHT)
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static float GroundBelow(IWorld world, float3 point, float probeDown, float fallback)
+        {
+            return FootStepper.TryFindGround(world, point, 0f, probeDown, out float ground) ? ground : fallback;
+        }
+
+        /// <summary>
         /// Пояс, который задаёт темп: тот, у которого ноги короче всего.
         /// </summary>
         /// <remarks>
@@ -513,6 +838,41 @@ namespace _Project.Code.Client.Presentation.Characters
         private int MaxLegsInAir()
         {
             return _gaits == null ? LegCount : _gaits[_gaitIndex].MaxLegsInAir;
+        }
+
+        /// <summary>
+        /// Можно ли упёршейся ноге пробить потолок ног в воздухе: да, пока пояс прыгает
+        /// или садится после прыжка, и на старте с места.
+        /// </summary>
+        /// <remarks>
+        /// Старт быстрой походки — это прыжок с места: передняя пара отталкивается, и задняя,
+        /// дожидаясь её приземления под потолком, успевает упереться в длину ног.
+        /// </remarks>
+        private bool IsPastTheAirLimitAllowed()
+        {
+            return _isStartingUp || IsAnyPairHoppingOrLanding();
+        }
+
+        /// <summary>Прыгает ли какой-то пояс или садятся ли после прыжка его стопы.</summary>
+        /// <remarks>
+        /// Приземление — часть прыжка: стопы садятся переносом, и этот перенос занимает
+        /// потолок ног в воздухе ещё на пару тиков после того, как пояс уже встал.
+        /// </remarks>
+        private bool IsAnyPairHoppingOrLanding()
+        {
+            for (int pair = 0; pair < PairCount; pair++)
+            {
+                if (_pairHops[pair])
+                    return true;
+            }
+
+            for (int leg = 0; leg < LegCount; leg++)
+            {
+                if (_feet[leg].IsLanding && _feet[leg].Mode == FootMode.Stepping)
+                    return true;
+            }
+
+            return false;
         }
 
         private int CountStepping()
@@ -667,6 +1027,150 @@ namespace _Project.Code.Client.Presentation.Characters
 
             for (int pair = 0; pair < PairCount; pair++)
                 SeparateFeet(pair, pairs[pair].Body);
+
+            for (int pair = 1; pair < PairCount; pair++)
+            {
+                SeparateAlongBody(pair * LEGS_PER_PAIR + LEFT, pairs[pair].Body);
+                SeparateAlongBody(pair * LEGS_PER_PAIR + RIGHT, pairs[pair].Body);
+            }
+        }
+
+        /// <summary>
+        /// Страховка правила «задняя лапа не впереди передней своей стороны» для отрисовки.
+        /// </summary>
+        /// <remarks>
+        /// Цели шагов это правило уже держат (<see cref="KeepPawOrder"/>), а здесь дожимается
+        /// то, что проходит мимо целей: дуга переноса, подтяжка к пределу ноги. Как и
+        /// разведение левой и правой, опорную лапу страховка не двигает: весь сдвиг берёт
+        /// переносимая. Обе стоят — не трогается ничего, порядок вернёт следующий шаг.
+        /// </remarks>
+        private void SeparateAlongBody(int hindLeg, in CharacterProportions body)
+        {
+            int frontLeg = hindLeg - LEGS_PER_PAIR;
+            ref Foot front = ref _feet[frontLeg];
+            ref Foot hind = ref _feet[hindLeg];
+
+            if (front.Mode == FootMode.Planted && hind.Mode == FootMode.Planted)
+                return;
+
+            float3 forward = math.mul(_rotation, math.forward());
+            float gap = math.dot(front.Rendered - hind.Rendered, forward);
+            float shortage = body.MinFootSeparation - gap;
+
+            if (shortage <= 0f)
+                return;
+
+            float frontShare = ShareOfSeparation(front, hind);
+
+            front.Rendered += forward * (shortage * frontShare);
+            hind.Rendered -= forward * (shortage * (1f - frontShare));
+        }
+
+        /// <summary>
+        /// Держит цель шага лапы в порядке вдоль тела: задняя лапа не впереди передней своей
+        /// стороны и не ближе к ней, чем наименьшее разведение стоп.
+        /// </summary>
+        /// <remarks>
+        /// Правило пользователя от 2026-09-26: «задняя лапа не может быть дальше передней
+        /// по этой же стороне», и лапы не сливаются. Сравнивается с тем, где соседняя лапа
+        /// будет стоять — с целью её переноса, если она в воздухе, — и только вдоль курса
+        /// корпуса: поперёк лапы разводит своё правило пары. Если цель зажата с двух сторон,
+        /// побеждает запрет задней лапе обгонять переднюю.
+        /// </remarks>
+        private void KeepPawOrder(int leg, quaternion rotation, LegPairLayout[] pairs)
+        {
+            if (PairCount < 2)
+                return;
+
+            int pair = PairOf(leg);
+            float gap = pairs[pair].Body.MinFootSeparation;
+            float3 forward = math.mul(rotation, math.forward());
+            ref Foot foot = ref _feet[leg];
+            float along = math.dot(foot.SwingTo, forward);
+
+            if (pair + 1 < PairCount)
+            {
+                float hindAlong = math.dot(PlannedPointOf(leg + LEGS_PER_PAIR), forward);
+
+                along = math.max(along, hindAlong + gap);
+            }
+
+            if (pair > 0)
+            {
+                float frontAlong = math.dot(PlannedPointOf(leg - LEGS_PER_PAIR), forward);
+
+                along = math.min(along, frontAlong - gap);
+            }
+
+            foot.SwingTo += forward * (along - math.dot(foot.SwingTo, forward));
+        }
+
+        /// <summary>Где лапа будет стоять: цель переноса, если она в воздухе, иначе её точка.</summary>
+        private float3 PlannedPointOf(int leg)
+        {
+            return _feet[leg].Mode == FootMode.Stepping ? _feet[leg].SwingTo : _feet[leg].Position;
+        }
+
+        /// <summary>
+        /// Отрывает вместе с ногой все опорные ноги с той же фазой походки.
+        /// </summary>
+        /// <remarks>
+        /// Ноги одной фазы — это одна группа: пара в быстрой походке, диагональ в рыси.
+        /// Раньше каждая из них отрывалась сама, отстав на полшага, и после смены походки
+        /// на развороте группа так и не собиралась: ноги несли отставание от прошлой
+        /// походки, и внутри быстрой шла рысь. Замер на 5 м/с с разворотами — 69% кадров
+        /// с разорванными парами. Теперь группа отрывается разом, и рисунок новой походки
+        /// складывается за один цикл.
+        ///
+        /// У двуногого групп нет: фазы ног разные.
+        /// </remarks>
+        private void LiftPhaseGroup(
+            int leg,
+            quaternion rotation,
+            float bodyYaw,
+            float turnRate,
+            LegPairLayout[] pairs,
+            float swingSeconds,
+            float swingShare,
+            IWorld world,
+            CharacterAnimationSettings settings)
+        {
+            for (int mate = 0; mate < LegCount; mate++)
+            {
+                if (mate == leg || PhaseOf(mate) != PhaseOf(leg))
+                    continue;
+
+                if (_feet[mate].Mode != FootMode.Planted || _pairHops[PairOf(mate)])
+                    continue;
+
+                int pair = PairOf(mate);
+
+                bool didStart = TryStartStep(
+                    ref _feet[mate],
+                    _feet[PartnerOf(mate)],
+                    IsInStepWithPartner(mate),
+                    1f,
+                    true,
+                    _homes[mate],
+                    SideSignOf(mate),
+                    _pairRoots[pair],
+                    rotation,
+                    _pairVelocities[pair],
+                    bodyYaw,
+                    turnRate,
+                    _hips[pair],
+                    pairs[pair].Body,
+                    swingSeconds,
+                    swingShare,
+                    world,
+                    settings);
+
+                if (didStart == false)
+                    continue;
+
+                _isSteppedOutOfTurn[mate] = true;
+                KeepPawOrder(mate, rotation, pairs);
+            }
         }
 
         /// <summary>
@@ -704,7 +1208,12 @@ namespace _Project.Code.Client.Presentation.Characters
             float leftShare = ShareOfSeparation(left, right);
             float rightShare = 1f - leftShare;
 
-            if (hasLateralMovement == false && localLeft.x >= localRight.x)
+            // Обе стопы стоят — порядок не восстанавливается сдвигом: сдвиг стоящей стопы и есть
+            // проскальзывание. Так бывает на быстром развороте на месте, и чинит это шаг по углу
+            // разворота, а не телепорт обеих стоп на полразведения.
+            bool areBothPlanted = left.Mode == FootMode.Planted && right.Mode == FootMode.Planted;
+
+            if (hasLateralMovement == false && areBothPlanted == false && localLeft.x >= localRight.x)
             {
                 // Порядок важнее расстояния: при быстром довороте соседняя стопа сама
                 // продолжает перенос и может пересечь уже исправленную цель между кадрами.
@@ -712,8 +1221,12 @@ namespace _Project.Code.Client.Presentation.Characters
                 // иначе продольный разнос маскирует заступ.
                 float center = localLeft.x * rightShare + localRight.x * leftShare;
 
-                localLeft.x = center - body.MinFootSeparation * rightShare;
-                localRight.x = center + body.MinFootSeparation * leftShare;
+                // Разводит та стопа, чья доля больше: доля ноль — стопа стоит на земле и не
+                // двигается. Раньше доли стояли наоборот, и при заступе на развороте опорная
+                // стопа отпрыгивала за кадр ровно на наименьшее разведение, а переносимая
+                // вставала на её место.
+                localLeft.x = center - body.MinFootSeparation * leftShare;
+                localRight.x = center + body.MinFootSeparation * rightShare;
 
                 left.Rendered = hip + math.mul(_rotation, localLeft);
                 right.Rendered = hip + math.mul(_rotation, localRight);
@@ -825,10 +1338,15 @@ namespace _Project.Code.Client.Presentation.Characters
                 return true;
 
             int farthest = 0;
-            float farthestDrift = math.distance(_feet[0].Position, _homes[0]);
+            float farthestDrift = _pairHops[PairOf(0)] ? 0f : math.distance(_feet[0].Position, _homes[0]);
 
             for (int leg = 1; leg < LegCount; leg++)
             {
+                // Стопы перепрыгивающего пояса висят в воздухе, и возвращать их домой
+                // переносом значит сорвать прыжок посередине.
+                if (_pairHops[PairOf(leg)])
+                    continue;
+
                 float drift = math.distance(_feet[leg].Position, _homes[leg]);
 
                 if (drift > farthestDrift)
@@ -894,7 +1412,9 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings)
         {
             if (_hasStepSequence == false)
-                BeginStepSequence(LeadingLegOf(velocity, rotation));
+                BeginStartup(LeadingLegOf(velocity, rotation));
+
+            TryStartStretchedStep(rotation, bodyYaw, turnRate, pairs, swingSeconds, swingShare, world, settings);
 
             for (int attempt = 0; attempt < LegCount; attempt++)
             {
@@ -938,6 +1458,21 @@ namespace _Project.Code.Client.Presentation.Characters
             IWorld world,
             CharacterAnimationSettings settings)
         {
+            if (TrySkipHoppingLegs() == false)
+                return false;
+
+            // Нога, уже шагнувшая вне очереди, свою очередь пропускает: второй шаг подряд
+            // ей не нужен, а ждать, пока она отстанет снова, значило бы держать всю очередь.
+            if (_isSteppedOutOfTurn[_nextLeg])
+            {
+                _isSteppedOutOfTurn[_nextLeg] = false;
+                _lastLeg = _nextLeg;
+                _lastLiftPhase = PhaseOf(_nextLeg);
+                _nextLeg = NextInCycle(_nextLeg);
+
+                return true;
+            }
+
             int partner = PartnerOf(_nextLeg);
             CharacterProportions nextBody = pairs[PairOf(_nextLeg)].Body;
             bool nextMustRecoverReach = _feet[_nextLeg].Mode != FootMode.Stepping && IsOutOfReach(_nextLeg, nextBody);
@@ -946,25 +1481,38 @@ namespace _Project.Code.Client.Presentation.Characters
             if (FootStepper.IsDiagonalMovement(velocity, rotation) && nextMustRecoverReach == false && partnerMustRecoverReach)
                 _nextLeg = partner;
 
+            // Очередная нога уже упёрлась в длину — ждать свою фазу ей незачем: за время
+            // ожидания её тащат по земле. Двуногого это не касается: у него очередь короткая,
+            // и её поведение принято глазами.
+            bool isUrgent = PairCount > 1
+                && _feet[_nextLeg].Mode != FootMode.Stepping
+                && IsOutOfReach(_nextLeg, pairs[PairOf(_nextLeg)].Body);
+
             float phaseGate = math.max(GapToNextLift() - deltaTime / math.max(gaitPeriod, math.EPSILON), 0f);
 
-            if (_stepPhaseProgress + 0.0001f < phaseGate)
+            if (isUrgent == false && _isStartingUp == false && _stepPhaseProgress + 0.0001f < phaseGate)
                 return false;
 
             int leg = _nextLeg;
             int pair = PairOf(leg);
 
-            if (CountStepping() >= MaxLegsInAir())
+            // Упёршаяся очередная нога пробивает потолок ног в воздухе: скольжение опорной
+            // лапы со скоростью тела пользователь забраковал на приёмке, а короткая фаза
+            // полёта у скачущего зверя есть и так.
+            if (CountStepping() >= MaxLegsInAir() && isUrgent == false)
                 return false;
 
             bool didStart = TryStartStep(
                 ref _feet[leg],
                 _feet[PartnerOf(leg)],
+                IsInStepWithPartner(leg),
+                StartupDriftShareOf(leg),
+                false,
                 _homes[leg],
                 SideSignOf(leg),
                 _pairRoots[pair],
                 rotation,
-                velocity,
+                _pairVelocities[pair],
                 bodyYaw,
                 turnRate,
                 _hips[pair],
@@ -977,6 +1525,12 @@ namespace _Project.Code.Client.Presentation.Characters
             if (didStart == false)
                 return false;
 
+            if (_isStartingUp && ++_startupLifts >= LegCount)
+                _isStartingUp = false;
+
+            KeepPawOrder(leg, rotation, pairs);
+            LiftPhaseGroup(leg, rotation, bodyYaw, turnRate, pairs, swingSeconds, swingShare, world, settings);
+
             _gaitPhase = PhaseOf(leg);
             _stepPhaseProgress = 0f;
             _lastLeg = leg;
@@ -984,6 +1538,129 @@ namespace _Project.Code.Client.Presentation.Characters
             _nextLeg = NextInCycle(leg);
 
             return true;
+        }
+
+        /// <summary>
+        /// Скорость точки пояса: у пояса над корнем — скорость тела, у вынесенного — своя.
+        /// </summary>
+        /// <remarks>
+        /// На повороте вынесенный пояс едет не туда, куда центр тела: передний уходит вбок
+        /// на плече в полметра. Шаг, спланированный по скорости центра, этот сдвиг не видел,
+        /// и внешняя передняя стопа на каждом развороте упиралась в длину ноги и ехала
+        /// за телом. Скорость считается по смещению самой точки пояса за кадр, а высота
+        /// берётся у тела: прыжок пояса на уступ — не движение вперёд.
+        /// </remarks>
+        private float3 PairVelocityOf(int pair, in LegPairLayout layout, float3 bodyVelocity, float deltaTime)
+        {
+            if (layout.ForwardOffset == 0f || deltaTime <= 0f)
+                return bodyVelocity;
+
+            float3 shift = _pairRoots[pair] - _previousPairRoots[pair];
+
+            return new float3(shift.x / deltaTime, bodyVelocity.y, shift.z / deltaTime);
+        }
+
+        /// <summary>
+        /// Даёт шагнуть вне очереди ноге, которую уже тянет пределом длины.
+        /// </summary>
+        /// <remarks>
+        /// Очередь отрывов у четвероногого длинная: в шаге нога ждёт своей фазы до трёх
+        /// четвертей периода. Упрётся она в длину раньше — на повороте, на подъёме, — и до
+        /// своей очереди её тащит по земле за телом. Поэтому такая нога шагает сразу, как
+        /// только потолок ног в воздухе это разрешает; очередь при этом не сдвигается,
+        /// а её место в ней потом просто пропускается.
+        /// </remarks>
+        private void TryStartStretchedStep(
+            quaternion rotation,
+            float bodyYaw,
+            float turnRate,
+            LegPairLayout[] pairs,
+            float swingSeconds,
+            float swingShare,
+            IWorld world,
+            CharacterAnimationSettings settings)
+        {
+            // Пока пояс перепрыгивает перепад, на земле и так меньше ног, чем задумано походкой:
+            // потолок уже не держит опору, а только держит упёршуюся ногу, пока её тащат.
+            if (CountStepping() >= MaxLegsInAir() && IsPastTheAirLimitAllowed() == false)
+                return;
+
+            // У двуногого соседка — единственная другая нога, и её случай закрыт своим
+            // правилом перестановки очереди на диагонали, которое принято глазами. Поэтому
+            // у существа с одним поясом шаг вне очереди не срабатывает вовсе, и двуногий
+            // шагает ровно как до обобщения. У четвероногого очередь длинная, и упираться
+            // успевает любая нога, в том числе соседка той, чья сейчас очередь.
+            int leg = PairCount == 1 ? NO_LEG : StretchedLegOf(pairs);
+
+            // Упёрлась сама очередная нога — её и так отпустит очередь. Шагни вместо неё
+            // другая, она заняла бы потолок ног в воздухе, и очередную тащило бы дольше.
+            if (leg == NO_LEG || leg == _nextLeg)
+                return;
+
+            int pair = PairOf(leg);
+
+            bool didStart = TryStartStep(
+                ref _feet[leg],
+                _feet[PartnerOf(leg)],
+                IsInStepWithPartner(leg),
+                1f,
+                false,
+                _homes[leg],
+                SideSignOf(leg),
+                _pairRoots[pair],
+                rotation,
+                _pairVelocities[pair],
+                bodyYaw,
+                turnRate,
+                _hips[pair],
+                pairs[pair].Body,
+                swingSeconds,
+                swingShare,
+                world,
+                settings);
+
+            if (didStart == false)
+                return;
+
+            _isSteppedOutOfTurn[leg] = true;
+            KeepPawOrder(leg, rotation, pairs);
+        }
+
+        /// <summary>Первая по циклу опорная нога, которую уже тянет пределом длины. Нет такой — <see cref="NO_LEG"/>.</summary>
+        private int StretchedLegOf(LegPairLayout[] pairs)
+        {
+            int stretched = NO_LEG;
+
+            for (int leg = 0; leg < LegCount; leg++)
+            {
+                if (_feet[leg].Mode != FootMode.Planted || _pairHops[PairOf(leg)])
+                    continue;
+
+                if (IsOutOfReach(leg, pairs[PairOf(leg)].Body) == false)
+                    continue;
+
+                if (stretched == NO_LEG || IsEarlierInCycle(leg, stretched))
+                    stretched = leg;
+            }
+
+            return stretched;
+        }
+
+        /// <summary>
+        /// Передаёт очередь мимо ног перепрыгивающего пояса: они в воздухе и шагнуть не могут.
+        /// Ложь — перепрыгивают все пояса, и шагать некому.
+        /// </summary>
+        private bool TrySkipHoppingLegs()
+        {
+            for (int attempt = 0; attempt < LegCount; attempt++)
+            {
+                if (_pairHops[PairOf(_nextLeg)] == false)
+                    return true;
+
+                _nextLeg = NextInCycle(_nextLeg);
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -1086,9 +1763,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private static void Chase(ref Foot foot, float3 desired, float bodyYaw, float deltaTime, CharacterAnimationSettings settings)
         {
+            Chase(ref foot, desired, bodyYaw, deltaTime, settings.Legs.ChaseTimeConstant);
+        }
+
+        private static void Chase(ref Foot foot, float3 desired, float bodyYaw, float deltaTime, float timeConstant)
+        {
             foot.Mode = FootMode.Chasing;
-            foot.Rendered = FootStepper.SmoothedTowards(foot.Rendered, desired, deltaTime, settings.Legs.ChaseTimeConstant);
-            foot.RenderedYaw = FootStepper.SmoothedAngleTowards(foot.RenderedYaw, bodyYaw, deltaTime, settings.Legs.ChaseTimeConstant);
+            foot.Rendered = FootStepper.SmoothedTowards(foot.Rendered, desired, deltaTime, timeConstant);
+            foot.RenderedYaw = FootStepper.SmoothedAngleTowards(foot.RenderedYaw, bodyYaw, deltaTime, timeConstant);
             foot.Position = foot.Rendered;
             foot.Yaw = foot.RenderedYaw;
         }
@@ -1177,6 +1859,9 @@ namespace _Project.Code.Client.Presentation.Characters
         private static bool TryStartStep(
             ref Foot foot,
             Foot partner,
+            bool isInStepWithPartner,
+            float driftShare,
+            bool isForced,
             float3 home,
             float sideSign,
             float3 root,
@@ -1199,7 +1884,7 @@ namespace _Project.Code.Client.Presentation.Characters
             // и это выглядит как опорная нога, скользящая по земле со скоростью тела.
             bool isOutOfReach = IsOutOfReach(foot, hip, rotation, body);
 
-            if (isOutOfReach == false && foot.SinceStep < 2f / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON))
+            if (isForced == false && isOutOfReach == false && foot.SinceStep < 2f / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON))
                 return false;
 
             float drift = math.distance(foot.Position, home);
@@ -1207,10 +1892,10 @@ namespace _Project.Code.Client.Presentation.Characters
             float reach = FootStepper.StepReachOf(home, velocity, root, rotation, body);
             float halfStep = FootStepper.HalfStepLengthOf(math.length(new float3(velocity.x, 0f, velocity.z)), reach, body, swingShare, settings);
 
-            bool hasDrifted = drift > halfStep;
+            bool hasDrifted = drift > halfStep * driftShare;
             bool hasTurned = yawDrift > math.radians(settings.Legs.MaxFootYawDrift);
 
-            if (hasDrifted == false && hasTurned == false)
+            if (isForced == false && hasDrifted == false && hasTurned == false)
                 return false;
 
             // Обе ноги пары в переносе разом — это фаза полёта, и она бывает только на бегу.
@@ -1219,7 +1904,7 @@ namespace _Project.Code.Client.Presentation.Characters
             bool isOutrunningTheLegs = halfStep >= FootStepper.UsableStepReachOf(reach, settings) - math.EPSILON;
             bool isFarBehind = isOutrunningTheLegs && drift > halfStep * settings.Legs.FlightThresholdShare;
 
-            if (partner.Mode == FootMode.Stepping && isFarBehind == false && isOutOfReach == false)
+            if (isForced == false && partner.Mode == FootMode.Stepping && isInStepWithPartner == false && isFarBehind == false && isOutOfReach == false)
                 return false;
 
             foot.SwingFrom = foot.Rendered;
@@ -1332,6 +2017,50 @@ namespace _Project.Code.Client.Presentation.Characters
                 _gaitPhase -= math.floor(_gaitPhase);
         }
 
+        /// <summary>
+        /// Начинает цикл с места: первый круг ноги отрываются раньше своей фазы и шагают короче.
+        /// </summary>
+        /// <remarks>
+        /// Из покоя все стопы стоят дома, и отстают от тела они разом. Жди каждая нога своей
+        /// фазы — к её очереди она уже у предела длины, и её тащит по земле; так четвероногое
+        /// трогалось с места секунду с лишним. Поэтому на первом круге очередь не ждёт фазы,
+        /// а нога отрывается, отстав на долю полушага, пропорциональную её фазе: первая —
+        /// почти сразу и коротким шагом, следующие — по мере отставания. Это и есть разгон,
+        /// только ногами: тело в игре трогается сразу на полной скорости.
+        ///
+        /// Двуногого это не касается: у него очередь в полпериода, и старт принят глазами.
+        /// </remarks>
+        private void BeginStartup(int leadingLeg)
+        {
+            BeginStepSequence(leadingLeg);
+
+            _isStartingUp = PairCount > 1;
+            _startupLifts = 0;
+            _startupPhase = PhaseOf(leadingLeg);
+        }
+
+        /// <summary>Какую долю полушага нога обязана отстать, чтобы оторваться.</summary>
+        private float StartupDriftShareOf(int leg)
+        {
+            if (_isStartingUp == false)
+                return 1f;
+
+            return math.max(Fraction(PhaseOf(leg) - _startupPhase), STARTUP_MIN_DRIFT_SHARE);
+        }
+
+        /// <summary>
+        /// Отрывается ли нога вместе с соседкой по поясу: у походки у них одна фаза.
+        /// </summary>
+        /// <remarks>
+        /// Правило «обе ноги пары в воздухе только на бегу» — двуногое: у человека ноги
+        /// всегда в противофазе. У четвероногого в быстрой походке передняя пара и задняя
+        /// отталкиваются вместе, и запрет разорвал бы такую пару на два шага.
+        /// </remarks>
+        private bool IsInStepWithPartner(int leg)
+        {
+            return PhaseOf(leg) == PhaseOf(PartnerOf(leg));
+        }
+
         /// <summary>Начинает общий цикл с ноги, соответствующей направлению движения.</summary>
         private void BeginStepSequence(int leadingLeg)
         {
@@ -1371,6 +2100,10 @@ namespace _Project.Code.Client.Presentation.Characters
             _nextLeg = FirstInCycle();
             _lastLeg = NO_LEG;
             _hasStepSequence = false;
+            _isStartingUp = false;
+
+            for (int leg = 0; leg < LegCount; leg++)
+                _isSteppedOutOfTurn[leg] = false;
         }
 
         private void Remember(float3 root, float bodyYaw)

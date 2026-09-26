@@ -20,9 +20,10 @@ namespace _Project.Code.Shared.Characters
     /// именно от него. Поэтому ключица в цепочку руки не входит, хотя анатомически к ней
     /// и относится: маятник кисти качается вокруг плеча, а не вокруг ключицы.
     ///
-    /// <b>Фаза — это доля периода, а не секунды.</b> У двуногого левая нога идёт с нулём,
-    /// правая с половиной; у четвероногого в шаге — четверти. Доля не зависит ни от скорости,
-    /// ни от частоты тика, поэтому одно и то же число описывает походку на любой скорости.
+    /// <b>Фазы у конечности нет, и это сознательно.</b> Когда нога отрывается, задаёт
+    /// походка вида (<c>GaitSet</c>): у одного существа походок несколько, и фазы у них
+    /// разные. Поле фазы здесь было и ничего не делало — шагатель его не читал, а читающий
+    /// ассет думал, что правит походку. Убрано 2026-09-26 по решению пользователя.
     /// </remarks>
     [Serializable]
     public sealed class CreatureLimb
@@ -36,10 +37,6 @@ namespace _Project.Code.Shared.Characters
         [Tooltip("Side of the body this limb grows from.")]
         [SerializeField] private CreatureBodySide _side;
 
-        [Tooltip("Where in the gait cycle this limb starts, as a share of the period from 0 to 1.")]
-        [Range(0f, 1f)]
-        [SerializeField] private float _phase;
-
         [Tooltip("Bones from the body outwards. The last one is the foot, the hand or the wing tip.")]
         [SerializeField] private CreatureBone[] _bones = Array.Empty<CreatureBone>();
 
@@ -47,12 +44,11 @@ namespace _Project.Code.Shared.Characters
         {
         }
 
-        public CreatureLimb(string name, CreatureLimbKind kind, CreatureBodySide side, float phase, CreatureBone[] bones)
+        public CreatureLimb(string name, CreatureLimbKind kind, CreatureBodySide side, CreatureBone[] bones)
         {
             _name = name;
             _kind = kind;
             _side = side;
-            _phase = phase;
             _bones = bones;
         }
 
@@ -62,9 +58,6 @@ namespace _Project.Code.Shared.Characters
         public CreatureLimbKind Kind => _kind;
 
         public CreatureBodySide Side => _side;
-
-        /// <summary>Сдвиг конечности по циклу походки, доля периода от нуля до единицы.</summary>
-        public float Phase => _phase;
 
         /// <summary>Кости от основания к концу.</summary>
         public CreatureBone[] Bones => _bones;

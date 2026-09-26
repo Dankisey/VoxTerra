@@ -72,8 +72,10 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
             EnsureStyle();
 
+            float height = LINE_HEIGHT * _lineCount + PADDING * 2;
             float x = _corner == DebugOverlayCorner.TopRight ? Screen.width - _width - MARGIN : MARGIN;
-            Rect area = new Rect(x, MARGIN, _width, LINE_HEIGHT * _lineCount + PADDING * 2);
+            float y = _corner == DebugOverlayCorner.BottomLeft ? Screen.height - height - MARGIN : MARGIN;
+            Rect area = new Rect(x, y, _width, height);
 
             GUI.DrawTexture(area, _background);
             GUI.Label(new Rect(area.x + PADDING, area.y + PADDING, area.width, area.height), _text, _style);

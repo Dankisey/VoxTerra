@@ -4,6 +4,7 @@ using _Project.Code.Client.Presentation;
 using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Client.UI.Crosshair;
 using _Project.Code.Client.UI.DebugOverlay;
@@ -58,6 +59,7 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private Material _outlineMaterial;
         [SerializeField] private CharacterAnimationSettings _characterAnimation;
         [SerializeField] private CameraSettings _cameraSettings;
+        [SerializeField] private CreatureDebugSettings _creatureDebugSettings;
 
         public override void InstallBindings()
         {
@@ -253,13 +255,22 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterRigDriver>().AsSingle();
 
-            // Отладочная клавиша клипа-пробника. Боевые клипы запускает состояние действия,
-            // а эта клавиша осталась для клипов, у которых действия ещё нет.
+            // Существа вехи M6 живут только у клиента: их собирает тот же материал, что
+            // части игрока, а по миру их гоняет отладочный водитель — ИИ появится в M7.
+            Container.Bind<CreatureAssembler>()
+                .FromMethod(_ => new CreatureAssembler(_characterMaterial))
+                .AsSingle();
+            Container.Bind<CreatureDebugSettings>().FromInstance(_creatureDebugSettings).AsSingle();
+            Container.BindInterfacesAndSelfTo<CreatureDebugDriver>().AsSingle();
 
             // Порядок кадрового прохода задан явно. Сначала стопы встают в свои точки мира,
             // потом по костям подтягивается торс, и только потом камера следует за телом.
             Container.BindExecutionOrder<CharacterRigDriver>(40);
             Container.BindExecutionOrder<CharacterViewRegistry>(50);
+
+            // Водитель существ двигает корень в обычном проходе, а позу кладёт в позднем —
+            // после персонажей, но до камеры: камере до существа дела нет.
+            Container.BindExecutionOrder<CreatureDebugDriver>(60);
 
             // Оверлей читает числа конвейера чанков, поэтому идёт последним в кадре:
             // иначе он показывал бы состояние до работы WorldService.

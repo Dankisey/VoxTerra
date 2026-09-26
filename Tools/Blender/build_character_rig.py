@@ -128,11 +128,14 @@ def to_unity_axes(point):
     return (x, up, -forward)
 
 
-def build():
+# Таблица костей и имя приходят параметрами затем, что этой же сборкой пользуются
+# арматуры других существ (build_quadruped_rig.py): правила осей и экспорта у всех одни,
+# и вторая их копия разъехалась бы с первой на первой же правке.
+def build(bones=None, name=RIG_NAME):
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
-    armature = bpy.data.armatures.new(RIG_NAME)
-    rig = bpy.data.objects.new(RIG_NAME, armature)
+    armature = bpy.data.armatures.new(name)
+    rig = bpy.data.objects.new(name, armature)
 
     bpy.context.collection.objects.link(rig)
     bpy.context.view_layer.objects.active = rig
@@ -140,8 +143,8 @@ def build():
 
     created = {}
 
-    for name, parent, head, tail in bone_table():
-        bone = armature.edit_bones.new(name)
+    for bone_name, parent, head, tail in (bones if bones is not None else bone_table()):
+        bone = armature.edit_bones.new(bone_name)
         bone.head = Vector(to_unity_axes(head))
         bone.tail = Vector(to_unity_axes(tail))
         bone.roll = 0.0
@@ -152,7 +155,7 @@ def build():
             # а процедурная локомоция ставит эффекторы напрямую.
             bone.use_connect = False
 
-        created[name] = bone
+        created[bone_name] = bone
 
     bpy.ops.object.mode_set(mode="OBJECT")
 

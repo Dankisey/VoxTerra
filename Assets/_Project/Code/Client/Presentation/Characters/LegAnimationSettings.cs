@@ -99,6 +99,18 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("Distance in meters past which a foot jumps straight to its target instead of chasing it. Covers respawns and teleports.")]
         [SerializeField, Min(0.1f)] private float _teleportThreshold = 1.1852f;
 
+        [Tooltip("How high above the body a pair of legs away from its center looks for ground, in meters. Lets the front legs of a long body step onto a ledge.")]
+        [SerializeField, Min(0f)] private float _girdleProbeUp = 1.1f;
+
+        [Tooltip("How quickly a pair of legs away from the body center follows a change of ground height, in seconds.")]
+        [SerializeField, Min(0f)] private float _girdleHeightTimeConstant = 0.05f;
+
+        [Tooltip("Change of ground height under a pair of legs, in meters, above which that pair hops instead of stepping.")]
+        [SerializeField, Min(0.01f)] private float _girdleHopHeight = 0.3f;
+
+        [Tooltip("How quickly a tucked foot follows its target while its pair of legs hops onto a ledge, in seconds. Smaller lands sooner.")]
+        [SerializeField, Min(0.005f)] private float _hopChaseTimeConstant = 0.035f;
+
         /// <summary>
         /// Половина ширины стойки: насколько стопы разведены в стороны от центра тела.
         /// </summary>
@@ -288,5 +300,39 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Смещение корня за кадр, после которого постановка сбрасывается целиком.</summary>
         public float TeleportThreshold => _teleportThreshold;
+
+        /// <summary>
+        /// Насколько выше тела пояс, вынесенный от корня, ищет свою опору.
+        /// </summary>
+        /// <remarks>
+        /// Двуногого не касается: у него пояс стоит прямо над корнем, и опору ему даёт
+        /// симуляция. А у четвероногого передний пояс оказывается над уступом раньше
+        /// корня, и без своего щупа передние ноги не могут на уступ встать: сустав
+        /// остаётся внизу, а стопа выше сустава запрещена.
+        /// </remarks>
+        public float GirdleProbeUp => _girdleProbeUp;
+
+        /// <summary>Время сглаживания, за которое высота пояса догоняет опору под ним.</summary>
+        public float GirdleHeightTimeConstant => _girdleHeightTimeConstant;
+
+        /// <summary>
+        /// Перепад опоры под поясом, с которого пояс не шагает, а перепрыгивает.
+        /// </summary>
+        /// <remarks>
+        /// Ступенька в блок — метр, а нога зверя — полметра: перешагнуть её нельзя, можно
+        /// только запрыгнуть, как запрыгивает на неё и игрок. Порог меньше блока с запасом:
+        /// всё, что в воксельном мире выше пары сантиметров, — это уже целый блок.
+        /// </remarks>
+        public float GirdleHopHeight => _girdleHopHeight;
+
+        /// <summary>
+        /// Как быстро поджатая стопа прыгающего пояса догоняет свою цель.
+        /// </summary>
+        /// <remarks>
+        /// Быстрее, чем стопа в обычном прыжке: пояс не садится, пока стопы не поднялись над
+        /// ступенью, и на лестнице на скорости медленный догон держал все лапы в воздухе
+        /// большую часть пути.
+        /// </remarks>
+        public float HopChaseTimeConstant => _hopChaseTimeConstant;
     }
 }

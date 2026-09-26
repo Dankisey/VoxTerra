@@ -1,0 +1,591 @@
+using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Creatures;
+using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.World;
+using _Project.Code.Tests.Movement;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEditor;
+using UnityEngine;
+
+namespace _Project.Code.Tests.Characters
+{
+    /// <summary>
+    /// Четвероногое на настоящих ассетах: арматура совпадает со скриптом сборки, вид
+    /// собирается без потерянных ссылок, а стопы на ровном и на ступеньке держат правила ног.
+    /// </summary>
+    /// <remarks>
+    /// Тест намеренно читает настоящие файлы, а не выдуманные данные: ловить он должен
+    /// правку ассета или скрипта Blender, которая разъехалась с кодом. Сцена при этом
+    /// не нужна — существо собирается кодом так же, как его собирает отладочный водитель,
+    /// а мир тот же тестовый, что у тестов движения.
+    /// </remarks>
+    [TestFixture]
+    public sealed class QuadrupedAssetTests
+    {
+        private const string RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/QuadrupedRig.fbx";
+        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/QuadrupedRig.asset";
+        private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Quadruped/Quadruped.asset";
+        private const float FRAME = 1f / 60f;
+        private const float POSITION_TOLERANCE = 0.0001f;
+
+        /// <summary>Ступенька в один блок: от z = 4 до z = 8 включительно, верх на 12.</summary>
+        private const int STEP_FROM_Z = 4;
+        private const int STEP_TO_Z = 8;
+        private const float STEP_TOP = MovementTestWorld.GROUND_HEIGHT + 1f;
+
+        /// <summary>Середина ступеньки: оба пояса стоят на её верху.</summary>
+        private const float ON_THE_STEP_Z = 6.5f;
+
+        /// <summary>За ступенькой: существо поднялось на неё и спустилось обратно.</summary>
+        private const float PAST_THE_STEP_Z = 12f;
+
+        private readonly List<GameObject> _created = new List<GameObject>();
+        private MovementTestWorld _world;
+        private CreatureSpecies _species;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _world = new MovementTestWorld();
+            _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+
+            Assert.IsNotNull(_species, SPECIES_PATH);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            for (int index = 0; index < _created.Count; index++)
+                Object.DestroyImmediate(_created[index]);
+
+            _created.Clear();
+            _world.Dispose();
+        }
+
+        [Test]
+        public void Rig_ImportsWithoutAnAnimator()
+        {
+            ModelImporter importer = AssetImporter.GetAtPath(RIG_MODEL_PATH) as ModelImporter;
+
+            Assert.IsNotNull(importer, RIG_MODEL_PATH);
+            Assert.AreEqual(ModelImporterAnimationType.None, importer.animationType);
+        }
+
+        /// <remarks>
+        /// Числа живут в двух местах — в скрипте Blender и в <see cref="QuadrupedRigConstants"/>, —
+        /// и связи между ними нет. Проверяются они по настоящему FBX, а не по скрипту:
+        /// в игру едет именно он.
+        /// </remarks>
+        [Test]
+        public void Rig_MatchesItsConstants()
+        {
+            CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
+            GameObject model = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RIG_MODEL_PATH));
+            Transform[] bones = CreatureRigBinder.Bind(model.transform, rig);
+
+            foreach (CreatureRigSlot slot in rig.Slots)
+                Assert.IsNotNull(CreatureRigBinder.BoneOf(bones, slot.Slot), "нет кости " + slot.BoneName);
+
+            AssertJoint(model, bones, CreatureBone.LeftFrontUpperLeg, -1f, 1f);
+            AssertJoint(model, bones, CreatureBone.RightFrontUpperLeg, 1f, 1f);
+            AssertJoint(model, bones, CreatureBone.LeftUpperLeg, -1f, -1f);
+            AssertJoint(model, bones, CreatureBone.RightUpperLeg, 1f, -1f);
+
+            Vector3 ankle = model.transform.InverseTransformPoint(CreatureRigBinder.BoneOf(bones, CreatureBone.LeftFrontFoot).position);
+
+            Assert.AreEqual(QuadrupedRigConstants.ANKLE_HEIGHT, ankle.y, POSITION_TOLERANCE, "щиколотка");
+        }
+
+        [Test]
+        public void Species_IsValid()
+        {
+            List<string> errors = new List<string>();
+
+            Assert.IsTrue(CreatureSpeciesValidation.TryValidate(_species, errors), string.Join("\n", errors));
+        }
+
+        /// <summary>Собранное существо нашло все свои кости и разложило ноги на два пояса.</summary>
+        [Test]
+        public void Assembly_FindsEveryBoneAndBothGirdles()
+        {
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+
+            Assert.AreEqual(4, body.FootBones.Length);
+
+            foreach (CreatureBone foot in body.FootBones)
+                Assert.IsNotNull(body.Rig.BoneOf(foot), "нет кости стопы " + foot);
+
+            foreach (CreaturePart part in _species.Parts)
+                Assert.IsNotNull(body.Rig.BoneOf(part.Bone), "часть " + part.Name + " висит на отсутствующей кости");
+
+            Assert.AreEqual(2, body.Pairs.Length);
+            Assert.AreEqual(QuadrupedRigConstants.GIRDLE_OFFSET, body.Pairs[0].ForwardOffset, POSITION_TOLERANCE, "передний пояс");
+            Assert.AreEqual(-QuadrupedRigConstants.GIRDLE_OFFSET, body.Pairs[1].ForwardOffset, POSITION_TOLERANCE, "задний пояс");
+            Assert.AreEqual(QuadrupedRigConstants.JOINT_HEIGHT, body.Pairs[0].Body.HipHeight, POSITION_TOLERANCE, "высота сустава");
+            Assert.AreEqual(QuadrupedRigConstants.ANKLE_HEIGHT, body.Pairs[0].Body.AnkleHeight, POSITION_TOLERANCE, "высота щиколотки");
+        }
+
+        /// <remarks>
+        /// Главное правило ног — то же, что у персонажа: стопа ниже своего сустава, не дальше
+        /// длины ноги и не внутри блока. Проверяется по костям стоп, то есть по тому, что
+        /// на самом деле нарисовано, после наклона корпуса.
+        ///
+        /// Существо проходит ступеньку целиком — вверх и вниз. Без прыжка пояса этот тест
+        /// падал: цель шага прижималась к опоре пояса, который ещё не поднялся, и передние
+        /// стопы на шаге стояли в уступе на 18 см около полусекунды.
+        /// </remarks>
+        [TestCase(1.5f, "шаг")]
+        [TestCase(4f, "рысь")]
+        public void WalkingOverAStep_KeepsTheLegRules(float speed, string gait)
+        {
+            PlaceStep();
+
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+
+            Run(body, speed, PAST_THE_STEP_Z, (frame, feet) => AssertLegRules(body, gait + ", кадр " + frame));
+        }
+
+        /// <remarks>
+        /// Жалоба с приёмки: на подъёме существо почти наполовину входило мордой в уступ.
+        /// Пояс прыгал, только дойдя до края сам, а голова торчит на полметра впереди него.
+        /// Теперь пояс берёт опору под всей своей половиной тела. Проверяется объём частей
+        /// в их собственных осях, а не габарит в мировых: у наклонённого торса мировой
+        /// габарит намного больше самого торса, и такой замер уже однажды соврал.
+        /// </remarks>
+        [TestCase(1.2f, "шаг")]
+        [TestCase(4f, "рысь")]
+        public void WalkingOverAStep_KeepsTheBodyOutOfTheGround(float speed, string gait)
+        {
+            PlaceStep();
+
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+            HashSet<Transform> feet = new HashSet<Transform>();
+
+            foreach (CreatureBone foot in body.FootBones)
+                feet.Add(body.Rig.BoneOf(foot));
+
+            Run(body, speed, PAST_THE_STEP_Z, (frame, placement) =>
+            {
+                foreach (MeshFilter part in body.Root.GetComponentsInChildren<MeshFilter>())
+                {
+                    if (feet.Contains(part.transform.parent))
+                        continue;
+
+                    AssertOutsideBlocks(part, gait + ", кадр " + frame);
+                }
+            });
+        }
+
+        /// <remarks>
+        /// Встав на ступеньку целиком, существо обязано стоять на ней всеми четырьмя стопами:
+        /// корпус наклоняется по поясам, и передние стопы не висят над уступом, а задние
+        /// не остаются внизу.
+        /// </remarks>
+        [Test]
+        public void StandingOnTheStep_PutsAllFeetOnItsTop()
+        {
+            PlaceStep();
+
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+
+            Run(body, 1.5f, ON_THE_STEP_Z, (frame, feet) => { });
+
+            for (int leg = 0; leg < body.FootBones.Length; leg++)
+            {
+                float footY = body.Rig.BoneOf(body.FootBones[leg]).position.y;
+
+                Assert.AreEqual(STEP_TOP + QuadrupedRigConstants.ANKLE_HEIGHT, footY, 0.02f, "стопа " + leg + " не на ступеньке");
+            }
+        }
+
+        /// <remarks>
+        /// Поза существа — функция от входов шагателя и ничего больше: тот же путь корня
+        /// обязан дать ту же позу побитово. Иначе внутри сидит скрытое состояние, которое
+        /// переживает пересборку, и поза двух одинаковых существ разъедется.
+        /// </remarks>
+        [Test]
+        public void SameRun_GivesTheSamePose()
+        {
+            PlaceStep();
+
+            List<float3> first = RecordRun();
+            List<float3> second = RecordRun();
+
+            Assert.AreEqual(first.Count, second.Count);
+
+            for (int index = 0; index < first.Count; index++)
+                Assert.IsTrue(first[index].Equals(second[index]), "поза разошлась на записи " + index);
+        }
+
+        /// <remarks>
+        /// Опорная стопа на ровном не едет: ни на старте с места, ни на ходу, ни на повороте.
+        /// Сдвиг меньше сантиметра за кадр разрешён — это подтяжка к пределу ноги в кадре
+        /// перед шагом, на глаз она не видна. Жалобы с приёмки были про скольжение со скоростью
+        /// тела: 2–8 см за кадр.
+        /// </remarks>
+        [TestCase(1.2f, false)]
+        [TestCase(2f, false)]
+        [TestCase(3.5f, false)]
+        [TestCase(5f, false)]
+        [TestCase(1.2f, true)]
+        [TestCase(2f, true)]
+        [TestCase(3.5f, true)]
+        [TestCase(5f, true)]
+        public void Walking_DoesNotDragPlantedFeet(float speed, bool isCircling)
+        {
+            const float ALLOWED_SLIDE = 0.01f;
+            const float CIRCLE_RADIUS = 6f;
+
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+            float3 root = new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
+            float3[] before = new float3[body.FootBones.Length];
+            bool[] wasPlanted = new bool[body.FootBones.Length];
+            float yaw = 0f;
+            float worst = 0f;
+            string worstAt = string.Empty;
+
+            for (int frame = 0; frame <= 360; frame++)
+            {
+                if (isCircling)
+                    yaw += speed / CIRCLE_RADIUS * FRAME;
+
+                root += new float3(math.sin(yaw), 0f, math.cos(yaw)) * (speed * FRAME);
+
+                for (int leg = 0; leg < before.Length; leg++)
+                    before[leg] = body.Feet.FootOf(leg);
+
+                body.Root.transform.SetPositionAndRotation(root, quaternion.RotateY(yaw));
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+                for (int leg = 0; leg < before.Length; leg++)
+                {
+                    float slide = math.distance(before[leg].xz, body.Feet.FootOf(leg).xz);
+
+                    if (frame > 0 && wasPlanted[leg] && body.Feet.IsPlanted(leg) && slide > worst)
+                    {
+                        worst = slide;
+                        worstAt = "кадр " + frame + ", нога " + leg;
+                    }
+
+                    wasPlanted[leg] = body.Feet.IsPlanted(leg);
+                }
+            }
+
+            Assert.LessOrEqual(worst, ALLOWED_SLIDE, "опорная стопа уехала на " + worst.ToString("F3") + " м за кадр: " + worstAt);
+        }
+
+        /// <remarks>
+        /// Быстрая походка четвероногого — передние лапы вместе, потом задние вместе.
+        /// Правило двуногого «соседки по поясу не отрываются разом» её бы разорвало.
+        /// </remarks>
+        [Test]
+        public void FastGait_LiftsTheFrontLegsTogether()
+        {
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+            float3 root = new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
+            int pairedLifts = 0;
+            bool wasFrontInAir = false;
+
+            for (int frame = 0; frame <= 360; frame++)
+            {
+                root.z += 5f * FRAME;
+                body.Root.transform.position = root;
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+                bool isFrontInAir = body.Feet.IsPlanted(0) == false && body.Feet.IsPlanted(1) == false;
+
+                if (frame > 120)
+                {
+                    Assert.AreEqual(1, body.Feet.GaitIndex, "на 5 м/с идёт не быстрая походка");
+
+                    if (isFrontInAir && wasFrontInAir == false)
+                        pairedLifts++;
+                }
+
+                wasFrontInAir = isFrontInAir;
+            }
+
+            Assert.GreaterOrEqual(pairedLifts, 5, "передние лапы почти не отрывались парой");
+        }
+
+        /// <remarks>
+        /// Правило пользователя: задняя лапа не бывает впереди передней той же стороны
+        /// и не подходит к ней ближе наименьшего разведения стоп. Гоняется режимом «прямая»
+        /// отладочного водителя — с разворотами почти на месте, где порядок ломается проще всего.
+        /// </remarks>
+        [TestCase(1.2f)]
+        [TestCase(2f)]
+        [TestCase(3.5f)]
+        [TestCase(5f)]
+        public void HindPaw_NeverOvertakesTheFrontPaw(float speed)
+        {
+            CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
+
+            motion.Restart(settings);
+
+            for (int frame = 0; frame <= 900; frame++)
+            {
+                motion.Step(CreatureDebugMode.Line, float3.zero, speed, FRAME, _world, settings);
+                body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+                float3 forward = math.mul(motion.Rotation, math.forward());
+
+                for (int side = 0; side < 2; side++)
+                {
+                    int hind = side + 2;
+
+                    if (body.Feet.IsPlanted(side) && body.Feet.IsPlanted(hind))
+                        continue;
+
+                    float gap = math.dot(body.Feet.FootOf(side) - body.Feet.FootOf(hind), forward);
+
+                    Assert.GreaterOrEqual(gap, body.Pairs[1].Body.MinFootSeparation - 0.001f, "кадр " + frame + ", сторона " + side + ": задняя лапа в " + gap.ToString("F2") + " м от передней");
+                }
+            }
+
+            Object.DestroyImmediate(settings);
+        }
+
+        /// <remarks>
+        /// Жалоба с приёмки: на 5 м/с быстрая походка почти не видна — после разворота
+        /// внутри неё шла рысь. Ноги одной фазы теперь отрываются вместе, и после смены
+        /// походки пары собираются за цикл.
+        /// </remarks>
+        [Test]
+        public void AfterAGaitChange_PairsLiftTogether()
+        {
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+            float3 root = new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
+            int splitFrames = 0;
+
+            for (int frame = 0; frame <= 360; frame++)
+            {
+                root.z += (frame < 180 ? 2f : 5f) * FRAME;
+                body.Root.transform.position = root;
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+                if (frame < 270)
+                    continue;
+
+                Assert.AreEqual(1, body.Feet.GaitIndex, "на 5 м/с идёт не быстрая походка");
+
+                if (body.Feet.IsPlanted(0) != body.Feet.IsPlanted(1) || body.Feet.IsPlanted(2) != body.Feet.IsPlanted(3))
+                    splitFrames++;
+            }
+
+            Assert.AreEqual(0, splitFrames, "через полторы секунды после смены походки пары всё ещё рваные");
+        }
+
+        /// <remarks>
+        /// Жалоба с приёмки: на лестнице лапы не приземлялись ни разу — пояс висел над нижней
+        /// ступенью, поднятый к верхней, и лапы были поджаты. Теперь они встают на край
+        /// ступени своего уровня, а прыжок пояса кончается, как только лапы над новой ступенью.
+        /// Лестница — пять ступеней вверх глубиной в два блока, площадка и четыре вниз.
+        /// Доли — замер после починки с запасом: до неё на 1.2 м/с все лапы висели 9% кадров,
+        /// на 2 м/с — 20%, и падало это на скорости до 77%.
+        /// </remarks>
+        [TestCase(1.2f, 0.05f)]
+        [TestCase(2f, 0.15f)]
+        [TestCase(3.5f, 0.3f)]
+        [TestCase(5f, 0.6f)]
+        public void Stairs_FeetKeepLanding(float speed, float allowedAllInAir)
+        {
+            const int DEPTH = 2;
+
+            int z = 4;
+
+            for (int step = 1; step <= 5; step++, z += DEPTH)
+                _world.PlaceWall(new int3(-4, 11, z), new int3(4, 10 + step, z + DEPTH - 1), BlockType.Stone);
+
+            _world.PlaceWall(new int3(-4, 11, z), new int3(4, 15, z + 3), BlockType.Stone);
+            z += 4;
+
+            for (int step = 4; step >= 1; step--, z += DEPTH)
+                _world.PlaceWall(new int3(-4, 11, z), new int3(4, 10 + step, z + DEPTH - 1), BlockType.Stone);
+
+            CreatureBody body = Assemble(new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0f));
+            float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0f);
+            int frames = 0;
+            int allInAir = 0;
+
+            while (root.z < z + 2f)
+            {
+                root.z += speed * FRAME;
+
+                if (FootStepper.TryFindGround(_world, root, 1.05f, 3f, out float ground))
+                    root.y = ground;
+
+                body.Root.transform.position = root;
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+                bool isAnyPlanted = false;
+
+                for (int leg = 0; leg < body.FootBones.Length; leg++)
+                {
+                    isAnyPlanted |= body.Feet.IsPlanted(leg);
+
+                    Assert.IsFalse(_world.IsSolid((int3)math.floor(body.Feet.FootOf(leg))), "кадр " + frames + ": стопа " + leg + " в блоке");
+                }
+
+                frames++;
+
+                if (isAnyPlanted == false)
+                    allInAir++;
+            }
+
+            float share = allInAir / (float)frames;
+
+            Assert.LessOrEqual(share, allowedAllInAir, "все лапы в воздухе " + (share * 100f).ToString("F0") + "% пути");
+        }
+
+        [Test]
+        public void DebugMotion_ClimbsAStepButNotAWall()
+        {
+            CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
+
+            PlaceStep();
+            _world.PlaceWall(new int3(-3, 12, 12), new int3(3, 13, 12), BlockType.Stone);
+
+            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0.5f), 0f);
+            float3 target = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 30f);
+            bool wasOnStep = false;
+
+            for (int frame = 0; frame < 600; frame++)
+            {
+                motion.Step(CreatureDebugMode.ToCrosshair, target, 3f, FRAME, _world, settings);
+
+                if (motion.Position.z > STEP_FROM_Z + 0.5f && motion.Position.z < STEP_TO_Z)
+                    wasOnStep |= math.abs(motion.Position.y - STEP_TOP) < POSITION_TOLERANCE;
+            }
+
+            Object.DestroyImmediate(settings);
+
+            Assert.IsTrue(wasOnStep, "на ступеньку в один блок существо не поднялось");
+            Assert.IsTrue(motion.IsBlocked, "стена в два блока существо не остановила");
+            Assert.Less(motion.Position.z, 12f, "существо прошло сквозь стену");
+        }
+
+        private void PlaceStep()
+        {
+            _world.PlaceWall(
+                new int3(-3, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, STEP_FROM_Z),
+                new int3(3, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, STEP_TO_Z),
+                BlockType.Stone);
+        }
+
+        private CreatureBody Assemble(float3 feet)
+        {
+            CreatureBody body = new CreatureAssembler(null).Assemble(_species, feet, Quaternion.identity);
+
+            _created.Add(body.Root);
+
+            return body;
+        }
+
+        private GameObject Instantiate(GameObject asset)
+        {
+            GameObject instance = Object.Instantiate(asset);
+
+            _created.Add(instance);
+
+            return instance;
+        }
+
+        /// <summary>
+        /// Ведёт корень вперёд до заданной точки и даёт постоять. Высота корня — опора
+        /// под ним, как у отладочного водителя, но без сглаживания: проверяются ноги, а не он.
+        /// </summary>
+        private void Run(CreatureBody body, float speed, float stopZ, System.Action<int, FootPlacement> check)
+        {
+            const int STAND_FRAMES = 120;
+
+            int moveFrames = (int)(stopZ / (speed * FRAME));
+
+            for (int frame = 0; frame <= moveFrames + STAND_FRAMES; frame++)
+            {
+                float z = math.min(frame, moveFrames) * speed * FRAME;
+                float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, z);
+
+                if (FootStepper.TryFindGround(_world, root, 1.05f, 3f, out float ground))
+                    root.y = ground;
+
+                body.Root.transform.position = root;
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+                check(frame, body.Feet);
+            }
+        }
+
+        private List<float3> RecordRun()
+        {
+            List<float3> record = new List<float3>();
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+
+            Run(body, 4f, PAST_THE_STEP_Z, (frame, feet) =>
+            {
+                foreach (CreatureBone foot in body.FootBones)
+                    record.Add(body.Rig.BoneOf(foot).position);
+            });
+
+            return record;
+        }
+
+        private void AssertLegRules(CreatureBody body, string message)
+        {
+            for (int leg = 0; leg < body.FootBones.Length; leg++)
+            {
+                CharacterProportions proportions = body.Pairs[leg / 2].Body;
+                float3 hip = body.Feet.HipOf(leg / 2);
+                float3 foot = body.Rig.BoneOf(body.FootBones[leg]).position;
+                float limit = proportions.LegReach + proportions.MinFootSeparation * 0.5f + 0.001f;
+                int3 block = (int3)math.floor(foot);
+
+                Assert.LessOrEqual(foot.y, hip.y - proportions.FootClearance + 0.001f, message + ": стопа " + leg + " выше сустава");
+                Assert.LessOrEqual(math.distance(hip, foot), limit, message + ": стопа " + leg + " дальше длины ноги");
+                Assert.IsFalse(_world.IsSolid(block), message + ": стопа " + leg + " в блоке " + block);
+            }
+        }
+
+        /// <summary>Ни одна внутренняя точка меша части не лежит в твёрдом блоке.</summary>
+        /// <remarks>
+        /// Точки берутся с отступом от граней внутрь: грань, лежащая ровно на верхней
+        /// плоскости блока, — это касание, а не заход.
+        /// </remarks>
+        private void AssertOutsideBlocks(MeshFilter part, string message)
+        {
+            const float INSET = 0.03f;
+            const float STEP = 0.0625f;
+
+            Bounds bounds = part.sharedMesh.bounds;
+            Matrix4x4 toWorld = part.transform.localToWorldMatrix;
+
+            for (float x = bounds.min.x + INSET; x < bounds.max.x; x += STEP)
+            {
+                for (float y = bounds.min.y + INSET; y < bounds.max.y; y += STEP)
+                {
+                    for (float z = bounds.min.z + INSET; z < bounds.max.z; z += STEP)
+                    {
+                        float3 point = toWorld.MultiplyPoint3x4(new Vector3(x, y, z));
+                        int3 block = (int3)math.floor(point);
+
+                        Assert.IsFalse(_world.IsSolid(block), message + ": часть " + part.name + " в блоке " + block);
+                    }
+                }
+            }
+        }
+
+        private static void AssertJoint(GameObject model, Transform[] bones, CreatureBone bone, float side, float girdle)
+        {
+            Vector3 joint = model.transform.InverseTransformPoint(CreatureRigBinder.BoneOf(bones, bone).position);
+
+            Assert.AreEqual(side * QuadrupedRigConstants.LEG_SIDE, joint.x, POSITION_TOLERANCE, bone + ": сторона");
+            Assert.AreEqual(QuadrupedRigConstants.JOINT_HEIGHT, joint.y, POSITION_TOLERANCE, bone + ": высота");
+            Assert.AreEqual(girdle * QuadrupedRigConstants.GIRDLE_OFFSET, joint.z, POSITION_TOLERANCE, bone + ": пояс");
+        }
+    }
+}
