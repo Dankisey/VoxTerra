@@ -6,18 +6,10 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.TypeDrawers
 {
-    /// <summary>
-    /// Рисует <see cref="float3"/> в инспекторе сущностей Entitas тремя полями.
-    /// </summary>
     /// <remarks>
-    /// Без своего отрисовщика инспектор уходит в бесконечную рекурсию и роняет редактор
-    /// <c>StackOverflowException</c>. Причина в том, что <c>EntityDrawer</c> для незнакомого
-    /// типа перебирает его публичные члены рефлексией, а у типов <c>Unity.Mathematics</c>
-    /// есть swizzle-свойства: <c>float3.xxx</c> снова возвращает <c>float3</c>, тот снова
-    /// имеет <c>xxx</c>, и так до переполнения стека.
-    ///
-    /// Entitas находит такие классы сам: он собирает все реализации <c>ITypeDrawer</c>
-    /// из редакторских сборок. Регистрировать ничего не нужно, достаточно существовать.
+    /// Без своего отрисовщика инспектор Entitas уходит в рекурсию по swizzle-свойствам
+    /// (<c>float3.xxx</c> снова <c>float3</c>) и роняет редактор. Entitas находит
+    /// реализации <c>ITypeDrawer</c> сам, регистрировать не нужно.
     /// </remarks>
     public sealed class Float3TypeDrawer : ITypeDrawer
     {

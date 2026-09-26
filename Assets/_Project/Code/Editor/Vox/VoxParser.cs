@@ -3,34 +3,17 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Vox
 {
-    /// <summary>
-    /// Разбирает байты файла MagicaVoxel <c>.vox</c>: габариты, воксели и палитру первой модели.
-    /// </summary>
+    /// <summary>Разбирает байты MagicaVoxel <c>.vox</c>: габариты, воксели и палитру первой модели.</summary>
     /// <remarks>
-    /// Формат — контейнер вида RIFF: заголовок <c>VOX </c> плюс версия, дальше чанки
-    /// «идентификатор, длина содержимого, длина детей». Все интересные чанки лежат прямыми
-    /// детьми <c>MAIN</c>, поэтому обход тут линейный, а не рекурсивный: у чанка с непустыми
-    /// детьми содержимое и дети просто пропускаются целиком.
-    ///
-    /// Ловушки формата, каждая из которых стоит дня отладки:
-    /// <list type="bullet">
-    /// <item>индекс цвета вокселя начинается с единицы, а чанк <c>RGBA</c> читается с нуля —
-    /// поэтому запись <c>i</c> палитры файла кладётся в <c>Palette[i + 1]</c>;</item>
-    /// <item>в файле может быть несколько моделей (чанк <c>PACK</c>); берём первую пару
-    /// <c>SIZE</c>/<c>XYZI</c>, остальные считаем и отдаём числом наружу, чтобы импортёр
-    /// мог предупредить;</item>
-    /// <item>чанка <c>RGBA</c> может не быть вовсе. Палитру по умолчанию из спецификации
-    /// мы <b>не воспроизводим</b>: наш арт-пайплайн красит часть тонировкой, а белый воксель
-    /// даёт ровно цвет тонировки — то есть белая заливка тут не заглушка, а рабочий результат.
-    /// Импортёр про это предупреждает.</item>
-    /// </list>
+    /// Все нужные чанки — прямые дети <c>MAIN</c>, поэтому обход линейный. Ловушки формата:
+    /// индекс цвета вокселя начинается с единицы, а <c>RGBA</c> — с нуля; моделей может быть
+    /// несколько (берём первую); палитры может не быть — тогда воксели белые, и это рабочий
+    /// результат, потому что цвет части задаёт тонировка.
     /// </remarks>
     public static class VoxParser
     {
         private const int HEADER_SIZE = 8;
-        private const int CHUNK_HEADER_SIZE = 12;
         private const int PALETTE_SIZE = 256;
-        private const int BYTES_PER_INT = 4;
         private const int BYTES_PER_VOXEL = 4;
         private const int BYTES_PER_COLOR = 4;
         private const int SIZE_COMPONENT_COUNT = 3;
@@ -40,87 +23,47 @@ namespace _Project.Code.Editor.Vox
         private const string VOXELS_ID = "XYZI";
         private const string PALETTE_ID = "RGBA";
 
-        private static readonly Color32 White = new Color32(255, 255, 255, 255);
-        private static readonly Color32 Empty = new Color32(0, 0, 0, 0);
+        private static readonly Color32 White = new(255, 255, 255, 255);
+        private static readonly Color32 Empty = new(0, 0, 0, 0);
 
-        /// <summary>Разбирает файл целиком. Возвращает <c>false</c> и текст ошибки, если байты не похожи на <c>.vox</c>.</summary>
         public static bool TryParse(byte[] bytes, out VoxModel model, out string error)
         {
             model = null;
 
-            if (bytes == null || bytes.Length < HEADER_SIZE + CHUNK_HEADER_SIZE)
-            {
-                error = "Файл короче заголовка .vox";
-
+            if (TryReadMain(bytes, out VoxChunk main, out error) == false)
                 return false;
-            }
-
-            if (ReadId(bytes, 0) != MAGIC)
-            {
-                error = "Файл не начинается с сигнатуры VOX";
-
-                return false;
-            }
-
-            if (ReadId(bytes, HEADER_SIZE) != MAIN_ID)
-            {
-                error = "После заголовка нет чанка MAIN";
-
-                return false;
-            }
-
-            int mainContentSize = ReadInt(bytes, HEADER_SIZE + BYTES_PER_INT);
-            int mainChildrenSize = ReadInt(bytes, HEADER_SIZE + BYTES_PER_INT * 2);
-            int offset = HEADER_SIZE + CHUNK_HEADER_SIZE + mainContentSize;
-            int end = math.min(bytes.Length, offset + mainChildrenSize);
 
             int3 size = int3.zero;
             VoxVoxel[] voxels = null;
             Color32[] palette = null;
             int modelCount = 0;
+            int offset = main.ChildrenStart;
+            int end = math.min(bytes.Length, main.ChildrenStart + main.ChildrenSize);
 
-            while (offset + CHUNK_HEADER_SIZE <= end)
+            while (offset + VoxChunk.HEADER_SIZE <= end)
             {
-                string id = ReadId(bytes, offset);
-                int contentSize = ReadInt(bytes, offset + BYTES_PER_INT);
-                int childrenSize = ReadInt(bytes, offset + BYTES_PER_INT * 2);
-                int content = offset + CHUNK_HEADER_SIZE;
+                VoxChunk chunk = VoxChunk.ReadAt(bytes, offset);
 
-                if (contentSize < 0 || childrenSize < 0 || content + contentSize > end)
+                if (chunk.IsInside(end) == false)
                 {
-                    error = "Чанк " + id + " выходит за границы файла";
+                    error = $"Чанк {chunk.Id} выходит за границы файла";
 
                     return false;
                 }
 
-                if (id == SIZE_ID)
-                {
-                    if (contentSize < BYTES_PER_INT * SIZE_COMPONENT_COUNT)
-                    {
-                        error = "Чанк SIZE короче трёх целых";
+                bool isFirstVoxels = chunk.Id == VOXELS_ID && voxels == null;
+                bool isFirstPalette = chunk.Id == PALETTE_ID && palette == null;
 
-                        return false;
-                    }
+                if (chunk.Id == SIZE_ID && TryCountSize(bytes, chunk, ref modelCount, ref size, out error) == false)
+                    return false;
 
-                    modelCount++;
+                if (isFirstVoxels && TryReadVoxels(bytes, chunk, out voxels, out error) == false)
+                    return false;
 
-                    if (modelCount == 1)
-                        size = ReadSize(bytes, content);
-                }
+                if (isFirstPalette && TryReadPalette(bytes, chunk, out palette, out error) == false)
+                    return false;
 
-                if (id == VOXELS_ID && voxels == null)
-                {
-                    if (TryReadVoxels(bytes, content, contentSize, out voxels, out error) == false)
-                        return false;
-                }
-
-                if (id == PALETTE_ID && palette == null)
-                {
-                    if (TryReadPalette(bytes, content, contentSize, out palette, out error) == false)
-                        return false;
-                }
-
-                offset = content + contentSize + childrenSize;
+                offset = chunk.NextOffset;
             }
 
             if (modelCount == 0)
@@ -138,27 +81,79 @@ namespace _Project.Code.Editor.Vox
             }
 
             bool hasPalette = palette != null;
-
             model = new VoxModel(size, voxels, hasPalette ? palette : WhitePalette(), hasPalette, modelCount);
             error = null;
 
             return true;
         }
 
-        private static bool TryReadVoxels(byte[] bytes, int content, int contentSize, out VoxVoxel[] voxels, out string error)
+        private static bool TryReadMain(byte[] bytes, out VoxChunk main, out string error)
+        {
+            main = default;
+            bool isLongEnough = bytes != null && bytes.Length >= HEADER_SIZE + VoxChunk.HEADER_SIZE;
+
+            if (isLongEnough == false)
+            {
+                error = "Файл короче заголовка .vox";
+
+                return false;
+            }
+
+            if (VoxByteReader.ReadId(bytes, 0) != MAGIC)
+            {
+                error = "Файл не начинается с сигнатуры VOX";
+
+                return false;
+            }
+
+            main = VoxChunk.ReadAt(bytes, HEADER_SIZE);
+
+            if (main.Id != MAIN_ID)
+            {
+                error = "После заголовка нет чанка MAIN";
+
+                return false;
+            }
+
+            error = null;
+
+            return true;
+        }
+
+        private static bool TryCountSize(byte[] bytes, VoxChunk chunk, ref int modelCount, ref int3 size, out string error)
+        {
+            if (chunk.ContentSize < VoxByteReader.INT_SIZE * SIZE_COMPONENT_COUNT)
+            {
+                error = "Чанк SIZE короче трёх целых";
+
+                return false;
+            }
+
+            modelCount++;
+
+            if (modelCount == 1)
+                size = ReadSize(bytes, chunk.ContentStart);
+
+            error = null;
+
+            return true;
+        }
+
+        private static bool TryReadVoxels(byte[] bytes, VoxChunk chunk, out VoxVoxel[] voxels, out string error)
         {
             voxels = null;
 
-            if (contentSize < BYTES_PER_INT)
+            if (chunk.ContentSize < VoxByteReader.INT_SIZE)
             {
                 error = "Чанк XYZI короче счётчика вокселей";
 
                 return false;
             }
 
-            int count = ReadInt(bytes, content);
+            int count = VoxByteReader.ReadInt(bytes, chunk.ContentStart);
+            bool fitsInChunk = count >= 0 && VoxByteReader.INT_SIZE + count * BYTES_PER_VOXEL <= chunk.ContentSize;
 
-            if (count < 0 || BYTES_PER_INT + count * BYTES_PER_VOXEL > contentSize)
+            if (fitsInChunk == false)
             {
                 error = "Счётчик вокселей в XYZI не сходится с длиной чанка";
 
@@ -166,11 +161,11 @@ namespace _Project.Code.Editor.Vox
             }
 
             voxels = new VoxVoxel[count];
+            int firstVoxel = chunk.ContentStart + VoxByteReader.INT_SIZE;
 
             for (int i = 0; i < count; i++)
             {
-                int at = content + BYTES_PER_INT + i * BYTES_PER_VOXEL;
-
+                int at = firstVoxel + i * BYTES_PER_VOXEL;
                 voxels[i] = new VoxVoxel(bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]);
             }
 
@@ -179,11 +174,11 @@ namespace _Project.Code.Editor.Vox
             return true;
         }
 
-        private static bool TryReadPalette(byte[] bytes, int content, int contentSize, out Color32[] palette, out string error)
+        private static bool TryReadPalette(byte[] bytes, VoxChunk chunk, out Color32[] palette, out string error)
         {
             palette = null;
 
-            if (contentSize < PALETTE_SIZE * BYTES_PER_COLOR)
+            if (chunk.ContentSize < PALETTE_SIZE * BYTES_PER_COLOR)
             {
                 error = "Чанк RGBA короче 256 цветов";
 
@@ -196,8 +191,7 @@ namespace _Project.Code.Editor.Vox
             // Запись i файла — это цвет с индексом i + 1. Последняя, 256-я, никому не принадлежит.
             for (int i = 0; i < PALETTE_SIZE - 1; i++)
             {
-                int at = content + i * BYTES_PER_COLOR;
-
+                int at = chunk.ContentStart + i * BYTES_PER_COLOR;
                 palette[i + 1] = new Color32(bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]);
             }
 
@@ -209,7 +203,6 @@ namespace _Project.Code.Editor.Vox
         private static Color32[] WhitePalette()
         {
             Color32[] palette = new Color32[PALETTE_SIZE];
-
             palette[0] = Empty;
 
             for (int i = 1; i < PALETTE_SIZE; i++)
@@ -220,29 +213,11 @@ namespace _Project.Code.Editor.Vox
 
         private static int3 ReadSize(byte[] bytes, int offset)
         {
-            return new int3(
-                ReadInt(bytes, offset),
-                ReadInt(bytes, offset + BYTES_PER_INT),
-                ReadInt(bytes, offset + BYTES_PER_INT * 2));
-        }
+            int x = VoxByteReader.ReadInt(bytes, offset);
+            int y = VoxByteReader.ReadInt(bytes, offset + VoxByteReader.INT_SIZE);
+            int z = VoxByteReader.ReadInt(bytes, offset + VoxByteReader.INT_SIZE * 2);
 
-        private static string ReadId(byte[] bytes, int offset)
-        {
-            char[] id = new char[BYTES_PER_INT];
-
-            for (int i = 0; i < BYTES_PER_INT; i++)
-                id[i] = (char)bytes[offset + i];
-
-            return new string(id);
-        }
-
-        /// <summary>Читает целое из четырёх байт в порядке от младшего — как записано в формате.</summary>
-        private static int ReadInt(byte[] bytes, int offset)
-        {
-            return bytes[offset]
-                   | bytes[offset + 1] << 8
-                   | bytes[offset + 2] << 16
-                   | bytes[offset + 3] << 24;
+            return new int3(x, y, z);
         }
     }
 }

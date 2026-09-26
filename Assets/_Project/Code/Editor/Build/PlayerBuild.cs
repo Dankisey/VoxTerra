@@ -5,15 +5,8 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Build
 {
-    /// <summary>Сборка Windows-билда одной командой из терминала.</summary>
-    /// <remarks>
-    /// Нужна затем, что почти всё в этом проекте проверяется двумя процессами: хост в
-    /// редакторе, второй участник билдом. Без такой точки входа билд собирается только
-    /// руками через окно Build Settings, и агент не может отдать проверку готовой.
-    ///
-    /// Список сцен берётся из Build Settings, а не задаётся здесь: иначе он разъедется
-    /// с тем, что открывает редактор.
-    /// </remarks>
+    /// <summary>Windows-билд одной командой: второй участник проверки запускается билдом.</summary>
+    /// <remarks>Сцены берутся из Build Settings, чтобы не разъехаться с редактором.</remarks>
     public static class PlayerBuild
     {
         private const string OUTPUT_PATH = "Builds/CubePG.exe";
@@ -21,7 +14,7 @@ namespace _Project.Code.Editor.Build
         [MenuItem("_Project/Build Windows Player")]
         public static void BuildWindows()
         {
-            BuildPlayerOptions options = new BuildPlayerOptions
+            BuildPlayerOptions options = new()
             {
                 scenes = ScenePaths(),
                 locationPathName = OUTPUT_PATH,
@@ -29,16 +22,12 @@ namespace _Project.Code.Editor.Build
                 options = BuildOptions.Development
             };
 
-            BuildReport report = BuildPipeline.BuildPlayer(options);
+            BuildSummary summary = BuildPipeline.BuildPlayer(options).summary;
 
-            if (report.summary.result == BuildResult.Succeeded)
-            {
-                Debug.Log($"[PlayerBuild] succeeded: {report.summary.totalSize} bytes at {OUTPUT_PATH}");
+            if (summary.result != BuildResult.Succeeded)
+                throw new Exception($"[PlayerBuild] failed with {summary.result}");
 
-                return;
-            }
-
-            throw new Exception($"[PlayerBuild] failed with {report.summary.result}");
+            Debug.Log($"[PlayerBuild] succeeded: {summary.totalSize} bytes at {OUTPUT_PATH}");
         }
 
         private static string[] ScenePaths()

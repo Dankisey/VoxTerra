@@ -1,12 +1,6 @@
 namespace _Project.Code.Editor.Vox
 {
-    /// <summary>
-    /// Один воксель из чанка <c>XYZI</c>: координаты в осях файла и индекс цвета в палитре.
-    /// </summary>
-    /// <remarks>
-    /// Оси здесь — <b>файловые</b>, то есть вверх смотрит Z, а не Y. Перекладка в оси Unity
-    /// живёт в одном месте, в <see cref="VoxMeshBuilder"/>, и больше нигде.
-    /// </remarks>
+    /// <remarks>Оси файловые — вверх смотрит Z. В оси Unity перекладывает только <see cref="VoxMeshBuilder"/>.</remarks>
     public readonly struct VoxVoxel
     {
         public readonly byte X;

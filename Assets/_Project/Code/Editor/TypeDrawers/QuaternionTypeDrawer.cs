@@ -6,16 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.TypeDrawers
 {
-    /// <summary>
-    /// Рисует <see cref="quaternion"/> в инспекторе сущностей Entitas углами Эйлера.
-    /// </summary>
-    /// <remarks>
-    /// Углы, а не четыре числа: на глаз поворот читается только градусами. Обратно они
-    /// переводятся сразу, поэтому поле остаётся редактируемым.
-    ///
-    /// Как и у остальных типов <c>Unity.Mathematics</c>, без своего отрисовщика инспектор
-    /// уходит в рекурсию по swizzle-свойствам поля <c>value</c> и роняет редактор.
-    /// </remarks>
+    /// <remarks>Углами Эйлера: поворот на глаз читается только градусами.</remarks>
     public sealed class QuaternionTypeDrawer : ITypeDrawer
     {
         public bool HandlesType(Type type)

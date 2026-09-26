@@ -5,18 +5,10 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Vox
 {
-    /// <summary>
-    /// Импортирует файл MagicaVoxel <c>.vox</c> как <see cref="Mesh"/> части персонажа.
-    /// </summary>
+    /// <summary>Импортирует MagicaVoxel <c>.vox</c> как меш части персонажа.</summary>
     /// <remarks>
-    /// Результат импорта — сам меш, он же главный объект ассета: каталог частей ссылается
-    /// прямо на него, без промежуточного префаба.
-    ///
-    /// Размер вокселя не задаётся числом, а выводится из кратности <see cref="VoxDetail"/>:
-    /// свободный float позволял поставить кратность вроде 1.5 и тихо развалить стыки частей.
-    ///
-    /// Меняешь код разбора или сборки меша — <b>подними <see cref="IMPORTER_VERSION"/></b>,
-    /// иначе Unity оставит в кэше старый результат и правка не поедет.
+    /// Меняешь результат разбора или сборки меша — подними <see cref="IMPORTER_VERSION"/>,
+    /// иначе Unity оставит в кэше старый меш.
     /// </remarks>
     [ScriptedImporter(IMPORTER_VERSION, EXTENSION)]
     public sealed class VoxImporter : ScriptedImporter
@@ -29,10 +21,8 @@ namespace _Project.Code.Editor.Vox
         [SerializeField] private VoxPivot _pivot = VoxPivot.BottomCenter;
         [SerializeField] private Vector3 _customPivotVoxels;
 
-        /// <summary>Размер вокселя этой модели в метрах.</summary>
         public float VoxelSize => VoxelSizeOf(_detail);
 
-        /// <summary>Размер вокселя модели заданной кратности, в метрах.</summary>
         public static float VoxelSizeOf(VoxDetail detail)
         {
             return CharacterCatalogLimits.ART_VOXEL_SIZE / (int)detail;
@@ -49,11 +39,7 @@ namespace _Project.Code.Editor.Vox
                 return;
             }
 
-            if (model.ModelCount > 1)
-                context.LogImportWarning("В файле несколько моделей, импортирована первая");
-
-            if (model.HasPalette == false)
-                context.LogImportWarning("В файле нет палитры, все воксели импортированы белыми");
+            WarnAboutSimplifications(model, context);
 
             string name = Path.GetFileNameWithoutExtension(context.assetPath);
             Vector3 pivot = VoxMeshBuilder.PivotOf(model, _pivot, _customPivotVoxels);
@@ -61,6 +47,15 @@ namespace _Project.Code.Editor.Vox
 
             context.AddObjectToAsset(MESH_ID, mesh);
             context.SetMainObject(mesh);
+        }
+
+        private static void WarnAboutSimplifications(VoxModel model, AssetImportContext context)
+        {
+            if (model.ModelCount > 1)
+                context.LogImportWarning("В файле несколько моделей, импортирована первая");
+
+            if (model.HasPalette == false)
+                context.LogImportWarning("В файле нет палитры, все воксели импортированы белыми");
         }
     }
 }

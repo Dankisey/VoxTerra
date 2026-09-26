@@ -6,21 +6,11 @@ using UnityEngine;
 
 namespace _Project.Code.Editor.Combat
 {
-    /// <summary>
-    /// Раскладывает боевой контент по ассетам: по файлу на определение плюс один общий.
-    /// </summary>
+    /// <summary>Раскладывает боевой контент из <see cref="CombatCatalogDefaults"/> по ассетам.</summary>
     /// <remarks>
-    /// <b>Числа живут в <see cref="CombatCatalogDefaults"/>, а файлы производны от них.</b>
-    /// Поэтому раскладку можно повторять: инструмент переписывает существующие файлы
-    /// и убирает те, которых в наборе больше нет. Отсюда же правило, которое легко нарушить
-    /// по невнимательности — <b>подобрал число в инспекторе, перенеси его в код той же
-    /// задачей</b>, иначе следующий прогон молча вернёт прежнее значение.
-    ///
-    /// <b>Файл переписывается, а не создаётся заново, и это главное требование к инструменту.</b>
-    /// Раньше он удалял ассеты и создавал их заново — с новыми GUID, — а на определения
-    /// ссылаются файлы, которых он не касается: стартовый набор способностей
-    /// в <c>PlayerSettings</c> и позы в <c>CombatAnimationCatalog</c>. Любая пересборка
-    /// молча обрывала эти ссылки, и обнаруживалось это уже в игре.
+    /// Подобрал число в инспекторе — перенеси его в код той же задачей, иначе пересборка вернёт прежнее.
+    /// Файлы переписываются, а не создаются заново: на их GUID ссылаются <c>PlayerSettings</c>
+    /// и <c>CombatAnimationCatalog</c>, и пересоздание молча обрывало эти ссылки.
     /// </remarks>
     public static class CombatContentBuilder
     {
@@ -38,8 +28,8 @@ namespace _Project.Code.Editor.Combat
         public static void Rebuild()
         {
             CombatCatalogData definitions = CombatCatalogDefaults.CreateM5Baseline();
-            Dictionary<Object, Object> assetOf = new Dictionary<Object, Object>();
-            HashSet<string> written = new HashSet<string>();
+            Dictionary<Object, Object> assetOf = new();
+            HashSet<string> written = new();
 
             EnsureFolder(DAMAGE_TYPES);
             EnsureFolder(STATS);
@@ -80,41 +70,25 @@ namespace _Project.Code.Editor.Combat
             Debug.Log("Combat content rebuilt into " + ROOT);
         }
 
-        /// <summary>Переписывает файл каждого определения, сохраняя его GUID.</summary>
         /// <remarks>
-        /// Существующий ассет используется как оболочка: в него копируются поля собранного
-        /// в памяти определения, а сам файл остаётся тем же. Ассет другого типа переписать
-        /// нельзя, поэтому при смене вида (оружие ближнего боя стало луком) файл создаётся
-        /// заново — вместе с новым GUID, и ссылки на него придётся проставить руками.
+        /// Ассет другого типа переписать нельзя: при смене вида (катана стала луком) файл создаётся
+        /// заново с новым GUID, и ссылки на него придётся проставить руками.
         /// </remarks>
         private static void Write<T>(
             string folder,
             IReadOnlyList<T> definitions,
             Dictionary<Object, Object> assetOf,
-            HashSet<string> written) where T : CombatDefinition
+            HashSet<string> written
+        ) where T : CombatDefinition
         {
-            for (int i = 0; i < definitions.Count; i++)
+            foreach (T definition in definitions)
             {
-                T definition = definitions[i];
-
                 if (definition == null)
                     continue;
 
                 string name = NameOf(definition);
-                string path = ROOT + "/" + folder + "/" + name + ".asset";
-                CombatDefinition asset = AssetDatabase.LoadAssetAtPath<CombatDefinition>(path);
-
-                if (asset != null && asset.GetType() != definition.GetType())
-                {
-                    AssetDatabase.DeleteAsset(path);
-                    asset = null;
-                }
-
-                if (asset == null)
-                {
-                    asset = (CombatDefinition)ScriptableObject.CreateInstance(definition.GetType());
-                    AssetDatabase.CreateAsset(asset, path);
-                }
+                string path = $"{ROOT}/{folder}/{name}.asset";
+                CombatDefinition asset = LoadOrCreateAssetOfType(path, definition.GetType());
 
                 EditorUtility.CopySerialized(definition, asset);
                 asset.name = name;
@@ -124,17 +98,34 @@ namespace _Project.Code.Editor.Combat
             }
         }
 
+        private static CombatDefinition LoadOrCreateAssetOfType(string path, System.Type type)
+        {
+            CombatDefinition asset = AssetDatabase.LoadAssetAtPath<CombatDefinition>(path);
+            bool hasOtherType = asset != null && asset.GetType() != type;
+
+            if (hasOtherType)
+            {
+                AssetDatabase.DeleteAsset(path);
+                asset = null;
+            }
+
+            if (asset != null)
+                return asset;
+
+            asset = (CombatDefinition)ScriptableObject.CreateInstance(type);
+            AssetDatabase.CreateAsset(asset, path);
+
+            return asset;
+        }
+
         /// <summary>Переводит ссылки скопированного объекта с определений в памяти на их файлы.</summary>
         /// <remarks>
-        /// <see cref="EditorUtility.CopySerialized"/> копирует ссылки как есть, а собранный
-        /// в памяти граф ссылается сам на себя: без этого прохода лук указывал бы на стрелу,
-        /// которая живёт только до конца пересборки, и после перезапуска редактора поле
-        /// оказалось бы пустым. Проход идёт по всему дереву свойств, поэтому достаёт и ссылки
-        /// внутри <c>SerializeReference</c>-эффектов.
+        /// <see cref="EditorUtility.CopySerialized"/> копирует ссылки как есть: без этого прохода лук
+        /// указывал бы на стрелу, живущую только до конца пересборки.
         /// </remarks>
         private static void Rebind(Object asset, Dictionary<Object, Object> assetOf)
         {
-            SerializedObject serialized = new SerializedObject(asset);
+            SerializedObject serialized = new(asset);
             SerializedProperty property = serialized.GetIterator();
             bool changed = false;
 
@@ -156,22 +147,17 @@ namespace _Project.Code.Editor.Combat
                 serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>Убирает определения, которых в наборе больше нет.</summary>
         /// <remarks>
-        /// Убирать надо: переименованное или удалённое определение иначе остаётся лежать
-        /// файлом, на который никто не ссылается, и однажды попадает в каталог по ошибке.
-        /// Но сносить папку целиком нельзя — именно так этот инструмент однажды удалил
-        /// <c>WeaponVisualCatalog.asset</c>, руками настроенные смещения моделей оружия,
-        /// лежавшие в той же папке. Поэтому удаляются только ассеты того вида, который
-        /// инструмент сам и пишет, и только те, которых он не написал в этот раз.
+        /// Удаляются только определения, не написанные в этот раз. Папку целиком сносить нельзя:
+        /// так однажды пропал руками настроенный <c>WeaponVisualCatalog.asset</c>.
         /// </remarks>
         private static void RemoveOrphans(HashSet<string> written)
         {
             string[] guids = AssetDatabase.FindAssets("t:" + nameof(CombatDefinition), new[] { ROOT });
 
-            for (int i = 0; i < guids.Length; i++)
+            foreach (string guid in guids)
             {
-                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                string path = AssetDatabase.GUIDToAssetPath(guid);
 
                 if (written.Contains(path) == false)
                     AssetDatabase.DeleteAsset(path);
@@ -180,9 +166,9 @@ namespace _Project.Code.Editor.Combat
 
         private static string NameOf(CombatDefinition definition)
         {
-            return string.IsNullOrEmpty(definition.name)
-                ? definition.GetType().Name + "_" + definition.Id
-                : definition.name;
+            bool isUnnamed = string.IsNullOrEmpty(definition.name);
+
+            return isUnnamed ? $"{definition.GetType().Name}_{definition.Id}" : definition.name;
         }
 
         private static void EnsureFolder(string folder)
