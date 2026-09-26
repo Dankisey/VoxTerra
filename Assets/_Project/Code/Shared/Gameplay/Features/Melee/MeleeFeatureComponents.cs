@@ -3,7 +3,7 @@ using Entitas.CodeGeneration.Attributes;
 
 namespace _Project.Code.Shared.Gameplay.Features.Melee
 {
-    /// <summary>Память о цели, уже задетой конкретным экземпляром активного удара.</summary>
+    /// <summary>Эту цель этот экземпляр удара уже задел.</summary>
     [Game]
     public sealed class MeleeHitRecordComponent : IComponent
     {
