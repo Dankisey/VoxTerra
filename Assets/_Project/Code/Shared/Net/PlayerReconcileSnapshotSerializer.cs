@@ -31,6 +31,7 @@ namespace _Project.Code.Shared.Net
                 && left.LockedYaw == right.LockedYaw
                 && left.ActionClaimedTick == right.ActionClaimedTick
                 && left.ActionRequestId == right.ActionRequestId
+                && left.ActionTargetNetworkId == right.ActionTargetNetworkId
                 && left.BufferedInputUntilTick == right.BufferedInputUntilTick
                 && left.BufferedButtons == right.BufferedButtons
                 && left.BufferedActionYaw == right.BufferedActionYaw
@@ -80,6 +81,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.LockedYaw);
             writer.WriteUInt32(value.ActionClaimedTick);
             writer.WriteUInt16(value.ActionRequestId);
+            writer.WriteUInt32(value.ActionTargetNetworkId);
             writer.WriteUInt32(value.BufferedInputUntilTick);
             writer.WriteUInt8Unpacked((byte)value.BufferedButtons);
             writer.WriteSingle(value.BufferedActionYaw);
@@ -135,6 +137,7 @@ namespace _Project.Code.Shared.Net
                 LockedYaw = reader.ReadSingle(),
                 ActionClaimedTick = reader.ReadUInt32(),
                 ActionRequestId = reader.ReadUInt16(),
+                ActionTargetNetworkId = reader.ReadUInt32(),
                 BufferedInputUntilTick = reader.ReadUInt32(),
                 BufferedButtons = (PlayerInputButtons)reader.ReadUInt8Unpacked(),
                 BufferedActionYaw = reader.ReadSingle(),

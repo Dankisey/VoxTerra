@@ -18,7 +18,9 @@ namespace _Project.Code.Client.Presentation.Combat
     /// <summary>Показывает predicted и authoritative попадания, не меняя игровое состояние.</summary>
     /// <remarks>
     /// Владелец катаны проверяет текущие клиентские позы той же чистой геометрией, что и
-    /// сервер, и сразу видит косметику. Серверный broadcast с тем же ключом подавляется.
+    /// сервер, и сразу видит косметику. Серверный broadcast с тем же ключом подавляется, а если
+    /// число в нём другое — поправляет только цифру. Цифра всюду — полная сила удара с множителями
+    /// урона обеих сторон, без обрезки по здоровью цели.
     /// У зрителей предсказания нет, поэтому они показывают только подтверждённое событие.
     /// </remarks>
     public sealed class CombatFeedbackPresentationService : IInitializable, IDisposable, ITickable
@@ -32,6 +34,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private static readonly Color DamageNumberColor = new Color(1f, 0.72f, 0.08f, 1f);
 
         private readonly NetworkManager _network;
+        private readonly GameContext _game;
         private readonly CharacterViewRegistry _characters;
         private readonly CombatCatalog _combatCatalog;
         private readonly CombatAnimationCatalog _presentationCatalog;
@@ -53,6 +56,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public CombatFeedbackPresentationService(
             NetworkManager network,
+            Contexts contexts,
             CharacterViewRegistry characters,
             CombatCatalog combatCatalog,
             CombatAnimationCatalog presentationCatalog,
@@ -61,6 +65,7 @@ namespace _Project.Code.Client.Presentation.Combat
             ParrySparkPresentationService sparks)
         {
             _network = network;
+            _game = contexts.game;
             _characters = characters;
             _combatCatalog = combatCatalog;
             _presentationCatalog = presentationCatalog;
@@ -185,12 +190,19 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
             }
 
+            // Множители урона — статы обеих сторон. На хосте они лежат в самих сущностях,
+            // у чистого клиента приезжают полями моста в зеркала; спрашивает их одна функция.
+            GameEntity ownerEntity = _game.GetEntityWithNetworkId(owner.NetworkId);
+            GameEntity targetEntity = _game.GetEntityWithNetworkId(target.NetworkId);
+
             for (int effectIndex = 0; effectIndex < action.Effects.Count; effectIndex++)
             {
                 DamageCombatEffectData damage = action.Effects[effectIndex] as DamageCombatEffectData;
 
                 if (damage == null)
                     continue;
+
+                float amount = PredictedHitDamage.Of(damage.Amount, hit.DamageMultiplier, ownerEntity, targetEntity);
 
                 CombatFeedbackMessage message = new CombatFeedbackMessage(
                     owner.NetworkId,
@@ -199,10 +211,11 @@ namespace _Project.Code.Client.Presentation.Combat
                     state.ActionId,
                     (ushort)effectIndex,
                     state.ActionClaimedTick,
-                    damage.Amount * hit.DamageMultiplier,
+                    amount,
                     hit.TargetPoint,
                     direction,
-                    true);
+                    true
+                );
 
                 Present(message);
             }
@@ -232,9 +245,37 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private void Present(CombatFeedbackMessage message)
         {
-            if (_deduplicator.ShouldPresent(message) == false)
-                return;
+            CombatFeedbackDecision decision = _deduplicator.Decide(message);
 
+            switch (decision)
+            {
+                case CombatFeedbackDecision.Present:
+                    PresentHit(message);
+                    break;
+
+                case CombatFeedbackDecision.CorrectAmount:
+                    CorrectShownAmount(message);
+                    break;
+            }
+        }
+
+        /// <remarks>
+        /// Правится только текст: вспышка, hit-stop и отдача уже показаны предсказанием, и второй
+        /// раз они читались бы вторым ударом.
+        /// </remarks>
+        private void CorrectShownAmount(CombatFeedbackMessage message)
+        {
+            CombatFeedbackKey key = new CombatFeedbackKey(message);
+
+            foreach (DamageNumberVisual number in _numbers)
+            {
+                if (number.Key.Equals(key))
+                    number.ShowAmount(message.Amount);
+            }
+        }
+
+        private void PresentHit(CombatFeedbackMessage message)
+        {
             CombatFeedbackSettings settings = _presentationCatalog.Feedback;
             Vector3 numberPosition = message.Position + Vector3.up * DAMAGE_NUMBER_HEIGHT_GAP;
             float now = Time.unscaledTime;
@@ -250,10 +291,12 @@ namespace _Project.Code.Client.Presentation.Combat
             }
 
             _numbers.Add(new DamageNumberVisual(
+                new CombatFeedbackKey(message),
                 message.Amount,
                 numberPosition,
                 settings.DamageNumberLifetimeSeconds,
-                settings.DamageNumberRise));
+                settings.DamageNumberRise
+            ));
 
             if (_characters.TryGetByNetworkId(message.SourceNetworkId, out CharacterView source) && source.IsOwner)
                 source.ApplyHitStop(now, settings.HitStopSeconds);
@@ -327,8 +370,9 @@ namespace _Project.Code.Client.Presentation.Combat
             private readonly Vector3 _startPosition;
             private float _age;
 
-            public DamageNumberVisual(float amount, Vector3 position, float lifetime, float rise)
+            public DamageNumberVisual(CombatFeedbackKey key, float amount, Vector3 position, float lifetime, float rise)
             {
+                Key = key;
                 _lifetime = Mathf.Max(Mathf.Epsilon, lifetime);
                 _rise = Mathf.Max(0f, rise);
                 _startPosition = position;
@@ -336,12 +380,21 @@ namespace _Project.Code.Client.Presentation.Combat
                 _object.transform.position = position;
                 _object.transform.localScale = Vector3.one * DAMAGE_NUMBER_SCALE;
                 _text = _object.AddComponent<TextMeshPro>();
-                _text.text = Mathf.RoundToInt(amount).ToString();
                 _text.fontSize = DAMAGE_NUMBER_FONT_SIZE;
                 _text.alignment = TextAlignmentOptions.Center;
                 _text.fontStyle = FontStyles.Bold;
                 _text.color = DamageNumberColor;
                 _text.sortingOrder = DAMAGE_NUMBER_SORTING_ORDER;
+                ShowAmount(amount);
+            }
+
+            /// <summary>Какое попадание показывает цифра: по нему её находит поправка от сервера.</summary>
+            public CombatFeedbackKey Key { get; }
+
+            public void ShowAmount(float amount)
+            {
+                int shownAmount = Mathf.RoundToInt(amount);
+                _text.text = shownAmount.ToString();
             }
 
             public bool Advance(float deltaTime, Transform cameraTransform)

@@ -26,15 +26,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         private readonly CombatCatalog _catalog;
         private readonly CombatTargetPicker _picker;
         private readonly AbilityAimPointFinder _aimPoints;
+        private readonly AimedTargetFinder _aimedTargets;
         private readonly IGroup<GameEntity> _requests;
         private readonly IGroup<GameEntity> _candidates;
 
-        public ResolveAbilityTargetsSystem(Contexts contexts, IWorld world, CombatCatalog catalog)
+        public ResolveAbilityTargetsSystem(Contexts contexts, IWorld world, CombatCatalog catalog, ICombatHistory history = null)
         {
             _game = contexts.game;
             _catalog = catalog;
             _picker = new CombatTargetPicker(world);
             _aimPoints = new AbilityAimPointFinder(world, catalog);
+            _aimedTargets = new AimedTargetFinder(_game, world, catalog, history);
             _requests = _game.GetGroup(GameMatcher.AllOf(GameMatcher.AbilityUsageRequest, GameMatcher.AbilityUsageValidated)
                 .NoneOf(GameMatcher.AbilityTargets));
             _candidates = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health)
@@ -88,15 +90,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                     break;
 
                 case DirectionCombatTargetingData direction:
-                    _aimPoints.Find(usage, origin, direction.Distance, candidates, ref targets);
+                    _aimPoints.Find(usage, origin, direction.Distance, ref targets);
                     break;
 
                 case AimPointCombatTargetingData aimPoint:
-                    _aimPoints.Find(usage, origin, aimPoint.MaxDistance, candidates, ref targets);
+                    _aimPoints.Find(usage, origin, aimPoint.MaxDistance, ref targets);
                     break;
 
                 case PointFromAimCombatTargetingData pointFromAim:
-                    _aimPoints.Find(usage, origin, pointFromAim.MaxDistance, candidates, ref targets);
+                    _aimPoints.Find(usage, origin, pointFromAim.MaxDistance, ref targets);
                     break;
 
                 case RadialAroundSelfCombatTargetingData radial:
@@ -107,6 +109,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 case TargetsInVolumeCombatTargetingData volume when volume.Volume != null:
                     CombatHitShape shape = volume.Volume.ToWorld(origin, usage.Yaw);
                     _picker.Pick(shape, source, usage.SourceNetworkId, volume.Side, volume.IncludesSelf, volume.MaxTargets, candidates, ref targets);
+                    break;
+
+                case AimedTargetCombatTargetingData aimedTarget:
+                    _aimedTargets.Find(usage, source, aimedTarget, ref targets);
                     break;
             }
 

@@ -42,6 +42,8 @@ namespace _Project.Code.Shared.Net
         public event System.Action<ZoneVisualMessage> ZoneSpawned;
         public event System.Action<uint> ZoneRemoved;
 
+        private const float NEUTRAL_DAMAGE_MULTIPLIER = 1f;
+
         /// <remarks><c>Vector3</c>, а не <c>float3</c>: у FishNet для него есть готовый сериализатор.</remarks>
         private readonly SyncVar<Vector3> _velocity = new SyncVar<Vector3>();
         private readonly SyncVar<bool> _isGrounded = new SyncVar<bool>();
@@ -91,6 +93,13 @@ namespace _Project.Code.Shared.Net
 
         /// <remarks>Метку рисует обводка, и видеть её обязан прежде всего тот, кто её поставил.</remarks>
         private readonly SyncVar<uint> _markedUntilTick = new SyncVar<uint>();
+
+        /// <remarks>
+        /// Итоговые множители урона. Цифру попадания клиент рисует сам, а статов у его зеркал нет:
+        /// без этих полей цифра не знала бы ни клича бьющего, ни метки цели. Единица — «множителя нет».
+        /// </remarks>
+        private readonly SyncVar<float> _damageDealtMultiplier = new SyncVar<float>(NEUTRAL_DAMAGE_MULTIPLIER);
+        private readonly SyncVar<float> _damageTakenMultiplier = new SyncVar<float>(NEUTRAL_DAMAGE_MULTIPLIER);
 
         /// <remarks>
         /// Фаза, номер действия, удар в связке и счётчик запусков едут вместе: по одной фазе
@@ -406,6 +415,7 @@ namespace _Project.Code.Shared.Net
             SyncedFieldWriter.WriteBody(_entity, _body.Value);
             SyncedFieldWriter.WriteNetworkId(_entity, _networkId.Value);
             SyncedFieldWriter.WriteAbilityLoadout(_entity, SyncedLoadout);
+            WriteSyncedDamageMultipliers();
             TryBecomePredicted();
         }
 
@@ -458,7 +468,9 @@ namespace _Project.Code.Shared.Net
             uint invulnerableUntilTick,
             uint parryUntilTick,
             uint invisibleUntilTick,
-            uint markedUntilTick
+            uint markedUntilTick,
+            float damageDealtMultiplier,
+            float damageTakenMultiplier
         )
         {
             _velocity.Value = velocity;
@@ -469,6 +481,8 @@ namespace _Project.Code.Shared.Net
             _parryUntilTick.Value = parryUntilTick;
             _invisibleUntilTick.Value = invisibleUntilTick;
             _markedUntilTick.Value = markedUntilTick;
+            _damageDealtMultiplier.Value = damageDealtMultiplier;
+            _damageTakenMultiplier.Value = damageTakenMultiplier;
         }
 
         /// <summary>Рассылает габариты и подвижность. Зовёт сервер один раз, при спавне.</summary>
@@ -586,6 +600,8 @@ namespace _Project.Code.Shared.Net
             _abilityOneId.OnChange += OnAbilitySlotChanged;
             _abilityTwoId.OnChange += OnAbilitySlotChanged;
             _abilityThreeId.OnChange += OnAbilitySlotChanged;
+            _damageDealtMultiplier.OnChange += OnDamageMultiplierChanged;
+            _damageTakenMultiplier.OnChange += OnDamageMultiplierChanged;
         }
 
         private void OnDestroy()
@@ -597,6 +613,8 @@ namespace _Project.Code.Shared.Net
             _abilityOneId.OnChange -= OnAbilitySlotChanged;
             _abilityTwoId.OnChange -= OnAbilitySlotChanged;
             _abilityThreeId.OnChange -= OnAbilitySlotChanged;
+            _damageDealtMultiplier.OnChange -= OnDamageMultiplierChanged;
+            _damageTakenMultiplier.OnChange -= OnDamageMultiplierChanged;
         }
 
         /// <summary>Один тик персонажа: у владельца наперёд и при переигрывании, на сервере — по команде.</summary>
@@ -813,6 +831,17 @@ namespace _Project.Code.Shared.Net
         private void OnAbilitySlotChanged(ushort previous, ushort next, bool asServer)
         {
             SyncedFieldWriter.WriteAbilityLoadout(_entity, SyncedLoadout);
+        }
+
+        private void OnDamageMultiplierChanged(float previous, float next, bool asServer)
+        {
+            WriteSyncedDamageMultipliers();
+        }
+
+        /// <remarks>Два поля пишутся одним компонентом: приехать они могут в разных пакетах.</remarks>
+        private void WriteSyncedDamageMultipliers()
+        {
+            SyncedFieldWriter.WriteDamageMultipliers(_entity, _damageDealtMultiplier.Value, _damageTakenMultiplier.Value);
         }
 
         private void OnVelocityChanged(Vector3 previous, Vector3 next, bool asServer)

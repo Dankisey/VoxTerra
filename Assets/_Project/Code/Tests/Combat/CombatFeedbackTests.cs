@@ -19,8 +19,22 @@ namespace _Project.Code.Tests.Combat
             CombatFeedbackDeduplicator deduplicator = new CombatFeedbackDeduplicator();
             CombatFeedbackMessage message = Message(canMatchPrediction: true);
 
-            Assert.That(deduplicator.ShouldPresent(message), Is.True);
-            Assert.That(deduplicator.ShouldPresent(message), Is.False);
+            Assert.That(deduplicator.Decide(message), Is.EqualTo(CombatFeedbackDecision.Present));
+            Assert.That(deduplicator.Decide(message), Is.EqualTo(CombatFeedbackDecision.Skip));
+        }
+
+        /// <remarks>
+        /// Предсказание могло не знать свежего бафа: множители едут зрителю с задержкой сети.
+        /// Подтверждение с другим числом не рисует второе попадание, а правит уже показанную цифру.
+        /// </remarks>
+        [Test]
+        public void Deduplicator_AuthoritativeWithDifferentAmount_CorrectsTheShownNumberOnce()
+        {
+            CombatFeedbackDeduplicator deduplicator = new CombatFeedbackDeduplicator();
+
+            Assert.That(deduplicator.Decide(Message(amount: 20f)), Is.EqualTo(CombatFeedbackDecision.Present));
+            Assert.That(deduplicator.Decide(Message(amount: 31.2f)), Is.EqualTo(CombatFeedbackDecision.CorrectAmount));
+            Assert.That(deduplicator.Decide(Message(amount: 31.2f)), Is.EqualTo(CombatFeedbackDecision.Skip));
         }
 
         [Test]
@@ -28,9 +42,9 @@ namespace _Project.Code.Tests.Combat
         {
             CombatFeedbackDeduplicator deduplicator = new CombatFeedbackDeduplicator();
 
-            Assert.That(deduplicator.ShouldPresent(Message(targetNetworkId: 2u)), Is.True);
-            Assert.That(deduplicator.ShouldPresent(Message(targetNetworkId: 3u)), Is.True);
-            Assert.That(deduplicator.ShouldPresent(Message(targetNetworkId: 3u, effectId: 1)), Is.True);
+            Assert.That(deduplicator.Decide(Message(targetNetworkId: 2u)), Is.EqualTo(CombatFeedbackDecision.Present));
+            Assert.That(deduplicator.Decide(Message(targetNetworkId: 3u)), Is.EqualTo(CombatFeedbackDecision.Present));
+            Assert.That(deduplicator.Decide(Message(targetNetworkId: 3u, effectId: 1)), Is.EqualTo(CombatFeedbackDecision.Present));
         }
 
         /// <remarks>
@@ -44,11 +58,11 @@ namespace _Project.Code.Tests.Combat
             CombatFeedbackDeduplicator deduplicator = new CombatFeedbackDeduplicator();
 
             Assert.That(
-                deduplicator.ShouldPresent(Message(sourceKind: CombatSourceKind.Action)),
-                Is.True);
+                deduplicator.Decide(Message(sourceKind: CombatSourceKind.Action)),
+                Is.EqualTo(CombatFeedbackDecision.Present));
             Assert.That(
-                deduplicator.ShouldPresent(Message(sourceKind: CombatSourceKind.Projectile)),
-                Is.True);
+                deduplicator.Decide(Message(sourceKind: CombatSourceKind.Projectile)),
+                Is.EqualTo(CombatFeedbackDecision.Present));
         }
 
         [Test]
@@ -57,8 +71,8 @@ namespace _Project.Code.Tests.Combat
             CombatFeedbackDeduplicator deduplicator = new CombatFeedbackDeduplicator();
             CombatFeedbackMessage message = Message(canMatchPrediction: false);
 
-            Assert.That(deduplicator.ShouldPresent(message), Is.True);
-            Assert.That(deduplicator.ShouldPresent(message), Is.True);
+            Assert.That(deduplicator.Decide(message), Is.EqualTo(CombatFeedbackDecision.Present));
+            Assert.That(deduplicator.Decide(message), Is.EqualTo(CombatFeedbackDecision.Present));
         }
 
         [Test]
@@ -101,7 +115,8 @@ namespace _Project.Code.Tests.Combat
             uint targetNetworkId = 2u,
             ushort effectId = 0,
             bool canMatchPrediction = true,
-            CombatSourceKind sourceKind = CombatSourceKind.Action)
+            CombatSourceKind sourceKind = CombatSourceKind.Action,
+            float amount = 12f)
         {
             return new CombatFeedbackMessage(
                 1u,
@@ -110,7 +125,7 @@ namespace _Project.Code.Tests.Combat
                 1,
                 effectId,
                 45u,
-                12f,
+                amount,
                 new Vector3(1f, 2f, 3f),
                 Vector3.forward,
                 canMatchPrediction);

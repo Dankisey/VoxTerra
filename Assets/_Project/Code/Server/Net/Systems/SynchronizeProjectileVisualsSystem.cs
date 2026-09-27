@@ -35,7 +35,7 @@ namespace _Project.Code.Server.Net.Systems
             _objects = objects;
             _catalog = catalog;
             _projectiles = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Projectile, GameMatcher.Position, GameMatcher.Velocity));
-            _shooters = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.CombatActionState));
+            _shooters = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.CombatActionState, GameMatcher.Input));
         }
 
         public void Execute()
@@ -84,7 +84,9 @@ namespace _Project.Code.Server.Net.Systems
 
         /// <remarks>
         /// Владелец уже показал стрелу в момент выпуска. Если сервер на этом тике выпуск принял,
-        /// а стрелы не создал, предсказанную стрелу надо убрать.
+        /// а стрелы не создал, предсказанную стрелу надо убрать. Фаза начата в заявленном тике,
+        /// поэтому и сравнивается она с заявленным: локальный <c>Tick</c> клиента из другой оси,
+        /// и с ним отмена не уходила ни одному клиенту, кроме хоста.
         /// </remarks>
         private void CancelReleaseWithoutArrow(GameEntity shooter)
         {
@@ -92,7 +94,7 @@ namespace _Project.Code.Server.Net.Systems
             uint shooterNetworkId = shooter.networkId.Value;
             bool isBow = action.ActionId == (ushort)CombatActionId.Bow;
             bool isRelease = action.PhaseIndex == (byte)CombatActionPhase.Release;
-            bool releasedThisTick = action.PhaseStartedAtTick == shooter.input.Value.Tick;
+            bool releasedThisTick = action.PhaseStartedAtTick == shooter.input.Value.ClaimedTick;
             bool hasArrow = _currentKeys.Contains(KeyOf(shooterNetworkId, action.ActionInstanceId));
             bool isReleaseWithoutArrow = isBow && isRelease && releasedThisTick && hasArrow == false;
 

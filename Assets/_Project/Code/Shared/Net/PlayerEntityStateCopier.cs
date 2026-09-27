@@ -10,6 +10,8 @@ namespace _Project.Code.Shared.Net
     /// </remarks>
     internal static class PlayerEntityStateCopier
     {
+        private const uint NO_TARGET = 0u;
+
         public static PlayerSimulationState Read(GameEntity entity)
         {
             return new PlayerSimulationState
@@ -36,6 +38,7 @@ namespace _Project.Code.Shared.Net
                 LockedYaw = entity.combatActionState.LockedYaw,
                 ActionClaimedTick = entity.combatActionState.ClaimedTick,
                 ActionRequestId = entity.combatActionState.RequestId,
+                ActionTargetNetworkId = ActionTargetOf(entity),
                 BufferedInputUntilTick = entity.combatInputBuffer.ExpiresAtTick,
                 BufferedButtons = entity.combatInputBuffer.Buttons,
                 BufferedActionYaw = entity.combatInputBuffer.LockedYaw,
@@ -85,6 +88,7 @@ namespace _Project.Code.Shared.Net
                 state.ActionClaimedTick,
                 state.ActionRequestId
             );
+            entity.ReplaceCombatActionTarget(state.ActionTargetNetworkId);
             entity.ReplaceCombatInputBuffer(state.BufferedInputUntilTick, state.BufferedButtons, state.BufferedActionYaw);
             entity.ReplaceStamina(state.Stamina);
             entity.ReplaceStaminaRegenBlockedUntilTick(state.StaminaRegenBlockedUntilTick);
@@ -103,6 +107,12 @@ namespace _Project.Code.Shared.Net
             );
             entity.ReplaceMoveSpeed(state.MoveSpeed);
             entity.ReplacePendingImpulse(state.PendingImpulse);
+        }
+
+        /// <remarks>Компонент появляется с первой записью шага: до неё способность ещё никого не выбирала.</remarks>
+        private static uint ActionTargetOf(GameEntity entity)
+        {
+            return entity.hasCombatActionTarget ? entity.combatActionTarget.Value : NO_TARGET;
         }
     }
 }

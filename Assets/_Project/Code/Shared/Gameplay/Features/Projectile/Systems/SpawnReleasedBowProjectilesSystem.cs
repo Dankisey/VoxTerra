@@ -4,7 +4,6 @@ using Entitas;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
-using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 
@@ -14,6 +13,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
     /// <remarks>
     /// Стрела рождается в тике выпуска, заявленном игроком, и догоняется до текущего тика
     /// по историческим позам целей — так попадание считается там, где игрок их видел.
+    /// Вылет считает <see cref="ArrowLaunch"/> — та же формула, по которой владелец уже
+    /// показал стрелу у себя.
     /// </remarks>
     public sealed class SpawnReleasedBowProjectilesSystem : IExecuteSystem
     {
@@ -69,7 +70,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             if (TryAcceptRelease(source, bow, releaseTick, tick) == false)
                 return;
 
-            GameEntity arrow = CreateArrow(source, bow, arrowDefinition, targets, releaseTick);
+            GameEntity arrow = CreateArrow(source, bow, arrowDefinition, releaseTick);
             FastForward(arrow, arrowDefinition, targets, releaseTick, tick);
         }
 
@@ -107,34 +108,33 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             return _history.TryGetPose(releaseTick, sourceNetworkId, out _);
         }
 
-        private GameEntity CreateArrow(
-            GameEntity source,
-            BowWeaponDefinition bow,
-            ProjectileDefinition arrowDefinition,
-            List<GameEntity> targets,
-            uint releaseTick
-        )
+        /// <remarks>
+        /// Стрелок стоит там, где его оставил шаг этой самой команды, — ровно там, где его
+        /// видел владелец. Поза из истории на тике выпуска для него не годится: она снята
+        /// по команде, пришедшей раньше, и у идущего лучника уводила точку вылета назад.
+        /// </remarks>
+        private GameEntity CreateArrow(GameEntity source, BowWeaponDefinition bow, ProjectileDefinition arrowDefinition, uint releaseTick)
         {
             CombatActionStateComponent action = source.combatActionState;
-            InputCommand input = source.input.Value;
-            uint sourceNetworkId = source.networkId.Value;
-
-            float3 feet = SourceFeetAtRelease(source, releaseTick);
-            float3 position = ProjectileLaunchPoint.AtChestOf(feet, source.capsuleShape.Height);
-            float speed = BowMath.Speed(bow, action.ClaimedTick, releaseTick);
-            float lifetimeDistance = speed * arrowDefinition.LifetimeTicks * SimulationTime.TICK_DELTA;
-            float maximumDistance = ProjectileAim.SightDistance(speed, arrowDefinition.Gravity, lifetimeDistance);
-            float3 aimPoint = ProjectileAim.PointOf(_world, _catalog.Aim, feet, input, maximumDistance, targets, sourceNetworkId);
-            float3 velocity = ProjectileAim.VelocityToward(position, aimPoint, speed, arrowDefinition.Gravity);
+            ArrowLaunch launch = ArrowLaunch.Of(
+                _world,
+                _catalog.Aim,
+                bow,
+                arrowDefinition,
+                source.position.Value,
+                source.capsuleShape.Height,
+                action.ClaimedTick,
+                source.input.Value
+            );
             uint lifetimeEndsAtTick = releaseTick + (uint)arrowDefinition.LifetimeTicks;
             float damageMultiplier = BowMath.DamageMultiplier(bow, action.ClaimedTick, releaseTick);
 
             GameEntity arrow = _game.CreateEntity();
-            arrow.AddPosition(position);
-            arrow.AddVelocity(velocity);
+            arrow.AddPosition(launch.Position);
+            arrow.AddVelocity(launch.Velocity);
             arrow.AddProjectile(
                 arrowDefinition.Id,
-                sourceNetworkId,
+                source.networkId.Value,
                 action.ActionInstanceId,
                 releaseTick,
                 lifetimeEndsAtTick,
@@ -142,16 +142,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             );
 
             return arrow;
-        }
-
-        private float3 SourceFeetAtRelease(GameEntity source, uint releaseTick)
-        {
-            if (_history == null)
-                return source.position.Value;
-
-            _history.TryGetPose(releaseTick, source.networkId.Value, out CombatHistoryPose pose);
-
-            return pose.Position;
         }
 
         private void FastForward(

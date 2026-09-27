@@ -5,13 +5,30 @@ using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
+    /// <summary>Что делать с пришедшим попаданием.</summary>
+    public enum CombatFeedbackDecision
+    {
+        /// <summary>Показать целиком: цифру, вспышку, hit-stop и отдачу.</summary>
+        Present,
+
+        /// <summary>Уже показано ровно с этим числом.</summary>
+        Skip,
+
+        /// <summary>Уже показано, но с другим числом: поправить только цифру.</summary>
+        CorrectAmount
+    }
+
     /// <summary>Не даёт серверному подтверждению повторить уже показанную косметику владельца.</summary>
+    /// <remarks>
+    /// Предсказание знает множители урона с задержкой сети и на старте бафа может ошибиться в числе.
+    /// Тогда подтверждение правит цифру, а не рисует попадание второй раз.
+    /// </remarks>
     public sealed class CombatFeedbackDeduplicator
     {
         private const int DEFAULT_CAPACITY = 128;
 
         private readonly int _capacity;
-        private readonly HashSet<CombatFeedbackKey> _seen = new HashSet<CombatFeedbackKey>();
+        private readonly Dictionary<CombatFeedbackKey, float> _shownAmounts = new Dictionary<CombatFeedbackKey, float>();
         private readonly Queue<CombatFeedbackKey> _order = new Queue<CombatFeedbackKey>();
 
         public CombatFeedbackDeduplicator(int capacity = DEFAULT_CAPACITY)
@@ -19,33 +36,43 @@ namespace _Project.Code.Client.Presentation.Combat
             _capacity = Math.Max(1, capacity);
         }
 
-        /// <summary>Возвращает <c>true</c>, если событие надо показать впервые.</summary>
-        public bool ShouldPresent(CombatFeedbackMessage message)
+        public CombatFeedbackDecision Decide(CombatFeedbackMessage message)
         {
             if (message.CanMatchPrediction == false)
-                return true;
+                return CombatFeedbackDecision.Present;
 
             CombatFeedbackKey key = new CombatFeedbackKey(message);
 
-            if (_seen.Add(key) == false)
-                return false;
+            if (_shownAmounts.TryGetValue(key, out float shownAmount) == false)
+            {
+                Remember(key, message.Amount);
 
-            _order.Enqueue(key);
-            Trim();
+                return CombatFeedbackDecision.Present;
+            }
 
-            return true;
+            bool isSameAmount = shownAmount == message.Amount;
+
+            if (isSameAmount)
+                return CombatFeedbackDecision.Skip;
+
+            _shownAmounts[key] = message.Amount;
+
+            return CombatFeedbackDecision.CorrectAmount;
         }
 
         public void Clear()
         {
-            _seen.Clear();
+            _shownAmounts.Clear();
             _order.Clear();
         }
 
-        private void Trim()
+        private void Remember(CombatFeedbackKey key, float amount)
         {
+            _shownAmounts.Add(key, amount);
+            _order.Enqueue(key);
+
             while (_order.Count > _capacity)
-                _seen.Remove(_order.Dequeue());
+                _shownAmounts.Remove(_order.Dequeue());
         }
     }
 

@@ -108,7 +108,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return WithStartedAction(state, input, CombatActionId.Katana, CombatActionPhase.Windup, endsAtTick, (byte)comboIndex);
         }
 
-        /// <remarks>Способность стартует только из чистого состояния: ни атаку, ни рывок она не отменяет.</remarks>
+        /// <remarks>
+        /// Способность стартует только из чистого состояния: ни атаку, ни рывок она не отменяет.
+        /// Таргетная без цели под перекрестием не стартует вовсе, и нажатие пропадает, как
+        /// при пустом слоте: в буфере оно перебивало бы атаку по приоритету, а цель, случайно
+        /// попавшая под перекрестие позже, получила бы метку, в которую игрок не целился.
+        /// </remarks>
         private static PlayerSimulationState TryStartAbility(PlayerSimulationState state, InputCommand input, AbilitySlots abilities, int slot)
         {
             bool hasCleanState = state.ActionId == (ushort)CombatActionId.None
@@ -122,10 +127,16 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 return CombatInputBufferFiller.Clear(state);
 
             AbilityDefinition definition = abilities.At(slot);
+
+            if (AimedTargetRules.CanStart(definition, state.Movement.Position, input) == false)
+                return CombatInputBufferFiller.Clear(state);
+
             uint endsAtTick = input.ClaimedTick + (uint)definition.WindupTicks;
             state = AbilityRules.Use(state, definition, slot, input.ClaimedTick);
+            state = WithStartedAction(state, input, CombatActionId.Ability, CombatActionPhase.Windup, endsAtTick, (byte)slot);
+            state.ActionTargetNetworkId = AimedTargetRules.TargetOf(definition, input);
 
-            return WithStartedAction(state, input, CombatActionId.Ability, CombatActionPhase.Windup, endsAtTick, (byte)slot);
+            return state;
         }
 
         private static PlayerSimulationState TryStartBow(PlayerSimulationState state, InputCommand input, BowWeaponDefinition bow)
@@ -157,6 +168,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             state.LockedYaw = state.BufferedActionYaw;
             state.ActionClaimedTick = input.ClaimedTick;
             state.ActionRequestId = input.RequestId;
+            state.ActionTargetNetworkId = AimedTargetRules.NO_TARGET;
             state.DodgeIFramesUntilTick = 0u;
 
             return CombatInputBufferFiller.Clear(state);

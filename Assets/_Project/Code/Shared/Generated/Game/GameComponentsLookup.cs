@@ -32,60 +32,62 @@ public static class GameComponentsLookup {
     public const int AbilityUsageRequest = 21;
     public const int AbilityUsageValidated = 22;
     public const int CombatActionState = 23;
-    public const int CombatInputBuffer = 24;
-    public const int EquippedWeaponId = 25;
-    public const int CleanseRequest = 26;
-    public const int KnockbackRequest = 27;
-    public const int NextEffectBatchId = 28;
-    public const int PendingImpulse = 29;
-    public const int ProjectileSpawnRequest = 30;
-    public const int StaggerRequest = 31;
-    public const int StaggerUntilTick = 32;
-    public const int CombatModeUntilTick = 33;
-    public const int DodgeIFramesUntilTick = 34;
-    public const int Stamina = 35;
-    public const int StaminaRegenBlockedUntilTick = 36;
-    public const int DamageAllowed = 37;
-    public const int DamageApplied = 38;
-    public const int DamageHistoricalStateValidated = 39;
-    public const int DamageParried = 40;
-    public const int DamagePvPAccepted = 41;
-    public const int DamageRequest = 42;
-    public const int DamageValidated = 43;
-    public const int Dead = 44;
-    public const int DeathTick = 45;
-    public const int EffectInvulnerabilityUntilTick = 46;
-    public const int HealRequest = 47;
-    public const int Health = 48;
-    public const int InvisibilityRequest = 49;
-    public const int InvisibleUntilTick = 50;
-    public const int InvulnerabilityRequest = 51;
-    public const int LastDamagedTick = 52;
-    public const int Lifesteal = 53;
-    public const int LifestealRequest = 54;
-    public const int ParryRequest = 55;
-    public const int ParryWindow = 56;
-    public const int PvPEnabled = 57;
-    public const int RespawnAtTick = 58;
-    public const int SpawnPosition = 59;
-    public const int SpawnProtectionUntilTick = 60;
-    public const int TeamId = 61;
-    public const int MeleeHitRecord = 62;
-    public const int CapsuleShape = 63;
-    public const int Projectile = 64;
-    public const int SimulationTick = 65;
-    public const int CombatStatModifiers = 66;
-    public const int CombatStats = 67;
-    public const int CombatStatsDirty = 68;
-    public const int MoveSpeed = 69;
-    public const int StatModifierRequest = 70;
-    public const int CombatStatuses = 71;
-    public const int StatusApplyRequest = 72;
-    public const int StatusDispelRequest = 73;
-    public const int Zone = 74;
-    public const int ZoneSpawnRequest = 75;
+    public const int CombatActionTarget = 24;
+    public const int CombatInputBuffer = 25;
+    public const int EquippedWeaponId = 26;
+    public const int CleanseRequest = 27;
+    public const int KnockbackRequest = 28;
+    public const int NextEffectBatchId = 29;
+    public const int PendingImpulse = 30;
+    public const int ProjectileSpawnRequest = 31;
+    public const int StaggerRequest = 32;
+    public const int StaggerUntilTick = 33;
+    public const int CombatModeUntilTick = 34;
+    public const int DodgeIFramesUntilTick = 35;
+    public const int Stamina = 36;
+    public const int StaminaRegenBlockedUntilTick = 37;
+    public const int DamageAllowed = 38;
+    public const int DamageApplied = 39;
+    public const int DamageHistoricalStateValidated = 40;
+    public const int DamageParried = 41;
+    public const int DamagePvPAccepted = 42;
+    public const int DamageRequest = 43;
+    public const int DamageValidated = 44;
+    public const int Dead = 45;
+    public const int DeathTick = 46;
+    public const int EffectInvulnerabilityUntilTick = 47;
+    public const int HealRequest = 48;
+    public const int Health = 49;
+    public const int InvisibilityRequest = 50;
+    public const int InvisibleUntilTick = 51;
+    public const int InvulnerabilityRequest = 52;
+    public const int LastDamagedTick = 53;
+    public const int Lifesteal = 54;
+    public const int LifestealRequest = 55;
+    public const int ParryRequest = 56;
+    public const int ParryWindow = 57;
+    public const int PvPEnabled = 58;
+    public const int RespawnAtTick = 59;
+    public const int SpawnPosition = 60;
+    public const int SpawnProtectionUntilTick = 61;
+    public const int SyncedDamageMultipliers = 62;
+    public const int TeamId = 63;
+    public const int MeleeHitRecord = 64;
+    public const int CapsuleShape = 65;
+    public const int Projectile = 66;
+    public const int SimulationTick = 67;
+    public const int CombatStatModifiers = 68;
+    public const int CombatStats = 69;
+    public const int CombatStatsDirty = 70;
+    public const int MoveSpeed = 71;
+    public const int StatModifierRequest = 72;
+    public const int CombatStatuses = 73;
+    public const int StatusApplyRequest = 74;
+    public const int StatusDispelRequest = 75;
+    public const int Zone = 76;
+    public const int ZoneSpawnRequest = 77;
 
-    public const int TotalComponents = 76;
+    public const int TotalComponents = 78;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -112,6 +114,7 @@ public static class GameComponentsLookup {
         "AbilityUsageRequest",
         "AbilityUsageValidated",
         "CombatActionState",
+        "CombatActionTarget",
         "CombatInputBuffer",
         "EquippedWeaponId",
         "CleanseRequest",
@@ -149,6 +152,7 @@ public static class GameComponentsLookup {
         "RespawnAtTick",
         "SpawnPosition",
         "SpawnProtectionUntilTick",
+        "SyncedDamageMultipliers",
         "TeamId",
         "MeleeHitRecord",
         "CapsuleShape",
@@ -191,6 +195,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityUsageRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityUsageValidatedComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionStateComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionTargetComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.CombatInputBufferComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.EquippedWeaponIdComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatEffects.CleanseRequestComponent),
@@ -228,6 +233,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Health.RespawnAtTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.SpawnPositionComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.SpawnProtectionUntilTickComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Health.SyncedDamageMultipliersComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.TeamIdComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Melee.MeleeHitRecordComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.CapsuleShapeComponent),

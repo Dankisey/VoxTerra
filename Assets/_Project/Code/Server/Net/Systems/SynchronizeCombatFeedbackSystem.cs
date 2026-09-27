@@ -14,6 +14,8 @@ namespace _Project.Code.Server.Net.Systems
     /// <remarks>
     /// Однотиковые <c>DamageApplied</c> и <c>DamageParried</c> видны здесь до cleanup.
     /// Про попадание система не решает: геометрию, PvP и здоровье к этому моменту уже проверил сервер.
+    /// В цифру уходит полная сила удара, а не списанное здоровье: на добивании иначе атакующий
+    /// видел бы одно число, а жертва и зрители — другое.
     /// </remarks>
     public sealed class SynchronizeCombatFeedbackSystem : IExecuteSystem
     {
@@ -68,7 +70,7 @@ namespace _Project.Code.Server.Net.Systems
                 request.DefinitionId,
                 request.EffectId,
                 request.OriginalTick,
-                entity.damageApplied.Amount,
+                entity.damageApplied.FullAmount,
                 impactPosition,
                 impactDirection,
                 isPredictedByOwner

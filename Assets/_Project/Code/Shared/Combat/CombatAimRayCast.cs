@@ -1,76 +1,46 @@
-using System.Collections.Generic;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Что первым попадается лучу прицела: блок мира или чужой персонаж.</summary>
+    /// <summary>Что попадается лучу прицела: блок мира или коробка персонажа.</summary>
     /// <remarks>
-    /// Перекрестие означает «сюда попадёт»: луч только по вокселям прошёл бы сквозь стоящего впереди
-    /// игрока, и снаряд ушёл бы мимо на смещение камеры. Персонаж здесь — коробка, а не капсула:
-    /// это выбор точки прицела, попадание потом считает сам снаряд.
+    /// Персонажей проверяет только клиент, по тому, что видит на экране, и присылает найденную
+    /// точку в команде. Сервер ищет лишь блоки: своих персонажей он видит в других местах,
+    /// и его точка развела бы стрелу стрелка с серверной (<c>ClaimedAimPoint</c>).
     /// </remarks>
     public static class CombatAimRayCast
     {
         private const float MIN_DIRECTION = 0.0001f;
         private const int AXIS_COUNT = 3;
 
-        /// <summary>Расстояние до первой преграды вдоль луча. Без преград — заданный предел.</summary>
-        public static float DistanceToFirstBlocker(
-            IWorld world,
-            CombatAimRay ray,
-            float maxDistance,
-            List<GameEntity> candidates,
-            uint selfNetworkId
-        )
+        /// <summary>Расстояние до первого твёрдого блока вдоль луча. Без блоков — заданный предел.</summary>
+        public static float DistanceToFirstBlock(IWorld world, CombatAimRay ray, float maxDistance)
         {
-            float distance = maxDistance;
+            bool hasHitBlock = VoxelRaycast.TryFirstSolid(world, ray.Origin, ray.Direction, maxDistance, out float blockDistance);
 
-            if (VoxelRaycast.TryFirstSolid(world, ray.Origin, ray.Direction, distance, out float wallDistance))
-                distance = wallDistance;
-
-            if (candidates == null)
-                return distance;
-
-            for (int index = 0; index < candidates.Count; index++)
-            {
-                GameEntity candidate = candidates[index];
-
-                if (IsOtherCharacter(candidate, selfNetworkId) == false)
-                    continue;
-
-                bool isCloserBlocker = TryHitBox(ray, candidate, distance, out float hitDistance) && hitDistance < distance;
-
-                if (isCloserBlocker)
-                    distance = hitDistance;
-            }
-
-            return distance;
-        }
-
-        private static bool IsOtherCharacter(GameEntity candidate, uint selfNetworkId)
-        {
-            bool isCharacter = candidate != null && candidate.isEnabled && candidate.hasCapsuleShape;
-
-            if (isCharacter == false)
-                return false;
-
-            return candidate.hasNetworkId && candidate.networkId.Value != selfNetworkId;
+            return hasHitBlock ? blockDistance : maxDistance;
         }
 
         /// <summary>Пересечение луча с коробкой персонажа: обычный slab-тест.</summary>
         /// <remarks>
-        /// Коробка растёт от ступней вверх на высоту формы и в стороны на её радиус. Луч, начавшийся
-        /// внутри, засчитывается нулевым расстоянием: камера уже стоит в цели.
+        /// Коробка, а не капсула: это выбор точки прицела, попадание потом считает сам снаряд.
+        /// Она растёт от ступней вверх на высоту и в стороны на радиус. Луч, начавшийся внутри,
+        /// засчитывается нулевым расстоянием: камера уже стоит в цели.
         /// </remarks>
-        private static bool TryHitBox(CombatAimRay ray, GameEntity candidate, float maxDistance, out float distance)
+        public static bool TryHitCharacterBox(
+            CombatAimRay ray,
+            float3 feet,
+            float radius,
+            float height,
+            float maxDistance,
+            out float distance
+        )
         {
             distance = 0f;
 
-            float3 feet = candidate.position.Value;
-            float radius = candidate.capsuleShape.Radius;
             float3 minimum = new float3(feet.x - radius, feet.y, feet.z - radius);
-            float3 maximum = new float3(feet.x + radius, feet.y + candidate.capsuleShape.Height, feet.z + radius);
+            float3 maximum = new float3(feet.x + radius, feet.y + height, feet.z + radius);
             float near = 0f;
             float far = maxDistance;
 

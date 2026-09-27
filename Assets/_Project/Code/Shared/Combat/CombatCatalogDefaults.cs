@@ -218,13 +218,11 @@ namespace _Project.Code.Shared.Combat
         private const int MARK_CHARGES = 1;
 
         /// <remarks>
-        /// Метка ставится узким сектором на всю дистанцию прицела: это выбор одной цели
-        /// взглядом, и попадает она в ближайшего, а не в первого по номеру.
+        /// Метка берёт того, кто стоит под перекрестием, и без цели не стартует. Раньше её
+        /// ставил узкий сектор от ступней по курсу: камера сидит у плеча, и цель под прицелом
+        /// в сектор не попадала, а заряд тратился.
         /// </remarks>
         private const float MARK_REACH = 12f;
-        private const float MARK_ANGLE_DEGREES = 16f;
-        private const float MARK_HIT_HEIGHT = 2.4f;
-        private const int MARK_MAX_TARGETS = 1;
         private const int MARK_DURATION_TICKS = 240;
         private const float MARK_DAMAGE_TAKEN_MULTIPLIER = 1.3f;
 
@@ -577,8 +575,6 @@ namespace _Project.Code.Shared.Combat
 
         private static AbilityDefinition CreateMark(StatDefinition damageTaken)
         {
-            CombatHitShapeDefinition markSector = ForwardSector(MARK_REACH, MARK_ANGLE_DEGREES, MARK_HIT_HEIGHT);
-
             AbilityDefinition mark = AbilityDefinition.Create(
                 MARK_ABILITY_ID,
                 MARK_COOLDOWN_TICKS,
@@ -586,7 +582,7 @@ namespace _Project.Code.Shared.Combat
                 MARK_WINDUP_TICKS,
                 MARK_ACTIVE_TICKS,
                 MARK_RECOVERY_TICKS,
-                new TargetsInVolumeCombatTargetingData(markSector, MARK_MAX_TARGETS),
+                new AimedTargetCombatTargetingData(MARK_REACH),
                 new ModifyStatCombatEffectData(damageTaken, NO_ADDITION, MARK_DAMAGE_TAKEN_MULTIPLIER, MARK_DURATION_TICKS)
             );
 

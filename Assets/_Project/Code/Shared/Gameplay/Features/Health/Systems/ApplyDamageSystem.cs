@@ -1,4 +1,3 @@
-using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using Unity.Mathematics;
 using CombatModeRules = _Project.Code.Shared.Combat.CombatMode;
@@ -7,12 +6,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
     /// <summary>Списывает прошедший фильтры урон и оставляет однотиковый <c>DamageApplied</c>.</summary>
     /// <remarks>
-    /// Множители урона обоих сторон перемножаются здесь, в самом конце: тогда число в <c>DamageApplied</c>
-    /// совпадает со списанным здоровьем, а отменённый фильтром урон ничего не пересчитывает.
+    /// Множители урона обоих сторон перемножаются здесь, в самом конце: отменённый фильтром урон
+    /// ничего не пересчитывает. В <c>DamageApplied</c> лежат два числа — списанное здоровье
+    /// и полная сила удара для цифры над целью; на добивании они расходятся.
     /// </remarks>
     public sealed class ApplyDamageSystem : IteratingSystem
     {
-        private const float NEUTRAL_MULTIPLIER = 1f;
         private const uint NO_SOURCE = 0u;
 
         private readonly GameContext _game;
@@ -38,33 +37,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             GameEntity source = SourceOf(request);
-            float amount = request.Amount * OutgoingMultiplier(source) * IncomingMultiplier(target);
-            float applied = math.min(current, amount);
+            float fullAmount = CombatDamage.FullAmount(request.Amount, source, target);
+            float applied = math.min(current, fullAmount);
             uint tick = (uint)_game.simulationTick.Value;
 
             target.ReplaceHealth(current - applied, target.health.Max);
             target.ReplaceLastDamagedTick(tick);
             ExtendCombatMode(target, source, tick);
             RevealBothSides(target, source, request);
-            entity.AddDamageApplied(applied);
+            entity.AddDamageApplied(applied, fullAmount);
         }
 
         private GameEntity SourceOf(DamageRequestComponent request)
         {
             return request.SourceNetworkId == NO_SOURCE ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
-        }
-
-        /// <remarks>Источник мог умереть или уйти — тогда единица.</remarks>
-        private static float OutgoingMultiplier(GameEntity source)
-        {
-            bool hasStats = source != null && source.hasCombatStats;
-
-            return hasStats ? source.combatStats.Value.MultiplierOf(CombatStatKind.DamageDealt) : NEUTRAL_MULTIPLIER;
-        }
-
-        private static float IncomingMultiplier(GameEntity target)
-        {
-            return target.hasCombatStats ? target.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken) : NEUTRAL_MULTIPLIER;
         }
 
         /// <remarks>

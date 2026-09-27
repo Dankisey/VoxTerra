@@ -1,4 +1,5 @@
-﻿using _Project.Code.Shared.Combat;
+﻿using System.Collections.Generic;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
@@ -44,6 +45,7 @@ namespace _Project.Code.Tests.Combat
         private const ushort TRAP_ID = 9;
         private const ushort PARRY_ID = 10;
         private const ushort SECOND_WIND_ID = 11;
+        private const ushort NEAREST_STRIKE_ID = 12;
         private const ushort TRAP_ZONE_ID = 1;
         private const ushort BURN_STATUS_ID = 1;
         private const ushort ARROW_PROJECTILE_ID = 1;
@@ -54,6 +56,9 @@ namespace _Project.Code.Tests.Combat
         private const float BASE_MOVE_SPEED = 6f;
         private const float BATTLE_CRY_SPEED_MULTIPLIER = 1.25f;
         private const float MARK_DAMAGE_TAKEN_MULTIPLIER = 1.5f;
+        private const float MARK_REACH = 12f;
+        private const float NEAREST_STRIKE_DAMAGE = 15f;
+        private const float NO_MULTIPLIER = 1f;
         private const float LEAP_SPEED = 12f;
         private const float LEAP_LIFT_SHARE = 0.5f;
         private const int SMOKE_SCREEN_INVULNERABLE_TICKS = 10;
@@ -73,14 +78,14 @@ namespace _Project.Code.Tests.Combat
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
-        private EmptyWorld _world;
+        private BlockWorld _world;
         private MovementSettings _movementSettings;
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
-            _world = new EmptyWorld();
+            _world = new BlockWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(TestCatalog());
             _systems = CreateSystems();
@@ -326,7 +331,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity caster = Caster(1u, float3.zero);
             GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
 
-            StartAbility(enemy, MARK_ID, 0);
+            StartMark(enemy, caster, 1u);
             ExecuteAndClean(1u);
             StopAction(enemy);
 
@@ -419,7 +424,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity caster = Caster(1u, float3.zero);
             GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 1.5f));
 
-            StartAbility(caster, MARK_ID, 0);
+            StartMark(caster, target, 1u);
             ExecuteAndClean(1u);
 
             Assert.That(target.health.Current, Is.EqualTo(100f).Within(0.0001f), "метка сама по себе ранит");
@@ -444,14 +449,142 @@ namespace _Project.Code.Tests.Combat
             GameEntity far = CreateCombatant(2u, new float3(0f, 0f, 2.3f));
             GameEntity near = CreateCombatant(3u, new float3(0f, 0f, 1f));
 
-            StartAbility(caster, MARK_ID, 0);
+            StartAbility(caster, NEAREST_STRIKE_ID, 0);
             ExecuteAndClean(1u);
 
-            StartAbility(caster, DASH_STRIKE_ID, 0, 2u);
-            ExecuteAndClean(2u);
+            Assert.That(near.health.Current, Is.EqualTo(100f - NEAREST_STRIKE_DAMAGE).Within(0.0001f));
+            Assert.That(far.health.Current, Is.EqualTo(100f).Within(0.0001f));
+        }
 
-            Assert.That(near.health.Current, Is.LessThan(100f - DASH_STRIKE_DAMAGE));
-            Assert.That(far.health.Current, Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f));
+        /// <remarks>
+        /// Метка берёт того, кого назвал прицел, а не ближайшего в секторе. Раньше сектор
+        /// выходил из ступней по курсу, а камера сидит у плеча: цель ровно под перекрестием
+        /// в него не попадала, а стоящая ближе по курсу — попадала.
+        /// </remarks>
+        [Test]
+        public void Mark_HitsTheClaimedTarget_RatherThanTheNearestOne()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity near = CreateCombatant(2u, new float3(0f, 0f, 1.5f));
+            GameEntity claimed = CreateCombatant(3u, new float3(1.5f, 0f, 5f));
+
+            StartMark(caster, claimed, 1u);
+            ExecuteAndClean(1u);
+
+            Assert.That(DamageTakenMultiplierOf(claimed), Is.EqualTo(MARK_DAMAGE_TAKEN_MULTIPLIER).Within(0.0001f));
+            Assert.That(DamageTakenMultiplierOf(near), Is.EqualTo(NO_MULTIPLIER).Within(0.0001f));
+        }
+
+        /// <remarks>Сторону цели проверяет сервер: клиент называет любого, кто стоит под перекрестием.</remarks>
+        [Test]
+        public void Mark_IgnoresAClaimedAlly()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity ally = CreateCombatant(2u, new float3(0f, 0f, 3f), CASTER_TEAM);
+
+            StartMark(caster, ally, 1u);
+            ExecuteAndClean(1u);
+
+            Assert.That(DamageTakenMultiplierOf(ally), Is.EqualTo(NO_MULTIPLIER).Within(0.0001f));
+        }
+
+        [Test]
+        public void Mark_IgnoresAClaimedTargetBeyondItsReach()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, MARK_REACH + 3f));
+
+            StartMark(caster, enemy, 1u);
+            ExecuteAndClean(1u);
+
+            Assert.That(DamageTakenMultiplierOf(enemy), Is.EqualTo(NO_MULTIPLIER).Within(0.0001f));
+        }
+
+        [Test]
+        public void Mark_IgnoresAClaimedTargetBehindAWall()
+        {
+            GameEntity caster = Caster(1u, new float3(0.5f, 0f, 0.5f));
+            GameEntity enemy = CreateCombatant(2u, new float3(0.5f, 0f, 6.5f));
+
+            for (int x = -2; x <= 2; x++)
+            {
+                for (int y = 0; y < 4; y++)
+                    _world.AddStone(new int3(x, y, 3));
+            }
+
+            StartMark(caster, enemy, 1u);
+            ExecuteAndClean(1u);
+
+            Assert.That(DamageTakenMultiplierOf(enemy), Is.EqualTo(NO_MULTIPLIER).Within(0.0001f));
+        }
+
+        /// <remarks>
+        /// Видимость считается от глаз, а не от ступней. Луч от ступней к середине тела цели
+        /// на ровной земле идёт ниже метра и режется любой одиночной ступенькой, поверх
+        /// которой игрок цель прекрасно видит.
+        /// </remarks>
+        [Test]
+        public void Mark_SeesTheClaimedTargetOverAOneBlockStep()
+        {
+            GameEntity caster = Caster(1u, new float3(0.5f, 0f, 0.5f));
+            GameEntity enemy = CreateCombatant(2u, new float3(0.5f, 0f, 6.5f));
+
+            _world.AddStone(new int3(0, 0, 3));
+
+            StartMark(caster, enemy, 1u);
+            ExecuteAndClean(1u);
+
+            Assert.That(DamageTakenMultiplierOf(enemy), Is.EqualTo(MARK_DAMAGE_TAKEN_MULTIPLIER).Within(0.0001f));
+        }
+
+        /// <remarks>
+        /// Промах мимо цели не тратит способность: без цели под перекрестием нажатие пропадает
+        /// целиком — ни позы, ни заряда, ни боевого режима. Раньше метка стартовала всегда
+        /// и тратила заряд, даже если выбирать было некого.
+        /// </remarks>
+        [Test]
+        public void TargetedAbility_WithNoTargetUnderCrosshair_DoesNotStartOrSpendACharge()
+        {
+            PlayerSimulationState state = NeutralState();
+
+            state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne), MarkInFirstSlot());
+
+            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
+            Assert.That(state.AbilityOneReadyAtTick, Is.EqualTo(0u));
+            Assert.That(state.CombatModeUntilTick, Is.EqualTo(0u), "несостоявшаяся способность отобрала камеру");
+            Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "промах остался ждать цели в буфере");
+        }
+
+        /// <remarks>
+        /// Цель запоминается в тик старта и доезжает до активной фазы в состоянии действия:
+        /// к концу замаха перекрестие может смотреть уже в другое место.
+        /// </remarks>
+        [Test]
+        public void TargetedAbility_WithTargetUnderCrosshair_StartsAndRemembersTheTarget()
+        {
+            PlayerSimulationState state = NeutralState();
+            InputCommand press = AimAbility(1u, PlayerInputButtons.AbilityOne, 2u, new float3(0.5f, 1f, 6f));
+
+            state = Step(state, press, MarkInFirstSlot());
+
+            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(state.AbilityOneCharges, Is.EqualTo(0));
+            Assert.That(state.ActionTargetNetworkId, Is.EqualTo(2u));
+        }
+
+        /// <remarks>Цель за пределом дальности — всё равно что никакой: способность её не достанет.</remarks>
+        [Test]
+        public void TargetedAbility_WithTargetBeyondItsReach_DoesNotStart()
+        {
+            PlayerSimulationState state = NeutralState();
+            float3 farAimPoint = new float3(0.5f, 1f, 0.5f + MARK_REACH + 1f);
+            InputCommand press = AimAbility(1u, PlayerInputButtons.AbilityOne, 2u, farAimPoint);
+
+            state = Step(state, press, MarkInFirstSlot());
+
+            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
         }
 
         /// <remarks>
@@ -556,6 +689,17 @@ namespace _Project.Code.Tests.Combat
                 state.LockedYaw,
                 state.ActionClaimedTick,
                 state.ActionRequestId);
+            entity.ReplaceCombatActionTarget(state.ActionTargetNetworkId);
+        }
+
+        private AbilitySlots MarkInFirstSlot()
+        {
+            return AbilitySlots.FromCatalog(_catalog.Definitions, MARK_ID, 0, 0);
+        }
+
+        private static float DamageTakenMultiplierOf(GameEntity entity)
+        {
+            return entity.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken);
         }
 
         private PlayerSimulationState Step(PlayerSimulationState state, InputCommand input)
@@ -702,8 +846,18 @@ namespace _Project.Code.Tests.Combat
                 0,
                 1,
                 4,
-                new TargetsInVolumeCombatTargetingData(sector, 1),
+                new AimedTargetCombatTargetingData(MARK_REACH),
                 new ModifyStatCombatEffectData(damageTaken, 0f, MARK_DAMAGE_TAKEN_MULTIPLIER, 60));
+
+            AbilityDefinition nearestStrike = AbilityDefinition.Create(
+                NEAREST_STRIKE_ID,
+                60,
+                1,
+                0,
+                1,
+                4,
+                new TargetsInVolumeCombatTargetingData(sector, 1),
+                new DamageCombatEffectData(NEAREST_STRIKE_DAMAGE, physical));
 
             AbilityDefinition leap = AbilityDefinition.Create(
                 LEAP_ID,
@@ -792,7 +946,7 @@ namespace _Project.Code.Tests.Combat
                 VolleyEffects(arrow, moveSpeed));
 
             return new CombatCatalogData(
-                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen, trap, parry, secondWind },
+                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen, trap, parry, secondWind, nearestStrike },
                 new[] { burn },
                 new[] { moveSpeed, damageDealt, damageTaken },
                 new[] { physical },
@@ -859,6 +1013,13 @@ namespace _Project.Code.Tests.Combat
                 0f,
                 tick,
                 (ushort)tick);
+        }
+
+        /// <summary>Ставит метку так, будто в тик старта под перекрестием стояла эта цель.</summary>
+        private void StartMark(GameEntity caster, GameEntity target, uint tick)
+        {
+            StartAbility(caster, MARK_ID, 0, tick);
+            caster.ReplaceCombatActionTarget(target.networkId.Value);
         }
 
         /// <summary>Возвращает сущность в нейтральное состояние: действия больше нет.</summary>
@@ -955,6 +1116,24 @@ namespace _Project.Code.Tests.Combat
                 tick);
         }
 
+        private static InputCommand AimAbility(uint tick, PlayerInputButtons button, uint aimTargetNetworkId, float3 aimPoint)
+        {
+            return new InputCommand(
+                tick,
+                float2.zero,
+                0f,
+                0f,
+                false,
+                PlayerInputButtons.None,
+                button,
+                byte.MinValue,
+                1,
+                tick,
+                aimPoint: aimPoint,
+                aimTargetNetworkId: aimTargetNetworkId
+            );
+        }
+
         private static InputCommand Idle(uint tick)
         {
             return new InputCommand(tick, float2.zero, 0f, 0f, false);
@@ -971,17 +1150,24 @@ namespace _Project.Code.Tests.Combat
             _systems.Cleanup();
         }
 
-        /// <summary>Мир без единого блока: способности здесь проверяются без помех геометрии.</summary>
-        private sealed class EmptyWorld : IWorld
+        /// <summary>Мир без блоков, пока тест сам их не поставит: геометрия мешает только там, где её просят.</summary>
+        private sealed class BlockWorld : IWorld
         {
+            private readonly HashSet<int3> _solidBlocks = new();
+
+            public void AddStone(int3 worldPosition)
+            {
+                _solidBlocks.Add(worldPosition);
+            }
+
             public BlockType GetBlock(int3 worldPosition)
             {
-                return BlockType.Air;
+                return IsSolid(worldPosition) ? BlockType.Stone : BlockType.Air;
             }
 
             public bool IsSolid(int3 worldPosition)
             {
-                return false;
+                return _solidBlocks.Contains(worldPosition);
             }
 
             public bool IsResident(int3 chunkCoordinate)

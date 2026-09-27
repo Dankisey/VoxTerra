@@ -155,4 +155,32 @@ namespace _Project.Code.Shared.Combat
         public CombatTargetSide Side => _side;
         public bool IncludesSelf => _includesSelf;
     }
+
+    /// <summary>Одна цель — тот, кто стоял под перекрестием в тик старта.</summary>
+    /// <remarks>
+    /// Без цели такая способность не стартует вовсе: промах мимо цели не тратит заряд.
+    /// Цель называет клиент лучом из своей камеры, сервер её проверяет — разбор в <c>.claude/decisions.md</c>.
+    /// </remarks>
+    [Serializable]
+    public sealed class AimedTargetCombatTargetingData : CombatTargetingData
+    {
+        [Tooltip("How far from the caster the target under the crosshair may stand, in meters.")]
+        [Min(0f)] [SerializeField] private float _maxDistance = 12f;
+
+        [Tooltip("Who counts as a target: enemies, allies of the caster, or everyone.")]
+        [SerializeField] private CombatTargetSide _side;
+
+        public AimedTargetCombatTargetingData()
+        {
+        }
+
+        public AimedTargetCombatTargetingData(float maxDistance, CombatTargetSide side = CombatTargetSide.Enemies)
+        {
+            _maxDistance = maxDistance;
+            _side = side;
+        }
+
+        public float MaxDistance => _maxDistance;
+        public CombatTargetSide Side => _side;
+    }
 }

@@ -19,9 +19,9 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 12
   _targeting:
-    rid: 4283932071950811389
+    rid: 4283932111408201849
   _effects:
-  - rid: 4283932071950811390
+  - rid: 4283932111408201850
   _selfImpulse:
     _speed: 14
     _liftShare: 0.75
@@ -29,10 +29,10 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932071950811389
+    - rid: 4283932111408201849
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932071950811390
+    - rid: 4283932111408201850
       type: {class: GrantInvulnerabilityCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _durationTicks: 12

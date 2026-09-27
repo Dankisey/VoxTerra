@@ -1,0 +1,54 @@
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Net;
+using Unity.Mathematics;
+
+namespace _Project.Code.Shared.Gameplay.Features.Ability
+{
+    /// <summary>Решает, есть ли у таргетной способности цель, с которой можно стартовать.</summary>
+    /// <remarks>
+    /// Шаг владельца видит только свою команду, поэтому и решает по ней: номер того, кто стоял
+    /// под перекрестием, и точка, в которую луч в него упёрся. Так решение переигрывается из
+    /// сохранённых команд одинаково. Сторону и видимость цели проверяет сервер
+    /// (<see cref="Systems.AimedTargetFinder"/>): других сущностей шаг не видит.
+    /// </remarks>
+    public static class AimedTargetRules
+    {
+        public const uint NO_TARGET = 0u;
+
+        /// <summary>Способность без цели под прицелом стартует всегда, таргетная — только с целью в пределах дальности.</summary>
+        public static bool CanStart(AbilityDefinition definition, float3 casterFeet, InputCommand input)
+        {
+            AimedTargetCombatTargetingData aimedTarget = AimedTargetingOf(definition);
+
+            if (aimedTarget == null)
+                return true;
+
+            bool hasClaimedTarget = input.AimTargetNetworkId != NO_TARGET;
+            bool isWithinReach = IsWithinReach(casterFeet, input.AimPoint, aimedTarget.MaxDistance);
+
+            return hasClaimedTarget && isWithinReach;
+        }
+
+        /// <summary>Кого способность запомнит на старте; у способности без цели под прицелом — никого.</summary>
+        public static uint TargetOf(AbilityDefinition definition, InputCommand input)
+        {
+            bool needsTarget = AimedTargetingOf(definition) != null;
+
+            return needsTarget ? input.AimTargetNetworkId : NO_TARGET;
+        }
+
+        /// <remarks>Дальность меряется от ступней исполнителя, одинаково в шаге и на сервере.</remarks>
+        public static bool IsWithinReach(float3 casterFeet, float3 point, float maxDistance)
+        {
+            return math.distancesq(casterFeet, point) <= maxDistance * maxDistance;
+        }
+
+        private static AimedTargetCombatTargetingData AimedTargetingOf(AbilityDefinition definition)
+        {
+            if (definition == null)
+                return null;
+
+            return definition.Targeting as AimedTargetCombatTargetingData;
+        }
+    }
+}

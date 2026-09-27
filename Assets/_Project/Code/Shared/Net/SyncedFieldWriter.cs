@@ -46,6 +46,20 @@ namespace _Project.Code.Shared.Net
             entity.ReplaceAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
         }
 
+        /// <remarks>
+        /// Только в зеркало клиента: у серверной сущности — и у той, что видит хост, — есть сами
+        /// статы, и копия рядом с ними была бы вторым источником того же числа.
+        /// </remarks>
+        public static void WriteDamageMultipliers(GameEntity entity, float dealtMultiplier, float takenMultiplier)
+        {
+            bool isClientMirror = IsAlive(entity) && entity.isClientMirror;
+
+            if (isClientMirror == false)
+                return;
+
+            entity.ReplaceSyncedDamageMultipliers(dealtMultiplier, takenMultiplier);
+        }
+
         /// <remarks>До приезда габаритов высота нулевая, и класть такую коробку в сущность нельзя.</remarks>
         public static void WriteBody(GameEntity entity, MovementBody body)
         {

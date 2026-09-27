@@ -27,6 +27,17 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public ushort RequestId;
     }
 
+    /// <summary>Цель, которую таргетная способность запомнила на старте; ноль — цели нет.</summary>
+    /// <remarks>
+    /// Отдельным компонентом, а не полем <see cref="CombatActionStateComponent"/>: состояние
+    /// действия создают и сервер, и клиент, и тесты, а цель нужна одной способности из девяти.
+    /// </remarks>
+    [Game]
+    public sealed class CombatActionTargetComponent : IComponent
+    {
+        public uint Value;
+    }
+
     /// <summary>Последнее боевое намерение, ожидающее разрешённого окна действия.</summary>
     [Game]
     public sealed class CombatInputBufferComponent : IComponent

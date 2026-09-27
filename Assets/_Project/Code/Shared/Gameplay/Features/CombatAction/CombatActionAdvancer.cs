@@ -170,6 +170,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             state.LockedYaw = 0f;
             state.ActionClaimedTick = 0u;
             state.ActionRequestId = 0;
+            state.ActionTargetNetworkId = AimedTargetRules.NO_TARGET;
             state.DodgeIFramesUntilTick = 0u;
 
             return state;

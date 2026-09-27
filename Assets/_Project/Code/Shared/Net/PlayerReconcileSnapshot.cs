@@ -46,6 +46,8 @@ namespace _Project.Code.Shared.Net
 
         public ushort ActionRequestId;
 
+        public uint ActionTargetNetworkId;
+
         public uint BufferedInputUntilTick;
 
         public PlayerInputButtons BufferedButtons;
@@ -109,6 +111,7 @@ namespace _Project.Code.Shared.Net
             LockedYaw = state.LockedYaw;
             ActionClaimedTick = state.ActionClaimedTick;
             ActionRequestId = state.ActionRequestId;
+            ActionTargetNetworkId = state.ActionTargetNetworkId;
             BufferedInputUntilTick = state.BufferedInputUntilTick;
             BufferedButtons = state.BufferedButtons;
             BufferedActionYaw = state.BufferedActionYaw;
@@ -160,6 +163,7 @@ namespace _Project.Code.Shared.Net
                 LockedYaw = LockedYaw,
                 ActionClaimedTick = ActionClaimedTick,
                 ActionRequestId = ActionRequestId,
+                ActionTargetNetworkId = ActionTargetNetworkId,
                 BufferedInputUntilTick = BufferedInputUntilTick,
                 BufferedButtons = BufferedButtons,
                 BufferedActionYaw = BufferedActionYaw,

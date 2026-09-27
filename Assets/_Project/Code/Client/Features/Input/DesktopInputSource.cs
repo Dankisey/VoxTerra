@@ -1,6 +1,8 @@
 using _Project.Code.Shared.Net;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation.Camera;
+using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -20,18 +22,22 @@ namespace _Project.Code.Client.Features.Input
         private readonly CombatContentState _combatContent;
         private readonly CameraSettings _cameraSettings;
         private readonly MouseLook _look;
+        private readonly CrosshairProbe _crosshair;
 
         public DesktopInputSource(
             CombatCameraInputState combatCamera,
             CombatContentState combatContent,
             CameraSettings cameraSettings,
-            MouseLook look
+            MouseLook look,
+            IWorld world,
+            CharacterViewRegistry characterViews
         )
         {
             _combatCamera = combatCamera;
             _combatContent = combatContent;
             _cameraSettings = cameraSettings;
             _look = look;
+            _crosshair = new CrosshairProbe(world, characterViews);
         }
 
         public void Tick()
@@ -70,18 +76,24 @@ namespace _Project.Code.Client.Features.Input
             PlayerInputButtons pressedButtons = _pressedButtons.Consume();
             PlayerInputButtons heldButtons = DesktopKeyBindings.ReadHeldButtons(keyboard, Mouse.current);
             ushort requestId = _requests.Advance(pressedButtons, heldButtons);
+            float yaw = _look.Yaw;
+            float pitch = _look.Pitch;
+            float3 cameraPosition = _combatCamera.Position;
+            CrosshairAim aim = _crosshair.Probe(cameraPosition, yaw, pitch);
 
             return new InputCommand(
                 tick,
                 moveAxis,
-                _look.Yaw,
-                _look.Pitch,
+                yaw,
+                pitch,
                 isJumpHeld,
                 heldButtons,
                 pressedButtons,
                 _combatCamera.Zoom,
                 requestId,
-                cameraPosition: _combatCamera.Position
+                cameraPosition: cameraPosition,
+                aimPoint: aim.Point,
+                aimTargetNetworkId: aim.TargetNetworkId
             );
         }
     }

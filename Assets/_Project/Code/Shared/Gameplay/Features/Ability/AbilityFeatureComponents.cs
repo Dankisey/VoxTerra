@@ -41,6 +41,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
 
         /// <summary>Камера в тик нажатия: из неё выходит луч прицела.</summary>
         public Unity.Mathematics.float3 CameraPosition;
+
+        /// <summary>Кого исполнитель назвал целью на старте; ноль — способности цель не нужна.</summary>
+        public uint TargetNetworkId;
+
+        /// <summary>Курс взгляда в тик применения: по нему сервер проверяет точку под перекрестием.</summary>
+        public float AimYaw;
+
+        /// <summary>Точка под перекрестием из команды этого тика.</summary>
+        public Unity.Mathematics.float3 AimPoint;
     }
 
     [Game]

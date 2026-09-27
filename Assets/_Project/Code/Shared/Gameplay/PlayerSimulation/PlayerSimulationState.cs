@@ -33,6 +33,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         public ushort ActionRequestId;
 
+        /// <summary>Кто стоял под перекрестием в тик старта таргетной способности; ноль — никто.</summary>
+        public uint ActionTargetNetworkId;
+
         public uint BufferedInputUntilTick;
 
         public PlayerInputButtons BufferedButtons;

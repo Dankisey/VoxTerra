@@ -151,11 +151,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     {
     }
 
-    /// <summary>Реально списанный урон; живёт на запросе один тик.</summary>
+    /// <summary>Прошедший урон; живёт на запросе один тик.</summary>
     [Game]
     public sealed class DamageAppliedComponent : IComponent
     {
+        /// <summary>Сколько здоровья списано: не больше, чем у цели было.</summary>
         public float Amount;
+
+        /// <summary>Полная сила удара с множителями обеих сторон — её показывает цифра над целью.</summary>
+        public float FullAmount;
+    }
+
+    /// <summary>Итоговые множители урона, как их прислал сервер.</summary>
+    /// <remarks>
+    /// Только у зеркал чистого клиента: статов там нет, а предсказанная цифра попадания обязана
+    /// совпасть с серверной. Где статы есть, их спрашивает <see cref="CombatDamage"/> напрямую.
+    /// </remarks>
+    [Game]
+    public sealed class SyncedDamageMultipliersComponent : IComponent
+    {
+        public float Dealt;
+        public float Taken;
     }
 
     [Game]

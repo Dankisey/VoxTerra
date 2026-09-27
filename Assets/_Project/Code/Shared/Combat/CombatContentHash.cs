@@ -21,6 +21,7 @@ namespace _Project.Code.Shared.Combat
         private const byte POINT_FROM_AIM_TARGETING = 4;
         private const byte RADIAL_AROUND_SELF_TARGETING = 5;
         private const byte TARGETS_IN_VOLUME_TARGETING = 6;
+        private const byte AIMED_TARGET_TARGETING = 7;
 
         private const byte UNKNOWN_EFFECT = 0;
         private const byte DAMAGE_EFFECT = 1;
@@ -308,6 +309,12 @@ namespace _Project.Code.Shared.Combat
                     writer.AddInt(volume.MaxTargets);
                     writer.AddByte((byte)volume.Side);
                     writer.AddBool(volume.IncludesSelf);
+                    break;
+
+                case AimedTargetCombatTargetingData aimedTarget:
+                    writer.AddByte(AIMED_TARGET_TARGETING);
+                    writer.AddFloat(aimedTarget.MaxDistance);
+                    writer.AddByte((byte)aimedTarget.Side);
                     break;
 
                 default:

@@ -21,6 +21,14 @@ namespace _Project.Code.Tests.Combat
         private const float TARGET_RADIUS = 0.4f;
         private const float TARGET_HEIGHT = 1.6875f;
         private const float PROJECTILE_DAMAGE_MULTIPLIER = 1f;
+        private const uint SHOOTER_ID = 1u;
+        private const uint TARGET_ID = 2u;
+        private const uint RELEASE_TICK = 6u;
+        private const float VELOCITY_TOLERANCE = 0.0001f;
+        private const float POINT_TOLERANCE = 0.0001f;
+
+        /// <summary>Камера у правого плеча и чуть выше глаз — как в боевом режиме.</summary>
+        private static readonly float3 _shoulderCamera = new float3(0.75f, 1.48f, -2f);
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
@@ -167,6 +175,139 @@ namespace _Project.Code.Tests.Combat
             Assert.That(projectile.position.Value, Is.EqualTo(expectedPosition));
             Assert.That(projectile.velocity.Value, Is.EqualTo(expectedVelocity));
             systems.TearDown();
+        }
+
+        /// <summary>
+        /// Серверная стрела летит в точку, которую стрелок видел под перекрестием, а не туда,
+        /// где цель стоит у сервера.
+        /// </summary>
+        /// <remarks>
+        /// Это и был скачок стрелы у стрелка: его предсказанная стрела целилась в одно место,
+        /// серверная — в коробку противника по серверной позиции, и сообщение сервера
+        /// переставляло показанную стрелу на другую дугу. Противник здесь у сервера стоит
+        /// на метр дальше, чем на экране стрелка.
+        /// </remarks>
+        [Test]
+        public void ServerArrow_FliesAtThePointTheShooterSawUnderTheCrosshair()
+        {
+            Systems systems = BowReleaseSystems(null);
+            float3 seenTarget = new float3(_shoulderCamera.x, _shoulderCamera.y, 4f);
+            CreateReleasingShooter(float3.zero, ReleaseCommand(seenTarget));
+            CreateTarget(TARGET_ID, new float3(_shoulderCamera.x, 0f, 5f));
+            SetTick(RELEASE_TICK);
+
+            systems.Execute();
+
+            GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
+            float3 launch = ProjectileLaunchPoint.AtChestOf(float3.zero, TARGET_HEIGHT);
+            float3 expected = ProjectileAim.VelocityToward(launch, seenTarget, _bow.MinSpeed, _arrow.Gravity);
+
+            AssertClose(arrow.velocity.Value, expected, VELOCITY_TOLERANCE);
+            systems.TearDown();
+        }
+
+        /// <summary>Стрела владельца и серверная из одной команды выходят одинаково.</summary>
+        /// <remarks>
+        /// Владелец показывает стрелу сразу, а сервер потом присылает свою и выравнивает показанную.
+        /// Совпадают они потому, что обе считает <see cref="ArrowLaunch"/> из одной команды.
+        /// </remarks>
+        [Test]
+        public void OwnerArrow_LeavesAlongTheServerArrow_FromTheSameCommand()
+        {
+            Systems systems = BowReleaseSystems(null);
+            InputCommand command = ReleaseCommand(new float3(_shoulderCamera.x, _shoulderCamera.y, 4f));
+            CreateReleasingShooter(float3.zero, command);
+            CreateTarget(TARGET_ID, new float3(_shoulderCamera.x, 0f, 5f));
+            SetTick(RELEASE_TICK);
+
+            systems.Execute();
+
+            GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
+            ArrowLaunch owner = ArrowLaunch.Of(
+                new TestWorld(),
+                _catalog.Aim,
+                _bow,
+                _arrow,
+                float3.zero,
+                TARGET_HEIGHT,
+                0u,
+                command
+            );
+
+            Assert.That(arrow.position.Value, Is.EqualTo(owner.Position));
+            Assert.That(arrow.velocity.Value, Is.EqualTo(owner.Velocity));
+            systems.TearDown();
+        }
+
+        /// <summary>
+        /// Стрела вылетает оттуда, куда стрелка привёл шаг команды выпуска, а не из его позы в истории.
+        /// </summary>
+        /// <remarks>
+        /// История на тике выпуска снята по более ранней команде клиента, и у идущего лучника
+        /// точка вылета уезжала назад от той, из которой владелец уже показал стрелу.
+        /// </remarks>
+        [Test]
+        public void ServerArrow_LeavesFromWhereTheReleaseCommandLeftTheShooter()
+        {
+            CombatHistory history = new CombatHistory();
+            history.BeginTick(RELEASE_TICK);
+            history.Record(new CombatHistoryPose
+            {
+                NetworkId = SHOOTER_ID,
+                Position = new float3(3f, 0f, 0f),
+                Rotation = quaternion.identity,
+                Radius = TARGET_RADIUS,
+                Height = TARGET_HEIGHT,
+                IsAlive = true
+            });
+            Systems systems = BowReleaseSystems(history);
+            CreateReleasingShooter(float3.zero, ReleaseCommand(float3.zero));
+            SetTick(RELEASE_TICK);
+
+            systems.Execute();
+
+            GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
+            float3 expected = ProjectileLaunchPoint.AtChestOf(float3.zero, TARGET_HEIGHT);
+
+            Assert.That(arrow.position.Value, Is.EqualTo(expected));
+            systems.TearDown();
+        }
+
+        /// <summary>Точку сбоку от луча прицела сервер не берёт и целится сам, по блокам.</summary>
+        [Test]
+        public void ClaimedAimPoint_OffTheCrosshairRay_GivesWayToTheFirstBlock()
+        {
+            float3 point = ClaimedAimPoint.Resolve(new TestWorld(new int3(0, 1, 6)), ForwardRay(), 10f, new float3(1.5f, 1.5f, 3f));
+
+            AssertClose(point, new float3(0.5f, 1.5f, 6f), POINT_TOLERANCE);
+        }
+
+        /// <summary>Точку на луче сервер берёт как есть, даже если за ней стена.</summary>
+        [Test]
+        public void ClaimedAimPoint_OnTheCrosshairRay_IsTaken()
+        {
+            float3 point = ClaimedAimPoint.Resolve(new TestWorld(new int3(0, 1, 6)), ForwardRay(), 10f, new float3(0.5f, 1.5f, 3f));
+
+            AssertClose(point, new float3(0.5f, 1.5f, 3f), POINT_TOLERANCE);
+        }
+
+        /// <summary>Клиент щупает дальше любого выстрела, и точку дальше предела сервер подтягивает к пределу.</summary>
+        [Test]
+        public void ClaimedAimPoint_BeyondTheRange_StopsAtTheRange()
+        {
+            float3 point = ClaimedAimPoint.Resolve(new TestWorld(), ForwardRay(), 10f, new float3(0.5f, 1.5f, 50f));
+
+            AssertClose(point, new float3(0.5f, 1.5f, 10f), POINT_TOLERANCE);
+        }
+
+        /// <summary>Без присланной точки и с точкой за камерой сервер целится по первому блоку.</summary>
+        [TestCase(0f, 0f, 0f)]
+        [TestCase(0.5f, 1.5f, -3f)]
+        public void ClaimedAimPoint_MissingOrBehind_AimsAtTheFirstBlock(float x, float y, float z)
+        {
+            float3 point = ClaimedAimPoint.Resolve(new TestWorld(new int3(0, 1, 6)), ForwardRay(), 10f, new float3(x, y, z));
+
+            AssertClose(point, new float3(0.5f, 1.5f, 6f), POINT_TOLERANCE);
         }
 
         /// <remarks>
@@ -444,6 +585,69 @@ namespace _Project.Code.Tests.Combat
             target.AddHealth(100f, 100f);
 
             return target;
+        }
+
+        private Systems BowReleaseSystems(ICombatHistory history)
+        {
+            Systems systems = new Systems();
+            systems.Add(new SpawnReleasedBowProjectilesSystem(_contexts, new TestWorld(), _catalog, history));
+            systems.Initialize();
+
+            return systems;
+        }
+
+        /// <summary>Стрелок, чья команда в этом тике отпустила тетиву после минимального натяжения.</summary>
+        private GameEntity CreateReleasingShooter(float3 feet, InputCommand command)
+        {
+            GameEntity shooter = _contexts.game.CreateEntity();
+            shooter.AddNetworkId(SHOOTER_ID);
+            shooter.AddPosition(feet);
+            shooter.AddCapsuleShape(TARGET_RADIUS, TARGET_HEIGHT);
+            shooter.AddInput(command);
+            shooter.AddCombatActionState(
+                (ushort)CombatActionId.Bow,
+                (byte)CombatActionPhase.Release,
+                RELEASE_TICK,
+                RELEASE_TICK + 1u,
+                0u,
+                1u,
+                0,
+                0f,
+                0u,
+                1
+            );
+
+            return shooter;
+        }
+
+        private static InputCommand ReleaseCommand(float3 aimPoint)
+        {
+            return new InputCommand(
+                RELEASE_TICK,
+                float2.zero,
+                0f,
+                0f,
+                false,
+                PlayerInputButtons.None,
+                PlayerInputButtons.None,
+                byte.MinValue,
+                1,
+                RELEASE_TICK,
+                _shoulderCamera,
+                aimPoint
+            );
+        }
+
+        private static CombatAimRay ForwardRay()
+        {
+            return new CombatAimRay(new float3(0.5f, 1.5f, 0f), new float3(0f, 0f, 1f));
+        }
+
+        private static void AssertClose(float3 actual, float3 expected, float tolerance)
+        {
+            Assert.That(actual.x, Is.EqualTo(expected.x).Within(tolerance));
+            Assert.That(actual.y, Is.EqualTo(expected.y).Within(tolerance));
+            Assert.That(actual.z, Is.EqualTo(expected.z).Within(tolerance));
         }
 
         private void SetTick(uint tick)

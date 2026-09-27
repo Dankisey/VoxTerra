@@ -20,11 +20,11 @@ MonoBehaviour:
   _maxSubstep: 0.5
   _hitsCharacters: 1
   _impactEffects:
-  - rid: 4283932071950811373
+  - rid: 4283932111408201833
   references:
     version: 2
     RefIds:
-    - rid: 4283932071950811373
+    - rid: 4283932111408201833
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 18

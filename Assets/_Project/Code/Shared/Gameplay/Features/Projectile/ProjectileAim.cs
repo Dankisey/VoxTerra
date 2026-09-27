@@ -1,5 +1,4 @@
-using System.Collections.Generic;
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -24,7 +23,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
     public static class ProjectileAim
     {
         private const float MIN_DISTANCE = 0.0001f;
-        private const uint NO_SELF = 0u;
         private const float HALF_TICK = 0.5f;
 
         /// <summary>Какую долю своей предельной дальности снаряд считает рабочим прицелом.</summary>
@@ -58,10 +56,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return math.min(maximumDistance, speed * speed / fall * SIGHT_RANGE_SHARE);
         }
 
-        /// <summary>Точка, в которую смотрит перекрестие: первый твёрдый блок или предел дальности.</summary>
+        /// <summary>Точка под перекрестием этой команды: присланная клиентом или первый блок.</summary>
         /// <remarks>
-        /// Персонажей луч не проверяет, и это осознанно: он ищет, где кончается видимый мир,
-        /// а не кого задеть. Попадание в цель считается уже полётом самого снаряда.
+        /// Одна на стрелу владельца и серверную: обе зовут её с одной и той же командой, поэтому
+        /// и точка у них одна. Как её проверяют — <see cref="ClaimedAimPoint"/>.
         /// </remarks>
         public static float3 PointOf(
             IWorld world,
@@ -71,39 +69,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float maximumDistance
         )
         {
-            return PointOf(world, aim, feet, input, maximumDistance, null, NO_SELF);
-        }
-
-        /// <summary>Та же точка, но луч видит и чужих персонажей.</summary>
-        /// <remarks>
-        /// Список целей есть только у симуляции. Клиент, рисующий предсказанную стрелу, зовёт
-        /// перегрузку без него и потому целится в рельеф за спиной противника: расхождение
-        /// с серверной стрелой исправляет её авторитетное сообщение, ради чего оно и есть.
-        /// </remarks>
-        public static float3 PointOf(
-            IWorld world,
-            CombatAimParams aim,
-            float3 feet,
-            InputCommand input,
-            float maximumDistance,
-            List<GameEntity> candidates,
-            uint selfNetworkId
-        )
-        {
             float3 rayOrigin = CombatAimOrigin.Of(feet, aim, input);
             float3 rayDirection = BowMath.AimDirection(input.Yaw, input.Pitch);
             CombatAimRay ray = new CombatAimRay(rayOrigin, rayDirection);
-            float rayLength = math.max(MIN_DISTANCE, maximumDistance);
 
-            float distance = CombatAimRayCast.DistanceToFirstBlocker(
-                world,
-                ray,
-                rayLength,
-                candidates,
-                selfNetworkId
-            );
-
-            return ray.Origin + ray.Direction * distance;
+            return ClaimedAimPoint.Resolve(world, ray, maximumDistance, input.AimPoint);
         }
 
         /// <summary>Начальная скорость снаряда, чья дуга проходит через точку прицела.</summary>

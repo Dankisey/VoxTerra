@@ -42,6 +42,12 @@ namespace _Project.Code.Shared.Combat
                     ValidateVolume(volume, owner, errors);
                     break;
 
+                case AimedTargetCombatTargetingData aimedTarget:
+                    if (aimedTarget.MaxDistance <= 0f)
+                        errors.Add(owner + ": aimed target distance должен быть положительным");
+
+                    break;
+
                 default:
                     errors.Add(owner + ": targeting неизвестного типа");
                     break;

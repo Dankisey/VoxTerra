@@ -74,8 +74,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 action.LockedYaw,
                 input.Pitch,
                 input.CombatZoom,
-                input.CameraPosition
+                input.CameraPosition,
+                ClaimedTargetOf(source),
+                input.Yaw,
+                input.AimPoint
             );
+        }
+
+        /// <remarks>Компонент цели кладёт шаг владельца; пока он ни разу не писал, цели нет.</remarks>
+        private static uint ClaimedTargetOf(GameEntity source)
+        {
+            return source.hasCombatActionTarget ? source.combatActionTarget.Value : AimedTargetRules.NO_TARGET;
         }
 
         private static ushort AbilityIdOf(AbilityLoadoutComponent loadout, byte slot)

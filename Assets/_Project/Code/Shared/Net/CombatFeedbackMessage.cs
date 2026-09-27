@@ -9,7 +9,8 @@ namespace _Project.Code.Shared.Net
     /// Урон уже применён общей симуляцией. Сообщение не даёт клиенту права менять здоровье:
     /// оно лишь несёт достаточно данных для числа, отдачи камеры и реакции жертвы.
     /// <c>FeedbackId</c> совпадает с заявленным тиком действия, поэтому владелец может
-    /// подавить позднее подтверждение уже показанной предсказанной косметики.
+    /// подавить позднее подтверждение уже показанной предсказанной косметики — а если число
+    /// разошлось, поправить только цифру.
     /// </remarks>
     public readonly struct CombatFeedbackMessage : IBroadcast
     {
@@ -22,7 +23,10 @@ namespace _Project.Code.Shared.Net
         public readonly ushort DefinitionId;
         public readonly ushort EffectId;
         public readonly uint FeedbackId;
+
+        /// <summary>Полная сила удара с множителями, без обрезки по остатку здоровья цели.</summary>
         public readonly float Amount;
+
         public readonly Vector3 Position;
         public readonly Vector3 Direction;
         public readonly bool CanMatchPrediction;

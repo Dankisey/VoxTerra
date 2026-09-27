@@ -19,9 +19,8 @@ namespace _Project.Code.Tests.Net
         // по формуле нельзя, пока камера едет к плечу. Ещё двенадцать — точка под перекрестием
         // и упакованный номер цели под ним.
         private const int INPUT_COMMAND_BYTES = 49;
-        // 103, а не 104: вместе с «памятью связки» из снимка ушёл упакованный
-        // ComboGraceUntilTick, который на этих данных занимал один байт.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 100;
+        // Упакованный номер цели таргетной способности на этих данных — ноль и один байт.
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 101;
 
         [Test]
         public void InputCommand_SurvivesSerialization()

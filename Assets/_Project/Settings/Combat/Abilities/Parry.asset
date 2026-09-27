@@ -19,9 +19,9 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 29
   _targeting:
-    rid: 4283932071950811397
+    rid: 4283932111408201857
   _effects:
-  - rid: 4283932071950811398
+  - rid: 4283932111408201858
   _selfImpulse:
     _speed: 0
     _liftShare: 0
@@ -29,10 +29,10 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932071950811397
+    - rid: 4283932111408201857
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932071950811398
+    - rid: 4283932111408201858
       type: {class: GrantParryCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _durationTicks: 30

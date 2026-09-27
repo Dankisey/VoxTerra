@@ -19,11 +19,11 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 11
   _targeting:
-    rid: 4283932071950811391
+    rid: 4283932111408201851
   _effects:
-  - rid: 4283932071950811392
-  - rid: 4283932071950811393
-  - rid: 4283932071950811394
+  - rid: 4283932111408201852
+  - rid: 4283932111408201853
+  - rid: 4283932111408201854
   _selfImpulse:
     _speed: 0
     _liftShare: 0
@@ -31,18 +31,18 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932071950811391
+    - rid: 4283932111408201851
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932071950811392
+    - rid: 4283932111408201852
       type: {class: GrantInvulnerabilityCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _durationTicks: 60
-    - rid: 4283932071950811393
+    - rid: 4283932111408201853
       type: {class: GrantInvisibilityCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _durationTicks: 900
-    - rid: 4283932071950811394
+    - rid: 4283932111408201854
       type: {class: SpawnZoneCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _zone: {fileID: 11400000, guid: 8c75bb7dfb5eb3e49b402a4cdd8aebd2, type: 2}

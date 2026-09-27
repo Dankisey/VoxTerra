@@ -11,17 +11,19 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Health.DamageAppliedComponent damageApplied { get { return (_Project.Code.Shared.Gameplay.Features.Health.DamageAppliedComponent)GetComponent(GameComponentsLookup.DamageApplied); } }
     public bool hasDamageApplied { get { return HasComponent(GameComponentsLookup.DamageApplied); } }
 
-    public void AddDamageApplied(float newAmount) {
+    public void AddDamageApplied(float newAmount, float newFullAmount) {
         var index = GameComponentsLookup.DamageApplied;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.DamageAppliedComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.DamageAppliedComponent));
         component.Amount = newAmount;
+        component.FullAmount = newFullAmount;
         AddComponent(index, component);
     }
 
-    public void ReplaceDamageApplied(float newAmount) {
+    public void ReplaceDamageApplied(float newAmount, float newFullAmount) {
         var index = GameComponentsLookup.DamageApplied;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.DamageAppliedComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.DamageAppliedComponent));
         component.Amount = newAmount;
+        component.FullAmount = newFullAmount;
         ReplaceComponent(index, component);
     }
 
