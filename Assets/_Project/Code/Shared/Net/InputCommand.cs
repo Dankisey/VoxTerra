@@ -56,6 +56,19 @@ namespace _Project.Code.Shared.Net
         /// </remarks>
         public float3 CameraPosition;
 
+        /// <summary>Точка под перекрестием, которую клиент видел на экране в этот тик.</summary>
+        /// <remarks>
+        /// Намерение «целюсь сюда», а не «попал»: попадание по-прежнему считает полёт снаряда.
+        /// Клиент ищет её тем, что видит, включая чужих персонажей, — у сервера их позиции другие,
+        /// и своя точка развела бы траекторию стрелы у стрелка с серверной. Сервер проверяет,
+        /// что точка лежит на луче из <see cref="CameraPosition"/> по взгляду (<c>ClaimedAimPoint</c>).
+        /// </remarks>
+        public float3 AimPoint;
+
+        /// <summary>Чей персонаж был под перекрестием в этот тик; ноль — ничей.</summary>
+        /// <remarks>Таргетная способность без цели не стартует, а цель сервер проверяет сам.</remarks>
+        public uint AimTargetNetworkId;
+
         public InputCommand(uint tick, float2 moveAxis, float yaw, float pitch, bool isJumpRequested)
             : this(
                 tick,
@@ -84,7 +97,9 @@ namespace _Project.Code.Shared.Net
             byte combatZoom,
             ushort requestId,
             uint claimedTick = 0u,
-            float3 cameraPosition = default(float3)
+            float3 cameraPosition = default(float3),
+            float3 aimPoint = default(float3),
+            uint aimTargetNetworkId = 0u
         )
         {
             Tick = tick;
@@ -98,6 +113,8 @@ namespace _Project.Code.Shared.Net
             RequestId = requestId;
             ClaimedTick = claimedTick == 0u ? tick : claimedTick;
             CameraPosition = cameraPosition;
+            AimPoint = aimPoint;
+            AimTargetNetworkId = aimTargetNetworkId;
         }
 
         /// <summary>Прежнее имя для систем M4; с M5 прыжок — удерживаемый ввод.</summary>

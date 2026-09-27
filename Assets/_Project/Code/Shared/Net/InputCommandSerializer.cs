@@ -31,7 +31,11 @@ namespace _Project.Code.Shared.Net
                 && left.ClaimedTick == right.ClaimedTick
                 && left.CameraPosition.x == right.CameraPosition.x
                 && left.CameraPosition.y == right.CameraPosition.y
-                && left.CameraPosition.z == right.CameraPosition.z;
+                && left.CameraPosition.z == right.CameraPosition.z
+                && left.AimPoint.x == right.AimPoint.x
+                && left.AimPoint.y == right.AimPoint.y
+                && left.AimPoint.z == right.AimPoint.z
+                && left.AimTargetNetworkId == right.AimTargetNetworkId;
         }
 
         public static void WriteInputCommand(this Writer writer, InputCommand value)
@@ -50,6 +54,10 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.CameraPosition.x);
             writer.WriteSingle(value.CameraPosition.y);
             writer.WriteSingle(value.CameraPosition.z);
+            writer.WriteSingle(value.AimPoint.x);
+            writer.WriteSingle(value.AimPoint.y);
+            writer.WriteSingle(value.AimPoint.z);
+            writer.WriteUInt32(value.AimTargetNetworkId);
         }
 
         public static InputCommand ReadInputCommand(this Reader reader)
@@ -68,6 +76,10 @@ namespace _Project.Code.Shared.Net
             float cameraX = reader.ReadSingle();
             float cameraY = reader.ReadSingle();
             float cameraZ = reader.ReadSingle();
+            float aimPointX = reader.ReadSingle();
+            float aimPointY = reader.ReadSingle();
+            float aimPointZ = reader.ReadSingle();
+            uint aimTargetNetworkId = reader.ReadUInt32();
 
             return new InputCommand(
                 tick,
@@ -80,7 +92,9 @@ namespace _Project.Code.Shared.Net
                 combatZoom,
                 requestId,
                 claimedTick,
-                new float3(cameraX, cameraY, cameraZ)
+                new float3(cameraX, cameraY, cameraZ),
+                new float3(aimPointX, aimPointY, aimPointZ),
+                aimTargetNetworkId
             );
         }
     }

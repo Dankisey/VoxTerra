@@ -7,13 +7,15 @@ namespace _Project.Code.Shared.Net
     /// Такая команда от FishNet — нули с локальным тиком владельца. Опасны два поля: нулевой курс
     /// разворачивает боевого персонажа на +Z, а заявленный тик из локальной оси возвращает «сейчас»
     /// в прошлое, и истёкшие сроки оживают. Оси и кнопки остаются нулями: на пропущенном тике
-    /// персонаж честно останавливается. Разбор — в <c>.claude/pitfalls/fishnet.md</c>.
+    /// персонаж честно останавливается. Точка прицела тоже помнится: отпущенная на пропущенном
+    /// тике кнопка — это выпуск стрелы, и целиться он обязан туда же. Разбор — в <c>.claude/pitfalls/fishnet.md</c>.
     /// </remarks>
     public struct LastKnownInput
     {
         private float _yaw;
         private float _pitch;
         private float3 _cameraPosition;
+        private float3 _aimPoint;
         private long _claimedTickOffset;
 
         public void Remember(InputCommand command)
@@ -21,6 +23,7 @@ namespace _Project.Code.Shared.Net
             _yaw = command.Yaw;
             _pitch = command.Pitch;
             _cameraPosition = command.CameraPosition;
+            _aimPoint = command.AimPoint;
             _claimedTickOffset = (long)command.ClaimedTick - command.Tick;
         }
 
@@ -37,7 +40,8 @@ namespace _Project.Code.Shared.Net
                 missing.CombatZoom,
                 missing.RequestId,
                 ClaimedTickOf(missing.Tick),
-                _cameraPosition
+                _cameraPosition,
+                _aimPoint
             );
         }
 
