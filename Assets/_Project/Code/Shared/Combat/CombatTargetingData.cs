@@ -5,11 +5,8 @@ namespace _Project.Code.Shared.Combat
 {
     /// <summary>Кого способность считает своей целью.</summary>
     /// <remarks>
-    /// Отношение выводится из команды: одинаковый <c>TeamId</c> — союзник, разный — враг.
-    /// Сущность без команды союзником не бывает, поэтому моб для игрока всегда враг.
-    /// Отдельное поле нужно потому, что раньше выбор целей отношения не знал вовсе и брал
-    /// всех подряд, кроме себя, — с таким выбором лечащая или усиливающая способность
-    /// раздавала бы бафф противнику.
+    /// Одинаковый <c>TeamId</c> — союзник, разный — враг; сущность без команды союзником не бывает.
+    /// Без стороны лечащая или усиливающая способность раздавала бы бафф противнику.
     /// </remarks>
     public enum CombatTargetSide : byte
     {
@@ -35,8 +32,6 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("How far along the aim ray the point may land, in meters.")]
         [Min(0f)] [SerializeField] private float _maxDistance = 8f;
 
-        public float MaxDistance => _maxDistance;
-
         public AimPointCombatTargetingData()
         {
         }
@@ -45,6 +40,8 @@ namespace _Project.Code.Shared.Combat
         {
             _maxDistance = maxDistance;
         }
+
+        public float MaxDistance => _maxDistance;
     }
 
     [Serializable]
@@ -52,8 +49,6 @@ namespace _Project.Code.Shared.Combat
     {
         [Tooltip("How far ahead of the caster the point sits, in meters.")]
         [Min(0f)] [SerializeField] private float _distance = 4f;
-
-        public float Distance => _distance;
 
         public DirectionCombatTargetingData()
         {
@@ -63,6 +58,8 @@ namespace _Project.Code.Shared.Combat
         {
             _distance = distance;
         }
+
+        public float Distance => _distance;
     }
 
     [Serializable]
@@ -70,8 +67,6 @@ namespace _Project.Code.Shared.Combat
     {
         [Tooltip("How far along the aim ray the point may land, in meters, before it stops at the first solid block.")]
         [Min(0f)] [SerializeField] private float _maxDistance = 8f;
-
-        public float MaxDistance => _maxDistance;
 
         public PointFromAimCombatTargetingData()
         {
@@ -81,6 +76,8 @@ namespace _Project.Code.Shared.Combat
         {
             _maxDistance = maxDistance;
         }
+
+        public float MaxDistance => _maxDistance;
     }
 
     [Serializable]
@@ -98,11 +95,6 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Whether the caster is a target as well. A rally buffs the one who shouted; a shockwave does not.")]
         [SerializeField] private bool _includesSelf;
 
-        public float Radius => _radius;
-        public int MaxTargets => _maxTargets;
-        public CombatTargetSide Side => _side;
-        public bool IncludesSelf => _includesSelf;
-
         public RadialAroundSelfCombatTargetingData()
         {
         }
@@ -111,13 +103,19 @@ namespace _Project.Code.Shared.Combat
             float radius,
             int maxTargets = CombatRuntimeLimits.TARGET_CAPACITY,
             CombatTargetSide side = CombatTargetSide.Enemies,
-            bool includesSelf = false)
+            bool includesSelf = false
+        )
         {
             _radius = radius;
             _maxTargets = maxTargets;
             _side = side;
             _includesSelf = includesSelf;
         }
+
+        public float Radius => _radius;
+        public int MaxTargets => _maxTargets;
+        public CombatTargetSide Side => _side;
+        public bool IncludesSelf => _includesSelf;
     }
 
     [Serializable]
@@ -135,11 +133,6 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Whether the caster is a target as well.")]
         [SerializeField] private bool _includesSelf;
 
-        public CombatHitShapeDefinition Volume => _volume;
-        public int MaxTargets => _maxTargets;
-        public CombatTargetSide Side => _side;
-        public bool IncludesSelf => _includesSelf;
-
         public TargetsInVolumeCombatTargetingData()
         {
         }
@@ -148,12 +141,18 @@ namespace _Project.Code.Shared.Combat
             CombatHitShapeDefinition volume,
             int maxTargets = CombatRuntimeLimits.TARGET_CAPACITY,
             CombatTargetSide side = CombatTargetSide.Enemies,
-            bool includesSelf = false)
+            bool includesSelf = false
+        )
         {
             _volume = volume;
             _maxTargets = maxTargets;
             _side = side;
             _includesSelf = includesSelf;
         }
+
+        public CombatHitShapeDefinition Volume => _volume;
+        public int MaxTargets => _maxTargets;
+        public CombatTargetSide Side => _side;
+        public bool IncludesSelf => _includesSelf;
     }
 }

@@ -16,17 +16,20 @@ namespace _Project.Code.Shared.Combat
             }
 
             List<string> errors = new List<string>();
+            bool isLocalCatalogValid = CombatCatalogValidator.TryValidate(localCatalog.Definitions, localCatalog.Aim, errors);
 
-            if (CombatCatalogValidation.TryValidate(localCatalog.Definitions, localCatalog.Aim, errors) == false)
+            if (isLocalCatalogValid == false)
             {
-                error = "CombatCatalog клиента невалиден: " + string.Join("; ", errors);
+                string joinedErrors = string.Join("; ", errors);
+                error = "CombatCatalog клиента невалиден: " + joinedErrors;
 
                 return false;
             }
 
             ulong localHash = CombatContentHash.Compute(localCatalog.Definitions, localCatalog.Aim);
+            bool isHashMatching = localHash == serverMessage.Hash;
 
-            if (localHash != serverMessage.Hash)
+            if (isHashMatching == false)
             {
                 error = "Combat content hash не совпал: сервер " + serverMessage.Hash + ", клиент " + localHash + ". Бой отключён.";
 

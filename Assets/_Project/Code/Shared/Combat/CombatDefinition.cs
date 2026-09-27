@@ -21,6 +21,8 @@ namespace _Project.Code.Shared.Combat
     /// </remarks>
     public abstract class CombatDefinition : ScriptableObject
     {
+        private const ushort NO_ID = 0;
+
         [Tooltip("Stable number this definition is known by on the wire. Set once when the asset is created and never changed.")]
         [SerializeField] private ushort _id;
 
@@ -34,7 +36,7 @@ namespace _Project.Code.Shared.Combat
         /// </remarks>
         public static ushort IdOf(CombatDefinition definition)
         {
-            return definition == null ? (ushort)0 : definition.Id;
+            return definition == null ? NO_ID : definition.Id;
         }
 
         /// <summary>Задаёт номер. Только для авторинга ассетов и для тестов.</summary>

@@ -1,4 +1,3 @@
-﻿using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat
@@ -24,14 +23,15 @@ namespace _Project.Code.Shared.Combat
         }
 
         /// <summary>
-        /// Нужно ли включать режим от урона. Игрок, который уже уверенно бежит от источника,
-        /// остаётся в свободном режиме: попадание сзади не должно отбирать камеру.
+        /// Игрок, который уже уверенно бежит от источника урона, остаётся в свободном режиме:
+        /// попадание в спину не должно отбирать камеру.
         /// </summary>
         public static bool ShouldExtendFromDamage(
             float3 victimPosition,
             float3 sourcePosition,
             float3 movementVelocity,
-            float runningAwayDotThreshold = DAMAGE_RUN_AWAY_DOT_THRESHOLD)
+            float runningAwayDotThreshold = DAMAGE_RUN_AWAY_DOT_THRESHOLD
+        )
         {
             float3 away = victimPosition - sourcePosition;
             away.y = 0f;
@@ -39,13 +39,15 @@ namespace _Project.Code.Shared.Combat
 
             float awayLength = math.length(away);
             float movementLength = math.length(movementVelocity);
+            bool isDirectionUnknown = awayLength <= math.EPSILON || movementLength <= math.EPSILON;
 
-            if (awayLength <= math.EPSILON || movementLength <= math.EPSILON)
+            if (isDirectionUnknown)
                 return true;
 
-            float dot = math.dot(away / awayLength, movementVelocity / movementLength);
+            float awayAlignment = math.dot(away / awayLength, movementVelocity / movementLength);
+            bool isNotRunningAway = awayAlignment <= runningAwayDotThreshold;
 
-            return dot <= runningAwayDotThreshold;
+            return isNotRunningAway;
         }
     }
 }

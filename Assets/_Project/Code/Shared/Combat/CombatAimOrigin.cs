@@ -3,31 +3,18 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Точка, из которой выходит луч прицела.</summary>
+    /// <summary>Точка, из которой выходит луч прицела: фактическая камера игрока из команды ввода.</summary>
     /// <remarks>
-    /// <b>Это фактическое положение камеры игрока, присланное в команде ввода.</b> Считать
-    /// его по формуле боевой камеры нельзя: пока камера летит от свободной позы к заплечной,
-    /// формула даёт конечную позу, а игрок смотрит через ту камеру, что на экране, — и всё,
-    /// что летит «в перекрестие», уходит мимо него. Решение пользователя от 2026-09-25.
-    ///
-    /// <b>Клиенту при этом не доверяют.</b> Присланная точка обрезается по расстоянию до
-    /// персонажа: камера, отправленная за угол или на другой конец карты, стреляла бы из-за
-    /// стены. Предел взят с запасом на самую дальнюю законную камеру — свободную, отъехавшую
-    /// колесом, — поэтому выигрыш от вранья не больше того, что даёт честный отъезд.
-    ///
-    /// Пустая точка означает «камеры ещё нет»: так приходит команда до первого кадра камеры,
-    /// команда выделенного сервера и достроенная команда пропущенного тика. Тогда прицел
-    /// выходит из глаз персонажа — это хуже, но честнее, чем стрелять из начала координат мира.
+    /// Формулой её не посчитать — на переходе в боевой режим формула даёт конечную позу, а игрок
+    /// смотрит через ту, что на экране. Клиенту не доверяют: точка обрезается по расстоянию от глаз.
+    /// Пустая точка — «камеры ещё нет» (до первого кадра, выделенный сервер, достроенный тик):
+    /// тогда прицел выходит из глаз персонажа.
     /// </remarks>
     public static class CombatAimOrigin
     {
-        /// <summary>
-        /// Дальше этого камера от точки вращения быть не может.
-        /// </summary>
         /// <remarks>
-        /// Свободная камера отъезжает на двенадцать метров (<c>CameraSettings.FreeMaxDistance</c>),
-        /// и число здесь — тот же предел с запасом. Оно живёт константой, а не настройкой:
-        /// это граница доверия к клиенту, а не то, что подбирают глазами.
+        /// Свободная камера отъезжает на 12 м (<c>CameraSettings.FreeMaxDistance</c>), здесь тот же предел
+        /// с запасом. Это граница доверия к клиенту, а не число для подбора, поэтому константа.
         /// </remarks>
         private const float MAX_DISTANCE = 16f;
 
@@ -37,17 +24,21 @@ namespace _Project.Code.Shared.Combat
         public static float3 Of(float3 feet, CombatAimParams aim, InputCommand input)
         {
             float3 eye = feet + math.mul(quaternion.RotateY(input.Yaw), (float3)aim.PivotOffset);
+            bool hasNoCamera = math.lengthsq(input.CameraPosition) <= MIN_DISTANCE;
 
-            if (math.lengthsq(input.CameraPosition) <= MIN_DISTANCE)
+            if (hasNoCamera)
                 return eye;
 
             float3 offset = input.CameraPosition - eye;
             float distance = math.length(offset);
+            bool isCameraInEye = distance <= MIN_DISTANCE;
 
-            if (distance <= MIN_DISTANCE)
+            if (isCameraInEye)
                 return eye;
 
-            return distance <= MAX_DISTANCE ? input.CameraPosition : eye + offset / distance * MAX_DISTANCE;
+            bool isWithinTrust = distance <= MAX_DISTANCE;
+
+            return isWithinTrust ? input.CameraPosition : eye + offset / distance * MAX_DISTANCE;
         }
     }
 }

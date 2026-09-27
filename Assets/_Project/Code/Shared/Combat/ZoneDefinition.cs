@@ -19,12 +19,17 @@ namespace _Project.Code.Shared.Combat
     {
         private const int DEFAULT_LIFETIME_TICKS = 300;
         private const int DEFAULT_PERIOD_TICKS = 15;
+        private const int MIN_PERIOD_TICKS = 1;
+        private const float DEFAULT_RADIUS = 2f;
+        private const float DEFAULT_HEIGHT = 2f;
+        private const bool FIRES_ON_SPAWN_BY_DEFAULT = true;
+        private const bool AFFECTS_OWNER_BY_DEFAULT = false;
 
         [Tooltip("Radius of the zone in meters.")]
-        [Min(0f)] [SerializeField] private float _radius = 2f;
+        [Min(0f)] [SerializeField] private float _radius = DEFAULT_RADIUS;
 
         [Tooltip("Height of the zone in meters, measured up from the point it was placed at.")]
-        [Min(0f)] [SerializeField] private float _height = 2f;
+        [Min(0f)] [SerializeField] private float _height = DEFAULT_HEIGHT;
 
         [Tooltip("How long the zone stands before it disappears, in ticks.")]
         [Min(1)] [SerializeField] private int _lifetimeTicks = DEFAULT_LIFETIME_TICKS;
@@ -33,7 +38,7 @@ namespace _Project.Code.Shared.Combat
         [Min(1)] [SerializeField] private int _periodTicks = DEFAULT_PERIOD_TICKS;
 
         [Tooltip("Whether the zone fires the moment it appears. A trap does; a lingering cloud usually waits out its first period.")]
-        [SerializeField] private bool _firesOnSpawn = true;
+        [SerializeField] private bool _firesOnSpawn = FIRES_ON_SPAWN_BY_DEFAULT;
 
         [Tooltip("Who the zone affects: enemies of whoever placed it, allies, or everyone.")]
         [SerializeField] private CombatTargetSide _side;
@@ -50,7 +55,7 @@ namespace _Project.Code.Shared.Combat
         public float Radius => _radius;
         public float Height => _height;
         public int LifetimeTicks => _lifetimeTicks;
-        public int PeriodTicks => _periodTicks < 1 ? DEFAULT_PERIOD_TICKS : _periodTicks;
+        public int PeriodTicks => _periodTicks < MIN_PERIOD_TICKS ? DEFAULT_PERIOD_TICKS : _periodTicks;
         public bool FiresOnSpawn => _firesOnSpawn;
         public CombatTargetSide Side => _side;
         public bool AffectsOwner => _affectsOwner;
@@ -64,7 +69,8 @@ namespace _Project.Code.Shared.Combat
             float height,
             int lifetimeTicks,
             int periodTicks,
-            params CombatEffectData[] effects)
+            params CombatEffectData[] effects
+        )
         {
             return Create(
                 id,
@@ -72,11 +78,12 @@ namespace _Project.Code.Shared.Combat
                 height,
                 lifetimeTicks,
                 periodTicks,
-                true,
+                FIRES_ON_SPAWN_BY_DEFAULT,
                 CombatTargetSide.Enemies,
-                false,
+                AFFECTS_OWNER_BY_DEFAULT,
                 CombatRuntimeLimits.TARGET_CAPACITY,
-                effects);
+                effects
+            );
         }
 
         /// <summary>Собирает определение в памяти со всеми правилами выбора целей.</summary>
@@ -90,7 +97,8 @@ namespace _Project.Code.Shared.Combat
             CombatTargetSide side,
             bool affectsOwner,
             int maxTargets,
-            params CombatEffectData[] effects)
+            params CombatEffectData[] effects
+        )
         {
             ZoneDefinition definition = CreateInstance<ZoneDefinition>();
             definition.SetId(id);

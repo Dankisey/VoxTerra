@@ -1,3 +1,5 @@
+using Unity.Mathematics;
+
 namespace _Project.Code.Shared.Combat
 {
     public enum CombatStatusApplyResult : byte
@@ -10,7 +12,7 @@ namespace _Project.Code.Shared.Combat
         OverflowRejected
     }
 
-    /// <summary>Один снимок статуса из bounded value-буфера.</summary>
+    /// <summary>Один снимок статуса из ограниченного буфера.</summary>
     public readonly struct CombatStatusEntry
     {
         public readonly ushort StatusId;
@@ -28,7 +30,8 @@ namespace _Project.Code.Shared.Combat
             float potency,
             uint appliedAtTick,
             uint expiresAtTick,
-            uint nextPeriodicAtTick)
+            uint nextPeriodicAtTick
+        )
         {
             StatusId = statusId;
             SourceNetworkId = sourceNetworkId;
@@ -40,9 +43,14 @@ namespace _Project.Code.Shared.Combat
         }
     }
 
-    /// <summary>Статусы сущности без ссылок и аллокаций; новый элемент при overflow отклоняется.</summary>
+    /// <summary>Статусы сущности без ссылок и аллокаций; новый статус при переполнении отклоняется.</summary>
     public unsafe struct CombatStatusBuffer
     {
+        private const uint NEVER = uint.MaxValue;
+        private const uint SHARED_SOURCE = 0u;
+        private const byte FIRST_STACK = 1;
+        private const int NOT_FOUND = -1;
+
         private fixed ushort _statusIds[CombatRuntimeLimits.STATUS_CAPACITY];
         private fixed uint _sourceNetworkIds[CombatRuntimeLimits.STATUS_CAPACITY];
         private fixed byte _stacks[CombatRuntimeLimits.STATUS_CAPACITY];
@@ -57,7 +65,7 @@ namespace _Project.Code.Shared.Combat
 
         public CombatStatusEntry EntryAt(int index)
         {
-            if (index < 0 || index >= _count)
+            if (IsStored(index) == false)
                 return default(CombatStatusEntry);
 
             return new CombatStatusEntry(
@@ -67,22 +75,23 @@ namespace _Project.Code.Shared.Combat
                 _potencies[index],
                 _appliedAtTicks[index],
                 _expiresAtTicks[index],
-                _nextPeriodicAtTicks[index]);
+                _nextPeriodicAtTicks[index]
+            );
         }
 
-        public CombatStatusApplyResult Apply(
-            StatusDefinition definition,
-            uint sourceNetworkId,
-            float potency,
-            uint tick)
+        /// <remarks>Статус с общим стеком хранится без источника: повторное наложение от любого попадает в тот же слот.</remarks>
+        public CombatStatusApplyResult Apply(StatusDefinition definition, uint sourceNetworkId, float potency, uint tick)
         {
-            uint scopedSource = definition.StackScope == StatusStackScope.PerSource ? sourceNetworkId : 0u;
+            bool isStackedPerSource = definition.StackScope == StatusStackScope.PerSource;
+            uint scopedSource = isStackedPerSource ? sourceNetworkId : SHARED_SOURCE;
             int existingIndex = IndexOf(definition.Id, scopedSource);
 
-            if (existingIndex >= 0)
+            if (existingIndex != NOT_FOUND)
                 return ApplyExisting(existingIndex, definition, potency, tick);
 
-            if (_count >= CombatRuntimeLimits.STATUS_CAPACITY)
+            bool isFull = _count >= CombatRuntimeLimits.STATUS_CAPACITY;
+
+            if (isFull)
                 return CombatStatusApplyResult.OverflowRejected;
 
             int index = _count;
@@ -91,30 +100,30 @@ namespace _Project.Code.Shared.Combat
                 index,
                 definition.Id,
                 scopedSource,
-                1,
+                FIRST_STACK,
                 potency,
                 tick,
                 EndTick(tick, definition.DurationTicks),
-                PeriodicTick(tick, definition));
+                PeriodicTick(tick, definition)
+            );
 
             return CombatStatusApplyResult.Added;
         }
 
         public bool IsPeriodicDue(int index, uint tick)
         {
-            if (index < 0 || index >= _count)
+            if (IsStored(index) == false)
                 return false;
 
             uint nextTick = _nextPeriodicAtTicks[index];
+            bool isPeriodic = nextTick != NEVER;
 
-            return nextTick != uint.MaxValue
-                && tick >= nextTick
-                && tick < _expiresAtTicks[index];
+            return isPeriodic && tick >= nextTick && tick < _expiresAtTicks[index];
         }
 
         public void AdvancePeriodic(int index, int periodTicks)
         {
-            if (index < 0 || index >= _count)
+            if (IsStored(index) == false)
                 return;
 
             _nextPeriodicAtTicks[index] += (uint)periodTicks;
@@ -126,7 +135,7 @@ namespace _Project.Code.Shared.Combat
 
             for (int index = _count - 1; index >= 0; index--)
             {
-                if (_expiresAtTicks[index] == uint.MaxValue || tick < _expiresAtTicks[index])
+                if (IsExpired(index, tick) == false)
                     continue;
 
                 RemoveAt(index);
@@ -152,60 +161,54 @@ namespace _Project.Code.Shared.Combat
             return removed;
         }
 
+        /// <remarks>Последний элемент переезжает на место удалённого, поэтому обход с удалением идёт с конца.</remarks>
         public void RemoveAt(int index)
         {
-            if (index < 0 || index >= _count)
+            if (IsStored(index) == false)
                 return;
 
             int last = _count - 1;
 
             if (index != last)
-            {
-                Write(
-                    index,
-                    _statusIds[last],
-                    _sourceNetworkIds[last],
-                    _stacks[last],
-                    _potencies[last],
-                    _appliedAtTicks[last],
-                    _expiresAtTicks[last],
-                    _nextPeriodicAtTicks[last]);
-            }
+                MoveLastTo(index, last);
 
             _count--;
         }
 
-        private CombatStatusApplyResult ApplyExisting(
-            int index,
-            StatusDefinition definition,
-            float potency,
-            uint tick)
+        private CombatStatusApplyResult ApplyExisting(int index, StatusDefinition definition, float potency, uint tick)
         {
-            if (definition.StackPolicy == StatusStackPolicy.ReplaceStronger)
+            switch (definition.StackPolicy)
             {
-                if (potency < _potencies[index])
-                    return CombatStatusApplyResult.IgnoredWeaker;
+                case StatusStackPolicy.ReplaceStronger:
+                    return ReplaceIfStronger(index, definition, potency, tick);
 
-                _stacks[index] = 1;
-                _potencies[index] = potency;
-                Refresh(index, definition, tick);
+                case StatusStackPolicy.AddStack:
+                    _stacks[index] = (byte)math.min(definition.MaxStacks, _stacks[index] + 1);
+                    _potencies[index] = math.max(_potencies[index], potency);
+                    Refresh(index, definition, tick);
 
-                return CombatStatusApplyResult.ReplacedStronger;
+                    return CombatStatusApplyResult.Stacked;
+
+                default:
+                    _potencies[index] = math.max(_potencies[index], potency);
+                    Refresh(index, definition, tick);
+
+                    return CombatStatusApplyResult.Refreshed;
             }
+        }
 
-            if (definition.StackPolicy == StatusStackPolicy.AddStack)
-            {
-                _stacks[index] = (byte)Unity.Mathematics.math.min(definition.MaxStacks, _stacks[index] + 1);
-                _potencies[index] = Unity.Mathematics.math.max(_potencies[index], potency);
-                Refresh(index, definition, tick);
+        private CombatStatusApplyResult ReplaceIfStronger(int index, StatusDefinition definition, float potency, uint tick)
+        {
+            bool isWeaker = potency < _potencies[index];
 
-                return CombatStatusApplyResult.Stacked;
-            }
+            if (isWeaker)
+                return CombatStatusApplyResult.IgnoredWeaker;
 
-            _potencies[index] = Unity.Mathematics.math.max(_potencies[index], potency);
+            _stacks[index] = FIRST_STACK;
+            _potencies[index] = potency;
             Refresh(index, definition, tick);
 
-            return CombatStatusApplyResult.Refreshed;
+            return CombatStatusApplyResult.ReplacedStronger;
         }
 
         private void Refresh(int index, StatusDefinition definition, uint tick)
@@ -215,15 +218,43 @@ namespace _Project.Code.Shared.Combat
             _nextPeriodicAtTicks[index] = PeriodicTick(tick, definition);
         }
 
+        private bool IsStored(int index)
+        {
+            return index >= 0 && index < _count;
+        }
+
+        private bool IsExpired(int index, uint tick)
+        {
+            uint expiresAtTick = _expiresAtTicks[index];
+
+            return expiresAtTick != NEVER && tick >= expiresAtTick;
+        }
+
         private int IndexOf(ushort statusId, uint sourceNetworkId)
         {
             for (int index = 0; index < _count; index++)
             {
-                if (_statusIds[index] == statusId && _sourceNetworkIds[index] == sourceNetworkId)
+                bool isSameSlot = _statusIds[index] == statusId && _sourceNetworkIds[index] == sourceNetworkId;
+
+                if (isSameSlot)
                     return index;
             }
 
-            return -1;
+            return NOT_FOUND;
+        }
+
+        private void MoveLastTo(int index, int last)
+        {
+            Write(
+                index,
+                _statusIds[last],
+                _sourceNetworkIds[last],
+                _stacks[last],
+                _potencies[last],
+                _appliedAtTicks[last],
+                _expiresAtTicks[last],
+                _nextPeriodicAtTicks[last]
+            );
         }
 
         private void Write(
@@ -234,7 +265,8 @@ namespace _Project.Code.Shared.Combat
             float potency,
             uint appliedAtTick,
             uint expiresAtTick,
-            uint nextPeriodicAtTick)
+            uint nextPeriodicAtTick
+        )
         {
             _statusIds[index] = statusId;
             _sourceNetworkIds[index] = sourceNetworkId;
@@ -247,12 +279,16 @@ namespace _Project.Code.Shared.Combat
 
         private static uint EndTick(uint tick, int durationTicks)
         {
-            return durationTicks == 0 ? uint.MaxValue : tick + (uint)durationTicks;
+            bool isEndless = durationTicks == 0;
+
+            return isEndless ? NEVER : tick + (uint)durationTicks;
         }
 
         private static uint PeriodicTick(uint tick, StatusDefinition definition)
         {
-            return definition.PeriodicEffects.Count == 0 ? uint.MaxValue : tick + (uint)definition.PeriodTicks;
+            bool hasPeriodicEffects = definition.PeriodicEffects.Count > 0;
+
+            return hasPeriodicEffects ? tick + (uint)definition.PeriodTicks : NEVER;
         }
     }
 }

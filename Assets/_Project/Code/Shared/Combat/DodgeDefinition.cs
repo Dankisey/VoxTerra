@@ -7,8 +7,6 @@ namespace _Project.Code.Shared.Combat
     [Serializable]
     public sealed class DodgeDefinition
     {
-        private static readonly DodgeDefinition DefaultDefinition = new DodgeDefinition();
-
         public const int DEFAULT_DURATION_TICKS = 12;
         public const int DEFAULT_IFRAME_START_TICK = 1;
         public const int DEFAULT_IFRAME_END_TICK = 8;
@@ -17,6 +15,8 @@ namespace _Project.Code.Shared.Combat
         public const float DEFAULT_STAMINA_COST = 30f;
         public const float DEFAULT_STAMINA_REGEN_PER_TICK = 2f;
         public const int DEFAULT_STAMINA_REGEN_BLOCK_TICKS = 15;
+
+        private static readonly DodgeDefinition DefaultDefinition = new DodgeDefinition();
 
         [Tooltip("How long the dodge lasts, in ticks. Ordinary input cannot cut it short.")]
         [SerializeField, Min(0)] private int _durationTicks = DEFAULT_DURATION_TICKS;

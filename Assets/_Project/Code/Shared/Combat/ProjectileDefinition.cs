@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using SaintsField;
 using UnityEngine;
 
@@ -14,6 +14,7 @@ namespace _Project.Code.Shared.Combat
     {
         private const int DEFAULT_LIFETIME_TICKS = 90;
         private const float DEFAULT_MAX_SUBSTEP = 0.5f;
+        private const bool HITS_CHARACTERS_BY_DEFAULT = true;
 
         [Tooltip("Starting speed in meters per second. A bow overrides it with its own draw strength.")]
         [Min(0f)] [SerializeField] private float _speed;
@@ -31,7 +32,7 @@ namespace _Project.Code.Shared.Combat
         [Min(0f)] [SerializeField] private float _maxSubstep = DEFAULT_MAX_SUBSTEP;
 
         [Tooltip("Whether the projectile can hit characters. A thrown trap cannot: it flies past everyone and only lands on the ground.")]
-        [SerializeField] private bool _hitsCharacters = true;
+        [SerializeField] private bool _hitsCharacters = HITS_CHARACTERS_BY_DEFAULT;
 
         [Tooltip("What happens to whatever the projectile hits.")]
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _impactEffects = new List<CombatEffectData>();
@@ -42,14 +43,9 @@ namespace _Project.Code.Shared.Combat
         public int LifetimeTicks => _lifetimeTicks;
         public float MaxSubstep => _maxSubstep;
 
-        /// <summary>
-        /// Может ли снаряд попасть в персонажа.
-        /// </summary>
         /// <remarks>
-        /// Ловушка не может, и это не мелочь: её эффект — поставить зону, а объём зоны растёт
-        /// от точки постановки вверх. Прилипнув к груди противника, ловушка вставала бы
-        /// в воздухе и накрывала бы не пол, а небо над головой. Пролетающий мимо снаряд
-        /// кладёт её туда, где ей место, — на землю.
+        /// Ловушка в персонажа не попадает: объём её зоны растёт от точки постановки вверх,
+        /// и, прилипнув к груди противника, она накрывала бы небо над головой, а не пол.
         /// </remarks>
         public bool HitsCharacters => _hitsCharacters;
         public IReadOnlyList<CombatEffectData> ImpactEffects => _impactEffects;
@@ -60,7 +56,8 @@ namespace _Project.Code.Shared.Combat
             float speed,
             float gravity,
             float radius,
-            params CombatEffectData[] impactEffects)
+            params CombatEffectData[] impactEffects
+        )
         {
             return Create(id, speed, gravity, radius, DEFAULT_LIFETIME_TICKS, DEFAULT_MAX_SUBSTEP, impactEffects);
         }
@@ -73,9 +70,10 @@ namespace _Project.Code.Shared.Combat
             float radius,
             int lifetimeTicks,
             float maxSubstep,
-            params CombatEffectData[] impactEffects)
+            params CombatEffectData[] impactEffects
+        )
         {
-            return Create(id, speed, gravity, radius, lifetimeTicks, maxSubstep, true, impactEffects);
+            return Create(id, speed, gravity, radius, lifetimeTicks, maxSubstep, HITS_CHARACTERS_BY_DEFAULT, impactEffects);
         }
 
         /// <summary>Собирает определение снаряда, который пролетает сквозь персонажей.</summary>
@@ -87,7 +85,8 @@ namespace _Project.Code.Shared.Combat
             int lifetimeTicks,
             float maxSubstep,
             bool hitsCharacters,
-            params CombatEffectData[] impactEffects)
+            params CombatEffectData[] impactEffects
+        )
         {
             ProjectileDefinition definition = CreateInstance<ProjectileDefinition>();
             definition.SetId(id);

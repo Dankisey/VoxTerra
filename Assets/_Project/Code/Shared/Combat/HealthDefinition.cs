@@ -8,13 +8,13 @@ namespace _Project.Code.Shared.Combat
     [Serializable]
     public sealed class HealthDefinition
     {
-        private static readonly HealthDefinition DefaultDefinition = new HealthDefinition();
-
         public const float DEFAULT_MAX_HEALTH = 100f;
         public const float DEFAULT_REGEN_PER_TICK = 1f / SimulationTime.TICK_RATE;
         public const int DEFAULT_REGEN_DELAY_TICKS = 90;
         public const int DEFAULT_RESPAWN_TICKS = 90;
         public const int DEFAULT_SPAWN_PROTECTION_TICKS = 60;
+
+        private static readonly HealthDefinition DefaultDefinition = new HealthDefinition();
 
         [Tooltip("Full health pool of a player.")]
         [SerializeField, Min(1f)] private float _maxHealth = DEFAULT_MAX_HEALTH;

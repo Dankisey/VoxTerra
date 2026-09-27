@@ -28,11 +28,15 @@ namespace _Project.Code.Shared.Combat
     [CreateAssetMenu(fileName = "Status", menuName = "CubePG/Combat/Status")]
     public sealed class StatusDefinition : CombatDefinition
     {
+        private const int SINGLE_STACK = 1;
+        private const int SINGLE_SOURCE = 1;
+        private const bool REMOVED_ON_DEATH = true;
+
         [Tooltip("How long the status lasts, in ticks.")]
         [Min(0)] [SerializeField] private int _durationTicks;
 
         [Tooltip("How many stacks of the same status may be held at once.")]
-        [Min(1)] [SerializeField] private int _maxStacks = 1;
+        [Min(1)] [SerializeField] private int _maxStacks = SINGLE_STACK;
 
         [Tooltip("What happens when the same status is applied again.")]
         [SerializeField] private StatusStackPolicy _stackPolicy;
@@ -44,7 +48,7 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private bool _removeOnDeath;
 
         [Tooltip("How many separate sources may hold this status on one target at once.")]
-        [Min(1)] [SerializeField] private int _maximumSourceInstances = 1;
+        [Min(1)] [SerializeField] private int _maximumSourceInstances = SINGLE_SOURCE;
 
         [Tooltip("How often the periodic effects below fire, in ticks.")]
         [Min(1)] [SerializeField] private int _periodTicks = 1;
@@ -66,18 +70,20 @@ namespace _Project.Code.Shared.Combat
             ushort id,
             int durationTicks,
             int periodTicks,
-            params CombatEffectData[] periodicEffects)
+            params CombatEffectData[] periodicEffects
+        )
         {
             return Create(
                 id,
                 durationTicks,
                 periodTicks,
-                1,
+                SINGLE_STACK,
                 StatusStackPolicy.RefreshDuration,
                 StatusStackScope.Global,
-                true,
-                1,
-                periodicEffects);
+                REMOVED_ON_DEATH,
+                SINGLE_SOURCE,
+                periodicEffects
+            );
         }
 
         /// <summary>Собирает определение в памяти со всеми правилами стопки.</summary>
@@ -90,7 +96,8 @@ namespace _Project.Code.Shared.Combat
             StatusStackScope stackScope,
             bool removeOnDeath,
             int maximumSourceInstances,
-            params CombatEffectData[] periodicEffects)
+            params CombatEffectData[] periodicEffects
+        )
         {
             StatusDefinition definition = CreateInstance<StatusDefinition>();
             definition.SetId(id);

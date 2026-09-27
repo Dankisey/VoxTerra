@@ -26,21 +26,17 @@ namespace _Project.Code.Shared.Combat
 
         /// <summary>Финальная поза удара, которую персонаж держит после отхода.</summary>
         /// <remarks>
-        /// Не косметика: пока она держится, действие ещё идёт, и продолжить связку можно
-        /// только в её последних тиках (<c>ContinueWindowTicks</c>). Отсюда и берётся
-        /// обязательная пауза между ударами при спаме — без неё финальная поза не видна.
+        /// Не косметика: пока она держится, действие ещё идёт, и продолжить связку можно только
+        /// в её последних тиках (<c>ContinueWindowTicks</c>). Отсюда обязательная пауза при спаме.
         /// </remarks>
         Finish = 10
     }
 
-    /// <summary>Набор фаз действия одним значением.</summary>
+    /// <summary>Набор фаз действия одним значением — например, «лук натягивают или держат».</summary>
     /// <remarks>
-    /// Живёт рядом с самой фазой, а не у того, кто её читает: маска обязана перечислять
-    /// <b>все</b> значения <see cref="CombatActionPhase"/>, и держать эти два списка в разных
-    /// файлах — верный способ забыть добавить фазу во второй. Совпадение стережёт тест.
-    ///
-    /// Нужна там, где условие формулируется набором фаз, а не одной: например
-    /// «стрела лежит на тетиве, пока лук натягивают и держат».
+    /// Живёт рядом с самой фазой: маска обязана перечислять <b>все</b> значения
+    /// <see cref="CombatActionPhase"/>, и в разных файлах новую фазу во второй список забудут.
+    /// Совпадение стережёт тест.
     /// </remarks>
     [System.Flags]
     public enum CombatActionPhaseMask
@@ -65,13 +61,11 @@ namespace _Project.Code.Shared.Combat
     /// <summary>Проверки принадлежности фазы набору.</summary>
     public static class CombatActionPhases
     {
-        /// <summary>Входит ли фаза в набор.</summary>
         public static bool Contains(CombatActionPhaseMask mask, CombatActionPhase phase)
         {
             return (mask & MaskOf(phase)) != CombatActionPhaseMask.None;
         }
 
-        /// <summary>Набор из одной фазы.</summary>
         public static CombatActionPhaseMask MaskOf(CombatActionPhase phase)
         {
             return (CombatActionPhaseMask)(1 << (int)phase);

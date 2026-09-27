@@ -12,6 +12,10 @@ namespace _Project.Code.Shared.Combat
     [CreateAssetMenu(fileName = "BowWeapon", menuName = "CubePG/Combat/Weapon/Bow")]
     public sealed class BowWeaponDefinition : WeaponDefinition
     {
+        private const float DEFAULT_MOVEMENT_MULTIPLIER = 0.5f;
+        private const float DEFAULT_MIN_DAMAGE_MULTIPLIER = 0.5f;
+        private const float DEFAULT_MAX_DAMAGE_MULTIPLIER = 1f;
+
         [Tooltip("Arrow this bow shoots.")]
         [SerializeField] private ProjectileDefinition _projectile;
 
@@ -22,7 +26,7 @@ namespace _Project.Code.Shared.Combat
         [Min(0)] [SerializeField] private int _maxDrawTicks;
 
         [Tooltip("Share of the normal running speed kept while the string is drawn.")]
-        [Range(0f, 1f)] [SerializeField] private float _movementMultiplier = 0.5f;
+        [Range(0f, 1f)] [SerializeField] private float _movementMultiplier = DEFAULT_MOVEMENT_MULTIPLIER;
 
         [Tooltip("Arrow speed at the shortest allowed draw, in meters per second.")]
         [Min(0f)] [SerializeField] private float _minSpeed;
@@ -31,10 +35,10 @@ namespace _Project.Code.Shared.Combat
         [Min(0f)] [SerializeField] private float _maxSpeed;
 
         [Tooltip("Damage multiplier at the shortest allowed draw.")]
-        [Min(0f)] [SerializeField] private float _minDamageMultiplier = 0.5f;
+        [Min(0f)] [SerializeField] private float _minDamageMultiplier = DEFAULT_MIN_DAMAGE_MULTIPLIER;
 
         [Tooltip("Damage multiplier at a full draw.")]
-        [Min(0f)] [SerializeField] private float _maxDamageMultiplier = 1f;
+        [Min(0f)] [SerializeField] private float _maxDamageMultiplier = DEFAULT_MAX_DAMAGE_MULTIPLIER;
 
         [Tooltip("Ticks the release itself takes, from letting go to the arrow leaving.")]
         [Min(0)] [SerializeField] private int _releaseTicks;
@@ -42,7 +46,6 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Ticks of recovery after the release before the character can act again.")]
         [Min(0)] [SerializeField] private int _recoveryTicks;
 
-        /// <summary>Стрела, которую выпускает этот лук.</summary>
         public ProjectileDefinition Projectile => _projectile;
 
         public int MinDrawTicks => _minDrawTicks;
@@ -67,7 +70,8 @@ namespace _Project.Code.Shared.Combat
             float minDamageMultiplier,
             float maxDamageMultiplier,
             int releaseTicks,
-            int recoveryTicks)
+            int recoveryTicks
+        )
         {
             BowWeaponDefinition definition = CreateInstance<BowWeaponDefinition>();
             definition.SetId(id);

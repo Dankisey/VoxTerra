@@ -35,22 +35,24 @@ namespace _Project.Code.Shared.Combat
     }
 
     /// <summary>
-    /// Ограниченная история lag-compensation. Это кэш состояния ECS, не второй хозяин
-    /// игрового состояния: каждый тик перезаписывает нужный кадр полностью.
+    /// Ограниченная история lag-compensation. Это кэш состояния ECS, а не второй хозяин
+    /// игрового состояния: каждый тик перезаписывает свой кадр целиком.
     /// </summary>
     public sealed class CombatHistory : ICombatHistory
     {
         public const uint MAX_REWIND_TICKS = 15u;
 
         private const int FRAME_CAPACITY = 32;
+        private const int HALF_REQUEST_ID_RANGE = ushort.MaxValue / 2;
 
         private readonly Frame[] _frames = CreateFrames();
         private readonly Dictionary<uint, AcceptedAction> _acceptedActions = new Dictionary<uint, AcceptedAction>();
+
         private int _currentFrameIndex;
 
         public void BeginTick(uint tick)
         {
-            _currentFrameIndex = (int)(tick % FRAME_CAPACITY);
+            _currentFrameIndex = FrameIndexOf(tick);
             Frame frame = _frames[_currentFrameIndex];
             frame.Tick = tick;
             frame.Poses.Clear();
@@ -63,9 +65,10 @@ namespace _Project.Code.Shared.Combat
 
         public bool TryGetPose(uint tick, uint networkId, out CombatHistoryPose pose)
         {
-            Frame frame = _frames[tick % FRAME_CAPACITY];
+            Frame frame = _frames[FrameIndexOf(tick)];
+            bool isFrameOverwritten = frame.Tick != tick;
 
-            if (frame.Tick != tick)
+            if (isFrameOverwritten)
             {
                 pose = default(CombatHistoryPose);
 
@@ -75,26 +78,28 @@ namespace _Project.Code.Shared.Combat
             return frame.Poses.TryGetValue(networkId, out pose);
         }
 
+        /// <remarks>
+        /// Решение принимается один раз на экземпляр действия: повторный вопрос про то же действие
+        /// получает прежний ответ и не проверяет request ID заново.
+        /// </remarks>
         public bool TryAcceptAction(uint serverTick, uint sourceNetworkId, uint actionInstanceId, uint claimedTick, ushort requestId)
         {
-            if (_acceptedActions.TryGetValue(sourceNetworkId, out AcceptedAction accepted)
-                && accepted.ActionInstanceId == actionInstanceId)
-            {
-                return accepted.IsAccepted;
-            }
+            bool hasPrevious = _acceptedActions.TryGetValue(sourceNetworkId, out AcceptedAction previous);
+            bool isSameAction = hasPrevious && previous.ActionInstanceId == actionInstanceId;
 
-            CombatLagCompensationRejectReason reason = ValidateTick(serverTick, claimedTick);
+            if (isSameAction)
+                return previous.IsAccepted;
 
-            if (reason == CombatLagCompensationRejectReason.None
-                && _acceptedActions.TryGetValue(sourceNetworkId, out accepted)
-                && accepted.HasRequestId
-                && IsNewer(requestId, accepted.RequestId) == false)
-            {
+            CombatLagCompensationRejectReason reason = TickRejectReasonOf(serverTick, claimedTick);
+            bool isReplayed = reason == CombatLagCompensationRejectReason.None
+                && hasPrevious
+                && IsNewer(requestId, previous.RequestId) == false;
+
+            if (isReplayed)
                 reason = CombatLagCompensationRejectReason.ReplayedRequest;
-            }
 
             bool isAccepted = reason == CombatLagCompensationRejectReason.None;
-            _acceptedActions[sourceNetworkId] = new AcceptedAction(actionInstanceId, requestId, true, isAccepted, reason);
+            _acceptedActions[sourceNetworkId] = new AcceptedAction(actionInstanceId, requestId, isAccepted, reason);
 
             return isAccepted;
         }
@@ -116,42 +121,49 @@ namespace _Project.Code.Shared.Combat
             return frames;
         }
 
-        private static CombatLagCompensationRejectReason ValidateTick(uint serverTick, uint claimedTick)
+        private static int FrameIndexOf(uint tick)
+        {
+            return (int)(tick % FRAME_CAPACITY);
+        }
+
+        private static CombatLagCompensationRejectReason TickRejectReasonOf(uint serverTick, uint claimedTick)
         {
             if (claimedTick > serverTick)
                 return CombatLagCompensationRejectReason.FutureTick;
 
-            return serverTick - claimedTick > MAX_REWIND_TICKS
+            uint ticksAgo = serverTick - claimedTick;
+
+            return ticksAgo > MAX_REWIND_TICKS
                 ? CombatLagCompensationRejectReason.TooOld
                 : CombatLagCompensationRejectReason.None;
         }
 
+        /// <summary>Сравнение с переполнением: ID идёт по кругу, «новее» — не дальше половины круга вперёд.</summary>
         private static bool IsNewer(ushort candidate, ushort previous)
         {
             ushort difference = (ushort)(candidate - previous);
 
-            return difference != 0 && difference < ushort.MaxValue / 2;
+            return difference != 0 && difference < HALF_REQUEST_ID_RANGE;
         }
 
         private sealed class Frame
         {
-            public uint Tick;
             public readonly Dictionary<uint, CombatHistoryPose> Poses = new Dictionary<uint, CombatHistoryPose>();
+
+            public uint Tick;
         }
 
         private readonly struct AcceptedAction
         {
             public readonly uint ActionInstanceId;
             public readonly ushort RequestId;
-            public readonly bool HasRequestId;
             public readonly bool IsAccepted;
             public readonly CombatLagCompensationRejectReason RejectReason;
 
-            public AcceptedAction(uint actionInstanceId, ushort requestId, bool hasRequestId, bool isAccepted, CombatLagCompensationRejectReason rejectReason)
+            public AcceptedAction(uint actionInstanceId, ushort requestId, bool isAccepted, CombatLagCompensationRejectReason rejectReason)
             {
                 ActionInstanceId = actionInstanceId;
                 RequestId = requestId;
-                HasRequestId = hasRequestId;
                 IsAccepted = isAccepted;
                 RejectReason = rejectReason;
             }

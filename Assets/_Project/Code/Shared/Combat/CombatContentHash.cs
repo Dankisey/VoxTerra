@@ -1,446 +1,440 @@
-﻿using System;
 using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Детерминированный отпечаток всех чисел, от которых зависит симуляция боя.</summary>
+    /// <remarks>
+    /// На этом отпечатке стоит рукопожатие клиента с сервером, поэтому порядок и состав
+    /// значений не меняются ни на бит: любая перестановка молча рвёт совместимость.
+    /// Метки видов ниже — это байты, уже лежащие в отпечатке, а не перечисление, которое
+    /// можно перенумеровать.
+    /// </remarks>
     public static class CombatContentHash
     {
-        private const ulong OFFSET_BASIS = 14695981039346656037UL;
-        private const ulong PRIME = 1099511628211UL;
+        private const byte ABSENT = 0;
+        private const byte PRESENT = 1;
+
+        private const byte UNKNOWN_TARGETING = 0;
+        private const byte SELF_TARGETING = 1;
+        private const byte AIM_POINT_TARGETING = 2;
+        private const byte DIRECTION_TARGETING = 3;
+        private const byte POINT_FROM_AIM_TARGETING = 4;
+        private const byte RADIAL_AROUND_SELF_TARGETING = 5;
+        private const byte TARGETS_IN_VOLUME_TARGETING = 6;
+
+        private const byte UNKNOWN_EFFECT = 0;
+        private const byte DAMAGE_EFFECT = 1;
+        private const byte HEAL_EFFECT = 2;
+        private const byte APPLY_STATUS_EFFECT = 3;
+        private const byte MODIFY_STAT_EFFECT = 4;
+        private const byte SPAWN_PROJECTILE_EFFECT = 5;
+        private const byte KNOCKBACK_EFFECT = 6;
+        private const byte STAGGER_EFFECT = 7;
+        private const byte LIFESTEAL_EFFECT = 8;
+        private const byte GRANT_INVULNERABILITY_EFFECT = 10;
+        private const byte DISPEL_STATUS_EFFECT = 10;
+        private const byte SPAWN_ZONE_EFFECT = 11;
+        private const byte GRANT_PARRY_EFFECT = 12;
+        private const byte GRANT_INVISIBILITY_EFFECT = 13;
 
         public static ulong Compute(CombatCatalogData data, CombatAimParams aim)
         {
-            ulong hash = OFFSET_BASIS;
+            CombatContentHashWriter writer = new CombatContentHashWriter();
 
-            AddAim(ref hash, aim);
-            AddAbilities(ref hash, data.Abilities);
-            AddStatuses(ref hash, data.Statuses);
-            AddStats(ref hash, data.Stats);
-            AddDamageTypes(ref hash, data.DamageTypes);
-            AddWeapons(ref hash, data.Weapons);
-            AddProjectiles(ref hash, data.Projectiles);
-            AddZones(ref hash, data.Zones);
-            AddDodge(ref hash, data.Dodge);
-            AddHealth(ref hash, data.Health);
-            AddInt(ref hash, data.InputBufferTicks);
+            AddAim(writer, aim);
+            AddAbilities(writer, data.Abilities);
+            AddStatuses(writer, data.Statuses);
+            AddStats(writer, data.Stats);
+            AddDamageTypes(writer, data.DamageTypes);
+            AddWeapons(writer, data.Weapons);
+            AddProjectiles(writer, data.Projectiles);
+            AddZones(writer, data.Zones);
+            AddDodge(writer, data.Dodge);
+            AddHealth(writer, data.Health);
+            writer.AddInt(data.InputBufferTicks);
 
-            return hash;
+            return writer.Hash;
         }
 
-        /// <summary>Кладёт в хэш номер ссылки. Пустая ссылка — ноль, и это законное значение.</summary>
+        private static void AddAim(CombatContentHashWriter writer, CombatAimParams aim)
+        {
+            writer.AddFloat(aim.MinZoom);
+            writer.AddFloat(aim.MaxZoom);
+            writer.AddFloat(aim.ShoulderOffset.x);
+            writer.AddFloat(aim.ShoulderOffset.y);
+            writer.AddFloat(aim.ShoulderOffset.z);
+            writer.AddFloat(aim.PivotOffset.x);
+            writer.AddFloat(aim.PivotOffset.y);
+            writer.AddFloat(aim.PivotOffset.z);
+            writer.AddFloat(aim.CollisionMargin);
+            writer.AddFloat(aim.CollisionProbeRadius);
+        }
+
+        private static void AddAbilities(CombatContentHashWriter writer, IReadOnlyList<AbilityDefinition> definitions)
+        {
+            List<AbilityDefinition> abilities = SortedById(definitions);
+            writer.AddInt(abilities.Count);
+
+            foreach (AbilityDefinition ability in abilities)
+            {
+                writer.AddUshort(ability.Id);
+                writer.AddInt(ability.CooldownTicks);
+                writer.AddInt(ability.MaxCharges);
+                writer.AddInt(ability.WindupTicks);
+                writer.AddInt(ability.ActiveTicks);
+                writer.AddInt(ability.RecoveryTicks);
+                AddTargeting(writer, ability.Targeting);
+                AddEffects(writer, ability.Effects);
+            }
+        }
+
+        private static void AddStatuses(CombatContentHashWriter writer, IReadOnlyList<StatusDefinition> definitions)
+        {
+            List<StatusDefinition> statuses = SortedById(definitions);
+            writer.AddInt(statuses.Count);
+
+            foreach (StatusDefinition status in statuses)
+            {
+                writer.AddUshort(status.Id);
+                writer.AddInt(status.DurationTicks);
+                writer.AddInt(status.PeriodTicks);
+                writer.AddInt(status.MaxStacks);
+                writer.AddByte((byte)status.StackPolicy);
+                writer.AddByte((byte)status.StackScope);
+                writer.AddBool(status.RemoveOnDeath);
+                writer.AddInt(status.MaximumSourceInstances);
+                AddEffects(writer, status.PeriodicEffects);
+            }
+        }
+
+        private static void AddStats(CombatContentHashWriter writer, IReadOnlyList<StatDefinition> definitions)
+        {
+            List<StatDefinition> stats = SortedById(definitions);
+            writer.AddInt(stats.Count);
+
+            foreach (StatDefinition stat in stats)
+            {
+                writer.AddUshort(stat.Id);
+                writer.AddByte((byte)stat.Kind);
+                writer.AddFloat(stat.BaseValue);
+            }
+        }
+
+        private static void AddDamageTypes(CombatContentHashWriter writer, IReadOnlyList<DamageTypeDefinition> definitions)
+        {
+            List<DamageTypeDefinition> damageTypes = SortedById(definitions);
+            writer.AddInt(damageTypes.Count);
+
+            foreach (DamageTypeDefinition damageType in damageTypes)
+                writer.AddUshort(damageType.Id);
+        }
+
         /// <remarks>
-        /// Ссылки на ассеты в хэш не годятся сами по себе: на сервере и на клиенте это разные
-        /// объекты в памяти. Сводится именно номер — то единственное, что обе стороны видят
-        /// одинаково и что потом едет по сети.
+        /// У каждого оружия лежат обе части — лук и связка ударов, — и у чужого вида каждая
+        /// пишется пустой: метка отсутствия лука и ноль ударов.
         /// </remarks>
-        private static void AddDefinition(ref ulong hash, CombatDefinition definition)
+        private static void AddWeapons(CombatContentHashWriter writer, IReadOnlyList<WeaponDefinition> definitions)
         {
-            AddUshort(ref hash, definition == null ? (ushort)0 : definition.Id);
-        }
+            List<WeaponDefinition> weapons = SortedById(definitions);
+            writer.AddInt(weapons.Count);
 
-        private static void AddAim(ref ulong hash, CombatAimParams aim)
-        {
-            AddFloat(ref hash, aim.MinZoom);
-            AddFloat(ref hash, aim.MaxZoom);
-            AddFloat(ref hash, aim.ShoulderOffset.x);
-            AddFloat(ref hash, aim.ShoulderOffset.y);
-            AddFloat(ref hash, aim.ShoulderOffset.z);
-            AddFloat(ref hash, aim.PivotOffset.x);
-            AddFloat(ref hash, aim.PivotOffset.y);
-            AddFloat(ref hash, aim.PivotOffset.z);
-            AddFloat(ref hash, aim.CollisionMargin);
-            AddFloat(ref hash, aim.CollisionProbeRadius);
-        }
-
-        private static void AddAbilities(ref ulong hash, IReadOnlyList<AbilityDefinition> definitions)
-        {
-            List<AbilityDefinition> sorted = Sorted(definitions, definition => definition.Id);
-            AddInt(ref hash, sorted.Count);
-
-            for (int i = 0; i < sorted.Count; i++)
+            foreach (WeaponDefinition weapon in weapons)
             {
-                AbilityDefinition definition = sorted[i];
-                AddUshort(ref hash, definition.Id);
-                AddInt(ref hash, definition.CooldownTicks);
-                AddInt(ref hash, definition.MaxCharges);
-                AddInt(ref hash, definition.WindupTicks);
-                AddInt(ref hash, definition.ActiveTicks);
-                AddInt(ref hash, definition.RecoveryTicks);
-                AddTargeting(ref hash, definition.Targeting);
-                AddEffects(ref hash, definition.Effects);
+                writer.AddUshort(weapon.Id);
+                AddBow(writer, weapon as BowWeaponDefinition);
+                AddMeleeStrikes(writer, weapon as MeleeWeaponDefinition);
             }
         }
 
-        private static void AddStatuses(ref ulong hash, IReadOnlyList<StatusDefinition> definitions)
+        private static void AddBow(CombatContentHashWriter writer, BowWeaponDefinition bow)
         {
-            List<StatusDefinition> sorted = Sorted(definitions, definition => definition.Id);
-            AddInt(ref hash, sorted.Count);
-
-            for (int i = 0; i < sorted.Count; i++)
+            if (bow == null)
             {
-                StatusDefinition definition = sorted[i];
-                AddUshort(ref hash, definition.Id);
-                AddInt(ref hash, definition.DurationTicks);
-                AddInt(ref hash, definition.PeriodTicks);
-                AddInt(ref hash, definition.MaxStacks);
-                AddByte(ref hash, (byte)definition.StackPolicy);
-                AddByte(ref hash, (byte)definition.StackScope);
-                AddBool(ref hash, definition.RemoveOnDeath);
-                AddInt(ref hash, definition.MaximumSourceInstances);
-                AddEffects(ref hash, definition.PeriodicEffects);
-            }
-        }
-
-        private static void AddStats(ref ulong hash, IReadOnlyList<StatDefinition> definitions)
-        {
-            List<StatDefinition> sorted = Sorted(definitions, definition => definition.Id);
-            AddInt(ref hash, sorted.Count);
-
-            for (int i = 0; i < sorted.Count; i++)
-            {
-                AddUshort(ref hash, sorted[i].Id);
-                AddByte(ref hash, (byte)sorted[i].Kind);
-                AddFloat(ref hash, sorted[i].BaseValue);
-            }
-        }
-
-        private static void AddDamageTypes(ref ulong hash, IReadOnlyList<DamageTypeDefinition> definitions)
-        {
-            List<DamageTypeDefinition> sorted = Sorted(definitions, definition => definition.Id);
-            AddInt(ref hash, sorted.Count);
-
-            for (int i = 0; i < sorted.Count; i++)
-                AddUshort(ref hash, sorted[i].Id);
-        }
-
-        private static void AddWeapons(ref ulong hash, IReadOnlyList<WeaponDefinition> definitions)
-        {
-            List<WeaponDefinition> sorted = Sorted(definitions, definition => definition.Id);
-            AddInt(ref hash, sorted.Count);
-
-            for (int i = 0; i < sorted.Count; i++)
-            {
-                WeaponDefinition definition = sorted[i];
-                AddUshort(ref hash, definition.Id);
-                MeleeWeaponDefinition melee = definition as MeleeWeaponDefinition;
-                AddBow(ref hash, definition as BowWeaponDefinition);
-                AddInt(ref hash, melee == null ? 0 : melee.Actions.Count);
-
-                for (int actionIndex = 0; melee != null && actionIndex < melee.Actions.Count; actionIndex++)
-                {
-                    CombatActionTiming action = melee.Actions[actionIndex];
-                    AddInt(ref hash, action.WindupTicks);
-                    AddInt(ref hash, action.ActiveTicks);
-                    AddInt(ref hash, action.RecoveryTicks);
-                    AddInt(ref hash, action.FinishTicks);
-                    AddInt(ref hash, action.ContinueWindowTicks);
-                    AddHitShape(ref hash, action.HitShape);
-                    AddEffects(ref hash, action.Effects);
-                }
-            }
-        }
-
-        private static void AddBow(ref ulong hash, BowWeaponDefinition definition)
-        {
-            if (definition == null)
-            {
-                AddByte(ref hash, 0);
+                writer.AddByte(ABSENT);
 
                 return;
             }
 
-            AddByte(ref hash, 1);
-            AddInt(ref hash, definition.MinDrawTicks);
-            AddInt(ref hash, definition.MaxDrawTicks);
-            AddFloat(ref hash, definition.MovementMultiplier);
-            AddFloat(ref hash, definition.MinSpeed);
-            AddFloat(ref hash, definition.MaxSpeed);
-            AddFloat(ref hash, definition.MinDamageMultiplier);
-            AddFloat(ref hash, definition.MaxDamageMultiplier);
-            AddInt(ref hash, definition.ReleaseTicks);
-            AddInt(ref hash, definition.RecoveryTicks);
-            AddDefinition(ref hash, definition.Projectile);
+            writer.AddByte(PRESENT);
+            writer.AddInt(bow.MinDrawTicks);
+            writer.AddInt(bow.MaxDrawTicks);
+            writer.AddFloat(bow.MovementMultiplier);
+            writer.AddFloat(bow.MinSpeed);
+            writer.AddFloat(bow.MaxSpeed);
+            writer.AddFloat(bow.MinDamageMultiplier);
+            writer.AddFloat(bow.MaxDamageMultiplier);
+            writer.AddInt(bow.ReleaseTicks);
+            writer.AddInt(bow.RecoveryTicks);
+            writer.AddDefinition(bow.Projectile);
         }
 
-        private static void AddHitShape(ref ulong hash, CombatHitShapeDefinition definition)
+        private static void AddMeleeStrikes(CombatContentHashWriter writer, MeleeWeaponDefinition melee)
         {
-            if (definition == null)
+            if (melee == null)
             {
-                AddByte(ref hash, 0);
+                writer.AddInt(0);
 
                 return;
             }
 
-            AddByte(ref hash, 1);
-            AddByte(ref hash, (byte)definition.Type);
-            AddFloat(ref hash, definition.LocalPosition.x);
-            AddFloat(ref hash, definition.LocalPosition.y);
-            AddFloat(ref hash, definition.LocalPosition.z);
-            AddFloat(ref hash, definition.Radius);
-            AddFloat(ref hash, definition.Height);
-            AddFloat(ref hash, definition.HalfAngleDegrees);
-            AddByte(ref hash, definition.ZoneIndex);
-            AddFloat(ref hash, definition.DamageMultiplier);
-        }
+            writer.AddInt(melee.Actions.Count);
 
-        private static void AddProjectiles(ref ulong hash, IReadOnlyList<ProjectileDefinition> definitions)
-        {
-            List<ProjectileDefinition> sorted = Sorted(definitions, definition => definition.Id);
-            AddInt(ref hash, sorted.Count);
-
-            for (int i = 0; i < sorted.Count; i++)
+            foreach (CombatActionTiming strike in melee.Actions)
             {
-                ProjectileDefinition definition = sorted[i];
-                AddUshort(ref hash, definition.Id);
-                AddFloat(ref hash, definition.Speed);
-                AddFloat(ref hash, definition.Gravity);
-                AddFloat(ref hash, definition.Radius);
-                AddInt(ref hash, definition.LifetimeTicks);
-                AddFloat(ref hash, definition.MaxSubstep);
-                AddByte(ref hash, definition.HitsCharacters ? (byte)1 : (byte)0);
-                AddEffects(ref hash, definition.ImpactEffects);
+                writer.AddInt(strike.WindupTicks);
+                writer.AddInt(strike.ActiveTicks);
+                writer.AddInt(strike.RecoveryTicks);
+                writer.AddInt(strike.FinishTicks);
+                writer.AddInt(strike.ContinueWindowTicks);
+                AddHitShape(writer, strike.HitShape);
+                AddEffects(writer, strike.Effects);
             }
         }
 
-        private static void AddZones(ref ulong hash, IReadOnlyList<ZoneDefinition> definitions)
+        private static void AddHitShape(CombatContentHashWriter writer, CombatHitShapeDefinition shape)
         {
-            List<ZoneDefinition> sorted = Sorted(definitions, definition => definition.Id);
-            AddInt(ref hash, sorted.Count);
-
-            for (int i = 0; i < sorted.Count; i++)
+            if (shape == null)
             {
-                ZoneDefinition definition = sorted[i];
-                AddUshort(ref hash, definition.Id);
-                AddFloat(ref hash, definition.Radius);
-                AddFloat(ref hash, definition.Height);
-                AddInt(ref hash, definition.LifetimeTicks);
-                AddInt(ref hash, definition.PeriodTicks);
-                AddByte(ref hash, definition.FiresOnSpawn ? (byte)1 : (byte)0);
-                AddByte(ref hash, (byte)definition.Side);
-                AddByte(ref hash, definition.AffectsOwner ? (byte)1 : (byte)0);
-                AddInt(ref hash, definition.MaxTargets);
-                AddEffects(ref hash, definition.Effects);
-            }
-        }
-
-        private static void AddDodge(ref ulong hash, DodgeDefinition definition)
-        {
-            AddInt(ref hash, definition.DurationTicks);
-            AddInt(ref hash, definition.IframeStartTick);
-            AddInt(ref hash, definition.IframeEndTick);
-            AddFloat(ref hash, definition.Speed);
-            AddFloat(ref hash, definition.StaminaMax);
-            AddFloat(ref hash, definition.StaminaCost);
-            AddFloat(ref hash, definition.StaminaRegenPerTick);
-            AddInt(ref hash, definition.StaminaRegenBlockTicks);
-        }
-
-        private static void AddHealth(ref ulong hash, HealthDefinition definition)
-        {
-            AddFloat(ref hash, definition.MaxHealth);
-            AddFloat(ref hash, definition.RegenPerTick);
-            AddInt(ref hash, definition.RegenDelayTicks);
-            AddInt(ref hash, definition.RespawnTicks);
-            AddInt(ref hash, definition.SpawnProtectionTicks);
-        }
-
-        private static void AddTargeting(ref ulong hash, CombatTargetingData targeting)
-        {
-            if (targeting is SelfCombatTargetingData)
-            {
-                AddByte(ref hash, 1);
+                writer.AddByte(ABSENT);
 
                 return;
             }
 
-            if (targeting is AimPointCombatTargetingData aimPoint)
-            {
-                AddByte(ref hash, 2);
-                AddFloat(ref hash, aimPoint.MaxDistance);
-
-                return;
-            }
-
-            if (targeting is DirectionCombatTargetingData direction)
-            {
-                AddByte(ref hash, 3);
-                AddFloat(ref hash, direction.Distance);
-
-                return;
-            }
-
-            if (targeting is PointFromAimCombatTargetingData pointFromAim)
-            {
-                AddByte(ref hash, 4);
-                AddFloat(ref hash, pointFromAim.MaxDistance);
-
-                return;
-            }
-
-            if (targeting is RadialAroundSelfCombatTargetingData radial)
-            {
-                AddByte(ref hash, 5);
-                AddFloat(ref hash, radial.Radius);
-                AddInt(ref hash, radial.MaxTargets);
-                AddByte(ref hash, (byte)radial.Side);
-                AddByte(ref hash, radial.IncludesSelf ? (byte)1 : (byte)0);
-
-                return;
-            }
-
-            if (targeting is TargetsInVolumeCombatTargetingData volume)
-            {
-                AddByte(ref hash, 6);
-                AddHitShape(ref hash, volume.Volume);
-                AddInt(ref hash, volume.MaxTargets);
-                AddByte(ref hash, (byte)volume.Side);
-                AddByte(ref hash, volume.IncludesSelf ? (byte)1 : (byte)0);
-
-                return;
-            }
-
-            AddByte(ref hash, 0);
+            writer.AddByte(PRESENT);
+            writer.AddByte((byte)shape.Type);
+            writer.AddFloat(shape.LocalPosition.x);
+            writer.AddFloat(shape.LocalPosition.y);
+            writer.AddFloat(shape.LocalPosition.z);
+            writer.AddFloat(shape.Radius);
+            writer.AddFloat(shape.Height);
+            writer.AddFloat(shape.HalfAngleDegrees);
+            writer.AddByte(shape.ZoneIndex);
+            writer.AddFloat(shape.DamageMultiplier);
         }
 
-        private static void AddEffects(ref ulong hash, IReadOnlyList<CombatEffectData> effects)
+        private static void AddProjectiles(CombatContentHashWriter writer, IReadOnlyList<ProjectileDefinition> definitions)
         {
-            AddInt(ref hash, effects.Count);
+            List<ProjectileDefinition> projectiles = SortedById(definitions);
+            writer.AddInt(projectiles.Count);
 
-            for (int i = 0; i < effects.Count; i++)
+            foreach (ProjectileDefinition projectile in projectiles)
             {
-                CombatEffectData effect = effects[i];
-
-                if (effect is DamageCombatEffectData damage)
-                {
-                    AddByte(ref hash, 1);
-                    AddFloat(ref hash, damage.Amount);
-                    AddDefinition(ref hash, damage.DamageType);
-                    AddByte(ref hash, damage.IsIndirect ? (byte)1 : (byte)0);
-                }
-                else if (effect is HealCombatEffectData heal)
-                {
-                    AddByte(ref hash, 2);
-                    AddFloat(ref hash, heal.Amount);
-                }
-                else if (effect is ApplyStatusCombatEffectData applyStatus)
-                {
-                    AddByte(ref hash, 3);
-                    AddDefinition(ref hash, applyStatus.Status);
-                    AddFloat(ref hash, applyStatus.Potency);
-                }
-                else if (effect is ModifyStatCombatEffectData modifier)
-                {
-                    AddByte(ref hash, 4);
-                    AddDefinition(ref hash, modifier.Stat);
-                    AddFloat(ref hash, modifier.Add);
-                    AddFloat(ref hash, modifier.Multiply);
-                    AddInt(ref hash, modifier.DurationTicks);
-                    AddBool(ref hash, modifier.RemoveOnDeath);
-                }
-                else if (effect is SpawnProjectileCombatEffectData projectile)
-                {
-                    AddByte(ref hash, 5);
-                    AddDefinition(ref hash, projectile.Projectile);
-                }
-                else if (effect is GrantParryCombatEffectData parry)
-                {
-                    AddByte(ref hash, 12);
-                    AddInt(ref hash, parry.DurationTicks);
-                    AddInt(ref hash, parry.StaggerTicks);
-                }
-                else if (effect is SpawnZoneCombatEffectData zone)
-                {
-                    AddByte(ref hash, 11);
-                    AddDefinition(ref hash, zone.Zone);
-                }
-                else if (effect is GrantInvulnerabilityCombatEffectData invulnerability)
-                {
-                    AddByte(ref hash, 10);
-                    AddInt(ref hash, invulnerability.DurationTicks);
-                }
-                else if (effect is GrantInvisibilityCombatEffectData invisibility)
-                {
-                    AddByte(ref hash, 13);
-                    AddInt(ref hash, invisibility.DurationTicks);
-                }
-                else if (effect is KnockbackCombatEffectData knockback)
-                {
-                    AddByte(ref hash, 6);
-                    AddFloat(ref hash, knockback.Force);
-                    AddByte(ref hash, (byte)knockback.Direction);
-                    AddFloat(ref hash, knockback.LiftShare);
-                }
-                else if (effect is StaggerCombatEffectData stagger)
-                {
-                    AddByte(ref hash, 7);
-                    AddInt(ref hash, stagger.DurationTicks);
-                }
-                else if (effect is LifestealCombatEffectData lifesteal)
-                {
-                    AddByte(ref hash, 8);
-                    AddFloat(ref hash, lifesteal.Fraction);
-                    AddInt(ref hash, lifesteal.DurationTicks);
-                }
-                else if (effect is DispelStatusCombatEffectData dispel)
-                {
-                    AddByte(ref hash, 10);
-                    AddDefinition(ref hash, dispel.Status);
-                }
-                else
-                {
-                    AddByte(ref hash, 0);
-                }
+                writer.AddUshort(projectile.Id);
+                writer.AddFloat(projectile.Speed);
+                writer.AddFloat(projectile.Gravity);
+                writer.AddFloat(projectile.Radius);
+                writer.AddInt(projectile.LifetimeTicks);
+                writer.AddFloat(projectile.MaxSubstep);
+                writer.AddBool(projectile.HitsCharacters);
+                AddEffects(writer, projectile.ImpactEffects);
             }
         }
 
-        private static List<T> Sorted<T>(IReadOnlyList<T> definitions, Func<T, ushort> idOf) where T : class
+        private static void AddZones(CombatContentHashWriter writer, IReadOnlyList<ZoneDefinition> definitions)
+        {
+            List<ZoneDefinition> zones = SortedById(definitions);
+            writer.AddInt(zones.Count);
+
+            foreach (ZoneDefinition zone in zones)
+            {
+                writer.AddUshort(zone.Id);
+                writer.AddFloat(zone.Radius);
+                writer.AddFloat(zone.Height);
+                writer.AddInt(zone.LifetimeTicks);
+                writer.AddInt(zone.PeriodTicks);
+                writer.AddBool(zone.FiresOnSpawn);
+                writer.AddByte((byte)zone.Side);
+                writer.AddBool(zone.AffectsOwner);
+                writer.AddInt(zone.MaxTargets);
+                AddEffects(writer, zone.Effects);
+            }
+        }
+
+        private static void AddDodge(CombatContentHashWriter writer, DodgeDefinition dodge)
+        {
+            writer.AddInt(dodge.DurationTicks);
+            writer.AddInt(dodge.IframeStartTick);
+            writer.AddInt(dodge.IframeEndTick);
+            writer.AddFloat(dodge.Speed);
+            writer.AddFloat(dodge.StaminaMax);
+            writer.AddFloat(dodge.StaminaCost);
+            writer.AddFloat(dodge.StaminaRegenPerTick);
+            writer.AddInt(dodge.StaminaRegenBlockTicks);
+        }
+
+        private static void AddHealth(CombatContentHashWriter writer, HealthDefinition health)
+        {
+            writer.AddFloat(health.MaxHealth);
+            writer.AddFloat(health.RegenPerTick);
+            writer.AddInt(health.RegenDelayTicks);
+            writer.AddInt(health.RespawnTicks);
+            writer.AddInt(health.SpawnProtectionTicks);
+        }
+
+        private static void AddTargeting(CombatContentHashWriter writer, CombatTargetingData targeting)
+        {
+            switch (targeting)
+            {
+                case SelfCombatTargetingData _:
+                    writer.AddByte(SELF_TARGETING);
+                    break;
+
+                case AimPointCombatTargetingData aimPoint:
+                    writer.AddByte(AIM_POINT_TARGETING);
+                    writer.AddFloat(aimPoint.MaxDistance);
+                    break;
+
+                case DirectionCombatTargetingData direction:
+                    writer.AddByte(DIRECTION_TARGETING);
+                    writer.AddFloat(direction.Distance);
+                    break;
+
+                case PointFromAimCombatTargetingData pointFromAim:
+                    writer.AddByte(POINT_FROM_AIM_TARGETING);
+                    writer.AddFloat(pointFromAim.MaxDistance);
+                    break;
+
+                case RadialAroundSelfCombatTargetingData radial:
+                    writer.AddByte(RADIAL_AROUND_SELF_TARGETING);
+                    writer.AddFloat(radial.Radius);
+                    writer.AddInt(radial.MaxTargets);
+                    writer.AddByte((byte)radial.Side);
+                    writer.AddBool(radial.IncludesSelf);
+                    break;
+
+                case TargetsInVolumeCombatTargetingData volume:
+                    writer.AddByte(TARGETS_IN_VOLUME_TARGETING);
+                    AddHitShape(writer, volume.Volume);
+                    writer.AddInt(volume.MaxTargets);
+                    writer.AddByte((byte)volume.Side);
+                    writer.AddBool(volume.IncludesSelf);
+                    break;
+
+                default:
+                    writer.AddByte(UNKNOWN_TARGETING);
+                    break;
+            }
+        }
+
+        private static void AddEffects(CombatContentHashWriter writer, IReadOnlyList<CombatEffectData> effects)
+        {
+            writer.AddInt(effects.Count);
+
+            foreach (CombatEffectData effect in effects)
+                AddEffect(writer, effect);
+        }
+
+        /// <remarks>
+        /// Очистка сюда не попадает отдельной веткой и пишется меткой неизвестного эффекта:
+        /// чисел у неё нет, а метку ей так и не выдали. Менять это уже нельзя — отпечаток
+        /// разъедется со всеми, кто собран раньше.
+        /// </remarks>
+        private static void AddEffect(CombatContentHashWriter writer, CombatEffectData effect)
+        {
+            switch (effect)
+            {
+                case DamageCombatEffectData damage:
+                    writer.AddByte(DAMAGE_EFFECT);
+                    writer.AddFloat(damage.Amount);
+                    writer.AddDefinition(damage.DamageType);
+                    writer.AddBool(damage.IsIndirect);
+                    break;
+
+                case HealCombatEffectData heal:
+                    writer.AddByte(HEAL_EFFECT);
+                    writer.AddFloat(heal.Amount);
+                    break;
+
+                case ApplyStatusCombatEffectData applyStatus:
+                    writer.AddByte(APPLY_STATUS_EFFECT);
+                    writer.AddDefinition(applyStatus.Status);
+                    writer.AddFloat(applyStatus.Potency);
+                    break;
+
+                case ModifyStatCombatEffectData modifier:
+                    writer.AddByte(MODIFY_STAT_EFFECT);
+                    writer.AddDefinition(modifier.Stat);
+                    writer.AddFloat(modifier.Add);
+                    writer.AddFloat(modifier.Multiply);
+                    writer.AddInt(modifier.DurationTicks);
+                    writer.AddBool(modifier.RemoveOnDeath);
+                    break;
+
+                case SpawnProjectileCombatEffectData spawnProjectile:
+                    writer.AddByte(SPAWN_PROJECTILE_EFFECT);
+                    writer.AddDefinition(spawnProjectile.Projectile);
+                    break;
+
+                case GrantParryCombatEffectData parry:
+                    writer.AddByte(GRANT_PARRY_EFFECT);
+                    writer.AddInt(parry.DurationTicks);
+                    writer.AddInt(parry.StaggerTicks);
+                    break;
+
+                case SpawnZoneCombatEffectData spawnZone:
+                    writer.AddByte(SPAWN_ZONE_EFFECT);
+                    writer.AddDefinition(spawnZone.Zone);
+                    break;
+
+                case GrantInvulnerabilityCombatEffectData invulnerability:
+                    writer.AddByte(GRANT_INVULNERABILITY_EFFECT);
+                    writer.AddInt(invulnerability.DurationTicks);
+                    break;
+
+                case GrantInvisibilityCombatEffectData invisibility:
+                    writer.AddByte(GRANT_INVISIBILITY_EFFECT);
+                    writer.AddInt(invisibility.DurationTicks);
+                    break;
+
+                case KnockbackCombatEffectData knockback:
+                    writer.AddByte(KNOCKBACK_EFFECT);
+                    writer.AddFloat(knockback.Force);
+                    writer.AddByte((byte)knockback.Direction);
+                    writer.AddFloat(knockback.LiftShare);
+                    break;
+
+                case StaggerCombatEffectData stagger:
+                    writer.AddByte(STAGGER_EFFECT);
+                    writer.AddInt(stagger.DurationTicks);
+                    break;
+
+                case LifestealCombatEffectData lifesteal:
+                    writer.AddByte(LIFESTEAL_EFFECT);
+                    writer.AddFloat(lifesteal.Fraction);
+                    writer.AddInt(lifesteal.DurationTicks);
+                    break;
+
+                case DispelStatusCombatEffectData dispel:
+                    writer.AddByte(DISPEL_STATUS_EFFECT);
+                    writer.AddDefinition(dispel.Status);
+                    break;
+
+                default:
+                    writer.AddByte(UNKNOWN_EFFECT);
+                    break;
+            }
+        }
+
+        /// <summary>Непустые определения по возрастанию номера: порядок в списке каталога на отпечаток не влияет.</summary>
+        /// <remarks>
+        /// Пустота проверяется по ссылке, а не оператором Unity: так было всегда, и уничтоженный
+        /// ассет, который Unity считает равным null, в отпечаток по-прежнему попадает.
+        /// </remarks>
+        private static List<T> SortedById<T>(IReadOnlyList<T> definitions) where T : CombatDefinition
         {
             List<T> sorted = new List<T>(definitions.Count);
 
-            for (int i = 0; i < definitions.Count; i++)
+            foreach (T definition in definitions)
             {
-                if (definitions[i] != null)
-                    sorted.Add(definitions[i]);
+                bool isReferenceSet = ReferenceEquals(definition, null) == false;
+
+                if (isReferenceSet)
+                    sorted.Add(definition);
             }
 
-            sorted.Sort((left, right) => idOf(left).CompareTo(idOf(right)));
+            sorted.Sort((left, right) => left.Id.CompareTo(right.Id));
 
             return sorted;
-        }
-
-        private static void AddBool(ref ulong hash, bool value)
-        {
-            AddByte(ref hash, value ? (byte)1 : (byte)0);
-        }
-
-        private static void AddFloat(ref ulong hash, float value)
-        {
-            AddInt(ref hash, BitConverter.SingleToInt32Bits(value));
-        }
-
-        private static void AddUshort(ref ulong hash, ushort value)
-        {
-            AddByte(ref hash, (byte)value);
-            AddByte(ref hash, (byte)(value >> 8));
-        }
-
-        private static void AddInt(ref ulong hash, int value)
-        {
-            unchecked
-            {
-                uint bits = (uint)value;
-                AddByte(ref hash, (byte)bits);
-                AddByte(ref hash, (byte)(bits >> 8));
-                AddByte(ref hash, (byte)(bits >> 16));
-                AddByte(ref hash, (byte)(bits >> 24));
-            }
-        }
-
-        private static void AddByte(ref ulong hash, byte value)
-        {
-            hash ^= value;
-            hash *= PRIME;
         }
     }
 }

@@ -41,7 +41,7 @@ namespace _Project.Code.Server.Net
 
             List<string> errors = new();
 
-            if (CombatCatalogValidation.TryValidate(_catalog.Definitions, _catalog.Aim, errors) == false)
+            if (CombatCatalogValidator.TryValidate(_catalog.Definitions, _catalog.Aim, errors) == false)
                 throw new InvalidOperationException("CombatCatalog сервера невалиден: " + string.Join("; ", errors));
         }
 

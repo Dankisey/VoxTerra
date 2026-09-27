@@ -25,13 +25,13 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Validate_CompleteCatalog_Passes()
         {
-            Assert.That(CombatCatalogValidation.TryValidate(ValidCatalog(), CombatAimParams.Default, _errors), Is.True, JoinErrors());
+            Assert.That(CombatCatalogValidator.TryValidate(ValidCatalog(), CombatAimParams.Default, _errors), Is.True, JoinErrors());
         }
 
         [Test]
         public void Validate_M5Baseline_Passes()
         {
-            Assert.That(CombatCatalogValidation.TryValidate(CombatCatalogDefaults.CreateM5Baseline(), CombatAimParams.Default, _errors), Is.True, JoinErrors());
+            Assert.That(CombatCatalogValidator.TryValidate(CombatCatalogDefaults.CreateM5Baseline(), CombatAimParams.Default, _errors), Is.True, JoinErrors());
         }
 
         [Test]
@@ -46,7 +46,7 @@ namespace _Project.Code.Tests.Combat
                 },
                 new StatusDefinition[0]);
 
-            Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("идентификатор уже занят"));
         }
 
@@ -57,7 +57,7 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition broken = AbilityDefinition.Create(1, (CombatTargetingData)null, new CombatEffectData[] { null });
             CombatCatalogData data = fixture.Build(new[] { broken }, new StatusDefinition[0]);
 
-            Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("targeting не задан или потерян"));
             Assert.That(JoinErrors(), Does.Contain("эффект 0 потерян или не задан"));
         }
@@ -79,7 +79,7 @@ namespace _Project.Code.Tests.Combat
 
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
-            Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("не перечислен в каталоге"));
         }
 
@@ -94,7 +94,7 @@ namespace _Project.Code.Tests.Combat
 
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
-            Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("не задана ссылка на тип урона"));
         }
 
@@ -114,7 +114,7 @@ namespace _Project.Code.Tests.Combat
                 new StatusDefinition[0],
                 new WeaponDefinition[] { weapon });
 
-            Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("неверные фазы"));
             Assert.That(JoinErrors(), Does.Contain("окно продолжения вне фиксации"));
         }
@@ -131,7 +131,7 @@ namespace _Project.Code.Tests.Combat
                 new[] { fixture.Ability(1, 10f) },
                 new[] { looping, second });
 
-            Assert.That(CombatCatalogValidation.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("циклическая ссылка"));
         }
 

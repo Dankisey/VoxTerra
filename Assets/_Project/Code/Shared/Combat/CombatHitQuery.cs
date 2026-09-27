@@ -1,8 +1,6 @@
-using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
-using UnityEngine;
 
 namespace _Project.Code.Shared.Combat
 {
@@ -34,7 +32,8 @@ namespace _Project.Code.Shared.Combat
             float height,
             float halfAngleRadians,
             byte zoneIndex,
-            float damageMultiplier)
+            float damageMultiplier
+        )
         {
             Type = type;
             Position = position;
@@ -48,15 +47,19 @@ namespace _Project.Code.Shared.Combat
 
         public static CombatHitShape Capsule(float3 feet, float radius, float height, byte zoneIndex, float damageMultiplier)
         {
+            const float NO_YAW = 0f;
+            const float NO_HALF_ANGLE = 0f;
+
             return new CombatHitShape(
                 CombatHitShapeType.Capsule,
                 feet,
-                0f,
+                NO_YAW,
                 radius,
                 height,
-                0f,
+                NO_HALF_ANGLE,
                 zoneIndex,
-                damageMultiplier);
+                damageMultiplier
+            );
         }
     }
 
@@ -90,30 +93,37 @@ namespace _Project.Code.Shared.Combat
         }
     }
 
-    /// <summary>Чистая проверка попадания, одинаковая для сервера и будущих клиентских эффектов.</summary>
+    /// <summary>Чистая проверка попадания, одинаковая для сервера и клиентской косметики.</summary>
     public static class CombatHitQuery
     {
         private const float MIN_RADIUS = 0.0001f;
         private const float VISIBILITY_EPSILON = 0.001f;
+        private const float HALF = 0.5f;
+        private const uint NO_TARGET = 0u;
 
+        /// <remarks>Из нескольких задетых зон берётся с большим множителем, при равных — с меньшим индексом.</remarks>
         public static bool TryHit(CombatHitShape attack, HitboxPose target, out CombatHitResult result)
         {
             result = default;
 
-            if (target.NetworkId == 0u || target.Zones == null)
+            bool hasTarget = target.NetworkId != NO_TARGET && target.Zones != null;
+
+            if (hasTarget == false)
                 return false;
 
             bool hasHit = false;
             CombatHitShape bestZone = default;
 
-            for (int i = 0; i < target.Zones.Count; i++)
+            for (int index = 0; index < target.Zones.Count; index++)
             {
-                CombatHitShape zone = target.Zones[i];
+                CombatHitShape zone = target.Zones[index];
 
                 if (Intersects(attack, zone) == false)
                     continue;
 
-                if (hasHit && IsBetterZone(zone, bestZone) == false)
+                bool isWorseThanBest = hasHit && IsBetterZone(zone, bestZone) == false;
+
+                if (isWorseThanBest)
                     continue;
 
                 hasHit = true;
@@ -133,14 +143,17 @@ namespace _Project.Code.Shared.Combat
         {
             float3 offset = hit.TargetPoint - attack.Position;
             float distance = math.length(offset);
+            bool isTouching = distance <= VISIBILITY_EPSILON;
 
-            if (distance <= VISIBILITY_EPSILON)
+            if (isTouching)
                 return true;
 
             if (VoxelRaycast.TryFirstSolid(world, attack.Position, offset, distance, out float wallDistance) == false)
                 return true;
 
-            return wallDistance >= distance - VISIBILITY_EPSILON;
+            bool isWallBehindTarget = wallDistance >= distance - VISIBILITY_EPSILON;
+
+            return isWallBehindTarget;
         }
 
         private static bool Intersects(CombatHitShape attack, CombatHitShape target)
@@ -200,11 +213,14 @@ namespace _Project.Code.Shared.Combat
 
             float sectorBottom = sector.Position.y;
             float sectorTop = sectorBottom + math.max(0f, sector.Height);
+            bool isAboveOrBelow = sectorBottom > TopOf(target) || BottomOf(target) > sectorTop;
 
-            if (sectorBottom > TopOf(target) || BottomOf(target) > sectorTop)
+            if (isAboveOrBelow)
                 return false;
 
-            if (distance <= targetRadius)
+            bool isSectorOriginInsideTarget = distance <= targetRadius;
+
+            if (isSectorOriginInsideTarget)
                 return true;
 
             float angle = math.atan2(offset.x, offset.y);
@@ -235,7 +251,7 @@ namespace _Project.Code.Shared.Combat
         {
             return shape.Type == CombatHitShapeType.Sphere
                 ? shape.Position
-                : shape.Position + new float3(0f, math.max(0f, shape.Height) * 0.5f, 0f);
+                : shape.Position + new float3(0f, math.max(0f, shape.Height) * HALF, 0f);
         }
 
         private static float BottomOf(CombatHitShape shape)

@@ -20,7 +20,7 @@ namespace _Project.Code.Tests.Combat
 
             List<string> errors = new List<string>();
 
-            Assert.That(CombatCatalogValidation.TryValidate(catalog.Definitions, catalog.Aim, errors), Is.True, string.Join("; ", errors));
+            Assert.That(CombatCatalogValidator.TryValidate(catalog.Definitions, catalog.Aim, errors), Is.True, string.Join("; ", errors));
         }
 
         [Test]

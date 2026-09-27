@@ -1,4 +1,5 @@
 using System;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Combat
@@ -7,6 +8,8 @@ namespace _Project.Code.Shared.Combat
     [Serializable]
     public sealed class CombatHitShapeDefinition
     {
+        private const float NEUTRAL_DAMAGE_MULTIPLIER = 1f;
+
         [Tooltip("Shape of the volume: a sphere, a box, or a sector opening along the facing direction.")]
         [SerializeField] private CombatHitShapeType _type;
 
@@ -26,15 +29,7 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private byte _zoneIndex;
 
         [Tooltip("Multiplies the damage of everything that lands through this volume.")]
-        [Min(0f)] [SerializeField] private float _damageMultiplier = 1f;
-
-        public CombatHitShapeType Type => _type;
-        public Vector3 LocalPosition => _localPosition;
-        public float Radius => _radius;
-        public float Height => _height;
-        public float HalfAngleDegrees => _halfAngleDegrees;
-        public byte ZoneIndex => _zoneIndex;
-        public float DamageMultiplier => _damageMultiplier;
+        [Min(0f)] [SerializeField] private float _damageMultiplier = NEUTRAL_DAMAGE_MULTIPLIER;
 
         public CombatHitShapeDefinition()
         {
@@ -47,7 +42,8 @@ namespace _Project.Code.Shared.Combat
             float height,
             float halfAngleDegrees,
             byte zoneIndex,
-            float damageMultiplier)
+            float damageMultiplier
+        )
         {
             _type = type;
             _localPosition = localPosition;
@@ -58,10 +54,21 @@ namespace _Project.Code.Shared.Combat
             _damageMultiplier = damageMultiplier;
         }
 
-        public CombatHitShape ToWorld(Unity.Mathematics.float3 origin, float yaw)
+        public CombatHitShapeType Type => _type;
+        public Vector3 LocalPosition => _localPosition;
+        public float Radius => _radius;
+        public float Height => _height;
+        public float HalfAngleDegrees => _halfAngleDegrees;
+        public byte ZoneIndex => _zoneIndex;
+        public float DamageMultiplier => _damageMultiplier;
+
+        /// <summary>Ставит фигуру в мир: от ступней исполнителя, повёрнутую по его курсу.</summary>
+        public CombatHitShape ToWorld(float3 origin, float yaw)
         {
-            Unity.Mathematics.float3 local = new Unity.Mathematics.float3(_localPosition.x, _localPosition.y, _localPosition.z);
-            Unity.Mathematics.float3 position = origin + Unity.Mathematics.math.mul(Unity.Mathematics.quaternion.RotateY(yaw), local);
+            float3 localPosition = new float3(_localPosition.x, _localPosition.y, _localPosition.z);
+            quaternion bodyRotation = quaternion.RotateY(yaw);
+            float3 position = origin + math.mul(bodyRotation, localPosition);
+            float halfAngleRadians = math.radians(_halfAngleDegrees);
 
             return new CombatHitShape(
                 _type,
@@ -69,9 +76,10 @@ namespace _Project.Code.Shared.Combat
                 yaw,
                 _radius,
                 _height,
-                Unity.Mathematics.math.radians(_halfAngleDegrees),
+                halfAngleRadians,
                 _zoneIndex,
-                _damageMultiplier);
+                _damageMultiplier
+            );
         }
     }
 }

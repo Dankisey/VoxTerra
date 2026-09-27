@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using SaintsField;
 using UnityEngine;
 
@@ -19,12 +19,14 @@ namespace _Project.Code.Shared.Combat
         private const int DEFAULT_WINDUP_TICKS = 3;
         private const int DEFAULT_ACTIVE_TICKS = 1;
         private const int DEFAULT_RECOVERY_TICKS = 6;
+        private const int NO_COOLDOWN_TICKS = 0;
+        private const int SINGLE_CHARGE = 1;
 
         [Tooltip("Ticks before one spent charge comes back. Zero means the ability is always ready.")]
         [Min(0)] [SerializeField] private int _cooldownTicks;
 
         [Tooltip("How many uses are stored up. One is an ordinary ability with no reserve; the cooldown returns one charge at a time.")]
-        [Min(1)] [SerializeField] private int _maxCharges = 1;
+        [Min(1)] [SerializeField] private int _maxCharges = SINGLE_CHARGE;
 
         [Tooltip("Ticks of wind up before the ability takes effect.")]
         [Min(0)] [SerializeField] private int _windupTicks = DEFAULT_WINDUP_TICKS;
@@ -51,7 +53,7 @@ namespace _Project.Code.Shared.Combat
         /// Откат восстанавливает <b>один</b> заряд, а не весь запас: иначе способность
         /// с тремя зарядами отличалась бы от способности с одним только силой залпа.
         /// </remarks>
-        public int MaxCharges => _maxCharges < 1 ? 1 : _maxCharges;
+        public int MaxCharges => _maxCharges < SINGLE_CHARGE ? SINGLE_CHARGE : _maxCharges;
 
         public int WindupTicks => _windupTicks;
         public int ActiveTicks => _activeTicks;
@@ -71,9 +73,10 @@ namespace _Project.Code.Shared.Combat
         public static AbilityDefinition Create(
             ushort id,
             CombatTargetingData targeting,
-            params CombatEffectData[] effects)
+            params CombatEffectData[] effects
+        )
         {
-            return Create(id, 0, 1, targeting, effects);
+            return Create(id, NO_COOLDOWN_TICKS, SINGLE_CHARGE, targeting, effects);
         }
 
         /// <summary>Собирает определение в памяти с откатом и запасом зарядов.</summary>
@@ -82,7 +85,8 @@ namespace _Project.Code.Shared.Combat
             int cooldownTicks,
             int maxCharges,
             CombatTargetingData targeting,
-            params CombatEffectData[] effects)
+            params CombatEffectData[] effects
+        )
         {
             return Create(
                 id,
@@ -92,7 +96,8 @@ namespace _Project.Code.Shared.Combat
                 DEFAULT_ACTIVE_TICKS,
                 DEFAULT_RECOVERY_TICKS,
                 targeting,
-                effects);
+                effects
+            );
         }
 
         /// <summary>Собирает определение в памяти со всеми фазами.</summary>
@@ -104,12 +109,13 @@ namespace _Project.Code.Shared.Combat
             int activeTicks,
             int recoveryTicks,
             CombatTargetingData targeting,
-            params CombatEffectData[] effects)
+            params CombatEffectData[] effects
+        )
         {
             AbilityDefinition definition = CreateInstance<AbilityDefinition>();
             definition.SetId(id);
             definition._cooldownTicks = cooldownTicks;
-            definition._maxCharges = maxCharges < 1 ? 1 : maxCharges;
+            definition._maxCharges = maxCharges < SINGLE_CHARGE ? SINGLE_CHARGE : maxCharges;
             definition._windupTicks = windupTicks;
             definition._activeTicks = activeTicks;
             definition._recoveryTicks = recoveryTicks;
@@ -129,7 +135,8 @@ namespace _Project.Code.Shared.Combat
             int recoveryTicks,
             AbilitySelfImpulse selfImpulse,
             CombatTargetingData targeting,
-            params CombatEffectData[] effects)
+            params CombatEffectData[] effects
+        )
         {
             AbilityDefinition definition = Create(
                 id,
@@ -139,7 +146,8 @@ namespace _Project.Code.Shared.Combat
                 activeTicks,
                 recoveryTicks,
                 targeting,
-                effects);
+                effects
+            );
 
             definition._selfImpulse = selfImpulse;
 
