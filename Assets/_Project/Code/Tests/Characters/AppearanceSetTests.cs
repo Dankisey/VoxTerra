@@ -134,7 +134,7 @@ namespace _Project.Code.Tests.Characters
         {
             AppearanceSet set = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 }));
 
-            Assert.IsTrue(CharacterCatalogValidation.TryValidateAppearance(set, FullSet(), _errors), Join());
+            Assert.IsTrue(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors), Join());
         }
 
         [Test]
@@ -142,7 +142,7 @@ namespace _Project.Code.Tests.Characters
         {
             AppearanceSet set = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 200 }, new byte[0]));
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidateAppearance(set, FullSet(), _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
         }
 
         [Test]
@@ -150,7 +150,7 @@ namespace _Project.Code.Tests.Characters
         {
             AppearanceSet set = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 200 }));
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidateAppearance(set, FullSet(), _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
         }
 
         [Test]
@@ -158,7 +158,7 @@ namespace _Project.Code.Tests.Characters
         {
             AppearanceSet set = AppearanceSet.FromPreset(PresetOf(new byte[] { 2, 1, 3, 4, 5, 6 }, new byte[0]));
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidateAppearance(set, FullSet(), _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
         }
 
         /// <remarks>
@@ -170,13 +170,13 @@ namespace _Project.Code.Tests.Characters
         {
             AppearanceSet set = AppearanceSet.FromPreset(PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 1 }));
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidateAppearance(set, FullSet(), _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
         }
 
         [Test]
         public void ValidateAppearance_EmptySet_Fails()
         {
-            Assert.IsFalse(CharacterCatalogValidation.TryValidateAppearance(default(AppearanceSet), FullSet(), _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(default(AppearanceSet), FullSet(), _errors));
         }
 
         private List<CharacterPart> FullSet()

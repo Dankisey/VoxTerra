@@ -42,7 +42,7 @@ namespace _Project.Code.Client.Presentation.Creatures
                 return false;
             }
 
-            CreatureRigValidation.TryValidateRig(species.Rig, errors);
+            CreatureRigValidator.TryValidateRig(species.Rig, errors);
             ValidateParts(species, title, errors);
             ValidateGaits(species, title, errors);
 

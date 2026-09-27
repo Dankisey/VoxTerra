@@ -4,17 +4,14 @@ using UnityEngine;
 namespace _Project.Code.Shared.Characters
 {
     /// <summary>
-    /// Одна часть тела в каталоге: чем её рисовать, к какой кости вешать и как сдвинуть.
+    /// Часть тела в каталоге: чем её рисовать, к какой кости вешать и как сдвинуть.
     /// </summary>
     /// <remarks>
-    /// <b>Смещение и поворот заданы в осях персонажа</b> — Y вверх, Z вперёд, — а не в осях
-    /// кости. Так их можно осмысленно набрать руками: «сдвинуть кисть на 6 см наружу» читается,
-    /// а то же самое в системе координат кости предплечья — нет. В систему координат кости
-    /// сборщик переводит их сам, по позе покоя.
+    /// Смещение и поворот заданы в осях персонажа, а не кости: «сдвинуть кисть на 6 см наружу»
+    /// так читается, а в осях предплечья — нет. В оси кости их переводит сборщик по позе покоя.
     ///
-    /// <b>Идентификатор нельзя переиспользовать.</b> Удалили часть — её номер уходит вместе
-    /// с ней навсегда: старый сейв или старый клиент пришлёт этот номер и получит не то,
-    /// что ожидал. Ноль зарезервирован под «части нет».
+    /// Номер удалённой части не переиспользуется: старый сейв или клиент пришлёт его и получит
+    /// не то, что ожидал. Ноль зарезервирован под «части нет».
     /// </remarks>
     [Serializable]
     public sealed class CharacterPart
@@ -44,7 +41,15 @@ namespace _Project.Code.Shared.Characters
         {
         }
 
-        public CharacterPart(byte id, string name, CharacterSlot slot, CreatureBone bone, Vector3 offset, Vector3 rotation, Mesh mesh)
+        public CharacterPart(
+            byte id,
+            string name,
+            CharacterSlot slot,
+            CreatureBone bone,
+            Vector3 offset,
+            Vector3 rotation,
+            Mesh mesh
+        )
         {
             _id = id;
             _name = name;
@@ -55,15 +60,13 @@ namespace _Project.Code.Shared.Characters
             _mesh = mesh;
         }
 
-        /// <summary>Номер части, по которому она едет по сети. Ноль означает «части нет».</summary>
         public byte Id => _id;
 
-        /// <summary>Имя для инспектора и сообщений об ошибках. На игру не влияет.</summary>
         public string Name => _name;
 
         public CharacterSlot Slot => _slot;
 
-        /// <summary>Кость, к которой часть крепится. У торса не используется — он тянется по отрезку.</summary>
+        /// <remarks>У торса не используется — он тянется по отрезку.</remarks>
         public CreatureBone Bone => _bone;
 
         /// <summary>Смещение от кости в осях персонажа, метры.</summary>

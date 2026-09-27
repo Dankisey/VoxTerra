@@ -66,7 +66,7 @@ namespace _Project.Code.Server.Features.Players
         {
             _errors.Clear();
 
-            return CharacterCatalogValidation.TryValidateAppearance(appearance, _catalog.Parts, _errors);
+            return CharacterCatalogValidator.TryValidateAppearance(appearance, _catalog.Parts, _errors);
         }
 
         private void OnAppearanceRequested(NetworkConnection connection, AppearanceRequestMessage message, Channel channel)

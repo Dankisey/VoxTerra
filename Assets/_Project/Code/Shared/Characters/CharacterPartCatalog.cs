@@ -7,13 +7,9 @@ namespace _Project.Code.Shared.Characters
     /// Все части тела, которые бывают у персонажей, и готовые наборы внешности.
     /// </summary>
     /// <remarks>
-    /// Каталог лежит в <c>Shared</c>, а не в клиенте, потому что читают его оба: клиент —
-    /// чтобы собрать персонажа, сервер — чтобы проверить запрос смены внешности (существует
-    /// ли такая часть, не превышен ли предел навесных). Ссылки на меши при этом попадут
-    /// и в headless-билд; это дешевле, чем два каталога, которые однажды разъедутся номерами.
-    ///
-    /// Поиск по номеру — обычный перебор. Частей тут десятки, а не тысячи, и словарь
-    /// пришлось бы держать в согласии с правками в инспекторе.
+    /// Лежит в <c>Shared</c>, потому что читают оба: клиент собирает персонажа, сервер проверяет
+    /// запрос смены внешности. Меши попадут и в headless-билд — это дешевле двух каталогов,
+    /// которые однажды разъедутся номерами. Поиск перебором: частей десятки, а не тысячи.
     /// </remarks>
     [CreateAssetMenu(fileName = "CharacterPartCatalog", menuName = "CubePG/Character Part Catalog")]
     public sealed class CharacterPartCatalog : ScriptableObject
@@ -28,17 +24,17 @@ namespace _Project.Code.Shared.Characters
 
         public IReadOnlyList<CharacterPreset> Presets => _presets;
 
-        /// <summary>Внешность, которую получает игрок без сохранения. Это первый пресет каталога.</summary>
+        /// <summary>Внешность игрока без сохранения — первый пресет каталога.</summary>
         public CharacterPreset DefaultPreset => _presets.Count > 0 ? _presets[0] : null;
 
         public bool TryGetPart(byte id, out CharacterPart part)
         {
-            for (int i = 0; i < _parts.Count; i++)
+            for (int index = 0; index < _parts.Count; index++)
             {
-                if (_parts[i].Id != id)
+                if (_parts[index].Id != id)
                     continue;
 
-                part = _parts[i];
+                part = _parts[index];
 
                 return true;
             }
@@ -48,15 +44,17 @@ namespace _Project.Code.Shared.Characters
             return false;
         }
 
-        /// <summary>Пресет по кругу: нужен отладочной клавише смены внешности.</summary>
+        /// <summary>Пресет по кругу — для отладочной клавиши смены внешности.</summary>
         public CharacterPreset PresetAt(int index)
         {
-            if (_presets.Count == 0)
+            int presetCount = _presets.Count;
+
+            if (presetCount == 0)
                 return null;
 
-            int wrapped = ((index % _presets.Count) + _presets.Count) % _presets.Count;
+            int wrappedIndex = ((index % presetCount) + presetCount) % presetCount;
 
-            return _presets[wrapped];
+            return _presets[wrappedIndex];
         }
     }
 }

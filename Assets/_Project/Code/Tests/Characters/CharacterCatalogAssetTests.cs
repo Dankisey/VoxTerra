@@ -64,7 +64,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CharacterCatalogValidation.TryValidateParts(_catalog.Parts, errors), string.Join("; ", errors));
+            Assert.IsTrue(CharacterCatalogValidator.TryValidateParts(_catalog.Parts, errors), string.Join("; ", errors));
         }
 
         [Test]
@@ -73,7 +73,7 @@ namespace _Project.Code.Tests.Characters
             List<string> errors = new List<string>();
 
             foreach (CharacterPreset preset in _catalog.Presets)
-                CharacterCatalogValidation.TryValidatePreset(preset, _catalog.Parts, errors);
+                CharacterCatalogValidator.TryValidatePreset(preset, _catalog.Parts, errors);
 
             Assert.IsEmpty(errors, string.Join("; ", errors));
         }
@@ -157,7 +157,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CreatureRigValidation.TryValidateRig(LoadRigDefinition(), errors), string.Join("; ", errors));
+            Assert.IsTrue(CreatureRigValidator.TryValidateRig(LoadRigDefinition(), errors), string.Join("; ", errors));
         }
 
         [Test]
@@ -170,7 +170,7 @@ namespace _Project.Code.Tests.Characters
 
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CreatureRigValidation.TryValidateCatalog(catalog.Rigs, errors), string.Join("; ", errors));
+            Assert.IsTrue(CreatureRigValidator.TryValidateCatalog(catalog.Rigs, errors), string.Join("; ", errors));
         }
 
         /// <remarks>

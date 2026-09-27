@@ -6,29 +6,19 @@ namespace _Project.Code.Shared.Characters
 {
     /// <summary>
     /// Находит кости арматуры по её описанию: обходит иерархию один раз и раскладывает
-    /// трансформы по номерам слотов.
+    /// трансформы в таблицу, индексом которой служит номер слота.
     /// </summary>
     /// <remarks>
-    /// Таблица индексируется номером слота, поэтому кость в кадре берётся одним обращением
-    /// к массиву — обхода иерархии и поиска по имени там нет.
-    ///
-    /// Живёт отдельно от вью затем, что этим же поиском пользуются тесты: они читают префаб
-    /// с диска, где никакой <c>Awake</c> не отрабатывал. Две копии одного поиска однажды
-    /// разошлись бы, и тест перестал бы проверять то, что работает в игре.
+    /// Отдельно от вью, потому что тем же поиском пользуются тесты на префабе с диска, где
+    /// <c>Awake</c> не отрабатывал. Две копии поиска однажды разошлись бы.
     /// </remarks>
     public static class CreatureRigBinder
     {
-        /// <summary>Сколько ячеек нужно таблице костей, чтобы номер слота был её индексом.</summary>
         public static readonly int SlotCount = CountSlots();
 
-        /// <summary>
-        /// Строит таблицу костей для арматуры под <paramref name="root"/>.
-        /// </summary>
         /// <remarks>
-        /// Имя, встретившееся в иерархии дважды, берётся по первому вхождению: дубли запрещены
-        /// валидатором описания, и разбираться с ними в рантайме значит прятать ошибку
-        /// авторинга. Слот, которому кость не нашлась, остаётся пустым — так же, как раньше
-        /// оставался пустым неразмеченный слот аватара.
+        /// Имя, встреченное в иерархии дважды, берётся по первому вхождению: дубли запрещает
+        /// валидатор описания. Слот без найденной кости остаётся пустым.
         /// </remarks>
         public static Transform[] Bind(Transform root, CreatureRigDefinition rig)
         {
@@ -37,49 +27,60 @@ namespace _Project.Code.Shared.Characters
             if (root == null || rig == null)
                 return bones;
 
-            Transform[] hierarchy = root.GetComponentsInChildren<Transform>(true);
-            Dictionary<string, Transform> byName = new Dictionary<string, Transform>(hierarchy.Length);
-
-            for (int index = 0; index < hierarchy.Length; index++)
-            {
-                if (byName.ContainsKey(hierarchy[index].name) == false)
-                    byName.Add(hierarchy[index].name, hierarchy[index]);
-            }
+            Dictionary<string, Transform> hierarchyByName = CollectByFirstName(root);
 
             for (int index = 0; index < rig.Slots.Count; index++)
             {
                 CreatureRigSlot slot = rig.Slots[index];
-                int position = (int)slot.Slot;
+                int tableIndex = (int)slot.Slot;
+                bool isInTable = tableIndex >= 0 && tableIndex < bones.Length;
 
-                if (position < 0 || position >= bones.Length)
+                if (isInTable == false)
                     continue;
 
-                if (byName.TryGetValue(slot.BoneName, out Transform bone))
-                    bones[position] = bone;
+                if (hierarchyByName.TryGetValue(slot.BoneName, out Transform bone))
+                    bones[tableIndex] = bone;
             }
 
             return bones;
         }
 
-        /// <summary>Кость из таблицы. Возвращает <c>null</c>, если у этого вида слота нет.</summary>
+        /// <returns><c>null</c>, если у этого вида слота нет.</returns>
         public static Transform BoneOf(Transform[] bones, CreatureBone bone)
         {
-            int index = (int)bone;
+            int tableIndex = (int)bone;
+            bool isInTable = bones != null && tableIndex >= 0 && tableIndex < bones.Length;
 
-            if (bones == null || index < 0 || index >= bones.Length)
+            if (isInTable == false)
                 return null;
 
-            return bones[index];
+            return bones[tableIndex];
+        }
+
+        private static Dictionary<string, Transform> CollectByFirstName(Transform root)
+        {
+            Transform[] hierarchy = root.GetComponentsInChildren<Transform>(true);
+            Dictionary<string, Transform> byName = new Dictionary<string, Transform>(hierarchy.Length);
+
+            for (int index = 0; index < hierarchy.Length; index++)
+            {
+                Transform node = hierarchy[index];
+
+                if (byName.ContainsKey(node.name) == false)
+                    byName.Add(node.name, node);
+            }
+
+            return byName;
         }
 
         private static int CountSlots()
         {
-            int max = 0;
+            int maxSlot = 0;
 
             foreach (CreatureBone bone in Enum.GetValues(typeof(CreatureBone)))
-                max = Mathf.Max(max, (int)bone);
+                maxSlot = Mathf.Max(maxSlot, (int)bone);
 
-            return max + 1;
+            return maxSlot + 1;
         }
     }
 }

@@ -4,13 +4,9 @@ using UnityEngine;
 namespace _Project.Code.Shared.Characters
 {
     /// <summary>
-    /// Все арматуры, которые бывают у существ.
+    /// Все арматуры существ. Арматура, не перечисленная здесь, для игры не существует:
+    /// по номеру её не найдут, и валидатор её не проверит.
     /// </summary>
-    /// <remarks>
-    /// Каталог нужен по той же причине, что боевой: арматура, не перечисленная в нём,
-    /// для игры не существует — её номер никто не найдёт, и валидатор её не проверит.
-    /// Поиск по номеру — обычный перебор: видов существ десятки, а не тысячи.
-    /// </remarks>
     [CreateAssetMenu(fileName = "CreatureRigCatalog", menuName = "CubePG/Creature Rig Catalog")]
     public sealed class CreatureRigCatalog : ScriptableObject
     {
@@ -21,12 +17,14 @@ namespace _Project.Code.Shared.Characters
 
         public bool TryGetRig(byte id, out CreatureRigDefinition rig)
         {
-            for (int i = 0; i < _rigs.Count; i++)
+            for (int index = 0; index < _rigs.Count; index++)
             {
-                if (_rigs[i] == null || _rigs[i].Id != id)
+                CreatureRigDefinition candidate = _rigs[index];
+
+                if (candidate == null || candidate.Id != id)
                     continue;
 
-                rig = _rigs[i];
+                rig = candidate;
 
                 return true;
             }

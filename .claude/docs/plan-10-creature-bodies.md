@@ -95,7 +95,7 @@
 > контрольной точке 2.
 >
 > Что уже есть в коде: `CreatureBone`, `CreatureLimb`, `CreatureLimbKind`, `CreatureBodySide`,
-> `CreatureRigSlot`, `CreatureRigDefinition`, `CreatureRigCatalog`, `CreatureRigValidation`
+> `CreatureRigSlot`, `CreatureRigDefinition`, `CreatureRigCatalog`, `CreatureRigValidator`
 > и `CreatureRigBinder` в `Shared/Characters/`; ассеты арматуры — в
 > `Settings/Characters/Rigs/`. Аниматор, аватар, контроллер, клипы и `ClipPlayback` удалены.
 > Прогон после шага 2 — 445 из 445 edit-mode тестов.

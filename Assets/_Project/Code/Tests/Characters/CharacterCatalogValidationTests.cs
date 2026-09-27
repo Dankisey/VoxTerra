@@ -39,7 +39,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<CharacterPart> parts = new List<CharacterPart> { PartOf(1, CharacterSlot.Head, 0.5f) };
 
-            Assert.IsTrue(CharacterCatalogValidation.TryValidateParts(parts, _errors), Join());
+            Assert.IsTrue(CharacterCatalogValidator.TryValidateParts(parts, _errors), Join());
         }
 
         [Test]
@@ -51,7 +51,7 @@ namespace _Project.Code.Tests.Characters
                 PartOf(1, CharacterSlot.Torso, 0.5f)
             };
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidateParts(parts, _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
         [Test]
@@ -59,7 +59,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<CharacterPart> parts = new List<CharacterPart> { PartOf(0, CharacterSlot.Head, 0.5f) };
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidateParts(parts, _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
         [Test]
@@ -70,7 +70,7 @@ namespace _Project.Code.Tests.Characters
                 new CharacterPart(1, "Пустая", CharacterSlot.Head, CreatureBone.Head, Vector3.zero, Vector3.zero, null)
             };
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidateParts(parts, _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
         /// <remarks>
@@ -83,7 +83,7 @@ namespace _Project.Code.Tests.Characters
             float tooWide = CharacterCatalogLimits.MAX_PART_WIDTH + CharacterCatalogLimits.ART_VOXEL_SIZE;
             List<CharacterPart> parts = new List<CharacterPart> { PartOf(1, CharacterSlot.Head, tooWide) };
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidateParts(parts, _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
         [Test]
@@ -94,7 +94,7 @@ namespace _Project.Code.Tests.Characters
                 PartOf(1, CharacterSlot.Head, CharacterCatalogLimits.MAX_PART_WIDTH)
             };
 
-            Assert.IsTrue(CharacterCatalogValidation.TryValidateParts(parts, _errors), Join());
+            Assert.IsTrue(CharacterCatalogValidator.TryValidateParts(parts, _errors), Join());
         }
 
         [Test]
@@ -103,7 +103,7 @@ namespace _Project.Code.Tests.Characters
             List<CharacterPart> parts = FullSet();
             CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 200 }, new byte[0]);
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidatePreset(preset, parts, _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidatePreset(preset, parts, _errors));
         }
 
         [Test]
@@ -112,7 +112,7 @@ namespace _Project.Code.Tests.Characters
             List<CharacterPart> parts = FullSet();
             CharacterPreset preset = PresetOf(new byte[] { 2, 1, 3, 4, 5, 6 }, new byte[0]);
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidatePreset(preset, parts, _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidatePreset(preset, parts, _errors));
         }
 
         [Test]
@@ -126,7 +126,7 @@ namespace _Project.Code.Tests.Characters
 
             CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, attachments);
 
-            Assert.IsFalse(CharacterCatalogValidation.TryValidatePreset(preset, parts, _errors));
+            Assert.IsFalse(CharacterCatalogValidator.TryValidatePreset(preset, parts, _errors));
         }
 
         [Test]
@@ -135,7 +135,7 @@ namespace _Project.Code.Tests.Characters
             List<CharacterPart> parts = FullSet();
             CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, new byte[] { 7 });
 
-            Assert.IsTrue(CharacterCatalogValidation.TryValidatePreset(preset, parts, _errors), Join());
+            Assert.IsTrue(CharacterCatalogValidator.TryValidatePreset(preset, parts, _errors), Join());
         }
 
         private List<CharacterPart> FullSet()

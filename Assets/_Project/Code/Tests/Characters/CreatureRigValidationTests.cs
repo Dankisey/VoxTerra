@@ -37,7 +37,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CreatureRigValidation.TryValidateRig(Biped(), errors), string.Join("; ", errors));
+            Assert.IsTrue(CreatureRigValidator.TryValidateRig(Biped(), errors), string.Join("; ", errors));
         }
 
         [Test]
@@ -47,7 +47,7 @@ namespace _Project.Code.Tests.Characters
 
             SetField(rig, "_id", (byte)0);
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -57,7 +57,7 @@ namespace _Project.Code.Tests.Characters
 
             Slots(rig).Add(new CreatureRigSlot(CreatureBone.Hips, "SecondHips"));
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -67,7 +67,7 @@ namespace _Project.Code.Tests.Characters
 
             Slots(rig).Add(new CreatureRigSlot(CreatureBone.Neck, "Hips"));
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -77,7 +77,7 @@ namespace _Project.Code.Tests.Characters
 
             Slots(rig).Add(new CreatureRigSlot(CreatureBone.Neck, string.Empty));
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -87,7 +87,7 @@ namespace _Project.Code.Tests.Characters
 
             SetField(rig, "_rootBone", CreatureBone.Neck);
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -99,7 +99,7 @@ namespace _Project.Code.Tests.Characters
             // бы замечать, что проверка пустой цепочки сломалась.
             Limbs(rig).Add(new CreatureLimb("Пустая", CreatureLimbKind.Arm, CreatureBodySide.Center, new CreatureBone[0]));
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         /// <remarks>
@@ -117,7 +117,7 @@ namespace _Project.Code.Tests.Characters
                 CreatureBodySide.Left,
                 new[] { CreatureBone.LeftShoulder }));
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         /// <remarks>
@@ -131,7 +131,7 @@ namespace _Project.Code.Tests.Characters
 
             Limbs(rig).Reverse();
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -145,7 +145,7 @@ namespace _Project.Code.Tests.Characters
                 CreatureBodySide.Left,
                 new[] { CreatureBone.LeftUpperLeg }));
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateRig(rig, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
         [Test]
@@ -153,7 +153,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<CreatureRigDefinition> rigs = new List<CreatureRigDefinition> { Biped(), Biped() };
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateCatalog(rigs, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateCatalog(rigs, new List<string>()));
         }
 
         [Test]
@@ -161,7 +161,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<CreatureRigDefinition> rigs = new List<CreatureRigDefinition> { null };
 
-            Assert.IsFalse(CreatureRigValidation.TryValidateCatalog(rigs, new List<string>()));
+            Assert.IsFalse(CreatureRigValidator.TryValidateCatalog(rigs, new List<string>()));
         }
 
         /// <summary>Двуногий из таза, левой и правой ноги. Меньше для проверок и не нужно.</summary>
