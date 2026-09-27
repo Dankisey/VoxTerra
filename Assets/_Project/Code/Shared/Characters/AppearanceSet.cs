@@ -21,7 +21,7 @@ namespace _Project.Code.Shared.Characters
         private const uint NO_PACKED_TINT = 0u;
         private const byte NO_PART = 0;
 
-        private static readonly Color32 UntintedColor = new Color32(255, 255, 255, 255);
+        private static Color32 UntintedColor => new Color32(255, 255, 255, 255);
 
         private fixed byte _mainParts[CharacterCatalogLimits.MAIN_SLOT_COUNT];
         private fixed uint _mainTints[CharacterCatalogLimits.MAIN_SLOT_COUNT];
