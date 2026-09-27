@@ -3,7 +3,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
-    /// <summary>Снимает статус явным запросом, не дожидаясь конца его длительности.</summary>
     public sealed class DispelStatusesSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -17,18 +16,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
         protected override void Execute(GameEntity entity)
         {
             StatusDispelRequestComponent request = entity.statusDispelRequest;
+            GameEntity target = StatusCarrierFinder.Find(_game, request.TargetNetworkId);
 
-            if (request.TargetNetworkId == 0u)
-                return;
-
-            GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-
-            if (target == null || target.isEnabled == false || target.hasCombatStatuses == false)
+            if (target == null)
                 return;
 
             CombatStatusBuffer statuses = target.combatStatuses.Value;
+            int removedCount = statuses.RemoveStatus(request.StatusId);
 
-            if (statuses.RemoveStatus(request.StatusId) == 0)
+            if (removedCount == 0)
                 return;
 
             target.ReplaceCombatStatuses(statuses);

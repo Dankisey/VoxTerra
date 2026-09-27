@@ -3,11 +3,9 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 {
-    /// <summary>Ставит зону в мир по запросу эффекта.</summary>
     /// <remarks>
-    /// Зона появляется ровно там, куда её положил targeting способности: точку под прицелом
-    /// считает <c>ResolveAbilityTargetsSystem</c>, обрезая её первым же твёрдым блоком, —
-    /// поэтому ловушка не встаёт за стеной.
+    /// Зона встаёт ровно в точку запроса. Обрезать её первым твёрдым блоком — забота
+    /// <c>ResolveAbilityTargetsSystem</c>, поэтому ловушка не встаёт за стеной.
     /// </remarks>
     public sealed class SpawnRequestedZonesSystem : IteratingSystem
     {
@@ -30,14 +28,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
+            uint expiresAtTick = tick + (uint)definition.LifetimeTicks;
+            uint firstFiringTick = definition.FiresOnSpawn ? tick : tick + (uint)definition.PeriodTicks;
 
             GameEntity zone = _game.CreateEntity();
             zone.AddPosition(request.Position);
-            zone.AddZone(
-                definition.Id,
-                request.OwnerNetworkId,
-                tick + (uint)definition.LifetimeTicks,
-                definition.FiresOnSpawn ? tick : tick + (uint)definition.PeriodTicks);
+            zone.AddZone(definition.Id, request.OwnerNetworkId, expiresAtTick, firstFiringTick);
         }
     }
 }

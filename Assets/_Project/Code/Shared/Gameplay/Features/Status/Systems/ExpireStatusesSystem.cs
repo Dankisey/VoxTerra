@@ -3,7 +3,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
-    /// <summary>Снимает статусы, чей абсолютный тик окончания уже наступил.</summary>
     public sealed class ExpireStatusesSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -21,7 +20,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
             if (statuses.Count == 0)
                 return;
 
-            if (statuses.RemoveExpired((uint)_game.simulationTick.Value) == 0)
+            uint tick = (uint)_game.simulationTick.Value;
+            int removedCount = statuses.RemoveExpired(tick);
+
+            if (removedCount == 0)
                 return;
 
             entity.ReplaceCombatStatuses(statuses);

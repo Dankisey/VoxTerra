@@ -3,7 +3,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
 {
-    /// <summary>Снимает с погибшей сущности модификаторы, которые не переживают смерть.</summary>
     public sealed class RemoveStatModifiersOnDeathSystem : IteratingSystem
     {
         public RemoveStatModifiersOnDeathSystem(Contexts contexts)
@@ -15,7 +14,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
         {
             CombatStatModifierBuffer modifiers = entity.combatStatModifiers.Value;
 
-            if (modifiers.Count == 0 || modifiers.RemoveOnDeath() == false)
+            if (modifiers.Count == 0)
+                return;
+
+            bool hasRemovedAny = modifiers.RemoveOnDeath();
+
+            if (hasRemovedAny == false)
                 return;
 
             entity.ReplaceCombatStatModifiers(modifiers);

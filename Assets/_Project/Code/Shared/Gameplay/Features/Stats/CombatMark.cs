@@ -4,55 +4,53 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats
 {
     /// <summary>Единственное место, где спрашивают «помечена ли цель».</summary>
     /// <remarks>
-    /// <b>Метка — это не отдельная механика, а чужой модификатор получаемого урона больше
-    /// единицы.</b> Способность «метка» собрана обычным <c>ModifyStat</c> с длительностью,
-    /// и заводить рядом с ним второе состояние «помечен» значило бы держать одно и то же
-    /// в двух местах. Поэтому правило читает то, что уже лежит в статах.
-    ///
-    /// Из этого следует и обобщение: любой будущий дебафф, который увеличивает получаемый
-    /// урон, зажжёт на цели ту же обводку. Это верно по смыслу — игрок видит «по этому бьют
-    /// больнее», а не «на нём висит способность номер пять».
-    ///
-    /// Свой собственный бафф уязвимости (если такой появится) не считается: метку ставит
-    /// кто-то другой, и модификатор от самой цели пропускается.
+    /// Метка — не отдельная механика, а чужой модификатор получаемого урона больше единицы:
+    /// способность собрана обычным <c>ModifyStat</c>. Поэтому обводку зажжёт и любой будущий
+    /// дебафф уязвимости. Модификатор от самой цели не считается — метку ставит кто-то другой.
     /// </remarks>
     public static class CombatMark
     {
         private const float NEUTRAL_MULTIPLIER = 1f;
+        private const ushort NO_STAT_ID = 0;
+        private const uint NOT_MARKED = 0u;
+        private const uint NO_NETWORK_ID = 0u;
 
         /// <summary>До какого тика цель помечена. Ноль означает «не помечена».</summary>
         public static uint UntilTick(GameEntity entity)
         {
-            if (entity == null || entity.isEnabled == false)
-                return 0u;
+            bool canCarryMark = entity != null
+                && entity.isEnabled
+                && entity.hasCombatStats
+                && entity.hasCombatStatModifiers;
 
-            if (entity.hasCombatStats == false || entity.hasCombatStatModifiers == false)
-                return 0u;
+            if (canCarryMark == false)
+                return NOT_MARKED;
 
             ushort damageTakenId = entity.combatStats.Value.IdOf(CombatStatKind.DamageTaken);
 
-            if (damageTakenId == 0)
-                return 0u;
+            if (damageTakenId == NO_STAT_ID)
+                return NOT_MARKED;
 
-            uint until = 0u;
+            uint ownNetworkId = entity.hasNetworkId ? entity.networkId.Value : NO_NETWORK_ID;
             CombatStatModifierBuffer modifiers = entity.combatStatModifiers.Value;
-            uint ownNetworkId = entity.hasNetworkId ? entity.networkId.Value : 0u;
+            uint markedUntilTick = NOT_MARKED;
 
             for (int index = 0; index < modifiers.Count; index++)
             {
                 CombatStatModifierEntry modifier = modifiers.EntryAt(index);
+                bool isForeignVulnerability = IsVulnerability(modifier, damageTakenId)
+                    && modifier.SourceNetworkId != ownNetworkId;
 
-                if (modifier.StatId != damageTakenId || modifier.Multiply <= NEUTRAL_MULTIPLIER)
-                    continue;
-
-                if (modifier.SourceNetworkId == ownNetworkId)
-                    continue;
-
-                if (modifier.ExpiresAtTick > until)
-                    until = modifier.ExpiresAtTick;
+                if (isForeignVulnerability && modifier.ExpiresAtTick > markedUntilTick)
+                    markedUntilTick = modifier.ExpiresAtTick;
             }
 
-            return until;
+            return markedUntilTick;
+        }
+
+        private static bool IsVulnerability(CombatStatModifierEntry modifier, ushort damageTakenId)
+        {
+            return modifier.StatId == damageTakenId && modifier.Multiply > NEUTRAL_MULTIPLIER;
         }
     }
 }

@@ -10,27 +10,28 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
     {
         private const float MIN_SUBSTEP = 0.0001f;
 
-        /// <summary>Возвращает точку первого воксельного столкновения или переносит снаряд целиком.</summary>
+        /// <summary>Переносит снаряд на тик целиком или останавливает у первого твёрдого блока.</summary>
+        /// <returns><c>true</c>, если снаряд упёрся в блок; точка упора — в <paramref name="impactPosition"/>.</returns>
         public static bool MoveThroughVoxels(
             IWorld world,
             ProjectileDefinition definition,
             ref float3 position,
             ref float3 velocity,
-            out float3 impactPosition)
+            out float3 impactPosition
+        )
         {
             int substeps = PrepareSubsteps(definition, ref velocity, out float3 substep, out float substepDistance);
 
             for (int index = 0; index < substeps; index++)
             {
-                if (VoxelRaycast.TryFirstSolid(world, position, substep, substepDistance, out float wallDistance))
+                bool hasMovedFreely = TryMoveFreely(world, ref position, substep, substepDistance);
+
+                if (hasMovedFreely == false)
                 {
-                    position += math.normalizesafe(substep) * wallDistance;
                     impactPosition = position;
 
                     return true;
                 }
-
-                position += substep;
             }
 
             impactPosition = position;
@@ -47,7 +48,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             ProjectileDefinition definition,
             ref float3 velocity,
             out float3 substep,
-            out float substepDistance)
+            out float substepDistance
+        )
         {
             velocity.y += definition.Gravity * SimulationTime.TICK_DELTA;
             float3 displacement = velocity * SimulationTime.TICK_DELTA;
@@ -58,6 +60,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             substepDistance = math.length(substep);
 
             return substeps;
+        }
+
+        /// <summary>Сдвигает снаряд на один подшаг, если на пути нет твёрдого блока.</summary>
+        /// <returns><c>false</c>, если блок встал на пути: тогда снаряд остановлен вплотную к нему.</returns>
+        public static bool TryMoveFreely(IWorld world, ref float3 position, float3 substep, float substepDistance)
+        {
+            bool hasHitWall = VoxelRaycast.TryFirstSolid(world, position, substep, substepDistance, out float wallDistance);
+
+            if (hasHitWall)
+            {
+                position += math.normalizesafe(substep) * wallDistance;
+
+                return false;
+            }
+
+            position += substep;
+
+            return true;
         }
     }
 }

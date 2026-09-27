@@ -1,23 +1,17 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Gameplay.Features.CombatEffects;
-using _Project.Code.Shared.Gameplay.Features.Health;
-using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
-    /// <summary>Двигает стрелы, находит первую живую цель и передаёт урон общему pipeline.</summary>
+    /// <summary>Двигает снаряды, находит первую живую цель и передаёт попадание общему конвейеру эффектов.</summary>
     public sealed class AdvanceProjectilesSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
-
-        /// <summary>Попадание без цели: снаряд ткнулся в землю или в стену.</summary>
-        private const uint NO_TARGET = 0u;
+        private const bool IS_HISTORICALLY_VALIDATED = false;
 
         private readonly GameContext _game;
         private readonly IWorld _world;
@@ -26,9 +20,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         private readonly IGroup<GameEntity> _targets;
         private readonly List<GameEntity> _projectileBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _targetBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly List<CombatHitShape> _targetZones = new List<CombatHitShape>(1);
-        private readonly Comparison<GameEntity> _byNetworkId =
-            (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
+        private readonly ProjectileTargetFinder _targetFinder = new ProjectileTargetFinder();
+        private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
 
         public AdvanceProjectilesSystem(Contexts contexts, IWorld world, CombatCatalog catalog)
         {
@@ -36,11 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             _world = world;
             _catalog = catalog;
             _projectiles = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Projectile, GameMatcher.Position, GameMatcher.Velocity));
-            _targets = _game.GetGroup(GameMatcher.AllOf(
-                GameMatcher.NetworkId,
-                GameMatcher.Position,
-                GameMatcher.CapsuleShape,
-                GameMatcher.Health).NoneOf(GameMatcher.Dead));
+            _targets = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health).NoneOf(GameMatcher.Dead));
         }
 
         public void Execute()
@@ -50,15 +39,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             List<GameEntity> targets = _targets.GetEntities(_targetBuffer);
             targets.Sort(_byNetworkId);
 
-            for (int index = 0; index < projectiles.Count; index++)
-                Advance(projectiles[index], targets, tick);
+            foreach (GameEntity projectile in projectiles)
+                Advance(projectile, targets, tick);
         }
 
         private void Advance(GameEntity projectile, List<GameEntity> targets, uint tick)
         {
             ProjectileComponent state = projectile.projectile;
+            bool isExpired = tick >= state.LifetimeEndsAtTick;
 
-            if (tick >= state.LifetimeEndsAtTick)
+            if (isExpired)
             {
                 projectile.Destroy();
 
@@ -74,38 +64,35 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
                 return;
             }
 
+            FlyOneTick(projectile, state, definition, targets);
+        }
+
+        private void FlyOneTick(GameEntity projectile, ProjectileComponent state, ProjectileDefinition definition, List<GameEntity> targets)
+        {
             float3 position = projectile.position.Value;
             float3 velocity = projectile.velocity.Value;
-
             int substeps = ProjectileMotion.PrepareSubsteps(definition, ref velocity, out float3 substep, out float substepDistance);
 
             for (int index = 0; index < substeps; index++)
             {
-                if (VoxelRaycast.TryFirstSolid(_world, position, substep, substepDistance, out float wallDistance))
+                bool hasMovedFreely = ProjectileMotion.TryMoveFreely(_world, ref position, substep, substepDistance);
+
+                if (hasMovedFreely == false)
                 {
-                    position += math.normalizesafe(substep) * wallDistance;
-                    projectile.ReplacePosition(position);
-                    projectile.ReplaceVelocity(velocity);
-                    EmitImpactEffects(state, definition, NO_TARGET, position, velocity, false);
-                    projectile.Destroy();
+                    StopWithImpact(projectile, state, definition, ProjectileImpactEmitter.NO_TARGET, position, velocity);
 
                     return;
                 }
 
-                position += substep;
-
                 if (definition.HitsCharacters == false)
                     continue;
 
-                GameEntity target = FirstHitTarget(position, definition.Radius, state.SourceNetworkId, targets);
+                GameEntity target = _targetFinder.FindAtPresent(position, definition.Radius, state.SourceNetworkId, targets);
 
                 if (target == null)
                     continue;
 
-                projectile.ReplacePosition(position);
-                projectile.ReplaceVelocity(velocity);
-                EmitImpactEffects(state, definition, target.networkId.Value, position, velocity, false);
-                projectile.Destroy();
+                StopWithImpact(projectile, state, definition, target.networkId.Value, position, velocity);
 
                 return;
             }
@@ -114,73 +101,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             projectile.ReplaceVelocity(velocity);
         }
 
-        private GameEntity FirstHitTarget(float3 position, float radius, uint sourceNetworkId, List<GameEntity> targets)
-        {
-            CombatHitShape projectileShape = new CombatHitShape(
-                CombatHitShapeType.Sphere,
-                position,
-                0f,
-                radius,
-                0f,
-                0f,
-                0,
-                1f);
-
-            for (int index = 0; index < targets.Count; index++)
-            {
-                GameEntity target = targets[index];
-
-                if (target.networkId.Value == sourceNetworkId)
-                    continue;
-
-                _targetZones.Clear();
-                _targetZones.Add(CombatHitShape.Capsule(
-                    target.position.Value,
-                    target.capsuleShape.Radius,
-                    target.capsuleShape.Height,
-                    0,
-                    1f));
-
-                if (CombatHitQuery.TryHit(projectileShape, new HitboxPose(target.networkId.Value, _targetZones), out _))
-                    return target;
-            }
-
-            return null;
-        }
-
-        /// <summary>
-        /// Отдаёт эффекты попадания общему эмиттеру вместе с силой натяжения.
-        /// </summary>
-        /// <remarks>
-        /// <b>Цель может отсутствовать, и это законный случай.</b> Снаряд, ткнувшийся в землю
-        /// или в стену, зовёт то же самое с <see cref="NO_TARGET"/>: эффекты, которым цель
-        /// не нужна, — постановка зоны и выпуск другого снаряда — отрабатывают, а урон
-        /// и статусы просто не находят, на кого лечь. На этом стоит ловушка: она летит
-        /// обычным снарядом и превращается в зону там, где упала.
-        ///
-        /// Срок жизни этого пути не касается: снаряд, истёкший в воздухе, исчезает молча.
-        /// Иначе ловушка, кинутая с обрыва, ставила бы зону посреди воздуха.
-        /// </remarks>
-        private void EmitImpactEffects(
-            ProjectileComponent projectile,
+        private void StopWithImpact(
+            GameEntity projectile,
+            ProjectileComponent state,
             ProjectileDefinition definition,
             uint targetNetworkId,
             float3 position,
-            float3 velocity,
-            bool isHistoricallyValidated)
+            float3 velocity
+        )
         {
-            CombatEffectContext context = new CombatEffectContext(
-                projectile.SourceNetworkId,
-                CombatSourceKind.Projectile,
-                projectile.DefinitionId,
-                CombatEffectEmitter.NextBatchId(_game),
-                projectile.SpawnTick,
-                projectile.DamageMultiplier,
-                position,
-                math.normalizesafe(velocity),
-                isHistoricallyValidated);
-
-            CombatEffectEmitter.Emit(_game, definition.ImpactEffects, context, targetNetworkId);
+            projectile.ReplacePosition(position);
+            projectile.ReplaceVelocity(velocity);
+            ProjectileImpactEmitter.Emit(_game, state, definition, targetNetworkId, position, velocity, IS_HISTORICALLY_VALIDATED);
+            projectile.Destroy();
         }
     }
 }

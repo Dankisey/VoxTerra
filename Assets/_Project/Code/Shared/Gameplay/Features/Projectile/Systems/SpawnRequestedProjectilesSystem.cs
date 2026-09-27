@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using Unity.Mathematics;
@@ -13,7 +13,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
     /// </remarks>
     public sealed class SpawnRequestedProjectilesSystem : IteratingSystem
     {
-        private const float LAUNCH_HEIGHT_RATIO = 0.65f;
+        private const uint NO_SOURCE = 0u;
+        private const uint NO_PREDICTION_KEY = 0u;
 
         /// <summary>Ближе этого точка прицела считается несчитанной.</summary>
         private const float MIN_AIM_DISTANCE_SQUARED = 0.01f;
@@ -35,31 +36,32 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         {
             ProjectileSpawnRequestComponent request = entity.projectileSpawnRequest;
             ProjectileDefinition definition = _catalog.Definitions.ProjectileById(request.DefinitionId);
+            bool hasNoDirection = math.lengthsq(request.Direction) <= math.EPSILON;
 
-            if (definition == null || math.lengthsq(request.Direction) <= math.EPSILON)
+            if (definition == null || hasNoDirection)
                 return;
 
-            GameEntity source = request.SourceNetworkId == 0u
-                ? null
-                : _game.GetEntityWithNetworkId(request.SourceNetworkId);
+            GameEntity source = request.SourceNetworkId == NO_SOURCE ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
             float3 position = LaunchPositionOf(source, request.Origin);
+            float3 velocity = VelocityOf(request, definition, position);
             uint tick = (uint)_game.simulationTick.Value;
+            uint lifetimeEndsAtTick = tick + (uint)definition.LifetimeTicks;
+            float damageMultiplier = math.max(request.DamageMultiplier, 0f);
 
             GameEntity projectile = _game.CreateEntity();
             projectile.AddPosition(position);
-            projectile.AddVelocity(VelocityOf(request, definition, position));
+            projectile.AddVelocity(velocity);
             projectile.AddProjectile(
                 definition.Id,
                 request.SourceNetworkId,
-                0u,
+                NO_PREDICTION_KEY,
                 tick,
-                tick + (uint)definition.LifetimeTicks,
-                math.max(request.DamageMultiplier, 0f));
+                lifetimeEndsAtTick,
+                damageMultiplier
+            );
         }
 
-        /// <summary>
-        /// Скорость снаряда: он летит из руки в точку прицела, а не вдоль взгляда.
-        /// </summary>
+        /// <summary>Скорость снаряда: он летит из руки в точку прицела, а не вдоль взгляда.</summary>
         /// <remarks>
         /// Точку считает targeting способности тем же лучом из середины камеры, которым
         /// нарисовано перекрестие, и кладёт её в <c>Origin</c> запроса. Лететь «туда же, куда
@@ -72,19 +74,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         /// принимается, только если она лежит впереди по направлению запроса; иначе остаётся
         /// само направление.
         /// </remarks>
-        private static float3 VelocityOf(
-            ProjectileSpawnRequestComponent request,
-            ProjectileDefinition definition,
-            float3 launchPosition)
+        private static float3 VelocityOf(ProjectileSpawnRequestComponent request, ProjectileDefinition definition, float3 launchPosition)
         {
             float3 direction = math.normalize(request.Direction);
             float3 offset = request.Origin - launchPosition;
             float length = math.length(offset);
+            bool isAimPointTooClose = length * length <= MIN_AIM_DISTANCE_SQUARED;
 
-            if (length * length <= MIN_AIM_DISTANCE_SQUARED)
+            if (isAimPointTooClose)
                 return direction * definition.Speed;
 
-            if (math.dot(offset / length, direction) < MIN_AIM_FORWARD_DOT)
+            bool isAimPointBehind = math.dot(offset / length, direction) < MIN_AIM_FORWARD_DOT;
+
+            if (isAimPointBehind)
                 return direction * definition.Speed;
 
             return ProjectileAim.VelocityToward(launchPosition, request.Origin, definition.Speed, definition.Gravity);
@@ -104,9 +106,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 
             float3 feet = source.hasPosition ? source.position.Value : origin;
 
-            return source.hasCapsuleShape
-                ? feet + new float3(0f, source.capsuleShape.Height * LAUNCH_HEIGHT_RATIO, 0f)
-                : feet;
+            return source.hasCapsuleShape ? ProjectileLaunchPoint.AtChestOf(feet, source.capsuleShape.Height) : feet;
         }
     }
 }

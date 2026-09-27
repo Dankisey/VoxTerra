@@ -3,19 +3,21 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
 {
-    /// <summary>Пересчитывает статы только у тех, чей набор модификаторов изменился.</summary>
     /// <remarks>
-    /// Формула одна на весь проект: <c>(Base + сумма Add) * произведение Multiply</c>. Порядок
-    /// слагаемых не влияет на сумму, но на произведение float влияет, поэтому модификаторы
-    /// перебираются в стабильном порядке ключа — иначе повторный расчёт дал бы другое число.
+    /// Формула одна на проект: <c>(Base + сумма Add) * произведение Multiply</c>. Произведение float
+    /// зависит от порядка, поэтому модификаторы перебираются в стабильном порядке ключа.
     /// </remarks>
     public sealed class ResolveCombatStatsSystem : IteratingSystem
     {
         public ResolveCombatStatsSystem(Contexts contexts)
-            : base(contexts.game, GameMatcher.AllOf(
-                GameMatcher.CombatStats,
-                GameMatcher.CombatStatModifiers,
-                GameMatcher.CombatStatsDirty))
+            : base(
+                contexts.game,
+                GameMatcher.AllOf(
+                    GameMatcher.CombatStats,
+                    GameMatcher.CombatStatModifiers,
+                    GameMatcher.CombatStatsDirty
+                )
+            )
         {
         }
 
@@ -23,9 +25,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
         {
             CombatStatBuffer stats = entity.combatStats.Value;
             stats.Resolve(entity.combatStatModifiers.Value);
+            float moveSpeed = stats.ValueOf(CombatStatKind.MoveSpeed);
 
             entity.ReplaceCombatStats(stats);
-            entity.ReplaceMoveSpeed(stats.ValueOf(CombatStatKind.MoveSpeed));
+            entity.ReplaceMoveSpeed(moveSpeed);
             entity.isCombatStatsDirty = false;
         }
     }

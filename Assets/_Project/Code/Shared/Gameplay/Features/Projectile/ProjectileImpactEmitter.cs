@@ -1,0 +1,48 @@
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using Unity.Mathematics;
+
+namespace _Project.Code.Shared.Gameplay.Features.Projectile
+{
+    /// <summary>Отдаёт эффекты попадания снаряда общему эмиттеру вместе с силой натяжения.</summary>
+    /// <remarks>
+    /// <b>Цель может отсутствовать, и это законный случай.</b> Снаряд, ткнувшийся в землю
+    /// или в стену, приходит сюда с <see cref="NO_TARGET"/>: эффекты, которым цель не нужна, —
+    /// постановка зоны и выпуск другого снаряда — отрабатывают, а урон и статусы просто
+    /// не находят, на кого лечь. На этом стоит ловушка: она летит обычным снарядом
+    /// и превращается в зону там, где упала.
+    ///
+    /// Срок жизни этого пути не касается: снаряд, истёкший в воздухе, исчезает молча.
+    /// Иначе ловушка, кинутая с обрыва, ставила бы зону посреди воздуха.
+    /// </remarks>
+    public static class ProjectileImpactEmitter
+    {
+        public const uint NO_TARGET = 0u;
+
+        public static void Emit(
+            GameContext game,
+            ProjectileComponent projectile,
+            ProjectileDefinition definition,
+            uint targetNetworkId,
+            float3 position,
+            float3 velocity,
+            bool isHistoricallyValidated
+        )
+        {
+            float3 flightDirection = math.normalizesafe(velocity);
+            CombatEffectContext context = new CombatEffectContext(
+                projectile.SourceNetworkId,
+                CombatSourceKind.Projectile,
+                projectile.DefinitionId,
+                CombatEffectEmitter.NextBatchId(game),
+                projectile.SpawnTick,
+                projectile.DamageMultiplier,
+                position,
+                flightDirection,
+                isHistoricallyValidated
+            );
+
+            CombatEffectEmitter.Emit(game, definition.ImpactEffects, context, targetNetworkId);
+        }
+    }
+}

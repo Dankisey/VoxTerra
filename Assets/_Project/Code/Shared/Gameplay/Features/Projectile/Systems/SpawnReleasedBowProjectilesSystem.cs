@@ -1,12 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
-using _Project.Code.Shared.Gameplay.Features.CombatEffects;
-using _Project.Code.Shared.Gameplay.Features.Health;
-using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
@@ -14,10 +11,14 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
     /// <summary>Создаёт стрелу по единственной команде, которая перевела лук в выпуск.</summary>
+    /// <remarks>
+    /// Стрела рождается в тике выпуска, заявленном игроком, и догоняется до текущего тика
+    /// по историческим позам целей — так попадание считается там, где игрок их видел.
+    /// </remarks>
     public sealed class SpawnReleasedBowProjectilesSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
-        private const float LAUNCH_HEIGHT_RATIO = 0.65f;
+        private const bool IS_HISTORICALLY_VALIDATED = true;
 
         private readonly GameContext _game;
         private readonly IWorld _world;
@@ -25,11 +26,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         private readonly ICombatHistory _history;
         private readonly IGroup<GameEntity> _sources;
         private readonly IGroup<GameEntity> _targets;
-        private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _sourceBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _targetBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly List<CombatHitShape> _targetZones = new List<CombatHitShape>(1);
-        private readonly Comparison<GameEntity> _byNetworkId =
-            (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
+        private readonly ProjectileTargetFinder _targetFinder = new ProjectileTargetFinder();
+        private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
 
         public SpawnReleasedBowProjectilesSystem(Contexts contexts, IWorld world, CombatCatalog catalog, ICombatHistory history)
         {
@@ -37,99 +37,111 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             _world = world;
             _catalog = catalog;
             _history = history;
-            _sources = _game.GetGroup(GameMatcher.AllOf(
-                GameMatcher.NetworkId,
-                GameMatcher.Position,
-                GameMatcher.CapsuleShape,
-                GameMatcher.Input,
-                GameMatcher.CombatActionState).NoneOf(GameMatcher.Dead));
-            _targets = _game.GetGroup(GameMatcher.AllOf(
-                GameMatcher.NetworkId,
-                GameMatcher.Position,
-                GameMatcher.CapsuleShape,
-                GameMatcher.Health).NoneOf(GameMatcher.Dead));
+            _sources = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Input, GameMatcher.CombatActionState).NoneOf(GameMatcher.Dead));
+            _targets = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health).NoneOf(GameMatcher.Dead));
         }
 
         public void Execute()
         {
             uint tick = (uint)_game.simulationTick.Value;
-            List<GameEntity> sources = _sources.GetEntities(_buffer);
+            List<GameEntity> sources = _sources.GetEntities(_sourceBuffer);
             List<GameEntity> targets = _targets.GetEntities(_targetBuffer);
             sources.Sort(_byNetworkId);
             targets.Sort(_byNetworkId);
 
-            for (int index = 0; index < sources.Count; index++)
-                SpawnIfReleasedThisTick(sources[index], targets, tick);
+            foreach (GameEntity source in sources)
+                SpawnIfReleasedThisTick(source, targets, tick);
         }
 
         private void SpawnIfReleasedThisTick(GameEntity source, List<GameEntity> targets, uint tick)
         {
-            CombatActionStateComponent action = source.combatActionState;
-
-            if (action.ActionId != (ushort)CombatActionId.Bow
-                || action.PhaseIndex != (byte)CombatActionPhase.Release
-                || action.PhaseStartedAtTick != source.input.Value.ClaimedTick)
-            {
+            if (IsReleasedByThisCommand(source) == false)
                 return;
-            }
 
             BowWeaponDefinition bow = _catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
+            ProjectileDefinition arrowDefinition = bow == null ? null : bow.Projectile;
 
-            if (bow == null)
+            if (arrowDefinition == null)
                 return;
 
-            ProjectileDefinition projectileDefinition = bow.Projectile;
+            uint releaseTick = source.input.Value.ClaimedTick;
 
-            if (projectileDefinition == null)
+            if (TryAcceptRelease(source, bow, releaseTick, tick) == false)
                 return;
 
+            GameEntity arrow = CreateArrow(source, bow, arrowDefinition, targets, releaseTick);
+            FastForward(arrow, arrowDefinition, targets, releaseTick, tick);
+        }
+
+        private static bool IsReleasedByThisCommand(GameEntity source)
+        {
+            CombatActionStateComponent action = source.combatActionState;
+            bool isBow = action.ActionId == (ushort)CombatActionId.Bow;
+            bool isRelease = action.PhaseIndex == (byte)CombatActionPhase.Release;
+            bool hasReleaseStartedThisCommand = action.PhaseStartedAtTick == source.input.Value.ClaimedTick;
+
+            return isBow && isRelease && hasReleaseStartedThisCommand;
+        }
+
+        /// <remarks>
+        /// Порядок проверок важен: <c>TryAcceptAction</c> запоминает принятое действие,
+        /// поэтому зовётся только после того, как выпуск прошёл дешёвые проверки.
+        /// </remarks>
+        private bool TryAcceptRelease(GameEntity source, BowWeaponDefinition bow, uint releaseTick, uint tick)
+        {
+            CombatActionStateComponent action = source.combatActionState;
+            bool isFromFuture = releaseTick > tick;
+
+            if (isFromFuture || BowMath.IsReleasedEarly(bow, action.ClaimedTick, releaseTick))
+                return false;
+
+            if (_history == null)
+                return true;
+
+            uint sourceNetworkId = source.networkId.Value;
+            bool isAccepted = _history.TryAcceptAction(tick, sourceNetworkId, action.ActionInstanceId, releaseTick, action.RequestId);
+
+            if (isAccepted == false)
+                return false;
+
+            return _history.TryGetPose(releaseTick, sourceNetworkId, out _);
+        }
+
+        private GameEntity CreateArrow(
+            GameEntity source,
+            BowWeaponDefinition bow,
+            ProjectileDefinition arrowDefinition,
+            List<GameEntity> targets,
+            uint releaseTick
+        )
+        {
+            CombatActionStateComponent action = source.combatActionState;
             InputCommand input = source.input.Value;
-            uint releaseTick = input.ClaimedTick;
-
-            if (releaseTick > tick || BowMath.IsReleasedEarly(bow, action.ClaimedTick, releaseTick))
-                return;
-
-            if (_history != null && _history.TryAcceptAction(
-                    tick,
-                    source.networkId.Value,
-                    action.ActionInstanceId,
-                    releaseTick,
-                    action.RequestId) == false)
-            {
-                return;
-            }
-
-            if (_history != null && _history.TryGetPose(releaseTick, source.networkId.Value, out _) == false)
-                return;
+            uint sourceNetworkId = source.networkId.Value;
 
             float3 feet = SourceFeetAtRelease(source, releaseTick);
-            float3 position = feet + new float3(0f, source.capsuleShape.Height * LAUNCH_HEIGHT_RATIO, 0f);
+            float3 position = ProjectileLaunchPoint.AtChestOf(feet, source.capsuleShape.Height);
             float speed = BowMath.Speed(bow, action.ClaimedTick, releaseTick);
-            float maximumDistance = ProjectileAim.SightDistance(
-                speed,
-                projectileDefinition.Gravity,
-                speed * projectileDefinition.LifetimeTicks * SimulationTime.TICK_DELTA);
-            float3 aimPoint = ProjectileAim.PointOf(
-                _world,
-                _catalog.Aim,
-                feet,
-                input,
-                maximumDistance,
-                targets,
-                source.networkId.Value);
-            float3 velocity = ProjectileAim.VelocityToward(position, aimPoint, speed, projectileDefinition.Gravity);
-            GameEntity projectile = _game.CreateEntity();
-            projectile.AddPosition(position);
-            projectile.AddVelocity(velocity);
-            projectile.AddProjectile(
-                projectileDefinition.Id,
-                source.networkId.Value,
+            float lifetimeDistance = speed * arrowDefinition.LifetimeTicks * SimulationTime.TICK_DELTA;
+            float maximumDistance = ProjectileAim.SightDistance(speed, arrowDefinition.Gravity, lifetimeDistance);
+            float3 aimPoint = ProjectileAim.PointOf(_world, _catalog.Aim, feet, input, maximumDistance, targets, sourceNetworkId);
+            float3 velocity = ProjectileAim.VelocityToward(position, aimPoint, speed, arrowDefinition.Gravity);
+            uint lifetimeEndsAtTick = releaseTick + (uint)arrowDefinition.LifetimeTicks;
+            float damageMultiplier = BowMath.DamageMultiplier(bow, action.ClaimedTick, releaseTick);
+
+            GameEntity arrow = _game.CreateEntity();
+            arrow.AddPosition(position);
+            arrow.AddVelocity(velocity);
+            arrow.AddProjectile(
+                arrowDefinition.Id,
+                sourceNetworkId,
                 action.ActionInstanceId,
                 releaseTick,
-                releaseTick + (uint)projectileDefinition.LifetimeTicks,
-                BowMath.DamageMultiplier(bow, action.ClaimedTick, releaseTick));
+                lifetimeEndsAtTick,
+                damageMultiplier
+            );
 
-            FastForward(projectile, projectileDefinition, targets, releaseTick, tick);
+            return arrow;
         }
 
         private float3 SourceFeetAtRelease(GameEntity source, uint releaseTick)
@@ -143,130 +155,70 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         }
 
         private void FastForward(
-            GameEntity projectile,
+            GameEntity arrow,
             ProjectileDefinition definition,
             List<GameEntity> targets,
             uint spawnTick,
-            uint currentTick)
+            uint currentTick
+        )
         {
             for (uint tick = spawnTick; tick < currentTick; tick++)
             {
-                float3 position = projectile.position.Value;
-                float3 velocity = projectile.velocity.Value;
+                bool isStillFlying = TryFlyThroughPastTick(arrow, definition, targets, tick);
 
-                int substeps = ProjectileMotion.PrepareSubsteps(
-                    definition,
-                    ref velocity,
-                    out float3 substep,
-                    out float substepDistance);
-
-                for (int index = 0; index < substeps; index++)
-                {
-                    if (VoxelRaycast.TryFirstSolid(_world, position, substep, substepDistance, out float wallDistance))
-                    {
-                        position += math.normalizesafe(substep) * wallDistance;
-                        projectile.ReplacePosition(position);
-                        projectile.ReplaceVelocity(velocity);
-                        projectile.Destroy();
-
-                        return;
-                    }
-
-                    position += substep;
-                    GameEntity target = HistoricalHitTarget(projectile, position, definition.Radius, targets, tick);
-
-                    if (target == null)
-                        continue;
-
-                    projectile.ReplacePosition(position);
-                    projectile.ReplaceVelocity(velocity);
-                    EmitImpactEffects(projectile.projectile, definition, target.networkId.Value, position, velocity);
-                    projectile.Destroy();
-
+                if (isStillFlying == false)
                     return;
-                }
-
-                projectile.ReplacePosition(position);
-                projectile.ReplaceVelocity(velocity);
             }
         }
 
-        private GameEntity HistoricalHitTarget(
-            GameEntity projectile,
-            float3 position,
-            float radius,
-            List<GameEntity> targets,
-            uint tick)
+        /// <returns><c>false</c>, если стрела остановилась и уничтожена.</returns>
+        private bool TryFlyThroughPastTick(GameEntity arrow, ProjectileDefinition definition, List<GameEntity> targets, uint tick)
         {
-            CombatHitShape projectileShape = new CombatHitShape(
-                CombatHitShapeType.Sphere,
-                position,
-                0f,
-                radius,
-                0f,
-                0f,
-                0,
-                1f);
+            float3 position = arrow.position.Value;
+            float3 velocity = arrow.velocity.Value;
+            uint sourceNetworkId = arrow.projectile.SourceNetworkId;
+            int substeps = ProjectileMotion.PrepareSubsteps(definition, ref velocity, out float3 substep, out float substepDistance);
 
-            for (int index = 0; index < targets.Count; index++)
+            for (int index = 0; index < substeps; index++)
             {
-                GameEntity target = targets[index];
+                bool hasMovedFreely = ProjectileMotion.TryMoveFreely(_world, ref position, substep, substepDistance);
 
-                if (target.networkId.Value == projectile.projectile.SourceNetworkId)
+                if (hasMovedFreely == false)
+                {
+                    StopSilently(arrow, position, velocity);
+
+                    return false;
+                }
+
+                GameEntity target = _targetFinder.FindInPast(position, definition.Radius, sourceNetworkId, targets, _history, tick);
+
+                if (target == null)
                     continue;
 
-                CombatHistoryPose pose;
+                StopWithImpact(arrow, definition, target.networkId.Value, position, velocity);
 
-                if (_history != null)
-                {
-                    if (_history.TryGetPose(tick, target.networkId.Value, out pose) == false
-                        || pose.IsAlive == false
-                        || pose.IsInvulnerable)
-                    {
-                        continue;
-                    }
-                }
-                else
-                {
-                    pose = new CombatHistoryPose
-                    {
-                        Position = target.position.Value,
-                        Radius = target.capsuleShape.Radius,
-                        Height = target.capsuleShape.Height,
-                        IsAlive = true
-                    };
-                }
-
-                _targetZones.Clear();
-                _targetZones.Add(CombatHitShape.Capsule(pose.Position, pose.Radius, pose.Height, 0, 1f));
-
-                if (CombatHitQuery.TryHit(projectileShape, new HitboxPose(target.networkId.Value, _targetZones), out _))
-                    return target;
+                return false;
             }
 
-            return null;
+            arrow.ReplacePosition(position);
+            arrow.ReplaceVelocity(velocity);
+
+            return true;
         }
 
-        /// <summary>Эффекты попадания при догоне: историческая проверка уже пройдена позами.</summary>
-        private void EmitImpactEffects(
-            ProjectileComponent projectile,
-            ProjectileDefinition definition,
-            uint targetNetworkId,
-            float3 position,
-            float3 velocity)
+        private static void StopSilently(GameEntity arrow, float3 position, float3 velocity)
         {
-            CombatEffectContext context = new CombatEffectContext(
-                projectile.SourceNetworkId,
-                CombatSourceKind.Projectile,
-                projectile.DefinitionId,
-                CombatEffectEmitter.NextBatchId(_game),
-                projectile.SpawnTick,
-                projectile.DamageMultiplier,
-                position,
-                math.normalizesafe(velocity),
-                true);
+            arrow.ReplacePosition(position);
+            arrow.ReplaceVelocity(velocity);
+            arrow.Destroy();
+        }
 
-            CombatEffectEmitter.Emit(_game, definition.ImpactEffects, context, targetNetworkId);
+        private void StopWithImpact(GameEntity arrow, ProjectileDefinition definition, uint targetNetworkId, float3 position, float3 velocity)
+        {
+            arrow.ReplacePosition(position);
+            arrow.ReplaceVelocity(velocity);
+            ProjectileImpactEmitter.Emit(_game, arrow.projectile, definition, targetNetworkId, position, velocity, IS_HISTORICALLY_VALIDATED);
+            arrow.Destroy();
         }
     }
 }

@@ -3,7 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
-    /// <summary>Убирает запросы спавна снарядов в конце тика.</summary>
     public sealed class CleanupProjectileSpawnRequestsSystem : ICleanupSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
@@ -18,10 +17,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 
         public void Cleanup()
         {
-            List<GameEntity> requests = _requests.GetEntities(_buffer);
-
-            for (int index = 0; index < requests.Count; index++)
-                requests[index].Destroy();
+            foreach (GameEntity request in _requests.GetEntities(_buffer))
+                request.Destroy();
         }
     }
 }

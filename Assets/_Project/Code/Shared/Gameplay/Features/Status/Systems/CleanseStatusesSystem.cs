@@ -7,12 +7,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
     /// <summary>Снимает с цели статусы, наложенные не союзником.</summary>
     /// <remarks>
-    /// Половина очистки: вторую — чужие модификаторы статов — снимает такая же система
-    /// в фиче статов. Разделены они потому, что живут в разных наборах данных, а запрос
-    /// у них общий и приходит от одного эффекта.
-    ///
-    /// Источник, которого уже нет в мире, считается чужим: его статус всё равно некому
-    /// защищать, а оставить висеть навсегда хуже, чем снять лишнее.
+    /// Половина очистки, вторая — в фиче статов: наборы данных разные, запрос общий.
+    /// Исчезнувший источник считается чужим: его статус некому защищать.
     /// </remarks>
     public sealed class CleanseStatusesSystem : IteratingSystem
     {
@@ -27,13 +23,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
         protected override void Execute(GameEntity entity)
         {
             CleanseRequestComponent request = entity.cleanseRequest;
+            GameEntity target = StatusCarrierFinder.Find(_game, request.TargetNetworkId);
 
-            if (request.TargetNetworkId == 0u)
-                return;
-
-            GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-
-            if (target == null || target.isEnabled == false || target.hasCombatStatuses == false)
+            if (target == null)
                 return;
 
             CombatStatusBuffer statuses = target.combatStatuses.Value;

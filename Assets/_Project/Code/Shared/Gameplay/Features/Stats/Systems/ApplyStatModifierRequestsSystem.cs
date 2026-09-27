@@ -4,14 +4,14 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
 {
-    /// <summary>Кладёт модификатор в набор цели по стабильному ключу и помечает статы грязными.</summary>
     /// <remarks>
-    /// Ключ — источник, definition и индекс эффекта: повторное применение той же способности
-    /// продлевает свой модификатор вместо того, чтобы занять новый слот. Переполнение не
-    /// молчит: набор ограничен, лишний модификатор отклоняется с явной ошибкой.
+    /// Ключ модификатора — источник, definition и индекс эффекта: повторное применение продлевает
+    /// свой модификатор, а не занимает новый слот. Переполнение не молчит.
     /// </remarks>
     public sealed class ApplyStatModifierRequestsSystem : IteratingSystem
     {
+        private const ushort NO_STAT_ID = 0;
+
         private readonly GameContext _game;
 
         public ApplyStatModifierRequestsSystem(Contexts contexts)
@@ -24,16 +24,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
         {
             StatModifierRequestComponent request = entity.statModifierRequest;
 
-            if (request.TargetNetworkId == 0u || request.StatId == 0)
+            if (request.StatId == NO_STAT_ID)
                 return;
 
-            GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
+            GameEntity target = StatModifierCarrierFinder.Find(_game, request.TargetNetworkId);
 
-            if (target == null || target.isEnabled == false || target.hasCombatStatModifiers == false)
+            if (target == null)
                 return;
 
             CombatStatModifierBuffer modifiers = target.combatStatModifiers.Value;
-            bool applied = modifiers.TryAddOrRefresh(
+
+            bool isApplied = modifiers.TryAddOrRefresh(
                 request.StatId,
                 request.SourceNetworkId,
                 request.DefinitionId,
@@ -42,17 +43,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
                 request.Multiply,
                 request.DurationTicks,
                 request.RemoveOnDeath,
-                request.OriginalTick);
+                request.OriginalTick
+            );
 
-            if (applied == false)
+            if (isApplied == false)
             {
                 Debug.LogError(
-                    "Набор модификаторов переполнен: сущность "
-                    + request.TargetNetworkId
-                    + " не приняла стат "
-                    + request.StatId
-                    + " от definition "
-                    + request.DefinitionId);
+                    $"Набор модификаторов переполнен: сущность {request.TargetNetworkId} "
+                    + $"не приняла стат {request.StatId} от definition {request.DefinitionId}"
+                );
 
                 return;
             }

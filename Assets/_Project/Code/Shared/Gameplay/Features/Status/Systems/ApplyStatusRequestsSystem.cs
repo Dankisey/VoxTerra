@@ -4,12 +4,9 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
-    /// <summary>Кладёт статус в набор цели по его собственной политике стеков.</summary>
     /// <remarks>
-    /// Ключ набора — статус и его область: у <c>Global</c> источник обнуляется, у
-    /// <c>PerSource</c> каждый источник занимает свой слот. Набор ограничен и переполнение
-    /// не молчит: validator считает достижимый максимум заранее, а runtime пишет ошибку
-    /// и отбрасывает лишний статус, но не трогает уже висящие.
+    /// Ключ набора — статус и его область: у <c>Global</c> источник обнуляется, у <c>PerSource</c>
+    /// каждый источник занимает свой слот. Переполнение пишет ошибку и отбрасывает только новый статус.
     /// </remarks>
     public sealed class ApplyStatusRequestsSystem : IteratingSystem
     {
@@ -28,28 +25,31 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
             StatusApplyRequestComponent request = entity.statusApplyRequest;
             StatusDefinition definition = _catalog.Definitions.StatusById(request.StatusId);
 
-            if (definition == null || request.TargetNetworkId == 0u)
+            if (definition == null)
                 return;
 
-            GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
+            GameEntity target = StatusCarrierFinder.Find(_game, request.TargetNetworkId);
+            bool canReceiveStatus = target != null && target.isDead == false;
 
-            if (target == null || target.isEnabled == false || target.isDead || target.hasCombatStatuses == false)
+            if (canReceiveStatus == false)
                 return;
 
             CombatStatusBuffer statuses = target.combatStatuses.Value;
+            uint tick = (uint)_game.simulationTick.Value;
+
             CombatStatusApplyResult result = statuses.Apply(
                 definition,
                 request.SourceNetworkId,
                 request.Potency,
-                (uint)_game.simulationTick.Value);
+                tick
+            );
 
             if (result == CombatStatusApplyResult.OverflowRejected)
             {
                 Debug.LogError(
-                    "Набор статусов переполнен: сущность "
-                    + request.TargetNetworkId
-                    + " не приняла статус "
-                    + request.StatusId);
+                    $"Набор статусов переполнен: сущность {request.TargetNetworkId} "
+                    + $"не приняла статус {request.StatusId}"
+                );
 
                 return;
             }

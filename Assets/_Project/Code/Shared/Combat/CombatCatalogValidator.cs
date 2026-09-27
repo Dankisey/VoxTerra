@@ -1,0 +1,167 @@
+using System.Collections.Generic;
+
+namespace _Project.Code.Shared.Combat
+{
+    /// <summary>Проверяет целостность симуляционного контента до старта сетевой сессии.</summary>
+    /// <remarks>
+    /// Здесь только порядок проверок и общие таблицы каталога. Проверки определений разложены
+    /// по исполнителям: <see cref="CombatDefinitionsValidator"/>, <see cref="CombatWeaponValidator"/>,
+    /// <see cref="CombatEffectsValidator"/>, <see cref="CombatRuntimeCapacityValidator"/>
+    /// и <see cref="CombatStatusCycleValidator"/>.
+    /// </remarks>
+    public static class CombatCatalogValidator
+    {
+        private const ushort RESERVED_ID = 0;
+
+        public static bool TryValidate(CombatCatalogData data, CombatAimParams aim, List<string> errors)
+        {
+            int errorCountBefore = errors.Count;
+
+            if (data == null)
+            {
+                errors.Add("Боевой каталог не задан");
+
+                return false;
+            }
+
+            ValidateAim(aim, errors);
+            ValidateDodge(data.Dodge, errors);
+            ValidateHealth(data.Health, errors);
+
+            CombatCatalogKnownIds knownIds = CollectKnownIds(data, errors);
+            ValidateStatDefinitions(data.Stats, errors);
+
+            foreach (AbilityDefinition ability in data.Abilities)
+                CombatDefinitionsValidator.ValidateAbility(ability, knownIds, errors);
+
+            foreach (StatusDefinition status in data.Statuses)
+                CombatDefinitionsValidator.ValidateStatus(status, knownIds, errors);
+
+            foreach (WeaponDefinition weapon in data.Weapons)
+                CombatWeaponValidator.Validate(weapon, knownIds, errors);
+
+            foreach (ProjectileDefinition projectile in data.Projectiles)
+                CombatDefinitionsValidator.ValidateProjectile(projectile, knownIds, errors);
+
+            foreach (ZoneDefinition zone in data.Zones)
+                CombatDefinitionsValidator.ValidateZone(zone, knownIds, errors);
+
+            CombatStatusCycleValidator.Validate(data.Statuses, errors);
+            CombatRuntimeCapacityValidator.Validate(data, errors);
+
+            return errors.Count == errorCountBefore;
+        }
+
+        /// <remarks>
+        /// Номера способностей, оружия и зон проверяются на повторы тем же проходом, но в контекст
+        /// не попадают: ссылки на них из других определений номерами не сверяются.
+        /// </remarks>
+        private static CombatCatalogKnownIds CollectKnownIds(CombatCatalogData data, List<string> errors)
+        {
+            HashSet<ushort> statusIds = ValidateIds(data.Statuses, "Статус", errors);
+            HashSet<ushort> statIds = ValidateIds(data.Stats, "Стат", errors);
+            HashSet<ushort> damageTypeIds = ValidateIds(data.DamageTypes, "Тип урона", errors);
+            HashSet<ushort> projectileIds = ValidateIds(data.Projectiles, "Снаряд", errors);
+            ValidateIds(data.Zones, "Зона", errors);
+            ValidateIds(data.Abilities, "Способность", errors);
+            ValidateIds(data.Weapons, "Оружие", errors);
+
+            return new CombatCatalogKnownIds(statusIds, statIds, damageTypeIds, projectileIds);
+        }
+
+        private static void ValidateAim(CombatAimParams aim, List<string> errors)
+        {
+            bool hasInvalidZoomRange = aim.MinZoom < 0f || aim.MaxZoom < aim.MinZoom;
+
+            if (hasInvalidZoomRange)
+                errors.Add("Боевой прицел: неверный диапазон zoom");
+
+            if (aim.CollisionMargin < 0f)
+                errors.Add("Боевой прицел: collision margin не может быть отрицательным");
+
+            if (aim.CollisionProbeRadius < 0f)
+                errors.Add("Прицел: радиус щупа камеры не может быть отрицательным");
+        }
+
+        private static void ValidateDodge(DodgeDefinition dodge, List<string> errors)
+        {
+            if (dodge.DurationTicks < 0)
+                errors.Add("Рывок: длительность не может быть отрицательной");
+
+            bool hasInvalidIframes = dodge.IframeStartTick < 0
+                || dodge.IframeEndTick < dodge.IframeStartTick
+                || dodge.IframeEndTick > dodge.DurationTicks;
+
+            if (hasInvalidIframes)
+                errors.Add("Рывок: неверный диапазон кадров неуязвимости");
+
+            bool hasInvalidSpeedOrStamina = dodge.Speed < 0f
+                || dodge.StaminaMax < 0f
+                || dodge.StaminaCost < 0f
+                || dodge.StaminaCost > dodge.StaminaMax;
+
+            if (hasInvalidSpeedOrStamina)
+                errors.Add("Рывок: неверные скорость или стамина");
+
+            bool hasInvalidStaminaRegen = dodge.StaminaRegenPerTick < 0f || dodge.StaminaRegenBlockTicks < 0;
+
+            if (hasInvalidStaminaRegen)
+                errors.Add("Рывок: неверная регенерация стамины");
+        }
+
+        private static void ValidateHealth(HealthDefinition health, List<string> errors)
+        {
+            bool hasInvalidPool = health.MaxHealth <= 0f || health.RegenPerTick < 0f;
+
+            if (hasInvalidPool)
+                errors.Add("Здоровье: неверные максимум или регенерация");
+
+            bool hasNegativeDuration = health.RegenDelayTicks < 0 || health.RespawnTicks < 0 || health.SpawnProtectionTicks < 0;
+
+            if (hasNegativeDuration)
+                errors.Add("Здоровье: длительности не могут быть отрицательными");
+        }
+
+        private static HashSet<ushort> ValidateIds<T>(IReadOnlyList<T> definitions, string kind, List<string> errors)
+            where T : CombatDefinition
+        {
+            HashSet<ushort> ids = new HashSet<ushort>();
+
+            for (int i = 0; i < definitions.Count; i++)
+            {
+                T definition = definitions[i];
+                ushort id = CombatDefinition.IdOf(definition);
+
+                if (definition == null)
+                {
+                    errors.Add(kind + " " + i + ": пустая ссылка");
+
+                    continue;
+                }
+
+                if (id == RESERVED_ID)
+                    errors.Add(kind + " " + i + ": ноль зарезервирован");
+                else if (ids.Add(id) == false)
+                    errors.Add(kind + " " + id + ": идентификатор уже занят");
+            }
+
+            return ids;
+        }
+
+        private static void ValidateStatDefinitions(IReadOnlyList<StatDefinition> stats, List<string> errors)
+        {
+            if (stats.Count > CombatRuntimeLimits.STAT_CAPACITY)
+                errors.Add("Статы: каталог не помещается в runtime capacity " + CombatRuntimeLimits.STAT_CAPACITY);
+
+            HashSet<CombatStatKind> kinds = new HashSet<CombatStatKind>();
+
+            foreach (StatDefinition stat in stats)
+            {
+                bool hasKind = stat != null && stat.Kind != CombatStatKind.None;
+
+                if (hasKind && kinds.Add(stat.Kind) == false)
+                    errors.Add("Статы: kind " + stat.Kind + " задан больше одного раза");
+            }
+        }
+    }
+}

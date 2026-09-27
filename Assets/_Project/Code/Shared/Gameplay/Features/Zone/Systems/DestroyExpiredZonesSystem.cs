@@ -1,13 +1,11 @@
 using System.Collections.Generic;
-using _Project.Code.Shared.EntitasCore;
 using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 {
-    /// <summary>Убирает зоны, у которых кончился срок жизни.</summary>
     /// <remarks>
-    /// Отдельной системой, а не проверкой внутри эмиссии: зона без эффектов тоже обязана
-    /// исчезать, а зона, простоявшая свой срок молча, иначе жила бы вечно.
+    /// Отдельной системой, а не проверкой внутри срабатывания: зона без эффектов тоже обязана
+    /// исчезать, иначе простоявшая свой срок молча жила бы вечно.
     /// </remarks>
     public sealed class DestroyExpiredZonesSystem : IExecuteSystem
     {
@@ -25,13 +23,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 
         public void Execute()
         {
-            List<GameEntity> zones = _zones.GetEntities(_buffer);
             uint tick = (uint)_game.simulationTick.Value;
 
-            for (int index = 0; index < zones.Count; index++)
+            foreach (GameEntity zone in _zones.GetEntities(_buffer))
             {
-                if (tick >= zones[index].zone.ExpiresAtTick)
-                    zones[index].Destroy();
+                bool hasExpired = tick >= zone.zone.ExpiresAtTick;
+
+                if (hasExpired)
+                    zone.Destroy();
             }
         }
     }

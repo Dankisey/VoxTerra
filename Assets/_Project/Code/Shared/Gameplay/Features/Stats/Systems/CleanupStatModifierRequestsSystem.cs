@@ -3,7 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
 {
-    /// <summary>Убирает запросы модификаторов после того, как их увидели все фичи тика.</summary>
     public sealed class CleanupStatModifierRequestsSystem : ICleanupSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;

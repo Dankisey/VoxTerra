@@ -3,7 +3,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
-    /// <summary>Убирает запросы применения и снятия статусов в конце тика.</summary>
     public sealed class CleanupStatusRequestsSystem : ICleanupSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
@@ -20,13 +19,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 
         public void Cleanup()
         {
-            Destroy(_applyRequests);
-            Destroy(_dispelRequests);
+            DestroyAll(_applyRequests);
+            DestroyAll(_dispelRequests);
         }
 
-        private void Destroy(IGroup<GameEntity> group)
+        private void DestroyAll(IGroup<GameEntity> requests)
         {
-            List<GameEntity> entities = group.GetEntities(_buffer);
+            List<GameEntity> entities = requests.GetEntities(_buffer);
 
             for (int index = 0; index < entities.Count; index++)
                 entities[index].Destroy();

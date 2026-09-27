@@ -7,11 +7,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
 {
     /// <summary>Снимает с цели модификаторы статов, наложенные не союзником.</summary>
     /// <remarks>
-    /// Вторая половина очистки: статусы снимает такая же система в фиче статусов. Модификаторы
-    /// сюда попали не для симметрии — метка это обычный <c>ModifyStat</c>, и очистка, знающая
-    /// только про статусы, её бы не сняла.
-    ///
-    /// Свои и союзные модификаторы остаются: иначе второе дыхание гасило бы собственный клич.
+    /// Вторая половина очистки, первая — в фиче статусов: метка это <c>ModifyStat</c>, а не статус.
+    /// Свои и союзные модификаторы остаются, иначе второе дыхание гасило бы собственный клич.
     /// </remarks>
     public sealed class CleanseStatModifiersSystem : IteratingSystem
     {
@@ -26,13 +23,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
         protected override void Execute(GameEntity entity)
         {
             CleanseRequestComponent request = entity.cleanseRequest;
+            GameEntity target = StatModifierCarrierFinder.Find(_game, request.TargetNetworkId);
 
-            if (request.TargetNetworkId == 0u)
-                return;
-
-            GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-
-            if (target == null || target.isEnabled == false || target.hasCombatStatModifiers == false)
+            if (target == null)
                 return;
 
             CombatStatModifierBuffer modifiers = target.combatStatModifiers.Value;

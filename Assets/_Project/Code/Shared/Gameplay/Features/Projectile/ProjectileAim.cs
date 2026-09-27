@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Net;
@@ -24,6 +24,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
     public static class ProjectileAim
     {
         private const float MIN_DISTANCE = 0.0001f;
+        private const uint NO_SELF = 0u;
+        private const float HALF_TICK = 0.5f;
 
         /// <summary>Какую долю своей предельной дальности снаряд считает рабочим прицелом.</summary>
         /// <remarks>
@@ -32,9 +34,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         /// </remarks>
         private const float SIGHT_RANGE_SHARE = 0.7f;
 
-        /// <summary>
-        /// Дальность, на которую имеет смысл целиться этим снарядом.
-        /// </summary>
+        /// <summary>Дальность, на которую имеет смысл целиться этим снарядом.</summary>
         /// <remarks>
         /// <b>Луч, не попавший ни во что, обязан дать точку, до которой снаряд долетает.</b>
         /// Иначе решения баллистической задачи нет вовсе, и выстрел сваливается в прямую линию
@@ -49,9 +49,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         /// </remarks>
         public static float SightDistance(float speed, float gravity, float maximumDistance)
         {
-            float fall = -math.min(0f, gravity);
+            float fall = FallAcceleration(gravity);
+            bool isWeightless = fall <= MIN_DISTANCE;
 
-            if (fall <= MIN_DISTANCE)
+            if (isWeightless)
                 return maximumDistance;
 
             return math.min(maximumDistance, speed * speed / fall * SIGHT_RANGE_SHARE);
@@ -67,14 +68,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             CombatAimParams aim,
             float3 feet,
             InputCommand input,
-            float maximumDistance)
+            float maximumDistance
+        )
         {
-            return PointOf(world, aim, feet, input, maximumDistance, null, 0u);
+            return PointOf(world, aim, feet, input, maximumDistance, null, NO_SELF);
         }
 
-        /// <summary>
-        /// Та же точка, но луч видит и чужих персонажей.
-        /// </summary>
+        /// <summary>Та же точка, но луч видит и чужих персонажей.</summary>
         /// <remarks>
         /// Список целей есть только у симуляции. Клиент, рисующий предсказанную стрелу, зовёт
         /// перегрузку без него и потому целится в рельеф за спиной противника: расхождение
@@ -87,24 +87,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             InputCommand input,
             float maximumDistance,
             List<GameEntity> candidates,
-            uint selfNetworkId)
+            uint selfNetworkId
+        )
         {
-            CombatAimRay ray = new CombatAimRay(
-                CombatAimOrigin.Of(feet, aim, input),
-                BowMath.AimDirection(input.Yaw, input.Pitch));
+            float3 rayOrigin = CombatAimOrigin.Of(feet, aim, input);
+            float3 rayDirection = BowMath.AimDirection(input.Yaw, input.Pitch);
+            CombatAimRay ray = new CombatAimRay(rayOrigin, rayDirection);
+            float rayLength = math.max(MIN_DISTANCE, maximumDistance);
+
             float distance = CombatAimRayCast.DistanceToFirstBlocker(
                 world,
                 ray,
-                math.max(MIN_DISTANCE, maximumDistance),
+                rayLength,
                 candidates,
-                selfNetworkId);
+                selfNetworkId
+            );
 
             return ray.Origin + ray.Direction * distance;
         }
 
-        /// <summary>
-        /// Начальная скорость снаряда, чья дуга проходит через точку прицела.
-        /// </summary>
+        /// <summary>Начальная скорость снаряда, чья дуга проходит через точку прицела.</summary>
         /// <remarks>
         /// Без тяжести задача вырождается в прямую линию. С тяжестью решается уравнение
         /// на угол возвышения: <c>tan θ = (v² ± sqrt(v⁴ − g(g·d² + 2·h·v²))) / (g·d)</c>,
@@ -122,27 +124,34 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float3 offset = target - launch;
             float3 flat = new float3(offset.x, 0f, offset.z);
             float horizontal = math.length(flat);
-            float fall = -math.min(0f, gravity);
+            float fall = FallAcceleration(gravity);
+            bool isStraightShot = fall <= MIN_DISTANCE || horizontal <= MIN_DISTANCE;
 
-            if (fall <= MIN_DISTANCE || horizontal <= MIN_DISTANCE)
+            if (isStraightShot)
                 return StraightVelocity(offset, speed);
 
             float3 direction = flat / horizontal;
             float squared = speed * speed;
             float discriminant = squared * squared - fall * (fall * horizontal * horizontal + 2f * offset.y * squared);
+            bool isOutOfReach = discriminant < 0f;
 
-            if (discriminant < 0f)
+            if (isOutOfReach)
                 return StraightVelocity(offset, speed);
 
             float tangent = (squared - math.sqrt(discriminant)) / (fall * horizontal);
             float3 aimed = direction + math.up() * tangent;
+            float3 velocity = StraightVelocity(aimed, speed);
 
-            return WithTickCompensation(StraightVelocity(aimed, speed), gravity);
+            return WithTickCompensation(velocity, gravity);
         }
 
-        /// <summary>
-        /// Поправка на то, что тик дискретный, а формула непрерывная.
-        /// </summary>
+        /// <summary>Тяжесть как положительная величина падения; тяжесть вверх считается нулём.</summary>
+        private static float FallAcceleration(float gravity)
+        {
+            return -math.min(0f, gravity);
+        }
+
+        /// <summary>Поправка на то, что тик дискретный, а формула непрерывная.</summary>
         /// <remarks>
         /// Движение снаряда считается полушаговым методом Эйлера: скорость получает тяжесть
         /// целым тиком и только потом двигает снаряд. За <c>n</c> тиков он падает на
@@ -156,7 +165,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         /// </remarks>
         private static float3 WithTickCompensation(float3 velocity, float gravity)
         {
-            velocity.y -= gravity * SimulationTime.TICK_DELTA * 0.5f;
+            velocity.y -= gravity * SimulationTime.TICK_DELTA * HALF_TICK;
 
             return velocity;
         }
@@ -164,8 +173,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         private static float3 StraightVelocity(float3 offset, float speed)
         {
             float length = math.length(offset);
+            bool hasDirection = length > MIN_DISTANCE;
 
-            return length > MIN_DISTANCE ? offset / length * speed : new float3(0f, 0f, speed);
+            return hasDirection ? offset / length * speed : new float3(0f, 0f, speed);
         }
     }
 }

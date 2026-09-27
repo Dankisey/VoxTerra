@@ -3,7 +3,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
 {
-    /// <summary>Снимает модификаторы, чей абсолютный тик окончания уже наступил.</summary>
     public sealed class ExpireStatModifiersSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -21,7 +20,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
             if (modifiers.Count == 0)
                 return;
 
-            if (modifiers.RemoveExpired((uint)_game.simulationTick.Value) == false)
+            uint tick = (uint)_game.simulationTick.Value;
+            bool hasRemovedExpired = modifiers.RemoveExpired(tick);
+
+            if (hasRemovedExpired == false)
                 return;
 
             entity.ReplaceCombatStatModifiers(modifiers);

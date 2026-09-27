@@ -1,16 +1,17 @@
-﻿using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Combat;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Чистая математика натяжения лука, одинаковая у сервера и предсказания владельца.</summary>
+    /// <summary>Математика натяжения лука, одинаковая у сервера и предсказания владельца.</summary>
     public static class BowMath
     {
-        /// <summary>Число тиков, которое действие провело в натяжении, с жёсткой верхней границей.</summary>
+        /// <summary>Сколько тиков действие провело в натяжении, не больше полного натяжения.</summary>
         public static uint DrawTicks(BowWeaponDefinition bow, uint startedAtTick, uint tick)
         {
-            if (bow == null || tick <= startedAtTick)
+            bool hasNotStartedDrawing = bow == null || tick <= startedAtTick;
+
+            if (hasNotStartedDrawing)
                 return 0u;
 
             uint elapsed = tick - startedAtTick;
@@ -19,7 +20,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return math.min(elapsed, maximum);
         }
 
-        /// <summary>Нормализованное натяжение от минимально допустимого до полного.</summary>
+        /// <summary>Натяжение от минимально допустимого (0) до полного (1).</summary>
         public static float Charge01(BowWeaponDefinition bow, uint startedAtTick, uint tick)
         {
             if (bow == null)
@@ -28,8 +29,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             uint drawn = DrawTicks(bow, startedAtTick, tick);
             uint minimum = (uint)math.max(0, bow.MinDrawTicks);
             uint maximum = (uint)math.max(bow.MinDrawTicks, bow.MaxDrawTicks);
+            bool hasNoChargeRange = drawn <= minimum || maximum == minimum;
 
-            if (drawn <= minimum || maximum == minimum)
+            if (hasNoChargeRange)
                 return drawn >= maximum ? 1f : 0f;
 
             return math.saturate((drawn - minimum) / (float)(maximum - minimum));
@@ -37,20 +39,33 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 
         public static bool IsReleasedEarly(BowWeaponDefinition bow, uint startedAtTick, uint tick)
         {
-            return bow == null || DrawTicks(bow, startedAtTick, tick) < (uint)math.max(0, bow.MinDrawTicks);
+            if (bow == null)
+                return true;
+
+            uint drawn = DrawTicks(bow, startedAtTick, tick);
+            uint minimum = (uint)math.max(0, bow.MinDrawTicks);
+
+            return drawn < minimum;
         }
 
         public static float Speed(BowWeaponDefinition bow, uint startedAtTick, uint tick)
         {
-            return bow == null ? 0f : math.lerp(bow.MinSpeed, bow.MaxSpeed, Charge01(bow, startedAtTick, tick));
+            if (bow == null)
+                return 0f;
+
+            float charge = Charge01(bow, startedAtTick, tick);
+
+            return math.lerp(bow.MinSpeed, bow.MaxSpeed, charge);
         }
 
         public static float DamageMultiplier(BowWeaponDefinition bow, uint startedAtTick, uint tick)
         {
-            return bow == null ? 0f : math.lerp(
-                bow.MinDamageMultiplier,
-                bow.MaxDamageMultiplier,
-                Charge01(bow, startedAtTick, tick));
+            if (bow == null)
+                return 0f;
+
+            float charge = Charge01(bow, startedAtTick, tick);
+
+            return math.lerp(bow.MinDamageMultiplier, bow.MaxDamageMultiplier, charge);
         }
 
         /// <summary>Направление выстрела из углов намерения: положительный pitch смотрит вниз.</summary>
@@ -58,9 +73,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         {
             quaternion yawRotation = quaternion.RotateY(yaw);
             quaternion pitchRotation = quaternion.RotateX(pitch);
+            float3 forward = new float3(0f, 0f, 1f);
 
-            return math.mul(yawRotation, math.mul(pitchRotation, new float3(0f, 0f, 1f)));
+            return math.mul(yawRotation, math.mul(pitchRotation, forward));
         }
-
     }
 }

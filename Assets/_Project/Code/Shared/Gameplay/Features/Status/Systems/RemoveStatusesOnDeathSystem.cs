@@ -3,11 +3,7 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
-    /// <summary>Снимает с погибшей сущности статусы, которые не переживают смерть.</summary>
-    /// <remarks>
-    /// Остальные статусы остаются висеть: смерть в M5 временная, и решение «спадает ли эффект»
-    /// принадлежит его definition, а не системе.
-    /// </remarks>
+    /// <remarks>Спадает ли статус со смертью, решает его definition, а не система.</remarks>
     public sealed class RemoveStatusesOnDeathSystem : IteratingSystem
     {
         private readonly CombatCatalog _catalog;
@@ -25,20 +21,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
             if (statuses.Count == 0)
                 return;
 
-            bool removed = false;
+            bool hasRemovedAny = false;
 
             for (int index = statuses.Count - 1; index >= 0; index--)
             {
-                StatusDefinition definition = _catalog.Definitions.StatusById(statuses.EntryAt(index).StatusId);
+                ushort statusId = statuses.EntryAt(index).StatusId;
+                StatusDefinition definition = _catalog.Definitions.StatusById(statusId);
+                bool isRemovedOnDeath = definition != null && definition.RemoveOnDeath;
 
-                if (definition == null || definition.RemoveOnDeath == false)
+                if (isRemovedOnDeath == false)
                     continue;
 
                 statuses.RemoveAt(index);
-                removed = true;
+                hasRemovedAny = true;
             }
 
-            if (removed)
+            if (hasRemovedAny)
                 entity.ReplaceCombatStatuses(statuses);
         }
     }

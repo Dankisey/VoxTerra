@@ -8,13 +8,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
-    /// <summary>Выпускает эффекты статусов, у которых наступил очередной период.</summary>
     /// <remarks>
-    /// Периодический эффект — обычная эмиссия: горение не знает про урон, оно просто отдаёт
-    /// свой <c>Damage</c> общему pipeline. Носители обходятся в порядке <c>NetworkId</c>, а
-    /// статусы — в порядке своих слотов: от этого зависит порядок созданных запросов.
-    /// Сила эффекта умножается на число стеков, поэтому десять источников горения бьют
-    /// в десять раз сильнее одного без единой строки специального кода.
+    /// Периодический эффект — обычная эмиссия в общий конвейер. Носители обходятся по <c>NetworkId</c>,
+    /// статусы — по слотам: от этого зависит порядок запросов. Сила умножается на число стеков.
     /// </remarks>
     public sealed class EmitPeriodicStatusEffectsSystem : IExecuteSystem
     {
@@ -31,8 +27,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
         {
             _game = contexts.game;
             _catalog = catalog;
-            _carriers = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.CombatStatuses)
-                .NoneOf(GameMatcher.Dead));
+
+            IMatcher<GameEntity> livingCarriers = GameMatcher
+                .AllOf(GameMatcher.NetworkId, GameMatcher.CombatStatuses)
+                .NoneOf(GameMatcher.Dead);
+
+            _carriers = _game.GetGroup(livingCarriers);
         }
 
         public void Execute()
@@ -52,7 +52,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
         private void EmitDueEffects(GameEntity carrier, uint tick)
         {
             CombatStatusBuffer statuses = carrier.combatStatuses.Value;
-            bool advanced = false;
+            bool hasAdvanced = false;
 
             for (int index = 0; index < statuses.Count; index++)
             {
@@ -61,31 +61,36 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 
                 CombatStatusEntry entry = statuses.EntryAt(index);
                 StatusDefinition definition = _catalog.Definitions.StatusById(entry.StatusId);
+                bool hasPeriodicEffects = definition != null && definition.PeriodicEffects.Count > 0;
 
-                if (definition == null || definition.PeriodicEffects.Count == 0)
+                if (hasPeriodicEffects == false)
                     continue;
 
                 Emit(carrier, definition, entry, tick);
                 statuses.AdvancePeriodic(index, definition.PeriodTicks);
-                advanced = true;
+                hasAdvanced = true;
             }
 
-            if (advanced)
+            if (hasAdvanced)
                 carrier.ReplaceCombatStatuses(statuses);
         }
 
         private void Emit(GameEntity carrier, StatusDefinition definition, CombatStatusEntry entry, uint tick)
         {
             float3 origin = carrier.hasPosition ? carrier.position.Value : float3.zero;
+            float stackedPotency = entry.Potency * entry.Stacks;
+            uint batchId = CombatEffectEmitter.NextBatchId(_game);
+
             CombatEffectContext context = new CombatEffectContext(
                 entry.SourceNetworkId,
                 CombatSourceKind.Status,
                 definition.Id,
-                CombatEffectEmitter.NextBatchId(_game),
+                batchId,
                 tick,
-                entry.Potency * entry.Stacks,
+                stackedPotency,
                 origin,
-                float3.zero);
+                float3.zero
+            );
 
             CombatEffectEmitter.Emit(_game, definition.PeriodicEffects, context, carrier.networkId.Value);
         }

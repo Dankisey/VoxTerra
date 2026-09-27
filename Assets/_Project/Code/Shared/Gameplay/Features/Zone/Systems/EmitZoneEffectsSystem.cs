@@ -9,19 +9,18 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 {
-    /// <summary>Выпускает эффекты каждой зоны, когда её период дошёл до текущего тика.</summary>
     /// <remarks>
-    /// Срок следующего срабатывания двигается прибавлением периода, а не присваиванием
-    /// «текущий тик плюс период»: иначе зона, пропустившая тик, съезжала бы со своей сетки,
-    /// и переигранный отрезок дал бы другое число срабатываний.
-    ///
-    /// Зоны обходятся в порядке своего срока и позиции — как и цели внутри каждой, порядок
-    /// обязан быть детерминированным: от него зависит порядок созданных запросов урона.
+    /// Следующее срабатывание сдвигается прибавлением периода, а не «текущий тик плюс период»:
+    /// иначе зона, пропустившая тик, съезжала бы со своей сетки, и переигранный отрезок дал бы
+    /// другое число срабатываний.
     /// </remarks>
     public sealed class EmitZoneEffectsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
         private const float FULL_POTENCY = 1f;
+        private const uint NO_OWNER = 0u;
+        private const byte WHOLE_VOLUME_INDEX = 0;
+        private const float NEUTRAL_DAMAGE_MULTIPLIER = 1f;
 
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
@@ -30,7 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
         private readonly IGroup<GameEntity> _candidates;
         private readonly List<GameEntity> _zoneBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _candidateBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byCreationOrder = CompareZones;
+        private readonly Comparison<GameEntity> _byFiringOrder = ZoneFiringOrder.Compare;
 
         public EmitZoneEffectsSystem(Contexts contexts, IWorld world, CombatCatalog catalog)
         {
@@ -38,11 +37,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
             _catalog = catalog;
             _picker = new CombatTargetPicker(world);
             _zones = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Zone, GameMatcher.Position));
-            _candidates = _game.GetGroup(GameMatcher.AllOf(
-                GameMatcher.NetworkId,
-                GameMatcher.Position,
-                GameMatcher.CapsuleShape,
-                GameMatcher.Health).NoneOf(GameMatcher.Dead));
+            _candidates = _game.GetGroup(
+                GameMatcher.AllOf(
+                    GameMatcher.NetworkId,
+                    GameMatcher.Position,
+                    GameMatcher.CapsuleShape,
+                    GameMatcher.Health
+                ).NoneOf(GameMatcher.Dead)
+            );
         }
 
         public void Execute()
@@ -52,20 +54,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
             if (zones.Count == 0)
                 return;
 
-            zones.Sort(_byCreationOrder);
+            zones.Sort(_byFiringOrder);
 
             List<GameEntity> candidates = _candidates.GetEntities(_candidateBuffer);
             uint tick = (uint)_game.simulationTick.Value;
 
-            for (int index = 0; index < zones.Count; index++)
-                Fire(zones[index], candidates, tick);
+            foreach (GameEntity zone in zones)
+                TryFire(zone, candidates, tick);
         }
 
-        private void Fire(GameEntity zone, List<GameEntity> candidates, uint tick)
+        private void TryFire(GameEntity zone, List<GameEntity> candidates, uint tick)
         {
             ZoneComponent state = zone.zone;
+            bool isDue = tick >= state.NextTickAt && tick < state.ExpiresAtTick;
 
-            if (tick < state.NextTickAt || tick >= state.ExpiresAtTick)
+            if (isDue == false)
                 return;
 
             ZoneDefinition definition = _catalog.Definitions.ZoneById(state.DefinitionId);
@@ -73,32 +76,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
             if (definition == null)
                 return;
 
-            zone.ReplaceZone(
-                state.DefinitionId,
-                state.OwnerNetworkId,
-                state.ExpiresAtTick,
-                state.NextTickAt + (uint)definition.PeriodTicks);
+            ScheduleNextFiring(zone, state, definition);
 
             if (definition.Effects.Count == 0)
                 return;
 
-            GameEntity owner = state.OwnerNetworkId == 0u
-                ? null
-                : _game.GetEntityWithNetworkId(state.OwnerNetworkId);
-            float3 position = zone.position.Value;
-            AbilityTargetBuffer targets = default(AbilityTargetBuffer);
-            targets.Point = position;
-            targets.Direction = new float3(0f, 1f, 0f);
-
-            _picker.Pick(
-                ShapeOf(definition, position),
-                owner,
-                state.OwnerNetworkId,
-                definition.Side,
-                definition.AffectsOwner,
-                definition.MaxTargets,
-                candidates,
-                ref targets);
+            AbilityTargetBuffer targets = PickTargets(zone, state, definition, candidates);
 
             if (targets.Count == 0)
                 return;
@@ -110,39 +93,67 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
                 CombatEffectEmitter.NextBatchId(_game),
                 tick,
                 FULL_POTENCY,
-                position,
-                targets.Direction);
+                targets.Point,
+                targets.Direction
+            );
 
             CombatEffectEmitter.Emit(_game, definition.Effects, context, targets);
         }
 
-        /// <summary>Объём зоны: капсула от пола вверх на её высоту.</summary>
-        /// <remarks>
-        /// Капсула, а не сфера: зона стоит на полу и обязана доставать до головы стоящего
-        /// в ней персонажа, не расширяясь при этом вбок на его рост. Точка постановки — низ,
-        /// как и у самого персонажа, у которого позиция это ступни.
-        /// </remarks>
-        private static CombatHitShape ShapeOf(ZoneDefinition definition, float3 position)
+        private static void ScheduleNextFiring(GameEntity zone, ZoneComponent state, ZoneDefinition definition)
         {
-            return CombatHitShape.Capsule(position, definition.Radius, definition.Height, 0, 1f);
+            uint nextTickAt = state.NextTickAt + (uint)definition.PeriodTicks;
+
+            zone.ReplaceZone(state.DefinitionId, state.OwnerNetworkId, state.ExpiresAtTick, nextTickAt);
         }
 
-        /// <summary>Порядок обхода зон: сначала поставленные раньше, равные разводит позиция.</summary>
-        private static int CompareZones(GameEntity left, GameEntity right)
+        private AbilityTargetBuffer PickTargets(
+            GameEntity zone,
+            ZoneComponent state,
+            ZoneDefinition definition,
+            List<GameEntity> candidates
+        )
         {
-            int comparison = left.zone.ExpiresAtTick.CompareTo(right.zone.ExpiresAtTick);
+            float3 position = zone.position.Value;
+            GameEntity owner = OwnerOf(state);
+            CombatHitShape volume = VolumeOf(definition, position);
 
-            if (comparison != 0)
-                return comparison;
+            AbilityTargetBuffer targets = default(AbilityTargetBuffer);
+            targets.Point = position;
+            targets.Direction = math.up();
 
-            comparison = left.position.Value.x.CompareTo(right.position.Value.x);
+            _picker.Pick(
+                volume,
+                owner,
+                state.OwnerNetworkId,
+                definition.Side,
+                definition.AffectsOwner,
+                definition.MaxTargets,
+                candidates,
+                ref targets
+            );
 
-            if (comparison != 0)
-                return comparison;
+            return targets;
+        }
 
-            comparison = left.position.Value.y.CompareTo(right.position.Value.y);
+        private GameEntity OwnerOf(ZoneComponent state)
+        {
+            return state.OwnerNetworkId == NO_OWNER ? null : _game.GetEntityWithNetworkId(state.OwnerNetworkId);
+        }
 
-            return comparison != 0 ? comparison : left.position.Value.z.CompareTo(right.position.Value.z);
+        /// <remarks>
+        /// Капсула от пола вверх, а не сфера: зона обязана доставать до головы стоящего в ней,
+        /// не расширяясь вбок на его рост. Точка постановки — низ, как ступни у персонажа.
+        /// </remarks>
+        private static CombatHitShape VolumeOf(ZoneDefinition definition, float3 position)
+        {
+            return CombatHitShape.Capsule(
+                position,
+                definition.Radius,
+                definition.Height,
+                WHOLE_VOLUME_INDEX,
+                NEUTRAL_DAMAGE_MULTIPLIER
+            );
         }
     }
 }
