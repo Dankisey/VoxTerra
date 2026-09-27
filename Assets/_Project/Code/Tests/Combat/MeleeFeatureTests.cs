@@ -145,6 +145,45 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 
+        [Test]
+        public void SmokeInvulnerability_BlocksKatanaHit()
+        {
+            const uint TICK = 5u;
+            const uint SMOKE_ENDS_AT_TICK = 100u;
+
+            CombatHistory history = new CombatHistory();
+            _systems.TearDown();
+            _systems = new Systems();
+            _systems.Add(new RecordCombatHistorySystem(_contexts, history, _catalog));
+            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog, history));
+            _systems.Initialize();
+
+            GameEntity attacker = CreateAttacker(10u, 4u);
+            attacker.AddRotation(quaternion.identity);
+            attacker.AddCapsuleShape(0.4f, 1.6875f);
+            attacker.AddHealth(100f, 100f);
+            attacker.ReplaceCombatActionState(
+                (ushort)CombatActionId.Katana,
+                (byte)CombatActionPhase.Active,
+                TICK,
+                7u,
+                TICK,
+                4u,
+                0,
+                0f,
+                TICK,
+                7
+            );
+
+            GameEntity target = CreateTarget(2u, new float3(0f, 1f, 0.7f));
+            target.AddRotation(quaternion.identity);
+            target.AddEffectInvulnerabilityUntilTick(SMOKE_ENDS_AT_TICK);
+
+            Execute(TICK);
+
+            Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
+        }
+
         private GameEntity CreateAttacker(uint networkId, uint actionInstanceId)
         {
             GameEntity entity = _contexts.game.CreateEntity();

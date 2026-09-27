@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
 {
@@ -54,25 +54,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
 
         private bool IsInvulnerable(GameEntity entity, uint tick)
         {
-            bool isSpawnProtected = entity.hasSpawnProtectionUntilTick && tick < entity.spawnProtectionUntilTick.Value;
-
-            return isSpawnProtected || HasDodgeIFrames(entity, tick);
-        }
-
-        private bool HasDodgeIFrames(GameEntity entity, uint tick)
-        {
-            if (entity.hasCombatActionState == false || entity.hasDodgeIFramesUntilTick == false)
-                return false;
-
-            CombatActionStateComponent action = entity.combatActionState;
-            bool isDodging = action.ActionId == (ushort)CombatActionId.Dodge && action.PhaseIndex == (byte)CombatActionPhase.Dodge;
-
-            if (isDodging == false)
-                return false;
-
-            uint firstIFrameTick = action.PhaseStartedAtTick + (uint)_dodge.IframeStartTick;
-
-            return tick >= firstIFrameTick && tick < entity.dodgeIFramesUntilTick.Value;
+            return tick < CombatInvulnerability.UntilTick(entity, _dodge, tick);
         }
     }
 }
