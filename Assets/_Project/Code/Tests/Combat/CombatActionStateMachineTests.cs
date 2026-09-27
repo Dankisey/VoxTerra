@@ -161,6 +161,19 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
+        public void StrikeFromFreeMode_AimsWhereTheCameraLooksNotWhereTheBodyRuns()
+        {
+            PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            state.Movement.Direction = new float3(1f, 0f, 0f);
+
+            state = CombatActionStateMachine.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), BUFFER_TICKS);
+            PlayerSimulationState started = CombatActionStateMachine.TryStartBufferedAction(state, Command(0u), DodgeDefinition.Default, Katana());
+
+            Assert.That(started.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
+            Assert.That(started.LockedYaw, Is.EqualTo(0f).Within(0.0001f));
+        }
+
+        [Test]
         public void TryStartBufferedAction_IFramesAndRegenDelayUseAbsoluteTicks()
         {
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));

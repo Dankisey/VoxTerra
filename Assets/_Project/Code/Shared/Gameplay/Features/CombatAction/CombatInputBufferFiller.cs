@@ -122,23 +122,22 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return HasButton(button, ANY_ABILITY) ? ABILITY_PRIORITY : ATTACK_PRIORITY;
         }
 
-        /// <remarks>Рывок идёт по направлению движения, а стоя в бою — от взгляда назад.</remarks>
+        /// <remarks>
+        /// Рывок идёт по направлению движения, а стоя в бою — от взгляда назад. Всё остальное
+        /// бьёт туда, куда смотрит камера, в любом режиме: действие само включает бой, и тело
+        /// в тот же тик разворачивается к взгляду, поэтому курс бега развёл бы удар и позу.
+        /// </remarks>
         private static float ActionYaw(PlayerInputButtons button, float3 direction, float bodyYaw, float lookYaw, bool isCombatMode)
         {
-            bool hasDirection = HasHorizontalDirection(direction);
-
-            if (button == PlayerInputButtons.Dodge)
-            {
-                if (hasDirection)
-                    return YawOf(direction);
-
-                return isCombatMode ? lookYaw + math.PI : bodyYaw;
-            }
-
-            if (isCombatMode)
+            if (button != PlayerInputButtons.Dodge)
                 return lookYaw;
 
-            return hasDirection ? YawOf(direction) : bodyYaw;
+            bool hasDirection = HasHorizontalDirection(direction);
+
+            if (hasDirection)
+                return YawOf(direction);
+
+            return isCombatMode ? lookYaw + math.PI : bodyYaw;
         }
 
         private static bool HasHorizontalDirection(float3 direction)
