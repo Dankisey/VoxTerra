@@ -98,19 +98,35 @@ return new InputCommand(
 
 Client: Input, Net, World, камера (`CameraKick`, `CombatCameraTransition`), UI (F3, F8, прицел).
 Server целиком. EntryPoint целиком (инсталлер разбит по смыслу, порядки — константами).
-Editor целиком (vox-парсер разбит). Shared: EntitasCore, Infrastructure, Diagnostics,
-Gameplay/Movement, PlayerSimulation, CombatAction, Ability, CombatEffects, Health, Melee.
+Editor целиком (vox-парсер разбит). **Shared целиком**: EntitasCore, Infrastructure, Diagnostics,
+все фичи Gameplay, PlayerSimulation, Combat (валидатор каталога разбит на семь, `CombatContentHash`
+отдал байты `CombatContentHashWriter`), Net (`PlayerNetworkBridge` 1375 → 834 строки, роли ушли
+в `BridgeCombatContent`, `PlayerEntityStateCopier`, `SyncedFieldWriter`, `PredictedEntityCompleter`,
+`PredictedProjectileBuilder`), World (`WorldService` 789 → ~200 строк, фасад над восемью классами
+в `Streaming/`), Characters. Валидаторы переименованы в исполнителей: `CombatCatalogValidator`,
+`CharacterCatalogValidator`, `CreatureRigValidator`.
 
-Пользователь проверил в игре только ввод. Остальное — компиляция и 485/485 edit-mode тестов,
-EntryPoint ещё и smoke-прогоном.
+Пользователь проверил в игре только ввод. Остальное — компиляция и 485/485 edit-mode тестов
+и smoke-прогон.
 
 ## Очередь
 
-1. Shared/Gameplay: Projectile, Stats, Status, Zone, SimulationTick, CombatMode, Dodge.
-2. Shared/Combat (~5.6 тыс. строк), Shared/Net (~2.9), Shared/World (~2.9), Shared/Characters (~1.3).
-3. Client/Presentation: Combat (~4), Creatures (~1.2), Characters (~8.3 — самое большое, шагатель:
-   перед правкой читать `locomotion-debug-log.md`).
-4. Tests — последними и только оформление; имена тестов как правила фразой.
+1. Client/Presentation: Combat (~4 тыс. строк), Creatures (~1.2), Characters (~8.3 — самое большое,
+   шагатель: перед правкой читать `locomotion-debug-log.md`).
+2. Tests — последними и только оформление; имена тестов как правила фразой.
+
+Находки, отложенные при переписывании Shared, — в `debts.md` (выход из Play и `ChunkMeshJob`,
+догон стрелы, проверки контента, мелочи рантайма, отложенные переименования).
+
+## Как делить работу между агентами
+
+Проверено 2026-09-27 на Shared: восемь агентов параллельно, каждый владеет своими папками.
+Держится на трёх правилах брифа: правит только свой набор; внешний API, сериализуемые поля
+и компоненты Entitas не трогает, а переименования, задевающие чужие папки, **предлагает в отчёте**;
+не запускает `verify.sh`/`smoke.sh` — редактор один, компиляцию и тесты гоняет координатор после
+всех. Координатор затем одним проходом делает межпапочные переименования, документацию и `debts.md`.
+Прошло с первой компиляции. Отчёт агента читать критически: один назвал приватные методы `CheckX`,
+которые правило стиля запрещает.
 
 ## Открытые вопросы к пользователю
 
