@@ -16,7 +16,7 @@ namespace _Project.Code.Shared.World.Chunks
     ///
     /// Смещения считаются из индекса арифметикой, а не лежат таблицей: статический
     /// managed-массив в Burst-задании недоступен, а этим же перечислением пользуется
-    /// и конвейер, и (в вехе M11) применение дельт.
+    /// и конвейер, и (в вехе M13) применение дельт.
     /// </remarks>
     public static class ChunkNeighbours
     {
@@ -28,12 +28,16 @@ namespace _Project.Code.Shared.World.Chunks
 
         private const int SIDE = 3;
 
+        /// <summary>Координата центральной клетки куба по каждой оси: вычитается, чтобы смещения шли от −1 до 1.</summary>
+        private const int CENTER_CELL = 1;
+
         /// <summary>Смещение соседа с заданным индексом, от 0 до <see cref="COUNT"/> минус один.</summary>
         public static int3 OffsetOf(int index)
         {
             int cell = index < CENTER_INDEX ? index : index + 1;
+            int3 cellInCube = new int3(cell % SIDE, cell / SIDE % SIDE, cell / (SIDE * SIDE));
 
-            return new int3(cell % SIDE, cell / SIDE % SIDE, cell / (SIDE * SIDE)) - new int3(1, 1, 1);
+            return cellInCube - CENTER_CELL;
         }
     }
 }

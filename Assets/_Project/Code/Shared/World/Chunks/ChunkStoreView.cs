@@ -25,7 +25,8 @@ namespace _Project.Code.Shared.World.Chunks
             NativeArray<byte> packed,
             NativeArray<byte> palettes,
             NativeHashMap<int3, int> slotByChunk,
-            NativeHashMap<int3, byte> uniformChunks)
+            NativeHashMap<int3, byte> uniformChunks
+        )
         {
             _packed = packed;
             _palettes = palettes;

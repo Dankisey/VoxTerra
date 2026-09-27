@@ -24,6 +24,9 @@ namespace _Project.Code.Shared.World.Meshing
         /// <summary>Число углов у квада грани.</summary>
         public const int CORNER_COUNT = 4;
 
+        /// <summary>Наименьший уровень освещённости угла: глухой угол.</summary>
+        public const int DARKEST_OCCLUSION_LEVEL = 0;
+
         /// <summary>Наибольший уровень освещённости угла: соседей нет, грань открыта.</summary>
         public const int BRIGHTEST_OCCLUSION_LEVEL = 3;
 

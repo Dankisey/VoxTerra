@@ -32,6 +32,9 @@ namespace _Project.Code.Shared.World.Meshing
     [BurstCompile]
     public struct ChunkMeshJob : IJob
     {
+        /// <summary>Половина стороны блока: от центра блока до его грани.</summary>
+        private const float HALF_BLOCK = 0.5f;
+
         public int3 ChunkCoordinate;
 
         [ReadOnly] public ChunkStoreView World;
@@ -80,7 +83,7 @@ namespace _Project.Code.Shared.World.Meshing
             if (IsFaceVisible(block, neighbor) == false)
                 return;
 
-            float3 faceCenter = local + new float3(0.5f, 0.5f, 0.5f) + (float3)normal * 0.5f;
+            float3 faceCenter = local + new float3(HALF_BLOCK, HALF_BLOCK, HALF_BLOCK) + (float3)normal * HALF_BLOCK;
             Color32 blockColor = BlockColors[(int)block];
             int firstVertex = Vertices.Length;
             float4 occlusion = float4.zero;
@@ -91,11 +94,13 @@ namespace _Project.Code.Shared.World.Meshing
                 int upStep = ChunkFaces.UpStepOf(corner);
                 float multiplier = OcclusionAt(world + normal, right, up, rightStep, upStep);
 
+                float3 position = faceCenter + (float3)right * (rightStep - HALF_BLOCK) + (float3)up * (upStep - HALF_BLOCK);
+
                 occlusion[corner] = multiplier;
 
                 Vertices.Add(new ChunkVertex
                 {
-                    Position = faceCenter + (float3)right * (rightStep - 0.5f) + (float3)up * (upStep - 0.5f),
+                    Position = position,
                     Normal = normal,
                     Color = Shade(blockColor, multiplier)
                 });
@@ -128,7 +133,7 @@ namespace _Project.Code.Shared.World.Meshing
             // Два боковых соседа сразу — это глухой угол: угловой блок отсюда уже не виден,
             // и смотреть на него незачем.
             if (isRightBlocked && isUpBlocked)
-                return ChunkFaces.OcclusionMultiplierOf(0);
+                return ChunkFaces.OcclusionMultiplierOf(ChunkFaces.DARKEST_OCCLUSION_LEVEL);
 
             int blockedCount = CountOf(isRightBlocked) + CountOf(isUpBlocked) + CountOf(isCornerBlocked);
 
@@ -186,7 +191,8 @@ namespace _Project.Code.Shared.World.Meshing
                 (byte)(color.r * multiplier),
                 (byte)(color.g * multiplier),
                 (byte)(color.b * multiplier),
-                0);
+                0
+            );
         }
 
         private static int CountOf(bool isBlocked)

@@ -24,7 +24,8 @@ namespace _Project.Code.Shared.World.Meshing
             int3 chunkCoordinate,
             NativeArray<ChunkVertex> vertices,
             NativeArray<int> indices,
-            NativeArray<int> waterIndices);
+            NativeArray<int> waterIndices
+        );
 
         /// <summary>Убирает отображение чанка: он выгружен или перестал нуждаться в меше.</summary>
         void Hide(int3 chunkCoordinate);

@@ -141,7 +141,8 @@ namespace _Project.Code.Shared.World.Streaming
                 {
                     float2 column = new float2(
                         chunkOriginXZ.x + SamplePositions[sampleX],
-                        chunkOriginXZ.y + SamplePositions[sampleZ]);
+                        chunkOriginXZ.y + SamplePositions[sampleZ]
+                    );
 
                     minimum = math.min(minimum, TerrainShape.SurfaceHeight(column, seed, terrain));
                 }
@@ -174,7 +175,8 @@ namespace _Project.Code.Shared.World.Streaming
             int horizontalDistance,
             bool isInsideUndergroundMeshRadius,
             int seed,
-            TerrainParams terrain)
+            TerrainParams terrain
+        )
         {
             for (int y = 0; y < WorldConstants.WORLD_HEIGHT_CHUNKS; y++)
             {
@@ -197,7 +199,11 @@ namespace _Project.Code.Shared.World.Streaming
 
         private int CachedMinimumSurfaceOf(int2 chunkOriginXZ, int seed, TerrainParams terrain)
         {
-            if (_hasCachedSeed == false || _cachedSeed != seed || _minimumSurfaceByColumn.Count >= SURFACE_CACHE_CAPACITY)
+            bool isCacheStale = _hasCachedSeed == false
+                || _cachedSeed != seed
+                || _minimumSurfaceByColumn.Count >= SURFACE_CACHE_CAPACITY;
+
+            if (isCacheStale)
             {
                 _minimumSurfaceByColumn.Clear();
                 _cachedSeed = seed;
@@ -225,7 +231,8 @@ namespace _Project.Code.Shared.World.Streaming
             _requestByChunk[request.Coordinate] = new ChunkRequest(
                 request.Coordinate,
                 math.min(existing.Priority, request.Priority),
-                existing.NeedsMesh || request.NeedsMesh);
+                existing.NeedsMesh || request.NeedsMesh
+            );
         }
     }
 }

@@ -185,7 +185,8 @@ namespace _Project.Code.Shared.World.Generation
             float3 sample = new float3(
                 (worldPosition.x + offset.x) * terrain.CaveScale,
                 (worldPosition.y + offset.y) * terrain.CaveScale * terrain.CaveVerticalSquash,
-                (worldPosition.z + offset.z) * terrain.CaveScale);
+                (worldPosition.z + offset.z) * terrain.CaveScale
+            );
 
             return Fbm(sample, terrain.CaveOctaves, terrain.Lacunarity, terrain.Gain) > terrain.CaveThreshold;
         }

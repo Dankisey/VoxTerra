@@ -22,7 +22,7 @@ namespace _Project.Code.Shared.World.Chunks
     /// Данные лежат здесь, а не в компонентах Entitas, и это записанное исключение
     /// из правила «игровое состояние только в компонентах» (обоснование — в
     /// <c>.claude/decisions.md</c>). Ландшафт однозначно выводится из сида, то есть это
-    /// кэш вычисления; настоящим состоянием станут только дельты правок в вехе M11.
+    /// кэш вычисления; настоящим состоянием станут только дельты правок в вехе M13.
     ///
     /// Хранилище одно на процесс: в host-билде серверная и клиентская половины смотрят
     /// в один экземпляр. Два хранилища — это удвоенная память, удвоенная генерация
@@ -138,8 +138,7 @@ namespace _Project.Code.Shared.World.Chunks
                 return;
             }
 
-            int slot = _freeSlots[_freeSlots.Length - 1];
-            _freeSlots.RemoveAt(_freeSlots.Length - 1);
+            int slot = TakeFreeSlot();
 
             if (TryPack(slot, blocks) == false)
             {
@@ -238,6 +237,15 @@ namespace _Project.Code.Shared.World.Chunks
             int maximum = WorldConstants.MAX_PALETTE_SIZE;
 
             return $"В чанке {chunkCoordinate} больше {maximum} типов блоков, палитра не вмещает их. Чанк положен как сплошной камень.";
+        }
+
+        private int TakeFreeSlot()
+        {
+            int lastIndex = _freeSlots.Length - 1;
+            int slot = _freeSlots[lastIndex];
+            _freeSlots.RemoveAt(lastIndex);
+
+            return slot;
         }
 
         private bool TryPack(int slot, NativeArray<byte> blocks)

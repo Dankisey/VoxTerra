@@ -25,7 +25,8 @@ namespace _Project.Code.Shared.World.Chunks
             in NativeArray<byte> packed,
             in NativeArray<byte> palettes,
             in NativeHashMap<int3, int> slotByChunk,
-            in NativeHashMap<int3, byte> uniformChunks)
+            in NativeHashMap<int3, byte> uniformChunks
+        )
         {
             if (worldPosition.y < 0)
                 return BlockType.Stone;

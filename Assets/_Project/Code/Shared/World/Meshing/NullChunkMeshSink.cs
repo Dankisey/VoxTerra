@@ -21,7 +21,8 @@ namespace _Project.Code.Shared.World.Meshing
             int3 chunkCoordinate,
             NativeArray<ChunkVertex> vertices,
             NativeArray<int> indices,
-            NativeArray<int> waterIndices)
+            NativeArray<int> waterIndices
+        )
         {
         }
 
