@@ -15,12 +15,11 @@ namespace _Project.Code.Client.Features.Input
     public sealed class DesktopInputSource : IInputSource, ITickable
     {
         private readonly PressedInputBuffer _pressedButtons = new();
+        private readonly CombatRequestCounter _requests = new();
         private readonly CombatCameraInputState _combatCamera;
         private readonly CombatContentState _combatContent;
         private readonly CameraSettings _cameraSettings;
         private readonly MouseLook _look;
-
-        private ushort _nextRequestId;
 
         public DesktopInputSource(
             CombatCameraInputState combatCamera,
@@ -65,16 +64,12 @@ namespace _Project.Code.Client.Features.Input
                 _combatCamera.ApplyZoomDelta(zoomDelta, _combatContent.Aim, _cameraSettings.CombatZoomStep);
             }
 
-            PlayerInputButtons pressedButtons = _pressedButtons.Consume();
-            bool hasNewRequest = pressedButtons != PlayerInputButtons.None;
-
-            if (hasNewRequest)
-                _nextRequestId++;
-
             Keyboard keyboard = Keyboard.current;
             float2 moveAxis = DesktopKeyBindings.ReadMoveAxis(keyboard);
             bool isJumpHeld = DesktopKeyBindings.IsJumpHeld(keyboard);
+            PlayerInputButtons pressedButtons = _pressedButtons.Consume();
             PlayerInputButtons heldButtons = DesktopKeyBindings.ReadHeldButtons(keyboard, Mouse.current);
+            ushort requestId = _requests.Advance(pressedButtons, heldButtons);
 
             return new InputCommand(
                 tick,
@@ -85,7 +80,7 @@ namespace _Project.Code.Client.Features.Input
                 heldButtons,
                 pressedButtons,
                 _combatCamera.Zoom,
-                _nextRequestId,
+                requestId,
                 cameraPosition: _combatCamera.Position
             );
         }
