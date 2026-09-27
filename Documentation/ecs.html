@@ -190,7 +190,7 @@ NetworkSyncFeature</code></pre>
 
     <h3>Клиентское зеркало</h3>
     <p>На чистом клиенте <code>ClientEntityMirror</code> слушает список spawned objects. Для каждого <code>PlayerNetworkBridge</code> создаётся минимальная сущность: <code>NetworkId = FishNet ObjectId</code>, <code>Player</code>, <code>ClientMirror</code>. Компоненты скорости и земли появляются позже из SyncVar.</p>
-    <p>Если объект принадлежит этому клиенту, <code>PlayerNetworkBridge.TryBecomePredicted</code> достраивает зеркало: Position/Rotation/Velocity/Direction/Input/BodyYaw, LocalPlayer, PredictedMovement, combat/dodge/health state и server body. На хосте зеркала не создаются вообще — там уже есть серверные сущности.</p>
+    <p>Если объект принадлежит этому клиенту, <code>PlayerNetworkBridge.TryBecomePredicted</code> через <code>PredictedEntityCompleter</code> достраивает зеркало: Position/Rotation/Velocity/Direction/Input/BodyYaw, LocalPlayer, PredictedMovement, combat/dodge/health state и server body. На хосте зеркала не создаются вообще — там уже есть серверные сущности.</p>
 
     <h3>Короткоживущие сущности</h3>
     <div class="grid three">

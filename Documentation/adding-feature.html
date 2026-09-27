@@ -43,7 +43,7 @@
   <p>Сериализатор получает round-trip test. Для Unity.Mathematics не полагайся на автоматически выведенный comparer.</p>
 
   <h2>6. Создание сущности</h2>
-  <p>Добавь стартовые компоненты в серверную фабрику, а не в view. Если отдельному клиенту нужны эти данные для prediction, добавь их в <code>ClientEntityMirror.TryBecomePredicted</code>. Удалённому mirror не копируй весь серверный state без причины.</p>
+  <p>Добавь стартовые компоненты в серверную фабрику, а не в view. Если отдельному клиенту нужны эти данные для prediction, добавь их в <code>PredictedEntityCompleter.Complete</code>. Удалённому mirror не копируй весь серверный state без причины.</p>
   <p>Если нужен NetworkObject, он спавнится сервером из FishNet <code>SpawnablePrefabs</code>, получает owner connection и явный <code>LinkEntity</code>. Gameplay network prefab не загружается через Addressables.</p>
 
   <h2>7. Отображение</h2>

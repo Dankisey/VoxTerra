@@ -1,9 +1,9 @@
 using _Project.Code.Shared.Combat;
 using FishNet.Serializing;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Ручной FishNet-формат transient-события попадания.</summary>
     public static class CombatFeedbackMessageSerializer
     {
         public static void WriteCombatFeedbackMessage(this Writer writer, CombatFeedbackMessage value)
@@ -22,17 +22,29 @@ namespace _Project.Code.Shared.Net
 
         public static CombatFeedbackMessage ReadCombatFeedbackMessage(this Reader reader)
         {
+            uint sourceNetworkId = reader.ReadUInt32();
+            uint targetNetworkId = reader.ReadUInt32();
+            CombatSourceKind sourceKind = (CombatSourceKind)reader.ReadUInt8Unpacked();
+            ushort definitionId = reader.ReadUInt16();
+            ushort effectId = reader.ReadUInt16();
+            uint feedbackId = reader.ReadUInt32();
+            float amount = reader.ReadSingle();
+            Vector3 position = reader.ReadVector3();
+            Vector3 direction = reader.ReadVector3();
+            bool canMatchPrediction = reader.ReadBoolean();
+
             return new CombatFeedbackMessage(
-                reader.ReadUInt32(),
-                reader.ReadUInt32(),
-                (CombatSourceKind)reader.ReadUInt8Unpacked(),
-                reader.ReadUInt16(),
-                reader.ReadUInt16(),
-                reader.ReadUInt32(),
-                reader.ReadSingle(),
-                reader.ReadVector3(),
-                reader.ReadVector3(),
-                reader.ReadBoolean());
+                sourceNetworkId,
+                targetNetworkId,
+                sourceKind,
+                definitionId,
+                effectId,
+                feedbackId,
+                amount,
+                position,
+                direction,
+                canMatchPrediction
+            );
         }
     }
 }

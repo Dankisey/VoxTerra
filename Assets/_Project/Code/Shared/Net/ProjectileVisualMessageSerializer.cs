@@ -1,8 +1,8 @@
-﻿using FishNet.Serializing;
+using FishNet.Serializing;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Ручной FishNet-формат transient-события стрелы.</summary>
     public static class ProjectileVisualMessageSerializer
     {
         public static void WriteProjectileVisualMessage(this Writer writer, ProjectileVisualMessage value)
@@ -21,15 +21,20 @@ namespace _Project.Code.Shared.Net
             uint sourceNetworkId = reader.ReadUInt32();
             uint predictionKey = reader.ReadUInt32();
             ushort definitionId = reader.ReadUInt16();
+            Vector3 position = reader.ReadVector3();
+            Vector3 velocity = reader.ReadVector3();
+            float gravity = reader.ReadSingle();
+            float lifetimeSeconds = reader.ReadSingle();
 
             return new ProjectileVisualMessage(
                 sourceNetworkId,
                 predictionKey,
                 definitionId,
-                reader.ReadVector3(),
-                reader.ReadVector3(),
-                reader.ReadSingle(),
-                reader.ReadSingle());
+                position,
+                velocity,
+                gravity,
+                lifetimeSeconds
+            );
         }
     }
 }

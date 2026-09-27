@@ -1,0 +1,71 @@
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Ability;
+
+namespace _Project.Code.Shared.Net
+{
+    /// <summary>Боевое содержимое, которое мост получил при связывании с сущностью.</summary>
+    /// <remarks>
+    /// До связывания отвечает значениями по умолчанию: каталог мосту приходит только
+    /// в <c>LinkEntity</c>, потому что <c>[Inject]</c> в объекты FishNet не срабатывает.
+    /// </remarks>
+    internal sealed class BridgeCombatContent
+    {
+        public static readonly BridgeCombatContent Unlinked = new BridgeCombatContent();
+
+        private readonly CombatCatalog _catalog;
+        private readonly DodgeDefinition _dodge;
+        private readonly HealthDefinition _health;
+
+        private BridgeCombatContent()
+        {
+        }
+
+        public BridgeCombatContent(CombatCatalog catalog)
+        {
+            _catalog = catalog;
+            _dodge = catalog.Definitions.Dodge;
+            _health = catalog.Definitions.Health;
+            Katana = catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
+            Bow = catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
+            Projectile = Bow == null ? null : Bow.Projectile;
+            Aim = catalog.Aim;
+        }
+
+        public MeleeWeaponDefinition Katana { get; }
+
+        public BowWeaponDefinition Bow { get; }
+
+        public ProjectileDefinition Projectile { get; }
+
+        public CombatAimParams Aim { get; }
+
+        public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
+
+        public HealthDefinition Health => _health ?? HealthDefinition.Default;
+
+        public int InputBufferTicks => _catalog != null
+            ? _catalog.Definitions.InputBufferTicks
+            : CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
+
+        /// <summary>Способности сущности по её набору: сервер и клиент читают один каталог.</summary>
+        public AbilitySlots AbilitiesOf(GameEntity entity)
+        {
+            bool hasLoadout = _catalog != null
+                && entity != null
+                && entity.isEnabled
+                && entity.hasAbilityLoadout;
+
+            if (hasLoadout == false)
+                return default(AbilitySlots);
+
+            AbilityLoadoutComponent loadout = entity.abilityLoadout;
+
+            return AbilitySlots.FromCatalog(
+                _catalog.Definitions,
+                loadout.AbilityOneId,
+                loadout.AbilityTwoId,
+                loadout.AbilityThreeId
+            );
+        }
+    }
+}

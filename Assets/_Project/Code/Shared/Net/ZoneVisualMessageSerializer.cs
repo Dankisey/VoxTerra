@@ -1,8 +1,8 @@
 using FishNet.Serializing;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Ручной FishNet-формат transient-события зоны.</summary>
     public static class ZoneVisualMessageSerializer
     {
         public static void WriteZoneVisualMessage(this Writer writer, ZoneVisualMessage value)
@@ -19,14 +19,12 @@ namespace _Project.Code.Shared.Net
         {
             uint key = reader.ReadUInt32();
             ushort definitionId = reader.ReadUInt16();
+            Vector3 position = reader.ReadVector3();
+            float radius = reader.ReadSingle();
+            float height = reader.ReadSingle();
+            float lifetimeSeconds = reader.ReadSingle();
 
-            return new ZoneVisualMessage(
-                key,
-                definitionId,
-                reader.ReadVector3(),
-                reader.ReadSingle(),
-                reader.ReadSingle(),
-                reader.ReadSingle());
+            return new ZoneVisualMessage(key, definitionId, position, radius, height, lifetimeSeconds);
         }
     }
 }

@@ -21,7 +21,7 @@
   <p>На отдельном клиенте серверной сущности в памяти нет. Когда FishNet сообщает о spawned <code>PlayerNetworkBridge</code>, <code>ClientEntityMirror</code> создаёт локальную <code>GameEntity</code> с минимальным набором: <code>NetworkId</code>, <code>Player</code>, <code>ClientMirror</code>. Затем вызывает <code>LinkEntity</code>.</p>
   <div class="split">
     <div class="card side client"><h3>Удалённый игрок</h3><p>Остаётся минимальным mirror. Положение показывает <code>NetworkTransform</code>, состояние персонажа читается из bridge SyncVar. Полная gameplay-симуляция не копируется.</p></div>
-    <div class="card side shared"><h3>Собственный игрок</h3><p><code>TryBecomePredicted</code> добавляет position, rotation, velocity, direction, input, body yaw, <code>LocalPlayer</code>, prediction и боевые поля. Этот набор восстанавливается reconcile.</p></div>
+    <div class="card side shared"><h3>Собственный игрок</h3><p><code>PredictedEntityCompleter</code> (его зовёт <code>PlayerNetworkBridge.TryBecomePredicted</code>) добавляет position, rotation, velocity, direction, input, body yaw, <code>LocalPlayer</code>, prediction и боевые поля. Этот набор восстанавливается reconcile.</p></div>
   </div>
   <p>Host не создаёт вторую mirror entity: у него уже есть авторитетная серверная сущность. Презентация при этом всё равно работает через заспавненный bridge, поэтому внешний вид host и remote строится одним маршрутом.</p>
 

@@ -1,10 +1,8 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using FishNet.Serializing;
-using UnityEngine;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Ручная сериализация content hash и параметров боевого прицела.</summary>
     public static class CombatContentMessageSerializer
     {
         public static void WriteCombatContentMessage(this Writer writer, CombatContentMessage value)

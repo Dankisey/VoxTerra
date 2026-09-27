@@ -26,7 +26,8 @@ namespace _Project.Code.Shared.Net
             bool hasStartedAtTick,
             byte phaseIndex = 0,
             uint phaseStartedAtTick = 0u,
-            uint phaseEndsAtTick = 0u)
+            uint phaseEndsAtTick = 0u
+        )
         {
             ActionId = actionId;
             ComboIndex = comboIndex;

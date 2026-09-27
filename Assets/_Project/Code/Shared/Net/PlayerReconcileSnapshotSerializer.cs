@@ -1,9 +1,10 @@
 using FishNet.CodeGenerating;
 using FishNet.Serializing;
+using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Ручной FishNet-формат общего reconcile snapshot игрока.</summary>
+    /// <remarks>Компаратор ручной по той же причине, что у <see cref="InputCommandSerializer"/>.</remarks>
     public static class PlayerReconcileSnapshotSerializer
     {
         [CustomComparer]
@@ -110,14 +111,16 @@ namespace _Project.Code.Shared.Net
             return new PlayerReconcileSnapshot
             {
                 Tick = reader.ReadUInt32(),
-                Position = new Unity.Mathematics.float3(
+                Position = new float3(
                     reader.ReadSingle(),
                     reader.ReadSingle(),
-                    reader.ReadSingle()),
-                Velocity = new Unity.Mathematics.float3(
+                    reader.ReadSingle()
+                ),
+                Velocity = new float3(
                     reader.ReadSingle(),
                     reader.ReadSingle(),
-                    reader.ReadSingle()),
+                    reader.ReadSingle()
+                ),
                 IsGrounded = reader.ReadBoolean(),
                 Yaw = reader.ReadSingle(),
                 CombatModeUntilTick = reader.ReadUInt32(),
@@ -153,10 +156,11 @@ namespace _Project.Code.Shared.Net
                 AbilityThreeReadyAtTick = reader.ReadUInt32(),
                 PredictedStatusCount = reader.ReadUInt8Unpacked(),
                 MoveSpeed = reader.ReadSingle(),
-                PendingImpulse = new Unity.Mathematics.float3(
+                PendingImpulse = new float3(
                     reader.ReadSingle(),
                     reader.ReadSingle(),
-                    reader.ReadSingle())
+                    reader.ReadSingle()
+                )
             };
         }
     }

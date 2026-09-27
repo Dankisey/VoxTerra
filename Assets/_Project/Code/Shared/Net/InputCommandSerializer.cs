@@ -1,31 +1,19 @@
-﻿using FishNet.CodeGenerating;
+using FishNet.CodeGenerating;
 using FishNet.Serializing;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>
-    /// Сериализация <see cref="InputCommand"/> для сети.
-    /// </summary>
     /// <remarks>
-    /// Написана руками, а не отдана кодогенератору FishNet: формат пакета ввода — самая
-    /// частая посылка в игре, и держать его на виду дешевле, чем гадать, что именно
-    /// сгенерировалось из полей <c>Unity.Mathematics</c>.
-    ///
-    /// FishNet находит эти методы по имени: <c>Write&lt;Имя типа&gt;</c> и <c>Read&lt;Имя типа&gt;</c>.
-    /// Переименование сломает сериализацию молча, на этапе кодогенерации.
+    /// Пакет ввода — самая частая посылка в игре, поэтому формат написан руками и виден глазами.
+    /// FishNet находит методы по имени <c>Write&lt;Тип&gt;</c> / <c>Read&lt;Тип&gt;</c>:
+    /// переименование сломает сериализацию молча.
     /// </remarks>
     public static class InputCommandSerializer
     {
-        /// <summary>
-        /// Сравнение двух команд. Нужно предсказанию, чтобы понять, изменился ли ввод.
-        /// </summary>
         /// <remarks>
-        /// Написано руками не для красоты: без него FishNet генерирует компаратор сам
-        /// и падает с <c>InvalidProgramException</c> прямо в рантайме. Виноват
-        /// <c>Unity.Mathematics</c>: у <c>float2</c> оператор <c>==</c> возвращает
-        /// <c>bool2</c>, а не <c>bool</c>, — генератор рассчитывает на <c>bool</c>
-        /// и собирает невалидный IL. Ошибка вылезает не при компиляции, а на первом же тике.
+        /// Без ручного компаратора FishNet генерирует свой и падает с <c>InvalidProgramException</c>
+        /// на первом тике: у <c>float2</c> оператор <c>==</c> возвращает <c>bool2</c>.
         /// </remarks>
         [CustomComparer]
         public static bool CompareInputCommand(InputCommand left, InputCommand right)
@@ -92,7 +80,8 @@ namespace _Project.Code.Shared.Net
                 combatZoom,
                 requestId,
                 claimedTick,
-                new float3(cameraX, cameraY, cameraZ));
+                new float3(cameraX, cameraY, cameraZ)
+            );
         }
     }
 }

@@ -1,9 +1,8 @@
-﻿using FishNet.Serializing;
+using FishNet.Serializing;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Ручной FishNet-формат удавшегося парирования.</summary>
     public static class CombatParryMessageSerializer
     {
         public static void WriteCombatParryMessage(this Writer writer, CombatParryMessage value)
@@ -18,10 +17,10 @@ namespace _Project.Code.Shared.Net
         {
             uint targetNetworkId = reader.ReadUInt32();
             uint sourceNetworkId = reader.ReadUInt32();
-
             Vector3 position = reader.ReadVector3();
+            uint originalTick = reader.ReadUInt32();
 
-            return new CombatParryMessage(targetNetworkId, sourceNetworkId, position, reader.ReadUInt32());
+            return new CombatParryMessage(targetNetworkId, sourceNetworkId, position, originalTick);
         }
     }
 }
