@@ -48,10 +48,11 @@
     <tr><td><code>CharacterViewRegistry</code></td><td>Жизненный цикл views по FishNet spawn/despawn.</td><td>Спавн сетевого игрока</td></tr>
     <tr><td><code>CharacterAssembler</code></td><td>Части, цвета, навесные элементы, кости.</td><td>Разрешённость внешности</td></tr>
     <tr><td><code>ActionMotionFinder</code></td><td>Процедурное движение и длина фазы по действию: у ударов из оружия, у способностей из их definition.</td><td>Тайминг фаз действия</td></tr>
-    <tr><td><code>FootPlacement</code> / <code>FootStepper</code></td><td>Контакт стоп с вокселями, длина шага и период походки на любом чётном числе ног: ноги разложены поясами (<code>LegPairLayout</code>), очередь отрывов ведёт общая фаза.</td><td>Коллизию игрового тела</td></tr>
+    <tr><td><code>FootPlacement</code> / <code>FootStepper</code> / <code>FootMotion</code> / <code>PairGroundProbe</code></td><td>Контакт стоп с вокселями, длина шага и период походки на любом чётном числе ног: ноги разложены поясами (<code>LegPairLayout</code>), очередь отрывов ведёт общая фаза.</td><td>Коллизию игрового тела</td></tr>
     <tr><td><code>GaitSet</code> / <code>Gait</code></td><td>Именованные походки вида: порог скорости, фазы ног, доля переноса, потолок ног в воздухе; переключение с гистерезисом.</td><td>Скорость существа — её задаёт симуляция</td></tr>
     <tr><td><code>BodyMotion</code></td><td>Покачивание, присед, голова по режиму и две позы кисти — висящая и беговая.</td><td>BodyYaw симуляции</td></tr>
-    <tr><td><code>CharacterRigDriver</code></td><td>Порядок применения всех слоёв позы.</td><td>Серверный hitbox</td></tr>
+    <tr><td><code>CharacterRigDriver</code></td><td>Порядок применения всех слоёв позы; позу действия кладёт <code>ActionPosePlacer</code>, смесь с костью — <code>BoneBlender</code>.</td><td>Серверный hitbox</td></tr>
+    <tr><td><code>CharacterView</code></td><td>Один персонаж на экране: сборка внешности и оружия, выборка позы удара и лука (<code>ActionPoseSampler</code>), реакция на попадание (<code>CharacterHitReaction</code>).</td><td>Боевое состояние — его ведёт симуляция</td></tr>
     <tr><td><code>RigSmoothing</code></td><td>Дорисовку положения между тиками там, где не сглаживает ни FishNet, ни <code>NetworkTransform</code> — на хосте у чужого игрока.</td><td>Своего и удалённого игрока на клиенте</td></tr>
   </tbody></table></div>
   <p>Во время клипа верхом владеет клип, стопами — procedural layer. В локомоции Animator выключен, иначе он пишет кости каждый кадр. После клипа <code>ResetPose()</code> полностью возвращает rest pose.</p>

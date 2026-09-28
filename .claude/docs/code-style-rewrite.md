@@ -121,14 +121,21 @@ Editor целиком (vox-парсер разбит). **Shared целиком**
 ноги арматуры считает одна `CreatureLegLayout.LegsOf` (`LegCountOf` удалён); длинные методы позера,
 раскладки ног и отладочного водителя разбиты на именованные шаги.
 
+**Client/Presentation/Characters** (2026-09-28): из `CharacterView` выделены `CharacterHitReaction` и
+`ActionPoseSampler`; из `CharacterRigDriver` — `ActionPosePlacer` и `BoneBlender` (семь копий «вес ≥ 1 —
+точно, иначе Lerp/Slerp»); из `FootPlacement` — `FootState`/`FootMode`, `FootMotion` (одна стопа) и
+`PairGroundProbe` (опора пояса), а 18 параметров `TryStartStep` свёрнуты в контекст кадра `StepFrame`.
+`Arc`/`Eased` удара и лука сведены в `MotionCurve`, дубль `BonePlacement.Apply` в `CharacterAssembler`
+убран, `YawOf` шагателя заменён на `MovementStep.YawOf` (тот же код). Перегрузки `BodyMotion.Update`,
+`StrikeSample`, `StrikeMotion.BodyPenetration` свёрнуты в один метод с необязательными параметрами.
+Арифметика шагателя и вторичного движения не тронута: только переезд и имена.
+
 Пользователь проверил в игре только ввод. Остальное — компиляция и edit-mode тесты (на 2026-09-28 — 549/549)
 и smoke-прогон.
 
 ## Очередь
 
-1. Client/Presentation/Characters (~8.3 тыс. строк — самое большое; шагатель: перед правкой
-   читать `locomotion-debug-log.md`).
-2. Tests — последними и только оформление; имена тестов как правила фразой.
+1. Tests — последними и только оформление; имена тестов как правила фразой.
 
 Находки, отложенные при переписывании Shared, — в `debts.md` (выход из Play и `ChunkMeshJob`,
 догон стрелы, проверки контента, мелочи рантайма, отложенные переименования).

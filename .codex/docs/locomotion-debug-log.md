@@ -616,7 +616,9 @@
 |---|---|
 | `Client/Presentation/Characters/CharacterProportions.cs` | размеры из позы покоя, все пределы; фабрика `From` — общая для игры и тестов |
 | `Client/Presentation/Characters/FootStepper.cs` | чистая арифметика: вылет, период, длина шага, ограничение к суставу, границы половин, опора |
-| `Client/Presentation/Characters/FootPlacement.cs` | состояние двух стоп: режимы, триггеры, приземление, страховка от слияния |
+| `Client/Presentation/Characters/FootPlacement.cs` | состояние стоп всех поясов: очередь отрывов, пояса, приземление, страховка от слияния |
+| `Client/Presentation/Characters/FootMotion.cs` | одна стопа: постановка, перенос, догон, отрисовка, угол носка |
+| `Client/Presentation/Characters/PairGroundProbe.cs` | опора вынесенного пояса: под участком тела и рядом на его уровне |
 | `Client/Presentation/Characters/BodyMotion.cs` | кисти-маятники, наклон, крен, присед, голова |
 | `Client/Presentation/Characters/CharacterRigDriver.cs` | порядок в кадре, сборка пропорций, запись в кости |
 | `Shared/Gameplay/Features/Movement/MovementStep.cs` | доворот корпуса по взгляду (симуляция) |
