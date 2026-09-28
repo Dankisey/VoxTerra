@@ -167,15 +167,12 @@ namespace _Project.Code.Tests.Combat
 
         private static AbilityDefinition SecondAbility()
         {
-            return AbilityDefinition.Create(
-                SECOND_ABILITY_ID,
-                0,
-                1,
-                ABILITY_WINDUP_TICKS,
-                ABILITY_ACTIVE_TICKS,
-                ABILITY_RECOVERY_TICKS,
-                new SelfCombatTargetingData()
-            );
+            return AbilityDefinition.Create(SECOND_ABILITY_ID, new SelfCombatTargetingData())
+                .WithCooldownTicks(0)
+                .WithMaxCharges(1)
+                .WithWindupTicks(ABILITY_WINDUP_TICKS)
+                .WithActiveTicks(ABILITY_ACTIVE_TICKS)
+                .WithRecoveryTicks(ABILITY_RECOVERY_TICKS);
         }
 
         private static CombatAnimationCatalog PresentationWithAbilityMotion(AbilityDefinition ability)

@@ -680,16 +680,10 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Стрела с числами настоящей, но со своими эффектами попадания.</summary>
         private ProjectileDefinition ArrowWithImpact(bool hitsCharacters, CombatEffectData impactEffect)
         {
-            return ProjectileDefinition.Create(
-                _arrow.Id,
-                _arrow.Speed,
-                _arrow.Gravity,
-                _arrow.Radius,
-                _arrow.LifetimeTicks,
-                _arrow.MaxSubstep,
-                hitsCharacters,
-                impactEffect
-            );
+            return ProjectileDefinition.Create(_arrow.Id, _arrow.Speed, _arrow.Gravity, _arrow.Radius, impactEffect)
+                .WithLifetimeTicks(_arrow.LifetimeTicks)
+                .WithMaxSubstep(_arrow.MaxSubstep)
+                .WithHitsCharacters(hitsCharacters);
         }
 
         /// <summary>Каталог, где лук стреляет заданным снарядом: догон проверяется на любом снаряде.</summary>

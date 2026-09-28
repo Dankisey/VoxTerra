@@ -944,45 +944,40 @@ namespace _Project.Code.Tests.Combat
 
             AbilityDefinition dashStrike = AbilityDefinition.Create(
                 DASH_STRIKE_ID,
-                30,
-                1,
-                0,
-                1,
-                4,
                 new TargetsInVolumeCombatTargetingData(sector, 4),
                 new DamageCombatEffectData(DASH_STRIKE_DAMAGE, physical)
-            );
+            )
+                .WithCooldownTicks(30)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
             AbilityDefinition shockwave = AbilityDefinition.Create(
                 SHOCKWAVE_ID,
-                45,
-                1,
-                0,
-                1,
-                4,
                 new RadialAroundSelfCombatTargetingData(3f),
                 new DamageCombatEffectData(20f, physical),
                 new KnockbackCombatEffectData(8f)
-            );
+            )
+                .WithCooldownTicks(45)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
             AbilityDefinition heal = AbilityDefinition.Create(
                 HEAL_ID,
-                60,
-                1,
-                0,
-                1,
-                4,
                 new SelfCombatTargetingData(),
                 new HealCombatEffectData(25f)
-            );
+            )
+                .WithCooldownTicks(60)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
             AbilityDefinition battleCry = AbilityDefinition.Create(
                 BATTLE_CRY_ID,
-                60,
-                1,
-                0,
-                1,
-                4,
                 new RadialAroundSelfCombatTargetingData(
                     8f,
                     CombatRuntimeLimits.TARGET_CAPACITY,
@@ -990,63 +985,65 @@ namespace _Project.Code.Tests.Combat
                     true
                 ),
                 new ModifyStatCombatEffectData(moveSpeed, 0f, BATTLE_CRY_SPEED_MULTIPLIER, 60)
-            );
+            )
+                .WithCooldownTicks(60)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
             AbilityDefinition mark = AbilityDefinition.Create(
                 MARK_ID,
-                60,
-                1,
-                0,
-                1,
-                4,
                 new AimedTargetCombatTargetingData(MARK_REACH),
                 new ModifyStatCombatEffectData(damageTaken, 0f, MARK_DAMAGE_TAKEN_MULTIPLIER, 60)
-            );
+            )
+                .WithCooldownTicks(60)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
             AbilityDefinition nearestStrike = AbilityDefinition.Create(
                 NEAREST_STRIKE_ID,
-                60,
-                1,
-                0,
-                1,
-                4,
                 new TargetsInVolumeCombatTargetingData(sector, 1),
                 new DamageCombatEffectData(NEAREST_STRIKE_DAMAGE, physical)
-            );
+            )
+                .WithCooldownTicks(60)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
-            AbilityDefinition leap = AbilityDefinition.Create(
-                LEAP_ID,
-                60,
-                1,
-                0,
-                1,
-                4,
-                new AbilitySelfImpulse(LEAP_SPEED, LEAP_LIFT_SHARE, true),
-                new SelfCombatTargetingData()
-            );
+            AbilityDefinition leap = AbilityDefinition.Create(LEAP_ID, new SelfCombatTargetingData())
+                .WithCooldownTicks(60)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4)
+                .WithSelfImpulse(new AbilitySelfImpulse(LEAP_SPEED, LEAP_LIFT_SHARE, true));
 
             AbilityDefinition secondWind = AbilityDefinition.Create(
                 SECOND_WIND_ID,
-                60,
-                1,
-                0,
-                1,
-                4,
                 new SelfCombatTargetingData(),
                 new HealCombatEffectData(10f),
                 new CleanseCombatEffectData()
-            );
+            )
+                .WithCooldownTicks(60)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
             AbilityDefinition smokeScreen = AbilityDefinition.Create(
                 SMOKE_SCREEN_ID,
-                60,
-                1,
-                0,
-                1,
-                4,
                 new SelfCombatTargetingData(),
                 new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS)
-            );
+            )
+                .WithCooldownTicks(60)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
             ZoneDefinition trapZone = ZoneDefinition.Create(
                 TRAP_ZONE_ID,
@@ -1060,25 +1057,25 @@ namespace _Project.Code.Tests.Combat
 
             AbilityDefinition trap = AbilityDefinition.Create(
                 TRAP_ID,
-                60,
-                1,
-                0,
-                1,
-                4,
                 new DirectionCombatTargetingData(4f),
                 new SpawnZoneCombatEffectData(trapZone)
-            );
+            )
+                .WithCooldownTicks(60)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
             AbilityDefinition parry = AbilityDefinition.Create(
                 PARRY_ID,
-                60,
-                1,
-                0,
-                1,
-                4,
                 new SelfCombatTargetingData(),
                 new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, PARRY_STAGGER_TICKS)
-            );
+            )
+                .WithCooldownTicks(60)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
             StatusDefinition burn = StatusDefinition.Create(
                 BURN_STATUS_ID,
@@ -1092,22 +1089,22 @@ namespace _Project.Code.Tests.Combat
                 30f,
                 0f,
                 0.05f,
-                90,
-                0.5f,
                 new DamageCombatEffectData(5f, physical),
                 new ApplyStatusCombatEffectData(burn)
-            );
+            )
+                .WithLifetimeTicks(90)
+                .WithMaxSubstep(0.5f);
 
             AbilityDefinition burningVolley = AbilityDefinition.Create(
                 BURNING_VOLLEY_ID,
-                90,
-                1,
-                0,
-                1,
-                4,
                 new SelfCombatTargetingData(),
                 VolleyEffects(arrow, moveSpeed)
-            );
+            )
+                .WithCooldownTicks(90)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
 
             return new CombatCatalogData(
                 new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen, trap, parry, secondWind, nearestStrike },

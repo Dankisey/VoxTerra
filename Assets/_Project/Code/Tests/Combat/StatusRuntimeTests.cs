@@ -220,13 +220,13 @@ namespace _Project.Code.Tests.Combat
                 BURN_STATUS_ID,
                 BURN_DURATION_TICKS,
                 BURN_PERIOD_TICKS,
-                BURN_MAX_STACKS,
-                policy,
-                scope,
-                removeOnDeath,
-                CombatRuntimeLimits.STATUS_CAPACITY,
                 new DamageCombatEffectData(BURN_DAMAGE, physical)
-            );
+            )
+                .WithMaxStacks(BURN_MAX_STACKS)
+                .WithStackPolicy(policy)
+                .WithStackScope(scope)
+                .WithRemoveOnDeath(removeOnDeath)
+                .WithMaximumSourceInstances(CombatRuntimeLimits.STATUS_CAPACITY);
 
             return new CombatCatalogData(
                 new AbilityDefinition[0],

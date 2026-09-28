@@ -66,36 +66,11 @@ namespace _Project.Code.Shared.Combat
         public IReadOnlyList<CombatEffectData> PeriodicEffects => _periodicEffects;
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
+        /// <remarks>Остальные поля задаются цепочкой <c>With…</c>; не заданное остаётся по умолчанию.</remarks>
         public static StatusDefinition Create(
             ushort id,
             int durationTicks,
             int periodTicks,
-            params CombatEffectData[] periodicEffects
-        )
-        {
-            return Create(
-                id,
-                durationTicks,
-                periodTicks,
-                SINGLE_STACK,
-                StatusStackPolicy.RefreshDuration,
-                StatusStackScope.Global,
-                REMOVED_ON_DEATH,
-                SINGLE_SOURCE,
-                periodicEffects
-            );
-        }
-
-        /// <summary>Собирает определение в памяти со всеми правилами стопки.</summary>
-        public static StatusDefinition Create(
-            ushort id,
-            int durationTicks,
-            int periodTicks,
-            int maxStacks,
-            StatusStackPolicy stackPolicy,
-            StatusStackScope stackScope,
-            bool removeOnDeath,
-            int maximumSourceInstances,
             params CombatEffectData[] periodicEffects
         )
         {
@@ -103,14 +78,45 @@ namespace _Project.Code.Shared.Combat
             definition.SetId(id);
             definition._durationTicks = durationTicks;
             definition._periodTicks = periodTicks;
-            definition._maxStacks = maxStacks;
-            definition._stackPolicy = stackPolicy;
-            definition._stackScope = stackScope;
-            definition._removeOnDeath = removeOnDeath;
-            definition._maximumSourceInstances = maximumSourceInstances;
+            definition._removeOnDeath = REMOVED_ON_DEATH;
             definition._periodicEffects = new List<CombatEffectData>(periodicEffects);
 
             return definition;
+        }
+
+        public StatusDefinition WithMaxStacks(int maxStacks)
+        {
+            _maxStacks = maxStacks;
+
+            return this;
+        }
+
+        public StatusDefinition WithStackPolicy(StatusStackPolicy stackPolicy)
+        {
+            _stackPolicy = stackPolicy;
+
+            return this;
+        }
+
+        public StatusDefinition WithStackScope(StatusStackScope stackScope)
+        {
+            _stackScope = stackScope;
+
+            return this;
+        }
+
+        public StatusDefinition WithRemoveOnDeath(bool removeOnDeath)
+        {
+            _removeOnDeath = removeOnDeath;
+
+            return this;
+        }
+
+        public StatusDefinition WithMaximumSourceInstances(int maximumSourceInstances)
+        {
+            _maximumSourceInstances = maximumSourceInstances;
+
+            return this;
         }
     }
 }

@@ -51,40 +51,12 @@ namespace _Project.Code.Shared.Combat
         public IReadOnlyList<CombatEffectData> ImpactEffects => _impactEffects;
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
+        /// <remarks>Остальные поля задаются цепочкой <c>With…</c>; не заданное остаётся по умолчанию.</remarks>
         public static ProjectileDefinition Create(
             ushort id,
             float speed,
             float gravity,
             float radius,
-            params CombatEffectData[] impactEffects
-        )
-        {
-            return Create(id, speed, gravity, radius, DEFAULT_LIFETIME_TICKS, DEFAULT_MAX_SUBSTEP, impactEffects);
-        }
-
-        /// <summary>Собирает определение в памяти со сроком жизни и длиной подшага.</summary>
-        public static ProjectileDefinition Create(
-            ushort id,
-            float speed,
-            float gravity,
-            float radius,
-            int lifetimeTicks,
-            float maxSubstep,
-            params CombatEffectData[] impactEffects
-        )
-        {
-            return Create(id, speed, gravity, radius, lifetimeTicks, maxSubstep, HITS_CHARACTERS_BY_DEFAULT, impactEffects);
-        }
-
-        /// <summary>Собирает определение снаряда, который пролетает сквозь персонажей.</summary>
-        public static ProjectileDefinition Create(
-            ushort id,
-            float speed,
-            float gravity,
-            float radius,
-            int lifetimeTicks,
-            float maxSubstep,
-            bool hitsCharacters,
             params CombatEffectData[] impactEffects
         )
         {
@@ -93,12 +65,30 @@ namespace _Project.Code.Shared.Combat
             definition._speed = speed;
             definition._gravity = gravity;
             definition._radius = radius;
-            definition._lifetimeTicks = lifetimeTicks;
-            definition._maxSubstep = maxSubstep;
-            definition._hitsCharacters = hitsCharacters;
             definition._impactEffects = new List<CombatEffectData>(impactEffects);
 
             return definition;
+        }
+
+        public ProjectileDefinition WithLifetimeTicks(int lifetimeTicks)
+        {
+            _lifetimeTicks = lifetimeTicks;
+
+            return this;
+        }
+
+        public ProjectileDefinition WithMaxSubstep(float maxSubstep)
+        {
+            _maxSubstep = maxSubstep;
+
+            return this;
+        }
+
+        public ProjectileDefinition WithHitsCharacters(bool hitsCharacters)
+        {
+            _hitsCharacters = hitsCharacters;
+
+            return this;
         }
     }
 }

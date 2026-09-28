@@ -408,10 +408,10 @@ namespace _Project.Code.Shared.Combat
                 ARROW_SPEED,
                 GRAVITY,
                 ARROW_RADIUS,
-                ARROW_LIFETIME_TICKS,
-                ARROW_MAX_SUBSTEP,
                 new DamageCombatEffectData(ARROW_DAMAGE, physical)
-            );
+            )
+                .WithLifetimeTicks(ARROW_LIFETIME_TICKS)
+                .WithMaxSubstep(ARROW_MAX_SUBSTEP);
 
             return Named(arrow, "Arrow");
         }
@@ -423,10 +423,10 @@ namespace _Project.Code.Shared.Combat
                 KNIFE_SPEED,
                 KNIFE_GRAVITY,
                 KNIFE_RADIUS,
-                KNIFE_LIFETIME_TICKS,
-                KNIFE_MAX_SUBSTEP,
                 new DamageCombatEffectData(KNIFE_DAMAGE, physical)
-            );
+            )
+                .WithLifetimeTicks(KNIFE_LIFETIME_TICKS)
+                .WithMaxSubstep(KNIFE_MAX_SUBSTEP);
 
             return Named(knife, "Knife");
         }
@@ -453,12 +453,12 @@ namespace _Project.Code.Shared.Combat
                 SMOKE_RADIUS,
                 SMOKE_HEIGHT,
                 SMOKE_SCREEN_INVULNERABLE_TICKS,
-                SMOKE_SCREEN_INVULNERABLE_TICKS,
-                SMOKE_FIRES_ON_SPAWN,
-                CombatTargetSide.Enemies,
-                SMOKE_AFFECTS_OWNER,
-                CombatRuntimeLimits.TARGET_CAPACITY
-            );
+                SMOKE_SCREEN_INVULNERABLE_TICKS
+            )
+                .WithFiresOnSpawn(SMOKE_FIRES_ON_SPAWN)
+                .WithSide(CombatTargetSide.Enemies)
+                .WithAffectsOwner(SMOKE_AFFECTS_OWNER)
+                .WithMaxTargets(CombatRuntimeLimits.TARGET_CAPACITY);
 
             return Named(smokeZone, "Smoke");
         }
@@ -470,11 +470,11 @@ namespace _Project.Code.Shared.Combat
                 TRAP_DART_SPEED,
                 TRAP_DART_GRAVITY,
                 TRAP_DART_RADIUS,
-                TRAP_DART_LIFETIME_TICKS,
-                TRAP_DART_MAX_SUBSTEP,
-                TRAP_DART_HITS_CHARACTERS,
                 new SpawnZoneCombatEffectData(trapZone)
-            );
+            )
+                .WithLifetimeTicks(TRAP_DART_LIFETIME_TICKS)
+                .WithMaxSubstep(TRAP_DART_MAX_SUBSTEP)
+                .WithHitsCharacters(TRAP_DART_HITS_CHARACTERS);
 
             return Named(trapDart, "TrapDart");
         }
@@ -485,13 +485,13 @@ namespace _Project.Code.Shared.Combat
                 BURN_STATUS_ID,
                 BURN_DURATION_TICKS,
                 BURN_PERIOD_TICKS,
-                BURN_MAX_STACKS,
-                StatusStackPolicy.AddStack,
-                StatusStackScope.PerSource,
-                BURN_REMOVED_ON_DEATH,
-                BURN_MAX_SOURCES,
                 new DamageCombatEffectData(BURN_DAMAGE, physical)
-            );
+            )
+                .WithMaxStacks(BURN_MAX_STACKS)
+                .WithStackPolicy(StatusStackPolicy.AddStack)
+                .WithStackScope(StatusStackScope.PerSource)
+                .WithRemoveOnDeath(BURN_REMOVED_ON_DEATH)
+                .WithMaximumSourceInstances(BURN_MAX_SOURCES);
 
             return Named(burn, "Burn");
         }
@@ -502,16 +502,16 @@ namespace _Project.Code.Shared.Combat
 
             AbilityDefinition kick = AbilityDefinition.Create(
                 KICK_ABILITY_ID,
-                KICK_COOLDOWN_TICKS,
-                KICK_CHARGES,
-                KICK_WINDUP_TICKS,
-                KICK_ACTIVE_TICKS,
-                KICK_RECOVERY_TICKS,
                 new TargetsInVolumeCombatTargetingData(kickSector, KICK_MAX_TARGETS),
                 new DamageCombatEffectData(KICK_DAMAGE, physical),
                 new KnockbackCombatEffectData(KICK_KNOCKBACK),
                 new StaggerCombatEffectData(KICK_STAGGER_TICKS)
-            );
+            )
+                .WithCooldownTicks(KICK_COOLDOWN_TICKS)
+                .WithMaxCharges(KICK_CHARGES)
+                .WithWindupTicks(KICK_WINDUP_TICKS)
+                .WithActiveTicks(KICK_ACTIVE_TICKS)
+                .WithRecoveryTicks(KICK_RECOVERY_TICKS);
 
             return Named(kick, "Kick");
         }
@@ -520,14 +520,14 @@ namespace _Project.Code.Shared.Combat
         {
             AbilityDefinition knifeThrow = AbilityDefinition.Create(
                 KNIFE_THROW_ABILITY_ID,
-                KNIFE_THROW_COOLDOWN_TICKS,
-                KNIFE_THROW_CHARGES,
-                KNIFE_THROW_WINDUP_TICKS,
-                KNIFE_THROW_ACTIVE_TICKS,
-                KNIFE_THROW_RECOVERY_TICKS,
                 new DirectionCombatTargetingData(KNIFE_THROW_DISTANCE),
                 new SpawnProjectileCombatEffectData(knife)
-            );
+            )
+                .WithCooldownTicks(KNIFE_THROW_COOLDOWN_TICKS)
+                .WithMaxCharges(KNIFE_THROW_CHARGES)
+                .WithWindupTicks(KNIFE_THROW_WINDUP_TICKS)
+                .WithActiveTicks(KNIFE_THROW_ACTIVE_TICKS)
+                .WithRecoveryTicks(KNIFE_THROW_RECOVERY_TICKS);
 
             return Named(knifeThrow, "KnifeThrow");
         }
@@ -543,15 +543,15 @@ namespace _Project.Code.Shared.Combat
 
             AbilityDefinition battleCry = AbilityDefinition.Create(
                 BATTLE_CRY_ABILITY_ID,
-                BATTLE_CRY_COOLDOWN_TICKS,
-                BATTLE_CRY_CHARGES,
-                BATTLE_CRY_WINDUP_TICKS,
-                BATTLE_CRY_ACTIVE_TICKS,
-                BATTLE_CRY_RECOVERY_TICKS,
                 alliesAround,
                 new ModifyStatCombatEffectData(damageDealt, NO_ADDITION, BATTLE_CRY_DAMAGE_MULTIPLIER, BATTLE_CRY_DURATION_TICKS),
                 new ModifyStatCombatEffectData(moveSpeed, NO_ADDITION, BATTLE_CRY_SPEED_MULTIPLIER, BATTLE_CRY_DURATION_TICKS)
-            );
+            )
+                .WithCooldownTicks(BATTLE_CRY_COOLDOWN_TICKS)
+                .WithMaxCharges(BATTLE_CRY_CHARGES)
+                .WithWindupTicks(BATTLE_CRY_WINDUP_TICKS)
+                .WithActiveTicks(BATTLE_CRY_ACTIVE_TICKS)
+                .WithRecoveryTicks(BATTLE_CRY_RECOVERY_TICKS);
 
             return Named(battleCry, "BattleCry");
         }
@@ -560,15 +560,15 @@ namespace _Project.Code.Shared.Combat
         {
             AbilityDefinition secondWind = AbilityDefinition.Create(
                 SECOND_WIND_ABILITY_ID,
-                SECOND_WIND_COOLDOWN_TICKS,
-                SECOND_WIND_CHARGES,
-                SECOND_WIND_WINDUP_TICKS,
-                SECOND_WIND_ACTIVE_TICKS,
-                SECOND_WIND_RECOVERY_TICKS,
                 new SelfCombatTargetingData(),
                 new HealCombatEffectData(SECOND_WIND_HEAL),
                 new CleanseCombatEffectData()
-            );
+            )
+                .WithCooldownTicks(SECOND_WIND_COOLDOWN_TICKS)
+                .WithMaxCharges(SECOND_WIND_CHARGES)
+                .WithWindupTicks(SECOND_WIND_WINDUP_TICKS)
+                .WithActiveTicks(SECOND_WIND_ACTIVE_TICKS)
+                .WithRecoveryTicks(SECOND_WIND_RECOVERY_TICKS);
 
             return Named(secondWind, "SecondWind");
         }
@@ -577,14 +577,14 @@ namespace _Project.Code.Shared.Combat
         {
             AbilityDefinition mark = AbilityDefinition.Create(
                 MARK_ABILITY_ID,
-                MARK_COOLDOWN_TICKS,
-                MARK_CHARGES,
-                MARK_WINDUP_TICKS,
-                MARK_ACTIVE_TICKS,
-                MARK_RECOVERY_TICKS,
                 new AimedTargetCombatTargetingData(MARK_REACH),
                 new ModifyStatCombatEffectData(damageTaken, NO_ADDITION, MARK_DAMAGE_TAKEN_MULTIPLIER, MARK_DURATION_TICKS)
-            );
+            )
+                .WithCooldownTicks(MARK_COOLDOWN_TICKS)
+                .WithMaxCharges(MARK_CHARGES)
+                .WithWindupTicks(MARK_WINDUP_TICKS)
+                .WithActiveTicks(MARK_ACTIVE_TICKS)
+                .WithRecoveryTicks(MARK_RECOVERY_TICKS);
 
             return Named(mark, "Mark");
         }
@@ -593,15 +593,15 @@ namespace _Project.Code.Shared.Combat
         {
             AbilityDefinition leap = AbilityDefinition.Create(
                 LEAP_ABILITY_ID,
-                LEAP_COOLDOWN_TICKS,
-                LEAP_CHARGES,
-                LEAP_WINDUP_TICKS,
-                LEAP_ACTIVE_TICKS,
-                LEAP_RECOVERY_TICKS,
-                new AbilitySelfImpulse(LEAP_SPEED, LEAP_LIFT_SHARE, LEAP_AWAY_FROM_AIM),
                 new SelfCombatTargetingData(),
                 new GrantInvulnerabilityCombatEffectData(LEAP_INVULNERABLE_TICKS)
-            );
+            )
+                .WithCooldownTicks(LEAP_COOLDOWN_TICKS)
+                .WithMaxCharges(LEAP_CHARGES)
+                .WithWindupTicks(LEAP_WINDUP_TICKS)
+                .WithActiveTicks(LEAP_ACTIVE_TICKS)
+                .WithRecoveryTicks(LEAP_RECOVERY_TICKS)
+                .WithSelfImpulse(new AbilitySelfImpulse(LEAP_SPEED, LEAP_LIFT_SHARE, LEAP_AWAY_FROM_AIM));
 
             return Named(leap, "Leap");
         }
@@ -610,16 +610,16 @@ namespace _Project.Code.Shared.Combat
         {
             AbilityDefinition smokeScreen = AbilityDefinition.Create(
                 SMOKE_SCREEN_ABILITY_ID,
-                SMOKE_SCREEN_COOLDOWN_TICKS,
-                SMOKE_SCREEN_CHARGES,
-                SMOKE_SCREEN_WINDUP_TICKS,
-                SMOKE_SCREEN_ACTIVE_TICKS,
-                SMOKE_SCREEN_RECOVERY_TICKS,
                 new SelfCombatTargetingData(),
                 new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS),
                 new GrantInvisibilityCombatEffectData(SMOKE_SCREEN_INVISIBLE_TICKS),
                 new SpawnZoneCombatEffectData(smokeZone)
-            );
+            )
+                .WithCooldownTicks(SMOKE_SCREEN_COOLDOWN_TICKS)
+                .WithMaxCharges(SMOKE_SCREEN_CHARGES)
+                .WithWindupTicks(SMOKE_SCREEN_WINDUP_TICKS)
+                .WithActiveTicks(SMOKE_SCREEN_ACTIVE_TICKS)
+                .WithRecoveryTicks(SMOKE_SCREEN_RECOVERY_TICKS);
 
             return Named(smokeScreen, "SmokeScreen");
         }
@@ -628,14 +628,14 @@ namespace _Project.Code.Shared.Combat
         {
             AbilityDefinition trap = AbilityDefinition.Create(
                 TRAP_ABILITY_ID,
-                TRAP_COOLDOWN_TICKS,
-                TRAP_CHARGES,
-                TRAP_WINDUP_TICKS,
-                TRAP_ACTIVE_TICKS,
-                TRAP_RECOVERY_TICKS,
                 new DirectionCombatTargetingData(TRAP_THROW_DISTANCE),
                 new SpawnProjectileCombatEffectData(trapDart)
-            );
+            )
+                .WithCooldownTicks(TRAP_COOLDOWN_TICKS)
+                .WithMaxCharges(TRAP_CHARGES)
+                .WithWindupTicks(TRAP_WINDUP_TICKS)
+                .WithActiveTicks(TRAP_ACTIVE_TICKS)
+                .WithRecoveryTicks(TRAP_RECOVERY_TICKS);
 
             return Named(trap, "Trap");
         }
@@ -644,14 +644,14 @@ namespace _Project.Code.Shared.Combat
         {
             AbilityDefinition parry = AbilityDefinition.Create(
                 PARRY_ABILITY_ID,
-                PARRY_COOLDOWN_TICKS,
-                PARRY_CHARGES,
-                PARRY_WINDUP_TICKS,
-                PARRY_ACTIVE_TICKS,
-                PARRY_RECOVERY_TICKS,
                 new SelfCombatTargetingData(),
                 new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, PARRY_STAGGER_TICKS)
-            );
+            )
+                .WithCooldownTicks(PARRY_COOLDOWN_TICKS)
+                .WithMaxCharges(PARRY_CHARGES)
+                .WithWindupTicks(PARRY_WINDUP_TICKS)
+                .WithActiveTicks(PARRY_ACTIVE_TICKS)
+                .WithRecoveryTicks(PARRY_RECOVERY_TICKS);
 
             return Named(parry, "Parry");
         }

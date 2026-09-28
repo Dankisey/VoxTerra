@@ -19,7 +19,6 @@ namespace _Project.Code.Shared.Combat
         private const int DEFAULT_WINDUP_TICKS = 3;
         private const int DEFAULT_ACTIVE_TICKS = 1;
         private const int DEFAULT_RECOVERY_TICKS = 6;
-        private const int NO_COOLDOWN_TICKS = 0;
         private const int SINGLE_CHARGE = 1;
 
         [Tooltip("Ticks before one spent charge comes back. Zero means the ability is always ready.")]
@@ -70,88 +69,61 @@ namespace _Project.Code.Shared.Combat
         public AbilitySelfImpulse SelfImpulse => _selfImpulse ?? (_selfImpulse = new AbilitySelfImpulse());
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
+        /// <remarks>Остальные поля задаются цепочкой <c>With…</c>; не заданное остаётся по умолчанию.</remarks>
         public static AbilityDefinition Create(
             ushort id,
-            CombatTargetingData targeting,
-            params CombatEffectData[] effects
-        )
-        {
-            return Create(id, NO_COOLDOWN_TICKS, SINGLE_CHARGE, targeting, effects);
-        }
-
-        /// <summary>Собирает определение в памяти с откатом и запасом зарядов.</summary>
-        public static AbilityDefinition Create(
-            ushort id,
-            int cooldownTicks,
-            int maxCharges,
-            CombatTargetingData targeting,
-            params CombatEffectData[] effects
-        )
-        {
-            return Create(
-                id,
-                cooldownTicks,
-                maxCharges,
-                DEFAULT_WINDUP_TICKS,
-                DEFAULT_ACTIVE_TICKS,
-                DEFAULT_RECOVERY_TICKS,
-                targeting,
-                effects
-            );
-        }
-
-        /// <summary>Собирает определение в памяти со всеми фазами.</summary>
-        public static AbilityDefinition Create(
-            ushort id,
-            int cooldownTicks,
-            int maxCharges,
-            int windupTicks,
-            int activeTicks,
-            int recoveryTicks,
             CombatTargetingData targeting,
             params CombatEffectData[] effects
         )
         {
             AbilityDefinition definition = CreateInstance<AbilityDefinition>();
             definition.SetId(id);
-            definition._cooldownTicks = cooldownTicks;
-            definition._maxCharges = maxCharges < SINGLE_CHARGE ? SINGLE_CHARGE : maxCharges;
-            definition._windupTicks = windupTicks;
-            definition._activeTicks = activeTicks;
-            definition._recoveryTicks = recoveryTicks;
             definition._targeting = targeting;
             definition._effects = new List<CombatEffectData>(effects);
 
             return definition;
         }
 
-        /// <summary>Собирает определение, которое вдобавок двигает самого исполнителя.</summary>
-        public static AbilityDefinition Create(
-            ushort id,
-            int cooldownTicks,
-            int maxCharges,
-            int windupTicks,
-            int activeTicks,
-            int recoveryTicks,
-            AbilitySelfImpulse selfImpulse,
-            CombatTargetingData targeting,
-            params CombatEffectData[] effects
-        )
+        public AbilityDefinition WithCooldownTicks(int cooldownTicks)
         {
-            AbilityDefinition definition = Create(
-                id,
-                cooldownTicks,
-                maxCharges,
-                windupTicks,
-                activeTicks,
-                recoveryTicks,
-                targeting,
-                effects
-            );
+            _cooldownTicks = cooldownTicks;
 
-            definition._selfImpulse = selfImpulse;
+            return this;
+        }
 
-            return definition;
+        public AbilityDefinition WithMaxCharges(int maxCharges)
+        {
+            _maxCharges = maxCharges < SINGLE_CHARGE ? SINGLE_CHARGE : maxCharges;
+
+            return this;
+        }
+
+        public AbilityDefinition WithWindupTicks(int windupTicks)
+        {
+            _windupTicks = windupTicks;
+
+            return this;
+        }
+
+        public AbilityDefinition WithActiveTicks(int activeTicks)
+        {
+            _activeTicks = activeTicks;
+
+            return this;
+        }
+
+        public AbilityDefinition WithRecoveryTicks(int recoveryTicks)
+        {
+            _recoveryTicks = recoveryTicks;
+
+            return this;
+        }
+
+        public AbilityDefinition WithSelfImpulse(AbilitySelfImpulse selfImpulse)
+        {
+            _selfImpulse = selfImpulse;
+
+            return this;
         }
     }
 }

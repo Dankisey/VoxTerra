@@ -23,7 +23,6 @@ namespace _Project.Code.Shared.Combat
         private const float DEFAULT_RADIUS = 2f;
         private const float DEFAULT_HEIGHT = 2f;
         private const bool FIRES_ON_SPAWN_BY_DEFAULT = true;
-        private const bool AFFECTS_OWNER_BY_DEFAULT = false;
 
         [Tooltip("Radius of the zone in meters.")]
         [Min(0f)] [SerializeField] private float _radius = DEFAULT_RADIUS;
@@ -63,40 +62,13 @@ namespace _Project.Code.Shared.Combat
         public IReadOnlyList<CombatEffectData> Effects => _effects;
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
+        /// <remarks>Остальные поля задаются цепочкой <c>With…</c>; не заданное остаётся по умолчанию.</remarks>
         public static ZoneDefinition Create(
             ushort id,
             float radius,
             float height,
             int lifetimeTicks,
             int periodTicks,
-            params CombatEffectData[] effects
-        )
-        {
-            return Create(
-                id,
-                radius,
-                height,
-                lifetimeTicks,
-                periodTicks,
-                FIRES_ON_SPAWN_BY_DEFAULT,
-                CombatTargetSide.Enemies,
-                AFFECTS_OWNER_BY_DEFAULT,
-                CombatRuntimeLimits.TARGET_CAPACITY,
-                effects
-            );
-        }
-
-        /// <summary>Собирает определение в памяти со всеми правилами выбора целей.</summary>
-        public static ZoneDefinition Create(
-            ushort id,
-            float radius,
-            float height,
-            int lifetimeTicks,
-            int periodTicks,
-            bool firesOnSpawn,
-            CombatTargetSide side,
-            bool affectsOwner,
-            int maxTargets,
             params CombatEffectData[] effects
         )
         {
@@ -106,13 +78,37 @@ namespace _Project.Code.Shared.Combat
             definition._height = height;
             definition._lifetimeTicks = lifetimeTicks;
             definition._periodTicks = periodTicks;
-            definition._firesOnSpawn = firesOnSpawn;
-            definition._side = side;
-            definition._affectsOwner = affectsOwner;
-            definition._maxTargets = maxTargets;
             definition._effects = new List<CombatEffectData>(effects);
 
             return definition;
+        }
+
+        public ZoneDefinition WithFiresOnSpawn(bool firesOnSpawn)
+        {
+            _firesOnSpawn = firesOnSpawn;
+
+            return this;
+        }
+
+        public ZoneDefinition WithSide(CombatTargetSide side)
+        {
+            _side = side;
+
+            return this;
+        }
+
+        public ZoneDefinition WithAffectsOwner(bool affectsOwner)
+        {
+            _affectsOwner = affectsOwner;
+
+            return this;
+        }
+
+        public ZoneDefinition WithMaxTargets(int maxTargets)
+        {
+            _maxTargets = maxTargets;
+
+            return this;
         }
     }
 }

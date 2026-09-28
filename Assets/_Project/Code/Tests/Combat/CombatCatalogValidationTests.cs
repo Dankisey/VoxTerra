@@ -196,10 +196,10 @@ namespace _Project.Code.Tests.Combat
                 10f,
                 -1f,
                 0.1f,
-                0,
-                0.5f,
                 new DamageCombatEffectData(10f, fixture.Physical)
-            );
+            )
+                .WithLifetimeTicks(0)
+                .WithMaxSubstep(0.5f);
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
