@@ -5,23 +5,10 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>
-    /// Рисует в сцене то, что иначе видно только по числам: коробку столкновений, дома стоп,
-    /// щуп опоры и точки, в которые шагатель поставил стопы.
-    /// </summary>
+    /// <summary>Рисует в сцене коробку столкновений, дома стоп, щуп опоры, точки постановки и сектор удара.</summary>
     /// <remarks>
-    /// <b>Зачем это существует.</b> Габарит собранной модели и коробка столкновений
-    /// не совпадают <b>сознательно</b>: кисти и стопы обязаны выходить за коробку, иначе шаг
-    /// не читается. Значит запретить расхождение тестом нельзя — можно только сделать его
-    /// видимым, чтобы «стопа встала в стену» и «модель шире проёма» ловились глазами
-    /// за секунду, а не по числам в логе.
-    ///
-    /// Компонент вешает на арматуру реестр персонажей, и только в редакторе: в билд он
-    /// не попадает вовсе. Ни своего состояния, ни логики у него нет — он читает то, что уже
-    /// посчитали шагатель и мост.
-    ///
-    /// Гизмо рисуются в <c>OnDrawGizmos</c>, а не по выделению: смотреть на них надо, пока
-    /// персонаж бежит, а не пока он выделен в иерархии.
+    /// Модель и коробка не совпадают сознательно, поэтому расхождение не запретить тестом — только сделать
+    /// видимым. Только в редакторе, в <c>OnDrawGizmos</c>: смотреть надо, пока персонаж бежит, а не выделен.
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class CharacterGizmos : MonoBehaviour
@@ -30,6 +17,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float HOME_MARKER_RADIUS = 0.05f;
         private const float HIP_MARKER_RADIUS = 0.04f;
         private const int SECTOR_SEGMENTS = 16;
+        private const float HALF = 0.5f;
 
         private static readonly Color HipColor = new Color(1f, 0.4f, 1f, 1f);
         private static readonly Color BoxColor = new Color(1f, 0.85f, 0.2f, 1f);
@@ -102,10 +90,11 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
 
             Vector3 feet = transform.position;
-            Vector3 size = new Vector3(shape.Radius * 2f, shape.Height, shape.Radius * 2f);
+            float width = shape.Radius * 2f;
+            Vector3 size = new Vector3(width, shape.Height, width);
 
             Gizmos.color = BoxColor;
-            Gizmos.DrawWireCube(feet + Vector3.up * (shape.Height * 0.5f), size);
+            Gizmos.DrawWireCube(feet + Vector3.up * (shape.Height * HALF), size);
         }
 
         /// <summary>Показывает именно аналитическую капсулу цели, которой пользуется melee query.</summary>
@@ -132,7 +121,10 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Рисует authoring-сектор катаны в текущей фазе и его центральную DDA-линию.</summary>
         private void DrawActiveAttack()
         {
-            if (_combatCatalog == null || _character.TryGetCombatAction(out ushort actionId, out byte phaseIndex, out byte comboIndex, out float yaw) == false)
+            if (_combatCatalog == null)
+                return;
+
+            if (_character.TryGetCombatAction(out ushort actionId, out byte phaseIndex, out byte comboIndex, out float yaw) == false)
                 return;
 
             if (actionId != (ushort)CombatActionId.Katana)
@@ -151,8 +143,9 @@ namespace _Project.Code.Client.Presentation.Characters
             CombatHitShape shape = action.HitShape.ToWorld(transform.position, yaw);
             Vector3 origin = new Vector3(
                 shape.Position.x,
-                shape.Position.y + shape.Height * 0.5f,
-                shape.Position.z);
+                shape.Position.y + shape.Height * HALF,
+                shape.Position.z
+            );
             float halfAngleDegrees = action.HitShape.HalfAngleDegrees;
 
             Gizmos.color = PhaseColor((CombatActionPhase)phaseIndex);
@@ -167,9 +160,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
             Gizmos.DrawLine(origin, previous);
 
-            for (int i = 1; i <= SECTOR_SEGMENTS; i++)
+            for (int segment = 1; segment <= SECTOR_SEGMENTS; segment++)
             {
-                float progress = i / (float)SECTOR_SEGMENTS;
+                float progress = segment / (float)SECTOR_SEGMENTS;
                 float angle = Mathf.Lerp(-halfAngleDegrees, halfAngleDegrees, progress);
                 Vector3 current = origin + rotation * DirectionAt(angle) * radius;
 
@@ -185,19 +178,14 @@ namespace _Project.Code.Client.Presentation.Characters
             Vector3 direction = Quaternion.Euler(0f, yawRadians * Mathf.Rad2Deg, 0f) * Vector3.forward;
             float distance = radius;
             float hitDistance = radius;
-            bool blocked = _world != null && VoxelRaycast.TryFirstSolid(
-                _world,
-                new Unity.Mathematics.float3(origin.x, origin.y, origin.z),
-                new Unity.Mathematics.float3(direction.x, direction.y, direction.z),
-                radius,
-                out hitDistance);
+            bool isBlocked = _world != null && VoxelRaycast.TryFirstSolid(_world, origin, direction, radius, out hitDistance);
 
-            if (blocked)
+            if (isBlocked)
                 distance = hitDistance;
 
             Vector3 endpoint = origin + direction * distance;
 
-            Gizmos.color = blocked ? BlockedVisibilityColor : VisibilityColor;
+            Gizmos.color = isBlocked ? BlockedVisibilityColor : VisibilityColor;
             Gizmos.DrawLine(origin, endpoint);
             Gizmos.color = ReleasePointColor;
             Gizmos.DrawWireSphere(endpoint, HOME_MARKER_RADIUS);

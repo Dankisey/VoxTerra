@@ -5,34 +5,18 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>
-    /// Держатель ссылок на арматуру персонажа: кости по слотам описания и поза покоя,
-    /// снятая до того, как кости кто-либо трогал.
-    /// </summary>
+    /// <summary>Держит ссылки на арматуру: кости по слотам описания и позу покоя, снятую до первого движения.</summary>
     /// <remarks>
-    /// Логики здесь нет. Кости правит сервис-шагатель (<c>CharacterRigDriver</c>), а вью
-    /// существует затем, чтобы он и сборщик нашли нужные трансформы за один вызов, а не
-    /// обходили иерархию по именам каждый кадр.
-    ///
-    /// <b>Раскладку костей держит <see cref="CreatureRigDefinition"/>, а не аватар Unity.</b>
-    /// Аватар бывает только у двуногих, и на четвероногом весь этот путь отображения
-    /// не работал бы вовсе. Иерархия обходится один раз при сборке, дальше кость берётся
-    /// из таблицы по номеру слота.
-    ///
-    /// <b>Поза покоя снимается в <c>Awake</c>, и это важно.</b> Смещения частей в каталоге
-    /// заданы в осях персонажа, а вешаются части на кости, у которых свои оси. Перевод одного
-    /// в другое считается по позе покоя — а она доступна только пока ни аниматор, ни шагатель
-    /// ещё не тронули кости. Снять её позже — значит однажды пересобрать персонажа во время
-    /// движения и получить голову, повёрнутую на случайный угол.
-    ///
-    /// <b>Объект этого вью — не сам FBX.</b> Вью висит на чистом объекте-обёртке с единичным
-    /// поворотом, а FBX лежит внутри: обёртка — это графический объект сглаживания
-    /// предсказания, и двигается она отдельно от корня. Систему координат для шагателя надо
-    /// брать отсюда, а не с объекта арматуры.
+    /// Логики нет: кости правит <c>CharacterRigDriver</c>, а вью даёт ему кости по номеру слота без обхода
+    /// иерархии. Раскладку держит <see cref="CreatureRigDefinition"/>, а не аватар — аватар бывает только
+    /// у двуногих. Поза покоя снимается сразу при привязке: снятая позже, во время движения, повернула бы
+    /// части на случайный угол. Вью висит на обёртке-графическом объекте, а не на FBX: оси брать отсюда.
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class CharacterRigView : MonoBehaviour
     {
+        private const float FULL_WEIGHT = 1f;
+
         private readonly Dictionary<Transform, Quaternion> _restLocalRotations = new Dictionary<Transform, Quaternion>();
 
         [Tooltip("Rig this character is built on. Says which bone of the hierarchy fills which slot.")]
@@ -47,35 +31,18 @@ namespace _Project.Code.Client.Presentation.Characters
         private Vector3 _restHipsPosition;
         private Vector3 _restShoulderPosition;
 
-        /// <summary>Описание арматуры: какие у существа кости и какие конечности.</summary>
         public CreatureRigDefinition Definition => _rig;
 
         /// <summary>Длина отрезка <c>Hips</c>→<c>UpperChest</c> в позе покоя. По ней тянется торс.</summary>
         public float TorsoRestLength => _torsoRestLength;
 
-        /// <summary>
-        /// Высота щиколотки над ступнями в позе покоя, в осях этого объекта.
-        /// </summary>
-        /// <remarks>
-        /// Шагателю она нужна затем, что он ищет грунт, а ставит кость: точка щиколотки лежит
-        /// не на грунте, а на высоту стопы выше. Число арт-производное — его задаёт арматура,
-        /// а не настройки, — поэтому снимается с позы покоя, а не пишется руками.
-        /// </remarks>
+        /// <summary>Высота щиколотки над ступнями в позе покоя: шагатель ищет грунт, а ставит кость на высоту стопы выше.</summary>
         public float AnkleHeight => _ankleHeight;
 
-        /// <summary>Положение таза в позе покоя, в осях этого объекта.</summary>
-        /// <remarks>
-        /// Вторичное движение опускает таз относительно покоя, а не относительно того, где
-        /// он оказался в прошлом кадре: иначе присед накапливался бы и персонаж уезжал
-        /// в землю.
-        /// </remarks>
+        /// <summary>Таз в позе покоя: присед считается от него, а не от прошлого кадра, иначе копился бы.</summary>
         public Vector3 RestHipsPosition => _restHipsPosition;
 
-        /// <summary>Положение левого плечевого сустава в позе покоя, в осях этого объекта.</summary>
-        /// <remarks>
-        /// Кисть подвешена к плечу, а не к корню персонажа: маятник считается от сустава,
-        /// иначе кисть при наклоне и приседе остаётся висеть на месте и заходит в торс.
-        /// </remarks>
+        /// <summary>Левый плечевой сустав в позе покоя: кисть подвешена к плечу, а не к корню.</summary>
         public Vector3 RestShoulderPosition => _restShoulderPosition;
 
         /// <summary>Длина руки от плечевого сустава до кисти в позе покоя.</summary>
@@ -87,29 +54,18 @@ namespace _Project.Code.Client.Presentation.Characters
                 BindRig();
         }
 
-        /// <summary>
-        /// Привязывает вью к арматуре, собранной после его создания. Зовётся один раз,
-        /// сразу после того, как модель легла внутрь объекта, и до первого движения костей.
-        /// </summary>
-        /// <remarks>
-        /// Нужно существам, которых собирают кодом: вью у них вешается на пустой объект,
-        /// и в его <c>Awake</c> арматуры внутри ещё нет. У игрока описание стоит в префабе,
-        /// и привязка идёт из <c>Awake</c>, как раньше.
-        /// </remarks>
+        /// <summary>Привязывает вью к арматуре, собранной кодом после его создания, — до первого движения костей.</summary>
+        /// <remarks>Существам: вью вешается на пустой объект, и в его <c>Awake</c> арматуры внутри ещё нет.</remarks>
         public void Bind(CreatureRigDefinition rig)
         {
             _rig = rig;
-
             BindRig();
         }
 
         /// <summary>Возвращает позвоночник и грудь к позе, которую им оставляет цепочка от таза.</summary>
         /// <remarks>
-        /// Удар задаёт этим костям абсолютные мировые повороты. Когда его вес падает,
-        /// смешивать надо от позы покоя, а не от прошлого кадра удара: иначе обе стороны
-        /// интерполяции остаются одной и той же финальной позой и спина не возвращается.
-        /// Локальный покой сохраняет наклон и курс таза, потому что кости наследуют их
-        /// обычным образом по иерархии.
+        /// Удар задаёт им абсолютные повороты, и смешивать спад надо от покоя, а не от прошлого кадра:
+        /// иначе обе стороны смеси — финальная поза удара, и спина не возвращается.
         /// </remarks>
         public void RestoreTorso(float weight)
         {
@@ -117,38 +73,30 @@ namespace _Project.Code.Client.Presentation.Characters
             RestoreLocalRotation(CreatureBone.Chest, weight);
         }
 
-        /// <summary>Трансформ кости в слоте. Возвращает <c>null</c>, если у этого вида слота нет.</summary>
+        /// <summary>Трансформ кости в слоте. <c>null</c>, если у этого вида слота нет.</summary>
         public Transform BoneOf(CreatureBone bone)
         {
             return CreatureRigBinder.BoneOf(_bones, bone);
         }
 
-        /// <summary>
-        /// Поворот кости относительно этого объекта в позе покоя. Через него смещения
-        /// из каталога переводятся из осей персонажа в оси кости.
-        /// </summary>
+        /// <summary>Поворот кости относительно этого объекта в позе покоя: им смещения каталога переводятся в оси кости.</summary>
         public Quaternion RestRotationOf(CreatureBone bone)
         {
             int index = (int)bone;
+            bool hasSlot = index >= 0 && index < _restRotations.Length;
 
-            if (index < 0 || index >= _restRotations.Length)
-                return Quaternion.identity;
-
-            return _restRotations[index];
+            return hasSlot ? _restRotations[index] : Quaternion.identity;
         }
 
-        /// <summary>Положение кости в позе покоя, в осях этого объекта. У вида без слота — ноль.</summary>
+        /// <summary>Положение кости в позе покоя в осях этого объекта. У вида без слота — ноль.</summary>
         public Vector3 RestPositionOf(CreatureBone bone)
         {
             int index = (int)bone;
+            bool hasSlot = index >= 0 && index < _restPositions.Length;
 
-            if (index < 0 || index >= _restPositions.Length)
-                return Vector3.zero;
-
-            return _restPositions[index];
+            return hasSlot ? _restPositions[index] : Vector3.zero;
         }
 
-        /// <summary>Находит кости по описанию и снимает позу покоя. Зовётся один раз.</summary>
         private void BindRig()
         {
             _bones = CreatureRigBinder.Bind(transform, _rig);
@@ -168,12 +116,18 @@ namespace _Project.Code.Client.Presentation.Characters
             if (target == null || _restLocalRotations.TryGetValue(target, out Quaternion rest) == false)
                 return;
 
-            target.localRotation = weight >= 1f
+            target.localRotation = weight >= FULL_WEIGHT
                 ? rest
                 : Quaternion.Slerp(target.localRotation, rest, Mathf.Clamp01(weight));
         }
 
         private void CaptureRestPose()
+        {
+            CaptureBoneRests();
+            CaptureBodySizes();
+        }
+
+        private void CaptureBoneRests()
         {
             _restLocalRotations.Clear();
 
@@ -190,18 +144,19 @@ namespace _Project.Code.Client.Presentation.Characters
                 _restPositions[index] = transform.InverseTransformPoint(boneTransform.position);
                 _restLocalRotations[boneTransform] = boneTransform.localRotation;
             }
+        }
 
+        /// <remarks>Длины — в осях этого объекта: масштаб корня выводится из высоты формы, и мировая длина уехала бы с ним.</remarks>
+        private void CaptureBodySizes()
+        {
             Transform hips = BoneOf(CreatureBone.Hips);
             Transform upperChest = BoneOf(CreatureBone.UpperChest);
 
             if (hips == null || upperChest == null)
                 return;
 
-            // Длина считается в осях этого объекта, а не в мировых: масштаб корня выводится
-            // из высоты формы, и мировая длина уехала бы вместе с ним.
             Vector3 hipsLocal = transform.InverseTransformPoint(hips.position);
             Vector3 chestLocal = transform.InverseTransformPoint(upperChest.position);
-
             _torsoRestLength = Vector3.Distance(hipsLocal, chestLocal);
 
             Transform foot = BoneOf(CreatureBone.LeftFoot);
