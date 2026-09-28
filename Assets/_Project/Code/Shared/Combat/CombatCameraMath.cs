@@ -47,9 +47,8 @@ namespace _Project.Code.Shared.Combat
         public static CombatCameraPose DesiredPose(float3 feet, float yaw, float pitch, byte zoom, CombatAimParams aim)
         {
             quaternion yawRotation = quaternion.RotateY(yaw);
-            quaternion lookRotation = math.mul(yawRotation, quaternion.RotateX(pitch));
-            float3 pivot = feet + math.mul(yawRotation, ToFloat3(aim.PivotOffset));
-            float3 forward = math.mul(lookRotation, new float3(0f, 0f, 1f));
+            float3 pivot = CombatAimOrigin.EyeOf(feet, yaw, aim);
+            float3 forward = LookDirection.Of(yaw, pitch);
             float distance = ZoomDistance(zoom, aim.MinZoom, aim.MaxZoom);
             float3 shoulder = math.mul(yawRotation, ToFloat3(aim.ShoulderOffset) * ShoulderScale(distance, aim.MinZoom));
             float3 position = pivot + shoulder - forward * distance;

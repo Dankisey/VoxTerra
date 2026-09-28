@@ -204,7 +204,7 @@ namespace _Project.Code.Tests.Combat
         private static InputCommand ThrowCommand(uint tick)
         {
             float3 camera = _casterFeet + _cameraOffset;
-            float3 aimPoint = camera + BowMath.AimDirection(AIM_YAW, AIM_PITCH) * CLAIMED_DISTANCE;
+            float3 aimPoint = camera + LookDirection.Of(AIM_YAW, AIM_PITCH) * CLAIMED_DISTANCE;
 
             return new InputCommand(
                 tick,

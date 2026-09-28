@@ -40,7 +40,7 @@ namespace _Project.Code.Client.Presentation.Camera
             if (hasCamera == false)
                 return CrosshairAim.None;
 
-            CombatAimRay ray = new CombatAimRay(cameraPosition, BowMath.AimDirection(yaw, pitch));
+            CombatAimRay ray = new CombatAimRay(cameraPosition, LookDirection.Of(yaw, pitch));
             CollectVisibleCharacters();
 
             return CrosshairTargetFinder.Find(_world, ray, ClaimedAimPoint.MAX_DISTANCE, _characters);

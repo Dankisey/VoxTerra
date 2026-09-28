@@ -17,7 +17,10 @@ namespace _Project.Code.Client.UI.CombatDebug
         public readonly bool HasStats;
         public readonly float DamageDealtMultiplier;
         public readonly float DamageTakenMultiplier;
-        public readonly int StatModifierCount;
+
+        /// <summary>Сколько модификаторов статов висит. Пусто у чистого клиента: набор модификаторов живёт на сервере.</summary>
+        public readonly int? StatModifierCount;
+
         public readonly uint EffectInvulnerableUntilTick;
         public readonly uint ParryUntilTick;
         public readonly AbilitySlots Abilities;
@@ -35,7 +38,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             bool hasStats = false,
             float damageDealtMultiplier = 1f,
             float damageTakenMultiplier = 1f,
-            int statModifierCount = 0,
+            int? statModifierCount = null,
             uint effectInvulnerableUntilTick = 0u,
             uint parryUntilTick = 0u,
             uint invisibleUntilTick = 0u

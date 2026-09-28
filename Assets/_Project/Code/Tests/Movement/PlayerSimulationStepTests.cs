@@ -200,7 +200,7 @@ namespace _Project.Code.Tests.Movement
                 new AbilitySlots(ability, null, null)
             );
 
-            Assert.AreEqual(10u + CombatMode.ACTION_DURATION_TICKS, result.CombatModeUntilTick);
+            Assert.AreEqual(10u + CombatModeRules.ACTION_DURATION_TICKS, result.CombatModeUntilTick);
             Assert.AreEqual(input.Yaw, result.Movement.Yaw, 0.0001f);
         }
 

@@ -23,7 +23,7 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Откуда смотрит прицел этого игрока в этом тике.</summary>
         public static float3 Of(float3 feet, CombatAimParams aim, InputCommand input)
         {
-            float3 eye = feet + math.mul(quaternion.RotateY(input.Yaw), (float3)aim.PivotOffset);
+            float3 eye = EyeOf(feet, input.Yaw, aim);
             bool hasNoCamera = math.lengthsq(input.CameraPosition) <= MIN_DISTANCE;
 
             if (hasNoCamera)
@@ -39,6 +39,15 @@ namespace _Project.Code.Shared.Combat
             bool isWithinTrust = distance <= MAX_DISTANCE;
 
             return isWithinTrust ? input.CameraPosition : eye + offset / distance * MAX_DISTANCE;
+        }
+
+        /// <summary>Глаза персонажа: точка, вокруг которой вращается боевая камера, повёрнутая с курсом взгляда.</summary>
+        /// <remarks>Одна точка на всех — прицел без камеры, центр камеры и обзор объёмных способностей.</remarks>
+        public static float3 EyeOf(float3 feet, float yaw, CombatAimParams aim)
+        {
+            float3 offset = aim.PivotOffset;
+
+            return feet + math.mul(quaternion.RotateY(yaw), offset);
         }
     }
 }

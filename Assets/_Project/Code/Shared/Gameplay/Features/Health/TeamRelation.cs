@@ -17,7 +17,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             if (left == right)
                 return true;
 
-            return left.hasTeamId && right.hasTeamId && left.teamId.Value == right.teamId.Value;
+            return left.hasTeamId && right.hasTeamId && AreAllies(left.teamId.Value, right.teamId.Value);
+        }
+
+        /// <summary>Та же проверка для тех, кто знает команды из полей моста, а не из сущностей.</summary>
+        public static bool AreAllies(byte leftTeam, byte rightTeam)
+        {
+            return leftTeam == rightTeam;
         }
 
         public static bool Matches(GameEntity source, GameEntity candidate, CombatTargetSide side)

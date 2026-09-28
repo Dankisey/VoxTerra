@@ -15,7 +15,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             if (isBetweenPlayers == false || TeamRelation.AreAllies(source, target))
                 return true;
 
-            return IsPvPEnabled(source) && IsPvPEnabled(target);
+            return IsMutualPvP(IsPvPEnabled(source), IsPvPEnabled(target));
         }
 
         /// <remarks>Без команды урон между игроками не проходит: не бить, пока непонятно.</remarks>
@@ -42,10 +42,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         /// <remarks>Та же проверка для тех, кто знает команды из полей моста, а не из сущностей.</remarks>
         public static bool CanPlayerDamagePlayer(byte sourceTeam, bool isSourcePvPEnabled, byte targetTeam, bool isTargetPvPEnabled)
         {
-            bool bothWantPvP = isSourcePvPEnabled && isTargetPvPEnabled;
-            bool areOpponents = sourceTeam != targetTeam;
+            bool bothWantPvP = IsMutualPvP(isSourcePvPEnabled, isTargetPvPEnabled);
+            bool areOpponents = TeamRelation.AreAllies(sourceTeam, targetTeam) == false;
 
             return bothWantPvP && areOpponents;
+        }
+
+        /// <summary>Включён ли PvP у обоих игроков: без этого на чужого не ложится ничего.</summary>
+        public static bool IsMutualPvP(bool isSourcePvPEnabled, bool isTargetPvPEnabled)
+        {
+            return isSourcePvPEnabled && isTargetPvPEnabled;
         }
 
         private static bool IsBetweenPlayers(GameEntity source, GameEntity target)

@@ -124,6 +124,24 @@ namespace _Project.Code.Tests.Combat
             Assert.IsTrue(text.Contains("modifiers 2"), "Не видно, сколько модификаторов висит");
         }
 
+        /// <remarks>
+        /// У чистого клиента множители приезжают полями моста, а набора модификаторов нет вовсе:
+        /// бафы обязаны быть видны, а про модификаторы строка говорит, что знает о них только сервер.
+        /// </remarks>
+        [Test]
+        public void Build_OnPureClient_ShowsMultipliersAndMarksModifiersServerSide()
+        {
+            CombatDebugContext context = new CombatDebugContext(
+                TICK, 7u, 2, true, true, 30L, CombatLagCompensationRejectReason.None,
+                default(AbilitySlots), true, 1.5f, 1f
+            );
+
+            string text = CombatDebugText.Build(StateOf(), context);
+
+            Assert.IsTrue(text.Contains("damage dealt x1.50"), "Бафф урона не виден у клиента");
+            Assert.IsTrue(text.Contains("modifiers " + CombatDebugText.NO_VALUE + " (server-side)"), "Модификаторы не помечены серверными");
+        }
+
         [Test]
         public void Build_WithoutStats_ShowsNoValue()
         {

@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using FishNet.Managing.Object;
 using FishNet.Object;
 
@@ -43,7 +44,7 @@ namespace _Project.Code.Shared.Net
             bool hasOwnTeam = _owner.TryGetTeam(out _, out bool isOwnPvPEnabled);
             bool hasTargetTeam = target.TryGetTeam(out _, out bool isTargetPvPEnabled);
 
-            return hasOwnTeam && hasTargetTeam && isOwnPvPEnabled && isTargetPvPEnabled;
+            return hasOwnTeam && hasTargetTeam && PlayerInteraction.IsMutualPvP(isOwnPvPEnabled, isTargetPvPEnabled);
         }
 
         private bool AreAllies(PlayerNetworkBridge target)
@@ -51,7 +52,7 @@ namespace _Project.Code.Shared.Net
             bool hasOwnTeam = _owner.TryGetTeam(out byte ownTeam, out _);
             bool hasTargetTeam = target.TryGetTeam(out byte targetTeam, out _);
 
-            return hasOwnTeam && hasTargetTeam && ownTeam == targetTeam;
+            return hasOwnTeam && hasTargetTeam && TeamRelation.AreAllies(ownTeam, targetTeam);
         }
 
         /// <remarks>

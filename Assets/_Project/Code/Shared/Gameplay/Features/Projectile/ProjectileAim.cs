@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -70,7 +70,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         )
         {
             float3 rayOrigin = CombatAimOrigin.Of(feet, aim, input);
-            float3 rayDirection = BowMath.AimDirection(input.Yaw, input.Pitch);
+            float3 rayDirection = LookDirection.Of(input.Yaw, input.Pitch);
             CombatAimRay ray = new CombatAimRay(rayOrigin, rayDirection);
 
             return ClaimedAimPoint.Resolve(world, ray, maximumDistance, input.AimPoint);

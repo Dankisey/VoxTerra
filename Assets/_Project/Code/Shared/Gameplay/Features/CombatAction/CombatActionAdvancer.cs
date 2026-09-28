@@ -101,13 +101,13 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
             if (isAttackHeld == false)
             {
-                if (BowMath.IsReleasedEarly(bow, state.ActionStartedAtTick, tick))
+                if (BowDraw.IsReleasedEarly(bow, state.ActionStartedAtTick, tick))
                     return ClearAction(state);
 
                 return StartPhase(state, CombatActionPhase.Release, tick, bow.ReleaseTicks);
             }
 
-            bool isFullyDrawn = BowMath.DrawTicks(bow, state.ActionStartedAtTick, tick) >= (uint)bow.MaxDrawTicks;
+            bool isFullyDrawn = BowDraw.DrawTicks(bow, state.ActionStartedAtTick, tick) >= (uint)bow.MaxDrawTicks;
 
             if (isFullyDrawn)
                 state.ActionPhaseIndex = (byte)CombatActionPhase.Hold;

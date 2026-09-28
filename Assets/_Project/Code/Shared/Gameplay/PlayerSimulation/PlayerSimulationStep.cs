@@ -190,7 +190,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         private static PlayerSimulationState WithExtendedCombatMode(PlayerSimulationState state, InputCommand input)
         {
-            state.CombatModeUntilTick = CombatMode.ExtendedUntil(state.CombatModeUntilTick, input.ClaimedTick, CombatMode.ACTION_DURATION_TICKS);
+            state.CombatModeUntilTick = CombatModeRules.ExtendedUntil(state.CombatModeUntilTick, input.ClaimedTick, CombatModeRules.ACTION_DURATION_TICKS);
 
             return state;
         }
@@ -226,7 +226,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         private static float BodyYawOf(uint combatModeUntilTick, InputCommand input, MovementState movement, MovementSettings settings)
         {
-            if (CombatMode.IsActive(combatModeUntilTick, input.ClaimedTick))
+            if (CombatModeRules.IsActive(combatModeUntilTick, input.ClaimedTick))
                 return input.Yaw;
 
             if (MovementStep.HasMoveDirection(movement.Direction) == false)

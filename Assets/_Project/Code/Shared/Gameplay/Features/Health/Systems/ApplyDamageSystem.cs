@@ -1,6 +1,6 @@
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using Unity.Mathematics;
-using CombatModeRules = _Project.Code.Shared.Combat.CombatMode;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {

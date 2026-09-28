@@ -122,8 +122,10 @@ namespace _Project.Code.Client.UI.CombatDebug
 
             string dealt = Number(context.DamageDealtMultiplier, MULTIPLIER_FORMAT);
             string taken = Number(context.DamageTakenMultiplier, MULTIPLIER_FORMAT);
+            bool knowsModifiers = context.StatModifierCount.HasValue;
+            string modifiers = knowsModifiers ? context.StatModifierCount.Value.ToString() : NO_VALUE + " (server-side)";
 
-            return $"stats damage dealt x{dealt}, damage taken x{taken}, modifiers {context.StatModifierCount}";
+            return $"stats damage dealt x{dealt}, damage taken x{taken}, modifiers {modifiers}";
         }
 
         private static string TeamLine(PlayerSimulationState state, CombatDebugContext context)

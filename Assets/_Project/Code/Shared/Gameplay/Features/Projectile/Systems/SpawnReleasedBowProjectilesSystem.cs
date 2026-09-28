@@ -91,7 +91,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             CombatActionStateComponent action = source.combatActionState;
             bool isFromFuture = releaseTick > tick;
 
-            if (isFromFuture || BowMath.IsReleasedEarly(bow, action.ClaimedTick, releaseTick))
+            if (isFromFuture || BowDraw.IsReleasedEarly(bow, action.ClaimedTick, releaseTick))
                 return false;
 
             if (_history == null)
@@ -125,7 +125,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
                 source.input.Value
             );
             uint lifetimeEndsAtTick = releaseTick + (uint)arrowDefinition.LifetimeTicks;
-            float damageMultiplier = BowMath.DamageMultiplier(bow, action.ClaimedTick, releaseTick);
+            float damageMultiplier = BowDraw.DamageMultiplier(bow, action.ClaimedTick, releaseTick);
 
             GameEntity arrow = _game.CreateEntity();
             arrow.AddPosition(launch.Position);

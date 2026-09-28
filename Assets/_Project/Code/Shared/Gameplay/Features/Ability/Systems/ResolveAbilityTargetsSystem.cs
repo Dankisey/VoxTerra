@@ -133,17 +133,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         /// </remarks>
         private CombatTargetQuery AsSeenByCaster(CombatTargetQuery query, AbilityUsageRequestComponent usage, float3 casterFeet)
         {
-            float3 eye = EyeOf(casterFeet, usage.Yaw);
+            float3 eye = CombatAimOrigin.EyeOf(casterFeet, usage.Yaw, _catalog.Aim);
 
             return query.SeenFrom(eye).WithPosesAt(_history, usage.Tick);
-        }
-
-        /// <remarks>Та же точка, из которой без камеры выходит луч прицела (<see cref="CombatAimOrigin"/>).</remarks>
-        private float3 EyeOf(float3 feet, float yaw)
-        {
-            float3 eyeOffset = _catalog.Aim.PivotOffset;
-
-            return feet + math.mul(quaternion.RotateY(yaw), eyeOffset);
         }
 
         /// <summary>Вокруг середины роста: от ступней волна не достала бы стоящих выше.</summary>

@@ -16,7 +16,7 @@ namespace _Project.Code.Tests.Net
     /// и заявленный тик. Проект на этом наступал дважды. Сначала персонаж разворачивался
     /// на +Z в боевом режиме — закрыли подстановкой взгляда. Осталась вторая половина:
     /// заявленный тик сваливается в локальную ось владельца, то есть далеко в прошлое
-    /// относительно серверной, и <c>CombatMode.IsActive</c> отвечает «активен» на любой уже
+    /// относительно серверной, и <c>CombatModeRules.IsActive</c> отвечает «активен» на любой уже
     /// истёкший режим. Корпус в этот тик встаёт по взгляду, хотя игрок давно вышел из боя,
     /// и остаётся там — в свободном режиме курс просто сохраняется.
     ///
@@ -117,7 +117,7 @@ namespace _Project.Code.Tests.Net
                 _world.MovementSettings
             );
 
-            Assert.That(CombatMode.IsActive(state.CombatModeUntilTick, NETWORK_TICK + 1u), Is.False);
+            Assert.That(CombatModeRules.IsActive(state.CombatModeUntilTick, NETWORK_TICK + 1u), Is.False);
             Assert.That(result.Movement.Yaw, Is.EqualTo(bodyYawBefore));
         }
 
@@ -128,7 +128,7 @@ namespace _Project.Code.Tests.Net
             LastKnownInput known = new LastKnownInput();
             known.Remember(RealCommand());
             PlayerSimulationState state = StandingState();
-            state.CombatModeUntilTick = NETWORK_TICK + CombatMode.ACTION_DURATION_TICKS;
+            state.CombatModeUntilTick = NETWORK_TICK + CombatModeRules.ACTION_DURATION_TICKS;
 
             PlayerSimulationState result = PlayerSimulationStep.Execute(
                 state,
@@ -180,7 +180,7 @@ namespace _Project.Code.Tests.Net
                     Yaw = BODY_YAW,
                     IsGrounded = true
                 },
-                CombatModeUntilTick = NETWORK_TICK - CombatMode.ACTION_DURATION_TICKS
+                CombatModeUntilTick = NETWORK_TICK - CombatModeRules.ACTION_DURATION_TICKS
             };
         }
 

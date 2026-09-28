@@ -2,7 +2,6 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
-using CombatModeRules = _Project.Code.Shared.Combat.CombatMode;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {

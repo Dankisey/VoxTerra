@@ -72,12 +72,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             InputCommand releaseInput
         )
         {
-            float speed = BowMath.Speed(bow, drawStartedAtTick, releaseInput.ClaimedTick);
+            float speed = BowDraw.Speed(bow, drawStartedAtTick, releaseInput.ClaimedTick);
             float3 position = ProjectileLaunchPoint.AtChestOf(shooterFeet, shooterHeight);
             float lifetimeDistance = speed * arrow.LifetimeTicks * SimulationTime.TICK_DELTA;
             float sightDistance = ProjectileAim.SightDistance(speed, arrow.Gravity, lifetimeDistance);
             float3 aimPoint = ProjectileAim.PointOf(world, aim, shooterFeet, releaseInput, sightDistance);
-            float3 aimDirection = BowMath.AimDirection(releaseInput.Yaw, releaseInput.Pitch);
+            float3 aimDirection = LookDirection.Of(releaseInput.Yaw, releaseInput.Pitch);
 
             return From(position, aimPoint, aimDirection, speed, arrow.Gravity);
         }

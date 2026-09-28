@@ -46,7 +46,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
         public static float3 AimDirectionOf(AbilityUsageRequestComponent usage)
         {
-            return BowMath.AimDirection(usage.Yaw, usage.Pitch);
+            return LookDirection.Of(usage.Yaw, usage.Pitch);
         }
 
         /// <summary>Точка под перекрестием команды, не дальше <paramref name="maxDistance"/> от ступней.</summary>
@@ -102,7 +102,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 return true;
             }
 
-            result = new AbilityAim(casterFeet, BowMath.AimDirection(lockedYaw, command.Pitch));
+            result = new AbilityAim(casterFeet, LookDirection.Of(lockedYaw, command.Pitch));
 
             return true;
         }
@@ -141,7 +141,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         private static CombatAimRay CrosshairRayOf(CombatAimParams aim, float3 casterFeet, InputCommand command)
         {
             float3 rayOrigin = CombatAimOrigin.Of(casterFeet, aim, command);
-            float3 rayDirection = BowMath.AimDirection(command.Yaw, command.Pitch);
+            float3 rayDirection = LookDirection.Of(command.Yaw, command.Pitch);
 
             return new CombatAimRay(rayOrigin, rayDirection);
         }

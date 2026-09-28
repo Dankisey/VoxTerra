@@ -70,15 +70,15 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Charge_ClampsAtTheConfiguredMaximum()
         {
-            float atMinimum = BowMath.Charge01(_bow, 10u, 10u + (uint)_bow.MinDrawTicks);
-            float atMaximum = BowMath.Charge01(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks);
-            float afterMaximum = BowMath.Charge01(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks + 100u);
+            float atMinimum = BowDraw.Charge01(_bow, 10u, 10u + (uint)_bow.MinDrawTicks);
+            float atMaximum = BowDraw.Charge01(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks);
+            float afterMaximum = BowDraw.Charge01(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks + 100u);
 
             Assert.That(atMinimum, Is.EqualTo(0f));
             Assert.That(atMaximum, Is.EqualTo(1f));
             Assert.That(afterMaximum, Is.EqualTo(1f));
-            Assert.That(BowMath.Speed(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks), Is.EqualTo(_bow.MaxSpeed));
-            Assert.That(BowMath.DamageMultiplier(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks), Is.EqualTo(_bow.MaxDamageMultiplier));
+            Assert.That(BowDraw.Speed(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks), Is.EqualTo(_bow.MaxSpeed));
+            Assert.That(BowDraw.DamageMultiplier(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks), Is.EqualTo(_bow.MaxDamageMultiplier));
         }
 
         [Test]
@@ -86,16 +86,16 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = BowState();
 
-            for (uint tick = 0u; tick <= CombatMode.ACTION_DURATION_TICKS; tick++)
+            for (uint tick = 0u; tick <= CombatModeRules.ACTION_DURATION_TICKS; tick++)
             {
                 PlayerInputButtons pressed = tick == 0u ? PlayerInputButtons.PrimaryAttack : PlayerInputButtons.None;
                 state = Execute(state, Command(tick, true, pressed));
             }
 
-            Assert.That(CombatMode.IsActive(state.CombatModeUntilTick, CombatMode.ACTION_DURATION_TICKS), Is.True);
+            Assert.That(CombatModeRules.IsActive(state.CombatModeUntilTick, CombatModeRules.ACTION_DURATION_TICKS), Is.True);
             Assert.That(
                 state.CombatModeUntilTick,
-                Is.EqualTo(CombatMode.ACTION_DURATION_TICKS * 2u)
+                Is.EqualTo(CombatModeRules.ACTION_DURATION_TICKS * 2u)
             );
         }
 

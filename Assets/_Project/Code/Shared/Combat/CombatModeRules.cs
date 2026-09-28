@@ -3,7 +3,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Чистые правила временного боевого режима.</summary>
-    public static class CombatMode
+    public static class CombatModeRules
     {
         public const uint ACTION_DURATION_TICKS = 90u;
         public const float DAMAGE_RUN_AWAY_DOT_THRESHOLD = 0.5f;

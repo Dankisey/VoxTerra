@@ -2,6 +2,7 @@ using System;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using FishNet.Managing;
@@ -15,8 +16,8 @@ namespace _Project.Code.Client.UI.CombatDebug
     /// <summary>F8: боевое состояние своего игрока — ответ на вопрос «почему удар не прошёл».</summary>
     /// <remarks>
     /// Числа берутся из того же снимка, что едет в reconcile: второй сборщик разъехался бы с первым.
-    /// Статы и причина отказа лаг-компенсации есть только там, где в процессе крутится сервер;
-    /// у чистого клиента там прочерк.
+    /// Множители урона видны везде — клиенту они приезжают полями моста. Модификаторы статов и причина
+    /// отказа лаг-компенсации есть только там, где в процессе крутится сервер; у чистого клиента там прочерк.
     /// </remarks>
     public sealed class CombatDebugOverlay : IInitializable, ITickable, IDisposable
     {
@@ -100,10 +101,11 @@ namespace _Project.Code.Client.UI.CombatDebug
             uint networkId = _bridge.NetworkId;
             bool hasTeam = _bridge.TryGetTeam(out byte teamId, out bool isPvPEnabled);
             GameEntity entity = networkId == 0u ? null : _game.GetEntityWithNetworkId(networkId);
-            bool hasStats = entity != null && entity.hasCombatStats;
+
+            // У хоста статы лежат в сущности, у чистого клиента множители приезжают полями моста в зеркало.
+            bool hasStats = entity != null && (entity.hasCombatStats || entity.hasSyncedDamageMultipliers);
             bool hasModifiers = entity != null && entity.hasCombatStatModifiers;
-            CombatStatBuffer stats = hasStats ? entity.combatStats.Value : default;
-            int modifierCount = hasModifiers ? entity.combatStatModifiers.Value.Count : 0;
+            int? modifierCount = hasModifiers ? entity.combatStatModifiers.Value.Count : (int?)null;
             long pingMilliseconds = (long)_network.TimeManager.RoundTripTime;
             CombatLagCompensationRejectReason rejectReason = _history.LastRejectReason(networkId);
 
@@ -117,8 +119,8 @@ namespace _Project.Code.Client.UI.CombatDebug
                 rejectReason,
                 _bridge.Abilities,
                 hasStats,
-                stats.MultiplierOf(CombatStatKind.DamageDealt),
-                stats.MultiplierOf(CombatStatKind.DamageTaken),
+                CombatDamage.DealtMultiplierOf(entity),
+                CombatDamage.TakenMultiplierOf(entity),
                 modifierCount,
                 _bridge.InvulnerableUntilTick,
                 _bridge.ParryUntilTick,

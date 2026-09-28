@@ -272,7 +272,7 @@ namespace _Project.Code.Shared.Net
         public bool IsInCombatMode(uint tick)
         {
             return IsOwnerPredicted
-                ? Combat.CombatMode.IsActive(CombatModeUntilTick, tick)
+                ? Combat.CombatModeRules.IsActive(CombatModeUntilTick, tick)
                 : _isInCombatMode.Value;
         }
 
@@ -763,7 +763,7 @@ namespace _Project.Code.Shared.Net
                 return;
 
             _equippedWeaponId.Value = result.EquippedWeaponId;
-            _isInCombatMode.Value = Combat.CombatMode.IsActive(result.CombatModeUntilTick, input.ClaimedTick);
+            _isInCombatMode.Value = Combat.CombatModeRules.IsActive(result.CombatModeUntilTick, input.ClaimedTick);
             _actionPhase.Value = result.ActionPhaseIndex;
             _actionId.Value = result.ActionId;
             _actionComboIndex.Value = result.ComboIndex;

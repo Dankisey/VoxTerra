@@ -3,8 +3,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Математика натяжения лука, одинаковая у сервера и предсказания владельца.</summary>
-    public static class BowMath
+    /// <summary>Натяжение лука, одинаковая у сервера и предсказания владельца.</summary>
+    public static class BowDraw
     {
         /// <summary>Сколько тиков действие провело в натяжении, не больше полного натяжения.</summary>
         public static uint DrawTicks(BowWeaponDefinition bow, uint startedAtTick, uint tick)
@@ -66,16 +66,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float charge = Charge01(bow, startedAtTick, tick);
 
             return math.lerp(bow.MinDamageMultiplier, bow.MaxDamageMultiplier, charge);
-        }
-
-        /// <summary>Направление выстрела из углов намерения: положительный pitch смотрит вниз.</summary>
-        public static float3 AimDirection(float yaw, float pitch)
-        {
-            quaternion yawRotation = quaternion.RotateY(yaw);
-            quaternion pitchRotation = quaternion.RotateX(pitch);
-            float3 forward = new float3(0f, 0f, 1f);
-
-            return math.mul(yawRotation, math.mul(pitchRotation, forward));
         }
     }
 }
