@@ -26,10 +26,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             if (target == null)
                 return;
 
-            uint until = (uint)_game.simulationTick.Value + (uint)request.DurationTicks;
+            uint now = (uint)_game.simulationTick.Value;
+            uint until = now + (uint)request.DurationTicks;
             uint current = target.hasParryWindow ? target.parryWindow.UntilTick : 0u;
 
-            target.ReplaceParryWindow(math.max(until, current), request.StaggerTicks);
+            // Продление уже открытого окна не сдвигает его начало: удары внутри него по-прежнему пойманы.
+            bool isOpenNow = target.hasParryWindow && ParryWindowRules.IsOpenAt(target.parryWindow, now);
+            uint openedAt = isOpenNow ? target.parryWindow.OpenedAtTick : now;
+
+            target.ReplaceParryWindow(openedAt, math.max(until, current), request.StaggerTicks);
         }
     }
 }

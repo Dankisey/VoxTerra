@@ -83,10 +83,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public int DurationTicks;
     }
 
-    /// <remarks>Сдача хранится с окном: к попаданию открывшее его действие уже кончится.</remarks>
+    /// <summary>Окно парирования <c>[OpenedAtTick, UntilTick)</c>; израсходованное схлопывается в пустое.</summary>
+    /// <remarks>
+    /// Начало нужно, потому что удар судится на своём тике, в прошлом: без него удар, сделанный до нажатия
+    /// защиты, парировался бы задним числом. Сдача хранится с окном: к попаданию открывшее его действие кончится.
+    /// </remarks>
     [Game]
     public sealed class ParryWindowComponent : IComponent
     {
+        public uint OpenedAtTick;
         public uint UntilTick;
         public int StaggerTicks;
     }

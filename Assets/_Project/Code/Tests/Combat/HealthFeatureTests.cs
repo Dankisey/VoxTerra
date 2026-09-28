@@ -18,6 +18,9 @@ namespace _Project.Code.Tests.Combat
     public sealed class HealthFeatureTests
     {
         private const uint PROTECTION_ENDS_AT_TICK = 60u;
+        private const int PARRY_OPENED_AT_TICK = 10;
+        private const int PARRY_DURATION_TICKS = 18;
+        private const int PARRY_STAGGER_TICKS = 30;
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
@@ -345,6 +348,91 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.invisibleUntilTick.Value, Is.EqualTo(910u), "невидимость обязана кончаться");
             Assert.That(target.parryWindow.UntilTick, Is.EqualTo(28u), "окно парирования обязано закрываться");
             systems.TearDown();
+        }
+
+        /// <remarks>
+        /// Удар судится на своём тике, как неуязвимость: заявлен внутри окна — пойман, даже если до сервера
+        /// доехал, когда окно уже кончилось. Раньше окно смотрели на тике прихода, и владелец видел искры
+        /// там, где сервер засчитывал урон.
+        /// </remarks>
+        [Test]
+        public void Parry_JudgesAStrikeAtItsOwnTick_NotAtArrival()
+        {
+            GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
+            GameEntity defender = CreateCombatant(2u, 100f, 2, true);
+            Systems parry = CreateParryPipeline();
+
+            OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
+            StrikeWithKatana(parry, attacker, defender, claimedTick: 20u, arrivalTick: 30u);
+
+            Assert.That(defender.health.Current, Is.EqualTo(100f), "удар внутри окна обязан быть пойман");
+            parry.TearDown();
+        }
+
+        /// <remarks>Окну нужно начало: иначе удар, сделанный до нажатия защиты, парировался бы задним числом.</remarks>
+        [Test]
+        public void Parry_DoesNotCatchAStrikeMadeBeforeTheWindowOpened()
+        {
+            GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
+            GameEntity defender = CreateCombatant(2u, 100f, 2, true);
+            Systems parry = CreateParryPipeline();
+
+            OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
+            StrikeWithKatana(parry, attacker, defender, claimedTick: 5u, arrivalTick: 12u);
+
+            Assert.That(defender.health.Current, Is.EqualTo(80f), "удар до открытия окна не парируется");
+            parry.TearDown();
+        }
+
+        /// <remarks>Окно ловит один удар: израсходованное не ловит и тот, что был заявлен раньше пойманного.</remarks>
+        [Test]
+        public void Parry_SpentWindow_DoesNotCatchAnEarlierStrike()
+        {
+            GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
+            GameEntity defender = CreateCombatant(2u, 100f, 2, true);
+            Systems parry = CreateParryPipeline();
+
+            OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
+            StrikeWithKatana(parry, attacker, defender, claimedTick: 15u, arrivalTick: 15u);
+            StrikeWithKatana(parry, attacker, defender, claimedTick: 12u, arrivalTick: 16u);
+
+            Assert.That(defender.health.Current, Is.EqualTo(80f), "второй удар прошёл мимо израсходованного окна");
+            parry.TearDown();
+        }
+
+        private Systems CreateParryPipeline()
+        {
+            Systems systems = new Systems();
+            systems.Add(new ApplyParryRequestsSystem(_contexts));
+            systems.Add(new ValidateDamageRequestsSystem(_contexts));
+            systems.Add(new FilterDamageByPvPSystem(_contexts));
+            systems.Add(new FilterParriedDamageSystem(_contexts));
+            systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
+            systems.Add(new ApplyDamageSystem(_contexts));
+            systems.Add(new CleanupDamageRequestsSystem(_contexts));
+            systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
+            systems.Initialize();
+
+            return systems;
+        }
+
+        private void OpenParryWindow(Systems systems, GameEntity defender, int tick)
+        {
+            SetTick(tick);
+            _contexts.game.CreateEntity().AddParryRequest(defender.networkId.Value, PARRY_DURATION_TICKS, PARRY_STAGGER_TICKS);
+            systems.Execute();
+            systems.Cleanup();
+        }
+
+        private void StrikeWithKatana(Systems systems, GameEntity attacker, GameEntity defender, uint claimedTick, uint arrivalTick)
+        {
+            InputCommand strikeCommand = new InputCommand(claimedTick, float2.zero, 0f, 0f, false);
+            attacker.ReplaceInput(strikeCommand);
+
+            SetTick((int)arrivalTick);
+            CreateDamageRequest(defender.networkId.Value, attacker.networkId.Value, 20f, claimedTick);
+            systems.Execute();
+            systems.Cleanup();
         }
 
         private void SetTick(int tick)

@@ -27,33 +27,37 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         {
             DamageRequestComponent request = entity.damageRequest;
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
+            GameEntity attacker = request.SourceNetworkId == NO_SOURCE ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
             uint tick = (uint)_game.simulationTick.Value;
+            uint judgedTick = ParryWindowRules.JudgedTickOf(request, attacker, tick);
 
-            if (IsParrying(target, tick) == false)
+            if (IsParryingAt(target, judgedTick) == false)
                 return;
 
             entity.isDamageParried = true;
-            CloseParryWindow(target, tick);
+            SpendParryWindow(target, tick);
             EndGuard(target, tick);
 
-            if (request.SourceNetworkId == NO_SOURCE)
+            if (attacker == null)
                 return;
 
-            GameEntity attacker = _game.GetEntityWithNetworkId(request.SourceNetworkId);
             StaggerRules.Apply(attacker, target.parryWindow.StaggerTicks, tick);
         }
 
-        private static bool IsParrying(GameEntity target, uint tick)
+        private static bool IsParryingAt(GameEntity target, uint tick)
         {
             bool hasWindow = target != null && target.isEnabled && target.hasParryWindow;
 
-            return hasWindow && tick < target.parryWindow.UntilTick;
+            return hasWindow && ParryWindowRules.IsOpenAt(target.parryWindow, tick);
         }
 
-        /// <remarks>Окно ловит один удар; вместе с ним гаснет и обводка — игрок видит, что защита израсходована.</remarks>
-        private static void CloseParryWindow(GameEntity target, uint tick)
+        /// <remarks>
+        /// Окно ловит один удар и схлопывается в пустое <c>[сейчас, сейчас)</c>: не поймает ни следующий,
+        /// ни заявленный раньше. Вместе с ним гаснет обводка — игрок видит, что защита израсходована.
+        /// </remarks>
+        private static void SpendParryWindow(GameEntity target, uint tick)
         {
-            target.ReplaceParryWindow(tick, target.parryWindow.StaggerTicks);
+            target.ReplaceParryWindow(tick, tick, target.parryWindow.StaggerTicks);
         }
 
         /// <remarks>

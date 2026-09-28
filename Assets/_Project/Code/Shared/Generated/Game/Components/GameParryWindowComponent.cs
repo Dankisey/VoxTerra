@@ -11,17 +11,19 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent parryWindow { get { return (_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent)GetComponent(GameComponentsLookup.ParryWindow); } }
     public bool hasParryWindow { get { return HasComponent(GameComponentsLookup.ParryWindow); } }
 
-    public void AddParryWindow(uint newUntilTick, int newStaggerTicks) {
+    public void AddParryWindow(uint newOpenedAtTick, uint newUntilTick, int newStaggerTicks) {
         var index = GameComponentsLookup.ParryWindow;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent));
+        component.OpenedAtTick = newOpenedAtTick;
         component.UntilTick = newUntilTick;
         component.StaggerTicks = newStaggerTicks;
         AddComponent(index, component);
     }
 
-    public void ReplaceParryWindow(uint newUntilTick, int newStaggerTicks) {
+    public void ReplaceParryWindow(uint newOpenedAtTick, uint newUntilTick, int newStaggerTicks) {
         var index = GameComponentsLookup.ParryWindow;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent));
+        component.OpenedAtTick = newOpenedAtTick;
         component.UntilTick = newUntilTick;
         component.StaggerTicks = newStaggerTicks;
         ReplaceComponent(index, component);
