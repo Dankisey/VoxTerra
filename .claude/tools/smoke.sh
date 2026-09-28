@@ -24,4 +24,4 @@ for i in $(seq 1 40); do
 done
 
 echo "CONSOLE (non-Log):"
-unity command get_console_logs --format json 2>&1 | python -c "import sys,json; d=json.load(sys.stdin); [print(l['type'], '|', l['message'][:300]) for l in d['data']['result']['logs'] if l['type']!='Log']"
+unity command console --format json 2>&1 | python -c "import sys,json; d=json.load(sys.stdin); [print(e['logType'], '|', e['message'][:300]) for e in d['data']['result']['entries'] if e['logType']!='Log']"
