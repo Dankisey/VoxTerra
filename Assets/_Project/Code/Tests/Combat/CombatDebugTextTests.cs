@@ -1,4 +1,4 @@
-﻿using _Project.Code.Client.UI.CombatDebug;
+using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -97,7 +97,8 @@ namespace _Project.Code.Tests.Combat
         public void Build_WithoutTeam_ShowsNoValue()
         {
             CombatDebugContext context = new CombatDebugContext(
-                TICK, 7u, 0, false, false, 30L, CombatLagCompensationRejectReason.None);
+                TICK, 7u, 0, false, false, 30L, CombatLagCompensationRejectReason.None
+            );
 
             string text = CombatDebugText.Build(StateOf(), context);
 
@@ -113,7 +114,8 @@ namespace _Project.Code.Tests.Combat
         {
             CombatDebugContext context = new CombatDebugContext(
                 TICK, 7u, 2, true, true, 30L, CombatLagCompensationRejectReason.None,
-                default(AbilitySlots), true, 1.2f, 1.3f, 2);
+                default(AbilitySlots), true, 1.2f, 1.3f, 2
+            );
 
             string text = CombatDebugText.Build(StateOf(), context);
 

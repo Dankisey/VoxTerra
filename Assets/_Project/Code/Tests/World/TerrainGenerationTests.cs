@@ -66,8 +66,8 @@ namespace _Project.Code.Tests.World
 
             try
             {
-                for (int i = 0; i < first.Length; i++)
-                    Assert.That(second[i], Is.EqualTo(first[i]), "Воксель " + i);
+                for (int block = 0; block < first.Length; block++)
+                    Assert.That(second[block], Is.EqualTo(first[block]), "Воксель " + block);
             }
             finally
             {
@@ -102,9 +102,9 @@ namespace _Project.Code.Tests.World
             int lowest = Terrain.BaseHeight - Terrain.Amplitude;
             int highest = Terrain.BaseHeight + Terrain.Amplitude;
 
-            for (int i = -SAMPLE_COUNT; i < SAMPLE_COUNT; i++)
+            for (int sample = -SAMPLE_COUNT; sample < SAMPLE_COUNT; sample++)
             {
-                float2 column = new float2(i * SAMPLE_STEP, -i * SAMPLE_STEP);
+                float2 column = new float2(sample * SAMPLE_STEP, -sample * SAMPLE_STEP);
                 int height = TerrainShape.SurfaceHeight(column, GOLDEN_SEED, Terrain);
 
                 Assert.That(height, Is.InRange(lowest, highest));
@@ -271,9 +271,9 @@ namespace _Project.Code.Tests.World
         {
             int count = 0;
 
-            for (int i = 0; i < blocks.Length; i++)
+            for (int block = 0; block < blocks.Length; block++)
             {
-                if (blocks[i] == (byte)blockType)
+                if (blocks[block] == (byte)blockType)
                     count++;
             }
 

@@ -125,8 +125,8 @@ namespace _Project.Code.Tests.World
 
             Mesh();
 
-            for (int i = 0; i < _vertices.Length; i++)
-                Assert.That(_vertices[i].Color.a, Is.EqualTo(0), "Вершина " + i);
+            for (int vertex = 0; vertex < _vertices.Length; vertex++)
+                Assert.That(_vertices[vertex].Color.a, Is.EqualTo(0), "Вершина " + vertex);
         }
 
         [Test]
@@ -297,12 +297,12 @@ namespace _Project.Code.Tests.World
 
         private int IndexOfVertex(float3 position, float3 normal)
         {
-            for (int i = 0; i < _vertices.Length; i++)
+            for (int vertexIndex = 0; vertexIndex < _vertices.Length; vertexIndex++)
             {
-                ChunkVertex vertex = _vertices[i];
+                ChunkVertex vertex = _vertices[vertexIndex];
 
                 if (math.all(vertex.Position == position) && math.all(vertex.Normal == normal))
-                    return i;
+                    return vertexIndex;
             }
 
             Assert.Fail("Вершины с такой позицией и нормалью в меше нет.");

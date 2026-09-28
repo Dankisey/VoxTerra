@@ -52,8 +52,8 @@ namespace _Project.Code.Tests.Vox
         {
             Color32[] palette = new Color32[PALETTE_SIZE];
 
-            for (int i = 0; i < PALETTE_SIZE; i++)
-                palette[i] = new Color32(255, 255, 255, 255);
+            for (int entry = 0; entry < PALETTE_SIZE; entry++)
+                palette[entry] = new Color32(255, 255, 255, 255);
 
             palette[colorIndex] = color;
 
@@ -97,9 +97,9 @@ namespace _Project.Code.Tests.Vox
 
             WriteChunkHeader(writer, "RGBA", PALETTE_SIZE * BYTES_PER_COLOR, 0);
 
-            for (int i = 0; i < PALETTE_SIZE; i++)
+            for (int colorIndex = 0; colorIndex < PALETTE_SIZE; colorIndex++)
             {
-                Color32 color = i + 1 < PALETTE_SIZE ? palette[i + 1] : new Color32(0, 0, 0, 0);
+                Color32 color = colorIndex + 1 < PALETTE_SIZE ? palette[colorIndex + 1] : new Color32(0, 0, 0, 0);
 
                 writer.Write(color.r);
                 writer.Write(color.g);

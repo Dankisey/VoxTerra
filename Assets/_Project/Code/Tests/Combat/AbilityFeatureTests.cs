@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
@@ -199,7 +199,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 enemy.health.Current,
                 Is.EqualTo(100f - TRAP_DAMAGE * 2f).Within(0.0001f),
-                "ловушка не тикнула во второй раз ровно через свой период");
+                "ловушка не тикнула во второй раз ровно через свой период"
+            );
 
             for (uint tick = 2u + (uint)TRAP_PERIOD_TICKS; tick <= 2u + (uint)TRAP_LIFETIME_TICKS; tick++)
                 ExecuteAndClean(tick);
@@ -293,7 +294,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 caster.combatActionState.ActionId,
                 Is.EqualTo((ushort)CombatActionId.None),
-                "стойка защиты осталась стоять после пойманного удара");
+                "стойка защиты осталась стоять после пойманного удара"
+            );
         }
 
         /// <remarks>
@@ -313,7 +315,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 math.length(state.PendingImpulse),
                 Is.EqualTo(0f).Within(0.0001f),
-                "отскок сработал прямо в тик нажатия, не отстояв замах");
+                "отскок сработал прямо в тик нажатия, не отстояв замах"
+            );
 
             state = Step(state, Idle(2u), slots);
 
@@ -340,7 +343,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 caster.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken),
                 Is.EqualTo(MARK_DAMAGE_TAKEN_MULTIPLIER).Within(0.0001f),
-                "метка не встала, и снимать нечего");
+                "метка не встала, и снимать нечего"
+            );
 
             StartAbility(caster, BATTLE_CRY_ID, 0, 2u);
             ExecuteAndClean(2u);
@@ -352,11 +356,13 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 caster.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken),
                 Is.EqualTo(1f).Within(0.0001f),
-                "второе дыхание не сняло чужую метку");
+                "второе дыхание не сняло чужую метку"
+            );
             Assert.That(
                 caster.moveSpeed.Value,
                 Is.EqualTo(BASE_MOVE_SPEED * BATTLE_CRY_SPEED_MULTIPLIER).Within(0.0001f),
-                "второе дыхание сняло собственный клич");
+                "второе дыхание сняло собственный клич"
+            );
         }
 
         /// <remarks>
@@ -377,7 +383,8 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(
                 caster.effectInvulnerabilityUntilTick.Value,
-                Is.EqualTo(1u + (uint)SMOKE_SCREEN_INVULNERABLE_TICKS));
+                Is.EqualTo(1u + (uint)SMOKE_SCREEN_INVULNERABLE_TICKS)
+            );
 
             StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
             ExecuteAndClean(2u);
@@ -767,7 +774,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 target.health.Current,
                 Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f),
-                "способность с активной фазой в один тик не выпустила эффекты ровно один раз");
+                "способность с активной фазой в один тик не выпустила эффекты ровно один раз"
+            );
         }
 
         /// <summary>Кладёт в сущность то же, что кладёт мост после шага владельца.</summary>
@@ -784,7 +792,8 @@ namespace _Project.Code.Tests.Combat
                 state.ComboIndex,
                 state.LockedYaw,
                 state.ActionClaimedTick,
-                state.ActionRequestId);
+                state.ActionRequestId
+            );
             entity.ReplaceCombatActionTarget(state.ActionTargetNetworkId);
         }
 
@@ -901,7 +910,8 @@ namespace _Project.Code.Tests.Combat
                 TARGET_HEIGHT,
                 60f,
                 0,
-                1f);
+                1f
+            );
 
             AbilityDefinition dashStrike = AbilityDefinition.Create(
                 DASH_STRIKE_ID,
@@ -911,7 +921,8 @@ namespace _Project.Code.Tests.Combat
                 1,
                 4,
                 new TargetsInVolumeCombatTargetingData(sector, 4),
-                new DamageCombatEffectData(DASH_STRIKE_DAMAGE, physical));
+                new DamageCombatEffectData(DASH_STRIKE_DAMAGE, physical)
+            );
 
             AbilityDefinition shockwave = AbilityDefinition.Create(
                 SHOCKWAVE_ID,
@@ -922,7 +933,8 @@ namespace _Project.Code.Tests.Combat
                 4,
                 new RadialAroundSelfCombatTargetingData(3f),
                 new DamageCombatEffectData(20f, physical),
-                new KnockbackCombatEffectData(8f));
+                new KnockbackCombatEffectData(8f)
+            );
 
             AbilityDefinition heal = AbilityDefinition.Create(
                 HEAL_ID,
@@ -932,7 +944,8 @@ namespace _Project.Code.Tests.Combat
                 1,
                 4,
                 new SelfCombatTargetingData(),
-                new HealCombatEffectData(25f));
+                new HealCombatEffectData(25f)
+            );
 
             AbilityDefinition battleCry = AbilityDefinition.Create(
                 BATTLE_CRY_ID,
@@ -945,8 +958,10 @@ namespace _Project.Code.Tests.Combat
                     8f,
                     CombatRuntimeLimits.TARGET_CAPACITY,
                     CombatTargetSide.Allies,
-                    true),
-                new ModifyStatCombatEffectData(moveSpeed, 0f, BATTLE_CRY_SPEED_MULTIPLIER, 60));
+                    true
+                ),
+                new ModifyStatCombatEffectData(moveSpeed, 0f, BATTLE_CRY_SPEED_MULTIPLIER, 60)
+            );
 
             AbilityDefinition mark = AbilityDefinition.Create(
                 MARK_ID,
@@ -956,7 +971,8 @@ namespace _Project.Code.Tests.Combat
                 1,
                 4,
                 new AimedTargetCombatTargetingData(MARK_REACH),
-                new ModifyStatCombatEffectData(damageTaken, 0f, MARK_DAMAGE_TAKEN_MULTIPLIER, 60));
+                new ModifyStatCombatEffectData(damageTaken, 0f, MARK_DAMAGE_TAKEN_MULTIPLIER, 60)
+            );
 
             AbilityDefinition nearestStrike = AbilityDefinition.Create(
                 NEAREST_STRIKE_ID,
@@ -966,7 +982,8 @@ namespace _Project.Code.Tests.Combat
                 1,
                 4,
                 new TargetsInVolumeCombatTargetingData(sector, 1),
-                new DamageCombatEffectData(NEAREST_STRIKE_DAMAGE, physical));
+                new DamageCombatEffectData(NEAREST_STRIKE_DAMAGE, physical)
+            );
 
             AbilityDefinition leap = AbilityDefinition.Create(
                 LEAP_ID,
@@ -976,7 +993,8 @@ namespace _Project.Code.Tests.Combat
                 1,
                 4,
                 new AbilitySelfImpulse(LEAP_SPEED, LEAP_LIFT_SHARE, true),
-                new SelfCombatTargetingData());
+                new SelfCombatTargetingData()
+            );
 
             AbilityDefinition secondWind = AbilityDefinition.Create(
                 SECOND_WIND_ID,
@@ -987,7 +1005,8 @@ namespace _Project.Code.Tests.Combat
                 4,
                 new SelfCombatTargetingData(),
                 new HealCombatEffectData(10f),
-                new CleanseCombatEffectData());
+                new CleanseCombatEffectData()
+            );
 
             AbilityDefinition smokeScreen = AbilityDefinition.Create(
                 SMOKE_SCREEN_ID,
@@ -997,7 +1016,8 @@ namespace _Project.Code.Tests.Combat
                 1,
                 4,
                 new SelfCombatTargetingData(),
-                new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS));
+                new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS)
+            );
 
             ZoneDefinition trapZone = ZoneDefinition.Create(
                 TRAP_ZONE_ID,
@@ -1006,7 +1026,8 @@ namespace _Project.Code.Tests.Combat
                 TRAP_LIFETIME_TICKS,
                 TRAP_PERIOD_TICKS,
                 new DamageCombatEffectData(TRAP_DAMAGE, physical),
-                new ModifyStatCombatEffectData(moveSpeed, 0f, 0.5f, TRAP_PERIOD_TICKS));
+                new ModifyStatCombatEffectData(moveSpeed, 0f, 0.5f, TRAP_PERIOD_TICKS)
+            );
 
             AbilityDefinition trap = AbilityDefinition.Create(
                 TRAP_ID,
@@ -1016,7 +1037,8 @@ namespace _Project.Code.Tests.Combat
                 1,
                 4,
                 new DirectionCombatTargetingData(4f),
-                new SpawnZoneCombatEffectData(trapZone));
+                new SpawnZoneCombatEffectData(trapZone)
+            );
 
             AbilityDefinition parry = AbilityDefinition.Create(
                 PARRY_ID,
@@ -1026,13 +1048,15 @@ namespace _Project.Code.Tests.Combat
                 1,
                 4,
                 new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, PARRY_STAGGER_TICKS));
+                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, PARRY_STAGGER_TICKS)
+            );
 
             StatusDefinition burn = StatusDefinition.Create(
                 BURN_STATUS_ID,
                 60,
                 10,
-                new DamageCombatEffectData(2f, physical));
+                new DamageCombatEffectData(2f, physical)
+            );
 
             ProjectileDefinition arrow = ProjectileDefinition.Create(
                 ARROW_PROJECTILE_ID,
@@ -1042,7 +1066,8 @@ namespace _Project.Code.Tests.Combat
                 90,
                 0.5f,
                 new DamageCombatEffectData(5f, physical),
-                new ApplyStatusCombatEffectData(burn));
+                new ApplyStatusCombatEffectData(burn)
+            );
 
             AbilityDefinition burningVolley = AbilityDefinition.Create(
                 BURNING_VOLLEY_ID,
@@ -1052,7 +1077,8 @@ namespace _Project.Code.Tests.Combat
                 1,
                 4,
                 new SelfCombatTargetingData(),
-                VolleyEffects(arrow, moveSpeed));
+                VolleyEffects(arrow, moveSpeed)
+            );
 
             return new CombatCatalogData(
                 new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen, trap, parry, secondWind, nearestStrike },
@@ -1109,7 +1135,8 @@ namespace _Project.Code.Tests.Combat
             caster.ReplaceAbilityLoadout(
                 slot == 0 ? abilityId : (ushort)0,
                 slot == 1 ? abilityId : (ushort)0,
-                slot == 2 ? abilityId : (ushort)0);
+                slot == 2 ? abilityId : (ushort)0
+            );
             caster.ReplaceInput(new InputCommand(tick, float2.zero, 0f, 0f, false));
             caster.ReplaceCombatActionState(
                 (ushort)CombatActionId.Ability,
@@ -1121,7 +1148,8 @@ namespace _Project.Code.Tests.Combat
                 slot,
                 0f,
                 tick,
-                (ushort)tick);
+                (ushort)tick
+            );
         }
 
         /// <summary>Ставит метку так, будто в тик старта под перекрестием стояла эта цель.</summary>
@@ -1144,7 +1172,8 @@ namespace _Project.Code.Tests.Combat
                 0,
                 0f,
                 0u,
-                0);
+                0
+            );
         }
 
         /// <summary>Исполнитель способности: он в своей команде, всё остальное — чужие.</summary>
@@ -1222,7 +1251,8 @@ namespace _Project.Code.Tests.Combat
                 button,
                 byte.MinValue,
                 1,
-                tick);
+                tick
+            );
         }
 
         private static InputCommand AimAbility(uint tick, PlayerInputButtons button, uint aimTargetNetworkId, float3 aimPoint)

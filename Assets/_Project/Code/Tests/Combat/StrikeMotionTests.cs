@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
@@ -92,7 +92,8 @@ namespace _Project.Code.Tests.Combat
                 new StrikePose(new Vector3(0.2f, 1f, 0.3f), Vector3.up),
                 new StrikePose(new Vector3(-0.2f, 0.6f, 0.5f), Vector3.forward),
                 new Vector3(0f, 0.3f, 0f),
-                new Vector3(0f, 0.4f, 0f));
+                new Vector3(0f, 0.4f, 0f)
+            );
 
             StrikeSample start = StrikeMotion.EvaluatePhase(phase, 0f);
             StrikeSample end = StrikeMotion.EvaluatePhase(phase, 1f);
@@ -116,12 +117,14 @@ namespace _Project.Code.Tests.Combat
                 new StrikePose(from, Vector3.up),
                 new StrikePose(to, Vector3.up),
                 Vector3.zero,
-                Vector3.zero);
+                Vector3.zero
+            );
             StrikePhaseMotion bent = new StrikePhaseMotion(
                 new StrikePose(from, Vector3.up),
                 new StrikePose(to, Vector3.up),
                 new Vector3(0f, 0f, 0.5f),
-                Vector3.zero);
+                Vector3.zero
+            );
 
             float3 middleOfStraight = StrikeMotion.EvaluatePhase(straight, 0.5f).Hand;
             float3 middleOfBent = StrikeMotion.EvaluatePhase(bent, 0.5f).Hand;
@@ -190,7 +193,8 @@ namespace _Project.Code.Tests.Combat
                         Assert.That(
                             math.distance(foot, new float3(0f, HIP_HEIGHT, 0f)),
                             Is.LessThanOrEqualTo(LEG_REACH),
-                            where + ": стопа ушла от таза дальше длины ноги");
+                            where + ": стопа ушла от таза дальше длины ноги"
+                        );
                     }
                 }
             }
@@ -289,7 +293,8 @@ namespace _Project.Code.Tests.Combat
                     Assert.That(
                         degrees,
                         Is.GreaterThan(MIN_FINISH_SPREAD_DEGREES),
-                        "удары " + (left + 1) + " и " + (right + 1) + " кончаются одной позой");
+                        "удары " + (left + 1) + " и " + (right + 1) + " кончаются одной позой"
+                    );
                 }
             }
         }
@@ -318,14 +323,16 @@ namespace _Project.Code.Tests.Combat
                     Assert.That(
                         finish.HoldShare,
                         Is.GreaterThan(MIN_SHEATHE_HOLD_SHARE),
-                        "Поза " + animation.name + ": ното начинается раньше, чем поза успевает постоять");
+                        "Поза " + animation.name + ": ното начинается раньше, чем поза успевает постоять"
+                    );
 
                     continue;
                 }
 
                 float hand = math.distance((float3)finish.From.Hand, (float3)finish.To.Hand);
                 float blade = math.degrees(math.acos(math.clamp(
-                    math.dot((float3)finish.From.BladeDirection, (float3)finish.To.BladeDirection), -1f, 1f)));
+                    math.dot((float3)finish.From.BladeDirection, (float3)finish.To.BladeDirection), -1f, 1f
+                )));
 
                 Assert.That(hand, Is.LessThan(MAX_FINISH_DRIFT), "Поза " + animation.name + ": кисть уехала за фиксацию");
                 Assert.That(blade, Is.LessThan(MAX_FINISH_BLADE_DEGREES), "Поза " + animation.name + ": клинок повернулся за фиксацию");
@@ -466,7 +473,8 @@ namespace _Project.Code.Tests.Combat
                 StrikeSample sample = StrikeMotion.Evaluate(
                     animation.Motion,
                     CombatActionPhase.Active,
-                    (float)index / SAMPLES);
+                    (float)index / SAMPLES
+                );
                 string where = "парирование, t=" + (float)index / SAMPLES;
 
                 Assert.That(math.abs(sample.BladeDirection.y), Is.LessThan(0.2f), where + ": клинок не горизонтален");
@@ -476,7 +484,8 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     DistanceToBlade(sample, sample.OffHand),
                     Is.LessThan(0.12f),
-                    where + ": вторая кисть не лежит на лезвии");
+                    where + ": вторая кисть не лежит на лезвии"
+                );
             }
         }
 
@@ -503,7 +512,8 @@ namespace _Project.Code.Tests.Combat
         /// </remarks>
         private static Dictionary<StrikeAnimation, float> DirectedStrikes(
             CombatCatalog combat,
-            CombatAnimationCatalog presentation)
+            CombatAnimationCatalog presentation
+        )
         {
             Dictionary<StrikeAnimation, float> strikes = new Dictionary<StrikeAnimation, float>();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
@@ -561,10 +571,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 math.distance((float3)left.Hand, (float3)right.Hand),
                 Is.LessThan(MAX_CHAIN_GAP),
-                where + ": кисть прыгает между фазами");
+                where + ": кисть прыгает между фазами"
+            );
 
             float degrees = math.degrees(math.acos(math.clamp(
-                math.dot((float3)left.BladeDirection, (float3)right.BladeDirection), -1f, 1f)));
+                math.dot((float3)left.BladeDirection, (float3)right.BladeDirection), -1f, 1f
+            )));
 
             Assert.That(degrees, Is.LessThan(MAX_CHAIN_BLADE_DEGREES), where + ": клинок прыгает между фазами");
         }
@@ -597,7 +609,8 @@ namespace _Project.Code.Tests.Combat
                     StrikeSample sample = StrikeMotion.Evaluate(
                         animation.Motion,
                         CombatActionPhase.Active,
-                        (float)index / SAMPLES);
+                        (float)index / SAMPLES
+                    );
                     float3 point = animation.Motion.FootSide == StrikeFootSide.None
                         ? StrikeMotion.TipOf(sample)
                         : sample.Foot;
@@ -614,7 +627,8 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     reach,
                     Is.GreaterThanOrEqualTo(pair.Value * MIN_REACH_SHARE),
-                    "Поза " + animation.name + ": удар не уходит вперёд по своему конусу " + pair.Value);
+                    "Поза " + animation.name + ": удар не уходит вперёд по своему конусу " + pair.Value
+                );
 
                 if (animation.Motion.FootSide == StrikeFootSide.None)
                     continue;
@@ -627,7 +641,8 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     pair.Value,
                     Is.GreaterThanOrEqualTo(reach),
-                    "Поза " + animation.name + ": движение уходит за свой конус " + pair.Value);
+                    "Поза " + animation.name + ": движение уходит за свой конус " + pair.Value
+                );
             }
         }
 
@@ -655,7 +670,8 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     action.HitShape.Radius,
                     Is.EqualTo(reach).Within(0.06f),
-                    "Удар " + index + ": конус " + action.HitShape.Radius + " против досягаемости " + reach);
+                    "Удар " + index + ": конус " + action.HitShape.Radius + " против досягаемости " + reach
+                );
             }
         }
 
@@ -667,7 +683,8 @@ namespace _Project.Code.Tests.Combat
             for (int index = 0; index <= SAMPLES; index++)
             {
                 float3 tip = StrikeMotion.TipOf(
-                    StrikeMotion.Evaluate(motion, CombatActionPhase.Active, (float)index / SAMPLES));
+                    StrikeMotion.Evaluate(motion, CombatActionPhase.Active, (float)index / SAMPLES)
+                );
 
                 if (tip.z <= 0f || math.abs(math.degrees(math.atan2(tip.x, tip.z))) > 60f)
                     continue;
@@ -704,7 +721,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 presentation.TryGetStrike(weapon, comboIndex, out StrikeAnimation strike),
                 Is.True,
-                "у удара " + comboIndex + " нет ответа отображения");
+                "у удара " + comboIndex + " нет ответа отображения"
+            );
 
             return strike;
         }
@@ -714,7 +732,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 presentation.TryGetAbility(ability, out StrikeAnimation strike),
                 Is.True,
-                "способность " + ability.Id + ": нет ответа отображения");
+                "способность " + ability.Id + ": нет ответа отображения"
+            );
 
             return strike;
         }
@@ -735,7 +754,8 @@ namespace _Project.Code.Tests.Combat
                 float depth = StrikeMotion.BodyPenetration(
                     StrikeMotion.Evaluate(animation.Motion, phase, t),
                     SCALE,
-                    withBlade);
+                    withBlade
+                );
 
                 if (depth > worst)
                 {
@@ -747,7 +767,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 worst,
                 Is.LessThan(ALLOWED_PENETRATION),
-                "Поза " + animation.name + ", фаза " + phase + ": клинок в теле на " + worst + " м при t=" + worstAt);
+                "Поза " + animation.name + ", фаза " + phase + ": клинок в теле на " + worst + " м при t=" + worstAt
+            );
         }
 
         private static CombatAnimationCatalog LoadPresentation()

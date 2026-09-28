@@ -21,7 +21,8 @@ namespace _Project.Code.Tests.Combat
                 2f,
                 math.radians(45f),
                 0,
-                1f);
+                1f
+            );
             HitboxPose front = Pose(7u, CombatHitShape.Capsule(new float3(0f, 0f, 1.5f), 0.3f, 1.7f, 0, 1f));
             HitboxPose side = Pose(8u, CombatHitShape.Capsule(new float3(1.8f, 0f, 0f), 0.3f, 1.7f, 0, 1f));
 
@@ -41,7 +42,8 @@ namespace _Project.Code.Tests.Combat
                 0f,
                 0f,
                 0,
-                1f);
+                1f
+            );
             HitboxPose pose = new HitboxPose(9u, new List<CombatHitShape>
             {
                 new CombatHitShape(CombatHitShapeType.Sphere, new float3(0.5f, 0f, 0f), 0f, 0.2f, 0f, 0f, 3, 1.5f),
@@ -66,7 +68,8 @@ namespace _Project.Code.Tests.Combat
                 0f,
                 0f,
                 0,
-                1f));
+                1f
+            ));
             HitboxPose capsule = Pose(5u, CombatHitShape.Capsule(new float3(0.65f, 0f, 0f), 0.25f, 1.5f, 0, 1f));
 
             Assert.That(CombatHitQuery.TryHit(attack, sphere, out _), Is.True);

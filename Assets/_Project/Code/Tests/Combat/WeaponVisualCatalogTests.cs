@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
@@ -85,7 +85,8 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     CombatActionPhases.Contains(CombatActionPhaseMask.Everything, phase),
                     Is.True,
-                    "Фаза " + phase + " не входит в CombatActionPhaseMask.Everything");
+                    "Фаза " + phase + " не входит в CombatActionPhaseMask.Everything"
+                );
             }
         }
 
@@ -101,7 +102,8 @@ namespace _Project.Code.Tests.Combat
                 null,
                 new WeaponVisualPlacement(true, CreatureBone.RightHand, Vector3.zero, Vector3.zero),
                 new WeaponVisualPlacement(true, CreatureBone.Hips, Vector3.zero, Vector3.zero),
-                CombatActionPhaseMask.None);
+                CombatActionPhaseMask.None
+            );
 
             Assert.That(piece.IsVisibleIn(CombatActionPhase.Neutral), Is.True);
             Assert.That(piece.IsVisibleIn(CombatActionPhase.Dead), Is.True);
@@ -134,7 +136,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(nock.Holstered.IsVisible, Is.False, "У убранного лука стрелы на тетиве нет");
             Assert.That(nock.FollowsBowString, Is.True, "Хвост стрелы не следует за тянущей кистью");
             Assert.That(nock.Mesh.bounds.min.y, Is.EqualTo(0f).Within(POSITION_TOLERANCE),
-                "пивот стрелы стоит не на хвосте");
+                "пивот стрелы стоит не на хвосте"
+            );
             Assert.That(nock.Mesh.bounds.size.y, Is.GreaterThan(0.8f), "стрела всё ещё короче 0.8 м");
         }
 
@@ -341,7 +344,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 Vector3.Cross(delta, sheathAxis).magnitude,
                 Is.EqualTo(0f).Within(0.001f),
-                "Пивот клинка ушёл с осевой линии ножен");
+                "Пивот клинка ушёл с осевой линии ножен"
+            );
 
             // Проверка по <b>мешам</b>, а не по числам в ассете: разъехались они как раз
             // из-за пивота модели, а его в ассете не видно. Цуба обязана сесть в устье.
@@ -349,9 +353,11 @@ namespace _Project.Code.Tests.Combat
             Bounds sheathBounds = katana.Pieces[1].Mesh.bounds;
 
             Assert.That(
-                bladeBounds.center.x, Is.EqualTo(0f).Within(0.001f), "Пивот клинка смещён по ширине");
+                bladeBounds.center.x, Is.EqualTo(0f).Within(0.001f), "Пивот клинка смещён по ширине"
+            );
             Assert.That(
-                bladeBounds.center.z, Is.EqualTo(0f).Within(0.001f), "Пивот клинка смещён по глубине");
+                bladeBounds.center.z, Is.EqualTo(0f).Within(0.001f), "Пивот клинка смещён по глубине"
+            );
 
             Vector3 tsuba = blade.Offset + Quaternion.Euler(blade.Rotation) * new Vector3(0f, TSUBA_ABOVE_GRIP, 0f);
             Vector3 mouth = sheath.Offset + Quaternion.Euler(sheath.Rotation) * new Vector3(0f, sheathBounds.max.y, 0f);
@@ -365,7 +371,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 (bladeTip - sheathBottom).magnitude,
                 Is.InRange(0.02f, 0.15f),
-                "Клинок либо не помещается в ножны, либо болтается в них");
+                "Клинок либо не помещается в ножны, либо болтается в них"
+            );
         }
 
         [Test]
@@ -381,7 +388,8 @@ namespace _Project.Code.Tests.Combat
                 new WeaponVisual(Weapon(1), "Katana", VisiblePiece("Blade")),
                 new WeaponVisual(Weapon(1), "Bow", VisiblePiece("Bow")),
                 new WeaponVisual(null, "Broken"),
-                new WeaponVisual(Weapon(2), "Hidden", HiddenPiece("Ghost")));
+                new WeaponVisual(Weapon(2), "Hidden", HiddenPiece("Ghost"))
+            );
 
             Assert.That(WeaponVisualCatalogValidator.IsValid(catalog, errors), Is.False);
             Assert.That(errors.Count, Is.EqualTo(4), string.Join("; ", errors));
@@ -401,7 +409,8 @@ namespace _Project.Code.Tests.Combat
                 name,
                 Resources.GetBuiltinResource<Mesh>("Cube.fbx"),
                 new WeaponVisualPlacement(true, CreatureBone.RightHand, Vector3.zero, Vector3.zero),
-                new WeaponVisualPlacement(true, CreatureBone.Hips, Vector3.zero, Vector3.zero));
+                new WeaponVisualPlacement(true, CreatureBone.Hips, Vector3.zero, Vector3.zero)
+            );
         }
 
         private static WeaponVisualPiece HiddenPiece(string name)
@@ -410,7 +419,8 @@ namespace _Project.Code.Tests.Combat
                 name,
                 Resources.GetBuiltinResource<Mesh>("Cube.fbx"),
                 new WeaponVisualPlacement(false, CreatureBone.RightHand, Vector3.zero, Vector3.zero),
-                new WeaponVisualPlacement(false, CreatureBone.Hips, Vector3.zero, Vector3.zero));
+                new WeaponVisualPlacement(false, CreatureBone.Hips, Vector3.zero, Vector3.zero)
+            );
         }
 
         /// <remarks>
@@ -460,7 +470,8 @@ namespace _Project.Code.Tests.Combat
             Transform[] bones,
             WeaponVisual weapon,
             WeaponVisualPiece piece,
-            WeaponVisualPlacement placement)
+            WeaponVisualPlacement placement
+        )
         {
             if (placement.IsVisible == false || piece.Mesh == null || IsHand(placement.Bone))
                 return;
@@ -481,11 +492,13 @@ namespace _Project.Code.Tests.Combat
                     Vector3 local = new Vector3(
                         bounds.center.x + SignOf(corner, 0) * bounds.extents.x,
                         bounds.center.y + ((float)step / BODY_CHECK_STEPS - 0.5f) * bounds.size.y,
-                        bounds.center.z + SignOf(corner, 1) * bounds.extents.z);
+                        bounds.center.z + SignOf(corner, 1) * bounds.extents.z
+                    );
 
                     worst = math.max(
                         worst,
-                        CharacterBodyVolume.Penetration(origin + rotation * local, 0f, 1f));
+                        CharacterBodyVolume.Penetration(origin + rotation * local, 0f, 1f)
+                    );
                 }
             }
 

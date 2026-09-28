@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems;
@@ -56,7 +56,8 @@ namespace _Project.Code.Tests.Combat
             bool targetPvP,
             byte sourceTeam,
             byte targetTeam,
-            float expectedHealth)
+            float expectedHealth
+        )
         {
             GameEntity source = CreateCombatant(1u, 100f, sourceTeam, sourcePvP);
             GameEntity target = CreateCombatant(2u, 100f, targetTeam, targetPvP);
@@ -90,7 +91,8 @@ namespace _Project.Code.Tests.Combat
                 0,
                 0f,
                 0u,
-                0);
+                0
+            );
             target.ReplaceDodgeIFramesUntilTick(13u);
             CreateDamageRequest(target.networkId.Value, source.networkId.Value, 20f, 6u);
             ExecuteAndClean(6u);
@@ -133,16 +135,16 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(target.health.Current, Is.EqualTo(50f));
 
+            float healthAfterOneRegen = 50f + HealthDefinition.DEFAULT_REGEN_PER_TICK;
+
             ExecuteAndClean((uint)HealthDefinition.DEFAULT_REGEN_DELAY_TICKS);
 
-            Assert.That(target.health.Current, Is.EqualTo(
-                50f + HealthDefinition.DEFAULT_REGEN_PER_TICK).Within(0.00001f));
+            Assert.That(target.health.Current, Is.EqualTo(healthAfterOneRegen).Within(0.00001f));
 
             target.ReplaceCombatModeUntilTick(200u);
             ExecuteAndClean(100u);
 
-            Assert.That(target.health.Current, Is.EqualTo(
-                50f + HealthDefinition.DEFAULT_REGEN_PER_TICK).Within(0.00001f));
+            Assert.That(target.health.Current, Is.EqualTo(healthAfterOneRegen).Within(0.00001f));
         }
 
         [Test]
@@ -164,7 +166,8 @@ namespace _Project.Code.Tests.Combat
                 0,
                 0f,
                 0u,
-                0);
+                0
+            );
 
             ExecuteAndClean(9u);
 
@@ -177,7 +180,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.position.Value, Is.EqualTo(new float3(2f, 3f, 4f)));
             Assert.That(target.stamina.Value, Is.EqualTo(DodgeDefinition.Default.StaminaMax));
             Assert.That(target.spawnProtectionUntilTick.Value, Is.EqualTo(
-                10u + (uint)HealthDefinition.DEFAULT_SPAWN_PROTECTION_TICKS));
+                10u + (uint)HealthDefinition.DEFAULT_SPAWN_PROTECTION_TICKS
+            ));
             Assert.That(target.combatActionState.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
         }
 
@@ -395,7 +399,8 @@ namespace _Project.Code.Tests.Combat
                 1,
                 tick,
                 0u,
-                isIndirect);
+                isIndirect
+            );
         }
 
         private void ExecuteAndClean(uint tick)

@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
@@ -114,7 +114,8 @@ namespace _Project.Code.Tests.Net
                 known.Filled(MissingCommand(LOCAL_TICK + 1u)),
                 Body(),
                 _world,
-                _world.MovementSettings);
+                _world.MovementSettings
+            );
 
             Assert.That(CombatMode.IsActive(state.CombatModeUntilTick, NETWORK_TICK + 1u), Is.False);
             Assert.That(result.Movement.Yaw, Is.EqualTo(bodyYawBefore));
@@ -134,7 +135,8 @@ namespace _Project.Code.Tests.Net
                 known.Filled(MissingCommand(LOCAL_TICK + 1u)),
                 Body(),
                 _world,
-                _world.MovementSettings);
+                _world.MovementSettings
+            );
 
             Assert.That(result.Movement.Yaw, Is.EqualTo(LOOK_YAW).Within(1e-5f));
         }
@@ -151,7 +153,8 @@ namespace _Project.Code.Tests.Net
                 PlayerInputButtons.None,
                 byte.MinValue,
                 0,
-                NETWORK_TICK);
+                NETWORK_TICK
+            );
         }
 
         /// <summary>Команда, которой не было: FishNet заполняет в ней только номер тика.</summary>

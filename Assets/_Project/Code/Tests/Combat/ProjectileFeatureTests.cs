@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
@@ -133,7 +133,8 @@ namespace _Project.Code.Tests.Combat
                 PlayerInputButtons.None,
                 byte.MinValue,
                 1,
-                6u));
+                6u
+            ));
             source.AddCombatActionState(
                 (ushort)CombatActionId.Bow,
                 (byte)CombatActionPhase.Release,
@@ -144,7 +145,8 @@ namespace _Project.Code.Tests.Combat
                 0,
                 0f,
                 0u,
-                1);
+                1
+            );
             SetTick(9u);
 
             systems.Execute();
@@ -155,18 +157,21 @@ namespace _Project.Code.Tests.Combat
             float maximumDistance = ProjectileAim.SightDistance(
                 _bow.MinSpeed,
                 _arrow.Gravity,
-                _bow.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA);
+                _bow.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA
+            );
             float3 aimPoint = ProjectileAim.PointOf(
                 new TestWorld(),
                 _catalog.Aim,
                 float3.zero,
                 input,
-                maximumDistance);
+                maximumDistance
+            );
             float3 expectedVelocity = ProjectileAim.VelocityToward(
                 expectedPosition,
                 aimPoint,
                 _bow.MinSpeed,
-                _arrow.Gravity);
+                _arrow.Gravity
+            );
 
             ProjectileMotion.MoveThroughVoxels(new TestWorld(), _arrow, ref expectedPosition, ref expectedVelocity, out _);
             ProjectileMotion.MoveThroughVoxels(new TestWorld(), _arrow, ref expectedPosition, ref expectedVelocity, out _);
@@ -400,13 +405,15 @@ namespace _Project.Code.Tests.Combat
                 byte.MinValue,
                 1,
                 0u,
-                new float3(0.75f, 1.48f, -2f));
+                new float3(0.75f, 1.48f, -2f)
+            );
             float3 aimPoint = ProjectileAim.PointOf(
                 new TestWorld(),
                 _catalog.Aim,
                 float3.zero,
                 input,
-                _bow.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA);
+                _bow.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA
+            );
             float3 velocity = ProjectileAim.VelocityToward(launchPosition, aimPoint, _bow.MinSpeed, _arrow.Gravity);
 
             Assert.That(velocity.x, Is.GreaterThan(0f));

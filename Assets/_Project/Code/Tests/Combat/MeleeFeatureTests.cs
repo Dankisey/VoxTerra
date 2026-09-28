@@ -273,7 +273,8 @@ namespace _Project.Code.Tests.Combat
                 0,
                 0f,
                 0u,
-                0);
+                0
+            );
 
             return entity;
         }

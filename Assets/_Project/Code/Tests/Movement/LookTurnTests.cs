@@ -221,7 +221,8 @@ namespace _Project.Code.Tests.Movement
                 math.radians(bodyDegrees),
                 math.radians(lookDegrees),
                 isMoving,
-                _settings);
+                _settings
+            );
 
             return math.degrees(turned);
         }

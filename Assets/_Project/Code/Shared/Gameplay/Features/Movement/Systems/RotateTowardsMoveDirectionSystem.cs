@@ -11,7 +11,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         public RotateTowardsMoveDirectionSystem(Contexts contexts, MovementSettings settings)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Direction, GameMatcher.Rotation)
-                .NoneOf(GameMatcher.PredictedMovement))
+                .NoneOf(GameMatcher.PredictedMovement)
+            )
         {
             _settings = settings;
         }

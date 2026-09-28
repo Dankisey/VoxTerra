@@ -475,7 +475,8 @@ namespace _Project.Code.Tests.Characters
             _world.PlaceWall(
                 new int3(-3, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, STEP_FROM_Z),
                 new int3(3, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, STEP_TO_Z),
-                BlockType.Stone);
+                BlockType.Stone
+            );
         }
 
         private CreatureBody Assemble(float3 feet)

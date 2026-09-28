@@ -121,8 +121,8 @@ namespace _Project.Code.Tests.Characters
             List<CharacterPart> parts = FullSet();
             byte[] attachments = new byte[CharacterCatalogLimits.MAX_ATTACHMENTS + 1];
 
-            for (int i = 0; i < attachments.Length; i++)
-                attachments[i] = 7;
+            for (int attachment = 0; attachment < attachments.Length; attachment++)
+                attachments[attachment] = 7;
 
             CharacterPreset preset = PresetOf(new byte[] { 1, 2, 3, 4, 5, 6 }, attachments);
 
@@ -161,8 +161,8 @@ namespace _Project.Code.Tests.Characters
         {
             Color[] tints = new Color[CharacterCatalogLimits.MAIN_SLOT_COUNT];
 
-            for (int i = 0; i < tints.Length; i++)
-                tints[i] = Color.white;
+            for (int tint = 0; tint < tints.Length; tint++)
+                tints[tint] = Color.white;
 
             return new CharacterPreset("Тест", slotParts, attachments, tints);
         }

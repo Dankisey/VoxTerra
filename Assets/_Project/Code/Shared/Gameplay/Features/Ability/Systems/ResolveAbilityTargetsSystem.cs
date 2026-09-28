@@ -42,9 +42,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             _aimedTargets = new AimedTargetFinder(_game, world, catalog, history);
             _history = history;
             _requests = _game.GetGroup(GameMatcher.AllOf(GameMatcher.AbilityUsageRequest, GameMatcher.AbilityUsageValidated)
-                .NoneOf(GameMatcher.AbilityTargets));
+                .NoneOf(GameMatcher.AbilityTargets)
+            );
             _candidates = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health)
-                .NoneOf(GameMatcher.Dead));
+                .NoneOf(GameMatcher.Dead)
+            );
         }
 
         public void Execute()

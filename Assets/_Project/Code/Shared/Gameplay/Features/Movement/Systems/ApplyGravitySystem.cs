@@ -12,7 +12,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         public ApplyGravitySystem(Contexts contexts, MovementSettings settings)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Velocity, GameMatcher.CapsuleShape)
-                .NoneOf(GameMatcher.Grounded, GameMatcher.PredictedMovement))
+                .NoneOf(GameMatcher.Grounded, GameMatcher.PredictedMovement)
+            )
         {
             _settings = settings;
         }

@@ -30,7 +30,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             _game = contexts.game;
             _catalog = catalog;
             _sources = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Input, GameMatcher.AbilityLoadout, GameMatcher.CombatActionState)
-                .NoneOf(GameMatcher.Dead));
+                .NoneOf(GameMatcher.Dead)
+            );
         }
 
         public void Execute()

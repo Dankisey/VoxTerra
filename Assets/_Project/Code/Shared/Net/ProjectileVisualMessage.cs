@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Net
 {
@@ -32,7 +32,8 @@ namespace _Project.Code.Shared.Net
             Vector3 position,
             Vector3 velocity,
             float gravity,
-            float lifetimeSeconds)
+            float lifetimeSeconds
+        )
         {
             SourceNetworkId = sourceNetworkId;
             PredictionKey = predictionKey;

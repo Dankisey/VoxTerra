@@ -1,4 +1,4 @@
-﻿using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -43,7 +43,8 @@ namespace _Project.Code.Tests.Characters
                 SHOULDER_HEIGHT,
                 SHOULDER_HALF_WIDTH,
                 ARM_REST_LENGTH,
-                _settings);
+                _settings
+            );
         }
 
         [TearDown]
@@ -455,7 +456,8 @@ namespace _Project.Code.Tests.Characters
                 1f,
                 math.dot(math.normalize(stretched), math.normalize(limited)),
                 0.0001f,
-                "обрезка увела кисть в другую сторону");
+                "обрезка увела кисть в другую сторону"
+            );
         }
 
         /// <remarks>
@@ -558,7 +560,8 @@ namespace _Project.Code.Tests.Characters
                     false,
                     _proportions,
                     FRAME,
-                    _settings);
+                    _settings
+                );
 
                 lowest = math.min(lowest, _body.HipDrop);
                 highest = math.max(highest, _body.HipDrop);

@@ -62,7 +62,8 @@ namespace _Project.Code.Tests.Movement
             _world.PlaceWall(
                 new int3(3, wallBottom, -3),
                 new int3(3, wallBottom + 1, 3),
-                _Project.Code.Shared.World.BlockType.Stone);
+                _Project.Code.Shared.World.BlockType.Stone
+            );
 
             AssertMatchesSystems(new float2(1f, 0f), isJumpRequested: false, ticks: SimulationTime.TICK_RATE);
         }

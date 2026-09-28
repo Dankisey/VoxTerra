@@ -175,7 +175,7 @@ namespace _Project.Code.Tests.Movement
 
         public void RunTicks(int ticks)
         {
-            for (int i = 0; i < ticks; i++)
+            for (int tick = 0; tick < ticks; tick++)
             {
                 _systems.Execute();
                 _systems.Cleanup();

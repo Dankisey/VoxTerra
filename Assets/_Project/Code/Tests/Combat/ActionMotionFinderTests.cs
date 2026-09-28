@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
@@ -57,7 +57,8 @@ namespace _Project.Code.Tests.Combat
                 Loadout(ability),
                 Ability(1),
                 out StrikeMotionData motion,
-                out int phaseDurationTicks);
+                out int phaseDurationTicks
+            );
 
             Assert.That(resolved, Is.True);
             Assert.That(motion, Is.Not.Null);
@@ -86,7 +87,8 @@ namespace _Project.Code.Tests.Combat
                 swapped,
                 Ability(0),
                 out StrikeMotionData _,
-                out int phaseDurationTicks);
+                out int phaseDurationTicks
+            );
 
             Assert.That(resolved, Is.True);
             Assert.That(phaseDurationTicks, Is.EqualTo(ABILITY_WINDUP_TICKS));
@@ -102,10 +104,12 @@ namespace _Project.Code.Tests.Combat
         {
             Assert.That(
                 ActionMotionFinder.FinalPhaseOf((ushort)CombatActionId.Ability),
-                Is.EqualTo(CombatActionPhase.Recovery));
+                Is.EqualTo(CombatActionPhase.Recovery)
+            );
             Assert.That(
                 ActionMotionFinder.FinalPhaseOf((ushort)CombatActionId.Katana),
-                Is.EqualTo(CombatActionPhase.Finish));
+                Is.EqualTo(CombatActionPhase.Finish)
+            );
         }
 
         /// <remarks>
@@ -127,8 +131,10 @@ namespace _Project.Code.Tests.Combat
                     Loadout(ability),
                     Ability(2),
                     out StrikeMotionData _,
-                    out int _),
-                Is.False);
+                    out int _
+                ),
+                Is.False
+            );
         }
 
         private static VisibleCombatAction Ability(byte slot)
@@ -139,7 +145,8 @@ namespace _Project.Code.Tests.Combat
                 1u,
                 0u,
                 false,
-                (byte)CombatActionPhase.Windup);
+                (byte)CombatActionPhase.Windup
+            );
         }
 
         /// <summary>Набор игрока: первый слот без рисунка, второй с рисунком, третий пустой.</summary>
@@ -167,7 +174,8 @@ namespace _Project.Code.Tests.Combat
                 ABILITY_WINDUP_TICKS,
                 ABILITY_ACTIVE_TICKS,
                 ABILITY_RECOVERY_TICKS,
-                new SelfCombatTargetingData());
+                new SelfCombatTargetingData()
+            );
         }
 
         private static CombatAnimationCatalog PresentationWithAbilityMotion(AbilityDefinition ability)
@@ -196,7 +204,8 @@ namespace _Project.Code.Tests.Combat
         {
             return MeleeWeaponDefinition.Create(
                 KATANA_WEAPON_ID,
-                new CombatActionTiming(WINDUP_TICKS, ACTIVE_TICKS, RECOVERY_TICKS, 0));
+                new CombatActionTiming(WINDUP_TICKS, ACTIVE_TICKS, RECOVERY_TICKS, 0)
+            );
         }
 
         private static CombatCatalog CatalogWith(MeleeWeaponDefinition katana)
@@ -209,7 +218,8 @@ namespace _Project.Code.Tests.Combat
                 null,
                 null,
                 new List<WeaponDefinition> { katana },
-                null));
+                null
+            ));
 
             return catalog;
         }

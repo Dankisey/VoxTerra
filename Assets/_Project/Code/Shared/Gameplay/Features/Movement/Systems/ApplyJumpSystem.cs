@@ -12,7 +12,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                     GameMatcher.JumpSpeed,
                     GameMatcher.Velocity
                 )
-                .NoneOf(GameMatcher.PredictedMovement))
+                .NoneOf(GameMatcher.PredictedMovement)
+            )
         {
         }
 

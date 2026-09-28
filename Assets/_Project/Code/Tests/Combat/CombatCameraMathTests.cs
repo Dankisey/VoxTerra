@@ -1,4 +1,4 @@
-﻿using _Project.Code.Client.Presentation.Camera;
+using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
@@ -76,7 +76,8 @@ namespace _Project.Code.Tests.Combat
             byte zoom = CombatCameraMath.ZoomByteAfterDistanceDelta(
                 CombatCameraMath.MIDDLE_ZOOM,
                 0f,
-                aim);
+                aim
+            );
 
             Assert.AreEqual(CombatCameraMath.MIDDLE_ZOOM, zoom);
         }
@@ -91,7 +92,8 @@ namespace _Project.Code.Tests.Combat
             float weight = CombatCameraTickInterpolator.Interpolate(
                 currentWeight,
                 nextTickWeight,
-                tickPercent);
+                tickPercent
+            );
 
             Assert.AreEqual(7f / 12f, weight, TOLERANCE);
         }
@@ -103,7 +105,8 @@ namespace _Project.Code.Tests.Combat
             CombatCameraPose desired = new CombatCameraPose(
                 new float3(0.5f, 1.5f, 0.5f),
                 new float3(0.5f, 1.5f, -5.5f),
-                new float3(0f, 0f, 1f));
+                new float3(0f, 0f, 1f)
+            );
 
             CombatCameraPose resolved = CombatCameraMath.ResolveCollision(world, desired, 0.1f);
 
@@ -121,7 +124,8 @@ namespace _Project.Code.Tests.Combat
                 new float3(0.5f, 0.5f, 0.5f),
                 new float3(0f, 0f, 1f),
                 10f,
-                out float distance);
+                out float distance
+            );
 
             Assert.IsTrue(hit);
             Assert.AreEqual(1.5f, distance, TOLERANCE);
@@ -150,9 +154,9 @@ namespace _Project.Code.Tests.Combat
 
             public bool IsSolid(int3 worldPosition)
             {
-                for (int i = 0; i < _solidCells.Length; i++)
+                for (int cell = 0; cell < _solidCells.Length; cell++)
                 {
-                    if (math.all(_solidCells[i] == worldPosition))
+                    if (math.all(_solidCells[cell] == worldPosition))
                         return true;
                 }
 

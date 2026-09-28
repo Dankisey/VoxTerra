@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -346,7 +346,8 @@ namespace _Project.Code.Tests.Combat
                 Assert.That(
                     SecondStrikeTick(pressTick),
                     Is.InRange(15u, 21u),
-                    "Нажатие в тике " + pressTick + " не дало второй удар в окне фиксации");
+                    "Нажатие в тике " + pressTick + " не дало второй удар в окне фиксации"
+                );
             }
 
             Assert.That(SecondStrikeTick(22u), Is.EqualTo(uint.MaxValue), "Действие не кончилось вовремя");
@@ -412,7 +413,8 @@ namespace _Project.Code.Tests.Combat
                 (ushort)CombatActionId.Katana,
                 Strike(4, 2, 6),
                 Strike(5, 2, 6),
-                Strike(7, 3, 7));
+                Strike(7, 3, 7)
+            );
         }
 
         private static CombatActionTiming Strike(int windup, int active, int recovery)
@@ -423,7 +425,8 @@ namespace _Project.Code.Tests.Combat
                 recovery,
                 FINISH_TICKS,
                 CONTINUE_WINDOW_TICKS,
-                null);
+                null
+            );
         }
 
         /// <remarks>

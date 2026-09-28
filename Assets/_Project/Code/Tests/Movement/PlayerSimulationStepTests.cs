@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -61,13 +61,15 @@ namespace _Project.Code.Tests.Movement
                 input,
                 body,
                 _world,
-                _world.MovementSettings);
+                _world.MovementSettings
+            );
             PlayerSimulationState replay = PlayerSimulationStep.Execute(
                 source,
                 input,
                 body,
                 _world,
-                _world.MovementSettings);
+                _world.MovementSettings
+            );
 
             Assert.That(first.Movement.Position, Is.EqualTo(replay.Movement.Position));
             Assert.That(first.Movement.Velocity, Is.EqualTo(replay.Movement.Velocity));
@@ -100,14 +102,16 @@ namespace _Project.Code.Tests.Movement
             InputCommand input = new InputCommand(10u, new float2(0f, 1f), math.radians(90f), 0f, false);
             float3 direction = MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw);
             float expectedYaw = MovementStep.YawOf(
-                MovementStep.TurnedTowards(quaternion.identity, direction, _world.MovementSettings));
+                MovementStep.TurnedTowards(quaternion.identity, direction, _world.MovementSettings)
+            );
 
             PlayerSimulationState result = PlayerSimulationStep.Execute(
                 source,
                 input,
                 body,
                 _world,
-                _world.MovementSettings);
+                _world.MovementSettings
+            );
 
             Assert.AreEqual(expectedYaw, result.Movement.Yaw, 0.0001f);
         }
@@ -140,7 +144,8 @@ namespace _Project.Code.Tests.Movement
                 input,
                 body,
                 _world,
-                _world.MovementSettings);
+                _world.MovementSettings
+            );
 
             Assert.AreEqual(input.Yaw, result.Movement.Yaw, 0.0001f);
         }
@@ -174,12 +179,14 @@ namespace _Project.Code.Tests.Movement
                 PlayerInputButtons.None,
                 PlayerInputButtons.PrimaryAttack,
                 byte.MinValue,
-                1);
+                1
+            );
 
             AbilityDefinition ability = AbilityDefinition.Create(
                 1,
                 new SelfCombatTargetingData(),
-                new HealCombatEffectData(1f));
+                new HealCombatEffectData(1f)
+            );
 
             PlayerSimulationState result = PlayerSimulationStep.Execute(
                 source,
@@ -190,7 +197,8 @@ namespace _Project.Code.Tests.Movement
                 DodgeDefinition.Default,
                 null,
                 null,
-                new AbilitySlots(ability, null, null));
+                new AbilitySlots(ability, null, null)
+            );
 
             Assert.AreEqual(10u + CombatMode.ACTION_DURATION_TICKS, result.CombatModeUntilTick);
             Assert.AreEqual(input.Yaw, result.Movement.Yaw, 0.0001f);
@@ -230,7 +238,8 @@ namespace _Project.Code.Tests.Movement
                 PlayerInputButtons.None,
                 PlayerInputButtons.AbilityOne,
                 byte.MinValue,
-                1);
+                1
+            );
 
             PlayerSimulationState result = PlayerSimulationStep.Execute(
                 source,
@@ -241,7 +250,8 @@ namespace _Project.Code.Tests.Movement
                 DodgeDefinition.Default,
                 null,
                 null,
-                default(AbilitySlots));
+                default(AbilitySlots)
+            );
 
             Assert.AreEqual(0u, result.CombatModeUntilTick);
         }
@@ -278,7 +288,8 @@ namespace _Project.Code.Tests.Movement
                 input,
                 body,
                 _world,
-                _world.MovementSettings);
+                _world.MovementSettings
+            );
 
             Assert.That(first.Movement.IsGrounded, Is.False, "скачок обязан оторвать персонажа от земли");
             Assert.That(first.PendingImpulse.y, Is.EqualTo(0f), "вертикаль отрабатывается один раз");
@@ -289,7 +300,8 @@ namespace _Project.Code.Tests.Movement
                 new InputCommand(2u, float2.zero, 0f, 0f, false),
                 body,
                 _world,
-                _world.MovementSettings);
+                _world.MovementSettings
+            );
 
             Assert.That(second.Movement.Velocity.z, Is.EqualTo(PUSH).Within(0.001f));
         }
@@ -319,12 +331,14 @@ namespace _Project.Code.Tests.Movement
                 new InputCommand(1u, float2.zero, 0f, 0f, false),
                 Body(),
                 _world,
-                _world.MovementSettings);
+                _world.MovementSettings
+            );
 
             Assert.That(result.Movement.IsGrounded, Is.True);
             Assert.That(
                 result.PendingImpulse.z,
-                Is.EqualTo(PUSH * _world.MovementSettings.KnockbackKeptPerTick).Within(0.001f));
+                Is.EqualTo(PUSH * _world.MovementSettings.KnockbackKeptPerTick).Within(0.001f)
+            );
         }
 
         private static MovementBody Body()
@@ -351,7 +365,8 @@ namespace _Project.Code.Tests.Movement
                 button,
                 input.CombatZoom,
                 input.RequestId,
-                input.ClaimedTick);
+                input.ClaimedTick
+            );
         }
     }
 }

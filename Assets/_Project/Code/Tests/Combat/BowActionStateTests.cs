@@ -95,7 +95,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatMode.IsActive(state.CombatModeUntilTick, CombatMode.ACTION_DURATION_TICKS), Is.True);
             Assert.That(
                 state.CombatModeUntilTick,
-                Is.EqualTo(CombatMode.ACTION_DURATION_TICKS * 2u));
+                Is.EqualTo(CombatMode.ACTION_DURATION_TICKS * 2u)
+            );
         }
 
         private PlayerSimulationState Execute(PlayerSimulationState state, InputCommand input)
@@ -114,7 +115,8 @@ namespace _Project.Code.Tests.Combat
                 _world.MovementSettings,
                 DodgeDefinition.Default,
                 _katana,
-                _bowWeapon);
+                _bowWeapon
+            );
         }
 
         private static InputCommand Command(uint tick, bool isHeld, PlayerInputButtons pressed = PlayerInputButtons.None, float2 moveAxis = default)
@@ -128,7 +130,8 @@ namespace _Project.Code.Tests.Combat
                 isHeld ? PlayerInputButtons.PrimaryAttack : PlayerInputButtons.None,
                 pressed,
                 byte.MinValue,
-                1);
+                1
+            );
         }
 
         private static PlayerSimulationState BowState()

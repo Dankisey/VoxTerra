@@ -220,7 +220,8 @@ namespace _Project.Code.Tests.Movement
                 MovementTestWorld.GroundPosition(0f, 0f) + new float3(0f, MovementTestWorld.CHARACTER_HEIGHT * 2f, 0f),
                 SPEED,
                 JUMP_SPEED,
-                isGrounded: true);
+                isGrounded: true
+            );
 
             _world.RunTicks(1);
 
@@ -283,7 +284,8 @@ namespace _Project.Code.Tests.Movement
                 MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER) + new float3(0f, FALL_START_HEIGHT, 0f),
                 SPEED,
                 JUMP_SPEED,
-                isGrounded: false);
+                isGrounded: false
+            );
 
             character.ReplaceVelocity(new float3(0f, _world.MovementSettings.MaxFallSpeed, 0f));
 
@@ -294,7 +296,8 @@ namespace _Project.Code.Tests.Movement
                 Assert.That(
                     character.position.Value.y,
                     Is.GreaterThanOrEqualTo(MovementTestWorld.GROUND_HEIGHT - TOLERANCE),
-                    "Персонаж провалился сквозь пол на тике " + tick);
+                    "Персонаж провалился сквозь пол на тике " + tick
+                );
             }
 
             Assert.That(character.position.Value.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
@@ -313,14 +316,16 @@ namespace _Project.Code.Tests.Movement
                 MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER),
                 SPEED,
                 JUMP_SPEED,
-                isGrounded: true);
+                isGrounded: true
+            );
 
             _world.SetInput(character, new float2(1f, 1f), isJumpRequested: false);
             _world.RunTicks(SimulationTime.TICK_RATE);
 
             Assert.That(
                 character.position.Value.x,
-                Is.EqualTo(WALL_X - MovementTestWorld.CHARACTER_RADIUS).Within(0.001f));
+                Is.EqualTo(WALL_X - MovementTestWorld.CHARACTER_RADIUS).Within(0.001f)
+            );
             Assert.That(character.position.Value.z, Is.GreaterThan(MIN_TRAVELLED_DISTANCE));
         }
 
@@ -336,7 +341,8 @@ namespace _Project.Code.Tests.Movement
                 MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER),
                 SPEED,
                 JUMP_SPEED,
-                isGrounded: true);
+                isGrounded: true
+            );
 
             _world.SetInput(character, new float2(0f, 1f), isJumpRequested: false);
             _world.RunTicks(SimulationTime.TICK_RATE);
@@ -355,14 +361,16 @@ namespace _Project.Code.Tests.Movement
                 MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER),
                 SPEED,
                 JUMP_SPEED,
-                isGrounded: true);
+                isGrounded: true
+            );
 
             _world.SetInput(character, new float2(0f, 1f), isJumpRequested: false);
             _world.RunTicks(SimulationTime.TICK_RATE);
 
             Assert.That(
                 character.position.Value.z,
-                Is.EqualTo(WALL_Z - MovementTestWorld.CHARACTER_RADIUS).Within(0.001f));
+                Is.EqualTo(WALL_Z - MovementTestWorld.CHARACTER_RADIUS).Within(0.001f)
+            );
         }
 
         [Test]
@@ -376,7 +384,8 @@ namespace _Project.Code.Tests.Movement
                 new float3(BLOCK_CENTER, LEDGE_HEIGHT + 1, BLOCK_CENTER),
                 SPEED,
                 JUMP_SPEED,
-                isGrounded: true);
+                isGrounded: true
+            );
 
             _world.SetInput(character, new float2(1f, 0f), isJumpRequested: false);
             _world.RunTicks(SimulationTime.TICK_RATE);

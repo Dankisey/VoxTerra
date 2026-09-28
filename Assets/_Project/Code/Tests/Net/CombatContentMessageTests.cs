@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 using FishNet.Serializing;
@@ -67,7 +67,8 @@ namespace _Project.Code.Tests.Net
                 new Vector3(1.25f, 2.5f, -3.75f),
                 new Vector3(-4.5f, 6.25f, 7.5f),
                 -9.81f,
-                2.75f);
+                2.75f
+            );
 
             Writer writer = new Writer();
             writer.WriteProjectileVisualMessage(message);
@@ -98,7 +99,8 @@ namespace _Project.Code.Tests.Net
                 new Vector3(-8.5f, 12.25f, 4.75f),
                 2.5f,
                 2f,
-                9.5f);
+                9.5f
+            );
 
             Writer writer = new Writer();
             writer.WriteZoneVisualMessage(message);
@@ -150,7 +152,8 @@ namespace _Project.Code.Tests.Net
                 18.5f,
                 new Vector3(1.25f, 2.5f, -3.75f),
                 new Vector3(-0.5f, 0f, 0.75f),
-                true);
+                true
+            );
             Writer writer = new Writer();
             writer.WriteCombatFeedbackMessage(message);
 

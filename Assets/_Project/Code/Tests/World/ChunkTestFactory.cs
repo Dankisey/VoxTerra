@@ -30,14 +30,15 @@ namespace _Project.Code.Tests.World
             ChunkStore store,
             int3 chunkCoordinate,
             BlockType fill,
-            Dictionary<int3, BlockType> blocksByWorldPosition)
+            Dictionary<int3, BlockType> blocksByWorldPosition
+        )
         {
             NativeArray<byte> blocks = new NativeArray<byte>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);
 
             try
             {
-                for (int i = 0; i < blocks.Length; i++)
-                    blocks[i] = (byte)fill;
+                for (int block = 0; block < blocks.Length; block++)
+                    blocks[block] = (byte)fill;
 
                 int3 origin = ChunkCoordinates.ToWorldOrigin(chunkCoordinate);
 
@@ -60,9 +61,9 @@ namespace _Project.Code.Tests.World
 
             uint hash = OFFSET_BASIS;
 
-            for (int i = 0; i < blocks.Length; i++)
+            for (int block = 0; block < blocks.Length; block++)
             {
-                hash ^= blocks[i];
+                hash ^= blocks[block];
                 hash *= PRIME;
             }
 

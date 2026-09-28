@@ -99,7 +99,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.ActionStartedAtTick, Is.EqualTo(NETWORK_TICK));
             Assert.That(
                 state.ActionPhaseEndsAtTick,
-                Is.EqualTo(NETWORK_TICK + (uint)DodgeDefinition.Default.DurationTicks));
+                Is.EqualTo(NETWORK_TICK + (uint)DodgeDefinition.Default.DurationTicks)
+            );
         }
 
         [Test]
@@ -111,7 +112,8 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(
                 state.BufferedInputUntilTick,
-                Is.EqualTo(NETWORK_TICK + CombatActionStateMachine.INPUT_BUFFER_TICKS));
+                Is.EqualTo(NETWORK_TICK + CombatActionStateMachine.INPUT_BUFFER_TICKS)
+            );
         }
 
         /// <summary>Намерение с маленьким локальным номером и большим заявленным тиком.</summary>
@@ -127,7 +129,8 @@ namespace _Project.Code.Tests.Combat
                 pressed,
                 byte.MinValue,
                 1,
-                NETWORK_TICK);
+                NETWORK_TICK
+            );
         }
     }
 }

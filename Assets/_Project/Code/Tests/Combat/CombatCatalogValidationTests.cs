@@ -45,7 +45,8 @@ namespace _Project.Code.Tests.Combat
                     fixture.Ability(1, 10f),
                     fixture.Ability(1, 20f)
                 },
-                new StatusDefinition[0]);
+                new StatusDefinition[0]
+            );
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("идентификатор уже занят"));
@@ -76,7 +77,8 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition ability = AbilityDefinition.Create(
                 1,
                 new SelfCombatTargetingData(),
-                new ModifyStatCombatEffectData(orphan, 1f, 1f, 30));
+                new ModifyStatCombatEffectData(orphan, 1f, 1f, 30)
+            );
 
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
@@ -97,7 +99,8 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition ability = AbilityDefinition.Create(
                 1,
                 new SelfCombatTargetingData(),
-                new SpawnZoneCombatEffectData(orphan));
+                new SpawnZoneCombatEffectData(orphan)
+            );
 
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
@@ -113,7 +116,8 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition ability = AbilityDefinition.Create(
                 1,
                 new SelfCombatTargetingData(),
-                new SpawnZoneCombatEffectData(zone));
+                new SpawnZoneCombatEffectData(zone)
+            );
 
             CombatCatalogData data = fixture.Build(
                 new[] { ability },
@@ -139,12 +143,14 @@ namespace _Project.Code.Tests.Combat
                 1f,
                 45f,
                 0,
-                1f);
+                1f
+            );
 
             AbilityDefinition ability = AbilityDefinition.Create(
                 1,
                 new TargetsInVolumeCombatTargetingData(flatVolume),
-                new KnockbackCombatEffectData(5f));
+                new KnockbackCombatEffectData(5f)
+            );
 
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
@@ -164,7 +170,8 @@ namespace _Project.Code.Tests.Combat
                 0.1f,
                 0,
                 0.5f,
-                new DamageCombatEffectData(10f, fixture.Physical));
+                new DamageCombatEffectData(10f, fixture.Physical)
+            );
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
@@ -182,7 +189,8 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition ability = AbilityDefinition.Create(
                 1,
                 new SelfCombatTargetingData(),
-                new DamageCombatEffectData(10f, null));
+                new DamageCombatEffectData(10f, null)
+            );
 
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
@@ -199,7 +207,8 @@ namespace _Project.Code.Tests.Combat
             // следующий удар начался бы раньше, чем персонаж пришёл в финальную позу.
             MeleeWeaponDefinition weapon = MeleeWeaponDefinition.Create(
                 1,
-                new CombatActionTiming(4, 0, 6, 7, 9, null));
+                new CombatActionTiming(4, 0, 6, 7, 9, null)
+            );
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
@@ -233,15 +242,18 @@ namespace _Project.Code.Tests.Combat
             Fixture fixture = new Fixture();
             CombatCatalogData first = fixture.Build(
                 new[] { fixture.Ability(1, 10f), fixture.Ability(2, 5f) },
-                new StatusDefinition[0]);
+                new StatusDefinition[0]
+            );
 
             CombatCatalogData second = fixture.Build(
                 new[] { fixture.Ability(2, 5f), fixture.Ability(1, 10f) },
-                new StatusDefinition[0]);
+                new StatusDefinition[0]
+            );
 
             Assert.That(
                 CombatContentHash.Compute(second, CombatAimParams.Default),
-                Is.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default)));
+                Is.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default))
+            );
         }
 
         [Test]
@@ -250,15 +262,18 @@ namespace _Project.Code.Tests.Combat
             Fixture fixture = new Fixture();
             CombatCatalogData first = fixture.Build(
                 new[] { fixture.Ability(1, 10f), fixture.Ability(2, 5f) },
-                new StatusDefinition[0]);
+                new StatusDefinition[0]
+            );
 
             CombatCatalogData changed = fixture.Build(
                 new[] { fixture.Ability(1, 11f), fixture.Ability(2, 5f) },
-                new StatusDefinition[0]);
+                new StatusDefinition[0]
+            );
 
             Assert.That(
                 CombatContentHash.Compute(changed, CombatAimParams.Default),
-                Is.Not.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default)));
+                Is.Not.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default))
+            );
         }
 
         /// <remarks>
@@ -272,7 +287,8 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition cleanse = AbilityDefinition.Create(
                 1,
                 new SelfCombatTargetingData(),
-                new CleanseCombatEffectData());
+                new CleanseCombatEffectData()
+            );
 
             AbilityDefinition lost = AbilityDefinition.Create(
                 1,
@@ -284,7 +300,8 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(
                 CombatContentHash.Compute(withCleanse, CombatAimParams.Default),
-                Is.Not.EqualTo(CombatContentHash.Compute(withLostEffect, CombatAimParams.Default)));
+                Is.Not.EqualTo(CombatContentHash.Compute(withLostEffect, CombatAimParams.Default))
+            );
         }
 
         private static CombatCatalogData ValidCatalog()
@@ -293,7 +310,8 @@ namespace _Project.Code.Tests.Combat
 
             return fixture.Build(
                 new[] { fixture.Ability(1, 10f), fixture.Ability(2, 5f) },
-                new StatusDefinition[0]);
+                new StatusDefinition[0]
+            );
         }
 
         private string JoinErrors()
@@ -313,7 +331,8 @@ namespace _Project.Code.Tests.Combat
                 return AbilityDefinition.Create(
                     id,
                     new SelfCombatTargetingData(),
-                    new DamageCombatEffectData(damage, Physical));
+                    new DamageCombatEffectData(damage, Physical)
+                );
             }
 
             public CombatCatalogData Build(
@@ -321,14 +340,16 @@ namespace _Project.Code.Tests.Combat
                 IReadOnlyList<StatusDefinition> statuses,
                 IReadOnlyList<WeaponDefinition> weapons = null,
                 IReadOnlyList<ProjectileDefinition> extraProjectiles = null,
-                IReadOnlyList<ZoneDefinition> zones = null)
+                IReadOnlyList<ZoneDefinition> zones = null
+            )
             {
                 ProjectileDefinition arrow = ProjectileDefinition.Create(
                     1,
                     10f,
                     -1f,
                     0.1f,
-                    new DamageCombatEffectData(10f, Physical));
+                    new DamageCombatEffectData(10f, Physical)
+                );
 
                 List<ProjectileDefinition> projectiles = new List<ProjectileDefinition> { arrow };
 
@@ -342,7 +363,8 @@ namespace _Project.Code.Tests.Combat
                     new[] { Physical },
                     weapons ?? DefaultWeapons(),
                     projectiles,
-                    zones);
+                    zones
+                );
             }
 
             private IReadOnlyList<WeaponDefinition> DefaultWeapons()
@@ -351,10 +373,12 @@ namespace _Project.Code.Tests.Combat
                 {
                     MeleeWeaponDefinition.Create(
                         1,
-                        new CombatActionTiming(4, 2, 6, 4, new DamageCombatEffectData(10f, Physical))),
+                        new CombatActionTiming(4, 2, 6, 4, new DamageCombatEffectData(10f, Physical))
+                    ),
                     MeleeWeaponDefinition.Create(
                         2,
-                        new CombatActionTiming(6, 2, 6, 4, new DamageCombatEffectData(5f, Physical)))
+                        new CombatActionTiming(6, 2, 6, 4, new DamageCombatEffectData(5f, Physical))
+                    )
                 };
             }
         }

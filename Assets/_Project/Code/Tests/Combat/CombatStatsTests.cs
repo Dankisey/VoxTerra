@@ -170,7 +170,8 @@ namespace _Project.Code.Tests.Combat
             float add,
             float multiply,
             int durationTicks,
-            bool removeOnDeath = true)
+            bool removeOnDeath = true
+        )
         {
             GameEntity request = _contexts.game.CreateEntity();
             request.AddStatModifierRequest(
@@ -183,7 +184,8 @@ namespace _Project.Code.Tests.Combat
                 multiply,
                 durationTicks,
                 removeOnDeath,
-                0u);
+                0u
+            );
         }
 
         private GameEntity CreateCombatant(uint networkId)

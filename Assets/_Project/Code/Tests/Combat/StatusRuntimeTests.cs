@@ -225,7 +225,8 @@ namespace _Project.Code.Tests.Combat
                 scope,
                 removeOnDeath,
                 CombatRuntimeLimits.STATUS_CAPACITY,
-                new DamageCombatEffectData(BURN_DAMAGE, physical));
+                new DamageCombatEffectData(BURN_DAMAGE, physical)
+            );
 
             return new CombatCatalogData(
                 new AbilityDefinition[0],
@@ -233,7 +234,8 @@ namespace _Project.Code.Tests.Combat
                 new StatDefinition[0],
                 new[] { physical },
                 new WeaponDefinition[0],
-                new ProjectileDefinition[0]);
+                new ProjectileDefinition[0]
+            );
         }
 
         private void RequestStatus(uint targetNetworkId, uint sourceNetworkId, float potency)

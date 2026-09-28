@@ -12,7 +12,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
         public FilterInvulnerableDamageSystem(Contexts contexts, CombatCatalog catalog)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted)
-                .NoneOf(GameMatcher.DamageParried))
+                .NoneOf(GameMatcher.DamageParried)
+            )
         {
             _game = contexts.game;
             _dodge = catalog.Definitions.Dodge;

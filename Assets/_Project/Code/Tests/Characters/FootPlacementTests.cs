@@ -1,4 +1,4 @@
-﻿using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
@@ -66,7 +66,8 @@ namespace _Project.Code.Tests.Characters
                 SHOULDER_HEIGHT,
                 SHOULDER_HALF_WIDTH,
                 ARM_REST_LENGTH,
-                _settings);
+                _settings
+            );
         }
 
         [TearDown]
@@ -246,7 +247,8 @@ namespace _Project.Code.Tests.Characters
                 usable,
                 stance * speed * 0.5f,
                 0.0001f,
-                "на " + speed + " м/с полушаг разошёлся с разрешённым вылетом");
+                "на " + speed + " м/с полушаг разошёлся с разрешённым вылетом"
+            );
         }
 
         /// <remarks>
@@ -350,7 +352,8 @@ namespace _Project.Code.Tests.Characters
             _world.PlaceWall(
                 new int3(-4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 3, -4),
                 new int3(4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 3, 4),
-                BlockType.Stone);
+                BlockType.Stone
+            );
 
             Step(MovementTestWorld.GroundPosition(0f, 0f), 0f);
 
@@ -378,7 +381,8 @@ namespace _Project.Code.Tests.Characters
             _world.PlaceWall(
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -4),
                 new int3(4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 4),
-                BlockType.Stone);
+                BlockType.Stone
+            );
 
             float3 root = new float3(0f, MovementTestWorld.GROUND_HEIGHT + 1f, 0.5f);
 
@@ -536,7 +540,8 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(
                 math.degrees(largestPlantedDrift),
                 BEHIND_BODY_DEGREES,
-                "опорная стопа ушла за корпус на " + math.degrees(largestPlantedDrift).ToString("F1") + " градуса");
+                "опорная стопа ушла за корпус на " + math.degrees(largestPlantedDrift).ToString("F1") + " градуса"
+            );
         }
 
         /// <remarks>
@@ -564,7 +569,8 @@ namespace _Project.Code.Tests.Characters
             _world.PlaceWall(
                 new int3(-4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 1),
                 new int3(20, MovementTestWorld.FLAT_SURFACE_HEIGHT + 3, 1),
-                BlockType.Stone);
+                BlockType.Stone
+            );
 
             Step(MovementTestWorld.GroundPosition(-3f, 0.5f), 90f);
 
@@ -690,7 +696,8 @@ namespace _Project.Code.Tests.Characters
                 Assert.LessOrEqual(
                     math.distance(root + new float3(0f, HIP_HEIGHT, 0f), _feet.LeftFoot),
                     _body.LegReach + 0.001f,
-                    "левая, кадр " + air);
+                    "левая, кадр " + air
+                );
             }
         }
 
@@ -731,7 +738,8 @@ namespace _Project.Code.Tests.Characters
             _world.PlaceWall(
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 0),
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 2, 0),
-                BlockType.Stone);
+                BlockType.Stone
+            );
 
             float3 onTop = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT + 2f, 0.5f);
 
@@ -753,7 +761,8 @@ namespace _Project.Code.Tests.Characters
             _world.PlaceWall(
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 0),
                 new int3(4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 4),
-                BlockType.Stone);
+                BlockType.Stone
+            );
 
             float3 onStep = new float3(2f, MovementTestWorld.GROUND_HEIGHT + 1f, 2f);
 
@@ -864,7 +873,8 @@ namespace _Project.Code.Tests.Characters
                 Assert.GreaterOrEqual(
                     separation,
                     _body.MinFootSeparation - 0.001f,
-                    motion + ", кадр " + frame + ": стопы сошлись на " + separation.ToString("F3") + " м");
+                    motion + ", кадр " + frame + ": стопы сошлись на " + separation.ToString("F3") + " м"
+                );
 
                 if (frame > 30 && wasLeftPlanted && _feet.IsLeftPlanted)
                 {
@@ -904,7 +914,8 @@ namespace _Project.Code.Tests.Characters
                 motion + ": левая скользнула за кадр на " + largestLeftSlide.ToString("F3")
                 + " м (кадр " + largestLeftSlideFrame + ", " + largestLeftFrom + " -> " + largestLeftTo
                 + "), правая — на " + largestRightSlide.ToString("F3") + " м (кадр " + largestRightSlideFrame
-                + ", " + largestRightFrom + " -> " + largestRightTo + ")");
+                + ", " + largestRightFrom + " -> " + largestRightTo + ")"
+            );
         }
 
         /// <remarks>
@@ -923,16 +934,20 @@ namespace _Project.Code.Tests.Characters
 
             float3 rightLeading = FootStepper.StepTargetOf(
                 _world, rightHome, new float3(RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
+                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
+            );
             float3 leftLeading = FootStepper.StepTargetOf(
                 _world, leftHome, new float3(-RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
+                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
+            );
             float3 rightTrailing = FootStepper.StepTargetOf(
                 _world, leftHome, new float3(RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
+                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
+            );
             float3 leftTrailing = FootStepper.StepTargetOf(
                 _world, rightHome, new float3(-RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
+                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
+            );
 
             Assert.AreEqual(rightLeading.x - root.x, -(leftLeading.x - root.x), 0.0001f, "ведущие стопы не зеркальны по X");
             Assert.AreEqual(rightLeading.z - root.z, leftLeading.z - root.z, 0.0001f, "ведущие стопы по-разному разнесены вдоль корпуса");
@@ -959,16 +974,19 @@ namespace _Project.Code.Tests.Characters
 
             float3 left = FootStepper.StepTargetOf(
                 _world, leftHome, velocity, root, quaternion.identity,
-                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
+                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
+            );
             float3 right = FootStepper.StepTargetOf(
                 _world, rightHome, velocity, root, quaternion.identity,
-                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings);
+                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
+            );
 
             Assert.Less(left.x, right.x, motion + ": левая цель оказалась правее правой");
             Assert.GreaterOrEqual(
                 math.distance(new float2(left.x, left.z), new float2(right.x, right.z)),
                 _body.MinFootSeparation - 0.001f,
-                motion + ": диагональные цели сошлись слишком близко");
+                motion + ": диагональные цели сошлись слишком близко"
+            );
         }
 
         /// <remarks>
@@ -991,7 +1009,8 @@ namespace _Project.Code.Tests.Characters
 
                 float furthestFromHome = math.max(
                     math.distance(_feet.LeftFoot, _feet.LeftHome),
-                    math.distance(_feet.RightFoot, _feet.RightHome));
+                    math.distance(_feet.RightFoot, _feet.RightHome)
+                );
 
                 if (frame > 30 && _feet.IsLeftPlanted && _feet.IsRightPlanted && furthestFromHome > 0.1f)
                 {
@@ -1011,7 +1030,8 @@ namespace _Project.Code.Tests.Characters
             Assert.AreNotEqual(
                 _feet.IsLeftPlanted,
                 _feet.IsRightPlanted,
-                "в первый неподвижный кадр должна возвращаться ровно одна стопа");
+                "в первый неподвижный кадр должна возвращаться ровно одна стопа"
+            );
 
             bool firstFootReturned = false;
 
@@ -1019,7 +1039,8 @@ namespace _Project.Code.Tests.Characters
             // а тот — из скорости и вылета ноги. Захардкоженные шесть кадров держались только
             // пока частота упиралась в потолок и перенос был минимальным.
             int returnFrames = 1 + (int)math.ceil(
-                FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings) / FRAME);
+                FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings) / FRAME
+            );
 
             for (int frame = 1; frame <= returnFrames; frame++)
             {
@@ -1027,7 +1048,8 @@ namespace _Project.Code.Tests.Characters
 
                 Assert.IsTrue(
                     _feet.IsLeftPlanted || _feet.IsRightPlanted,
-                    "кадр возврата " + frame + ": персонаж потерял обе опоры");
+                    "кадр возврата " + frame + ": персонаж потерял обе опоры"
+                );
 
                 if (_feet.IsLeftPlanted && _feet.IsRightPlanted)
                 {
@@ -1043,7 +1065,8 @@ namespace _Project.Code.Tests.Characters
             Assert.AreNotEqual(
                 _feet.IsLeftPlanted,
                 _feet.IsRightPlanted,
-                "после первой постановки вторая стопа не начала возврат с сохранённой опорой");
+                "после первой постановки вторая стопа не начала возврат с сохранённой опорой"
+            );
         }
 
         /// <remarks>
@@ -1119,7 +1142,8 @@ namespace _Project.Code.Tests.Characters
             _world.PlaceWall(
                 new int3(-4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -4),
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 4),
-                BlockType.Stone);
+                BlockType.Stone
+            );
 
             // Центр тела за краем, над нижней колонкой; опирается персонаж на верхний блок.
             // Флаг опоры поэтому задаётся явно: именно так и отвечает симуляция, у которой
@@ -1138,7 +1162,8 @@ namespace _Project.Code.Tests.Characters
                 Assert.GreaterOrEqual(
                     _feet.LeftFoot.y,
                     root.y - _settings.Legs.MaxFootGroundDrop - 0.0001f,
-                    "кадр " + frame + ": левая стопа уехала ниже опоры тела");
+                    "кадр " + frame + ": левая стопа уехала ниже опоры тела"
+                );
             }
         }
 
@@ -1306,11 +1331,13 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(
                 furthestLeftPlant,
                 -_body.StanceHalfWidth,
-                "левая стопа не подтянулась к обычной стойке: " + furthestLeftPlant.ToString("F3") + " м");
+                "левая стопа не подтянулась к обычной стойке: " + furthestLeftPlant.ToString("F3") + " м"
+            );
             Assert.GreaterOrEqual(
                 furthestRightPlant,
                 _body.StanceHalfWidth + (_body.MaxFootSideways - _body.StanceHalfWidth) * 0.75f,
-                "правая стопа дошла только до " + furthestRightPlant.ToString("F3") + " м при доступных " + _body.MaxFootSideways.ToString("F3") + " м");
+                "правая стопа дошла только до " + furthestRightPlant.ToString("F3") + " м при доступных " + _body.MaxFootSideways.ToString("F3") + " м"
+            );
         }
 
         /// <remarks>
@@ -1382,7 +1409,8 @@ namespace _Project.Code.Tests.Characters
                 isGrounded,
                 FRAME,
                 _world,
-                _settings);
+                _settings
+            );
         }
 
         /// <summary>Стоит ли тело на опоре. В игре это флаг из симуляции, в тесте — короткий щуп.</summary>
@@ -1435,7 +1463,8 @@ namespace _Project.Code.Tests.Characters
             int3 block = new int3(
                 (int)math.floor(point.x),
                 (int)math.floor(point.y),
-                (int)math.floor(point.z));
+                (int)math.floor(point.z)
+            );
 
             Assert.IsFalse(_world.IsSolid(block), message + ": стопа в блоке " + block);
         }

@@ -86,8 +86,8 @@ namespace _Project.Code.Tests.Characters
         {
             AppearanceSet set = default(AppearanceSet);
 
-            for (int i = 0; i < CharacterCatalogLimits.MAX_ATTACHMENTS; i++)
-                Assert.IsTrue(set.AddAttachment(7), "часть " + i);
+            for (int attachment = 0; attachment < CharacterCatalogLimits.MAX_ATTACHMENTS; attachment++)
+                Assert.IsTrue(set.AddAttachment(7), "часть " + attachment);
 
             Assert.IsFalse(set.AddAttachment(7));
             Assert.AreEqual(CharacterCatalogLimits.MAX_ATTACHMENTS, set.AttachmentCount);
@@ -202,8 +202,8 @@ namespace _Project.Code.Tests.Characters
         {
             Color[] tints = new Color[CharacterCatalogLimits.MAIN_SLOT_COUNT];
 
-            for (int i = 0; i < tints.Length; i++)
-                tints[i] = Color.white;
+            for (int tint = 0; tint < tints.Length; tint++)
+                tints[tint] = Color.white;
 
             return new CharacterPreset("Тест", slotParts, attachments, tints);
         }

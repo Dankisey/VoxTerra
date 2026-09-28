@@ -1,4 +1,4 @@
-﻿using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
 using NUnit.Framework;
@@ -63,7 +63,8 @@ namespace _Project.Code.Tests.Combat
         public void PhaseOf_GivesEveryBowPhaseItsOwnMotion()
         {
             BowMotionData motion = new BowMotionData(
-                new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion());
+                new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion()
+            );
 
             Assert.That(BowMotion.PhaseOf(motion, CombatActionPhase.Draw), Is.SameAs(motion.Draw));
             Assert.That(BowMotion.PhaseOf(motion, CombatActionPhase.Hold), Is.SameAs(motion.Hold));
@@ -79,7 +80,8 @@ namespace _Project.Code.Tests.Combat
         public void PhaseOf_UnknownPhase_FallsBackToRecovery()
         {
             BowMotionData motion = new BowMotionData(
-                new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion());
+                new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion()
+            );
 
             Assert.That(BowMotion.PhaseOf(motion, CombatActionPhase.Windup), Is.SameAs(motion.Recovery));
         }
@@ -88,7 +90,8 @@ namespace _Project.Code.Tests.Combat
         public void WithAimPitch_Zero_KeepsThePose()
         {
             BowSample sample = new BowSample(
-                new float3(0f, 1.2f, 0.6f), new float3(0.4f, 1.05f, 0.1f), math.up(), 0f, 0f, 0f, 0f);
+                new float3(0f, 1.2f, 0.6f), new float3(0.4f, 1.05f, 0.1f), math.up(), 0f, 0f, 0f, 0f
+            );
 
             BowSample aimed = BowMotion.WithAimPitch(sample, 0f, SCALE);
 
@@ -104,7 +107,8 @@ namespace _Project.Code.Tests.Combat
         public void WithAimPitch_LookingDown_LowersTheBowHand()
         {
             BowSample sample = new BowSample(
-                new float3(0f, BowMotion.AIM_PIVOT_HEIGHT, 0.6f), float3.zero, math.up(), 0f, 0f, 0f, 0f);
+                new float3(0f, BowMotion.AIM_PIVOT_HEIGHT, 0.6f), float3.zero, math.up(), 0f, 0f, 0f, 0f
+            );
 
             BowSample aimed = BowMotion.WithAimPitch(sample, math.radians(30f), SCALE);
 
@@ -117,7 +121,8 @@ namespace _Project.Code.Tests.Combat
                 + math.mul(quaternion.RotateX(math.radians(30f)), BowMotion.ArrowNock(sample) - pivot);
 
             Assert.That(math.distance(BowMotion.ArrowNock(aimed), expectedNock), Is.LessThan(1e-4f),
-                "хвост стрелы и тянущая кисть не повернулись вслед за взглядом");
+                "хвост стрелы и тянущая кисть не повернулись вслед за взглядом"
+            );
         }
 
         [Test]
@@ -130,13 +135,15 @@ namespace _Project.Code.Tests.Combat
                 -10f,
                 0f,
                 0f,
-                0f);
+                0f
+            );
 
             float3 aim = BowMotion.AimDirection(sample);
             float3 fromNockToBow = sample.BowHand - BowMotion.ArrowNock(sample);
 
             Assert.That(math.length(math.cross(fromNockToBow, aim)), Is.LessThan(1e-4f),
-                "стрела не проходит через середину лука");
+                "стрела не проходит через середину лука"
+            );
             Assert.That(math.dot(fromNockToBow, aim), Is.GreaterThan(0f), "стрела направлена от лука назад");
             Assert.That(math.length(fromNockToBow), Is.EqualTo(BowMotion.DrawLength(sample)).Within(1e-4f));
         }
@@ -170,7 +177,9 @@ namespace _Project.Code.Tests.Combat
                         worst,
                         BowMotion.BodyPenetration(
                             BowMotion.Evaluate(motion, PHASES[index], (float)sample / SAMPLES),
-                            SCALE));
+                            SCALE
+                        )
+                    );
                 }
 
                 Assert.That(worst, Is.LessThan(ALLOWED_PENETRATION), PHASES[index] + ": кисть в теле");
@@ -221,7 +230,8 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(math.abs(math.degrees(math.atan2(guard.x, guard.z))), Is.LessThan(5f), "в стойке лук уже развёрнут");
             Assert.That(math.degrees(math.atan2(full.x, full.z)), Is.GreaterThan(2f),
-                "линия стрелы не довернулась от персонажа к центру прицела");
+                "линия стрелы не довернулась от персонажа к центру прицела"
+            );
         }
 
         [Test]
@@ -257,18 +267,22 @@ namespace _Project.Code.Tests.Combat
                     BowSample pose = BowMotion.Evaluate(motion, PHASES[index], (float)sample / SAMPLES);
 
                     Assert.That(pose.BowHand.x, Is.LessThanOrEqualTo(MAX_BOW_HAND_HORIZONTAL),
-                        PHASES[index] + ": кисть с луком недостаточно сдвинута влево");
+                        PHASES[index] + ": кисть с луком недостаточно сдвинута влево"
+                    );
                 }
             }
 
             BowSample fullDraw = BowMotion.Evaluate(motion, CombatActionPhase.Draw, 1f);
 
             Assert.That(motion.Draw.To.StringHand.x, Is.EqualTo(0.4f).Within(1e-4f),
-                "авторская точка правой кисти была сдвинута вместе с левой");
+                "авторская точка правой кисти была сдвинута вместе с левой"
+            );
             Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.EqualTo(0.4f).Within(0.03f),
-                "фактическая правая кисть уехала после сдвига левой");
+                "фактическая правая кисть уехала после сдвига левой"
+            );
             Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.LessThan(fullDraw.BowHand.x - 0.02f),
-                "на полном натяжении правая кисть должна оставаться левее левой");
+                "на полном натяжении правая кисть должна оставаться левее левой"
+            );
         }
 
         /// <remarks>

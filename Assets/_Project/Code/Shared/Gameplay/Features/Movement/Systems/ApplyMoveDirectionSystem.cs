@@ -7,7 +7,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
     {
         public ApplyMoveDirectionSystem(Contexts contexts)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Direction, GameMatcher.MoveSpeed, GameMatcher.Velocity)
-                .NoneOf(GameMatcher.PredictedMovement))
+                .NoneOf(GameMatcher.PredictedMovement)
+            )
         {
         }
 

@@ -9,7 +9,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
     {
         public ApplyInputToMovementSystem(Contexts contexts)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Input, GameMatcher.Direction)
-                .NoneOf(GameMatcher.PredictedMovement))
+                .NoneOf(GameMatcher.PredictedMovement)
+            )
         {
         }
 

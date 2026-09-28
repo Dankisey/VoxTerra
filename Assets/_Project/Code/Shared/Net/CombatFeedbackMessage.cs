@@ -41,7 +41,8 @@ namespace _Project.Code.Shared.Net
             float amount,
             Vector3 position,
             Vector3 direction,
-            bool canMatchPrediction)
+            bool canMatchPrediction
+        )
         {
             SourceNetworkId = sourceNetworkId;
             TargetNetworkId = targetNetworkId;

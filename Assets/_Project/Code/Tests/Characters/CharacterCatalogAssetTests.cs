@@ -102,7 +102,8 @@ namespace _Project.Code.Tests.Characters
 
             MethodInfo bind = typeof(CharacterRigView).GetMethod(
                 "BindRig",
-                BindingFlags.Instance | BindingFlags.NonPublic);
+                BindingFlags.Instance | BindingFlags.NonPublic
+            );
 
             Assert.That(bind, Is.Not.Null);
             bind.Invoke(view, null);
@@ -188,7 +189,8 @@ namespace _Project.Code.Tests.Characters
             {
                 Assert.IsNotNull(
                     CreatureRigBinder.BoneOf(bones, slot.Slot),
-                    "в арматуре нет кости " + slot.BoneName + " для слота " + slot.Slot);
+                    "в арматуре нет кости " + slot.BoneName + " для слота " + slot.Slot
+                );
             }
         }
 
@@ -237,7 +239,8 @@ namespace _Project.Code.Tests.Characters
             float height = ShapeHeightFromSettings();
 
             Assert.AreEqual(CharacterRigConstants.SHAPE_HEIGHT, height, 0.0001f,
-                "Высота формы в PlayerSettings разъехалась с высотой, под которую собрана арматура");
+                "Высота формы в PlayerSettings разъехалась с высотой, под которую собрана арматура"
+            );
         }
 
         [Test]
@@ -265,7 +268,8 @@ namespace _Project.Code.Tests.Characters
                 CharacterCatalogLimits.ART_VOXEL_SIZE,
                 CharacterRigConstants.RIG_HEIGHT - CharacterRigConstants.SHAPE_HEIGHT,
                 0.0001f,
-                "Запас между моделью и формой перестал быть ровно вокселем");
+                "Запас между моделью и формой перестал быть ровно вокселем"
+            );
         }
 
         /// <remarks>

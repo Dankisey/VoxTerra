@@ -40,7 +40,8 @@ namespace _Project.Code.Shared.Net
             Vector3 position,
             float radius,
             float height,
-            float lifetimeSeconds)
+            float lifetimeSeconds
+        )
         {
             Key = key;
             DefinitionId = definitionId;

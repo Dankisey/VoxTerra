@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -28,12 +28,14 @@ namespace _Project.Code.Tests.Combat
             Assert.IsFalse(CombatMode.ShouldExtendFromDamage(
                 victimPosition: float3.zero,
                 sourcePosition: new float3(0f, 0f, -4f),
-                movementVelocity: new float3(0f, 0f, 6f)));
+                movementVelocity: new float3(0f, 0f, 6f)
+            ));
 
             Assert.IsTrue(CombatMode.ShouldExtendFromDamage(
                 victimPosition: float3.zero,
                 sourcePosition: new float3(0f, 0f, -4f),
-                movementVelocity: new float3(0f, 0f, -6f)));
+                movementVelocity: new float3(0f, 0f, -6f)
+            ));
         }
     }
 }

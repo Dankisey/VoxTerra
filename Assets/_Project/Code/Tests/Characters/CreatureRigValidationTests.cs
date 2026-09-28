@@ -115,7 +115,8 @@ namespace _Project.Code.Tests.Characters
                 "Крыло",
                 CreatureLimbKind.Wing,
                 CreatureBodySide.Left,
-                new[] { CreatureBone.LeftShoulder }));
+                new[] { CreatureBone.LeftShoulder })
+            );
 
             Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
@@ -143,7 +144,8 @@ namespace _Project.Code.Tests.Characters
                 "Третья нога",
                 CreatureLimbKind.Leg,
                 CreatureBodySide.Left,
-                new[] { CreatureBone.LeftUpperLeg }));
+                new[] { CreatureBone.LeftUpperLeg })
+            );
 
             Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
@@ -185,13 +187,15 @@ namespace _Project.Code.Tests.Characters
                 "Левая нога",
                 CreatureLimbKind.Leg,
                 CreatureBodySide.Left,
-                new[] { CreatureBone.LeftUpperLeg, CreatureBone.LeftFoot }));
+                new[] { CreatureBone.LeftUpperLeg, CreatureBone.LeftFoot })
+            );
 
             Limbs(rig).Add(new CreatureLimb(
                 "Правая нога",
                 CreatureLimbKind.Leg,
                 CreatureBodySide.Right,
-                new[] { CreatureBone.RightUpperLeg, CreatureBone.RightFoot }));
+                new[] { CreatureBone.RightUpperLeg, CreatureBone.RightFoot })
+            );
 
             return rig;
         }

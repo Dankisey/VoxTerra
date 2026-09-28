@@ -59,10 +59,12 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(
                 deduplicator.Decide(Message(sourceKind: CombatSourceKind.Action)),
-                Is.EqualTo(CombatFeedbackDecision.Present));
+                Is.EqualTo(CombatFeedbackDecision.Present)
+            );
             Assert.That(
                 deduplicator.Decide(Message(sourceKind: CombatSourceKind.Projectile)),
-                Is.EqualTo(CombatFeedbackDecision.Present));
+                Is.EqualTo(CombatFeedbackDecision.Present)
+            );
         }
 
         [Test]
@@ -116,7 +118,8 @@ namespace _Project.Code.Tests.Combat
             ushort effectId = 0,
             bool canMatchPrediction = true,
             CombatSourceKind sourceKind = CombatSourceKind.Action,
-            float amount = 12f)
+            float amount = 12f
+        )
         {
             return new CombatFeedbackMessage(
                 1u,
@@ -128,7 +131,8 @@ namespace _Project.Code.Tests.Combat
                 amount,
                 new Vector3(1f, 2f, 3f),
                 Vector3.forward,
-                canMatchPrediction);
+                canMatchPrediction
+            );
         }
     }
 }

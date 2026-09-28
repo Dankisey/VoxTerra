@@ -72,7 +72,7 @@ namespace _Project.Code.Tests.Characters
 
             AppearanceSet full = default(AppearanceSet);
 
-            for (int i = 0; i < CharacterCatalogLimits.MAX_ATTACHMENTS; i++)
+            for (int attachment = 0; attachment < CharacterCatalogLimits.MAX_ATTACHMENTS; attachment++)
                 full.AddAttachment(7);
 
             Writer fullWriter = new Writer();

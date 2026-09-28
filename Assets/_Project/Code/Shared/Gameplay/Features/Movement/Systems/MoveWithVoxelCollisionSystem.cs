@@ -12,7 +12,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         public MoveWithVoxelCollisionSystem(Contexts contexts, IWorld world, MovementSettings settings)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Position, GameMatcher.Velocity, GameMatcher.CapsuleShape)
-                .NoneOf(GameMatcher.PredictedMovement))
+                .NoneOf(GameMatcher.PredictedMovement)
+            )
         {
             _world = world;
             _settings = settings;

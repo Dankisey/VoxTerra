@@ -61,7 +61,8 @@ namespace _Project.Code.Tests.Characters
                 SHOULDER_HEIGHT,
                 SHOULDER_HALF_WIDTH,
                 ARM_REST_LENGTH,
-                _settings);
+                _settings
+            );
         }
 
         [TearDown]
@@ -125,7 +126,8 @@ namespace _Project.Code.Tests.Characters
                 SWITCH_MARGIN,
                 new Gait("Walk", 0f, 0.22f, 1, 0f, 0.5f),
                 new Gait("Trot", 2f, 0.4f, 2, 0f, 0.5f),
-                new Gait("Gallop", 5f, 0.4f, 2, 0f, 0.5f));
+                new Gait("Gallop", 5f, 0.4f, 2, 0f, 0.5f)
+            );
 
             Assert.AreEqual(2, gaits.Select(0, 6f), "с места в галоп прошли не сразу");
             Assert.AreEqual(0, gaits.Select(2, 0f), "из галопа в покой вернулись не сразу");
@@ -261,7 +263,8 @@ namespace _Project.Code.Tests.Characters
             return new GaitSet(
                 SWITCH_MARGIN,
                 new Gait("Trot", 0f, 0.5f, 2, 0f, 0.5f, 0.5f, 0f),
-                new Gait("Bound", TROT_THRESHOLD, 0.5f, 2, 0f, 0f, 0.5f, 0.5f));
+                new Gait("Bound", TROT_THRESHOLD, 0.5f, 2, 0f, 0f, 0.5f, 0.5f)
+            );
         }
 
         private LegPairLayout[] QuadrupedPairs()

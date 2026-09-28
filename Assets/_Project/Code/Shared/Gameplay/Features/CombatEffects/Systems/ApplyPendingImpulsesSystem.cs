@@ -8,7 +8,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
     {
         public ApplyPendingImpulsesSystem(Contexts contexts)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.PendingImpulse, GameMatcher.Velocity)
-                .NoneOf(GameMatcher.PredictedMovement))
+                .NoneOf(GameMatcher.PredictedMovement)
+            )
         {
         }
 

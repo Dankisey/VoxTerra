@@ -59,7 +59,8 @@ namespace _Project.Code.Tests.World
 
             Rebuild(
                 new ResidencyCenter(int3.zero, RADIUS, true),
-                new ResidencyCenter(new int3(1, 0, 0), RADIUS, true));
+                new ResidencyCenter(new int3(1, 0, 0), RADIUS, true)
+            );
 
             Assert.That(_policy.Requests.Count, Is.LessThan(single * 2));
             Assert.That(_policy.Requests.Count, Is.GreaterThan(single));
@@ -70,8 +71,8 @@ namespace _Project.Code.Tests.World
         {
             Rebuild(new ResidencyCenter(int3.zero, RADIUS, true));
 
-            for (int i = 1; i < _policy.Requests.Count; i++)
-                Assert.That(_policy.Requests[i].Priority, Is.GreaterThanOrEqualTo(_policy.Requests[i - 1].Priority));
+            for (int request = 1; request < _policy.Requests.Count; request++)
+                Assert.That(_policy.Requests[request].Priority, Is.GreaterThanOrEqualTo(_policy.Requests[request - 1].Priority));
         }
 
         [Test]
@@ -89,8 +90,8 @@ namespace _Project.Code.Tests.World
         {
             Rebuild(new ResidencyCenter(int3.zero, RADIUS, false));
 
-            for (int i = 0; i < _policy.Requests.Count; i++)
-                Assert.That(_policy.Requests[i].NeedsMesh, Is.False, "Чанк " + _policy.Requests[i].Coordinate);
+            for (int request = 0; request < _policy.Requests.Count; request++)
+                Assert.That(_policy.Requests[request].NeedsMesh, Is.False, "Чанк " + _policy.Requests[request].Coordinate);
         }
 
         [Test]
@@ -141,7 +142,8 @@ namespace _Project.Code.Tests.World
                     Assert.That(
                         ChunkResidencyPolicy.IsUnderground(coordinate, SEED, Terrain),
                         Is.False,
-                        $"Чанк {coordinate} объявлен подземным, хотя в нём есть поверхность на высоте {lowestSurface}.");
+                        $"Чанк {coordinate} объявлен подземным, хотя в нём есть поверхность на высоте {lowestSurface}."
+                    );
 
                     if (ChunkResidencyPolicy.IsUnderground(new int3(chunkX, 0, chunkZ), SEED, Terrain))
                         undergroundFound++;
