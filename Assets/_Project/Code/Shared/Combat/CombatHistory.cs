@@ -89,6 +89,13 @@ namespace _Project.Code.Shared.Combat
             return TickRejectReasonOf(serverTick, tick) == CombatLagCompensationRejectReason.None;
         }
 
+        /// <summary>Можно ли выбирать цели по их позам на этом тике: история есть, и тик внутри окна отката.</summary>
+        /// <remarks>Одно окно на весь бой: способности без него откатывались на всю глубину истории, до секунды.</remarks>
+        public static bool CanUsePastPoses(ICombatHistory history, uint serverTick, uint tick)
+        {
+            return history != null && history.CanRewindTo(serverTick, tick);
+        }
+
         /// <remarks>
         /// Решение принимается один раз на экземпляр действия: повторный вопрос про то же действие
         /// получает прежний ответ и не проверяет request ID заново.

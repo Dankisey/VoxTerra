@@ -577,6 +577,35 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
+        /// Откат ограничен тем же окном, что у катаны и стрел (<c>CanRewindTo</c>): заявленный тик старше —
+        /// берутся нынешние позы. Раньше способность откатывалась на сколько хватало истории — до секунды.
+        /// </remarks>
+        [Test]
+        public void Kick_ClaimedBeyondTheRewindWindow_UsesPresentPoses()
+        {
+            const uint CLAIMED_TICK = 5u;
+            const uint ARRIVAL_TICK = CLAIMED_TICK + CombatHistory.MAX_REWIND_TICKS + 1u;
+
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 6f));
+
+            _history.BeginTick(CLAIMED_TICK);
+            _history.Record(new CombatHistoryPose
+            {
+                NetworkId = 2u,
+                Position = new float3(0f, 0f, 1.5f),
+                Radius = TARGET_RADIUS,
+                Height = TARGET_HEIGHT,
+                IsAlive = true
+            });
+
+            StartAbility(caster, DASH_STRIKE_ID, 0, CLAIMED_TICK);
+            ExecuteAndClean(ARRIVAL_TICK);
+
+            Assert.That(target.health.Current, Is.EqualTo(100f), "слишком старый тик не должен откатывать цель");
+        }
+
+        /// <remarks>
         /// Видимость объёма считается от глаз исполнителя. Луч от ступней к середине тела цели
         /// идёт ниже метра и режется ступенькой в один блок, поверх которой цель видна.
         /// </remarks>

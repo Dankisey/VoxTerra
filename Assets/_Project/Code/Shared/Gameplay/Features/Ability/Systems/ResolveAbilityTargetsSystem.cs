@@ -134,8 +134,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         private CombatTargetQuery AsSeenByCaster(CombatTargetQuery query, AbilityUsageRequestComponent usage, float3 casterFeet)
         {
             float3 eye = CombatAimOrigin.EyeOf(casterFeet, usage.Yaw, _catalog.Aim);
+            CombatTargetQuery seen = query.SeenFrom(eye);
+            uint serverTick = (uint)_game.simulationTick.Value;
 
-            return query.SeenFrom(eye).WithPosesAt(_history, usage.Tick);
+            if (CombatHistory.CanUsePastPoses(_history, serverTick, usage.Tick) == false)
+                return seen;
+
+            return seen.WithPosesAt(_history, usage.Tick);
         }
 
         /// <summary>Вокруг середины роста: от ступней волна не достала бы стоящих выше.</summary>

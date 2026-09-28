@@ -77,12 +77,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             return TeamRelation.Matches(source, target, side);
         }
 
-        /// <remarks>Без истории (в тестах) и без кадра на этот тик берётся нынешнее положение.</remarks>
+        /// <remarks>Без истории (в тестах), вне окна отката и без кадра на этот тик берётся нынешнее положение.</remarks>
         private CombatHistoryPose PoseOf(GameEntity target, uint tick)
         {
-            bool hasHistory = _history != null;
+            uint serverTick = (uint)_game.simulationTick.Value;
+            bool canRewind = CombatHistory.CanUsePastPoses(_history, serverTick, tick);
 
-            if (hasHistory && _history.TryGetPose(tick, target.networkId.Value, out CombatHistoryPose pastPose))
+            if (canRewind && _history.TryGetPose(tick, target.networkId.Value, out CombatHistoryPose pastPose))
                 return pastPose;
 
             return new CombatHistoryPose
