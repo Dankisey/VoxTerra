@@ -1,59 +1,42 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Net;
 using FishNet.Managing;
-using FishNet.Object;
 using UnityEngine;
 using Zenject;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Показывает transient-снаряды, не вмешиваясь в авторитетную симуляцию.</summary>
+    /// <summary>Показывает летящие снаряды, не вмешиваясь в авторитетную симуляцию.</summary>
     /// <remarks>
-    /// Владелец получает событие сразу из своего предсказанного моста; серверное сообщение
-    /// с тем же ключом только выравнивает положение и скорость. Зрители получают только
-    /// серверное сообщение, поэтому никогда не увидят непринятую сервером стрелу.
-    ///
-    /// <b>Модель берётся по номеру снаряда из клиентского каталога.</b> Раньше сервис получал
-    /// один меш на все снаряды — пока снаряд был один, это было правдой, а с появлением
-    /// метательного ножа он рисовал нож стрелой.
+    /// Владелец получает снаряд сразу от своего предсказанного моста, серверное сообщение с тем же
+    /// ключом только выравнивает его. Зрители видят лишь серверное, то есть никогда — непринятую стрелу.
     /// </remarks>
     public sealed class ProjectilePresentationService : IInitializable, IDisposable, ITickable
     {
-        private readonly NetworkManager _network;
+        private const int SOURCE_SHIFT = 32;
+
         private readonly CombatVisualCatalog _catalog;
         private readonly Material _material;
-        private readonly Dictionary<int, PlayerNetworkBridge> _bridges = new Dictionary<int, PlayerNetworkBridge>();
+        private readonly SpawnedBridgeTracker _bridges;
         private readonly Dictionary<ulong, FlyingProjectile> _visuals = new Dictionary<ulong, FlyingProjectile>();
         private readonly List<ulong> _expiredKeys = new List<ulong>();
 
         public ProjectilePresentationService(NetworkManager network, CombatVisualCatalog catalog, Material material)
         {
-            _network = network;
             _catalog = catalog;
             _material = material;
+            _bridges = new SpawnedBridgeTracker(network, Subscribe, Unsubscribe, DestroyAll);
         }
 
         public void Initialize()
         {
-            _network.ClientManager.Objects.OnSpawnedAdd += OnSpawnedAdd;
-            _network.ClientManager.Objects.OnSpawnedRemove += OnSpawnedRemove;
-            _network.ClientManager.Objects.OnSpawnedClear += OnSpawnedClear;
-
-            foreach (KeyValuePair<int, NetworkObject> pair in _network.ClientManager.Objects.Spawned)
-                OnSpawnedAdd(pair.Key, pair.Value);
+            _bridges.Start();
         }
 
         public void Dispose()
         {
-            _network.ClientManager.Objects.OnSpawnedAdd -= OnSpawnedAdd;
-            _network.ClientManager.Objects.OnSpawnedRemove -= OnSpawnedRemove;
-            _network.ClientManager.Objects.OnSpawnedClear -= OnSpawnedClear;
-
-            foreach (KeyValuePair<int, PlayerNetworkBridge> pair in _bridges)
-                Unsubscribe(pair.Value);
-
-            _bridges.Clear();
+            _bridges.Stop();
             DestroyAll();
         }
 
@@ -68,45 +51,26 @@ namespace _Project.Code.Client.Presentation.Combat
 
             foreach (KeyValuePair<ulong, FlyingProjectile> pair in _visuals)
             {
-                if (pair.Value.Advance(deltaTime) == false)
-                    continue;
+                bool hasExpired = pair.Value.Advance(deltaTime);
 
-                _expiredKeys.Add(pair.Key);
+                if (hasExpired)
+                    _expiredKeys.Add(pair.Key);
             }
 
-            for (int index = 0; index < _expiredKeys.Count; index++)
-                RemoveVisual(_expiredKeys[index]);
+            foreach (ulong key in _expiredKeys)
+                RemoveVisual(key);
         }
 
-        private void OnSpawnedAdd(int objectId, NetworkObject networkObject)
+        private void Subscribe(PlayerNetworkBridge bridge)
         {
-            if (networkObject == null || _bridges.ContainsKey(objectId))
-                return;
-
-            if (networkObject.TryGetComponent(out PlayerNetworkBridge bridge) == false)
-                return;
-
-            _bridges.Add(objectId, bridge);
             bridge.ProjectileSpawned += OnProjectileSpawned;
             bridge.ProjectileCancelled += OnProjectileCancelled;
         }
 
-        private void OnSpawnedRemove(int objectId, NetworkObject networkObject)
+        private void Unsubscribe(PlayerNetworkBridge bridge)
         {
-            if (_bridges.TryGetValue(objectId, out PlayerNetworkBridge bridge) == false)
-                return;
-
-            Unsubscribe(bridge);
-            _bridges.Remove(objectId);
-        }
-
-        private void OnSpawnedClear()
-        {
-            foreach (KeyValuePair<int, PlayerNetworkBridge> pair in _bridges)
-                Unsubscribe(pair.Value);
-
-            _bridges.Clear();
-            DestroyAll();
+            bridge.ProjectileSpawned -= OnProjectileSpawned;
+            bridge.ProjectileCancelled -= OnProjectileCancelled;
         }
 
         private void OnProjectileSpawned(ProjectileVisualMessage message)
@@ -142,79 +106,16 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private void DestroyAll()
         {
-            foreach (KeyValuePair<ulong, FlyingProjectile> pair in _visuals)
-                pair.Value.Destroy();
+            foreach (FlyingProjectile flying in _visuals.Values)
+                flying.Destroy();
 
             _visuals.Clear();
             _expiredKeys.Clear();
         }
 
-        private void Unsubscribe(PlayerNetworkBridge bridge)
-        {
-            bridge.ProjectileSpawned -= OnProjectileSpawned;
-            bridge.ProjectileCancelled -= OnProjectileCancelled;
-        }
-
         private static ulong KeyOf(uint sourceNetworkId, uint predictionKey)
         {
-            return ((ulong)sourceNetworkId << 32) | predictionKey;
-        }
-
-        /// <summary>Один снаряд на экране: меш, скорость и страховочный срок.</summary>
-        private sealed class FlyingProjectile
-        {
-            private readonly GameObject _object;
-
-            private Vector3 _velocity;
-            private float _gravity;
-            private float _remainingSeconds;
-
-            /// <remarks>
-            /// Модель стрелы нарисована вдоль своей оси Y и с пивотом в середине — ровно так,
-            /// как её ждёт <see cref="RotateAlongVelocity"/>. Масштаб не трогается: воксельный
-            /// меш уже приходит в метрах.
-            /// </remarks>
-            public FlyingProjectile(ProjectileVisualMessage message, Mesh mesh, Material material)
-            {
-                _object = new GameObject("ProjectileVisual");
-                _object.AddComponent<MeshFilter>().sharedMesh = mesh;
-                _object.AddComponent<MeshRenderer>().sharedMaterial = material;
-
-                Apply(message);
-            }
-
-            public void Apply(ProjectileVisualMessage message)
-            {
-                _object.transform.position = message.Position;
-                _velocity = message.Velocity;
-                _gravity = message.Gravity;
-                _remainingSeconds = message.LifetimeSeconds;
-                RotateAlongVelocity();
-            }
-
-            /// <summary>Возвращает <c>true</c>, когда visual пора убрать по страховочному lifetime.</summary>
-            public bool Advance(float deltaTime)
-            {
-                _velocity.y += _gravity * deltaTime;
-                _object.transform.position += _velocity * deltaTime;
-                _remainingSeconds -= deltaTime;
-                RotateAlongVelocity();
-
-                return _remainingSeconds <= 0f;
-            }
-
-            public void Destroy()
-            {
-                UnityEngine.Object.Destroy(_object);
-            }
-
-            private void RotateAlongVelocity()
-            {
-                if (_velocity.sqrMagnitude <= 0f)
-                    return;
-
-                _object.transform.rotation = Quaternion.FromToRotation(Vector3.up, _velocity.normalized);
-            }
+            return ((ulong)sourceNetworkId << SOURCE_SHIFT) | predictionKey;
         }
     }
 }

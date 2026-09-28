@@ -238,7 +238,7 @@ namespace _Project.Code.Client.Presentation.Characters
             bool hasAction = _bridge.TryGetVisibleAction(out VisibleCombatAction action);
             StrikeMotionData motion = null;
             int phaseDurationTicks = 0;
-            bool resolved = hasAction && ActionClips.TryResolveMotion(
+            bool resolved = hasAction && ActionMotionFinder.TryFindMotion(
                 _combatCatalog,
                 _presentationCatalog,
                 _bridge.EquippedWeaponId,
@@ -251,7 +251,7 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 _strike.Update(tick, alpha, action, phaseDurationTicks);
                 _lastStrikeMotion = motion;
-                _lastStrikeFinalPhase = ActionClips.FinalPhaseOf(action.ActionId);
+                _lastStrikeFinalPhase = ActionMotionFinder.FinalPhaseOf(action.ActionId);
                 sample = StrikeMotion.Evaluate(motion, _strike.Phase, _strike.Progress);
                 weight = 1f;
 
@@ -346,7 +346,7 @@ namespace _Project.Code.Client.Presentation.Characters
             bool hasAction = _bridge.TryGetVisibleAction(out VisibleCombatAction action);
             BowMotionData motion = null;
             int phaseDurationTicks = 0;
-            bool resolved = hasAction && ActionClips.TryResolveBowMotion(
+            bool resolved = hasAction && ActionMotionFinder.TryFindBowMotion(
                 _combatCatalog,
                 _presentationCatalog,
                 _bridge.EquippedWeaponId,
@@ -733,7 +733,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             StrikeAnimation strike = null;
             bool hasStrike = _bridge.TryGetVisibleAction(out VisibleCombatAction action)
-                && ActionClips.TryResolveStrike(
+                && ActionMotionFinder.TryFindStrike(
                     _combatCatalog,
                     _presentationCatalog,
                     _bridge.EquippedWeaponId,
@@ -788,7 +788,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (_bridge.TryGetVisibleAction(out VisibleCombatAction action) == false)
                 return false;
 
-            if (ActionClips.TryResolveStrike(
+            if (ActionMotionFinder.TryFindStrike(
                     _combatCatalog,
                     _presentationCatalog,
                     _bridge.EquippedWeaponId,

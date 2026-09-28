@@ -1,0 +1,121 @@
+using System.Collections.Generic;
+using _Project.Code.Shared.Characters;
+using UnityEngine;
+
+namespace _Project.Code.Client.Presentation.Combat
+{
+    /// <summary>Две половины тетивы и стрела, которые следуют за тянущей кистью.</summary>
+    /// <remarks>Тетива не запечена в меш лука: натянутой её строят здесь, из двух вытянутых кубов.</remarks>
+    public sealed class BowStringVisual
+    {
+        private const float STRING_THICKNESS = CharacterCatalogLimits.ART_VOXEL_SIZE * 0.5f;
+        private const float MIN_SEGMENT_LENGTH = 1e-4f;
+        private const float HALF = 0.5f;
+
+        private readonly Transform _bow;
+        private readonly Transform _nock;
+        private readonly Transform _upperString;
+        private readonly Transform _lowerString;
+        private readonly Vector3 _upperTip;
+        private readonly Vector3 _lowerTip;
+        private readonly Vector3 _relaxedNock;
+
+        private BowStringVisual(Transform bow, Transform nock, Material material, Bounds bowBounds)
+        {
+            _bow = bow;
+            _nock = nock;
+
+            float inset = STRING_THICKNESS * HALF;
+            float x = bowBounds.center.x;
+            float z = bowBounds.min.z + inset;
+
+            _upperTip = new Vector3(x, bowBounds.max.y - inset, z);
+            _lowerTip = new Vector3(x, bowBounds.min.y + inset, z);
+            _relaxedNock = new Vector3(x, bowBounds.center.y, z);
+            _upperString = CreateSegment("Upper String", bow, material);
+            _lowerString = CreateSegment("Lower String", bow, material);
+
+            Reset();
+        }
+
+        /// <summary>Возвращает <c>null</c>, если у оружия нет лука со стрелой: тетива нужна только луку.</summary>
+        public static BowStringVisual Create(IReadOnlyList<WeaponPieceObject> pieces, Material material)
+        {
+            Transform bow = null;
+            Transform nock = null;
+
+            foreach (WeaponPieceObject piece in pieces)
+            {
+                if (piece.Instance == null)
+                    continue;
+
+                if (piece.Piece.IsPosed)
+                    bow = piece.Instance.transform;
+
+                if (piece.Piece.FollowsBowString)
+                    nock = piece.Instance.transform;
+            }
+
+            if (bow == null || nock == null || material == null)
+                return null;
+
+            MeshFilter bowFilter = bow.GetComponent<MeshFilter>();
+
+            if (bowFilter == null || bowFilter.sharedMesh == null)
+                return null;
+
+            return new BowStringVisual(bow, nock, material, bowFilter.sharedMesh.bounds);
+        }
+
+        public void Reset()
+        {
+            PlaceSegment(_upperString, _upperTip, _relaxedNock);
+            PlaceSegment(_lowerString, _lowerTip, _relaxedNock);
+        }
+
+        public void Apply(Vector3 stringHandPosition, Vector3 aimDirection)
+        {
+            if (_bow.gameObject.activeInHierarchy == false)
+                return;
+
+            Vector3 localNock = _bow.InverseTransformPoint(stringHandPosition);
+
+            PlaceSegment(_upperString, _upperTip, localNock);
+            PlaceSegment(_lowerString, _lowerTip, localNock);
+
+            if (_nock.gameObject.activeInHierarchy == false)
+                return;
+
+            bool hasAim = aimDirection.sqrMagnitude >= MIN_SEGMENT_LENGTH * MIN_SEGMENT_LENGTH;
+            Vector3 direction = hasAim ? aimDirection.normalized : _bow.forward;
+
+            _nock.SetPositionAndRotation(stringHandPosition, Quaternion.FromToRotation(Vector3.up, direction));
+        }
+
+        private static Transform CreateSegment(string name, Transform parent, Material material)
+        {
+            GameObject segment = new GameObject(name);
+            MeshFilter filter = segment.AddComponent<MeshFilter>();
+            MeshRenderer renderer = segment.AddComponent<MeshRenderer>();
+
+            filter.sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            renderer.sharedMaterial = material;
+            segment.transform.SetParent(parent, false);
+
+            return segment.transform;
+        }
+
+        private static void PlaceSegment(Transform segment, Vector3 from, Vector3 to)
+        {
+            Vector3 direction = to - from;
+            float length = direction.magnitude;
+
+            if (length < MIN_SEGMENT_LENGTH)
+                return;
+
+            segment.localPosition = (from + to) * HALF;
+            segment.localRotation = Quaternion.FromToRotation(Vector3.up, direction / length);
+            segment.localScale = new Vector3(STRING_THICKNESS, length, STRING_THICKNESS);
+        }
+    }
+}

@@ -1,28 +1,30 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
-using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>
-    /// Собранное на персонаже оружие: созданные объекты кусков и переключение
-    /// «в руке» ↔ «убрано».
-    /// </summary>
+    /// <summary>Собранное на персонаже оружие: объекты кусков и их переключение «в руке» ↔ «убрано».</summary>
     /// <remarks>
-    /// Переключение — это перевешивание куска на другую кость, а не два комплекта объектов:
-    /// комплектов было бы вдвое больше, а разницы на экране никакой. Состояние здесь
-    /// запоминается только затем, чтобы не трогать трансформы каждый кадр; истину про
-    /// «вынуто ли оружие» ведёт симуляция, а не этот класс.
+    /// Переключение — перевешивание куска на другую кость, а не второй комплект объектов. Состояние
+    /// запоминается только чтобы не трогать трансформы каждый кадр: истину ведёт симуляция.
     /// </remarks>
     public sealed class WeaponAssembly
     {
+        private static readonly int GhostId = Shader.PropertyToID("_Ghost");
+
+        private static readonly Func<WeaponVisualPiece, bool> IsTwoHanded = piece => piece.IsTwoHanded;
+        private static readonly Func<WeaponVisualPiece, bool> IsPosed = piece => piece.IsPosed;
+        private static readonly Func<WeaponVisualPiece, bool> HasGuard = piece => piece.HasGuard;
+
         private readonly CharacterRigView _view;
         private readonly List<WeaponPieceObject> _pieces;
         private readonly bool _stowsInGuard;
         private readonly BowStringVisual _bowString;
-
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
 
         private bool _isDrawn;
@@ -31,17 +33,16 @@ namespace _Project.Code.Client.Presentation.Combat
         private bool _hasApplied;
         private float _ghost;
 
-        private static readonly int GhostId = Shader.PropertyToID("_Ghost");
-
         public WeaponAssembly(
             CharacterRigView view,
             List<WeaponPieceObject> pieces,
             Material material,
-            bool stowsInGuard = false)
+            bool stowsInGuard = false
+        )
         {
-            _stowsInGuard = stowsInGuard;
             _view = view;
             _pieces = pieces;
+            _stowsInGuard = stowsInGuard;
             _bowString = BowStringVisual.Create(pieces, material);
         }
 
@@ -54,18 +55,9 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <summary>Лежит ли клинок в ножнах, хотя персонаж уже держит рукоять.</summary>
         public bool IsStowed => _isStowed;
 
-        /// <summary>Фаза действия, под которую куски расставлены сейчас.</summary>
         public CombatActionPhase Phase => _phase;
 
-        /// <summary>Делает оружие таким же призрачным, как и его хозяина.</summary>
-        /// <remarks>
-        /// Иначе невидимый персонаж держал бы совершенно плотный меч и колчан: куски оружия
-        /// живут отдельными объектами от частей тела, и одним вызовом на сборку тела
-        /// их не достать. Материал у них общий с телом, поэтому и свойство то же самое.
-        ///
-        /// Повторная установка того же числа пропускается: кусков мало, но зовётся это
-        /// каждый кадр.
-        /// </remarks>
+        /// <summary>Делает оружие таким же призрачным, как хозяин: куски — отдельные объекты от тела.</summary>
         public void SetGhost(float weight)
         {
             float value = Mathf.Clamp01(weight);
@@ -75,14 +67,12 @@ namespace _Project.Code.Client.Presentation.Combat
 
             _ghost = value;
 
-            for (int index = 0; index < _pieces.Count; index++)
+            foreach (WeaponPieceObject piece in _pieces)
             {
-                GameObject instance = _pieces[index].Instance;
-
-                if (instance == null)
+                if (piece.Instance == null)
                     continue;
 
-                MeshRenderer renderer = instance.GetComponent<MeshRenderer>();
+                MeshRenderer renderer = piece.Instance.GetComponent<MeshRenderer>();
 
                 if (renderer == null)
                     continue;
@@ -93,33 +83,17 @@ namespace _Project.Code.Client.Presentation.Combat
             }
         }
 
-        /// <summary>
-        /// Ставит куски по состоянию оружия и фазе действия. Повторный вызов с той же парой
-        /// ничего не делает.
-        /// </summary>
+        /// <summary>Ставит куски по состоянию оружия и фазе действия. Повтор того же состояния ничего не делает.</summary>
         /// <remarks>
-        /// Фаза нужна потому, что часть кусков живёт не всё время: стрела лежит на тетиве,
-        /// только пока лук натягивают. Класс при этом по-прежнему ничего не решает сам —
-        /// и «вынуто ли оружие», и фазу ведёт симуляция.
-        /// </remarks>
-        public void SetState(bool isDrawn, CombatActionPhase phase)
-        {
-            SetState(isDrawn, false, phase);
-        }
-
-        /// <summary>
-        /// То же, но с отдельным состоянием «клинок ещё в ножнах».
-        /// </summary>
-        /// <remarks>
-        /// Состояний два, и это не одно и то же. «Вооружён» отвечает за то, что персонаж
-        /// вообще взялся за оружие: от него зависят стойка руки, хват и то, чью кость ведёт
-        /// удар. «В ножнах» отвечает только за то, куда повешена модель клинка. Один флаг
-        /// на оба смысла не годится: замах первого удара идёт при клинке в ножнах, и общий
-        /// флаг гасил бы в этот момент саму позу удара.
+        /// «Вооружён» и «в ножнах» — разные состояния: первое решает стойку, хват и чью кость ведёт удар,
+        /// второе — куда повешен клинок. Замах первого удара идёт при клинке в ножнах, и общий флаг
+        /// гасил бы саму позу удара. Фаза нужна кускам, живущим не всё время, — стреле на тетиве.
         /// </remarks>
         public void SetState(bool isDrawn, bool isStowed, CombatActionPhase phase)
         {
-            if (_hasApplied && _isDrawn == isDrawn && _isStowed == isStowed && _phase == phase)
+            bool isSameState = _hasApplied && _isDrawn == isDrawn && _isStowed == isStowed && _phase == phase;
+
+            if (isSameState)
                 return;
 
             _isDrawn = isDrawn;
@@ -127,15 +101,15 @@ namespace _Project.Code.Client.Presentation.Combat
             _phase = phase;
             _hasApplied = true;
 
-            for (int index = 0; index < _pieces.Count; index++)
-                Apply(_pieces[index], isDrawn && isStowed == false, phase);
+            bool isInHand = isDrawn && isStowed == false;
+
+            foreach (WeaponPieceObject piece in _pieces)
+                Place(piece, isInHand, phase);
 
             _bowString?.Reset();
         }
 
-        /// <summary>
-        /// Сводит тянущую кисть, середину тетивы и хвост стрелы в одну мировую точку.
-        /// </summary>
+        /// <summary>Сводит тянущую кисть, середину тетивы и хвост стрелы в одну мировую точку.</summary>
         public void ApplyBowPose(Vector3 stringHandPosition, Vector3 aimDirection)
         {
             _bowString?.Apply(stringHandPosition, aimDirection);
@@ -147,104 +121,49 @@ namespace _Project.Code.Client.Presentation.Combat
             _bowString?.Reset();
         }
 
-        /// <summary>
-        /// Отдаёт мировую точку, в которой лежит хват второй руки, и поворот самого оружия.
-        /// </summary>
+        /// <summary>Мировая точка хвата второй руки и поворот самого оружия.</summary>
         /// <remarks>
-        /// Считается по трансформу куска, а не по кости: оружие висит на кисти со своим
-        /// смещением и поворотом, и рукоять идёт вниз по его собственной оси Y. Кость
-        /// такого не знает.
-        ///
-        /// Возвращает <c>false</c> у одноручного оружия и у убранного: держать вторую руку
-        /// на рукояти, лежащей за спиной, незачем.
+        /// Считается по трансформу куска: рукоять идёт вниз по его собственной оси Y, а кость про это
+        /// не знает. У убранного оружия хвата нет — держать рукоять за спиной незачем.
         /// </remarks>
         public bool TryGetOffHandGrip(out WeaponGrip grip)
         {
-            grip = default(WeaponGrip);
+            grip = default;
+            bool isInHand = _isDrawn && _isStowed == false;
 
-            if (_isDrawn == false || _isStowed)
+            if (isInHand == false || TryFindShownPiece(IsTwoHanded, out WeaponPieceObject piece) == false)
                 return false;
 
-            for (int index = 0; index < _pieces.Count; index++)
-            {
-                WeaponPieceObject piece = _pieces[index];
+            Transform pieceTransform = piece.Instance.transform;
+            Vector3 gripPoint = pieceTransform.TransformPoint(new Vector3(0f, -piece.Piece.OffHandGripDistance, 0f));
+            CreatureBone offHand = OppositeHandOf(piece.Piece.Held.Bone);
 
-                if (piece.Piece.IsTwoHanded == false || piece.Instance == null || piece.Instance.activeSelf == false)
-                    continue;
+            grip = new WeaponGrip(gripPoint, pieceTransform.rotation, offHand);
 
-                Transform transform = piece.Instance.transform;
-                CreatureBone holdingBone = piece.Piece.PlacementOf(true).Bone;
-
-                grip = new WeaponGrip(
-                    transform.TransformPoint(new Vector3(0f, -piece.Piece.OffHandGripDistance, 0f)),
-                    transform.rotation,
-                    OppositeHandOf(holdingBone));
-
-                return true;
-            }
-
-            return false;
+            return true;
         }
 
-        /// <summary>Кость, которая держит оружие, и поворот куска относительно позы покоя.</summary>
-        /// <remarks>
-        /// Нужно процедурной позе: она задаёт, куда смотрит клинок или лук, а повернуть надо
-        /// кисть. Оружие висит на кисти со своим постоянным доворотом, и без него из
-        /// направления оружия не получить поворот кости.
-        ///
-        /// Кусок ищется по флагу «ведётся позой», а не по двуручности: лук одноручный,
-        /// но позу ведёт именно он.
-        /// </remarks>
+        /// <summary>Кость, которая держит ведомый позой кусок, и его постоянный доворот на ней.</summary>
+        /// <remarks>Поза задаёт направление оружия, а повернуть надо кисть — без доворота одно из другого не получить.</remarks>
         public bool TryGetHeldPiece(out CreatureBone bone, out Quaternion placementRotation)
         {
             bone = CreatureBone.RightHand;
             placementRotation = Quaternion.identity;
 
-            if (_isDrawn == false)
+            if (_isDrawn == false || TryFindShownPiece(IsPosed, out WeaponPieceObject piece) == false)
                 return false;
 
-            for (int index = 0; index < _pieces.Count; index++)
-            {
-                WeaponPieceObject piece = _pieces[index];
+            WeaponVisualPlacement placement = piece.Piece.Held;
+            bone = placement.Bone;
+            placementRotation = Quaternion.Euler(placement.Rotation);
 
-                if (piece.Piece.IsPosed == false || piece.Instance == null || piece.Instance.activeSelf == false)
-                    continue;
-
-                WeaponVisualPlacement placement = piece.Piece.PlacementOf(true);
-
-                bone = placement.Bone;
-                placementRotation = Quaternion.Euler(placement.Rotation);
-
-                return true;
-            }
-
-            return false;
+            return true;
         }
 
-        /// <remarks>
-        /// Свободная рука — противоположная той, на которой висит оружие. Считается здесь,
-        /// а не задаётся в каталоге: второе поле для того же самого разошлось бы с первым.
-        /// </remarks>
-        private static CreatureBone OppositeHandOf(CreatureBone holdingBone)
-        {
-            return holdingBone == CreatureBone.LeftHand ? CreatureBone.RightHand : CreatureBone.LeftHand;
-        }
-
-        /// <summary>Отдаёт точку боевой стойки вынутого оружия и кость, которая его держит.</summary>
-        /// <remarks>
-        /// Нужна процедурной стойке: без неё кисть с мечом парковалась там же, где пустая, —
-        /// сбоку от тела, — и двуручный хват уводил вторую кисть туда же. Обе руки оказывались
-        /// справа от корпуса, и от этой же точки разъезжались первые кадры всех клипов.
-        /// </remarks>
-        public bool TryGetGuard(out Vector3 localPosition, out CreatureBone holdingBone)
-        {
-            return TryGetGuard(false, out localPosition, out holdingBone);
-        }
-
+        /// <summary>Точка боевой стойки вынутого оружия и кость, которая его держит.</summary>
         /// <param name="preferStowed">
-        /// Считать стойкой хват убранного оружия, даже если клинок ещё в руке. Так уходит
-        /// из кадра возврат «через центр»: кисть едет сразу к ножнам, а клинок уезжает
-        /// в них ровно там, где рука его и оставляет.
+        /// Считать стойкой хват убранного оружия, даже если клинок ещё в руке: кисть едет сразу
+        /// к ножнам, а не через центр тела.
         /// </param>
         public bool TryGetGuard(bool preferStowed, out Vector3 localPosition, out CreatureBone holdingBone)
         {
@@ -254,28 +173,21 @@ namespace _Project.Code.Client.Presentation.Combat
             if (_isDrawn == false)
                 return false;
 
-            if ((_isStowed || preferStowed) && TryGetStowedGrip(out localPosition, out holdingBone))
+            bool wantsStowedGrip = _isStowed || preferStowed;
+
+            if (wantsStowedGrip && TryGetStowedGrip(out localPosition, out holdingBone))
                 return true;
 
-            for (int index = 0; index < _pieces.Count; index++)
-            {
-                WeaponPieceObject piece = _pieces[index];
+            if (TryFindShownPiece(HasGuard, out WeaponPieceObject piece) == false)
+                return false;
 
-                if (piece.Piece.HasGuard == false || piece.Instance == null || piece.Instance.activeSelf == false)
-                    continue;
+            localPosition = piece.Piece.GuardHandLocalPosition;
+            holdingBone = piece.Piece.Held.Bone;
 
-                localPosition = piece.Piece.GuardHandLocalPosition;
-                holdingBone = piece.Piece.PlacementOf(true).Bone;
-
-                return true;
-            }
-
-            return false;
+            return true;
         }
 
-        /// <summary>
-        /// Точка покоя свободной кисти в осях персонажа: у катаны это ножны.
-        /// </summary>
+        /// <summary>Точка покоя свободной кисти в осях персонажа: у катаны это ножны.</summary>
         public bool TryGetOffHandRest(out Vector3 localPosition, out CreatureBone offHandBone)
         {
             localPosition = Vector3.zero;
@@ -284,15 +196,15 @@ namespace _Project.Code.Client.Presentation.Combat
             if (_isDrawn == false)
                 return false;
 
-            for (int index = 0; index < _pieces.Count; index++)
+            foreach (WeaponPieceObject piece in _pieces)
             {
-                WeaponPieceObject piece = _pieces[index];
+                bool hasRest = piece.Piece.HasOffHandRest && piece.Instance != null;
 
-                if (piece.Piece.HasOffHandRest == false || piece.Instance == null)
+                if (hasRest == false)
                     continue;
 
                 localPosition = piece.Piece.OffHandRestLocalPosition;
-                offHandBone = OppositeHandOf(piece.Piece.PlacementOf(true).Bone);
+                offHandBone = OppositeHandOf(piece.Piece.Held.Bone);
 
                 return true;
             }
@@ -300,55 +212,65 @@ namespace _Project.Code.Client.Presentation.Combat
             return false;
         }
 
-        /// <summary>
-        /// Где лежит рукоять убранного клинка и какая кисть за неё берётся.
-        /// </summary>
+        /// <summary>Убирает все созданные объекты: при смене оружия и при уходе персонажа.</summary>
+        public void Destroy()
+        {
+            foreach (WeaponPieceObject piece in _pieces)
+            {
+                if (piece.Instance != null)
+                    Object.Destroy(piece.Instance);
+            }
+
+            _pieces.Clear();
+        }
+
         /// <remarks>
-        /// Считается по трансформу самого куска, а не отдельным числом в каталоге: начало
-        /// модели клинка и есть точка хвата, и пока он лежит в ножнах, она уже стоит там,
-        /// где надо. Второе число для того же самого разъехалось бы при первой правке
-        /// размещения ножен.
+        /// По трансформу самого клинка, а не числом в каталоге: начало модели и есть точка хвата,
+        /// и в ножнах она уже стоит где надо.
         /// </remarks>
         private bool TryGetStowedGrip(out Vector3 localPosition, out CreatureBone holdingBone)
         {
             localPosition = Vector3.zero;
             holdingBone = CreatureBone.RightHand;
 
-            for (int index = 0; index < _pieces.Count; index++)
+            if (TryFindShownPiece(IsTwoHanded, out WeaponPieceObject piece) == false)
+                return false;
+
+            localPosition = _view.transform.InverseTransformPoint(piece.Instance.transform.position);
+            holdingBone = piece.Piece.Held.Bone;
+
+            return true;
+        }
+
+        private bool TryFindShownPiece(Func<WeaponVisualPiece, bool> isWanted, out WeaponPieceObject found)
+        {
+            foreach (WeaponPieceObject piece in _pieces)
             {
-                WeaponPieceObject piece = _pieces[index];
+                if (isWanted(piece.Piece) && piece.IsShown)
+                {
+                    found = piece;
 
-                if (piece.Piece.IsTwoHanded == false || piece.Instance == null || piece.Instance.activeSelf == false)
-                    continue;
-
-                localPosition = _view.transform.InverseTransformPoint(piece.Instance.transform.position);
-                holdingBone = piece.Piece.PlacementOf(true).Bone;
-
-                return true;
+                    return true;
+                }
             }
+
+            found = default;
 
             return false;
         }
 
-        /// <summary>Убирает все созданные объекты. Зовётся при смене оружия и при уходе персонажа.</summary>
-        public void Destroy()
+        /// <remarks>Вычисляется, а не задаётся в каталоге: второе поле для того же разошлось бы с первым.</remarks>
+        private static CreatureBone OppositeHandOf(CreatureBone holdingBone)
         {
-            for (int index = 0; index < _pieces.Count; index++)
-            {
-                if (_pieces[index].Instance != null)
-                    Object.Destroy(_pieces[index].Instance);
-            }
-
-            _pieces.Clear();
+            return holdingBone == CreatureBone.LeftHand ? CreatureBone.RightHand : CreatureBone.LeftHand;
         }
 
-        private void Apply(WeaponPieceObject piece, bool isDrawn, CombatActionPhase phase)
+        private void Place(WeaponPieceObject piece, bool isInHand, CombatActionPhase phase)
         {
-            WeaponVisualPlacement placement = piece.Piece.PlacementOf(isDrawn);
-
             if (piece.Instance == null)
                 return;
 
+            WeaponVisualPlacement placement = piece.Piece.PlacementOf(isInHand);
             bool isVisible = placement.IsVisible && piece.Piece.IsVisibleIn(phase);
 
             piece.Instance.SetActive(isVisible);
@@ -366,154 +288,8 @@ namespace _Project.Code.Client.Presentation.Combat
                 bone,
                 _view.RestRotationOf(placement.Bone),
                 placement.Offset,
-                placement.Rotation);
-        }
-
-        /// <summary>Две половины тетивы и стрела, которые следуют за тянущей кистью.</summary>
-        private sealed class BowStringVisual
-        {
-            private const float STRING_THICKNESS = CharacterCatalogLimits.ART_VOXEL_SIZE * 0.5f;
-            private const float MIN_SEGMENT_LENGTH = 1e-4f;
-
-            private readonly Transform _bow;
-            private readonly Transform _nock;
-            private readonly Transform _upperString;
-            private readonly Transform _lowerString;
-            private readonly Vector3 _upperTip;
-            private readonly Vector3 _lowerTip;
-            private readonly Vector3 _relaxedNock;
-
-            private BowStringVisual(Transform bow, Transform nock, Material material, Bounds bounds)
-            {
-                _bow = bow;
-                _nock = nock;
-
-                float inset = STRING_THICKNESS * 0.5f;
-                float x = bounds.center.x;
-                float z = bounds.min.z + inset;
-
-                _upperTip = new Vector3(x, bounds.max.y - inset, z);
-                _lowerTip = new Vector3(x, bounds.min.y + inset, z);
-                _relaxedNock = new Vector3(x, bounds.center.y, z);
-                _upperString = CreateSegment("Upper String", bow, material);
-                _lowerString = CreateSegment("Lower String", bow, material);
-
-                Reset();
-            }
-
-            public static BowStringVisual Create(
-                IReadOnlyList<WeaponPieceObject> pieces,
-                Material material)
-            {
-                Transform bow = null;
-                Transform nock = null;
-
-                for (int index = 0; index < pieces.Count; index++)
-                {
-                    WeaponPieceObject piece = pieces[index];
-
-                    if (piece.Instance == null)
-                        continue;
-
-                    if (piece.Piece.IsPosed)
-                        bow = piece.Instance.transform;
-
-                    if (piece.Piece.FollowsBowString)
-                        nock = piece.Instance.transform;
-                }
-
-                if (bow == null || nock == null || material == null)
-                    return null;
-
-                MeshFilter bowFilter = bow.GetComponent<MeshFilter>();
-
-                if (bowFilter == null || bowFilter.sharedMesh == null)
-                    return null;
-
-                return new BowStringVisual(bow, nock, material, bowFilter.sharedMesh.bounds);
-            }
-
-            public void Reset()
-            {
-                PlaceSegment(_upperString, _upperTip, _relaxedNock);
-                PlaceSegment(_lowerString, _lowerTip, _relaxedNock);
-            }
-
-            public void Apply(Vector3 stringHandPosition, Vector3 aimDirection)
-            {
-                if (_bow.gameObject.activeInHierarchy == false)
-                    return;
-
-                Vector3 localNock = _bow.InverseTransformPoint(stringHandPosition);
-
-                PlaceSegment(_upperString, _upperTip, localNock);
-                PlaceSegment(_lowerString, _lowerTip, localNock);
-
-                if (_nock.gameObject.activeInHierarchy == false)
-                    return;
-
-                Vector3 direction = aimDirection.sqrMagnitude < MIN_SEGMENT_LENGTH * MIN_SEGMENT_LENGTH
-                    ? _bow.forward
-                    : aimDirection.normalized;
-
-                _nock.SetPositionAndRotation(
-                    stringHandPosition,
-                    Quaternion.FromToRotation(Vector3.up, direction));
-            }
-
-            private static Transform CreateSegment(string name, Transform parent, Material material)
-            {
-                GameObject segment = new GameObject(name);
-                MeshFilter filter = segment.AddComponent<MeshFilter>();
-                MeshRenderer renderer = segment.AddComponent<MeshRenderer>();
-
-                filter.sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-                renderer.sharedMaterial = material;
-                segment.transform.SetParent(parent, false);
-
-                return segment.transform;
-            }
-
-            private static void PlaceSegment(Transform segment, Vector3 from, Vector3 to)
-            {
-                Vector3 direction = to - from;
-                float length = direction.magnitude;
-
-                if (length < MIN_SEGMENT_LENGTH)
-                    return;
-
-                segment.localPosition = (from + to) * 0.5f;
-                segment.localRotation = Quaternion.FromToRotation(Vector3.up, direction / length);
-                segment.localScale = new Vector3(STRING_THICKNESS, length, STRING_THICKNESS);
-            }
-        }
-    }
-
-    /// <summary>Куда свободной руке лечь на рукояти и какая рука свободна.</summary>
-    public readonly struct WeaponGrip
-    {
-        public readonly Vector3 Position;
-        public readonly Quaternion Rotation;
-        public readonly CreatureBone OffHandBone;
-
-        public WeaponGrip(Vector3 position, Quaternion rotation, CreatureBone offHandBone)
-        {
-            Position = position;
-            Rotation = rotation;
-            OffHandBone = offHandBone;
-        }
-    }
-
-    /// <summary>Созданный объект одного куска оружия и запись каталога, по которой он сделан.</summary>
-    public readonly struct WeaponPieceObject
-    {
-        public readonly GameObject Instance;
-        public readonly WeaponVisualPiece Piece;
-
-        public WeaponPieceObject(GameObject instance, WeaponVisualPiece piece)
-        {
-            Instance = instance;
-            Piece = piece;
+                placement.Rotation
+            );
         }
     }
 }

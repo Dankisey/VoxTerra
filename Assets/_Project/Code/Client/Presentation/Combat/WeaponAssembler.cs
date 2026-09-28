@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using UnityEngine;
 
@@ -6,13 +6,7 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Создаёт объекты кусков оружия по каталогу и вешает их на кости персонажа.</summary>
     /// <remarks>
-    /// Устроен как <see cref="CharacterAssembler"/> и по той же причине: это отображение,
-    /// а не логика. Решение «какое оружие надето» принимает сервер, сборщик только строит
-    /// по номеру объекты.
-    ///
-    /// Материал общий с частями тела: цвет у оружия свой, вершинный, и тонировка ему не нужна.
-    /// Поэтому <c>MaterialPropertyBlock</c> здесь не ставится вовсе — блок по умолчанию
-    /// оставляет белую тонировку, то есть вершинный цвет как есть.
+    /// Материал общий с частями тела, а цвет у оружия вершинный, поэтому тонировка не ставится вовсе.
     /// </remarks>
     public sealed class WeaponAssembler
     {
@@ -25,30 +19,28 @@ namespace _Project.Code.Client.Presentation.Combat
             _material = material;
         }
 
-        /// <summary>
-        /// Строит оружие по его номеру. Возвращает <c>null</c>, если номера в каталоге нет.
-        /// </summary>
+        /// <summary>Возвращает <c>null</c>, если номера нет в каталоге.</summary>
         /// <remarks>
-        /// Незнакомый номер молча пропускается ровно по той же причине, что и незнакомая
-        /// часть тела: он приехал от сервера, сервер его уже проверил, и дойти сюда номер
-        /// может только при расхождении версий. Падать из-за него — значит остаться
-        /// без персонажа целиком вместо одной недостающей модели.
+        /// Номер пришёл от сервера и уже проверен; незнакомым он бывает только при расхождении версий,
+        /// и лучше остаться без модели, чем без персонажа.
         /// </remarks>
         public WeaponAssembly Assemble(CharacterRigView view, ushort weaponId)
         {
-            if (view == null || _catalog == null || _catalog.TryGetWeapon(weaponId, out WeaponVisual weapon) == false)
+            if (view == null || _catalog == null)
+                return null;
+
+            if (_catalog.TryGetWeapon(weaponId, out WeaponVisual weapon) == false)
                 return null;
 
             List<WeaponPieceObject> pieces = new List<WeaponPieceObject>();
 
-            for (int index = 0; index < weapon.Pieces.Count; index++)
+            foreach (WeaponVisualPiece piece in weapon.Pieces)
             {
-                WeaponVisualPiece piece = weapon.Pieces[index];
-
                 if (piece.Mesh == null)
                     continue;
 
-                pieces.Add(new WeaponPieceObject(CreatePieceObject(piece), piece));
+                GameObject pieceObject = CreatePieceObject(piece);
+                pieces.Add(new WeaponPieceObject(pieceObject, piece));
             }
 
             return new WeaponAssembly(view, pieces, _material, weapon.StowsInGuard);

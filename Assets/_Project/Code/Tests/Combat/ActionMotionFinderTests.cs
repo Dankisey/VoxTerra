@@ -19,7 +19,7 @@ namespace _Project.Code.Tests.Combat
     /// как «анимация кривая», а не как ошибка данных.
     /// </remarks>
     [TestFixture]
-    public sealed class ActionClipsTests
+    public sealed class ActionMotionFinderTests
     {
         private const ushort KATANA_WEAPON_ID = 1;
         private const int WINDUP_TICKS = 4;
@@ -44,13 +44,13 @@ namespace _Project.Code.Tests.Combat
         /// с первым ошибка «взяли не тот слот» не видна вовсе.
         /// </remarks>
         [Test]
-        public void ResolveMotion_TakesAbilityFromSlotAndLengthFromItsDefinition()
+        public void FindMotion_TakesAbilityFromSlotAndLengthFromItsDefinition()
         {
             AbilityDefinition ability = SecondAbility();
             CombatCatalog combat = CatalogWith(Katana());
             CombatAnimationCatalog presentation = PresentationWithAbilityMotion(ability);
 
-            bool resolved = ActionClips.TryResolveMotion(
+            bool resolved = ActionMotionFinder.TryFindMotion(
                 combat,
                 presentation,
                 KATANA_WEAPON_ID,
@@ -72,14 +72,14 @@ namespace _Project.Code.Tests.Combat
         /// персонаже оно рисовало бы свою способность вместо применённой.
         /// </remarks>
         [Test]
-        public void ResolveMotion_FollowsPlayerSlotsRatherThanCatalogOrder()
+        public void FindMotion_FollowsPlayerSlotsRatherThanCatalogOrder()
         {
             AbilityDefinition ability = SecondAbility();
             CombatCatalog combat = CatalogWith(Katana());
             CombatAnimationCatalog presentation = PresentationWithAbilityMotion(ability);
             AbilitySlots swapped = new AbilitySlots(ability, FirstAbility(), null);
 
-            bool resolved = ActionClips.TryResolveMotion(
+            bool resolved = ActionMotionFinder.TryFindMotion(
                 combat,
                 presentation,
                 KATANA_WEAPON_ID,
@@ -101,10 +101,10 @@ namespace _Project.Code.Tests.Combat
         public void FinalPhase_IsRecoveryForAbilityAndFinishForStrike()
         {
             Assert.That(
-                ActionClips.FinalPhaseOf((ushort)CombatActionId.Ability),
+                ActionMotionFinder.FinalPhaseOf((ushort)CombatActionId.Ability),
                 Is.EqualTo(CombatActionPhase.Recovery));
             Assert.That(
-                ActionClips.FinalPhaseOf((ushort)CombatActionId.Katana),
+                ActionMotionFinder.FinalPhaseOf((ushort)CombatActionId.Katana),
                 Is.EqualTo(CombatActionPhase.Finish));
         }
 
@@ -113,14 +113,14 @@ namespace _Project.Code.Tests.Combat
         /// ничего, и до приезда набора зритель видит ровно такие слоты.
         /// </remarks>
         [Test]
-        public void ResolveMotion_RefusesEmptyAbilitySlot()
+        public void FindMotion_RefusesEmptyAbilitySlot()
         {
             AbilityDefinition ability = SecondAbility();
             CombatCatalog combat = CatalogWith(Katana());
             CombatAnimationCatalog presentation = PresentationWithAbilityMotion(ability);
 
             Assert.That(
-                ActionClips.TryResolveMotion(
+                ActionMotionFinder.TryFindMotion(
                     combat,
                     presentation,
                     KATANA_WEAPON_ID,

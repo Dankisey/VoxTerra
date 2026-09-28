@@ -26,8 +26,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             if (isBetweenPlayers == false)
                 return true;
 
-            bool bothWantPvP = IsPvPEnabled(source) && IsPvPEnabled(target);
-            bool areOpponents = source.hasTeamId && target.hasTeamId && source.teamId.Value != target.teamId.Value;
+            bool haveTeams = source.hasTeamId && target.hasTeamId;
+
+            if (haveTeams == false)
+                return false;
+
+            return CanPlayerDamagePlayer(
+                source.teamId.Value,
+                IsPvPEnabled(source),
+                target.teamId.Value,
+                IsPvPEnabled(target)
+            );
+        }
+
+        /// <remarks>Та же проверка для тех, кто знает команды из полей моста, а не из сущностей.</remarks>
+        public static bool CanPlayerDamagePlayer(byte sourceTeam, bool isSourcePvPEnabled, byte targetTeam, bool isTargetPvPEnabled)
+        {
+            bool bothWantPvP = isSourcePvPEnabled && isTargetPvPEnabled;
+            bool areOpponents = sourceTeam != targetTeam;
 
             return bothWantPvP && areOpponents;
         }

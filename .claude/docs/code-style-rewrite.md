@@ -106,12 +106,23 @@ Editor целиком (vox-парсер разбит). **Shared целиком**
 в `Streaming/`), Characters. Валидаторы переименованы в исполнителей: `CombatCatalogValidator`,
 `CharacterCatalogValidator`, `CreatureRigValidator`.
 
-Пользователь проверил в игре только ввод. Остальное — компиляция и 485/485 edit-mode тестов
+**Client/Presentation/Combat** (2026-09-28): один тип на файл; общий код вынесен —
+`SeededFraction` (хэш-дробь, была в `AreaMesh` и `SparkBurst`), `CubeMeshBuilder` (кубик, был
+в `AreaMesh` и `SparkMesh`), `SpawnedBridgeTracker` (подписка на мосты, была в сервисах снарядов
+и зон); из сервиса попаданий выделены `KatanaHitPredictor` и `DamageNumber`, из сервиса искр —
+`ParryDeduplicator`. `ActionClips` → `ActionMotionFinder` (`TryFindMotion`/`TryFindStrike`/
+`TryFindBowMotion`), `WeaponVisualCatalogValidation` → `WeaponVisualCatalogValidator`.
+«Может ли игрок ранить игрока» по полям моста сведено к `PlayerInteraction.CanPlayerDamagePlayer`.
+Удалены неиспользуемые перегрузки `WeaponAssembly.SetState`/`TryGetGuard` и конструктор
+`WeaponVisual` с флагом стойки; цепочки конструкторов поз свёрнуты в один с необязательными
+параметрами.
+
+Пользователь проверил в игре только ввод. Остальное — компиляция и edit-mode тесты (на 2026-09-28 — 549/549)
 и smoke-прогон.
 
 ## Очередь
 
-1. Client/Presentation: Combat (~4 тыс. строк), Creatures (~1.2), Characters (~8.3 — самое большое,
+1. Client/Presentation: Creatures (~1.2 тыс. строк), Characters (~8.3 — самое большое,
    шагатель: перед правкой читать `locomotion-debug-log.md`).
 2. Tests — последними и только оформление; имена тестов как правила фразой.
 

@@ -1,179 +1,92 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Собирает меш боевой области из кубиков: облако дыма и кольцо ловушки.</summary>
+    /// <summary>Меш боевой области из кубиков: облако дыма и кольцо ловушки.</summary>
     /// <remarks>
-    /// <b>Кубики, а не цилиндр с мягким краем.</b> Мир набран вокселями, и полупрозрачный
-    /// цилиндр в нём читается как чужой объект — «эффект из другой игры». Набор кубиков
-    /// остаётся в языке картинки и заодно даёт объём: облако из тридцати кубиков разной яркости
-    /// выглядит облаком, а не колбой.
-    ///
-    /// <b>Цвет области здесь не задаётся.</b> В вершины ложится только вариация яркости,
-    /// а сам цвет и прозрачность приходят оттенком материала — им же область гасят на исходе
-    /// срока, не пересобирая меш.
-    ///
-    /// Раскладка кубиков берётся из целочисленного хэша, а не из <c>Random</c>: одна и та же
-    /// зона обязана выглядеть одинаково у всех, кто её видит, а зрителей у неё несколько.
+    /// Кубики, а не мягкий цилиндр: в воксельном мире он читается эффектом из другой игры.
+    /// В вершинах только разброс яркости — цвет и прозрачность приходят оттенком материала,
+    /// им же область гасят, не пересобирая меш.
     /// </remarks>
     public static class AreaMesh
     {
         private const float MIN_BRIGHTNESS = 0.55f;
         private const float MAX_BRIGHTNESS = 1f;
+        private const float MIN_CLOUD_CUBE_SCALE = 0.6f;
+        private const float CLOUD_CUBE_SCALE_SPREAD = 0.8f;
+        private const float HALF = 0.5f;
+        private const float FULL_TURN = Mathf.PI * 2f;
+        private const uint RING_SEED = 1u;
 
         /// <summary>Сколько высоты зоны занимает кольцо: оно лежит на земле, а не стоит стеной.</summary>
         private const float RING_HEIGHT_SHARE = 0.08f;
 
-        private static readonly Vector3[] FaceNormals =
-        {
-            Vector3.right,
-            Vector3.left,
-            Vector3.up,
-            Vector3.down,
-            Vector3.forward,
-            Vector3.back
-        };
+        private const int ANGLE_CHANNEL = 1;
+        private const int DISTANCE_CHANNEL = 2;
+        private const int LEVEL_CHANNEL = 3;
+        private const int SIZE_CHANNEL = 4;
+        private const int BRIGHTNESS_CHANNEL = 5;
 
-        /// <summary>
-        /// Облако: кубики, рассыпанные по объёму зоны.
-        /// </summary>
         /// <remarks>
-        /// Плотнее к середине и реже к краю — так у облака появляется ядро, и оно не выглядит
-        /// решёткой. Высота ограничена высотой самой зоны: дым обязан накрывать ровно то,
-        /// что накрывает зона, иначе картинка врёт про механику.
+        /// Плотнее к середине, чтобы у облака было ядро. По высоте не выходит за зону:
+        /// дым обязан накрывать ровно то, что накрывает механика.
         /// </remarks>
         public static Mesh Cloud(float radius, float height, float cubeSize, int cubeCount, uint seed)
         {
-            List<Vector3> centers = new List<Vector3>(cubeCount);
-            List<float> sizes = new List<float>(cubeCount);
+            CubeMeshBuilder builder = new CubeMeshBuilder(cubeCount);
+            float halfCube = cubeSize * HALF;
+            float maxDistance = Mathf.Max(0f, radius - halfCube);
+            float maxLevel = Mathf.Max(0f, height - cubeSize);
 
             for (int index = 0; index < cubeCount; index++)
             {
-                float angle = Fraction(seed, index, 1) * Mathf.PI * 2f;
-                float distance = Mathf.Sqrt(Fraction(seed, index, 2)) * Mathf.Max(0f, radius - cubeSize * 0.5f);
-                float level = Fraction(seed, index, 3) * Mathf.Max(0f, height - cubeSize);
+                float angle = SeededFraction.Of(seed, index, ANGLE_CHANNEL) * FULL_TURN;
+                float distance = Mathf.Sqrt(SeededFraction.Of(seed, index, DISTANCE_CHANNEL)) * maxDistance;
+                float level = SeededFraction.Of(seed, index, LEVEL_CHANNEL) * maxLevel;
+                float scale = MIN_CLOUD_CUBE_SCALE + SeededFraction.Of(seed, index, SIZE_CHANNEL) * CLOUD_CUBE_SCALE_SPREAD;
 
-                centers.Add(new Vector3(
+                Vector3 center = new Vector3(
                     Mathf.Cos(angle) * distance,
-                    level + cubeSize * 0.5f,
-                    Mathf.Sin(angle) * distance));
-                sizes.Add(cubeSize * (0.6f + Fraction(seed, index, 4) * 0.8f));
+                    level + halfCube,
+                    Mathf.Sin(angle) * distance
+                );
+
+                builder.AddCube(center, cubeSize * scale, ShadeOf(seed, index));
             }
 
-            return Build(centers, sizes, seed, "AreaCloud");
+            return builder.Build("AreaCloud");
         }
 
-        /// <summary>
-        /// Кольцо: кубики по границе зоны, лежащие на земле.
-        /// </summary>
         /// <remarks>
-        /// Ловушке нужна именно граница, а не заливка: игрок должен видеть, куда не наступать,
-        /// и видеть это сквозь собственные ноги. Заливка по площади прячет и то и другое.
+        /// Ловушке нужна граница, а не заливка: игрок должен видеть, куда не наступать,
+        /// и видеть это сквозь собственные ноги.
         /// </remarks>
         public static Mesh Ring(float radius, float cubeSize, int cubeCount)
         {
-            List<Vector3> centers = new List<Vector3>(cubeCount);
-            List<float> sizes = new List<float>(cubeCount);
+            CubeMeshBuilder builder = new CubeMeshBuilder(cubeCount);
             float level = cubeSize * RING_HEIGHT_SHARE;
 
             for (int index = 0; index < cubeCount; index++)
             {
-                float angle = index / (float)cubeCount * Mathf.PI * 2f;
+                float angle = index / (float)cubeCount * FULL_TURN;
 
-                centers.Add(new Vector3(
+                Vector3 center = new Vector3(
                     Mathf.Cos(angle) * radius,
                     level,
-                    Mathf.Sin(angle) * radius));
-                sizes.Add(cubeSize);
+                    Mathf.Sin(angle) * radius
+                );
+
+                builder.AddCube(center, cubeSize, ShadeOf(RING_SEED, index));
             }
 
-            return Build(centers, sizes, 1u, "AreaRing");
+            return builder.Build("AreaRing");
         }
 
-        private static Mesh Build(List<Vector3> centers, List<float> sizes, uint seed, string name)
+        private static Color ShadeOf(uint seed, int index)
         {
-            int cubeCount = centers.Count;
-            List<Vector3> vertices = new List<Vector3>(cubeCount * 24);
-            List<Vector3> normals = new List<Vector3>(cubeCount * 24);
-            List<Color> colors = new List<Color>(cubeCount * 24);
-            List<int> indices = new List<int>(cubeCount * 36);
+            float brightness = Mathf.Lerp(MIN_BRIGHTNESS, MAX_BRIGHTNESS, SeededFraction.Of(seed, index, BRIGHTNESS_CHANNEL));
 
-            for (int index = 0; index < cubeCount; index++)
-            {
-                float brightness = Mathf.Lerp(MIN_BRIGHTNESS, MAX_BRIGHTNESS, Fraction(seed, index, 5));
-                AddCube(vertices, normals, colors, indices, centers[index], sizes[index], brightness);
-            }
-
-            Mesh mesh = new Mesh
-            {
-                name = name
-            };
-
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetColors(colors);
-            mesh.SetTriangles(indices, 0);
-            mesh.RecalculateBounds();
-
-            return mesh;
-        }
-
-        /// <remarks>
-        /// Каждая грань получает свои четыре вершины: общие вершины несли бы усреднённую
-        /// нормаль, и кубик перестал бы читаться кубиком.
-        /// </remarks>
-        private static void AddCube(
-            List<Vector3> vertices,
-            List<Vector3> normals,
-            List<Color> colors,
-            List<int> indices,
-            Vector3 center,
-            float size,
-            float brightness)
-        {
-            float half = size * 0.5f;
-
-            for (int face = 0; face < FaceNormals.Length; face++)
-            {
-                Vector3 normal = FaceNormals[face];
-                Vector3 right = normal == Vector3.up || normal == Vector3.down ? Vector3.right : Vector3.up;
-                Vector3 up = Vector3.Cross(normal, right);
-                int first = vertices.Count;
-
-                vertices.Add(center + (normal - right - up) * half);
-                vertices.Add(center + (normal + right - up) * half);
-                vertices.Add(center + (normal + right + up) * half);
-                vertices.Add(center + (normal - right + up) * half);
-
-                Color color = new Color(brightness, brightness, brightness, 1f);
-
-                for (int corner = 0; corner < 4; corner++)
-                {
-                    normals.Add(normal);
-                    colors.Add(color);
-                }
-
-                indices.Add(first);
-                indices.Add(first + 1);
-                indices.Add(first + 2);
-                indices.Add(first);
-                indices.Add(first + 2);
-                indices.Add(first + 3);
-            }
-        }
-
-        /// <summary>Число от нуля до единицы из целочисленного хэша: одинаковое на всех машинах.</summary>
-        private static float Fraction(uint seed, int index, int channel)
-        {
-            uint hash = seed * 747796405u + (uint)index * 2891336453u + (uint)channel * 668265263u;
-            hash ^= hash >> 15;
-            hash *= 2246822519u;
-            hash ^= hash >> 13;
-            hash *= 3266489917u;
-            hash ^= hash >> 16;
-
-            return (hash & 0xFFFFFFu) / (float)0x1000000u;
+            return new Color(brightness, brightness, brightness, 1f);
         }
     }
 }

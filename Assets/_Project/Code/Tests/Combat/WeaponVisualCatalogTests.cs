@@ -48,7 +48,7 @@ namespace _Project.Code.Tests.Combat
             WeaponVisualCatalog catalog = LoadCatalog();
             List<string> errors = new List<string>();
 
-            Assert.That(WeaponVisualCatalogValidation.IsValid(catalog, errors), Is.True, string.Join("; ", errors));
+            Assert.That(WeaponVisualCatalogValidator.IsValid(catalog, errors), Is.True, string.Join("; ", errors));
         }
 
         /// <remarks>
@@ -374,7 +374,7 @@ namespace _Project.Code.Tests.Combat
             WeaponVisualCatalog catalog = ScriptableObject.CreateInstance<WeaponVisualCatalog>();
             List<string> errors = new List<string>();
 
-            Assert.That(WeaponVisualCatalogValidation.IsValid(catalog, errors), Is.True);
+            Assert.That(WeaponVisualCatalogValidator.IsValid(catalog, errors), Is.True);
 
             errors.Clear();
             SetWeapons(catalog,
@@ -383,7 +383,7 @@ namespace _Project.Code.Tests.Combat
                 new WeaponVisual(null, "Broken"),
                 new WeaponVisual(Weapon(2), "Hidden", HiddenPiece("Ghost")));
 
-            Assert.That(WeaponVisualCatalogValidation.IsValid(catalog, errors), Is.False);
+            Assert.That(WeaponVisualCatalogValidator.IsValid(catalog, errors), Is.False);
             Assert.That(errors.Count, Is.EqualTo(4), string.Join("; ", errors));
 
             Object.DestroyImmediate(catalog);
