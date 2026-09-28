@@ -316,14 +316,15 @@ namespace _Project.Code.Tests.Characters
                     quaternion.identity,
                     float2.zero,
                     false,
-                    true,
-                    0f,
                     float3.zero,
                     0f,
                     false,
                     _proportions,
                     FRAME,
-                    _settings);
+                    _settings,
+                    isDodging: true,
+                    dodgeYaw: 0f
+                );
             }
 
             Assert.That(_body.Lean, Is.GreaterThan(0f));

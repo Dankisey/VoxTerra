@@ -1,4 +1,4 @@
-﻿using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
@@ -9,51 +9,18 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>
-    /// Правит кости персонажей раз в кадр: ставит стопы и кисти в найденные точки мира,
-    /// двигает таз, кладёт позу боевого действия и в бою поворачивает голову к взгляду.
-    /// </summary>
+    /// <summary>Раз в кадр правит кости персонажей: таз, кисти, голова, поза действия, стопы.</summary>
     /// <remarks>
-    /// Сервис, а не <c>MonoBehaviour</c> на префабе: порядок в кадре здесь важен, а порядок
-    /// исполнения скриптов Unity не гарантирован. Шагатель обязан идти до подтяжки торса,
-    /// и задаётся это явно через <c>Container.BindExecutionOrder</c>.
-    ///
-    /// <b>Система координат берётся у объекта арматуры, а не у корня префаба.</b> Сглаживание
-    /// предсказания двигает графический объект отдельно от корня; считая от корня, стопы
-    /// отставали бы от видимого тела ровно на величину сглаживания — то есть постоянно
-    /// на ходу.
-    ///
-    /// <b>Кости правит только процедурный слой.</b> Аниматора и клипов у персонажа нет
-    /// вовсе: поза боевого действия считается кодом по номеру тика, а стопы ведёт шагатель.
-    /// Отдать их клипу значило бы вернуть ровно то проскальзывание, ради которого локомоцию
-    /// и писали кодом.
-    ///
-    /// <b>Решателя IK здесь нет, но его ограничения — есть.</b> Колена и локтя в кадре нет:
-    /// конечности у персонажа плавающие, и кость стопы ставится прямо в нужную точку —
-    /// гнуть невидимые бедро и голень незачем. А вот вторая половина работы решателя,
-    /// достижимое от сустава множество, нужна обязательно, и сделана она явно:
-    /// <c>FootStepper.ConstrainedToJoint</c> держит стопу ниже таза и в пределах длины ноги,
-    /// а кисть — на зазоре от торса и в пределах длины руки. Без этих ограничений прямая
-    /// постановка эффектора и даёт разъехавшиеся конечности.
+    /// Сервис с явным порядком в кадре, а не <c>MonoBehaviour</c>: шагатель обязан идти до подтяжки торса.
+    /// Оси берутся у объекта арматуры, а не у корня — сглаживание двигает их отдельно, и от корня стопы
+    /// отставали бы от видимого тела. Кости правит только процедурный слой; решателя IK нет, а его
+    /// ограничения — длина ноги и руки, стопа ниже таза — сделаны явно (<c>FootStepper.ConstrainedToJoint</c>).
     /// </remarks>
     public sealed class CharacterRigDriver : ILateTickable
     {
-        /// <summary>
-        /// Как наклон и скрутка удара распределяются по позвоночнику и груди.
-        /// </summary>
-        /// <remarks>
-        /// <b>Это доли от полного угла, а не слагаемые.</b> Каждой кости ставится
-        /// <b>абсолютный</b> поворот, поэтому вершина цепочки обязана получить единицу:
-        /// грудь доворачивается на весь угол, позвоночник — на половину, и между тазом
-        /// и грудью получается скрутка, а не излом одной кости.
-        ///
-        /// Раньше здесь стояли 0.6 и 0.4 — то есть грудь доворачивалась <b>меньше</b>
-        /// позвоночника, а меш торса берёт среднее между тазом и верхом груди, и на экране
-        /// от заданной скрутки оставалась пятая часть. Отсюда и жалоба «мало импакта
-        /// от корпуса».
-        /// </remarks>
-        private const float SPINE_SHARE = 0.5f;
-        private const float CHEST_SHARE = 1f;
+        private const float PROCEDURAL = BoneBlender.FULL_WEIGHT;
+        private const float NO_PITCH = 0f;
+        private const float NO_WEIGHT = 0f;
 
         private readonly CharacterViewRegistry _characters;
         private readonly IWorld _world;
@@ -64,7 +31,8 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterViewRegistry characters,
             IWorld world,
             CharacterAnimationSettings settings,
-            NetworkManager network)
+            NetworkManager network
+        )
         {
             _characters = characters;
             _world = world;
@@ -87,8 +55,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (character.IsAlive == false)
                 return;
 
-            // Сглаживание идёт до всего остального: на хосте чужого персонажа не двигает
-            // между тиками никто, а стопы ставятся по разнице позиций арматуры за кадр.
+            // Сглаживание первым: стопы ставятся по разнице позиций арматуры за кадр.
             character.SmoothRig(tick, alpha);
 
             if (character.IsHitStopped(Time.unscaledTime))
@@ -97,28 +64,12 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterRigView rig = character.Rig;
             Transform rigTransform = rig.transform;
 
-            // Пропорции снимаются с позы покоя арматуры, а точки мира — мировые: масштаб
-            // корня выводится из высоты формы и в эти числа обязан войти.
+            // Масштаб корня выводится из высоты формы и обязан войти в мировые размеры.
             CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
+            ActionPoses poses = SampleActionPoses(character, tick, alpha, body);
 
-            bool hasStrike = character.TryGetStrikeSample(tick, alpha, out StrikeSample strike, out float strikeWeight);
-            BowSample bow = default(BowSample);
-            float bowWeight = 0f;
-            bool hasBow = false;
-
-            // Удар и натяжение исключают друг друга: это разное оружие, и обе позы сразу
-            // означали бы кисти в двух местах одновременно.
-            if (hasStrike == false && character.TryGetBowSample(tick, alpha, out bow, out bowWeight))
-            {
-                hasBow = true;
-                bow = BowMotion.WithAimPitch(bow, character.Look.y, body.Scale);
-            }
-
-            // Целясь, персонаж встаёт боком: разворачиваются таз, корпус и стопы, а кисти
-            // и голова остаются на линии выстрела. Стопы считаются уже в этой системе,
-            // иначе шаг разъедется с корпусом.
-            float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees)
-                * character.AdvanceAimStance(hasBow, deltaTime);
+            // Целясь, персонаж встаёт боком: таз, корпус и стопы разворачиваются, кисти и голова — нет.
+            float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees) * character.AdvanceAimStance(poses.HasBow, deltaTime);
             Quaternion stanceRotation = rigTransform.rotation * Quaternion.Euler(0f, math.degrees(stanceYaw), 0f);
 
             character.Feet.Update(
@@ -128,83 +79,160 @@ namespace _Project.Code.Client.Presentation.Characters
                 character.IsGrounded,
                 deltaTime,
                 _world,
-                _settings);
+                _settings
+            );
 
-            float headPitch = hasStrike
-                ? math.radians(strike.HeadPitch) * strikeWeight
-                : hasBow ? math.radians(bow.HeadPitch) * bowWeight : 0f;
+            DriveBody(character, rigTransform, body, tick, deltaTime, poses.HeadPitch, stanceYaw);
 
-            DriveBody(character, rigTransform, body, tick, deltaTime, headPitch, stanceYaw);
+            // Удар и лук пишут позвоночник абсолютно: возвращаем основу, иначе спад веса смешивал
+            // финальную позу с ней же, и спина оставалась скрученной навсегда.
+            rig.RestoreTorso(BoneBlender.FULL_WEIGHT);
 
-            // Удар и лук пишут позвоночник абсолютными поворотами. Перед их текущей позой
-            // возвращаем процедурную основу: иначе спад веса смешивает финальную позу
-            // прошлого кадра с той же финальной позой и спина остаётся скрученной навсегда.
-            rig.RestoreTorso(1f);
+            PlaceActionPose(character, rigTransform, poses, stanceYaw);
+            PlaceFeet(character, rigTransform, body, poses);
+            ApplyDamageReaction(character, rig, Time.unscaledTime);
+        }
 
+        /// <remarks>Удар и натяжение исключают друг друга: обе позы сразу — кисти в двух местах.</remarks>
+        private static ActionPoses SampleActionPoses(CharacterView character, uint tick, float alpha, in CharacterProportions body)
+        {
+            ActionPoses poses = new ActionPoses();
+            poses.HasStrike = character.TryGetStrikeSample(tick, alpha, out poses.Strike, out poses.StrikeWeight);
+
+            if (poses.HasStrike == false && character.TryGetBowSample(tick, alpha, out poses.Bow, out poses.BowWeight))
+            {
+                poses.HasBow = true;
+                poses.Bow = BowMotion.WithAimPitch(poses.Bow, character.Look.y, body.Scale);
+            }
+
+            return poses;
+        }
+
+        /// <remarks>
+        /// Таз — до всего: он корень цепочки, и считается от покоя, иначе присед копился. Кисти — точками
+        /// мира, локтя нет. Голова — последней: таз перезаписал бы её поворот.
+        /// </remarks>
+        private void DriveBody(
+            CharacterView character,
+            Transform rigTransform,
+            in CharacterProportions body,
+            uint tick,
+            float deltaTime,
+            float headPitchOffset,
+            float stanceYaw
+        )
+        {
+            CharacterRigView rig = character.Rig;
+            float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
+
+            character.Body.Update(
+                rigTransform.position,
+                rigTransform.rotation,
+                character.Look,
+                character.IsCombatMode(tick),
+                character.Feet.BodyVelocity,
+                character.Feet.GaitPhase,
+                character.IsGrounded == false,
+                body,
+                deltaTime,
+                _settings,
+                character.IsDodging(tick),
+                character.DodgeYaw
+            );
+
+            PlaceHips(rig, rigTransform, character.Body, bodyYaw + stanceYaw);
+            PlaceHands(character, rigTransform, bodyYaw);
+
+            float headYaw = bodyYaw + character.Body.HeadYaw;
+            float headPitch = character.Body.HeadPitch + headPitchOffset;
+            TurnHead(rig, headYaw, headPitch);
+        }
+
+        /// <remarks>
+        /// Кисть с оружием — в точку стойки оружия: процедурная стойка про оружие не знает и парковала бы её
+        /// сбоку. Ставится всегда, даже в ударе: поза удара ляжет поверх с весом и уйдёт отсюда плавно.
+        /// </remarks>
+        private static void PlaceHands(CharacterView character, Transform rigTransform, float bodyYaw)
+        {
+            CharacterRigView rig = character.Rig;
+            float3 leftHand = character.Body.LeftHand;
+            float3 rightHand = character.Body.RightHand;
+
+            if (character.TryGetGuard(out Vector3 guardLocal, out CreatureBone holdingBone))
+            {
+                float3 guard = rigTransform.TransformPoint(guardLocal);
+
+                if (holdingBone == CreatureBone.LeftHand)
+                    leftHand = guard;
+                else
+                    rightHand = guard;
+            }
+
+            BoneBlender.PlaceTowards(rig, CreatureBone.LeftHand, leftHand, bodyYaw, NO_PITCH, PROCEDURAL);
+            BoneBlender.PlaceTowards(rig, CreatureBone.RightHand, rightHand, bodyYaw, NO_PITCH, PROCEDURAL);
+        }
+
+        private static void PlaceActionPose(CharacterView character, Transform rigTransform, in ActionPoses poses, float stanceYaw)
+        {
             CreatureBone posedHand = CreatureBone.RightHand;
 
-            if (hasStrike)
-                posedHand = PlaceStrike(character, rigTransform, strike, strikeWeight);
+            if (poses.HasStrike)
+                posedHand = ActionPosePlacer.PlaceStrike(character, rigTransform, poses.Strike, poses.StrikeWeight);
 
-            // Пока поза ведёт вторую кисть, она главнее хвата и ножен: жест двумя руками
-            // иначе получает одну поднятую руку и одну, прибитую к бедру.
-            if (hasStrike && strike.UsesOffHand)
-                PlaceOffHand(character, rigTransform, strike, strikeWeight, posedHand);
+            // Пока поза ведёт вторую кисть, она главнее хвата и ножен: иначе жест двумя руками — с одной рукой у бедра.
+            bool drivesOffHand = poses.HasStrike && poses.Strike.UsesOffHand;
+
+            if (drivesOffHand)
+                ActionPosePlacer.PlaceOffHand(character, rigTransform, poses.Strike, poses.StrikeWeight, posedHand);
             else
-                PlaceOffHandOnGrip(character);
+                ActionPosePlacer.PlaceOffHandOnGrip(character);
 
-            // Лук ставится последним: он ведёт обе кисти сразу, и хват второй руки ему
-            // не нужен — тянущая кисть держит тетиву, а не оружие.
-            if (hasBow)
-                PlaceBow(character, rigTransform, bow, bowWeight, stanceYaw);
+            // Лук — последним: он ведёт обе кисти, и хват второй руки ему не нужен.
+            if (poses.HasBow)
+                ActionPosePlacer.PlaceBow(character, rigTransform, poses.Bow, poses.BowWeight, stanceYaw);
             else
                 character.ResetBowPose();
+        }
 
-            float3 leftFoot = DodgePose.TrailingFoot(
-                character.Feet.LeftFoot,
-                character.DodgeYaw,
-                character.Body.DodgePoseShare,
-                _settings.Pose.DodgeFootTrail * body.Scale);
-            float3 rightFoot = DodgePose.TrailingFoot(
-                character.Feet.RightFoot,
-                character.DodgeYaw,
-                character.Body.DodgePoseShare,
-                _settings.Pose.DodgeFootTrail * body.Scale);
+        /// <remarks>
+        /// Курс стопы — от шагателя, а не от корпуса: опорная стопа держит курс, с которым встала, иначе
+        /// выглядит приклеенной. В рывке стопы отлетают назад, в пинке одну забирает поза.
+        /// </remarks>
+        private void PlaceFeet(CharacterView character, Transform rigTransform, in CharacterProportions body, in ActionPoses poses)
+        {
+            FootPlacement feet = character.Feet;
+            float dodgeShare = character.Body.DodgePoseShare;
+            float dodgeTrail = _settings.Pose.DodgeFootTrail * body.Scale;
+            float3 leftFoot = DodgePose.TrailingFoot(feet.LeftFoot, character.DodgeYaw, dodgeShare, dodgeTrail);
+            float3 rightFoot = DodgePose.TrailingFoot(feet.RightFoot, character.DodgeYaw, dodgeShare, dodgeTrail);
+            float leftPitch = feet.LeftPitch;
+            float rightPitch = feet.RightPitch;
 
-            float leftPitch = character.Feet.LeftPitch;
-            float rightPitch = character.Feet.RightPitch;
-
-            if (hasStrike)
+            if (poses.HasStrike)
             {
-                DriveFoot(
+                DriveFootByPose(
                     character,
                     rigTransform,
                     body,
-                    strike,
-                    strikeWeight,
+                    poses.Strike,
+                    poses.StrikeWeight,
                     ref leftFoot,
                     ref rightFoot,
                     ref leftPitch,
-                    ref rightPitch);
+                    ref rightPitch
+                );
             }
 
-            PlaceBone(rig, CreatureBone.LeftFoot, leftFoot, character.Feet.LeftYaw, leftPitch);
-            PlaceBone(rig, CreatureBone.RightFoot, rightFoot, character.Feet.RightYaw, rightPitch);
-            ApplyDamageReaction(character, rig, Time.unscaledTime);
+            BoneBlender.PlaceTowards(character.Rig, CreatureBone.LeftFoot, leftFoot, feet.LeftYaw, leftPitch, PROCEDURAL);
+            BoneBlender.PlaceTowards(character.Rig, CreatureBone.RightFoot, rightFoot, feet.RightYaw, rightPitch, PROCEDURAL);
         }
 
         /// <summary>Забирает одну стопу у шагателя на время действия, которое бьёт ногой.</summary>
         /// <remarks>
-        /// Стопы принадлежат процедурному слою всегда — кроме этого случая: пинок нельзя
-        /// нарисовать ни кистью, ни корпусом, а без ноги он читается как подёргивание,
-        /// после которого цель почему-то улетает. Забирается ровно одна стопа: вторая держит
-        /// вес, и её по-прежнему ведёт шагатель.
-        ///
-        /// Смешивание идёт тем же весом, что у кисти, поэтому нога возвращается шагателю
-        /// не рывком, а за те же тики, за которые уходит поза удара. Тем же весом приходит
-        /// и наклон стопы: точка без поворота — это удар подъёмом, то есть пинок мяча.
+        /// Вторая держит вес и остаётся у шагателя. Нога возвращается тем же весом, что кисть, и вместе с точкой
+        /// приходит наклон стопы: без него пинок бьёт подъёмом, как по мячу.
         /// </remarks>
-        private static void DriveFoot(
+        private static void DriveFootByPose(
             CharacterView character,
             Transform rigTransform,
             in CharacterProportions body,
@@ -213,21 +241,18 @@ namespace _Project.Code.Client.Presentation.Characters
             ref float3 leftFoot,
             ref float3 rightFoot,
             ref float leftPitch,
-            ref float rightPitch)
+            ref float rightPitch
+        )
         {
             if (strike.FootSide == StrikeFootSide.None)
                 return;
 
-            // Авторская стопа держится только длиной ноги. «Стопа ниже таза» — правило
-            // ходьбы, и на ударе ногой оно обрезает ровно то, ради чего удар рисуют:
-            // колено выше таза здесь нормальная фаза, а не ошибка авторинга.
+            // Только длиной ноги: «стопа ниже таза» — правило ходьбы, а колено выше таза в пинке — нормальная фаза.
             float3 driven = FootStepper.WithinJointReach(
                 rigTransform.TransformPoint((Vector3)strike.Foot),
                 character.Feet.Hip,
-                body.LegReach);
-
-            // Поворот стопы приезжает вместе с точкой: пинок бьют пяткой и подошвой, а стопа,
-            // оставленная шагателю, смотрит носком вниз и читается как удар по мячу.
+                body.LegReach
+            );
             float drivenPitch = math.radians(strike.FootPitchDegrees);
 
             if (strike.FootSide == StrikeFootSide.Left)
@@ -242,7 +267,7 @@ namespace _Project.Code.Client.Presentation.Characters
             rightPitch = math.lerp(rightPitch, drivenPitch, weight);
         }
 
-        /// <summary>Наклоняет верх тела от источника, не прерывая gameplay action.</summary>
+        /// <summary>Наклоняет верх тела от источника удара, не прерывая игровое действие.</summary>
         private static void ApplyDamageReaction(CharacterView character, CharacterRigView rig, float now)
         {
             if (character.TryGetDamageReaction(now, out Vector3 direction, out float leanDegrees) == false)
@@ -253,8 +278,8 @@ namespace _Project.Code.Client.Presentation.Characters
             if (axis.sqrMagnitude <= Mathf.Epsilon)
                 axis = Vector3.right;
 
-            Quaternion spineKick = Quaternion.AngleAxis(leanDegrees * SPINE_SHARE, axis.normalized);
-            Quaternion chestKick = Quaternion.AngleAxis(leanDegrees * CHEST_SHARE, axis.normalized);
+            Quaternion spineKick = Quaternion.AngleAxis(leanDegrees * ActionPosePlacer.SPINE_SHARE, axis.normalized);
+            Quaternion chestKick = Quaternion.AngleAxis(leanDegrees * ActionPosePlacer.CHEST_SHARE, axis.normalized);
             Transform spine = rig.BoneOf(CreatureBone.Spine);
             Transform chest = rig.BoneOf(CreatureBone.Chest);
 
@@ -266,337 +291,23 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <remarks>
-        /// Таз двигается <b>до</b> подтяжки торса: он корень цепочки, и грудь с головой едут
-        /// за ним сами. Смещение считается от позы покоя, а не от прошлого кадра, — иначе
-        /// присед накапливался бы и персонаж уезжал в землю.
-        ///
-        /// Кисти ставятся в мировые точки, как стопы: конечности плавающие, локтя в кадре нет.
-        ///
-        /// Голова ставится <b>последней</b>: таз двигает всю цепочку, и поворот,
-        /// поставленный до него, тут же был бы перезаписан.
+        /// Только поворот: положение головы решает цепочка от таза. Порядок как у камеры — курс, потом наклон,
+        /// иначе голова уходит набок, стоит посмотреть вверх и повернуться.
         /// </remarks>
-        private void DriveBody(
-            CharacterView character,
-            Transform rigTransform,
-            in CharacterProportions body,
-            uint tick,
-            float deltaTime,
-            float headPitchOffset,
-            float stanceYaw)
-        {
-            CharacterRigView rig = character.Rig;
-            float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
-
-            character.Body.Update(
-                rigTransform.position,
-                rigTransform.rotation,
-                character.Look,
-                character.IsCombatMode(tick),
-                character.IsDodging(tick),
-                character.DodgeYaw,
-                character.Feet.BodyVelocity,
-                character.Feet.GaitPhase,
-                character.IsGrounded == false,
-                body,
-                deltaTime,
-                _settings);
-
-            const float procedural = 1f;
-
-            PlaceHips(rig, rigTransform, character.Body, bodyYaw + stanceYaw, procedural);
-
-            // Кисть с оружием идёт не туда, куда пустая: двуручный меч держат перед собой,
-            // а процедурная стойка про оружие ничего не знает и парковала бы её сбоку.
-            bool hasGuard = character.TryGetGuard(out Vector3 guardLocal, out CreatureBone holdingBone);
-            float3 leftHand = character.Body.LeftHand;
-            float3 rightHand = character.Body.RightHand;
-
-            if (hasGuard)
-            {
-                float3 guard = rigTransform.TransformPoint(guardLocal);
-
-                if (holdingBone == CreatureBone.LeftHand)
-                    leftHand = guard;
-                else
-                    rightHand = guard;
-            }
-
-            // Кисть с оружием ставится процедурно всегда, даже во время удара: поверх неё
-            // ляжет поза удара со своим весом, и на выходе из фиксации кисть возвращается
-            // сюда плавно, а не прыжком. При весе единица результат тот же, что и раньше, —
-            // поза удара просто перезаписывает кость целиком.
-            PlaceBone(rig, CreatureBone.LeftHand, leftHand, bodyYaw, 0f, procedural);
-            PlaceBone(rig, CreatureBone.RightHand, rightHand, bodyYaw, 0f, procedural);
-
-            TurnHead(rig, bodyYaw + character.Body.HeadYaw, character.Body.HeadPitch + headPitchOffset, procedural);
-        }
-
-        /// <summary>
-        /// Ставит корпус и кисть с оружием по посчитанной позе удара.
-        /// </summary>
-        /// <remarks>
-        /// Кисть ставится точкой, а клинок — направлением, и поворот кости выводится из них:
-        /// оружие висит на кисти с постоянным доворотом, и без его учёта заданное направление
-        /// клинка не получить.
-        ///
-        /// Наклон и скрутка кладутся на позвоночник и грудь, а не на таз: таз держит ноги,
-        /// и его разворот увёл бы стопы с найденных точек земли.
-        /// </remarks>
-        private static CreatureBone PlaceStrike(
-            CharacterView character,
-            Transform rigTransform,
-            in StrikeSample strike,
-            float weight)
-        {
-            CharacterRigView rig = character.Rig;
-            float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
-
-            TurnTorso(rig, CreatureBone.Spine, bodyYaw, strike.Lean, strike.Twist, SPINE_SHARE, weight);
-            TurnTorso(rig, CreatureBone.Chest, bodyYaw, strike.Lean, strike.Twist, CHEST_SHARE, weight);
-
-            CreatureBone holdBone = CreatureBone.RightHand;
-            Quaternion placement = Quaternion.identity;
-
-            // У телесного действия ведущая кисть всегда правая, а свободная — левая, чем бы
-            // персонаж ни был вооружён. Иначе с луком в левой руке поза, нарисованная для
-            // правой, уезжает в чужую кисть, и руки перекрещиваются.
-            bool holdsWeapon = character.IsBodyAction == false
-                && character.IsHoldingWeapon
-                && character.TryGetHeldPiece(out holdBone, out placement);
-            Transform hand = rig.BoneOf(holdBone);
-
-            if (hand == null)
-                return holdBone;
-
-            Vector3 position = rigTransform.TransformPoint((Vector3)strike.Hand);
-
-            // Пустая кисть доворачивается по корпусу, а не по направлению клинка. Направление
-            // в позе задано всегда — им рисуется оружие, если оно вдруг в руке, — но у телесной
-            // способности клинок лежит в ножнах, и кисть, послушная невидимому клинку,
-            // проворачивается вокруг себя. Снаружи это и читается как дёрганая анимация.
-            Quaternion weapon = holdsWeapon
-                ? rigTransform.rotation * (Quaternion)StrikeMotion.WeaponRotation(strike)
-                : rigTransform.rotation;
-            Quaternion rotation = weapon * Quaternion.Inverse(placement) * rig.RestRotationOf(holdBone);
-
-            if (weight >= 1f)
-            {
-                hand.SetPositionAndRotation(position, rotation);
-
-                return holdBone;
-            }
-
-            hand.SetPositionAndRotation(
-                Vector3.Lerp(hand.position, position, weight),
-                Quaternion.Slerp(hand.rotation, rotation, weight));
-
-            return holdBone;
-        }
-
-        /// <summary>
-        /// Ставит корпус и обе кисти по посчитанной позе лука.
-        /// </summary>
-        /// <remarks>
-        /// Кисть с луком ставится так же, как кисть с клинком: точка плюс поворот, выведенный
-        /// из направления оружия и его постоянного доворота на кости. После постановки
-        /// тянущей кисти её фактическая мировая точка становится общим ноком для обеих
-        /// половин тетивы и стрелы — так они не разъезжаются даже на смешивании поз.
-        /// </remarks>
-        private static void PlaceBow(
-            CharacterView character,
-            Transform rigTransform,
-            in BowSample bow,
-            float weight,
-            float stanceYaw)
-        {
-            CharacterRigView rig = character.Rig;
-            float bodyYaw = MovementStep.YawOf(rigTransform.rotation) + stanceYaw;
-
-            TurnTorso(rig, CreatureBone.Spine, bodyYaw, bow.Lean, bow.Twist, SPINE_SHARE, weight);
-            TurnTorso(rig, CreatureBone.Chest, bodyYaw, bow.Lean, bow.Twist, CHEST_SHARE, weight);
-
-            if (character.TryGetHeldPiece(out CreatureBone holdBone, out Quaternion placement) == false)
-                return;
-
-            Transform hand = rig.BoneOf(holdBone);
-
-            if (hand == null)
-                return;
-
-            Vector3 position = rigTransform.TransformPoint((Vector3)bow.BowHand);
-            Quaternion weapon = rigTransform.rotation * (Quaternion)BowMotion.WeaponRotation(bow);
-            Quaternion rotation = weapon * Quaternion.Inverse(placement) * rig.RestRotationOf(holdBone);
-
-            if (weight >= 1f)
-                hand.SetPositionAndRotation(position, rotation);
-            else
-                hand.SetPositionAndRotation(
-                    Vector3.Lerp(hand.position, position, weight),
-                    Quaternion.Slerp(hand.rotation, rotation, weight));
-
-            CreatureBone stringBone = holdBone == CreatureBone.LeftHand
-                ? CreatureBone.RightHand
-                : CreatureBone.LeftHand;
-            float3 localAim = BowMotion.AimDirection(bow);
-            Vector3 aimDirection = rigTransform.TransformDirection((Vector3)localAim);
-            Vector3 bowUp = rigTransform.TransformDirection((Vector3)bow.BowUp);
-            Vector3 nockPosition = rigTransform.TransformPoint((Vector3)BowMotion.ArrowNock(bow));
-            Quaternion nockRotation = Quaternion.LookRotation(aimDirection, bowUp)
-                * rig.RestRotationOf(stringBone);
-
-            Transform stringHand = rig.BoneOf(stringBone);
-
-            if (stringHand == null)
-                return;
-
-            if (weight >= 1f)
-                stringHand.SetPositionAndRotation(nockPosition, nockRotation);
-            else
-                stringHand.SetPositionAndRotation(
-                    Vector3.Lerp(stringHand.position, nockPosition, weight),
-                    Quaternion.Slerp(stringHand.rotation, nockRotation, weight));
-
-            character.ApplyBowPose(stringHand.position, aimDirection);
-        }
-
-        /// <remarks>
-        /// Наклон и скрутка делятся между позвоночником и грудью: одна кость даёт излом,
-        /// а не поворот корпуса. Доли — числа рисунка, а не физики, поэтому лежат константами
-        /// рядом с местом применения.
-        /// </remarks>
-        private static void TurnTorso(
-            CharacterRigView rig,
-            CreatureBone bone,
-            float bodyYaw,
-            float leanDegrees,
-            float twistDegrees,
-            float share,
-            float weight)
-        {
-            Transform target = rig.BoneOf(bone);
-
-            if (target == null)
-                return;
-
-            quaternion orientation = math.mul(
-                quaternion.RotateY(bodyYaw + math.radians(twistDegrees) * share),
-                quaternion.RotateX(math.radians(leanDegrees) * share));
-
-            Quaternion rotation = math.mul(orientation, rig.RestRotationOf(bone));
-
-            // На выходе из удара корпус возвращается к тому, что ему оставила цепочка от таза,
-            // а не к нейтральному курсу: наклон и качание корпуса живут именно там.
-            target.rotation = weight >= 1f ? rotation : Quaternion.Slerp(target.rotation, rotation, weight);
-        }
-
-        /// <summary>Кладёт свободную кисть на рукоять двуручного оружия.</summary>
-        /// <summary>Ставит свободную кисть в точку, заданную позой действия.</summary>
-        /// <remarks>
-        /// Нужно жестам, которые делают обеими руками: клич поднимает два кулака, и одной
-        /// поднятой рукой он не читается. Поворот кисти берётся от корпуса — в свободной руке
-        /// оружия нет, и доворачивать её нечему.
-        /// </remarks>
-        private static void PlaceOffHand(
-            CharacterView character,
-            Transform rigTransform,
-            in StrikeSample strike,
-            float weight,
-            CreatureBone posedHand)
-        {
-            // Свободная кисть — та, которую не заняла сама поза. Спрашивать её у оружия
-            // нельзя: у лука точка покоя второй кисти не задана вовсе, и жест оставался
-            // однорукой.
-            CreatureBone bone = posedHand == CreatureBone.LeftHand
-                ? CreatureBone.RightHand
-                : CreatureBone.LeftHand;
-
-            PlaceBone(
-                character.Rig,
-                bone,
-                rigTransform.TransformPoint((Vector3)strike.OffHand),
-                MovementStep.YawOf(rigTransform.rotation),
-                0f,
-                weight);
-        }
-
-        /// <remarks>
-        /// Идёт после всех остальных костей: оружие висит на кисти, а значит точка хвата
-        /// известна только когда эта кисть уже поставлена — хоть клипом, хоть процедурно.
-        ///
-        /// Клип вторую кисть не анимирует вовсе, и это сделано нарочно. Кисти у персонажа —
-        /// отдельные кубики без локтя; держать их на рукояти ключами в каждом кадре каждого
-        /// клипа значит однажды разъехаться и не заметить. Здесь же хват верен по построению.
-        /// </remarks>
-        private static void PlaceOffHandOnGrip(CharacterView character)
-        {
-            if (character.IsTwoHandedGrip() == false)
-            {
-                PlaceOffHandOnRest(character);
-
-                return;
-            }
-
-            if (character.TryGetOffHandGrip(out WeaponGrip grip) == false)
-                return;
-
-            Transform hand = character.Rig.BoneOf(grip.OffHandBone);
-
-            if (hand == null)
-                return;
-
-            hand.SetPositionAndRotation(grip.Position, grip.Rotation * character.Rig.RestRotationOf(grip.OffHandBone));
-        }
-
-        /// <summary>
-        /// Ставит свободную кисть в её точку покоя: у катаны это ножны.
-        /// </summary>
-        /// <remarks>
-        /// Точка задана в осях персонажа, а не мировой: тело едет и вертится, а кисть обязана
-        /// оставаться на ножнах. Поворот кисти при этом не трогается — держится она за ножны
-        /// сбоку, и позы покоя для этого достаточно.
-        /// </remarks>
-        private static void PlaceOffHandOnRest(CharacterView character)
-        {
-            if (character.TryGetOffHandRest(out Vector3 local, out CreatureBone offHandBone) == false)
-                return;
-
-            Transform hand = character.Rig.BoneOf(offHandBone);
-
-            if (hand == null)
-                return;
-
-            hand.position = character.Rig.transform.TransformPoint(local);
-        }
-
-        /// <summary>Ставит голову на заданный курс и наклон, не трогая её положение.</summary>
-        /// <remarks>
-        /// Правится только поворот: где голове быть, решает цепочка костей от таза, и второй
-        /// хозяин у этой точки означал бы отваливающуюся при приседе голову.
-        ///
-        /// Наклон и крен корпуса в поворот головы не входят намеренно. Смещения головы
-        /// считаются от курса тела; в свободном режиме они плавно возвращаются к нулю.
-        /// </remarks>
-        private static void TurnHead(CharacterRigView rig, float yaw, float pitch, float weight)
+        private static void TurnHead(CharacterRigView rig, float yaw, float pitch)
         {
             Transform head = rig.BoneOf(CreatureBone.Head);
 
             if (head == null)
                 return;
 
-            // Порядок тот же, что у камеры: курс, потом наклон. Обратный порядок увёл бы
-            // голову набок, стоит игроку посмотреть вверх и повернуться.
             quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));
             Quaternion target = math.mul(orientation, rig.RestRotationOf(CreatureBone.Head));
 
-            head.rotation = weight >= 1f ? target : Quaternion.Slerp(head.rotation, target, weight);
+            BoneBlender.TurnTowards(head, target, PROCEDURAL);
         }
 
-        private static void PlaceHips(
-            CharacterRigView rig,
-            Transform rigTransform,
-            BodyMotion body,
-            float bodyYaw,
-            float weight)
+        private static void PlaceHips(CharacterRigView rig, Transform rigTransform, BodyMotion body, float bodyYaw)
         {
             Transform hips = rig.BoneOf(CreatureBone.Hips);
 
@@ -606,62 +317,35 @@ namespace _Project.Code.Client.Presentation.Characters
             Vector3 restPosition = rigTransform.TransformPoint(rig.RestHipsPosition);
             quaternion orientation = math.mul(
                 quaternion.RotateY(bodyYaw),
-                math.mul(quaternion.RotateX(body.Lean), quaternion.RotateZ(body.Roll)));
-
+                math.mul(quaternion.RotateX(body.Lean), quaternion.RotateZ(body.Roll))
+            );
             Vector3 targetPosition = restPosition - new Vector3(0f, body.HipDrop, 0f);
             Quaternion targetRotation = math.mul(orientation, rig.RestRotationOf(CreatureBone.Hips));
 
-            if (weight >= 1f)
-            {
-                hips.SetPositionAndRotation(targetPosition, targetRotation);
-
-                return;
-            }
-
-            hips.SetPositionAndRotation(
-                Vector3.Lerp(hips.position, targetPosition, weight),
-                Quaternion.Slerp(hips.rotation, targetRotation, weight));
+            BoneBlender.MoveTowards(hips, targetPosition, targetRotation, PROCEDURAL);
         }
 
-        /// <remarks>
-        /// Курс стопы приходит от шагателя, а не берётся у корпуса: опорная стопа обязана
-        /// сохранять тот курс, с которым встала, — стопы, крутящиеся на земле вместе с телом,
-        /// выглядят приклеенными. Доворот к новому курсу происходит в переносе.
-        ///
-        /// Носок вниз накладывается <b>до</b> позы покоя, то есть в осях персонажа: поворот
-        /// вокруг его X опускает «вперёд» вниз. В осях кости то же самое пришлось бы искать
-        /// вручную, потому что арматура приезжает из Blender с поворотом на корне.
-        /// </remarks>
-        private static void PlaceBone(CharacterRigView rig, CreatureBone bone, float3 point, float yaw, float pitch)
+        /// <summary>Позы действия на этот кадр: удар или лук, с весами против процедурной стойки.</summary>
+        private struct ActionPoses
         {
-            PlaceBone(rig, bone, point, yaw, pitch, 1f);
-        }
+            public bool HasStrike;
+            public StrikeSample Strike;
+            public float StrikeWeight;
+            public bool HasBow;
+            public BowSample Bow;
+            public float BowWeight;
 
-        private static void PlaceBone(
-            CharacterRigView rig,
-            CreatureBone bone,
-            float3 point,
-            float yaw,
-            float pitch,
-            float weight)
-        {
-            Transform boneTransform = rig.BoneOf(bone);
-
-            if (boneTransform == null)
-                return;
-
-            if (weight >= 1f)
+            /// <summary>Встречный наклон головы из позы: он держит её горизонтально, когда корпус складывается.</summary>
+            public float HeadPitch
             {
-                BonePlacement.PlaceInWorld(rig, bone, point, yaw, pitch);
+                get
+                {
+                    if (HasStrike)
+                        return math.radians(Strike.HeadPitch) * StrikeWeight;
 
-                return;
+                    return HasBow ? math.radians(Bow.HeadPitch) * BowWeight : NO_WEIGHT;
+                }
             }
-
-            Quaternion targetRotation = BonePlacement.TargetRotationOf(rig, bone, yaw, pitch);
-
-            boneTransform.SetPositionAndRotation(
-                Vector3.Lerp(boneTransform.position, (Vector3)point, weight),
-                Quaternion.Slerp(boneTransform.rotation, targetRotation, weight));
         }
     }
 }
