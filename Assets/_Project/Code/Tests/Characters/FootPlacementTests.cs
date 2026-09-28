@@ -1392,6 +1392,70 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <summary>Стопы не имеют права сойтись ближе, чем им разрешено стоять рядом.</summary>
+        /// <remarks>
+        /// Долг M6, закрыт 2026-09-28. Точка постановки ставится от сглаженного корня, который на ступеньке
+        /// ещё не поднялся, и отрисовку опорной стопы доводит до опоры оседание. Оно пересчитывалось каждый
+        /// кадр от точки постановки и проходило одну и ту же долю разрыва: на подъёме стопа 0.6 с стояла
+        /// на полметра внутри ступеньки. Проверяется сходимость к опоре, которая стоит на месте: пока корень
+        /// едет по высоте, опора, привязанная к телу, едет вместе с ним, и сглаживание законно отстаёт.
+        /// </remarks>
+        [Test]
+        public void PlantedFoot_SettlesOntoSteadySupport()
+        {
+            const float SETTLE_TOLERANCE = 0.01f;
+            const float STEADY = 0.001f;
+            const int SETTLE_FRAMES = 10;
+
+            for (int x = -3; x <= 3; x++)
+            {
+                for (int z = 6; z <= 9; z++)
+                    _world.PlaceBlock(new int3(x, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, z), BlockType.Stone);
+            }
+
+            float renderedHeight = MovementTestWorld.GROUND_HEIGHT;
+            int[] steadyFrames = new int[2];
+            float[] previousSupport = new float[2];
+            float worst = 0f;
+            string worstAt = string.Empty;
+
+            for (int frame = 0; frame < 360; frame++)
+            {
+                float3 root = MovementTestWorld.GroundPosition(0f, frame * FRAME * WALK_SPEED);
+
+                if (FootStepper.TryFindGround(_world, root + new float3(0f, 2f, 0f), 0.1f, 3f, out float ground))
+                    root.y = ground;
+
+                // Корень поднимается на ступеньку сглаженно, как отрисованный корень в игре.
+                renderedHeight = FootStepper.SmoothedScalar(renderedHeight, root.y, FRAME, 0.08f);
+                float3 renderedRoot = new float3(root.x, renderedHeight, root.z);
+
+                Step(renderedRoot, 0f, true);
+
+                for (int leg = 0; leg < 2; leg++)
+                {
+                    // Опора — та, к которой шагатель и оседает: привязанная к телу, а не самый низ под стопой.
+                    float3 foot = _feet.FootOf(leg);
+                    float support = FootStepper.SupportedGroundOf(_world, renderedRoot, foot, true, _settings) + ANKLE_HEIGHT;
+                    bool isSteady = _feet.IsPlanted(leg) && math.abs(support - previousSupport[leg]) < STEADY;
+
+                    steadyFrames[leg] = isSteady ? steadyFrames[leg] + 1 : 0;
+                    previousSupport[leg] = support;
+
+                    if (steadyFrames[leg] < SETTLE_FRAMES)
+                        continue;
+
+                    float gap = math.abs(foot.y - support);
+
+                    if (gap > worst)
+                        worstAt = "кадр " + frame + ", нога " + leg;
+
+                    worst = math.max(worst, gap);
+                }
+            }
+
+            Assert.LessOrEqual(worst, SETTLE_TOLERANCE, "опорная стопа не осела на опору: " + worst.ToString("F3") + " м, " + worstAt);
+        }
+
         private void AssertFeetApart(string message)
         {
             float3 left = _feet.LeftFoot;

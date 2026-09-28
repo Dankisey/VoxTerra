@@ -27,6 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.Mode = FootMode.Planted;
             foot.IsLanding = false;
             foot.SinceStep = 0f;
+            foot.SettleHeight = 0f;
         }
 
         /// <summary>Заводит перенос стопы на землю после полёта.</summary>
@@ -98,7 +99,10 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             if (foot.Mode != FootMode.Stepping)
             {
-                foot.Rendered = foot.Position;
+                bool isPlanted = foot.Mode == FootMode.Planted;
+                float settleHeight = isPlanted ? foot.SettleHeight : 0f;
+
+                foot.Rendered = foot.Position + new float3(0f, settleHeight, 0f);
                 foot.RenderedYaw = foot.Yaw;
 
                 return;
@@ -149,10 +153,10 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
 
             float ground = FootStepper.SupportedGroundOf(world, root, foot.Position, isGrounded, settings) + body.AnkleHeight;
-            float3 settled = foot.Rendered;
+            float gap = ground - foot.Position.y;
 
-            settled.y = FootStepper.SmoothedScalar(settled.y, ground, deltaTime, settings.Legs.GroundSettleTimeConstant);
-            foot.Rendered = settled;
+            foot.SettleHeight = FootStepper.SmoothedScalar(foot.SettleHeight, gap, deltaTime, settings.Legs.GroundSettleTimeConstant);
+            foot.Rendered.y = foot.Position.y + foot.SettleHeight;
         }
 
         /// <summary>Достала ли нога до предела так, что отрисовку уже подтягивает.</summary>
