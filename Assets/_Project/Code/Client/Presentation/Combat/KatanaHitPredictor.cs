@@ -135,7 +135,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (CanDamage(strike.Owner, target, strike.Tick) == false)
                 return;
 
-            if (TryHit(strike.Attack, target, out CombatHitResult hit) == false)
+            if (TryHit(strike, target, out CombatHitResult hit) == false)
                 return;
 
             _alreadyHitTargets.Add(target.NetworkId);
@@ -176,7 +176,8 @@ namespace _Project.Code.Client.Presentation.Combat
                 && PlayerInteraction.CanPlayerDamagePlayer(sourceTeam, isSourcePvPEnabled, targetTeam, isTargetPvPEnabled);
         }
 
-        private bool TryHit(CombatHitShape attack, CharacterView target, out CombatHitResult hit)
+        /// <remarks>Видимость — от глаз, той же функцией, что у сервера: иначе косметика разойдётся с уроном у уступа.</remarks>
+        private bool TryHit(in StrikeContext strike, CharacterView target, out CombatHitResult hit)
         {
             _targetBody.Clear();
             _targetBody.Add(CombatHitShape.Capsule(
@@ -189,8 +190,12 @@ namespace _Project.Code.Client.Presentation.Combat
 
             HitboxPose pose = new HitboxPose(target.NetworkId, _targetBody);
 
-            return CombatHitQuery.TryHit(attack, pose, out hit)
-                && CombatHitQuery.HasVoxelVisibility(_world, attack, hit);
+            if (CombatHitQuery.TryHit(strike.Attack, pose, out hit) == false)
+                return false;
+
+            float3 eye = CombatAimOrigin.EyeOf(strike.Owner.FeetPosition, strike.State.LockedYaw, _combatCatalog.Aim);
+
+            return CombatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
         }
 
         /// <remarks>

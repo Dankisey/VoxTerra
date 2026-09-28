@@ -122,7 +122,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
 
             HitboxPose hitboxPose = HitboxPoseOf(targetNetworkId, targetPose);
 
-            return CombatHitQuery.TryHit(attackShape, hitboxPose, out hit) && CombatHitQuery.HasVoxelVisibility(_world, attackShape, hit);
+            if (CombatHitQuery.TryHit(attackShape, hitboxPose, out hit) == false)
+                return false;
+
+            // От глаз, как у способностей: из ступней луч упирался в уступ, на котором стоит цель.
+            float3 eye = CombatAimOrigin.EyeOf(attacker.position.Value, actionState.LockedYaw, _catalog.Aim);
+
+            return CombatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
         }
 
         /// <remarks>

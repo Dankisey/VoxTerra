@@ -86,6 +86,29 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 
+        /// <remarks>
+        /// Видимость удара смотрится от глаз, как у способностей. Из ступней луч упирался в саму ступеньку,
+        /// стоило атакующему подойти к уступу вплотную, и цель наверху была неуязвима для клинка, который
+        /// её явно задевает.
+        /// </remarks>
+        [Test]
+        public void Execute_HitsATargetOnALedgeFromItsFoot()
+        {
+            _systems.TearDown();
+            _systems = new Systems();
+            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
+            _systems.Add(new DestroyExpiredMeleeHitRecordsSystem(_contexts));
+            _systems.Initialize();
+
+            GameEntity attacker = CreateAttacker(10u, 3u);
+            attacker.ReplacePosition(new float3(0.5f, 1f, 0.9f));
+            CreateTarget(2u, new float3(0.5f, 2f, 1.6f));
+
+            Execute(5u);
+
+            Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(1));
+        }
+
         [Test]
         public void Execute_HitsTheTargetWhereItStoodAtTheStrikeTick()
         {
