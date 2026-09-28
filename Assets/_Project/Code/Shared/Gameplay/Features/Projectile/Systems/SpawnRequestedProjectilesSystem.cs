@@ -1,95 +1,146 @@
+using System;
+using System.Collections.Generic;
+using Entitas;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.World;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
     /// <summary>Создаёт снаряд по эффекту <c>SpawnProjectile</c> любой способности.</summary>
     /// <remarks>
-    /// Лук сюда не ходит: у него своя система, потому что стрела откатывается к тику выпуска
-    /// и догоняется по истории. Способности стреляют из текущего тика, и им хватает обычного
-    /// спавна — вся разница лежит в данных, а не в отдельном классе на каждое оружие.
+    /// Снаряд, выпущенный способностью игрока, живёт по тем же правилам, что стрела: рождается
+    /// в заявленном тике команды и догоняется до текущего по историческим позам целей, а ключ
+    /// берёт от номера запуска действия. Владелец в тот же тик уже показал его у себя той же
+    /// формулой (<see cref="ProjectileLaunch"/>), и серверный снаряд его только подтверждает.
+    /// Снаряд, выпущенный не командой игрока (например, попаданием другого снаряда), рождается
+    /// в текущем тике и получает серверный ключ: предсказывать его некому.
     /// </remarks>
-    public sealed class SpawnRequestedProjectilesSystem : IteratingSystem
+    public sealed class SpawnRequestedProjectilesSystem : IExecuteSystem
     {
+        private const int INITIAL_BUFFER_CAPACITY = 16;
         private const uint NO_SOURCE = 0u;
-        private const uint NO_PREDICTION_KEY = 0u;
-
-        /// <summary>Ближе этого точка прицела считается несчитанной.</summary>
-        private const float MIN_AIM_DISTANCE_SQUARED = 0.01f;
-
-        /// <summary>Насколько точка обязана лежать впереди, чтобы считаться прицелом.</summary>
-        private const float MIN_AIM_FORWARD_DOT = 0.1f;
 
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
+        private readonly ICombatHistory _history;
+        private readonly ProjectileFlight _flight;
+        private readonly IGroup<GameEntity> _requests;
+        private readonly IGroup<GameEntity> _targets;
+        private readonly List<GameEntity> _requestBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _targetBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly Dictionary<uint, int> _launchedBySource = new Dictionary<uint, int>(INITIAL_BUFFER_CAPACITY);
+        private readonly Comparison<GameEntity> _byCreation = (left, right) => left.creationIndex.CompareTo(right.creationIndex);
+        private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
 
-        public SpawnRequestedProjectilesSystem(Contexts contexts, CombatCatalog catalog)
-            : base(contexts.game, GameMatcher.ProjectileSpawnRequest)
+        public SpawnRequestedProjectilesSystem(Contexts contexts, IWorld world, CombatCatalog catalog, ICombatHistory history)
         {
             _game = contexts.game;
             _catalog = catalog;
+            _history = history;
+            _flight = new ProjectileFlight(_game, world, catalog);
+            _requests = _game.GetGroup(GameMatcher.ProjectileSpawnRequest);
+            _targets = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health).NoneOf(GameMatcher.Dead));
         }
 
-        protected override void Execute(GameEntity entity)
+        /// <remarks>
+        /// Запросы идут в порядке создания: эмиттер создаёт их в порядке эффектов способности,
+        /// и по этому порядку снаряд получает свой номер в действии — тот же, что у владельца.
+        /// </remarks>
+        public void Execute()
         {
-            ProjectileSpawnRequestComponent request = entity.projectileSpawnRequest;
-            ProjectileDefinition definition = _catalog.Definitions.ProjectileById(request.DefinitionId);
-            bool hasNoDirection = math.lengthsq(request.Direction) <= math.EPSILON;
+            List<GameEntity> requests = _requests.GetEntities(_requestBuffer);
 
-            if (definition == null || hasNoDirection)
+            if (requests.Count == 0)
+                return;
+
+            uint tick = (uint)_game.simulationTick.Value;
+            List<GameEntity> targets = _targets.GetEntities(_targetBuffer);
+            requests.Sort(_byCreation);
+            targets.Sort(_byNetworkId);
+            _launchedBySource.Clear();
+
+            foreach (GameEntity request in requests)
+                Spawn(request.projectileSpawnRequest, targets, tick);
+        }
+
+        private void Spawn(ProjectileSpawnRequestComponent request, List<GameEntity> targets, uint tick)
+        {
+            ProjectileDefinition definition = _catalog.Definitions.ProjectileById(request.DefinitionId);
+
+            if (definition == null)
                 return;
 
             GameEntity source = request.SourceNetworkId == NO_SOURCE ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
+            bool isFromPlayerCommand = IsLaunchedByCommandOf(source, request);
+            int ordinal = isFromPlayerCommand ? NextOrdinalOf(request.SourceNetworkId) : 0;
+            bool hasNoDirection = math.lengthsq(request.Direction) <= math.EPSILON;
+
+            if (hasNoDirection)
+                return;
+
             float3 position = LaunchPositionOf(source, request.Origin);
-            float3 velocity = VelocityOf(request, definition, position);
-            uint tick = (uint)_game.simulationTick.Value;
-            uint lifetimeEndsAtTick = tick + (uint)definition.LifetimeTicks;
-            float damageMultiplier = math.max(request.DamageMultiplier, 0f);
+            ProjectileLaunch launch = ProjectileLaunch.From(position, request.Origin, request.Direction, definition.Speed, definition.Gravity);
+            uint spawnTick = isFromPlayerCommand && CanCatchUp(request.Tick, tick) ? request.Tick : tick;
 
             GameEntity projectile = _game.CreateEntity();
-            projectile.AddPosition(position);
-            projectile.AddVelocity(velocity);
+            uint predictionKey = isFromPlayerCommand
+                ? ProjectilePredictionKey.OfAction(source.combatActionState.ActionInstanceId, ordinal)
+                : ProjectilePredictionKey.Unpredicted(projectile.creationIndex);
+
+            projectile.AddPosition(launch.Position);
+            projectile.AddVelocity(launch.Velocity);
             projectile.AddProjectile(
                 definition.Id,
                 request.SourceNetworkId,
-                NO_PREDICTION_KEY,
-                tick,
-                lifetimeEndsAtTick,
-                damageMultiplier
+                predictionKey,
+                spawnTick,
+                spawnTick + (uint)definition.LifetimeTicks,
+                math.max(request.DamageMultiplier, 0f)
             );
+
+            _flight.CatchUp(projectile, definition, targets, _history, spawnTick, tick);
         }
 
-        /// <summary>Скорость снаряда: он летит из руки в точку прицела, а не вдоль взгляда.</summary>
+        /// <summary>Выпустила ли снаряд способность, которую начала команда этого тика.</summary>
         /// <remarks>
-        /// Точку считает targeting способности тем же лучом из середины камеры, которым
-        /// нарисовано перекрестие, и кладёт её в <c>Origin</c> запроса. Лететь «туда же, куда
-        /// смотрит камера» нельзя: камера стоит у плеча и выше руки, и снаряд уходил левее
-        /// и ниже перекрестия ровно на её смещение.
-        ///
-        /// <b>Точка годится не всякая.</b> Targeting, который её не считал, кладёт в запрос
-        /// позицию самого исполнителя: у способности на себя это ступни, то есть метр под
-        /// рукой, — и снаряд, честно нацеленный туда, уходит в землю. Поэтому точка
-        /// принимается, только если она лежит впереди по направлению запроса; иначе остаётся
-        /// само направление.
+        /// Только такой снаряд владелец показал у себя сам, и только ему нужен ключ, который
+        /// владелец сможет посчитать. Способность выпускает эффекты ровно в тик своей команды.
         /// </remarks>
-        private static float3 VelocityOf(ProjectileSpawnRequestComponent request, ProjectileDefinition definition, float3 launchPosition)
+        private static bool IsLaunchedByCommandOf(GameEntity source, ProjectileSpawnRequestComponent request)
         {
-            float3 direction = math.normalize(request.Direction);
-            float3 offset = request.Origin - launchPosition;
-            float length = math.length(offset);
-            bool isAimPointTooClose = length * length <= MIN_AIM_DISTANCE_SQUARED;
+            bool hasCommand = source != null && source.hasCombatActionState && source.hasInput;
 
-            if (isAimPointTooClose)
-                return direction * definition.Speed;
+            if (hasCommand == false)
+                return false;
 
-            bool isAimPointBehind = math.dot(offset / length, direction) < MIN_AIM_FORWARD_DOT;
+            bool isAbility = source.combatActionState.ActionId == (ushort)CombatActionId.Ability;
+            bool isThisCommand = source.input.Value.ClaimedTick == request.Tick;
 
-            if (isAimPointBehind)
-                return direction * definition.Speed;
+            return isAbility && isThisCommand;
+        }
 
-            return ProjectileAim.VelocityToward(launchPosition, request.Origin, definition.Speed, definition.Gravity);
+        private int NextOrdinalOf(uint sourceNetworkId)
+        {
+            _launchedBySource.TryGetValue(sourceNetworkId, out int launched);
+            _launchedBySource[sourceNetworkId] = launched + 1;
+
+            return launched;
+        }
+
+        /// <remarks>
+        /// Дальше истории назад не отматывается: поз целей там уже нет, и границу держит та же
+        /// история, что у стрелы. Без истории (в тестах) отматывается любой прошлый тик.
+        /// </remarks>
+        private bool CanCatchUp(uint launchTick, uint tick)
+        {
+            bool isFromFuture = launchTick > tick;
+
+            if (isFromFuture)
+                return false;
+
+            return _history == null || _history.CanRewindTo(tick, launchTick);
         }
 
         /// <summary>Снаряд вылетает из груди того, кто его выпустил, а не из точки прицела.</summary>

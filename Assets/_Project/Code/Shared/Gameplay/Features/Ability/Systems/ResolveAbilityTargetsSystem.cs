@@ -12,7 +12,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
     /// <summary>Считает точку, направление и цели способности по её targeting-данным.</summary>
     /// <remarks>
     /// Кого накрыл объём, решает общий <see cref="CombatTargetPicker"/> — тот же, что у зон:
-    /// правила отбора обязаны быть одни на весь бой.
+    /// правила отбора обязаны быть одни на весь бой. Способность при этом смотрит глазами
+    /// исполнителя, а цели берёт там, где их видел игрок в заявленный тик: у удалённого клиента
+    /// между этим и нынешним положением цели пинг и интерполяция.
     /// </remarks>
     public sealed class ResolveAbilityTargetsSystem : IExecuteSystem
     {
@@ -27,6 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         private readonly CombatTargetPicker _picker;
         private readonly AbilityAimPointFinder _aimPoints;
         private readonly AimedTargetFinder _aimedTargets;
+        private readonly ICombatHistory _history;
         private readonly IGroup<GameEntity> _requests;
         private readonly IGroup<GameEntity> _candidates;
 
@@ -37,6 +40,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             _picker = new CombatTargetPicker(world);
             _aimPoints = new AbilityAimPointFinder(world, catalog);
             _aimedTargets = new AimedTargetFinder(_game, world, catalog, history);
+            _history = history;
             _requests = _game.GetGroup(GameMatcher.AllOf(GameMatcher.AbilityUsageRequest, GameMatcher.AbilityUsageValidated)
                 .NoneOf(GameMatcher.AbilityTargets));
             _candidates = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health)
@@ -103,12 +107,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
                 case RadialAroundSelfCombatTargetingData radial:
                     CombatHitShape sphere = SphereAroundBody(source, origin, radial.Radius);
-                    _picker.Pick(sphere, source, usage.SourceNetworkId, radial.Side, radial.IncludesSelf, radial.MaxTargets, candidates, ref targets);
+                    CombatTargetQuery aroundSelf = new CombatTargetQuery(sphere, source, usage.SourceNetworkId, radial.Side, radial.IncludesSelf, radial.MaxTargets);
+                    _picker.Pick(AsSeenByCaster(aroundSelf, usage, origin), candidates, ref targets);
                     break;
 
                 case TargetsInVolumeCombatTargetingData volume when volume.Volume != null:
                     CombatHitShape shape = volume.Volume.ToWorld(origin, usage.Yaw);
-                    _picker.Pick(shape, source, usage.SourceNetworkId, volume.Side, volume.IncludesSelf, volume.MaxTargets, candidates, ref targets);
+                    CombatTargetQuery inVolume = new CombatTargetQuery(shape, source, usage.SourceNetworkId, volume.Side, volume.IncludesSelf, volume.MaxTargets);
+                    _picker.Pick(AsSeenByCaster(inVolume, usage, origin), candidates, ref targets);
                     break;
 
                 case AimedTargetCombatTargetingData aimedTarget:
@@ -117,6 +123,25 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             }
 
             return targets;
+        }
+
+        /// <remarks>
+        /// Исполнитель стоит там, где стоит сейчас: его позицию сервер и так считает по его же
+        /// командам. Откатываются только цели — их игрок видел в прошлом.
+        /// </remarks>
+        private CombatTargetQuery AsSeenByCaster(CombatTargetQuery query, AbilityUsageRequestComponent usage, float3 casterFeet)
+        {
+            float3 eye = EyeOf(casterFeet, usage.Yaw);
+
+            return query.SeenFrom(eye).WithPosesAt(_history, usage.Tick);
+        }
+
+        /// <remarks>Та же точка, из которой без камеры выходит луч прицела (<see cref="CombatAimOrigin"/>).</remarks>
+        private float3 EyeOf(float3 feet, float yaw)
+        {
+            float3 eyeOffset = _catalog.Aim.PivotOffset;
+
+            return feet + math.mul(quaternion.RotateY(yaw), eyeOffset);
         }
 
         /// <summary>Вокруг середины роста: от ступней волна не достала бы стоящих выше.</summary>

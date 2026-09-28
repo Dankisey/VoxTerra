@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <summary>Рассылает подтверждённые сервером стрелы и отменяет исчезнувшие или отвергнутые.</summary>
+    /// <summary>Рассылает подтверждённые сервером снаряды и отменяет исчезнувшие или отвергнутые.</summary>
     /// <remarks>Полёт и попадание уже посчитаны общими системами: здесь только сообщение наблюдателям.</remarks>
     public sealed class SynchronizeProjectileVisualsSystem : IExecuteSystem
     {
@@ -51,7 +52,7 @@ namespace _Project.Code.Server.Net.Systems
                 AnnounceIfNew(projectile, tick);
 
             foreach (GameEntity shooter in shooters)
-                CancelReleaseWithoutArrow(shooter);
+                CancelPredictedWithoutProjectile(shooter);
 
             CancelRemovedProjectiles();
         }
@@ -83,23 +84,63 @@ namespace _Project.Code.Server.Net.Systems
         }
 
         /// <remarks>
-        /// Владелец уже показал стрелу в момент выпуска. Если сервер на этом тике выпуск принял,
-        /// а стрелы не создал, предсказанную стрелу надо убрать. Фаза начата в заявленном тике,
-        /// поэтому и сравнивается она с заявленным: локальный <c>Tick</c> клиента из другой оси,
-        /// и с ним отмена не уходила ни одному клиенту, кроме хоста.
+        /// Владелец уже показал снаряды своего действия в тик команды: стрелу на выпуске,
+        /// снаряды способности в начале её активной фазы. Если сервер на этом тике действие
+        /// принял, а снаряда под каким-то из этих ключей не создал, показанный надо убрать.
+        /// Тик сравнивается с заявленным: локальный <c>Tick</c> клиента из другой оси.
         /// </remarks>
-        private void CancelReleaseWithoutArrow(GameEntity shooter)
+        private void CancelPredictedWithoutProjectile(GameEntity shooter)
         {
             CombatActionStateComponent action = shooter.combatActionState;
-            uint shooterNetworkId = shooter.networkId.Value;
+            uint commandTick = shooter.input.Value.ClaimedTick;
+
+            if (IsBowReleasedAt(action, commandTick))
+            {
+                CancelIfMissing(shooter, ProjectilePredictionKey.OfBowArrow(action.ActionInstanceId));
+
+                return;
+            }
+
+            AbilityDefinition ability = StartedAbilityOf(shooter, commandTick);
+            int projectileCount = AbilityProjectiles.CountOf(ability);
+
+            for (int ordinal = 0; ordinal < projectileCount; ordinal++)
+                CancelIfMissing(shooter, ProjectilePredictionKey.OfAction(action.ActionInstanceId, ordinal));
+        }
+
+        private static bool IsBowReleasedAt(CombatActionStateComponent action, uint commandTick)
+        {
             bool isBow = action.ActionId == (ushort)CombatActionId.Bow;
             bool isRelease = action.PhaseIndex == (byte)CombatActionPhase.Release;
-            bool releasedThisTick = action.PhaseStartedAtTick == shooter.input.Value.ClaimedTick;
-            bool hasArrow = _currentKeys.Contains(KeyOf(shooterNetworkId, action.ActionInstanceId));
-            bool isReleaseWithoutArrow = isBow && isRelease && releasedThisTick && hasArrow == false;
+            bool releasedThisTick = action.PhaseStartedAtTick == commandTick;
 
-            if (isReleaseWithoutArrow && _objects.TryGetBridge(shooterNetworkId, out PlayerNetworkBridge bridge))
-                bridge.BroadcastProjectileCancel(shooterNetworkId, action.ActionInstanceId);
+            return isBow && isRelease && releasedThisTick;
+        }
+
+        /// <returns>Способность, чья активная фаза началась командой этого тика, иначе <c>null</c>.</returns>
+        private AbilityDefinition StartedAbilityOf(GameEntity shooter, uint commandTick)
+        {
+            CombatActionStateComponent action = shooter.combatActionState;
+            bool isAbility = action.ActionId == (ushort)CombatActionId.Ability;
+
+            if (isAbility == false || shooter.hasAbilityLoadout == false)
+                return null;
+
+            AbilityLoadoutComponent loadout = shooter.abilityLoadout;
+            AbilitySlots slots = AbilitySlots.FromCatalog(_catalog.Definitions, loadout.AbilityOneId, loadout.AbilityTwoId, loadout.AbilityThreeId);
+            AbilityDefinition ability = slots.At(action.ComboIndex);
+            bool hasStartedThisTick = ability != null && AbilityRules.ActiveStartTickOf(action.ActionStartedAtTick, ability) == commandTick;
+
+            return hasStartedThisTick ? ability : null;
+        }
+
+        private void CancelIfMissing(GameEntity shooter, uint predictionKey)
+        {
+            uint shooterNetworkId = shooter.networkId.Value;
+            bool hasProjectile = _currentKeys.Contains(KeyOf(shooterNetworkId, predictionKey));
+
+            if (hasProjectile == false && _objects.TryGetBridge(shooterNetworkId, out PlayerNetworkBridge bridge))
+                bridge.BroadcastProjectileCancel(shooterNetworkId, predictionKey);
         }
 
         private void CancelRemovedProjectiles()

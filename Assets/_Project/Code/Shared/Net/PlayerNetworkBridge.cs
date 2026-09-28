@@ -121,11 +121,13 @@ namespace _Project.Code.Shared.Net
         private readonly SyncVar<ushort> _abilityThreeId = new SyncVar<ushort>();
 
         private readonly PredictedProjectileBuilder _predictedProjectile = new PredictedProjectileBuilder();
+        private readonly System.Collections.Generic.List<ProjectileVisualMessage> _predictedProjectileMessages = new System.Collections.Generic.List<ProjectileVisualMessage>();
 
         private GameEntity _entity;
         private IWorld _world;
         private MovementSettings _settings;
         private BridgeCombatContent _content = BridgeCombatContent.Unlinked;
+        private BridgeAimTargetFilter _aimTargets;
         private IPlayerInputSource _inputSource;
         private LastKnownInput _lastKnownInput;
 
@@ -375,7 +377,7 @@ namespace _Project.Code.Shared.Net
 
         public bool IsInvulnerable(uint tick)
         {
-            return tick < _invulnerableUntilTick.Value;
+            return Gameplay.Features.Health.CombatInvulnerability.IsInvulnerableAt(_invulnerableUntilTick.Value, tick);
         }
 
         public bool IsInvisible(uint tick)
@@ -411,6 +413,7 @@ namespace _Project.Code.Shared.Net
             _world = world;
             _settings = settings;
             _content = new BridgeCombatContent(catalog);
+            _aimTargets = new BridgeAimTargetFilter(this);
 
             SyncedFieldWriter.WriteBody(_entity, _body.Value);
             SyncedFieldWriter.WriteNetworkId(_entity, _networkId.Value);
@@ -647,7 +650,8 @@ namespace _Project.Code.Shared.Net
                 _content.Katana,
                 _content.Bow,
                 abilities,
-                _content.InputBufferTicks
+                _content.InputBufferTicks,
+                _aimTargets
             );
 
             PlayerEntityStateCopier.Write(_entity, result);
@@ -766,7 +770,7 @@ namespace _Project.Code.Shared.Net
             _actionInstanceId.Value = result.ActionInstanceId;
         }
 
-        /// <summary>Показывает владельцу стрелу, не дожидаясь ответа сервера.</summary>
+        /// <summary>Показывает владельцу стрелу, нож или дротик, не дожидаясь ответа сервера.</summary>
         private void PublishPredictedProjectile(PlayerSimulationState result, InputCommand input, ReplicateState state)
         {
             bool isOwnerFirstRun = IsClientStarted && IsOwner && state.ContainsReplayed() == false;
@@ -774,17 +778,18 @@ namespace _Project.Code.Shared.Net
             if (isOwnerFirstRun == false || HasLiveEntity == false)
                 return;
 
-            bool isBuilt = _predictedProjectile.TryBuild(
+            _predictedProjectile.Build(
                 result,
                 input,
                 _world,
                 _content,
                 _body.Value,
+                _content.AbilitiesOf(_entity),
                 NetworkId,
-                out ProjectileVisualMessage message
+                _predictedProjectileMessages
             );
 
-            if (isBuilt)
+            foreach (ProjectileVisualMessage message in _predictedProjectileMessages)
                 ProjectileSpawned?.Invoke(message);
         }
 

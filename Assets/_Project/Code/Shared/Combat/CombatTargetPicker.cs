@@ -10,6 +10,7 @@ namespace _Project.Code.Shared.Combat
     /// <remarks>
     /// Правила общие — сторона по команде, видимость сквозь воксели и порядок «ближние первыми,
     /// равных разводит <c>NetworkId</c>»: разойдясь по механикам, они разойдутся молча.
+    /// Разное у механик только то, откуда смотрят и в какой момент стоят цели (<see cref="CombatTargetQuery"/>).
     /// Буферы свои, поэтому система создаёт выборщик один раз: он работает каждый тик без аллокаций.
     /// </remarks>
     public sealed class CombatTargetPicker
@@ -29,11 +30,8 @@ namespace _Project.Code.Shared.Combat
             _world = world;
         }
 
-        /// <summary>Складывает в буфер тех, кого объём накрыл, до лимита определения.</summary>
-        /// <remarks>
-        /// Источник добавляется первым и лимиту не подчиняется: способность «себе и трём соседям»
-        /// не должна терять собственный бафф из-за того, что рядом стояли четверо.
-        /// </remarks>
+        /// <summary>Складывает в буфер тех, кого объём накрыл сейчас, глядя из начала фигуры.</summary>
+        /// <remarks>Так выбирают зоны: их никто не наводил, откатывать нечего, а начало фигуры — точка на земле.</remarks>
         public void Pick(
             in CombatHitShape shape,
             GameEntity source,
@@ -45,59 +43,89 @@ namespace _Project.Code.Shared.Combat
             ref AbilityTargetBuffer targets
         )
         {
-            bool isSourceTaken = includesSource && sourceNetworkId != NO_SOURCE;
+            CombatTargetQuery query = new CombatTargetQuery(shape, source, sourceNetworkId, side, includesSource, maxTargets);
 
-            if (isSourceTaken)
-                targets.TryAdd(sourceNetworkId);
-
-            CollectHitCandidates(shape, source, sourceNetworkId, side, candidates);
-            _picked.Sort(_byDistance);
-            TakeNearest(maxTargets, ref targets);
+            Pick(query, candidates, ref targets);
         }
 
-        private void CollectHitCandidates(
-            in CombatHitShape shape,
-            GameEntity source,
-            uint sourceNetworkId,
-            CombatTargetSide side,
-            List<GameEntity> candidates
-        )
+        /// <summary>Складывает в буфер тех, кого объём накрыл, до лимита определения.</summary>
+        /// <remarks>
+        /// Источник добавляется первым и лимиту не подчиняется: способность «себе и трём соседям»
+        /// не должна терять собственный бафф из-за того, что рядом стояли четверо.
+        /// </remarks>
+        public void Pick(in CombatTargetQuery query, List<GameEntity> candidates, ref AbilityTargetBuffer targets)
+        {
+            bool isSourceTaken = query.IncludesSource && query.SourceNetworkId != NO_SOURCE;
+
+            if (isSourceTaken)
+                targets.TryAdd(query.SourceNetworkId);
+
+            CollectHitCandidates(query, candidates);
+            _picked.Sort(_byDistance);
+            TakeNearest(query.MaxTargets, ref targets);
+        }
+
+        private void CollectHitCandidates(in CombatTargetQuery query, List<GameEntity> candidates)
         {
             _picked.Clear();
 
             for (int index = 0; index < candidates.Count; index++)
             {
                 GameEntity candidate = candidates[index];
-                bool isSource = candidate.networkId.Value == sourceNetworkId;
+                bool isSource = candidate.networkId.Value == query.SourceNetworkId;
 
-                if (isSource || TeamRelation.Matches(source, candidate, side) == false)
+                if (isSource || TeamRelation.Matches(query.Source, candidate, query.Side) == false)
                     continue;
 
-                if (IsHitAndVisible(shape, candidate) == false)
+                CombatHistoryPose pose = PoseOf(query, candidate);
+
+                if (IsHitAndVisible(query, pose) == false)
                     continue;
 
-                float distanceSquared = math.distancesq(candidate.position.Value, shape.Position);
-                _picked.Add(new PickedTarget(candidate.networkId.Value, distanceSquared));
+                float distanceSquared = math.distancesq(pose.Position, query.Shape.Position);
+                _picked.Add(new PickedTarget(pose.NetworkId, distanceSquared));
             }
         }
 
-        private bool IsHitAndVisible(in CombatHitShape shape, GameEntity candidate)
+        /// <remarks>
+        /// Кадра на этот тик может не быть — история ещё не записала его или уже затёрла, — и тогда
+        /// цель берётся там, где стоит. Живость решает нынешнее состояние: кандидаты уже без мёртвых.
+        /// </remarks>
+        private static CombatHistoryPose PoseOf(in CombatTargetQuery query, GameEntity candidate)
+        {
+            uint networkId = candidate.networkId.Value;
+            bool hasHistory = query.History != null;
+
+            if (hasHistory && query.History.TryGetPose(query.PoseTick, networkId, out CombatHistoryPose pastPose))
+                return pastPose;
+
+            return new CombatHistoryPose
+            {
+                NetworkId = networkId,
+                Position = candidate.position.Value,
+                Radius = candidate.capsuleShape.Radius,
+                Height = candidate.capsuleShape.Height,
+                IsAlive = true
+            };
+        }
+
+        private bool IsHitAndVisible(in CombatTargetQuery query, CombatHistoryPose pose)
         {
             _zones.Clear();
             _zones.Add(CombatHitShape.Capsule(
-                candidate.position.Value,
-                candidate.capsuleShape.Radius,
-                candidate.capsuleShape.Height,
+                pose.Position,
+                pose.Radius,
+                pose.Height,
                 WHOLE_BODY_ZONE,
                 NORMAL_DAMAGE
             ));
 
-            HitboxPose pose = new HitboxPose(candidate.networkId.Value, _zones);
+            HitboxPose hitbox = new HitboxPose(pose.NetworkId, _zones);
 
-            if (CombatHitQuery.TryHit(shape, pose, out CombatHitResult hit) == false)
+            if (CombatHitQuery.TryHit(query.Shape, hitbox, out CombatHitResult hit) == false)
                 return false;
 
-            return CombatHitQuery.HasVoxelVisibility(_world, shape, hit);
+            return CombatHitQuery.HasVoxelVisibility(_world, query.SightOrigin, hit.TargetPoint);
         }
 
         private void TakeNearest(int maxTargets, ref AbilityTargetBuffer targets)

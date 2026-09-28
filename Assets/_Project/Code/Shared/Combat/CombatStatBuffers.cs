@@ -60,9 +60,7 @@ namespace _Project.Code.Shared.Combat
 
         public CombatStatModifierEntry EntryAt(int index)
         {
-            bool isStored = index >= 0 && index < _count;
-
-            if (isStored == false)
+            if (IsStored(index) == false)
                 return default(CombatStatModifierEntry);
 
             return new CombatStatModifierEntry(
@@ -155,12 +153,20 @@ namespace _Project.Code.Shared.Combat
         /// <remarks>Последний элемент переезжает на место удалённого, поэтому обход с удалением идёт с конца.</remarks>
         public void RemoveAt(int index)
         {
+            if (IsStored(index) == false)
+                return;
+
             int last = _count - 1;
 
             if (index != last)
                 MoveLastTo(index, last);
 
             _count--;
+        }
+
+        private bool IsStored(int index)
+        {
+            return index >= 0 && index < _count;
         }
 
         private int IndexOf(ushort statId, uint sourceNetworkId, ushort definitionId, ushort effectId)

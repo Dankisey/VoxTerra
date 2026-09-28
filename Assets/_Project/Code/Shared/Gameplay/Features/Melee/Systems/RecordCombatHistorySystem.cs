@@ -48,13 +48,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
                 Radius = entity.capsuleShape.Radius,
                 Height = entity.capsuleShape.Height,
                 IsAlive = entity.isDead == false,
-                IsInvulnerable = IsInvulnerable(entity, tick)
+                IsInvulnerable = CombatInvulnerability.IsInvulnerable(entity, _dodge, tick)
             });
-        }
-
-        private bool IsInvulnerable(GameEntity entity, uint tick)
-        {
-            return tick < CombatInvulnerability.UntilTick(entity, _dodge, tick);
         }
     }
 }

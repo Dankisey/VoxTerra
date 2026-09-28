@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Melee;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -111,7 +112,14 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
             }
 
-            uint tick = _network.TimeManager.Tick;
+            // Тик тот же, в котором этот шаг удара судит сервер: иначе у неуязвимости цели
+            // разные ответы, и цифра рисуется там, где урона не было.
+            GameEntity ownerEntity = _game.GetEntityWithNetworkId(owner.NetworkId);
+
+            if (ownerEntity == null)
+                return;
+
+            uint tick = KatanaStrikeTiming.JudgedTickOf(ownerEntity, _network.TimeManager.Tick);
 
             // Попадание — событие симуляции, а не кадра: в кадрах одного тика геометрия не
             // меняется, и пересчёт дал бы тот же ответ, только чтобы его отбросил дедупликатор.

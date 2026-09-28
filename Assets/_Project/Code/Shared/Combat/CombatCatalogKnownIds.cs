@@ -9,23 +9,27 @@ namespace _Project.Code.Shared.Combat
         private readonly HashSet<ushort> _stats;
         private readonly HashSet<ushort> _damageTypes;
         private readonly HashSet<ushort> _projectiles;
+        private readonly HashSet<ushort> _zones;
 
         public CombatCatalogKnownIds(
             HashSet<ushort> statuses,
             HashSet<ushort> stats,
             HashSet<ushort> damageTypes,
-            HashSet<ushort> projectiles
+            HashSet<ushort> projectiles,
+            HashSet<ushort> zones
         )
         {
             _statuses = statuses;
             _stats = stats;
             _damageTypes = damageTypes;
             _projectiles = projectiles;
+            _zones = zones;
         }
 
         public HashSet<ushort> Statuses => _statuses;
         public HashSet<ushort> Stats => _stats;
         public HashSet<ushort> DamageTypes => _damageTypes;
         public HashSet<ushort> Projectiles => _projectiles;
+        public HashSet<ushort> Zones => _zones;
     }
 }

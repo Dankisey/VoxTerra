@@ -3,6 +3,7 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -23,6 +24,8 @@ namespace _Project.Code.Server.Features.Players
     /// </remarks>
     public sealed class PlayerFactory
     {
+        private const bool PVP_ENABLED_ON_SPAWN = false;
+
         private readonly GameContext _game;
         private readonly NetworkIdAllocator _networkIds;
         private readonly NetworkManager _network;
@@ -34,6 +37,7 @@ namespace _Project.Code.Server.Features.Players
         private readonly AppearanceAuthority _appearance;
         private readonly SpawnPointFinder _spawnPoints;
         private readonly PlayerPrefabProvider _prefabs;
+        private readonly PlayerTeamPicker _teams;
 
         public PlayerFactory(
             Contexts contexts,
@@ -60,6 +64,7 @@ namespace _Project.Code.Server.Features.Players
             _appearance = appearance;
             _spawnPoints = new SpawnPointFinder(seed, spawn);
             _prefabs = new PlayerPrefabProvider(network);
+            _teams = new PlayerTeamPicker(contexts);
 
             StartingAbilitiesValidator.Require(settings.StartingAbilities, combatCatalog.Definitions);
         }
@@ -70,13 +75,15 @@ namespace _Project.Code.Server.Features.Players
             uint networkId = _networkIds.Allocate();
             float3 spawnPosition = _spawnPoints.FindFor(clientId);
             AppearanceSet appearance = _appearance.AppearanceOf(clientId);
-            GameEntity entity = CreateEntity(networkId, clientId, spawnPosition, appearance);
+            byte teamId = _teams.FreeTeam();
+            GameEntity entity = CreateEntity(networkId, clientId, spawnPosition, appearance, teamId);
 
             NetworkObject instance = Object.Instantiate(_prefabs.Prefab, spawnPosition, Quaternion.identity);
             PlayerNetworkBridge bridge = instance.GetComponent<PlayerNetworkBridge>();
 
             bridge.LinkEntity(entity, _world, _movement, _combatCatalog);
             bridge.WriteNetworkId(networkId);
+            bridge.WriteTeam(teamId, PVP_ENABLED_ON_SPAWN);
             bridge.WriteAbilityLoadout(_settings.StartingAbilities);
             bridge.WriteBody(CreateBody());
             bridge.WriteAppearance(appearance);
@@ -111,7 +118,7 @@ namespace _Project.Code.Server.Features.Players
             };
         }
 
-        private GameEntity CreateEntity(uint networkId, int clientId, float3 spawnPosition, AppearanceSet appearance)
+        private GameEntity CreateEntity(uint networkId, int clientId, float3 spawnPosition, AppearanceSet appearance, byte teamId)
         {
             GameEntity entity = _game.CreateEntity();
 
@@ -121,7 +128,7 @@ namespace _Project.Code.Server.Features.Players
             entity.AddAppearance(appearance);
 
             AddMovement(entity, spawnPosition);
-            AddCombatAction(entity);
+            AddCombatAction(entity, teamId);
             AddHealth(entity, spawnPosition);
             AddStatsAndAbilities(entity);
 
@@ -147,7 +154,11 @@ namespace _Project.Code.Server.Features.Players
             entity.isGrounded = false;
         }
 
-        private void AddCombatAction(GameEntity entity)
+        /// <remarks>
+        /// Команда у каждого своя: союзник — это совпадающий номер, и общая команда делала бы
+        /// союзниками всех, кто вошёл в игру. Встать к другому игроку можно отладочной F9.
+        /// </remarks>
+        private void AddCombatAction(GameEntity entity, byte teamId)
         {
             float maxStamina = _combatCatalog.Definitions.Dodge.StaminaMax;
 
@@ -158,8 +169,8 @@ namespace _Project.Code.Server.Features.Players
             entity.AddStamina(maxStamina);
             entity.AddStaminaRegenBlockedUntilTick(0u);
             entity.AddDodgeIFramesUntilTick(0u);
-            entity.AddTeamId(0);
-            entity.AddPvPEnabled(false);
+            entity.AddTeamId(teamId);
+            entity.AddPvPEnabled(PVP_ENABLED_ON_SPAWN);
         }
 
         private void AddHealth(GameEntity entity, float3 spawnPosition)

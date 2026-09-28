@@ -6,7 +6,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
 {
     /// <remarks>
     /// Ключ модификатора — источник, definition и индекс эффекта: повторное применение продлевает
-    /// свой модификатор, а не занимает новый слот. Переполнение не молчит.
+    /// свой модификатор, а не занимает новый слот. Переполнение не молчит. На мёртвую цель
+    /// модификатор не ложится, как и статус: без флага снятия смертью возрождение его не снимает.
     /// </remarks>
     public sealed class ApplyStatModifierRequestsSystem : IteratingSystem
     {
@@ -28,8 +29,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
                 return;
 
             GameEntity target = StatModifierCarrierFinder.Find(_game, request.TargetNetworkId);
+            bool canReceiveModifier = target != null && target.isDead == false;
 
-            if (target == null)
+            if (canReceiveModifier == false)
                 return;
 
             CombatStatModifierBuffer modifiers = target.combatStatModifiers.Value;

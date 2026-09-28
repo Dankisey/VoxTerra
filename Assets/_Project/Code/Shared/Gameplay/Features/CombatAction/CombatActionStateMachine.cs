@@ -62,10 +62,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             DodgeDefinition dodge,
             MeleeWeaponDefinition katana,
             BowWeaponDefinition bow,
-            AbilitySlots abilities = default(AbilitySlots)
+            AbilitySlots abilities = default(AbilitySlots),
+            IAimTargetFilter aimTargets = null
         )
         {
-            return CombatActionStarter.TryStart(state, input, dodge, katana, bow, abilities);
+            return CombatActionStarter.TryStart(state, input, dodge, katana, bow, abilities, aimTargets);
         }
 
         public static PlayerSimulationState Advance(PlayerSimulationState state, uint tick, DodgeDefinition dodge)

@@ -44,7 +44,7 @@ namespace _Project.Code.Shared.Combat
 
         /// <summary>
         /// Проверяет ссылку на другое определение: она заполнена и это определение
-        /// перечислено в каталоге.
+        /// перечислено в каталоге. Вид пишется в винительном падеже: «ссылка на зону».
         /// </summary>
         /// <remarks>
         /// Вторая половина главная. Ассет, на который сослались, но забыли добавить в списки
@@ -67,7 +67,7 @@ namespace _Project.Code.Shared.Combat
             }
 
             if (knownIds.Contains(definition.Id) == false)
-                errors.Add(owner + ": " + kind + " " + definition.Id + " не перечислен в каталоге");
+                errors.Add(owner + ": ссылка на " + kind + " " + definition.Id + " не перечислена в каталоге");
         }
 
         private static void ValidateEffect(
@@ -120,9 +120,7 @@ namespace _Project.Code.Shared.Combat
                     break;
 
                 case SpawnZoneCombatEffectData spawnZone:
-                    if (spawnZone.Zone == null)
-                        errors.Add(owner + ": зона " + index + " не задана");
-
+                    ValidateReference(spawnZone.Zone, "зону", owner, knownIds.Zones, errors);
                     break;
 
                 case GrantInvulnerabilityCombatEffectData invulnerability:

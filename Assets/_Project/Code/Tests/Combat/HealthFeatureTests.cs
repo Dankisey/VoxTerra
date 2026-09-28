@@ -17,6 +17,8 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class HealthFeatureTests
     {
+        private const uint PROTECTION_ENDS_AT_TICK = 60u;
+
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
@@ -224,6 +226,63 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatInvisibility.IsHidden(source, 1u), Is.True);
         }
 
+        /// <summary>
+        /// Спрятавшийся в дыму, ударив сам, теряет неуязвимость дыма — так же, как невидимость.
+        /// </summary>
+        /// <remarks>
+        /// Без этого дым превращался в безнаказанную атаку: шестьдесят тиков бить, не получая
+        /// сдачи. Проверяется ответным ударом, потому что правило про него и есть.
+        /// </remarks>
+        [Test]
+        public void SmokedAttacker_LosesInvulnerabilityWhenItDealsDamage()
+        {
+            GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
+            GameEntity victim = CreateCombatant(2u, 100f, 2, true);
+            attacker.AddEffectInvulnerabilityUntilTick(PROTECTION_ENDS_AT_TICK);
+
+            CreateDamageRequest(victim.networkId.Value, attacker.networkId.Value, 20f, 1u);
+            ExecuteAndClean(1u);
+            CreateDamageRequest(attacker.networkId.Value, victim.networkId.Value, 20f, 2u);
+            ExecuteAndClean(2u);
+
+            Assert.That(victim.health.Current, Is.EqualTo(80f));
+            Assert.That(attacker.health.Current, Is.EqualTo(80f), "ответный удар обязан пройти");
+        }
+
+        /// <remarks>Ловушка и горение — не удар рукой: как невидимость, так и неуязвимость они не снимают.</remarks>
+        [Test]
+        public void SmokedAttacker_KeepsInvulnerabilityAfterIndirectDamage()
+        {
+            GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
+            GameEntity victim = CreateCombatant(2u, 100f, 2, true);
+            attacker.AddEffectInvulnerabilityUntilTick(PROTECTION_ENDS_AT_TICK);
+
+            CreateDamageRequest(victim.networkId.Value, attacker.networkId.Value, 20f, 1u, isIndirect: true);
+            ExecuteAndClean(1u);
+            CreateDamageRequest(attacker.networkId.Value, victim.networkId.Value, 20f, 2u);
+            ExecuteAndClean(2u);
+
+            Assert.That(victim.health.Current, Is.EqualTo(80f));
+            Assert.That(attacker.health.Current, Is.EqualTo(100f));
+        }
+
+        /// <remarks>Снимается только неуязвимость от эффекта: защита появления живёт в своём поле и остаётся.</remarks>
+        [Test]
+        public void SpawnProtectedAttacker_KeepsProtectionWhenItDealsDamage()
+        {
+            GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
+            GameEntity victim = CreateCombatant(2u, 100f, 2, true);
+            attacker.ReplaceSpawnProtectionUntilTick(PROTECTION_ENDS_AT_TICK);
+
+            CreateDamageRequest(victim.networkId.Value, attacker.networkId.Value, 20f, 1u);
+            ExecuteAndClean(1u);
+            CreateDamageRequest(attacker.networkId.Value, victim.networkId.Value, 20f, 2u);
+            ExecuteAndClean(2u);
+
+            Assert.That(victim.health.Current, Is.EqualTo(80f));
+            Assert.That(attacker.health.Current, Is.EqualTo(100f));
+        }
+
         /// <summary>Выдача невидимости продлевает уже висящую, а не укорачивает её.</summary>
         [Test]
         public void ApplyInvisibility_KeepsTheLaterDeadline()
@@ -322,7 +381,7 @@ namespace _Project.Code.Tests.Combat
             return entity;
         }
 
-        private void CreateDamageRequest(uint targetNetworkId, uint sourceNetworkId, float amount, uint tick)
+        private void CreateDamageRequest(uint targetNetworkId, uint sourceNetworkId, float amount, uint tick, bool isIndirect = false)
         {
             GameEntity request = _contexts.game.CreateEntity();
 
@@ -336,7 +395,7 @@ namespace _Project.Code.Tests.Combat
                 1,
                 tick,
                 0u,
-                false);
+                isIndirect);
         }
 
         private void ExecuteAndClean(uint tick)

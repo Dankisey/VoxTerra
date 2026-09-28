@@ -87,7 +87,7 @@ namespace _Project.Code.Shared.Combat
                 || projectile.MaxSubstep <= 0f;
 
             if (hasInvalidFlight)
-                errors.Add(owner + ": скорость и радиус не могут быть отрицательными");
+                errors.Add(owner + ": скорость и радиус не могут быть отрицательными, а срок жизни и подшаг обязаны быть больше нуля");
 
             CombatEffectsValidator.ValidateRequired(projectile.ImpactEffects, owner, knownIds, errors);
         }

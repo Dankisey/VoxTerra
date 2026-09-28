@@ -4,6 +4,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Melee.Systems;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using Entitas;
 using NUnit.Framework;
@@ -16,6 +17,14 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class MeleeFeatureTests
     {
+        private const uint SWING_STARTED_AT_TICK = 3u;
+        private const uint STRIKE_TICK = 9u;
+        private const uint SWING_INSTANCE_ID = 4u;
+        private const ushort SWING_REQUEST_ID = 7;
+        private const float BODY_RADIUS = 0.4f;
+        private const float BODY_HEIGHT = 1.6875f;
+        private const float FULL_HEALTH = 100f;
+
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
@@ -78,33 +87,21 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void Execute_HitsTheHistoricalTargetAfterItMoved()
+        public void Execute_HitsTheTargetWhereItStoodAtTheStrikeTick()
         {
+            const uint CLAIMED_TICK = 3u;
+            const uint SERVER_TICK = 5u;
+
             CombatHistory history = new CombatHistory();
-            history.BeginTick(3u);
-            history.Record(Pose(10u, new float3(0f, 1f, 0f), false));
+            history.BeginTick(CLAIMED_TICK);
             history.Record(Pose(2u, new float3(0f, 1f, 0.7f), false));
-            _systems.TearDown();
-            _systems = new Systems();
-            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog, history));
-            _systems.Initialize();
+            UseSystemsReadingHistory(history);
 
             GameEntity attacker = CreateAttacker(10u, 4u);
-            attacker.ReplaceCombatActionState(
-                (ushort)CombatActionId.Katana,
-                (byte)CombatActionPhase.Active,
-                5u,
-                7u,
-                3u,
-                4u,
-                0,
-                0f,
-                3u,
-                7);
+            attacker.AddInput(CommandClaiming(CLAIMED_TICK));
             GameEntity target = CreateTarget(2u, new float3(12f, 1f, 0f));
-            _contexts.game.ReplaceSimulationTick(5);
 
-            _systems.Execute();
+            Execute(SERVER_TICK);
 
             GameEntity[] requests = _contexts.game.GetGroup(GameMatcher.DamageRequest).GetEntities();
 
@@ -114,35 +111,115 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void Execute_DoesNotHitTargetInvulnerableAtClaimedTick()
+        public void Execute_DoesNotHitTargetInvulnerableAtTheStrikeTick()
         {
+            const uint CLAIMED_TICK = 3u;
+            const uint SERVER_TICK = 5u;
+
             CombatHistory history = new CombatHistory();
-            history.BeginTick(3u);
-            history.Record(Pose(10u, new float3(0f, 1f, 0f), false));
+            history.BeginTick(CLAIMED_TICK);
             history.Record(Pose(2u, new float3(0f, 1f, 0.7f), true));
-            _systems.TearDown();
-            _systems = new Systems();
-            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog, history));
-            _systems.Initialize();
+            UseSystemsReadingHistory(history);
 
             GameEntity attacker = CreateAttacker(10u, 4u);
-            attacker.ReplaceCombatActionState(
-                (ushort)CombatActionId.Katana,
-                (byte)CombatActionPhase.Active,
-                5u,
-                7u,
-                3u,
-                4u,
-                0,
-                0f,
-                3u,
-                7);
+            attacker.AddInput(CommandClaiming(CLAIMED_TICK));
             CreateTarget(2u, new float3(0f, 1f, 0.7f));
-            _contexts.game.ReplaceSimulationTick(5);
 
-            _systems.Execute();
+            Execute(SERVER_TICK);
 
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
+        }
+
+        /// <remarks>
+        /// Удар начат, пока дым ещё защищал, а рез долетел уже после. Клиент в этот тик неуязвимости
+        /// не видит и рисует попадание — значит, и сервер обязан засчитать урон.
+        /// </remarks>
+        [Test]
+        public void KatanaStrike_LandingAfterSmokeEnded_Hits()
+        {
+            const uint SMOKE_ENDS_AT_TICK = SWING_STARTED_AT_TICK + 2u;
+
+            CombatHistory history = new CombatHistory();
+            UseSystemsRecordingHistory(history);
+
+            GameEntity attacker = CreateSwingingAttacker(10u, new float3(0f, 1f, 0f));
+            GameEntity target = CreateRecordedTarget(2u, new float3(0f, 1f, 0.7f));
+            target.AddEffectInvulnerabilityUntilTick(SMOKE_ENDS_AT_TICK);
+
+            for (uint tick = SWING_STARTED_AT_TICK; tick < STRIKE_TICK; tick++)
+                ExecuteSwingStep(attacker, tick, CombatActionPhase.Windup);
+
+            ExecuteSwingStep(attacker, STRIKE_TICK, CombatActionPhase.Active);
+
+            uint shownUntilTick = CombatInvulnerability.UntilTick(target, _catalog.Definitions.Dodge, STRIKE_TICK);
+            bool isShownAsInvulnerable = CombatInvulnerability.IsInvulnerableAt(shownUntilTick, STRIKE_TICK);
+
+            Assert.That(isShownAsInvulnerable, Is.False);
+            Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(1));
+        }
+
+        /// <remarks>Перекат — ответ на замах: рывок, начатый после старта удара, обязан от него спасать.</remarks>
+        [Test]
+        public void KatanaStrike_DodgeStartedDuringWindup_Protects()
+        {
+            const uint DODGE_STARTED_AT_TICK = SWING_STARTED_AT_TICK + 2u;
+
+            CombatHistory history = new CombatHistory();
+            UseSystemsRecordingHistory(history);
+
+            GameEntity attacker = CreateSwingingAttacker(10u, new float3(0f, 1f, 0f));
+            GameEntity target = CreateRecordedTarget(2u, new float3(0f, 1f, 0.7f));
+
+            for (uint tick = SWING_STARTED_AT_TICK; tick < STRIKE_TICK; tick++)
+            {
+                if (tick == DODGE_STARTED_AT_TICK)
+                    StartDodge(target, tick);
+
+                ExecuteSwingStep(attacker, tick, CombatActionPhase.Windup);
+            }
+
+            ExecuteSwingStep(attacker, STRIKE_TICK, CombatActionPhase.Active);
+
+            bool isDodgingAtStrike = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions.Dodge, STRIKE_TICK);
+
+            Assert.That(isDodgingAtStrike, Is.True);
+            Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
+        }
+
+        /// <remarks>
+        /// За замах бегущий пробегает больше метра. Клиент судит удар оттуда, где атакующий стоит
+        /// в активной фазе, и сервер обязан судить оттуда же, а не с места, где удар начался.
+        /// </remarks>
+        [Test]
+        public void RunningAttacker_IsJudgedFromWhereItStandsInTheActivePhase()
+        {
+            const float RUN_STEP_PER_TICK = 0.5f;
+
+            CombatHistory history = new CombatHistory();
+            UseSystemsRecordingHistory(history);
+
+            float3 strikePosition = new float3(0f, 1f, 0f);
+            float3 runDirection = new float3(0f, 0f, 1f);
+            float runDistance = RUN_STEP_PER_TICK * (STRIKE_TICK - SWING_STARTED_AT_TICK);
+            float3 swingStartPosition = strikePosition - runDirection * runDistance;
+
+            GameEntity attacker = CreateSwingingAttacker(10u, swingStartPosition);
+            GameEntity target = CreateRecordedTarget(2u, new float3(0f, 1f, 0.7f));
+
+            for (uint tick = SWING_STARTED_AT_TICK; tick < STRIKE_TICK; tick++)
+            {
+                float distanceRun = RUN_STEP_PER_TICK * (tick - SWING_STARTED_AT_TICK);
+                attacker.ReplacePosition(swingStartPosition + runDirection * distanceRun);
+                ExecuteSwingStep(attacker, tick, CombatActionPhase.Windup);
+            }
+
+            attacker.ReplacePosition(strikePosition);
+            ExecuteSwingStep(attacker, STRIKE_TICK, CombatActionPhase.Active);
+
+            bool isHitOnClient = IsHitFromPresentPositions(attacker, target);
+
+            Assert.That(isHitOnClient, Is.True);
+            Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(1));
         }
 
         [Test]
@@ -152,16 +229,12 @@ namespace _Project.Code.Tests.Combat
             const uint SMOKE_ENDS_AT_TICK = 100u;
 
             CombatHistory history = new CombatHistory();
-            _systems.TearDown();
-            _systems = new Systems();
-            _systems.Add(new RecordCombatHistorySystem(_contexts, history, _catalog));
-            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog, history));
-            _systems.Initialize();
+            UseSystemsRecordingHistory(history);
 
             GameEntity attacker = CreateAttacker(10u, 4u);
             attacker.AddRotation(quaternion.identity);
-            attacker.AddCapsuleShape(0.4f, 1.6875f);
-            attacker.AddHealth(100f, 100f);
+            attacker.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
+            attacker.AddHealth(FULL_HEALTH, FULL_HEALTH);
             attacker.ReplaceCombatActionState(
                 (ushort)CombatActionId.Katana,
                 (byte)CombatActionPhase.Active,
@@ -211,10 +284,92 @@ namespace _Project.Code.Tests.Combat
 
             entity.AddNetworkId(networkId);
             entity.AddPosition(position);
-            entity.AddCapsuleShape(0.4f, 1.6875f);
-            entity.AddHealth(100f, 100f);
+            entity.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
+            entity.AddHealth(FULL_HEALTH, FULL_HEALTH);
 
             return entity;
+        }
+
+        /// <remarks>Цель, которую история снимает каждый тик, как настоящего игрока на сервере.</remarks>
+        private GameEntity CreateRecordedTarget(uint networkId, float3 position)
+        {
+            GameEntity entity = CreateTarget(networkId, position);
+            entity.AddRotation(quaternion.identity);
+
+            return entity;
+        }
+
+        /// <remarks>Атакующий-игрок: история снимает и его, а команда каждого шага лежит в сущности.</remarks>
+        private GameEntity CreateSwingingAttacker(uint networkId, float3 position)
+        {
+            GameEntity entity = CreateAttacker(networkId, SWING_INSTANCE_ID);
+            entity.ReplacePosition(position);
+            entity.AddRotation(quaternion.identity);
+            entity.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
+            entity.AddHealth(FULL_HEALTH, FULL_HEALTH);
+            entity.AddInput(CommandClaiming(SWING_STARTED_AT_TICK));
+
+            return entity;
+        }
+
+        /// <summary>Один шаг удара, начатого на <see cref="SWING_STARTED_AT_TICK"/>, как его оставил бы шаг владельца.</summary>
+        /// <remarks>Состояние помнит тик и request ID старта, а команда шага заявляет свой тик.</remarks>
+        private void ExecuteSwingStep(GameEntity attacker, uint tick, CombatActionPhase phase)
+        {
+            attacker.ReplaceCombatActionState(
+                (ushort)CombatActionId.Katana,
+                (byte)phase,
+                tick,
+                tick + 1u,
+                SWING_STARTED_AT_TICK,
+                SWING_INSTANCE_ID,
+                0,
+                0f,
+                SWING_STARTED_AT_TICK,
+                SWING_REQUEST_ID
+            );
+            attacker.ReplaceInput(CommandClaiming(tick));
+
+            Execute(tick);
+        }
+
+        private void StartDodge(GameEntity target, uint tick)
+        {
+            DodgeDefinition dodge = _catalog.Definitions.Dodge;
+
+            target.AddCombatActionState(
+                (ushort)CombatActionId.Dodge,
+                (byte)CombatActionPhase.Dodge,
+                tick,
+                tick + (uint)dodge.DurationTicks,
+                tick,
+                1u,
+                0,
+                0f,
+                tick,
+                0
+            );
+            target.AddDodgeIFramesUntilTick(tick + (uint)dodge.IframeEndTick);
+        }
+
+        /// <summary>Та же проверка, что делает клиентская косметика: обе фигуры там, где стоят сейчас.</summary>
+        private bool IsHitFromPresentPositions(GameEntity attacker, GameEntity target)
+        {
+            MeleeWeaponDefinition katana = _catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
+            CombatActionTiming firstStrike = katana.Actions[0];
+            CombatHitShape attack = firstStrike.HitShape.ToWorld(attacker.position.Value, attacker.combatActionState.LockedYaw);
+            List<CombatHitShape> targetZones = new List<CombatHitShape>
+            {
+                CombatHitShape.Capsule(target.position.Value, BODY_RADIUS, BODY_HEIGHT, 0, 1f)
+            };
+            HitboxPose targetPose = new HitboxPose(target.networkId.Value, targetZones);
+
+            return CombatHitQuery.TryHit(attack, targetPose, out _);
+        }
+
+        private static InputCommand CommandClaiming(uint tick)
+        {
+            return new InputCommand(tick, float2.zero, 0f, 0f, false);
         }
 
         private static CombatHistoryPose Pose(uint networkId, float3 position, bool isInvulnerable)
@@ -224,11 +379,29 @@ namespace _Project.Code.Tests.Combat
                 NetworkId = networkId,
                 Position = position,
                 Rotation = quaternion.identity,
-                Radius = 0.4f,
-                Height = 1.6875f,
+                Radius = BODY_RADIUS,
+                Height = BODY_HEIGHT,
                 IsAlive = true,
                 IsInvulnerable = isInvulnerable
             };
+        }
+
+        private void UseSystemsReadingHistory(ICombatHistory history)
+        {
+            _systems.TearDown();
+            _systems = new Systems();
+            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog, history));
+            _systems.Initialize();
+        }
+
+        /// <remarks>Порядок как в <c>MeleeFeature</c>: кадр истории снимается до того, как его спросят.</remarks>
+        private void UseSystemsRecordingHistory(ICombatHistory history)
+        {
+            _systems.TearDown();
+            _systems = new Systems();
+            _systems.Add(new RecordCombatHistorySystem(_contexts, history, _catalog));
+            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog, history));
+            _systems.Initialize();
         }
 
         private void Execute(uint tick)

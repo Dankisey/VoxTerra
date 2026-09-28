@@ -1,45 +1,53 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
     /// <summary>Находит первого персонажа, которого касается шар снаряда.</summary>
-    /// <remarks>Цели приходят уже отсортированными по <c>NetworkId</c>: «первый» обязан быть одним и тем же.</remarks>
+    /// <remarks>
+    /// Цели приходят уже отсортированными по <c>NetworkId</c>: «первый» обязан быть одним и тем же.
+    /// Неуязвимую цель снаряд пролетает насквозь в любом пути — и в живом полёте, и в догоне:
+    /// «неуязвима ли» отвечает один <see cref="CombatInvulnerability"/>, а в истории лежит его же ответ.
+    /// </remarks>
     public sealed class ProjectileTargetFinder
     {
         private const byte BODY_ZONE = 0;
         private const float FULL_DAMAGE = 1f;
 
         private readonly List<CombatHitShape> _targetZones = new List<CombatHitShape>(1);
+        private readonly DodgeDefinition _dodge;
 
-        /// <summary>Цель по её нынешнему положению.</summary>
-        public GameEntity FindAtPresent(float3 position, float radius, uint sourceNetworkId, List<GameEntity> targets)
+        public ProjectileTargetFinder(DodgeDefinition dodge)
         {
-            CombatHitShape projectileShape = ShapeOf(position, radius);
-
-            foreach (GameEntity target in targets)
-            {
-                bool isSource = target.networkId.Value == sourceNetworkId;
-
-                if (isSource)
-                    continue;
-
-                CombatHistoryPose pose = PresentPoseOf(target);
-
-                if (IsTouching(projectileShape, target.networkId.Value, pose))
-                    return target;
-            }
-
-            return null;
+            _dodge = dodge;
         }
 
-        /// <summary>Цель по её позе в прошлом тике — для стрелы, догоняющей тик выпуска.</summary>
+        /// <summary>Цель по её нынешнему положению.</summary>
+        public GameEntity FindAtPresent(float3 position, float radius, uint sourceNetworkId, List<GameEntity> targets, uint tick)
+        {
+            return Find(position, radius, sourceNetworkId, targets, null, tick);
+        }
+
+        /// <summary>Цель по её позе в прошлом тике — для снаряда, догоняющего тик выпуска.</summary>
         /// <remarks>
         /// Без истории (в тестах) берётся нынешнее положение. С историей цель, мёртвая
         /// или неуязвимая в тот тик, не задевается вовсе.
         /// </remarks>
         public GameEntity FindInPast(
+            float3 position,
+            float radius,
+            uint sourceNetworkId,
+            List<GameEntity> targets,
+            ICombatHistory history,
+            uint tick
+        )
+        {
+            return Find(position, radius, sourceNetworkId, targets, history, tick);
+        }
+
+        private GameEntity Find(
             float3 position,
             float radius,
             uint sourceNetworkId,
@@ -57,7 +65,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 if (isSource)
                     continue;
 
-                if (TryGetPastPose(target, history, tick, out CombatHistoryPose pose) == false)
+                if (TryGetHittablePose(target, history, tick, out CombatHistoryPose pose) == false)
                     continue;
 
                 if (IsTouching(projectileShape, target.networkId.Value, pose))
@@ -81,32 +89,36 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             );
         }
 
-        private static CombatHistoryPose PresentPoseOf(GameEntity target)
-        {
-            return new CombatHistoryPose
-            {
-                Position = target.position.Value,
-                Radius = target.capsuleShape.Radius,
-                Height = target.capsuleShape.Height,
-                IsAlive = true
-            };
-        }
-
-        private static bool TryGetPastPose(GameEntity target, ICombatHistory history, uint tick, out CombatHistoryPose pose)
+        private bool TryGetHittablePose(GameEntity target, ICombatHistory history, uint tick, out CombatHistoryPose pose)
         {
             if (history == null)
             {
-                pose = PresentPoseOf(target);
-
-                return true;
+                pose = PresentPoseOf(target, tick);
             }
-
-            if (history.TryGetPose(tick, target.networkId.Value, out pose) == false)
+            else if (history.TryGetPose(tick, target.networkId.Value, out pose) == false)
+            {
                 return false;
+            }
 
             bool isHittable = pose.IsAlive && pose.IsInvulnerable == false;
 
             return isHittable;
+        }
+
+        private CombatHistoryPose PresentPoseOf(GameEntity target, uint tick)
+        {
+            bool isInvulnerable = CombatInvulnerability.IsInvulnerable(target, _dodge, tick);
+
+            return new CombatHistoryPose
+            {
+                NetworkId = target.networkId.Value,
+                Position = target.position.Value,
+                Rotation = target.hasRotation ? target.rotation.Value : quaternion.identity,
+                Radius = target.capsuleShape.Radius,
+                Height = target.capsuleShape.Height,
+                IsAlive = target.isDead == false,
+                IsInvulnerable = isInvulnerable
+            };
         }
 
         private bool IsTouching(CombatHitShape projectileShape, uint targetNetworkId, CombatHistoryPose pose)

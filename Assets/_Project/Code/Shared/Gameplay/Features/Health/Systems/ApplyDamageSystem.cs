@@ -13,6 +13,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
     public sealed class ApplyDamageSystem : IteratingSystem
     {
         private const uint NO_SOURCE = 0u;
+        private const uint NOT_PROTECTED = 0u;
 
         private readonly GameContext _game;
 
@@ -45,6 +46,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             target.ReplaceLastDamagedTick(tick);
             ExtendCombatMode(target, source, tick);
             RevealBothSides(target, source, request);
+            EndAttackerEffectInvulnerability(source, request);
             entity.AddDamageApplied(applied, fullAmount);
         }
 
@@ -67,6 +69,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
             if (request.SourceNetworkId != NO_SOURCE)
                 CombatInvisibility.Reveal(source);
+        }
+
+        /// <remarks>
+        /// Дым прячет и защищает, но бить из-под защиты не даёт: ударивший теряет неуязвимость
+        /// от эффекта так же, как невидимость. Защита появления и кадры рывка лежат в своих полях
+        /// и остаются. Непрямой урон её не снимает — бьющего в этот момент нет.
+        /// </remarks>
+        private static void EndAttackerEffectInvulnerability(GameEntity source, DamageRequestComponent request)
+        {
+            bool isDealtByHand = request.IsIndirect == false;
+            bool isProtectedByEffect = source != null
+                && source.isEnabled
+                && source.hasEffectInvulnerabilityUntilTick
+                && source.effectInvulnerabilityUntilTick.Value != NOT_PROTECTED;
+
+            if (isDealtByHand && isProtectedByEffect)
+                source.ReplaceEffectInvulnerabilityUntilTick(NOT_PROTECTED);
         }
 
         private static void ExtendCombatMode(GameEntity target, GameEntity source, uint tick)

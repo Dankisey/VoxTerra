@@ -18,7 +18,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             DodgeDefinition dodge,
             MeleeWeaponDefinition katana,
             BowWeaponDefinition bow,
-            AbilitySlots abilities
+            AbilitySlots abilities,
+            IAimTargetFilter aimTargets = null
         )
         {
             bool hasExpired = input.ClaimedTick >= state.BufferedInputUntilTick;
@@ -38,7 +39,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             int abilitySlot = AbilityRules.SlotOf(state.BufferedButtons);
 
             if (abilitySlot != AbilityRules.NO_SLOT)
-                return TryStartAbility(state, input, abilities, abilitySlot);
+                return TryStartAbility(state, input, abilities, abilitySlot, aimTargets);
 
             if (state.BufferedButtons != PlayerInputButtons.PrimaryAttack)
                 return state;
@@ -114,7 +115,13 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         /// при пустом слоте: в буфере оно перебивало бы атаку по приоритету, а цель, случайно
         /// попавшая под перекрестие позже, получила бы метку, в которую игрок не целился.
         /// </remarks>
-        private static PlayerSimulationState TryStartAbility(PlayerSimulationState state, InputCommand input, AbilitySlots abilities, int slot)
+        private static PlayerSimulationState TryStartAbility(
+            PlayerSimulationState state,
+            InputCommand input,
+            AbilitySlots abilities,
+            int slot,
+            IAimTargetFilter aimTargets
+        )
         {
             bool hasCleanState = state.ActionId == (ushort)CombatActionId.None
                 && state.ActionPhaseIndex != (byte)CombatActionPhase.Stagger
@@ -128,7 +135,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
             AbilityDefinition definition = abilities.At(slot);
 
-            if (AimedTargetRules.CanStart(definition, state.Movement.Position, input) == false)
+            if (AimedTargetRules.CanStart(definition, state.Movement.Position, input, aimTargets) == false)
                 return CombatInputBufferFiller.Clear(state);
 
             uint endsAtTick = input.ClaimedTick + (uint)definition.WindupTicks;

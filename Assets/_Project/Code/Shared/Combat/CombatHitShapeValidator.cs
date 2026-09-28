@@ -8,10 +8,10 @@ namespace _Project.Code.Shared.Combat
         private const float MAX_HALF_ANGLE_DEGREES = 180f;
 
         /// <remarks>
-        /// Фигура проверяется, только если среди эффектов есть урон: фигура без урона
+        /// Фигура удара проверяется, только если среди эффектов есть урон: фигура без урона
         /// никого не ранит, и её размеры ни на что не влияют.
         /// </remarks>
-        public static void Validate(
+        public static void ValidateStrike(
             CombatHitShapeDefinition hitShape,
             IReadOnlyList<CombatEffectData> effects,
             string owner,
@@ -20,9 +20,16 @@ namespace _Project.Code.Shared.Combat
         {
             bool isShapeUsedForDamage = HasDamage(effects) && hitShape != null;
 
-            if (isShapeUsedForDamage == false)
-                return;
+            if (isShapeUsedForDamage)
+                ValidateSize(hitShape, owner, errors);
+        }
 
+        /// <remarks>
+        /// Без оглядки на эффекты: объём targeting выбирает цели для любых эффектов, и объём
+        /// нулевого размера молча не найдёт никого — ни для урона, ни для толчка или метки.
+        /// </remarks>
+        public static void ValidateSize(CombatHitShapeDefinition hitShape, string owner, List<string> errors)
+        {
             bool hasInvalidSize = hitShape.Radius <= 0f || hitShape.Height < 0f || hitShape.DamageMultiplier < 0f;
 
             if (hasInvalidSize)

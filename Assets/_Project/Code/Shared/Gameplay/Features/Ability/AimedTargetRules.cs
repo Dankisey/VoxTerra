@@ -8,15 +8,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
     /// <remarks>
     /// Шаг владельца видит только свою команду, поэтому и решает по ней: номер того, кто стоял
     /// под перекрестием, и точка, в которую луч в него упёрся. Так решение переигрывается из
-    /// сохранённых команд одинаково. Сторону и видимость цели проверяет сервер
-    /// (<see cref="Systems.AimedTargetFinder"/>): других сущностей шаг не видит.
+    /// сохранённых команд одинаково. Сторону цели шаг спрашивает у моста
+    /// (<see cref="IAimTargetFilter"/>), а видимость и всё остальное проверяет сервер
+    /// (<see cref="Systems.AimedTargetFinder"/>).
     /// </remarks>
     public static class AimedTargetRules
     {
         public const uint NO_TARGET = 0u;
 
-        /// <summary>Способность без цели под прицелом стартует всегда, таргетная — только с целью в пределах дальности.</summary>
-        public static bool CanStart(AbilityDefinition definition, float3 casterFeet, InputCommand input)
+        /// <summary>
+        /// Способность без цели под прицелом стартует всегда, таргетная — только с целью нужной
+        /// стороны в пределах дальности.
+        /// </summary>
+        /// <remarks>Без фильтра сторон (в тестах шага) сторона не проверяется: её всё равно проверит сервер.</remarks>
+        public static bool CanStart(AbilityDefinition definition, float3 casterFeet, InputCommand input, IAimTargetFilter aimTargets)
         {
             AimedTargetCombatTargetingData aimedTarget = AimedTargetingOf(definition);
 
@@ -26,7 +31,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             bool hasClaimedTarget = input.AimTargetNetworkId != NO_TARGET;
             bool isWithinReach = IsWithinReach(casterFeet, input.AimPoint, aimedTarget.MaxDistance);
 
-            return hasClaimedTarget && isWithinReach;
+            if (hasClaimedTarget == false || isWithinReach == false)
+                return false;
+
+            bool hasSideFilter = aimTargets != null;
+
+            return hasSideFilter == false || aimTargets.Accepts(input.AimTargetNetworkId, aimedTarget.Side);
         }
 
         /// <summary>Кого способность запомнит на старте; у способности без цели под прицелом — никого.</summary>

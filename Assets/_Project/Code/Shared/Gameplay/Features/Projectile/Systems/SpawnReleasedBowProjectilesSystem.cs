@@ -2,10 +2,8 @@ using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.World;
-using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
@@ -13,23 +11,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
     /// <remarks>
     /// Стрела рождается в тике выпуска, заявленном игроком, и догоняется до текущего тика
     /// по историческим позам целей — так попадание считается там, где игрок их видел.
-    /// Вылет считает <see cref="ArrowLaunch"/> — та же формула, по которой владелец уже
-    /// показал стрелу у себя.
+    /// Вылет считает <see cref="ProjectileLaunch"/> — та же формула, по которой владелец уже
+    /// показал стрелу у себя, а догон — тот же шаг, что живой полёт (<see cref="ProjectileFlight"/>).
     /// </remarks>
     public sealed class SpawnReleasedBowProjectilesSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
-        private const bool IS_HISTORICALLY_VALIDATED = true;
 
         private readonly GameContext _game;
         private readonly IWorld _world;
         private readonly CombatCatalog _catalog;
         private readonly ICombatHistory _history;
+        private readonly ProjectileFlight _flight;
         private readonly IGroup<GameEntity> _sources;
         private readonly IGroup<GameEntity> _targets;
         private readonly List<GameEntity> _sourceBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _targetBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly ProjectileTargetFinder _targetFinder = new ProjectileTargetFinder();
         private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
 
         public SpawnReleasedBowProjectilesSystem(Contexts contexts, IWorld world, CombatCatalog catalog, ICombatHistory history)
@@ -38,6 +35,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             _world = world;
             _catalog = catalog;
             _history = history;
+            _flight = new ProjectileFlight(_game, world, catalog);
             _sources = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Input, GameMatcher.CombatActionState).NoneOf(GameMatcher.Dead));
             _targets = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health).NoneOf(GameMatcher.Dead));
         }
@@ -71,7 +69,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
                 return;
 
             GameEntity arrow = CreateArrow(source, bow, arrowDefinition, releaseTick);
-            FastForward(arrow, arrowDefinition, targets, releaseTick, tick);
+            _flight.CatchUp(arrow, arrowDefinition, targets, _history, releaseTick, tick);
         }
 
         private static bool IsReleasedByThisCommand(GameEntity source)
@@ -116,7 +114,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         private GameEntity CreateArrow(GameEntity source, BowWeaponDefinition bow, ProjectileDefinition arrowDefinition, uint releaseTick)
         {
             CombatActionStateComponent action = source.combatActionState;
-            ArrowLaunch launch = ArrowLaunch.Of(
+            ProjectileLaunch launch = ProjectileLaunch.OfArrow(
                 _world,
                 _catalog.Aim,
                 bow,
@@ -135,80 +133,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             arrow.AddProjectile(
                 arrowDefinition.Id,
                 source.networkId.Value,
-                action.ActionInstanceId,
+                ProjectilePredictionKey.OfBowArrow(action.ActionInstanceId),
                 releaseTick,
                 lifetimeEndsAtTick,
                 damageMultiplier
             );
 
             return arrow;
-        }
-
-        private void FastForward(
-            GameEntity arrow,
-            ProjectileDefinition definition,
-            List<GameEntity> targets,
-            uint spawnTick,
-            uint currentTick
-        )
-        {
-            for (uint tick = spawnTick; tick < currentTick; tick++)
-            {
-                bool isStillFlying = TryFlyThroughPastTick(arrow, definition, targets, tick);
-
-                if (isStillFlying == false)
-                    return;
-            }
-        }
-
-        /// <returns><c>false</c>, если стрела остановилась и уничтожена.</returns>
-        private bool TryFlyThroughPastTick(GameEntity arrow, ProjectileDefinition definition, List<GameEntity> targets, uint tick)
-        {
-            float3 position = arrow.position.Value;
-            float3 velocity = arrow.velocity.Value;
-            uint sourceNetworkId = arrow.projectile.SourceNetworkId;
-            int substeps = ProjectileMotion.PrepareSubsteps(definition, ref velocity, out float3 substep, out float substepDistance);
-
-            for (int index = 0; index < substeps; index++)
-            {
-                bool hasMovedFreely = ProjectileMotion.TryMoveFreely(_world, ref position, substep, substepDistance);
-
-                if (hasMovedFreely == false)
-                {
-                    StopSilently(arrow, position, velocity);
-
-                    return false;
-                }
-
-                GameEntity target = _targetFinder.FindInPast(position, definition.Radius, sourceNetworkId, targets, _history, tick);
-
-                if (target == null)
-                    continue;
-
-                StopWithImpact(arrow, definition, target.networkId.Value, position, velocity);
-
-                return false;
-            }
-
-            arrow.ReplacePosition(position);
-            arrow.ReplaceVelocity(velocity);
-
-            return true;
-        }
-
-        private static void StopSilently(GameEntity arrow, float3 position, float3 velocity)
-        {
-            arrow.ReplacePosition(position);
-            arrow.ReplaceVelocity(velocity);
-            arrow.Destroy();
-        }
-
-        private void StopWithImpact(GameEntity arrow, ProjectileDefinition definition, uint targetNetworkId, float3 position, float3 velocity)
-        {
-            arrow.ReplacePosition(position);
-            arrow.ReplaceVelocity(velocity);
-            ProjectileImpactEmitter.Emit(_game, arrow.projectile, definition, targetNetworkId, position, velocity, IS_HISTORICALLY_VALIDATED);
-            arrow.Destroy();
         }
     }
 }

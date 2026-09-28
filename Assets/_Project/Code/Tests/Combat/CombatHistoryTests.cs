@@ -52,6 +52,35 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
+        public void RewindWindow_AcceptsOnlyTicksFromThePastWithinTheLimit()
+        {
+            const uint SERVER_TICK = 20u;
+            const uint OLDEST_REWINDABLE_TICK = SERVER_TICK - CombatHistory.MAX_REWIND_TICKS;
+
+            CombatHistory history = new CombatHistory();
+
+            Assert.That(history.CanRewindTo(SERVER_TICK, SERVER_TICK + 1u), Is.False);
+            Assert.That(history.CanRewindTo(SERVER_TICK, SERVER_TICK), Is.True);
+            Assert.That(history.CanRewindTo(SERVER_TICK, OLDEST_REWINDABLE_TICK), Is.True);
+            Assert.That(history.CanRewindTo(SERVER_TICK, OLDEST_REWINDABLE_TICK - 1u), Is.False);
+        }
+
+        /// <remarks>Вторая запись той же сущности в тике — не повод ронять сервер: остаётся последняя.</remarks>
+        [Test]
+        public void Record_SameEntityTwiceInOneTick_KeepsTheLatestPose()
+        {
+            CombatHistory history = new CombatHistory();
+            history.BeginTick(10u);
+            history.Record(Pose(2u, new float3(0f, 1f, 1f), false));
+            history.Record(Pose(2u, new float3(5f, 1f, 1f), false));
+
+            bool found = history.TryGetPose(10u, 2u, out CombatHistoryPose pose);
+
+            Assert.That(found, Is.True);
+            Assert.That(pose.Position, Is.EqualTo(new float3(5f, 1f, 1f)));
+        }
+
+        [Test]
         public void HistoryWrap_ReplacesOnlyTheOverwrittenTick()
         {
             CombatHistory history = new CombatHistory();

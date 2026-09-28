@@ -5,6 +5,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 
@@ -14,6 +15,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
     /// <remarks>
     /// Обе группы сортируются по <c>NetworkId</c>: порядок создания запросов влияет на конвейер дальше.
     /// Запись попадания — отдельная сущность, чтобы активная фаза не ударила одну цель дважды.
+    /// Каждый активный шаг судится в тике <see cref="KatanaStrikeTiming"/>, в том же, что и косметика владельца.
     /// </remarks>
     public sealed class CreateKatanaDamageRequestsSystem : IExecuteSystem
     {
@@ -44,6 +46,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
             _records = _game.GetGroup(GameMatcher.AllOf(GameMatcher.MeleeHitRecord));
         }
 
+        private uint CurrentTick => (uint)_game.simulationTick.Value;
+
         public void Execute()
         {
             List<GameEntity> attackers = _attackers.GetEntities(_attackerBuffer);
@@ -69,14 +73,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
             if (isActiveKatanaStrike == false || TryGetStrike(actionState, out CombatActionTiming strike) == false)
                 return;
 
-            if (TryGetAttackerPose(attacker, actionState, out CombatHistoryPose attackerPose) == false)
+            uint judgedTick = KatanaStrikeTiming.JudgedTickOf(attacker, CurrentTick);
+
+            if (CanJudgeStrikeAt(attacker, actionState, judgedTick) == false)
                 return;
 
-            CombatHitShape attackShape = strike.HitShape.ToWorld(attackerPose.Position, actionState.LockedYaw);
+            CombatHitShape attackShape = strike.HitShape.ToWorld(attacker.position.Value, actionState.LockedYaw);
 
             foreach (GameEntity target in targets)
             {
-                if (TryHit(attacker, target, actionState, attackShape, out CombatHitResult hit) == false)
+                if (TryHit(attacker, target, actionState, attackShape, judgedTick, out CombatHitResult hit) == false)
                     continue;
 
                 EmitHitEffects(attacker, target, strike, hit, actionState);
@@ -93,7 +99,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
             return strike != null && strike.HitShape != null;
         }
 
-        private bool TryHit(GameEntity attacker, GameEntity target, CombatActionStateComponent actionState, CombatHitShape attackShape, out CombatHitResult hit)
+        private bool TryHit(
+            GameEntity attacker,
+            GameEntity target,
+            CombatActionStateComponent actionState,
+            CombatHitShape attackShape,
+            uint judgedTick,
+            out CombatHitResult hit
+        )
         {
             hit = default;
             uint targetNetworkId = target.networkId.Value;
@@ -102,7 +115,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
             if (isSelf || WasAlreadyHit(attacker.networkId.Value, actionState.ActionInstanceId, targetNetworkId))
                 return false;
 
-            bool hasPose = TryGetTargetPose(target, actionState.ClaimedTick, out CombatHistoryPose targetPose);
+            bool hasPose = TryGetTargetPose(target, judgedTick, out CombatHistoryPose targetPose);
 
             if (hasPose == false || targetPose.IsAlive == false || targetPose.IsInvulnerable)
                 return false;
@@ -112,33 +125,37 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
             return CombatHitQuery.TryHit(attackShape, hitboxPose, out hit) && CombatHitQuery.HasVoxelVisibility(_world, attackShape, hit);
         }
 
-        /// <remarks>Без истории (в тестах) — текущая поза. С историей — поза на заявленный тик, если удар принят.</remarks>
-        private bool TryGetAttackerPose(GameEntity attacker, CombatActionStateComponent action, out CombatHistoryPose pose)
+        /// <remarks>
+        /// Повтор и дедупликацию решает экземпляр действия с request ID старта, один раз. Окно отката
+        /// проверяется на каждом шаге: шаг заявляет свой тик, и принятый старт не делает законным
+        /// любой следующий. Без истории (в тестах) судить в прошлом нечем, и шаг судится по текущим позам.
+        /// </remarks>
+        private bool CanJudgeStrikeAt(GameEntity attacker, CombatActionStateComponent action, uint judgedTick)
         {
             if (_history == null)
-            {
-                pose = new CombatHistoryPose { Position = attacker.position.Value, IsAlive = true };
-
                 return true;
-            }
 
-            uint tick = (uint)_game.simulationTick.Value;
-            bool isAccepted = _history.TryAcceptAction(tick, attacker.networkId.Value, action.ActionInstanceId, action.ClaimedTick, action.RequestId);
+            uint serverTick = CurrentTick;
+            bool isActionAccepted = _history.TryAcceptAction(
+                serverTick,
+                attacker.networkId.Value,
+                action.ActionInstanceId,
+                judgedTick,
+                action.RequestId
+            );
 
-            if (isAccepted == false)
-            {
-                pose = default;
-
-                return false;
-            }
-
-            return _history.TryGetPose(action.ClaimedTick, attacker.networkId.Value, out pose);
+            return isActionAccepted && _history.CanRewindTo(serverTick, judgedTick);
         }
 
-        private bool TryGetTargetPose(GameEntity target, uint claimedTick, out CombatHistoryPose pose)
+        /// <remarks>
+        /// Цель — из истории на тике шага: так сервер видит её там, где её видел атакующий, вместе
+        /// с неуязвимостью на тот тик. Атакующий при этом берётся текущим — это результат той же
+        /// команды, и владелец предсказал ровно его.
+        /// </remarks>
+        private bool TryGetTargetPose(GameEntity target, uint judgedTick, out CombatHistoryPose pose)
         {
             if (_history != null)
-                return _history.TryGetPose(claimedTick, target.networkId.Value, out pose);
+                return _history.TryGetPose(judgedTick, target.networkId.Value, out pose);
 
             pose = new CombatHistoryPose
             {
@@ -146,7 +163,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
                 Position = target.position.Value,
                 Radius = target.capsuleShape.Radius,
                 Height = target.capsuleShape.Height,
-                IsAlive = true
+                IsAlive = true,
+                IsInvulnerable = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions.Dodge, judgedTick)
             };
 
             return true;

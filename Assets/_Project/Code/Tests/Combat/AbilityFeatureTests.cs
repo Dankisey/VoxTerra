@@ -78,6 +78,7 @@ namespace _Project.Code.Tests.Combat
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
+        private CombatHistory _history;
         private BlockWorld _world;
         private MovementSettings _movementSettings;
 
@@ -86,6 +87,7 @@ namespace _Project.Code.Tests.Combat
         {
             _contexts = new Contexts();
             _world = new BlockWorld();
+            _history = new CombatHistory();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(TestCatalog());
             _systems = CreateSystems();
@@ -538,6 +540,70 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
+        /// Рывок-удар здесь играет роль пинка: тот же сектор перед исполнителем. Цель выбирается
+        /// там, где её видел атакующий в заявленный тик, а не там, где она стоит на сервере сейчас:
+        /// у удалённого клиента между ними пинг и интерполяция. Раньше объёмные способности брали
+        /// только нынешние позиции, и по бегущей цели пинок промахивался.
+        /// </remarks>
+        [Test]
+        public void Kick_HitsTheTargetWhereTheAttackerSawIt()
+        {
+            const uint CLAIMED_TICK = 5u;
+
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 6f));
+
+            _history.BeginTick(CLAIMED_TICK);
+            _history.Record(new CombatHistoryPose
+            {
+                NetworkId = 2u,
+                Position = new float3(0f, 0f, 1.5f),
+                Radius = TARGET_RADIUS,
+                Height = TARGET_HEIGHT,
+                IsAlive = true
+            });
+
+            StartAbility(caster, DASH_STRIKE_ID, 0, CLAIMED_TICK);
+            ExecuteAndClean(CLAIMED_TICK);
+
+            Assert.That(target.health.Current, Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f));
+        }
+
+        /// <remarks>
+        /// Видимость объёма считается от глаз исполнителя. Луч от ступней к середине тела цели
+        /// идёт ниже метра и режется ступенькой в один блок, поверх которой цель видна.
+        /// </remarks>
+        [Test]
+        public void Kick_SeesTheTargetOverAOneBlockStep()
+        {
+            GameEntity caster = Caster(1u, new float3(0.5f, 0f, 0.5f));
+            GameEntity target = CreateCombatant(2u, new float3(0.5f, 0f, 2.5f));
+
+            _world.AddStone(new int3(0, 0, 1));
+
+            StartAbility(caster, DASH_STRIKE_ID, 0);
+            ExecuteAndClean(1u);
+
+            Assert.That(target.health.Current, Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f));
+        }
+
+        /// <remarks>Стена выше глаз по-прежнему закрывает цель: видимость от глаз не значит сквозь стены.</remarks>
+        [Test]
+        public void Kick_DoesNotHitThroughAWall()
+        {
+            GameEntity caster = Caster(1u, new float3(0.5f, 0f, 0.5f));
+            GameEntity target = CreateCombatant(2u, new float3(0.5f, 0f, 2.5f));
+
+            for (int y = 0; y < 3; y++)
+                _world.AddStone(new int3(0, y, 1));
+
+            StartAbility(caster, DASH_STRIKE_ID, 0);
+            ExecuteAndClean(1u);
+
+            Assert.That(target.health.Current, Is.EqualTo(100f).Within(0.0001f));
+        }
+
+        /// <remarks>
         /// Промах мимо цели не тратит способность: без цели под перекрестием нажатие пропадает
         /// целиком — ни позы, ни заряда, ни боевого режима. Раньше метка стартовала всегда
         /// и тратила заряд, даже если выбирать было некого.
@@ -585,6 +651,36 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
+        }
+
+        /// <remarks>
+        /// Союзник под перекрестием для метки — всё равно что никто: сервер его отбросит, и заряд
+        /// ушёл бы впустую. Сторону шаг спрашивает у моста — других сущностей он не видит.
+        /// </remarks>
+        [Test]
+        public void Mark_OnAnAllyUnderTheCrosshair_DoesNotStartOrSpendACharge()
+        {
+            PlayerSimulationState state = NeutralState();
+            InputCommand press = AimAbility(1u, PlayerInputButtons.AbilityOne, 2u, new float3(0.5f, 1f, 3f));
+            FixedSideAimTargets aimTargets = new FixedSideAimTargets(CombatTargetSide.Allies);
+
+            state = Step(state, press, MarkInFirstSlot(), aimTargets);
+
+            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Mark_OnAnEnemyUnderTheCrosshair_Starts()
+        {
+            PlayerSimulationState state = NeutralState();
+            InputCommand press = AimAbility(1u, PlayerInputButtons.AbilityOne, 2u, new float3(0.5f, 1f, 3f));
+            FixedSideAimTargets aimTargets = new FixedSideAimTargets(CombatTargetSide.Enemies);
+
+            state = Step(state, press, MarkInFirstSlot(), aimTargets);
+
+            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(state.ActionTargetNetworkId, Is.EqualTo(2u));
         }
 
         /// <remarks>
@@ -709,6 +805,16 @@ namespace _Project.Code.Tests.Combat
 
         private PlayerSimulationState Step(PlayerSimulationState state, InputCommand input, AbilitySlots slots)
         {
+            return Step(state, input, slots, null);
+        }
+
+        private PlayerSimulationState Step(
+            PlayerSimulationState state,
+            InputCommand input,
+            AbilitySlots slots,
+            IAimTargetFilter aimTargets
+        )
+        {
             return PlayerSimulationStep.Execute(
                 state,
                 input,
@@ -724,7 +830,10 @@ namespace _Project.Code.Tests.Combat
                 DodgeDefinition.Default,
                 null,
                 null,
-                slots);
+                slots,
+                CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS,
+                aimTargets
+            );
         }
 
         private Systems CreateSystems()
@@ -734,10 +843,10 @@ namespace _Project.Code.Tests.Combat
             Systems systems = new Systems();
             systems.Add(new CreateAbilityUsageRequestsSystem(_contexts, _catalog));
             systems.Add(new ValidateAbilityUsageSystem(_contexts, _catalog));
-            systems.Add(new ResolveAbilityTargetsSystem(_contexts, _world, _catalog));
+            systems.Add(new ResolveAbilityTargetsSystem(_contexts, _world, _catalog, _history));
             systems.Add(new EmitAbilityEffectsSystem(_contexts, _catalog));
             systems.Add(new CleanupAbilityUsageRequestsSystem(_contexts));
-            systems.Add(new SpawnRequestedProjectilesSystem(_contexts, _catalog));
+            systems.Add(new SpawnRequestedProjectilesSystem(_contexts, _world, _catalog, null));
             systems.Add(new SpawnRequestedZonesSystem(_contexts, _catalog));
             systems.Add(new EmitZoneEffectsSystem(_contexts, _world, _catalog));
             systems.Add(new DestroyExpiredZonesSystem(_contexts));
@@ -1173,6 +1282,22 @@ namespace _Project.Code.Tests.Combat
             public bool IsResident(int3 chunkCoordinate)
             {
                 return true;
+            }
+        }
+
+        /// <summary>Любой, кто стоит под перекрестием, для исполнителя одной и той же стороны.</summary>
+        private sealed class FixedSideAimTargets : IAimTargetFilter
+        {
+            private readonly CombatTargetSide _sideOfEveryone;
+
+            public FixedSideAimTargets(CombatTargetSide sideOfEveryone)
+            {
+                _sideOfEveryone = sideOfEveryone;
+            }
+
+            public bool Accepts(uint targetNetworkId, CombatTargetSide side)
+            {
+                return side == CombatTargetSide.Everyone || side == _sideOfEveryone;
             }
         }
     }

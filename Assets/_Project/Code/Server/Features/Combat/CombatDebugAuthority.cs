@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Net;
 using FishNet.Connection;
 using FishNet.Managing;
@@ -19,7 +20,6 @@ namespace _Project.Code.Server.Features.Combat
     /// </remarks>
     public sealed class CombatDebugAuthority : IInitializable, IDisposable
     {
-        private const byte TEAM_COUNT = 2;
         private const int NO_SLOT = -1;
         private const int FIRST_SLOT = 0;
         private const int SECOND_SLOT = 1;
@@ -30,6 +30,7 @@ namespace _Project.Code.Server.Features.Combat
         private readonly GameContext _game;
         private readonly NetworkObjectRegistry _objects;
         private readonly CombatCatalog _catalog;
+        private readonly PlayerTeamPicker _teams;
 
         public CombatDebugAuthority(NetworkManager network, Contexts contexts, NetworkObjectRegistry objects, CombatCatalog catalog)
         {
@@ -37,6 +38,7 @@ namespace _Project.Code.Server.Features.Combat
             _game = contexts.game;
             _objects = objects;
             _catalog = catalog;
+            _teams = new PlayerTeamPicker(contexts);
         }
 
         public void Initialize()
@@ -75,7 +77,7 @@ namespace _Project.Code.Server.Features.Combat
             bool isPvPEnabled = entity.pvPEnabled.Value;
 
             if (request == CombatDebugRequest.NextTeam)
-                teamId = (byte)((teamId + 1) % TEAM_COUNT);
+                teamId = _teams.NextTeamFor(entity);
             else
                 isPvPEnabled = isPvPEnabled == false;
 

@@ -141,14 +141,24 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Проверяет, что между ударом и выбранной зоной нет твёрдого вокселя.</summary>
         public static bool HasVoxelVisibility(IWorld world, CombatHitShape attack, CombatHitResult hit)
         {
-            float3 offset = hit.TargetPoint - attack.Position;
+            return HasVoxelVisibility(world, attack.Position, hit.TargetPoint);
+        }
+
+        /// <summary>Проверяет, что между точкой, откуда смотрят, и точкой цели нет твёрдого вокселя.</summary>
+        /// <remarks>
+        /// Смотреть можно не из начала фигуры удара: у фигуры способности начало в ступнях,
+        /// и луч от них режется ступенькой, поверх которой исполнитель цель видит.
+        /// </remarks>
+        public static bool HasVoxelVisibility(IWorld world, float3 sightOrigin, float3 targetPoint)
+        {
+            float3 offset = targetPoint - sightOrigin;
             float distance = math.length(offset);
             bool isTouching = distance <= VISIBILITY_EPSILON;
 
             if (isTouching)
                 return true;
 
-            if (VoxelRaycast.TryFirstSolid(world, attack.Position, offset, distance, out float wallDistance) == false)
+            if (VoxelRaycast.TryFirstSolid(world, sightOrigin, offset, distance, out float wallDistance) == false)
                 return true;
 
             bool isWallBehindTarget = wallDistance >= distance - VISIBILITY_EPSILON;

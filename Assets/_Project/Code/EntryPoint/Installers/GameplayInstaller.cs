@@ -17,7 +17,6 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Movement;
-using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;
@@ -39,6 +38,7 @@ namespace _Project.Code.EntryPoint.Installers
     public sealed class GameplayInstaller : MonoInstaller
     {
         private const int WORLD_ORDER = -100;
+        private const int WORLD_DISPOSAL_ORDER = int.MaxValue;
         private const int CAMERA_BINDER_ORDER = 0;
         private const int CHARACTER_RIG_ORDER = 40;
         private const int CHARACTER_VIEWS_ORDER = 50;
@@ -104,6 +104,10 @@ namespace _Project.Code.EntryPoint.Installers
         /// Мир один на процесс: на хосте обе половины смотрят в него. Сервисы с нативной памятью —
         /// через <c>BindInterfacesAndSelfTo</c>, иначе Zenject не увидит <c>IDisposable</c>.
         /// Приёмник геометрии выбирает сборка: у выделенного сервера нет рендерера.
+        ///
+        /// Мир освобождается раньше всех: Zenject идёт по убыванию порядка, а задания меширования
+        /// читают хранилище и таблицы блоков, пока мир их не дождался. С общим порядком −100 мир
+        /// уходил последним, и выход из Play ловил исключение про <c>ChunkMeshJob.IsOpaque</c>.
         /// </remarks>
         private void BindWorld()
         {
@@ -124,7 +128,8 @@ namespace _Project.Code.EntryPoint.Installers
 #endif
 
             Container.BindInterfacesAndSelfTo<WorldService>().AsSingle();
-            Container.BindExecutionOrder<WorldService>(WORLD_ORDER);
+            Container.BindTickableExecutionOrder<WorldService>(WORLD_ORDER);
+            Container.BindDisposableExecutionOrder<WorldService>(WORLD_DISPOSAL_ORDER);
         }
 
         /// <remarks>Параметры рельефа читает только сервер: два ассета в двух процессах сломали бы инвариант 4.</remarks>
@@ -148,7 +153,6 @@ namespace _Project.Code.EntryPoint.Installers
 
         private void BindInput()
         {
-            Container.Bind<InputHistory>().AsSingle();
             Container.Bind<CameraSettings>().FromInstance(_cameraSettings).AsSingle();
             Container.Bind<CombatCameraInputState>().AsSingle();
             Container.BindInterfacesAndSelfTo<MouseLook>().AsSingle();

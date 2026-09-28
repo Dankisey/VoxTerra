@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
@@ -67,11 +66,6 @@ namespace _Project.Code.Shared.Combat
                 errors.Add(owner + ": неверные radius или max targets");
         }
 
-        /// <remarks>
-        /// Фигуру объёма валидатор фигур на деле пропускает: он проверяет размеры, только если
-        /// среди эффектов есть урон, а здесь ему отдают пустой список. Вызов оставлен как был,
-        /// чтобы не менять поведение проверки молча.
-        /// </remarks>
         private static void ValidateVolume(TargetsInVolumeCombatTargetingData volume, string owner, List<string> errors)
         {
             bool isVolumeMissingOrOverLimit = volume.Volume == null || IsTargetLimitOutOfRange(volume.MaxTargets);
@@ -79,7 +73,7 @@ namespace _Project.Code.Shared.Combat
             if (isVolumeMissingOrOverLimit)
                 errors.Add(owner + ": volume не задан или max targets вне предела");
             else
-                CombatHitShapeValidator.Validate(volume.Volume, Array.Empty<CombatEffectData>(), owner + " targeting", errors);
+                CombatHitShapeValidator.ValidateSize(volume.Volume, owner + " targeting", errors);
         }
     }
 }

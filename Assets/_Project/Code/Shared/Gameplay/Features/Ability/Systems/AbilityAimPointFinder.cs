@@ -6,6 +6,19 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
+    /// <summary>Куда смотрит способность: точка и направление, из которых вылетает её снаряд.</summary>
+    public readonly struct AbilityAim
+    {
+        public readonly float3 Point;
+        public readonly float3 Direction;
+
+        public AbilityAim(float3 point, float3 direction)
+        {
+            Point = point;
+            Direction = direction;
+        }
+    }
+
     /// <summary>Находит точку под перекрестием — ту же, в которую летит стрела.</summary>
     /// <remarks>
     /// «По прицелу» значит «в точку перекрестия», а не «вдоль взгляда»: камера стоит у плеча,
@@ -14,6 +27,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
     /// а не по курсу, запомненному на нажатии: точку клиент искал по экрану этого тика.
     /// Дальность отмеряется от персонажа, а не от камеры, поэтому луч пускается с запасом
     /// на расстояние до камеры и потом обрезается.
+    ///
+    /// Считает это одна функция <see cref="AimOf(IWorld, CombatAimParams, float3, InputCommand, float)"/>:
+    /// её зовёт и сервер по запросу способности, и владелец, показывающий снаряд сразу.
     /// </remarks>
     public sealed class AbilityAimPointFinder
     {
@@ -33,39 +49,108 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             return BowMath.AimDirection(usage.Yaw, usage.Pitch);
         }
 
-        public void Find(AbilityUsageRequestComponent usage, float3 origin, float maxDistance, ref AbilityTargetBuffer targets)
+        /// <summary>Точка под перекрестием команды, не дальше <paramref name="maxDistance"/> от ступней.</summary>
+        public static AbilityAim AimOf(IWorld world, CombatAimParams aim, float3 casterFeet, InputCommand command, float maxDistance)
         {
-            CombatAimRay ray = CrosshairRayOf(usage, origin);
+            CombatAimRay ray = CrosshairRayOf(aim, casterFeet, command);
             float reach = math.max(MIN_DISTANCE, maxDistance);
-            float reachFromCamera = reach + math.distance(ray.Origin, origin);
+            float reachFromCamera = reach + math.distance(ray.Origin, casterFeet);
 
-            float3 point = ClaimedAimPoint.Resolve(_world, ray, reachFromCamera, usage.AimPoint);
-            float3 offset = point - origin;
+            float3 point = ClaimedAimPoint.Resolve(world, ray, reachFromCamera, command.AimPoint);
+            float3 offset = point - casterFeet;
             float length = math.length(offset);
 
             if (length > reach)
             {
-                point = origin + offset / length * reach;
-                offset = point - origin;
+                point = casterFeet + offset / length * reach;
+                offset = point - casterFeet;
                 length = reach;
             }
 
             bool hasDirection = length > MIN_DISTANCE;
+            float3 direction = hasDirection ? offset / length : ray.Direction;
 
-            targets.Point = point;
-            targets.Direction = hasDirection ? offset / length : ray.Direction;
+            return new AbilityAim(point, direction);
         }
 
-        private CombatAimRay CrosshairRayOf(AbilityUsageRequestComponent usage, float3 origin)
+        /// <summary>Та же точка для способности по её targeting — так, как её увидит сервер.</summary>
+        /// <returns>
+        /// <c>false</c>, если точку знает только сервер: у способности с целью под прицелом она
+        /// лежит на теле цели, а тело цели владелец видит не там, где сервер.
+        /// </returns>
+        public static bool TryAimOf(
+            IWorld world,
+            CombatAimParams aim,
+            CombatTargetingData targeting,
+            float3 casterFeet,
+            float lockedYaw,
+            InputCommand command,
+            out AbilityAim result
+        )
         {
-            float3 rayOrigin = CombatAimOrigin.Of(origin, _catalog.Aim, InputOf(usage));
-            float3 rayDirection = BowMath.AimDirection(usage.AimYaw, usage.Pitch);
+            if (targeting is AimedTargetCombatTargetingData)
+            {
+                result = default(AbilityAim);
+
+                return false;
+            }
+
+            if (TryGetAimReach(targeting, out float reach))
+            {
+                result = AimOf(world, aim, casterFeet, command, reach);
+
+                return true;
+            }
+
+            result = new AbilityAim(casterFeet, BowMath.AimDirection(lockedYaw, command.Pitch));
+
+            return true;
+        }
+
+        /// <summary>На какую дальность targeting ищет точку под перекрестием; <c>false</c> — он её не ищет.</summary>
+        public static bool TryGetAimReach(CombatTargetingData targeting, out float reach)
+        {
+            switch (targeting)
+            {
+                case DirectionCombatTargetingData direction:
+                    reach = direction.Distance;
+                    return true;
+
+                case AimPointCombatTargetingData aimPoint:
+                    reach = aimPoint.MaxDistance;
+                    return true;
+
+                case PointFromAimCombatTargetingData pointFromAim:
+                    reach = pointFromAim.MaxDistance;
+                    return true;
+
+                default:
+                    reach = 0f;
+                    return false;
+            }
+        }
+
+        public void Find(AbilityUsageRequestComponent usage, float3 origin, float maxDistance, ref AbilityTargetBuffer targets)
+        {
+            AbilityAim result = AimOf(_world, _catalog.Aim, origin, CommandOf(usage), maxDistance);
+
+            targets.Point = result.Point;
+            targets.Direction = result.Direction;
+        }
+
+        private static CombatAimRay CrosshairRayOf(CombatAimParams aim, float3 casterFeet, InputCommand command)
+        {
+            float3 rayOrigin = CombatAimOrigin.Of(casterFeet, aim, command);
+            float3 rayDirection = BowMath.AimDirection(command.Yaw, command.Pitch);
 
             return new CombatAimRay(rayOrigin, rayDirection);
         }
 
-        /// <remarks>Команды у запроса уже нет — собрать её обратно проще, чем заводить второй способ считать прицел.</remarks>
-        private static InputCommand InputOf(AbilityUsageRequestComponent usage)
+        /// <remarks>
+        /// Команды у запроса уже нет — собрать её обратно проще, чем заводить второй способ считать
+        /// прицел. Курс в ней — взгляда в тик применения, а не запомненный на нажатии.
+        /// </remarks>
+        private static InputCommand CommandOf(AbilityUsageRequestComponent usage)
         {
             return new InputCommand(
                 usage.Tick,
@@ -78,7 +163,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 usage.CombatZoom,
                 usage.RequestId,
                 usage.Tick,
-                usage.CameraPosition
+                usage.CameraPosition,
+                usage.AimPoint
             );
         }
     }

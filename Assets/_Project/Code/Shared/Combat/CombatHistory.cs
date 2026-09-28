@@ -30,6 +30,7 @@ namespace _Project.Code.Shared.Combat
         void BeginTick(uint tick);
         void Record(CombatHistoryPose pose);
         bool TryGetPose(uint tick, uint networkId, out CombatHistoryPose pose);
+        bool CanRewindTo(uint serverTick, uint tick);
         bool TryAcceptAction(uint serverTick, uint sourceNetworkId, uint actionInstanceId, uint claimedTick, ushort requestId);
         CombatLagCompensationRejectReason LastRejectReason(uint sourceNetworkId);
     }
@@ -58,9 +59,10 @@ namespace _Project.Code.Shared.Combat
             frame.Poses.Clear();
         }
 
+        /// <remarks>Повторная запись той же сущности в тике заменяет прежнюю: кадр — снимок, а не журнал.</remarks>
         public void Record(CombatHistoryPose pose)
         {
-            _frames[_currentFrameIndex].Poses.Add(pose.NetworkId, pose);
+            _frames[_currentFrameIndex].Poses[pose.NetworkId] = pose;
         }
 
         public bool TryGetPose(uint tick, uint networkId, out CombatHistoryPose pose)
@@ -76,6 +78,15 @@ namespace _Project.Code.Shared.Combat
             }
 
             return frame.Poses.TryGetValue(networkId, out pose);
+        }
+
+        /// <remarks>
+        /// Спрашивается на каждом шаге, который судят в прошлом, а не один раз на действие:
+        /// каждый шаг заявляет свой тик, и принятый старт не делает законным любой следующий.
+        /// </remarks>
+        public bool CanRewindTo(uint serverTick, uint tick)
+        {
+            return TickRejectReasonOf(serverTick, tick) == CombatLagCompensationRejectReason.None;
         }
 
         /// <remarks>

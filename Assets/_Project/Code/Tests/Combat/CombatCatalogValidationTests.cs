@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -80,7 +81,98 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("не перечислен в каталоге"));
+            Assert.That(JoinErrors(), Does.Contain("ссылка на стат 999 не перечислена в каталоге"));
+        }
+
+        /// <remarks>
+        /// Зона, которую ставит эффект, живёт по тому же правилу, что стат и статус: нет её
+        /// в списках каталога — сервер не найдёт её по номеру, и ловушка упадёт впустую.
+        /// Раньше проверялось только, что ссылка заполнена.
+        /// </remarks>
+        [Test]
+        public void Validate_SpawnedZoneOutsideCatalog_Fails()
+        {
+            Fixture fixture = new Fixture();
+            ZoneDefinition orphan = ZoneDefinition.Create(7, 2f, 1f, 30, 10);
+            AbilityDefinition ability = AbilityDefinition.Create(
+                1,
+                new SelfCombatTargetingData(),
+                new SpawnZoneCombatEffectData(orphan));
+
+            CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("ссылка на зону 7 не перечислена в каталоге"));
+        }
+
+        [Test]
+        public void Validate_SpawnedZoneListedInCatalog_Passes()
+        {
+            Fixture fixture = new Fixture();
+            ZoneDefinition zone = ZoneDefinition.Create(7, 2f, 1f, 30, 10);
+            AbilityDefinition ability = AbilityDefinition.Create(
+                1,
+                new SelfCombatTargetingData(),
+                new SpawnZoneCombatEffectData(zone));
+
+            CombatCatalogData data = fixture.Build(
+                new[] { ability },
+                new StatusDefinition[0],
+                zones: new[] { zone });
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+        }
+
+        /// <remarks>
+        /// Объём выбирает цели для любых эффектов, а не только для урона: у способности
+        /// с одним толчком объём нулевого радиуса молча не найдёт никого. Раньше фигуре объёма
+        /// отдавали пустой список эффектов, а размеры мерились только при уроне — то есть никогда.
+        /// </remarks>
+        [Test]
+        public void Validate_TargetingVolumeOfZeroRadius_FailsWithoutDamageEffects()
+        {
+            Fixture fixture = new Fixture();
+            CombatHitShapeDefinition flatVolume = new CombatHitShapeDefinition(
+                CombatHitShapeType.YawSector,
+                Vector3.zero,
+                0f,
+                1f,
+                45f,
+                0,
+                1f);
+
+            AbilityDefinition ability = AbilityDefinition.Create(
+                1,
+                new TargetsInVolumeCombatTargetingData(flatVolume),
+                new KnockbackCombatEffectData(5f));
+
+            CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("неверные размеры или множитель фигуры попадания"));
+        }
+
+        /// <remarks>Ошибка обязана называть всё, что ловит: иначе нулевой срок жизни ищут в скорости.</remarks>
+        [Test]
+        public void Validate_ProjectileWithoutLifetime_NamesLifetimeInError()
+        {
+            Fixture fixture = new Fixture();
+            ProjectileDefinition endless = ProjectileDefinition.Create(
+                2,
+                10f,
+                -1f,
+                0.1f,
+                0,
+                0.5f,
+                new DamageCombatEffectData(10f, fixture.Physical));
+
+            CombatCatalogData data = fixture.Build(
+                new[] { fixture.Ability(1, 10f) },
+                new StatusDefinition[0],
+                extraProjectiles: new[] { endless });
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("срок жизни"));
         }
 
         [Test]
@@ -169,6 +261,32 @@ namespace _Project.Code.Tests.Combat
                 Is.Not.EqualTo(CombatContentHash.Compute(first, CombatAimParams.Default)));
         }
 
+        /// <remarks>
+        /// У очистки нет чисел, и без своей метки она писалась в отпечаток так же, как потерянный
+        /// эффект: сервер с очисткой и клиент с пустой ссылкой на её месте сходились в хэше.
+        /// </remarks>
+        [Test]
+        public void Hash_CleanseDiffersFromLostEffect()
+        {
+            Fixture fixture = new Fixture();
+            AbilityDefinition cleanse = AbilityDefinition.Create(
+                1,
+                new SelfCombatTargetingData(),
+                new CleanseCombatEffectData());
+
+            AbilityDefinition lost = AbilityDefinition.Create(
+                1,
+                new SelfCombatTargetingData(),
+                new CombatEffectData[] { null });
+
+            CombatCatalogData withCleanse = fixture.Build(new[] { cleanse }, new StatusDefinition[0]);
+            CombatCatalogData withLostEffect = fixture.Build(new[] { lost }, new StatusDefinition[0]);
+
+            Assert.That(
+                CombatContentHash.Compute(withCleanse, CombatAimParams.Default),
+                Is.Not.EqualTo(CombatContentHash.Compute(withLostEffect, CombatAimParams.Default)));
+        }
+
         private static CombatCatalogData ValidCatalog()
         {
             Fixture fixture = new Fixture();
@@ -201,7 +319,9 @@ namespace _Project.Code.Tests.Combat
             public CombatCatalogData Build(
                 IReadOnlyList<AbilityDefinition> abilities,
                 IReadOnlyList<StatusDefinition> statuses,
-                IReadOnlyList<WeaponDefinition> weapons = null)
+                IReadOnlyList<WeaponDefinition> weapons = null,
+                IReadOnlyList<ProjectileDefinition> extraProjectiles = null,
+                IReadOnlyList<ZoneDefinition> zones = null)
             {
                 ProjectileDefinition arrow = ProjectileDefinition.Create(
                     1,
@@ -210,13 +330,19 @@ namespace _Project.Code.Tests.Combat
                     0.1f,
                     new DamageCombatEffectData(10f, Physical));
 
+                List<ProjectileDefinition> projectiles = new List<ProjectileDefinition> { arrow };
+
+                if (extraProjectiles != null)
+                    projectiles.AddRange(extraProjectiles);
+
                 return new CombatCatalogData(
                     abilities,
                     statuses,
                     new[] { FirstStat, SecondStat },
                     new[] { Physical },
                     weapons ?? DefaultWeapons(),
-                    new[] { arrow });
+                    projectiles,
+                    zones);
             }
 
             private IReadOnlyList<WeaponDefinition> DefaultWeapons()

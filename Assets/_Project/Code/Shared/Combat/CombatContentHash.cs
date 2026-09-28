@@ -4,10 +4,10 @@ namespace _Project.Code.Shared.Combat
 {
     /// <summary>Детерминированный отпечаток всех чисел, от которых зависит симуляция боя.</summary>
     /// <remarks>
-    /// На этом отпечатке стоит рукопожатие клиента с сервером, поэтому порядок и состав
-    /// значений не меняются ни на бит: любая перестановка молча рвёт совместимость.
-    /// Метки видов ниже — это байты, уже лежащие в отпечатке, а не перечисление, которое
-    /// можно перенумеровать.
+    /// На этом отпечатке стоит рукопожатие клиента с сервером: разошёлся хоть бит — клиент
+    /// в бой не пускается. Сервер и клиент собираются из одного кода, поэтому правка
+    /// отпечатка безопасна, пока обе стороны пересобраны; разные сборки она рассорит.
+    /// Метка вида у каждого вида своя: одна метка на два вида делает их неразличимыми.
     /// </remarks>
     public static class CombatContentHash
     {
@@ -33,10 +33,11 @@ namespace _Project.Code.Shared.Combat
         private const byte STAGGER_EFFECT = 7;
         private const byte LIFESTEAL_EFFECT = 8;
         private const byte GRANT_INVULNERABILITY_EFFECT = 10;
-        private const byte DISPEL_STATUS_EFFECT = 10;
         private const byte SPAWN_ZONE_EFFECT = 11;
         private const byte GRANT_PARRY_EFFECT = 12;
         private const byte GRANT_INVISIBILITY_EFFECT = 13;
+        private const byte DISPEL_STATUS_EFFECT = 14;
+        private const byte CLEANSE_EFFECT = 15;
 
         public static ulong Compute(CombatCatalogData data, CombatAimParams aim)
         {
@@ -332,9 +333,8 @@ namespace _Project.Code.Shared.Combat
         }
 
         /// <remarks>
-        /// Очистка сюда не попадает отдельной веткой и пишется меткой неизвестного эффекта:
-        /// чисел у неё нет, а метку ей так и не выдали. Менять это уже нельзя — отпечаток
-        /// разъедется со всеми, кто собран раньше.
+        /// У очистки чисел нет, но метка своя обязательна: без неё она неотличима от потерянного
+        /// эффекта, и каталог, где очистку заменили пустой ссылкой, давал бы тот же отпечаток.
         /// </remarks>
         private static void AddEffect(CombatContentHashWriter writer, CombatEffectData effect)
         {
@@ -414,6 +414,10 @@ namespace _Project.Code.Shared.Combat
                 case DispelStatusCombatEffectData dispel:
                     writer.AddByte(DISPEL_STATUS_EFFECT);
                     writer.AddDefinition(dispel.Status);
+                    break;
+
+                case CleanseCombatEffectData _:
+                    writer.AddByte(CLEANSE_EFFECT);
                     break;
 
                 default:

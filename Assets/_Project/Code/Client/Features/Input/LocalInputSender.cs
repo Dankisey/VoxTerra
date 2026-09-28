@@ -8,23 +8,20 @@ namespace _Project.Code.Client.Features.Input
 {
     /// <remarks>
     /// Отправляет команду FishNet вместе с предсказанием, поэтому здесь только передача
-    /// источника мосту и запись истории. Мост забирает команду сам — так ввод не опаздывает
-    /// на тик из-за порядка подписки на <c>OnTick</c>. Историю пока никто не читает:
-    /// она задел под отладку расхождений.
+    /// источника мосту. Мост забирает команду сам — так ввод не опаздывает на тик из-за
+    /// порядка подписки на <c>OnTick</c>.
     /// </remarks>
     public sealed class LocalInputSender : IPlayerInputSource, IInitializable, IDisposable
     {
         private readonly NetworkManager _network;
         private readonly IInputSource _inputSource;
-        private readonly InputHistory _history;
 
         private PlayerNetworkBridge _bridge;
 
-        public LocalInputSender(NetworkManager network, IInputSource inputSource, InputHistory history)
+        public LocalInputSender(NetworkManager network, IInputSource inputSource)
         {
             _network = network;
             _inputSource = inputSource;
-            _history = history;
         }
 
         public void Initialize()
@@ -39,10 +36,7 @@ namespace _Project.Code.Client.Features.Input
 
         public InputCommand ReadCommand(uint tick)
         {
-            InputCommand command = _inputSource.ReadCommand(tick);
-            _history.Add(command);
-
-            return command;
+            return _inputSource.ReadCommand(tick);
         }
 
         private void OnTick()

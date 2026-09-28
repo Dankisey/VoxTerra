@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -7,71 +9,167 @@ using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Собирает владельцу стрелу, которую он видит до ответа сервера.</summary>
+    /// <summary>Собирает владельцу снаряды, которые он видит до ответа сервера: стрелу, нож, дротик.</summary>
     /// <remarks>
-    /// Переигрывание того же действия второй стрелы не даёт: ключ — номер запуска действия,
-    /// и им же сервер потом подтверждает стрелу или отменяет её. Вылет считает тот же
-    /// <see cref="ArrowLaunch"/>, что и у сервера, из той же команды, поэтому серверное
-    /// сообщение не уводит стрелу на другую траекторию.
+    /// Вылет считает тот же <see cref="ProjectileLaunch"/>, что и у сервера, из той же команды,
+    /// а ключ — тот же <see cref="ProjectilePredictionKey"/>, поэтому серверное сообщение находит
+    /// показанный снаряд и не уводит его на другую траекторию. Одно действие строится один раз:
+    /// переигрывание его второй раз не покажет.
     /// </remarks>
     internal sealed class PredictedProjectileBuilder
     {
-        private uint _lastPredictionKey;
+        private uint _lastBuiltActionInstance;
         private bool _hasBuiltAny;
 
-        public bool TryBuild(
+        /// <param name="messages">Сюда кладутся снаряды этого тика; список очищается.</param>
+        public void Build(
             PlayerSimulationState result,
             InputCommand input,
             IWorld world,
             BridgeCombatContent content,
             MovementBody body,
+            AbilitySlots abilities,
             uint sourceNetworkId,
-            out ProjectileVisualMessage message
+            List<ProjectileVisualMessage> messages
         )
         {
-            message = default(ProjectileVisualMessage);
+            messages.Clear();
 
-            bool isBowRelease = result.ActionId == (ushort)CombatActionId.Bow
+            bool isAlreadyBuilt = _hasBuiltAny && _lastBuiltActionInstance == result.ActionInstanceId;
+
+            if (isAlreadyBuilt)
+                return;
+
+            if (IsBowRelease(result, content))
+                messages.Add(ArrowOf(result, input, world, content, body, sourceNetworkId));
+            else if (TryGetStartedAbility(result, input, abilities, out AbilityDefinition ability))
+                AddAbilityProjectiles(ability, result, input, world, content, body, sourceNetworkId, messages);
+
+            if (messages.Count == 0)
+                return;
+
+            _lastBuiltActionInstance = result.ActionInstanceId;
+            _hasBuiltAny = true;
+        }
+
+        private static bool IsBowRelease(PlayerSimulationState result, BridgeCombatContent content)
+        {
+            bool isRelease = result.ActionId == (ushort)CombatActionId.Bow
                 && result.ActionPhaseIndex == (byte)CombatActionPhase.Release;
             bool hasBowContent = content.Projectile != null && content.Bow != null;
 
-            if (isBowRelease == false || hasBowContent == false)
-                return false;
-
-            uint predictionKey = result.ActionInstanceId;
-            bool isAlreadyBuilt = _hasBuiltAny && _lastPredictionKey == predictionKey;
-
-            if (isAlreadyBuilt)
-                return false;
-
-            message = Build(result, input, world, content, body, sourceNetworkId, predictionKey);
-            _lastPredictionKey = predictionKey;
-            _hasBuiltAny = true;
-
-            return true;
+            return isRelease && hasBowContent;
         }
 
-        private static ProjectileVisualMessage Build(
+        /// <remarks>Тот же тик, в который сервер заводит запрос способности: начало её активной фазы.</remarks>
+        private static bool TryGetStartedAbility(
+            PlayerSimulationState result,
+            InputCommand input,
+            AbilitySlots abilities,
+            out AbilityDefinition ability
+        )
+        {
+            ability = null;
+
+            if (result.ActionId != (ushort)CombatActionId.Ability)
+                return false;
+
+            ability = abilities.At(result.ComboIndex);
+
+            if (ability == null)
+                return false;
+
+            return AbilityRules.ActiveStartTickOf(result.ActionStartedAtTick, ability) == input.ClaimedTick;
+        }
+
+        private static ProjectileVisualMessage ArrowOf(
             PlayerSimulationState result,
             InputCommand input,
             IWorld world,
             BridgeCombatContent content,
             MovementBody body,
-            uint sourceNetworkId,
-            uint predictionKey
+            uint sourceNetworkId
         )
         {
-            ProjectileDefinition projectile = content.Projectile;
-            ArrowLaunch launch = ArrowLaunch.Of(
+            ProjectileLaunch launch = ProjectileLaunch.OfArrow(
                 world,
                 content.Aim,
                 content.Bow,
-                projectile,
+                content.Projectile,
                 result.Movement.Position,
                 body.Height,
                 result.ActionClaimedTick,
                 input
             );
+            uint predictionKey = ProjectilePredictionKey.OfBowArrow(result.ActionInstanceId);
+
+            return MessageOf(sourceNetworkId, predictionKey, content.Projectile, launch);
+        }
+
+        /// <remarks>Номер снаряда в действии — его место среди снарядов в эффектах способности, как у сервера.</remarks>
+        private static void AddAbilityProjectiles(
+            AbilityDefinition ability,
+            PlayerSimulationState result,
+            InputCommand input,
+            IWorld world,
+            BridgeCombatContent content,
+            MovementBody body,
+            uint sourceNetworkId,
+            List<ProjectileVisualMessage> messages
+        )
+        {
+            int ordinal = 0;
+
+            foreach (CombatEffectData effect in ability.Effects)
+            {
+                if (AbilityProjectiles.IsProjectileLaunch(effect) == false)
+                    continue;
+
+                ProjectileDefinition projectile = ((SpawnProjectileCombatEffectData)effect).Projectile;
+                TryAddAbilityProjectile(ability, projectile, ordinal, result, input, world, content, body, sourceNetworkId, messages);
+                ordinal++;
+            }
+        }
+
+        private static void TryAddAbilityProjectile(
+            AbilityDefinition ability,
+            ProjectileDefinition projectile,
+            int ordinal,
+            PlayerSimulationState result,
+            InputCommand input,
+            IWorld world,
+            BridgeCombatContent content,
+            MovementBody body,
+            uint sourceNetworkId,
+            List<ProjectileVisualMessage> messages
+        )
+        {
+            bool isLaunched = ProjectileLaunch.TryOfAbility(
+                world,
+                content.Aim,
+                ability,
+                projectile,
+                result.Movement.Position,
+                body.Height,
+                result.LockedYaw,
+                input,
+                out ProjectileLaunch launch
+            );
+
+            if (isLaunched == false)
+                return;
+
+            uint predictionKey = ProjectilePredictionKey.OfAction(result.ActionInstanceId, ordinal);
+            messages.Add(MessageOf(sourceNetworkId, predictionKey, projectile, launch));
+        }
+
+        private static ProjectileVisualMessage MessageOf(
+            uint sourceNetworkId,
+            uint predictionKey,
+            ProjectileDefinition projectile,
+            ProjectileLaunch launch
+        )
+        {
             float lifetimeSeconds = projectile.LifetimeTicks * SimulationTime.TICK_DELTA;
 
             return new ProjectileVisualMessage(

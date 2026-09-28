@@ -53,8 +53,8 @@ namespace _Project.Code.Shared.Combat
         }
 
         /// <remarks>
-        /// Номера способностей, оружия и зон проверяются на повторы тем же проходом, но в контекст
-        /// не попадают: ссылки на них из других определений номерами не сверяются.
+        /// Номера способностей и оружия проверяются на повторы тем же проходом, но в контекст
+        /// не попадают: внутри каталога на них не ссылается ни одно определение.
         /// </remarks>
         private static CombatCatalogKnownIds CollectKnownIds(CombatCatalogData data, List<string> errors)
         {
@@ -62,11 +62,11 @@ namespace _Project.Code.Shared.Combat
             HashSet<ushort> statIds = ValidateIds(data.Stats, "Стат", errors);
             HashSet<ushort> damageTypeIds = ValidateIds(data.DamageTypes, "Тип урона", errors);
             HashSet<ushort> projectileIds = ValidateIds(data.Projectiles, "Снаряд", errors);
-            ValidateIds(data.Zones, "Зона", errors);
+            HashSet<ushort> zoneIds = ValidateIds(data.Zones, "Зона", errors);
             ValidateIds(data.Abilities, "Способность", errors);
             ValidateIds(data.Weapons, "Оружие", errors);
 
-            return new CombatCatalogKnownIds(statusIds, statIds, damageTypeIds, projectileIds);
+            return new CombatCatalogKnownIds(statusIds, statIds, damageTypeIds, projectileIds, zoneIds);
         }
 
         private static void ValidateAim(CombatAimParams aim, List<string> errors)

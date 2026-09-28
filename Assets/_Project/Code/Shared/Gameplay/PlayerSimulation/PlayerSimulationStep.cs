@@ -73,7 +73,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             MeleeWeaponDefinition katana,
             BowWeaponDefinition bow,
             AbilitySlots abilities,
-            int inputBufferTicks = CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS
+            int inputBufferTicks = CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS,
+            IAimTargetFilter aimTargets = null
         )
         {
             if (state.IsDead)
@@ -83,7 +84,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             movement.Direction = MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw);
             state.Movement = movement;
 
-            state = StartCombatAction(state, input, dodge, katana, bow, abilities, (uint)inputBufferTicks);
+            state = StartCombatAction(state, input, dodge, katana, bow, abilities, (uint)inputBufferTicks, aimTargets);
             state = MoveBody(state, input, body, world, settings, dodge, bow);
             state = CombatActionStateMachine.Advance(state, input, input.ClaimedTick, dodge, katana, bow, abilities);
 
@@ -114,7 +115,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             MeleeWeaponDefinition katana,
             BowWeaponDefinition bow,
             AbilitySlots abilities,
-            uint inputBufferTicks
+            uint inputBufferTicks,
+            IAimTargetFilter aimTargets
         )
         {
             state = CombatActionStateMachine.TrySwitchWeapon(state, input);
@@ -122,7 +124,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             state = AbilityRules.Recharge(state, abilities, input.ClaimedTick);
 
             uint actionInstanceBeforeStart = state.ActionInstanceId;
-            state = CombatActionStateMachine.TryStartBufferedAction(state, input, dodge, katana, bow, abilities);
+            state = CombatActionStateMachine.TryStartBufferedAction(state, input, dodge, katana, bow, abilities, aimTargets);
 
             bool hasStartedAction = state.ActionInstanceId != actionInstanceBeforeStart;
             bool isDodge = state.ActionId == (ushort)CombatActionId.Dodge;

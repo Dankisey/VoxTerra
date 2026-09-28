@@ -24,7 +24,7 @@ namespace _Project.Code.Shared.Net
         {
             WriteStartingMovement(entity, transform);
             AddMissingCombatState(entity);
-            AddMissingVitalsAndTeam(entity, transform, content);
+            AddMissingVitals(entity, transform, content);
             AddMissingAbilities(entity, content, loadout);
             AddMissingEffects(entity, body);
 
@@ -72,7 +72,13 @@ namespace _Project.Code.Shared.Net
                 entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
         }
 
-        private static void AddMissingVitalsAndTeam(GameEntity entity, Transform transform, BridgeCombatContent content)
+        /// <remarks>
+        /// Команды и флага PvP зеркало не заводит: сторону решает сервер, и зрителям она едет полями
+        /// моста (<c>TryGetTeam</c>). Заглушка «команда 0» у своего зеркала была бы неправдой — у всех
+        /// игроков команды разные, а чужие зеркала команды не несут вовсе. На хосте здесь серверная
+        /// сущность, и настоящую команду ей уже выдала фабрика.
+        /// </remarks>
+        private static void AddMissingVitals(GameEntity entity, Transform transform, BridgeCombatContent content)
         {
             if (entity.hasStamina == false)
                 entity.AddStamina(content.Dodge.StaminaMax);
@@ -100,12 +106,6 @@ namespace _Project.Code.Shared.Net
 
             if (entity.hasSpawnPosition == false)
                 entity.AddSpawnPosition(transform.position);
-
-            if (entity.hasTeamId == false)
-                entity.AddTeamId(0);
-
-            if (entity.hasPvPEnabled == false)
-                entity.AddPvPEnabled(false);
         }
 
         private static void AddMissingAbilities(GameEntity entity, BridgeCombatContent content, AbilityLoadout loadout)

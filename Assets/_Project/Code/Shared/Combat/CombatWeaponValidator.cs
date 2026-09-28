@@ -73,7 +73,7 @@ namespace _Project.Code.Shared.Combat
 
             string owner = "Оружие " + weaponId + ", действие " + index;
 
-            CombatHitShapeValidator.Validate(strike.HitShape, strike.Effects, owner, errors);
+            CombatHitShapeValidator.ValidateStrike(strike.HitShape, strike.Effects, owner, errors);
             CombatEffectsValidator.ValidateRequired(strike.Effects, owner, knownIds, errors);
         }
 

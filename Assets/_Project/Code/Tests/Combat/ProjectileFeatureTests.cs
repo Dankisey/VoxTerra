@@ -209,7 +209,7 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Стрела владельца и серверная из одной команды выходят одинаково.</summary>
         /// <remarks>
         /// Владелец показывает стрелу сразу, а сервер потом присылает свою и выравнивает показанную.
-        /// Совпадают они потому, что обе считает <see cref="ArrowLaunch"/> из одной команды.
+        /// Совпадают они потому, что обе считает <see cref="ProjectileLaunch"/> из одной команды.
         /// </remarks>
         [Test]
         public void OwnerArrow_LeavesAlongTheServerArrow_FromTheSameCommand()
@@ -223,7 +223,7 @@ namespace _Project.Code.Tests.Combat
             systems.Execute();
 
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
-            ArrowLaunch owner = ArrowLaunch.Of(
+            ProjectileLaunch owner = ProjectileLaunch.OfArrow(
                 new TestWorld(),
                 _catalog.Aim,
                 _bow,
@@ -308,6 +308,75 @@ namespace _Project.Code.Tests.Combat
             float3 point = ClaimedAimPoint.Resolve(new TestWorld(new int3(0, 1, 6)), ForwardRay(), 10f, new float3(x, y, z));
 
             AssertClose(point, new float3(0.5f, 1.5f, 6f), POINT_TOLERANCE);
+        }
+
+        /// <summary>Стрела, воткнувшаяся в блок во время догона, выпускает эффекты попадания, как в живом полёте.</summary>
+        /// <remarks>
+        /// Раньше догон гасил её молча, и снаряд лука с зоной в эффектах её бы не поставил.
+        /// Лук здесь стреляет снарядом, который ставит зону: по ней видно, что эффекты вышли.
+        /// </remarks>
+        [Test]
+        public void CatchUpArrow_StuckInABlock_EmitsImpactEffects()
+        {
+            ZoneDefinition zone = _catalog.Definitions.ZoneById(1);
+            ProjectileDefinition zoneArrow = ArrowWithImpact(true, new SpawnZoneCombatEffectData(zone));
+            CombatCatalog catalog = CatalogWithBowShooting(zoneArrow);
+            Systems systems = BowReleaseSystems(catalog, new TestWorld(new int3(0, 1, 1)), null);
+            CreateReleasingShooter(float3.zero, ReleaseCommand(float3.zero));
+            SetTick(RELEASE_TICK + 3u);
+
+            systems.Execute();
+
+            Assert.That(_contexts.game.GetGroup(GameMatcher.ZoneSpawnRequest).count, Is.EqualTo(1));
+            Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.EqualTo(0));
+            systems.TearDown();
+            Object.DestroyImmediate(catalog);
+        }
+
+        /// <summary>Снаряд, не замечающий персонажей, пролетает сквозь них и в догоне.</summary>
+        /// <remarks>Раньше догон проверял попадание всегда, не спрашивая <c>HitsCharacters</c>.</remarks>
+        [Test]
+        public void CatchUpArrow_RespectsHitsCharacters()
+        {
+            ZoneDefinition zone = _catalog.Definitions.ZoneById(1);
+            ProjectileDefinition ghostArrow = ArrowWithImpact(false, new SpawnZoneCombatEffectData(zone));
+            CombatCatalog catalog = CatalogWithBowShooting(ghostArrow);
+            Systems systems = BowReleaseSystems(catalog, new TestWorld(), null);
+            float3 standingInTheWay = new float3(_shoulderCamera.x, 0f, 1.2f);
+            CreateReleasingShooter(float3.zero, ReleaseCommand(new float3(_shoulderCamera.x, _shoulderCamera.y, 1.2f)));
+            CreateTarget(TARGET_ID, standingInTheWay);
+            SetTick(RELEASE_TICK + 3u);
+
+            systems.Execute();
+
+            Assert.That(_contexts.game.GetGroup(GameMatcher.ZoneSpawnRequest).count, Is.EqualTo(0));
+            Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.EqualTo(1));
+            systems.TearDown();
+            Object.DestroyImmediate(catalog);
+        }
+
+        /// <summary>Неуязвимую цель стрела пролетает насквозь и в живом полёте — так же, как в догоне.</summary>
+        /// <remarks>
+        /// Раньше живой полёт останавливал стрелу о неуязвимого и отдавал урон фильтру, а догон
+        /// пролетал насквозь. «Неуязвима ли» теперь отвечает один <c>CombatInvulnerability</c>.
+        /// </remarks>
+        [Test]
+        public void LiveArrow_FliesThroughAnInvulnerableTarget()
+        {
+            Systems systems = new Systems();
+            systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog));
+            systems.Initialize();
+
+            GameEntity target = CreateTarget(TARGET_ID, new float3(0.5f, 0f, 1f));
+            target.AddSpawnProtectionUntilTick(10u);
+            CreateProjectile(new float3(0.5f, 1f, 0.2f), new float3(0f, 0f, _arrow.Speed));
+            SetTick(1u);
+
+            systems.Execute();
+
+            Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
+            Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.EqualTo(1));
+            systems.TearDown();
         }
 
         /// <remarks>
@@ -589,11 +658,63 @@ namespace _Project.Code.Tests.Combat
 
         private Systems BowReleaseSystems(ICombatHistory history)
         {
+            return BowReleaseSystems(_catalog, new TestWorld(), history);
+        }
+
+        private Systems BowReleaseSystems(CombatCatalog catalog, IWorld world, ICombatHistory history)
+        {
             Systems systems = new Systems();
-            systems.Add(new SpawnReleasedBowProjectilesSystem(_contexts, new TestWorld(), _catalog, history));
+            systems.Add(new SpawnReleasedBowProjectilesSystem(_contexts, world, catalog, history));
             systems.Initialize();
 
             return systems;
+        }
+
+        /// <summary>Стрела с числами настоящей, но со своими эффектами попадания.</summary>
+        private ProjectileDefinition ArrowWithImpact(bool hitsCharacters, CombatEffectData impactEffect)
+        {
+            return ProjectileDefinition.Create(
+                _arrow.Id,
+                _arrow.Speed,
+                _arrow.Gravity,
+                _arrow.Radius,
+                _arrow.LifetimeTicks,
+                _arrow.MaxSubstep,
+                hitsCharacters,
+                impactEffect
+            );
+        }
+
+        /// <summary>Каталог, где лук стреляет заданным снарядом: догон проверяется на любом снаряде.</summary>
+        private CombatCatalog CatalogWithBowShooting(ProjectileDefinition projectile)
+        {
+            BowWeaponDefinition bow = BowWeaponDefinition.Create(
+                _bow.Id,
+                projectile,
+                _bow.MinDrawTicks,
+                _bow.MaxDrawTicks,
+                _bow.MovementMultiplier,
+                _bow.MinSpeed,
+                _bow.MaxSpeed,
+                _bow.MinDamageMultiplier,
+                _bow.MaxDamageMultiplier,
+                _bow.ReleaseTicks,
+                _bow.RecoveryTicks
+            );
+            CombatCatalogData definitions = new CombatCatalogData(
+                new AbilityDefinition[0],
+                new StatusDefinition[0],
+                new StatDefinition[0],
+                new DamageTypeDefinition[0],
+                new WeaponDefinition[] { bow },
+                new[] { projectile },
+                _catalog.Definitions.Zones,
+                _catalog.Definitions.Dodge
+            );
+            CombatCatalog catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            catalog.ApplyDefinitionsForAuthoring(definitions);
+
+            return catalog;
         }
 
         /// <summary>Стрелок, чья команда в этом тике отпустила тетиву после минимального натяжения.</summary>

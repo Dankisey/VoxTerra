@@ -123,6 +123,45 @@ namespace _Project.Code.Tests.Combat
             Assert.That(entity.moveSpeed.Value, Is.EqualTo(BASE_MOVE_SPEED).Within(0.0001f));
         }
 
+        /// <summary>
+        /// Модификатор на мёртвую цель не ложится — так же, как статус.
+        /// </summary>
+        /// <remarks>
+        /// Флаг снятия смертью здесь нарочно выключен: с ним модификатор снимался бы тем же
+        /// тиком, и тест прошёл бы и без проверки на входе.
+        /// </remarks>
+        [Test]
+        public void Apply_ToDeadTarget_IsIgnored()
+        {
+            GameEntity entity = CreateCombatant(1u);
+            entity.isDead = true;
+
+            RequestModifier(entity.networkId.Value, 2u, 1, 0, 4f, 1f, MODIFIER_DURATION_TICKS, removeOnDeath: false);
+            ExecuteAndClean(1u);
+
+            Assert.That(entity.combatStatModifiers.Value.Count, Is.EqualTo(0));
+            Assert.That(entity.moveSpeed.Value, Is.EqualTo(BASE_MOVE_SPEED).Within(0.0001f));
+        }
+
+        /// <remarks>
+        /// Номер вне набора ничего не снимает. Без проверки пустой набор уходил в 255 записей:
+        /// счётчик — байт, и вычитание единицы из нуля его переворачивало.
+        /// </remarks>
+        [Test]
+        public void RemoveAt_OutsideStoredRange_ChangesNothing()
+        {
+            CombatStatModifierBuffer empty = default(CombatStatModifierBuffer);
+            empty.RemoveAt(0);
+
+            Assert.That(empty.Count, Is.EqualTo(0));
+
+            CombatStatModifierBuffer single = default(CombatStatModifierBuffer);
+            single.TryAddOrRefresh(MOVE_SPEED_STAT_ID, 2u, 1, 0, 4f, 1f, MODIFIER_DURATION_TICKS, true, 0u);
+            single.RemoveAt(1);
+
+            Assert.That(single.Count, Is.EqualTo(1));
+        }
+
         private void RequestModifier(
             uint targetNetworkId,
             uint sourceNetworkId,
@@ -130,7 +169,8 @@ namespace _Project.Code.Tests.Combat
             ushort effectId,
             float add,
             float multiply,
-            int durationTicks)
+            int durationTicks,
+            bool removeOnDeath = true)
         {
             GameEntity request = _contexts.game.CreateEntity();
             request.AddStatModifierRequest(
@@ -142,7 +182,7 @@ namespace _Project.Code.Tests.Combat
                 add,
                 multiply,
                 durationTicks,
-                true,
+                removeOnDeath,
                 0u);
         }
 

@@ -33,7 +33,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
-            bool isInvulnerable = tick < CombatInvulnerability.UntilTick(target, _dodge, tick);
+            bool isInvulnerable = CombatInvulnerability.IsInvulnerable(target, _dodge, tick);
 
             if (isInvulnerable == false)
                 entity.isDamageAllowed = true;
