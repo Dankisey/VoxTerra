@@ -287,7 +287,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
             }
 
-            StepFrame frame = new StepFrame(rotation, bodyYaw, turnRate, pairs, swingSeconds, swingShare, world, settings);
+            StepFrame frame = new StepFrame(rotation, bodyYaw, turnRate, pairs, swingSeconds, swingShare, gaitPeriod, world, settings);
             GroundedMotion motion = new GroundedMotion(velocity, bodySpeed, previousBodySpeed, gaitPeriod, deltaTime, timingBody);
 
             UpdateGrounded(frame, motion);
@@ -481,7 +481,7 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 int pair = PairOf(leg);
 
-                UpdateStepTargetConstraints(leg, frame.Rotation, _pairVelocities[pair], deltaTime, frame.Pairs[pair].Body, frame.SwingShare, frame.Settings);
+                UpdateStepTargetConstraints(leg, frame, deltaTime);
 
                 bool isSwinging = _feet[leg].Mode == FootMode.Stepping && _feet[leg].IsLanding == false;
 
@@ -1082,11 +1082,15 @@ namespace _Project.Code.Client.Presentation.Characters
             GiveTurnToPartnerOnDiagonal(frame, velocity);
 
             // Очередная нога уже упёрлась в длину — ждать фазы ей незачем. Двуногого не касается: принято глазами.
-            bool isUrgent = PairCount > 1
-                && _feet[_nextLeg].Mode != FootMode.Stepping
-                && IsOutOfReach(_nextLeg, frame.Pairs[PairOf(_nextLeg)].Body);
+            bool isNextPlanted = _feet[_nextLeg].Mode != FootMode.Stepping;
+            bool isUrgent = PairCount > 1 && isNextPlanted && IsOutOfReach(_nextLeg, frame.Pairs[PairOf(_nextLeg)].Body);
+
+            // Упёршаяся вбок ждать фазы тоже не обязана, но потолок ног в воздухе не пробивает: на развороте
+            // так упирается почти каждая лапа, и с пробоем в воздух уходили все четыре.
+            bool isCramped = isNextPlanted && IsPastSidewaysRoom(_nextLeg, frame.Pairs);
             float phaseGate = math.max(GapToNextLift() - deltaTime / math.max(gaitPeriod, math.EPSILON), 0f);
-            bool isGateClosed = isUrgent == false && _isStartingUp == false && _stepPhaseProgress + PHASE_GATE_TOLERANCE < phaseGate;
+            bool isGateOpenEarly = isUrgent || isCramped || _isStartingUp;
+            bool isGateClosed = isGateOpenEarly == false && _stepPhaseProgress + PHASE_GATE_TOLERANCE < phaseGate;
 
             if (isGateClosed)
                 return false;
@@ -1184,7 +1188,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 if (_feet[leg].Mode != FootMode.Planted || _pairHops[PairOf(leg)])
                     continue;
 
-                if (IsOutOfReach(leg, pairs[PairOf(leg)].Body) == false)
+                if (IsOutOfRoom(leg, pairs) == false)
                     continue;
 
                 if (stretched == NO_LEG || IsEarlierInCycle(leg, stretched))
@@ -1298,36 +1302,42 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <remarks>
         /// За перенос корпус уедет и довернёт: обрезать цель от текущего таза значит съесть упреждение уже на
         /// следующем кадре. Боковому и быстрому диагональному шагу граница по соседке не нужна — у них своя раскладка.
+        /// Пояс, вынесенный от корня, считается в позе, довёрнутой к приземлению (<see cref="TurningStepTargetOf"/>).
         /// </remarks>
-        private void UpdateStepTargetConstraints(
-            int leg,
-            quaternion rotation,
-            float3 velocity,
-            float deltaTime,
-            in CharacterProportions body,
-            float swingShare,
-            CharacterAnimationSettings settings
-        )
+        private void UpdateStepTargetConstraints(int leg, in StepFrame frame, float deltaTime)
         {
             ref FootState foot = ref _feet[leg];
 
             if (foot.Mode != FootMode.Stepping || foot.IsLanding)
                 return;
 
+            int pair = PairOf(leg);
+            CharacterProportions body = frame.Pairs[pair].Body;
+            float swingShare = frame.SwingShare;
+            CharacterAnimationSettings settings = frame.Settings;
             float remainingSwing = math.max(foot.SwingSeconds * (FULL_PHASE - foot.Phase) - deltaTime, 0f);
+            bool isCarriedByTurn = IsCarriedByTurn(frame.Pairs[pair]);
+            quaternion turn = TurnOver(remainingSwing, frame);
+            quaternion rotation = isCarriedByTurn ? math.mul(turn, frame.Rotation) : frame.Rotation;
+            float3 velocity = isCarriedByTurn ? ChordVelocityOver(remainingSwing, frame) : _pairVelocities[pair];
+            float3 pairRoot = isCarriedByTurn ? TurnedAroundRoot(_pairRoots[pair], turn) : _pairRoots[pair];
             float3 horizontal = new float3(velocity.x, 0f, velocity.z);
-            float3 futureRoot = _pairRoots[PairOf(leg)] + horizontal * remainingSwing;
+            float3 futureRoot = pairRoot + horizontal * remainingSwing;
             float3 futureHip = futureRoot + new float3(0f, body.HipHeight, 0f);
-            float speed = math.length(horizontal);
-            bool isCappedDiagonal = FootStepper.IsGaitAtReachLimit(speed, body, swingShare, settings)
-                && FootStepper.IsDiagonalMovement(velocity, rotation);
-            bool keepsBesidePartner = FootStepper.IsSidewaysMovement(velocity, rotation) == false && isCappedDiagonal == false;
+            StepLayout layout = StepLayout.Of(velocity, rotation, body, swingShare, settings);
 
-            if (keepsBesidePartner)
+            if (isCarriedByTurn)
+                layout = layout.WithoutDiagonalSplit();
+
+            if (layout.KeepsBesidePartner)
             {
+                float3 partnerPlace = isCarriedByTurn
+                    ? TurnedAroundRoot(_homes[PartnerOf(leg)], turn)
+                    : _feet[PartnerOf(leg)].Position;
+
                 foot.SwingTo = FootStepper.ClampedBesideOther(
                     foot.SwingTo,
-                    _feet[PartnerOf(leg)].Position,
+                    partnerPlace,
                     futureRoot,
                     rotation,
                     SideSignOf(leg),
@@ -1366,7 +1376,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float3 velocity = _pairVelocities[pair];
             CharacterProportions body = frame.Pairs[pair].Body;
             CharacterAnimationSettings settings = frame.Settings;
-            bool isOutOfReach = FootMotion.IsOutOfReach(foot, _hips[pair], frame.Rotation, body);
+            bool isOutOfReach = FootMotion.IsOutOfReach(foot, _hips[pair], frame.Rotation, body) || IsPastSidewaysRoom(leg, frame.Pairs);
             float shortestStepInterval = STEPS_PER_PERIOD / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON);
             bool isTooSoon = isForced == false && isOutOfReach == false && foot.SinceStep < shortestStepInterval;
 
@@ -1395,25 +1405,141 @@ namespace _Project.Code.Client.Presentation.Characters
             if (waitsForPartner)
                 return false;
 
-            float3 target = FootStepper.StepTargetOf(
-                frame.World,
-                home,
-                velocity,
-                root,
-                frame.Rotation,
-                partner.Position,
-                SideSignOf(leg),
-                IS_GROUNDED_TARGET,
-                body,
-                frame.SwingSeconds,
-                frame.SwingShare,
-                settings
-            );
+            float3 target = IsCarriedByTurn(frame.Pairs[pair])
+                ? TurningStepTargetOf(leg, home, body, frame)
+                : FootStepper.StepTargetOf(
+                    frame.World,
+                    home,
+                    velocity,
+                    root,
+                    frame.Rotation,
+                    partner.Position,
+                    SideSignOf(leg),
+                    IS_GROUNDED_TARGET,
+                    body,
+                    frame.SwingSeconds,
+                    halfStep,
+                    StepLayout.Of(velocity, frame.Rotation, body, frame.SwingShare, settings),
+                    settings
+                );
             float targetYaw = FootMotion.PlantYawOf(frame.BodyYaw, frame.TurnRate, settings);
 
             FootMotion.StartStep(ref foot, target, targetYaw, frame.SwingSeconds, settings);
 
             return true;
+        }
+
+        /// <summary>Возит ли разворот корпуса этот пояс по дуге: да у любого, вынесенного от корня.</summary>
+        /// <remarks>Пояс над корнем разворот только крутит на месте — так шагает двуногий, и его путь не меняется.</remarks>
+        private static bool IsCarriedByTurn(in LegPairLayout layout)
+        {
+            return layout.ForwardOffset != 0f;
+        }
+
+        /// <summary>Цель шага ноги вынесенного пояса: планируется в позе, которую корпус примет к середине опоры.</summary>
+        /// <remarks>
+        /// На развороте почти на месте скорость такого пояса — почти вся от поворота: передний едет по дуге вбок
+        /// в одну сторону, задний в другую. Прочитанная как ходьба боком, она ставила лапы в боковую раскладку
+        /// у бокового предела и продолжала дугу касательной — лапы уходили на 0.8 м от пояса при стойке 0.19.
+        /// Поэтому раскладку здесь решает скорость самого тела, а поворот переносит дом и пояс вокруг корня.
+        /// Разноса по диагонали у такого пояса нет: на пределе вылета у четвероногого обычная рысь, и разнос
+        /// срабатывал бы на любой кривой, снимая границу по соседке.
+        ///
+        /// Граница «не заступать за соседку» — её дом в той же позе, а не её нынешнее место. Соседку, которая ещё
+        /// стоит, поворот уводит под брюхо, и граница от её места выталкивала лапу к боковому пределу; оттуда её
+        /// уводило ещё дальше, и за пару шагов все лапы пояса переползали на одну сторону.
+        /// </remarks>
+        private float3 TurningStepTargetOf(int leg, float3 home, in CharacterProportions body, in StepFrame frame)
+        {
+            float midStanceSeconds = frame.SwingSeconds + (frame.GaitPeriod - frame.SwingSeconds) * EVEN_SHARE;
+            quaternion turn = TurnOver(midStanceSeconds, frame);
+            float3 turnedHome = TurnedAroundRoot(home, turn);
+            float3 turnedPartnerHome = TurnedAroundRoot(_homes[PartnerOf(leg)], turn);
+            float3 turnedPairRoot = TurnedAroundRoot(_pairRoots[PairOf(leg)], turn);
+            quaternion turnedRotation = math.mul(turn, frame.Rotation);
+            float3 chordVelocity = ChordVelocityOver(midStanceSeconds, frame);
+            float reach = FootStepper.StepReachOf(turnedHome, chordVelocity, turnedPairRoot, turnedRotation, body);
+            float halfStep = BodyHalfStepOf(reach, body, frame);
+            StepLayout layout = StepLayout.Of(chordVelocity, turnedRotation, body, frame.SwingShare, frame.Settings).WithoutDiagonalSplit();
+
+            return FootStepper.StepTargetOf(
+                frame.World,
+                turnedHome,
+                chordVelocity,
+                turnedPairRoot,
+                turnedRotation,
+                turnedPartnerHome,
+                SideSignOf(leg),
+                IS_GROUNDED_TARGET,
+                body,
+                frame.SwingSeconds,
+                halfStep,
+                layout,
+                frame.Settings
+            );
+        }
+
+        /// <summary>Полушаг от поступи самого тела при темпе, который идёт сейчас.</summary>
+        /// <remarks>
+        /// Не от линейного периода по скорости тела: на развороте темп задаёт угловой период, в пять раз короче,
+        /// и полушаг медленной ходьбы уносил цель на 0.3 м вперёд. На прямой оба периода совпадают.
+        /// </remarks>
+        private float BodyHalfStepOf(float reach, in CharacterProportions body, in StepFrame frame)
+        {
+            float speed = math.length(new float3(_bodyVelocity.x, 0f, _bodyVelocity.z));
+            float usable = FootStepper.UsableStepReachOf(reach, frame.Settings);
+            float stanceSeconds = math.max(frame.GaitPeriod - frame.SwingSeconds, 0f);
+            float shortest = math.min(frame.Settings.Legs.MinStepLength, usable);
+
+            return math.clamp(stanceSeconds * speed * EVEN_SHARE, shortest, usable);
+        }
+
+        /// <summary>Скорость тела, довёрнутая на половину поворота за заданное время: вдоль хорды дуги, а не касательной.</summary>
+        /// <remarks>На круге в 6 м на 5 м/с касательная за четверть секунды уводила цель наружу поворота на 0.13 м.</remarks>
+        private float3 ChordVelocityOver(float seconds, in StepFrame frame)
+        {
+            quaternion halfTurn = TurnOver(seconds * EVEN_SHARE, frame);
+
+            return math.mul(halfTurn, _bodyVelocity);
+        }
+
+        /// <summary>Поворот корпуса за заданное время при нынешней скорости разворота.</summary>
+        private static quaternion TurnOver(float seconds, in StepFrame frame)
+        {
+            return quaternion.RotateY(frame.TurnRate * seconds);
+        }
+
+        /// <summary>Точка, увезённая поворотом корпуса вокруг его корня.</summary>
+        private float3 TurnedAroundRoot(float3 point, quaternion turn)
+        {
+            return _previousRoot + math.mul(turn, point - _previousRoot);
+        }
+
+        /// <summary>Упёрлась ли опорная нога: в длину ноги или, у вынесенного пояса, в боковой запас.</summary>
+        private bool IsOutOfRoom(int leg, LegPairLayout[] pairs)
+        {
+            return IsOutOfReach(leg, pairs[PairOf(leg)].Body) || IsPastSidewaysRoom(leg, pairs);
+        }
+
+        /// <summary>Ушла ли опорная лапа вынесенного пояса дальше бокового предела наружу или под соседку внутрь.</summary>
+        /// <remarks>
+        /// На развороте вбок лапу уводит не только дуга пояса, но и поворот осей корпуса: стоящая впереди или позади
+        /// пояса лапа уезжает вбок сама. Нога при этом ещё достаёт, и правило длины молчит, а на экране — шпагат.
+        /// </remarks>
+        private bool IsPastSidewaysRoom(int leg, LegPairLayout[] pairs)
+        {
+            int pair = PairOf(leg);
+
+            if (IsCarriedByTurn(pairs[pair]) == false || _feet[leg].Mode != FootMode.Planted)
+                return false;
+
+            CharacterProportions body = pairs[pair].Body;
+            float3 local = math.mul(math.inverse(_rotation), _feet[leg].Position - _pairRoots[pair]);
+            float outward = local.x * SideSignOf(leg);
+            bool isTooWide = outward > body.MaxFootSideways;
+            bool isUnderPartner = outward < -body.MinFootSeparation * EVEN_SHARE;
+
+            return isTooWide || isUnderPartner;
         }
 
         /// <summary>Вышла ли точка опоры ноги за достижимое от её пояса множество.</summary>
@@ -1511,7 +1637,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _previousBodyYaw = bodyYaw;
         }
 
-        /// <summary>Всё, что шаг этого кадра знает о теле и мире: курс, разворот, пояса, перенос, мир, настройки.</summary>
+        /// <summary>Всё, что шаг этого кадра знает о теле и мире: курс, разворот, пояса, перенос, период, мир, настройки.</summary>
         private readonly struct StepFrame
         {
             public readonly quaternion Rotation;
@@ -1520,6 +1646,7 @@ namespace _Project.Code.Client.Presentation.Characters
             public readonly LegPairLayout[] Pairs;
             public readonly float SwingSeconds;
             public readonly float SwingShare;
+            public readonly float GaitPeriod;
             public readonly IWorld World;
             public readonly CharacterAnimationSettings Settings;
 
@@ -1530,6 +1657,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 LegPairLayout[] pairs,
                 float swingSeconds,
                 float swingShare,
+                float gaitPeriod,
                 IWorld world,
                 CharacterAnimationSettings settings
             )
@@ -1540,6 +1668,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 Pairs = pairs;
                 SwingSeconds = swingSeconds;
                 SwingShare = swingShare;
+                GaitPeriod = gaitPeriod;
                 World = world;
                 Settings = settings;
             }

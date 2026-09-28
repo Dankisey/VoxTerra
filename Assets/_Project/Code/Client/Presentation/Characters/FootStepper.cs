@@ -212,9 +212,10 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Куда стопа поедет: дом, сдвинутый вперёд по скорости, обрезанный вылетом и соседкой, на опоре уровня тела.</summary>
         /// <remarks>
         /// Сдвиг вперёд — предсказание: за перенос тело уедет. Плюс полшага, чтобы стопа вставала впереди дома
-        /// и уходила назад на столько же. Вылет и границы обрезаются от дома и тела в конце переноса, а не
+        /// и уходила назад на столько же; длина полушага приходит параметром — её задаёт темп, который знает
+        /// вызывающий. Вылет и границы обрезаются от дома и тела в конце переноса, а не
         /// нынешних: от нынешних клемп срабатывал на каждом шаге. У бокового и быстрого диагонального движения
-        /// своя раскладка — см. <see cref="SidewaysTargetOf"/> и <see cref="CappedDiagonalTargetOf"/>.
+        /// своя раскладка — см. <see cref="SidewaysTargetOf"/> и <see cref="CappedDiagonalTargetOf"/>; какая из них, решает вызывающий.
         /// </remarks>
         public static float3 StepTargetOf(
             IWorld world,
@@ -227,7 +228,8 @@ namespace _Project.Code.Client.Presentation.Characters
             bool isGrounded,
             in CharacterProportions body,
             float swingSeconds,
-            float swingShare,
+            float halfStep,
+            in StepLayout layout,
             CharacterAnimationSettings settings
         )
         {
@@ -237,22 +239,20 @@ namespace _Project.Code.Client.Presentation.Characters
             float3 lead = horizontal * (swingSeconds * settings.Legs.StepLeadShare);
 
             if (speed > math.EPSILON)
-                lead += horizontal / speed * HalfStepLengthOf(speed, reach, body, swingShare, settings);
+                lead += horizontal / speed * halfStep;
 
             float3 target = home + lead;
             float3 futureHome = home + horizontal * swingSeconds;
             float3 futureRoot = root + horizontal * swingSeconds;
-            bool isAtReachLimit = IsGaitAtReachLimit(speed, body, swingShare, settings);
-            bool isCappedDiagonal = isAtReachLimit && IsDiagonalMovement(velocity, rotation);
 
-            if (isCappedDiagonal)
+            if (layout.IsCappedDiagonal)
                 target = CappedDiagonalTargetOf(horizontal, speed, futureRoot, rotation, sideSign, body);
 
             target = ClampedToReach(target, futureHome, reach);
 
-            if (IsSidewaysMovement(velocity, rotation))
-                target = SidewaysTargetOf(target, horizontal, futureRoot, rotation, sideSign, isAtReachLimit, body);
-            else if (isCappedDiagonal == false)
+            if (layout.IsSideways)
+                target = SidewaysTargetOf(target, horizontal, futureRoot, rotation, sideSign, layout.IsAtReachLimit, body);
+            else if (layout.IsCappedDiagonal == false)
                 target = ClampedBesideOther(target, otherFoot, futureRoot, rotation, sideSign, body);
 
             target.y = SupportedGroundOf(world, root, target, isGrounded, settings) + body.AnkleHeight;

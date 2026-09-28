@@ -443,6 +443,40 @@ namespace _Project.Code.Tests.Characters
             Assert.LessOrEqual(share, allowedAllInAir, "все лапы в воздухе " + (share * 100f).ToString("F0") + "% пути");
         }
 
+        /// <remarks>
+        /// Жалоба с приёмки 2026-09-28: на развороте медленной походкой лапы разъезжаются, «будто его четвертуют».
+        /// Режим «прямая» разворачивается почти на месте. Замер до починки — 58–65 кадров из 900, где лапа дальше
+        /// 0.4 м от средней линии своего пояса при стойке 0.19; после — 1–12. Разбор — в <c>locomotion-debug-log.md</c>.
+        /// </remarks>
+        [TestCase(1.2f)]
+        [TestCase(2f)]
+        public void TurningOnTheSpot_KeepsPawsUnderTheirGirdle(float speed)
+        {
+            const float WIDE = 0.4f;
+            const int ALLOWED_WIDE_FRAMES = 20;
+
+            CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
+            int wideFrames = 0;
+
+            motion.Restart(settings);
+
+            for (int frame = 0; frame <= 900; frame++)
+            {
+                motion.Step(CreatureDebugMode.Line, float3.zero, speed, FRAME, _world, settings);
+                body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+                if (IsAnyPawWide(body, motion.Rotation, WIDE))
+                    wideFrames++;
+            }
+
+            Object.DestroyImmediate(settings);
+
+            Assert.LessOrEqual(wideFrames, ALLOWED_WIDE_FRAMES, "лапы шире " + WIDE + " м в " + wideFrames + " кадрах");
+        }
+
         [Test]
         public void DebugMotion_ClimbsAStepButNotAWall()
         {
@@ -534,6 +568,22 @@ namespace _Project.Code.Tests.Characters
             });
 
             return record;
+        }
+
+        private static bool IsAnyPawWide(CreatureBody body, quaternion rotation, float wide)
+        {
+            quaternion inverse = math.inverse(rotation);
+
+            for (int leg = 0; leg < body.FootBones.Length; leg++)
+            {
+                float3 fromGirdle = body.Feet.FootOf(leg) - body.Feet.HipOf(leg / 2);
+                float side = math.abs(math.mul(inverse, fromGirdle).x);
+
+                if (side > wide)
+                    return true;
+            }
+
+            return false;
         }
 
         private void AssertLegRules(CreatureBody body, string message)

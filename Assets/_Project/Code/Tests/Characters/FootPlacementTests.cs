@@ -932,27 +932,39 @@ namespace _Project.Code.Tests.Characters
             float3 rightHome = root + new float3(_body.StanceHalfWidth, ANKLE_HEIGHT, 0f);
             float swingSeconds = FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
-            float3 rightLeading = FootStepper.StepTargetOf(
-                _world, rightHome, new float3(RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
-            );
-            float3 leftLeading = FootStepper.StepTargetOf(
-                _world, leftHome, new float3(-RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
-            );
-            float3 rightTrailing = FootStepper.StepTargetOf(
-                _world, leftHome, new float3(RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
-            );
-            float3 leftTrailing = FootStepper.StepTargetOf(
-                _world, rightHome, new float3(-RUN_SPEED, 0f, 0f), root, quaternion.identity,
-                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
-            );
+            float3 rightLeading = StepTargetOf(rightHome, new float3(RUN_SPEED, 0f, 0f), root, leftHome, 1f, swingSeconds);
+            float3 leftLeading = StepTargetOf(leftHome, new float3(-RUN_SPEED, 0f, 0f), root, rightHome, -1f, swingSeconds);
+            float3 rightTrailing = StepTargetOf(leftHome, new float3(RUN_SPEED, 0f, 0f), root, rightHome, -1f, swingSeconds);
+            float3 leftTrailing = StepTargetOf(rightHome, new float3(-RUN_SPEED, 0f, 0f), root, leftHome, 1f, swingSeconds);
 
             Assert.AreEqual(rightLeading.x - root.x, -(leftLeading.x - root.x), 0.0001f, "ведущие стопы не зеркальны по X");
             Assert.AreEqual(rightLeading.z - root.z, leftLeading.z - root.z, 0.0001f, "ведущие стопы по-разному разнесены вдоль корпуса");
             Assert.AreEqual(rightTrailing.x - root.x, -(leftTrailing.x - root.x), 0.0001f, "отстающие стопы не зеркальны по X");
             Assert.AreEqual(rightTrailing.z - root.z, leftTrailing.z - root.z, 0.0001f, "отстающие стопы по-разному разнесены вдоль корпуса");
+        }
+
+        /// <summary>Цель шага с полушагом, который шагатель насчитал бы сам по линейному периоду.</summary>
+        private float3 StepTargetOf(float3 home, float3 velocity, float3 root, float3 otherFoot, float sideSign, float swingSeconds)
+        {
+            float speed = math.length(velocity);
+            float reach = FootStepper.StepReachOf(home, velocity, root, quaternion.identity, _body);
+            float halfStep = FootStepper.HalfStepLengthOf(speed, reach, _body, _settings.Legs.SwingShare, _settings);
+
+            return FootStepper.StepTargetOf(
+                _world,
+                home,
+                velocity,
+                root,
+                quaternion.identity,
+                otherFoot,
+                sideSign,
+                true,
+                _body,
+                swingSeconds,
+                halfStep,
+                StepLayout.Of(velocity, quaternion.identity, _body, _settings.Legs.SwingShare, _settings),
+                _settings
+            );
         }
 
         /// <remarks>
@@ -972,14 +984,8 @@ namespace _Project.Code.Tests.Characters
             float3 velocity = math.normalize(new float3(directionX, 0f, directionZ)) * RUN_SPEED;
             float swingSeconds = FootStepper.SwingSecondsOf(RUN_SPEED, _body, _settings.Legs.SwingShare, _settings);
 
-            float3 left = FootStepper.StepTargetOf(
-                _world, leftHome, velocity, root, quaternion.identity,
-                rightHome, -1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
-            );
-            float3 right = FootStepper.StepTargetOf(
-                _world, rightHome, velocity, root, quaternion.identity,
-                leftHome, 1f, true, _body, swingSeconds, _settings.Legs.SwingShare, _settings
-            );
+            float3 left = StepTargetOf(leftHome, velocity, root, rightHome, -1f, swingSeconds);
+            float3 right = StepTargetOf(rightHome, velocity, root, leftHome, 1f, swingSeconds);
 
             Assert.Less(left.x, right.x, motion + ": левая цель оказалась правее правой");
             Assert.GreaterOrEqual(
