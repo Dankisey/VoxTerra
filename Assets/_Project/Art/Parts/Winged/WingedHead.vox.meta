@@ -1,0 +1,13 @@
+fileFormatVersion: 2
+guid: 67527639a8d8c4949925f5f68ee971ca
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 9fcd805e31217214f9f2fa1753869af2, type: 3}
+  _detail: 1
+  _pivot: 2
+  _customPivotVoxels: {x: 2.5, y: 2.5, z: 2.5}

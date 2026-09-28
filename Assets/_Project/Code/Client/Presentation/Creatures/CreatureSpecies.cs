@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Вид существа глазами отображения: арматура, части и походки.</summary>
+    /// <summary>Вид существа глазами отображения: арматура, части, походки и взмахи крыльев.</summary>
     /// <remarks>
     /// В клиенте, потому что в M6 существо локальное. Серверные числа мобов M7 лягут в свой ассет
     /// в <c>Shared</c>, а этот останется картинкой. Настройки анимации свои: шагатель читает только
@@ -29,6 +29,9 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Tooltip("Gaits from the slowest to the fastest. Legs go in the order of the rig limbs.")]
         [SerializeField] private GaitSet _gaits = new GaitSet();
 
+        [Tooltip("How the wings flap and how the body holds in flight. Empty for a creature without wings.")]
+        [SerializeField] private WingAnimationSettings _wings;
+
         [Tooltip("Body parts hung on the bones.")]
         [SerializeField] private List<CreaturePart> _parts = new List<CreaturePart>();
 
@@ -48,6 +51,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         public GameObject Model => _model;
         public CharacterAnimationSettings Animation => _animation;
         public GaitSet Gaits => _gaits;
+        public WingAnimationSettings Wings => _wings;
         public IReadOnlyList<CreaturePart> Parts => _parts;
 
         /// <summary>Край тела спереди: под ним передний пояс ищет опору, чтобы голова не въезжала в уступ.</summary>

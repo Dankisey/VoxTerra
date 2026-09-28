@@ -11,11 +11,24 @@ namespace _Project.Code.Client.Presentation.Creatures
     /// уступ выше <see cref="CreatureDebugSettings.MaxStepUp"/> и обрыв глубже
     /// <see cref="CreatureDebugSettings.MaxStepDown"/> останавливают существо, а высоту корпус
     /// догоняет сглаженно. Класс без Unity-объектов — его проверяют тестом на настоящих блоках.
+    ///
+    /// Летящее существо уступов не боится: оно держит высоту над самой высокой землёй на отрезке впереди,
+    /// поэтому поднимается до холма, а не в него, и никогда не опускается ниже зазора над землёй под собой.
     /// </remarks>
     public sealed class CreatureDebugMotion
     {
         /// <summary>Насколько близко к концу прямой существо разворачивается обратно, метры.</summary>
         private const float LINE_END_DISTANCE = 0.5f;
+
+        /// <summary>Насколько выше и ниже себя летящее существо ищет землю, метры.</summary>
+        private const float FLIGHT_PROBE_UP = 32f;
+
+        private const float FLIGHT_PROBE_DOWN = 64f;
+
+        /// <summary>Шаг, с которым проверяется земля впереди по курсу, метры. Меньше блока — уступ не проскочит.</summary>
+        private const float LOOK_AHEAD_STEP = 0.5f;
+
+        private readonly bool _isFlying;
 
         private float3 _position;
         private float _yaw;
@@ -26,14 +39,18 @@ namespace _Project.Code.Client.Presentation.Creatures
         private bool _isReturning;
         private bool _isBlocked;
 
-        public CreatureDebugMotion(float3 feet, float yaw)
+        /// <param name="feet">Где стоят ступни. У летящего — где они висят в воздухе.</param>
+        public CreatureDebugMotion(float3 feet, float yaw, bool isFlying = false)
         {
             _position = feet;
             _yaw = yaw;
             _renderedHeight = feet.y;
+            _isFlying = isFlying;
         }
 
-        /// <summary>Где стоят ступни: верхняя грань блока, без сглаживания.</summary>
+        public bool IsFlying => _isFlying;
+
+        /// <summary>Где стоят ступни: верхняя грань блока, без сглаживания. У летящего — желаемая высота полёта.</summary>
         public float3 Position => _position;
 
         /// <summary>Где рисовать корень: по высоте корпус догоняет землю сглаженно.</summary>
@@ -77,7 +94,64 @@ namespace _Project.Code.Client.Presentation.Creatures
                 Advance(mode, alignedSpeed, deltaTime, world, settings);
             }
 
+            if (_isFlying)
+            {
+                HoldFlightHeight(world, settings, deltaTime);
+
+                return;
+            }
+
             _renderedHeight = FootStepper.SmoothedScalar(_renderedHeight, _position.y, deltaTime, settings.HeightTimeConstant);
+        }
+
+        /// <summary>Высота ступней над землёй прямо под существом. Нет земли в окне поиска — высота полёта.</summary>
+        public float HeightAboveGround(IWorld world, CreatureDebugSettings settings)
+        {
+            float3 rendered = RenderedPosition;
+
+            return rendered.y - GroundUnder(world, rendered, settings);
+        }
+
+        /// <summary>Самая высокая земля под существом и на отрезке впереди по курсу.</summary>
+        public float HighestGroundAhead(IWorld world, CreatureDebugSettings settings)
+        {
+            float3 rendered = RenderedPosition;
+            float3 forward = ForwardOf(_yaw);
+            float highest = GroundUnder(world, rendered, settings);
+
+            for (float distance = LOOK_AHEAD_STEP; distance <= settings.FlightLookAhead; distance += LOOK_AHEAD_STEP)
+                highest = math.max(highest, GroundUnder(world, rendered + forward * distance, settings));
+
+            return highest;
+        }
+
+        /// <summary>Держит высоту над землёй впереди сглаженно, но ниже зазора над землёй под собой не опускается.</summary>
+        private void HoldFlightHeight(IWorld world, CreatureDebugSettings settings, float deltaTime)
+        {
+            float wantedHeight = HighestGroundAhead(world, settings) + settings.HoverHeight;
+            float smoothedHeight = FootStepper.SmoothedScalar(_renderedHeight, wantedHeight, deltaTime, settings.ClimbTimeConstant);
+            float lowestHeight = GroundUnder(world, RenderedPosition, settings) + settings.MinClearance;
+
+            _position.y = wantedHeight;
+            _renderedHeight = math.max(smoothedHeight, lowestHeight);
+        }
+
+        /// <summary>Верх первого не-воздушного блока под точкой, считая воду: над озером летят над водой, а не у дна.</summary>
+        /// <remarks>Нет поверхности в окне поиска — считается, что существо уже на своей высоте.</remarks>
+        private static float GroundUnder(IWorld world, float3 point, CreatureDebugSettings settings)
+        {
+            int column = (int)math.floor(point.x);
+            int depth = (int)math.floor(point.z);
+            int top = (int)math.floor(point.y + FLIGHT_PROBE_UP);
+            int bottom = (int)math.floor(point.y - FLIGHT_PROBE_DOWN);
+
+            for (int y = top; y >= bottom; y--)
+            {
+                if (world.GetBlock(new int3(column, y, depth)) != BlockType.Air)
+                    return y + 1;
+            }
+
+            return point.y - settings.HoverHeight;
         }
 
         private bool TryDesiredDirection(CreatureDebugMode mode, float3 target, CreatureDebugSettings settings, out float3 direction)
@@ -169,6 +243,13 @@ namespace _Project.Code.Client.Presentation.Creatures
         private void Advance(CreatureDebugMode mode, float speed, float deltaTime, IWorld world, CreatureDebugSettings settings)
         {
             float3 next = _position + ForwardOf(_yaw) * (speed * deltaTime);
+
+            if (_isFlying)
+            {
+                _position = next;
+
+                return;
+            }
 
             if (TryGroundAt(world, next, settings, out float ground))
             {

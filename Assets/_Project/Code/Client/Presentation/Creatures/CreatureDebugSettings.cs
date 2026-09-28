@@ -54,6 +54,23 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Min(1f)]
         [SerializeField] private float _crosshairDistance = 60f;
 
+        [Header("Flight")]
+        [Tooltip("How high a winged creature keeps its feet above the ground, in meters.")]
+        [Min(0f)]
+        [SerializeField] private float _hoverHeight = 2.5f;
+
+        [Tooltip("Lowest a winged creature ever gets its feet above the ground right under it, in meters.")]
+        [Min(0f)]
+        [SerializeField] private float _minClearance = 1f;
+
+        [Tooltip("How far ahead a winged creature looks for rising ground, in meters. It climbs before it gets there.")]
+        [Min(0f)]
+        [SerializeField] private float _flightLookAhead = 4f;
+
+        [Tooltip("How quickly a winged creature follows a change of flight height, in seconds.")]
+        [Min(0.01f)]
+        [SerializeField] private float _climbTimeConstant = 0.3f;
+
         public IReadOnlyList<CreatureSpecies> Species => _species;
         public IReadOnlyList<float> Speeds => _speeds;
         public float TurnDegreesPerSecond => _turnDegreesPerSecond;
@@ -69,5 +86,9 @@ namespace _Project.Code.Client.Presentation.Creatures
         public float MaxStepDown => _maxStepDown;
         public float HeightTimeConstant => _heightTimeConstant;
         public float CrosshairDistance => _crosshairDistance;
+        public float HoverHeight => _hoverHeight;
+        public float MinClearance => _minClearance;
+        public float FlightLookAhead => _flightLookAhead;
+        public float ClimbTimeConstant => _climbTimeConstant;
     }
 }

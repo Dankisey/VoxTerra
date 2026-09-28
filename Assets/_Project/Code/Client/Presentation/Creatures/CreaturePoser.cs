@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Правит кости существа за кадр: ведёт шагатель, наклоняет и качает корпус, ставит стопы.</summary>
+    /// <summary>Правит кости существа за кадр: ведёт шагатель, наклоняет и качает корпус, машет крыльями, ставит стопы.</summary>
     /// <remarks>
     /// Тот же процедурный слой, что у игрока, без кистей, боевых поз и взгляда. Колена нет: кость
     /// стопы ставится прямо в точку, досягаемость держит шагатель. Считается всё в осях корня,
@@ -41,13 +41,32 @@ namespace _Project.Code.Client.Presentation.Creatures
             // Корпус ставится до стоп: кости стоп — дети таза, и таз, сдвинутый после, унёс бы их.
             bool hasSeveralPairs = body.Feet.PairCount > 1;
 
-            if (hasSeveralPairs)
+            if (hasSeveralPairs && isGrounded)
             {
                 PitchBody(body);
                 WaveBody(body, deltaTime);
             }
 
+            if (body.HasWings)
+                FlapWings(body, isGrounded, deltaTime);
+
             PlaceFeet(body);
+        }
+
+        /// <summary>Машет крыльями и держит корпус в полёте; на земле складывает крылья.</summary>
+        /// <remarks>
+        /// В воздухе корпусом правит полёт, на земле — пояса ног: существо, которое и летает, и ходит,
+        /// меняет хозяина таза вместе с режимом, а крылья раскрываются и складываются вслед.
+        /// </remarks>
+        private static void FlapWings(CreatureBody body, bool isGrounded, float deltaTime)
+        {
+            body.Flight.Measure(body.Rig.transform, deltaTime);
+            body.Wings.Advance(body.Flight.Speed, isGrounded, deltaTime);
+
+            if (isGrounded == false)
+                body.Flight.Apply(body.Rig, body.Wings.Phase);
+
+            body.Wings.Apply(body.Rig);
         }
 
         /// <summary>Ставит таз в сустав заднего пояса и наклоняет позвоночник к суставу переднего.</summary>

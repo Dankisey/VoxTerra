@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Собранное существо на экране: объект, его арматура и шагатель его ног.</summary>
+    /// <summary>Собранное существо на экране: объект, его арматура, шагатель его ног и крылья, если они есть.</summary>
     /// <remarks>
     /// Не <c>MonoBehaviour</c>: логики нет, а владеет им создатель — сейчас отладочный водитель,
     /// в M7 реестр мобов. Корень — ступни существа, как у игрока; кости правит <see cref="CreaturePoser"/>.
@@ -49,6 +49,22 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         /// <summary>Насколько включена волна корпуса, от нуля до единицы. Гаснет, пока пояс перепрыгивает перепад.</summary>
         public float WaveWeight { get; set; } = 1f;
+
+        /// <summary>Взмахи крыльев. <c>null</c> у существа без крыльев.</summary>
+        public WingMotion Wings { get; private set; }
+
+        /// <summary>Корпус в полёте. Есть ровно у тех, у кого есть крылья.</summary>
+        public FlightAttitude Flight { get; private set; }
+
+        public bool HasWings => Wings != null;
+
+        public CreatureBody WithWings(WingMotion wings, FlightAttitude flight)
+        {
+            Wings = wings;
+            Flight = flight;
+
+            return this;
+        }
 
         public void Destroy()
         {

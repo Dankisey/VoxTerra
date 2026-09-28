@@ -25,7 +25,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         private const int OVERLAY_LINES = 6;
         private const int OVERLAY_WIDTH = 460;
         private const int NO_SPECIES = -1;
-        private const bool IS_GROUNDED = true;
 
         /// <summary>Во сколько раз шире обычного шага ищется земля под новым существом.</summary>
         private const float SPAWN_GROUND_SEARCH_SCALE = 2f;
@@ -91,7 +90,10 @@ namespace _Project.Code.Client.Presentation.Creatures
             if (_body == null)
                 return;
 
-            CreaturePoser.Pose(_body, IS_GROUNDED, Time.deltaTime, _world);
+            // Крылатое в M6 не садится: оно всегда в воздухе, а ходячее — всегда на земле.
+            bool isGrounded = _motion.IsFlying == false;
+
+            CreaturePoser.Pose(_body, isGrounded, Time.deltaTime, _world);
             _overlay.SetText(BuildText());
         }
 
@@ -188,8 +190,12 @@ namespace _Project.Code.Client.Presentation.Creatures
                 spot.y = ground;
 
             float yawTowardsPlayer = playerYaw + math.PI;
+            bool isFlying = species.Wings != null;
 
-            _motion = new CreatureDebugMotion(spot, yawTowardsPlayer);
+            if (isFlying)
+                spot.y += _settings.HoverHeight;
+
+            _motion = new CreatureDebugMotion(spot, yawTowardsPlayer, isFlying);
             _motion.Restart(_settings);
             _body = _assembler.Assemble(species, spot, _motion.Rotation);
 
@@ -249,6 +255,13 @@ namespace _Project.Code.Client.Presentation.Creatures
             return false;
         }
 
+        private string FlightLineOf()
+        {
+            string height = _motion.HeightAboveGround(_world, _settings).ToString("0.0");
+
+            return "Flying " + height + " m above the ground";
+        }
+
         private string BuildText()
         {
             Gait gait = _body.Species.Gaits[_body.Feet.GaitIndex];
@@ -259,7 +272,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             _text.AppendLine("Creature: " + _body.Species.SpeciesName + "   (F11 next / remove)");
             _text.AppendLine("Mode: " + Mode + "   (F12 next)");
             _text.AppendLine("Speed: " + speed + " m/s   (- and = change)");
-            _text.AppendLine("Gait: " + gait.Name);
+            _text.AppendLine(_motion.IsFlying ? FlightLineOf() : "Gait: " + gait.Name);
             _text.AppendLine(blockedLine);
 
             return _text.ToString();

@@ -1,0 +1,94 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b899947d6d2f4f04699b398185ec4820, type: 3}
+  m_Name: Winged
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Creatures.CreatureSpecies
+  _speciesName: Winged
+  _rig: {fileID: 11400000, guid: 9d11b3a3aefa7d843ac110463b03c928, type: 2}
+  _model: {fileID: 919132149155446097, guid: 5ffdf39d37a951341bef78738b844bd9, type: 3}
+  _animation: {fileID: 11400000, guid: 9a95dfd5e1a492a49a190b8cd37555d3, type: 2}
+  _gaits:
+    _gaits:
+    - _name: Crawl
+      _minSpeed: 0
+      _swingShare: 0.35
+      _maxLegsInAir: 1
+      _phases:
+      - 0
+      - 0.5
+      _bodyWaveDegrees: 0
+    _switchMargin: 0.3
+  _wings: {fileID: 11400000, guid: e47a3002d1818ba43ab8d0fb7e9eb0dd, type: 2}
+  _parts:
+  - _name: Torso
+    _bone: 2
+    _mesh: {fileID: -8670151273213183110, guid: 7b947c2e070695a4ea48c8a044fbe3ec, type: 3}
+    _offset: {x: 0, y: 0, z: 0.0625}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.36, g: 0.28, b: 0.25, a: 1}
+  - _name: Head
+    _bone: 6
+    _mesh: {fileID: -8670151273213183110, guid: 67527639a8d8c4949925f5f68ee971ca, type: 3}
+    _offset: {x: 0, y: 0.03125, z: 0.15625}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.36, g: 0.28, b: 0.25, a: 1}
+  - _name: Left foot
+    _bone: 17
+    _mesh: {fileID: -8670151273213183110, guid: 3aff0eb1068f7884daf89035d933ebf2, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.15, g: 0.12, b: 0.11, a: 1}
+  - _name: Right foot
+    _bone: 20
+    _mesh: {fileID: -8670151273213183110, guid: 3aff0eb1068f7884daf89035d933ebf2, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.15, g: 0.12, b: 0.11, a: 1}
+  - _name: Left wing upper
+    _bone: 29
+    _mesh: {fileID: -8670151273213183110, guid: 0a90c77649e8d404482f7e77895884a5, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
+  - _name: Left wing lower
+    _bone: 30
+    _mesh: {fileID: -8670151273213183110, guid: 0332fa104c21e22409dcf93377a6c53c, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
+  - _name: Left wing tip
+    _bone: 31
+    _mesh: {fileID: -8670151273213183110, guid: a6c8b283552977746bff3bebfc4148bf, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
+  - _name: Right wing upper
+    _bone: 32
+    _mesh: {fileID: -8670151273213183110, guid: aad24173cfce1ea44b5cf1c5cf2bc7fa, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
+  - _name: Right wing lower
+    _bone: 33
+    _mesh: {fileID: -8670151273213183110, guid: d0e97c91cdf86114999157c397135a07, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
+  - _name: Right wing tip
+    _bone: 34
+    _mesh: {fileID: -8670151273213183110, guid: 39d7962e9aa1d554ba5ccae666b8cc69, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
+  _bodyFront: 0.5
+  _bodyBack: -0.25
+  _bodyHalfWidth: 0.15625

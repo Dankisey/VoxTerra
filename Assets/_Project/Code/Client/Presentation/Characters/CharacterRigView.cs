@@ -97,6 +97,25 @@ namespace _Project.Code.Client.Presentation.Characters
             return hasSlot ? _restPositions[index] : Vector3.zero;
         }
 
+        /// <summary>Поворачивает кость от её локальной позы покоя вокруг оси, заданной в осях существа.</summary>
+        /// <remarks>
+        /// Поворот кладётся поверх покоя, а не прошлого кадра, поэтому не копится. Ось переводится в оси
+        /// кости её позой покоя: у родителя в покое это ровно поворот вокруг оси существа, а повёрнутый
+        /// родитель уносит ось с собой — так крыло гнётся в своей плоскости, а не в плоскости тела.
+        /// </remarks>
+        public void TurnFromRest(CreatureBone bone, Quaternion turnInCreatureAxes)
+        {
+            Transform target = BoneOf(bone);
+
+            if (target == null || _restLocalRotations.TryGetValue(target, out Quaternion rest) == false)
+                return;
+
+            Quaternion boneRest = RestRotationOf(bone);
+            Quaternion turnInBoneAxes = Quaternion.Inverse(boneRest) * turnInCreatureAxes * boneRest;
+
+            target.localRotation = rest * turnInBoneAxes;
+        }
+
         private void BindRig()
         {
             _bones = CreatureRigBinder.Bind(transform, _rig);

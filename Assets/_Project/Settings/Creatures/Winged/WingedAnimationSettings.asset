@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fae6290a7e14fce41bf9bc6ddfd8b9f0, type: 3}
+  m_Name: WingedAnimationSettings
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.CharacterAnimationSettings
+  _legs: {fileID: 11400000, guid: 307783267bc1d9543b7a245310f64ca1, type: 2}
+  _arms: {fileID: 11400000, guid: 35a9ff0e04fd41b1b019dd696b3855f8, type: 2}
+  _body: {fileID: 11400000, guid: 527d7a870804409ebcc4f008ff049197, type: 2}
+  _pose: {fileID: 11400000, guid: 705f590d14e04850924674ef53cf0f77, type: 2}

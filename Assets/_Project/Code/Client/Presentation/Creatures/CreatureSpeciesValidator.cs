@@ -4,7 +4,7 @@ using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Проверяет вид существа: ссылки на месте, части на существующих костях, у походок столько ног, сколько у арматуры.</summary>
+    /// <summary>Проверяет вид существа: ссылки на месте, части на существующих костях, у походок столько ног, сколько у арматуры, у крыльев есть взмах.</summary>
     /// <remarks>
     /// Ни одна из этих ошибок не ломает сборку громко: часть на чужой кости просто не появляется,
     /// а лишняя нога в походке выглядит ошибкой шагателя. Зовут его тест на настоящем ассете
@@ -46,6 +46,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             CreatureRigValidator.TryValidateRig(species.Rig, errors);
             ValidateParts(species, title, errors);
             ValidateGaits(species, title, errors);
+            ValidateWings(species, title, errors);
 
             return errors.Count == errorCountBefore;
         }
@@ -62,6 +63,19 @@ namespace _Project.Code.Client.Presentation.Creatures
                 if (species.Rig.HasSlot(part.Bone) == false)
                     errors.Add(partTitle + ": кости " + part.Bone + " у арматуры нет");
             }
+        }
+
+        /// <remarks>Крылья без настроек взмаха просто висят расправленными, а настройки без крыльев не делают ничего.</remarks>
+        private static void ValidateWings(CreatureSpecies species, string title, List<string> errors)
+        {
+            bool hasWingLimbs = CreatureAssembler.WingsOf(species.Rig).Count > 0;
+            bool hasWingSettings = species.Wings != null;
+
+            if (hasWingLimbs && hasWingSettings == false)
+                errors.Add(title + ": у арматуры есть крылья, а настроек взмаха нет");
+
+            if (hasWingSettings && hasWingLimbs == false)
+                errors.Add(title + ": заданы настройки взмаха, а крыльев у арматуры нет");
         }
 
         private static void ValidateGaits(CreatureSpecies species, string title, List<string> errors)

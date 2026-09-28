@@ -28,7 +28,8 @@
 <details><summary>Mesh не участвует в collision</summary><p>Правка блока иначе перестраивала бы дорогой mesh collider. Все проверки идут напрямую по voxel data; Mesh существует только для картинки.</p></details>
 
 <h2>Presentation и контент</h2>
-<details open><summary>Humanoid skeleton + voxel parts + procedural locomotion</summary><p>Один shared rig даёт retarget combat clips, а составные voxel parts сохраняют кастомизацию. Стопы, тело и руки процедурные; Animator служит sampler клипа, не хозяином времени.</p></details>
+<details open><summary>Арматура описана данными + voxel parts + процедурная поза</summary><p>С вехи M6 гуманоидного аватара и <code>Animator</code> нет: аватар бывает только у двуногих. Какие кости в каких слотах и какие конечности у вида, говорит ассет <code>CreatureRigDefinition</code>; игрок и существа идут одним путём. Составные voxel parts сохраняют кастомизацию, а стопы, тело, руки, удары и крылья считает код — клипов у боевых действий нет.</p></details>
+<details><summary>Полёт — режим позы, а не вид</summary><p>Крыло — конечность в том же описании арматуры, что и ноги, а «в воздухе или на земле» приходит в <code>CreaturePoser.Pose</code> входом. Так одно существо может и летать, и ходить — это условие пользователя под будущих маунтов. Летучая мышь M6 просто всегда в воздухе.</p></details>
 <details><summary>Два режима камеры без lock-on</summary><p>Free camera удобна исследованию; combat shoulder делает направление атаки ясным. Тело следует движению в free и look yaw в combat.</p></details>
 <details><summary>Addressables для контента с первого дня</summary><p>Асинхронная загрузка по адресам/labels нужна растущему миру. <code>Resources</code> ограничен тем, что обязательно доступно синхронно на старте.</p></details>
 <details><summary>R3 не входит в gameplay ECS</summary><p>Entitas systems/events уже задают реакцию в симуляции и лучше подходят snapshot/replay. R3 остаётся для UI, meta и services.</p></details>

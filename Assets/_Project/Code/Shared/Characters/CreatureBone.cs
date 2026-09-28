@@ -45,6 +45,15 @@ namespace _Project.Code.Shared.Characters
         RightFrontUpperLeg = 25,
         RightFrontLowerLeg = 26,
         RightFrontFoot = 27,
-        Tail = 28
+        Tail = 28,
+
+        // Крылья: три кости по передней кромке — плечо, предплечье, кисть с пальцами. Отдельные
+        // от рук слоты, чтобы у одного существа были и руки или передние лапы, и крылья.
+        LeftWingUpper = 29,
+        LeftWingLower = 30,
+        LeftWingTip = 31,
+        RightWingUpper = 32,
+        RightWingLower = 33,
+        RightWingTip = 34
     }
 }

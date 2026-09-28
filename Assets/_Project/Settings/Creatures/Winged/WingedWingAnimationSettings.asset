@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 75fa451b7b17a3f45a60b76f910f14f7, type: 3}
+  m_Name: WingedWingAnimationSettings
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Creatures.WingAnimationSettings
+  _flapsPerSecond: 2.5
+  _extraFlapsPerSpeed: 0.2
+  _flapDegrees: 45
+  _raisedDegrees: 10
+  _forearmBendDegrees: 25
+  _handBendDegrees: 30
+  _lagShare: 0.12
+  _foldDroopDegrees: 70
+  _foldBackDegrees: 150
+  _foldTimeConstant: 0.15
+  _bodyBobHeight: 0.05
+  _bankPerAcceleration: 5
+  _maxBankDegrees: 35
+  _pitchPerSpeed: 3
+  _maxPitchDegrees: 20
+  _attitudeTimeConstant: 0.2

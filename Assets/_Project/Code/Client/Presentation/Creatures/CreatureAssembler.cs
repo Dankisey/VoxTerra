@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
@@ -50,8 +51,40 @@ namespace _Project.Code.Client.Presentation.Creatures
             FootPlacement feet = new FootPlacement(species.Gaits);
             int rearPair = pairs.Length - 1;
             Vector3 rearJoint = CreatureLegLayout.JointRestOf(rig, rearPair);
+            CreatureBody body = new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint);
+            List<CreatureLimb> wings = WingsOf(species.Rig);
 
-            return new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint);
+            if (wings.Count == 0 || species.Wings == null)
+                return body;
+
+            WingMotion wingMotion = new WingMotion(species.Wings, wings);
+            FlightAttitude flight = new FlightAttitude(species.Wings, WingRootsMiddleOf(rig, wings));
+
+            return body.WithWings(wingMotion, flight);
+        }
+
+        public static List<CreatureLimb> WingsOf(CreatureRigDefinition rig)
+        {
+            List<CreatureLimb> wings = new List<CreatureLimb>();
+
+            foreach (CreatureLimb limb in rig.Limbs)
+            {
+                if (limb.Kind == CreatureLimbKind.Wing)
+                    wings.Add(limb);
+            }
+
+            return wings;
+        }
+
+        /// <summary>Середина между плечевыми суставами крыльев в позе покоя: вокруг неё кренится корпус в полёте.</summary>
+        private static Vector3 WingRootsMiddleOf(CharacterRigView rig, List<CreatureLimb> wings)
+        {
+            Vector3 sum = Vector3.zero;
+
+            foreach (CreatureLimb wing in wings)
+                sum += rig.RestPositionOf(wing.Root);
+
+            return sum / wings.Count;
         }
 
         /// <remarks>Цвет — через <see cref="MaterialPropertyBlock"/>: тонировка у материала персонажа instanced.</remarks>

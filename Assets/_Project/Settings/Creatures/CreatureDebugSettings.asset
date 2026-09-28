@@ -14,12 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Creatures.CreatureDebugSettings
   _species:
   - {fileID: 11400000, guid: 5034d1a073653e440b4fe75807702f22, type: 2}
+  - {fileID: 11400000, guid: 2e9437bf66efbd04e9fd9a50b636a4dd, type: 2}
   _speeds:
   - 1.2
   - 2
   - 3.5
   - 5
   _turnDegreesPerSecond: 180
+  _turningSpeedShare: 0.1
   _circleRadius: 6
   _lineLength: 16
   _stopDistance: 2.5
@@ -28,3 +30,7 @@ MonoBehaviour:
   _maxStepDown: 3.05
   _heightTimeConstant: 0.08
   _crosshairDistance: 60
+  _hoverHeight: 2.5
+  _minClearance: 1
+  _flightLookAhead: 4
+  _climbTimeConstant: 0.3
