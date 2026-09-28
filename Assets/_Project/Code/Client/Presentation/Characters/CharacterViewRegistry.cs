@@ -10,20 +10,11 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>
-    /// Ведёт список персонажей на экране: собирает на каждый появившийся сетевой объект
-    /// игрока, пересобирает при смене внешности и убирает вместе с объектом.
-    /// </summary>
+    /// <summary>Ведёт персонажей на экране: собирает на каждый заспавненный объект игрока и убирает вместе с ним.</summary>
     /// <remarks>
-    /// Подписка — на список заспавненных объектов клиента, как у зеркала сущностей.
-    /// <b>Но, в отличие от зеркала, на хосте эта работа нужна.</b> Зеркало пропускает хост
-    /// потому, что серверные сущности там уже есть; персонажа же надо собрать в любом
-    /// процессе, где есть экран.
-    ///
-    /// Масштаб и внешность пересчитываются каждый кадр, а не один раз при появлении: и то,
-    /// и другое приезжает от сервера синхронизируемым полем, и в момент спавна у клиента
-    /// их ещё может не быть. Сравнение с прошлым значением делает обе проверки почти
-    /// бесплатными, а пересборка при смене внешности достаётся тем же кодом даром.
+    /// В отличие от зеркала сущностей, работает и на хосте: персонажа надо собрать везде, где есть
+    /// экран. Масштаб и внешность пересчитываются каждый кадр — они приезжают полями и в момент
+    /// спавна могут ещё не прийти.
     /// </remarks>
     public sealed class CharacterViewRegistry : IInitializable, IDisposable, ILateTickable
     {
@@ -43,7 +34,8 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings,
             CombatCatalog combatCatalog,
             CombatAnimationCatalog presentationCatalog,
-            IWorld world)
+            IWorld world
+        )
         {
             _network = network;
             _assembler = assembler;
@@ -119,21 +111,15 @@ namespace _Project.Code.Client.Presentation.Characters
                 _weaponAssembler,
                 _combatCatalog,
                 _presentationCatalog,
-                _settings);
+                _settings
+            );
 
             _views.Add(objectId, view);
-
             AttachGizmos(rig, view);
         }
 
-        /// <summary>
-        /// Вешает на арматуру отладочные гизмо. Только в редакторе.
-        /// </summary>
-        /// <remarks>
-        /// Компонентом, а не сервисом: <c>OnDrawGizmos</c> зовётся только у
-        /// <c>MonoBehaviour</c>. Добавляется в рантайме, а не лежит в префабе, чтобы отладка
-        /// не ездила в билд и не занимала строку в ассете, который правит человек.
-        /// </remarks>
+        /// <summary>Вешает на арматуру отладочные гизмо — только в редакторе.</summary>
+        /// <remarks>Компонентом, потому что <c>OnDrawGizmos</c> есть только у <c>MonoBehaviour</c>; в рантайме, чтобы не ехать в билд.</remarks>
         private void AttachGizmos(CharacterRigView rig, CharacterView view)
         {
 #if UNITY_EDITOR

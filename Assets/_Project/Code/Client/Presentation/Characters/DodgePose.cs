@@ -1,4 +1,3 @@
-using _Project.Code.Shared.Gameplay.Features.Movement;
 using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters

@@ -4,18 +4,11 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>
-    /// Ставит навешенный объект на кость по смещению и повороту, заданным в осях персонажа.
-    /// </summary>
+    /// <summary>Ставит навешенный объект на кость по смещению и повороту, заданным в осях персонажа.</summary>
     /// <remarks>
-    /// <b>Зачем перевод.</b> Каталог частей и каталог оружия набираются в осях персонажа —
-    /// Y вверх, Z вперёд, — потому что только так их можно осмысленно заполнить руками:
-    /// «сдвинуть на 6 см наружу» читается, а то же самое в системе координат кости
-    /// предплечья, где «вверх» смотрит вдоль руки, — нет. Кость живёт в своих осях,
-    /// и разницу гасит поза покоя, которую вью снимает в <c>Awake</c>.
-    ///
-    /// Класс общий у частей тела и у оружия сознательно: это одна и та же арифметика,
-    /// и две её копии рано или поздно разъедутся на знаке.
+    /// Каталоги частей и оружия набираются в осях персонажа — «6 см наружу» читается, а то же
+    /// в осях кости предплечья нет. Разницу гасит поза покоя кости. Класс общий у тела, оружия
+    /// и существ: две копии одной арифметики рано или поздно разъедутся на знаке.
     /// </remarks>
     public static class BonePlacement
     {
@@ -29,15 +22,7 @@ namespace _Project.Code.Client.Presentation.Characters
             target.localPosition = inverseRest * offset;
         }
 
-        /// <summary>
-        /// Ставит кость в точку мира с курсом и наклоном носка — так стоят стопы и кисти,
-        /// которые ведёт процедурный слой.
-        /// </summary>
-        /// <remarks>
-        /// Поворот собирается поверх позы покоя кости: курс и наклон заданы в осях существа,
-        /// а у кости свои оси. Общий у персонажа и у существ, потому что стопа четвероногого
-        /// ставится ровно той же арифметикой.
-        /// </remarks>
+        /// <summary>Ставит кость в точку мира с курсом и наклоном носка — так стоят стопы и кисти процедурного слоя.</summary>
         public static void PlaceInWorld(CharacterRigView rig, CreatureBone bone, float3 point, float yaw, float pitch)
         {
             Transform boneTransform = rig.BoneOf(bone);
@@ -48,7 +33,7 @@ namespace _Project.Code.Client.Presentation.Characters
             boneTransform.SetPositionAndRotation(point, TargetRotationOf(rig, bone, yaw, pitch));
         }
 
-        /// <summary>Мировой поворот кости с заданным курсом и наклоном поверх её позы покоя.</summary>
+        /// <summary>Мировой поворот кости с курсом и наклоном в осях существа поверх её позы покоя.</summary>
         public static Quaternion TargetRotationOf(CharacterRigView rig, CreatureBone bone, float yaw, float pitch)
         {
             quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));

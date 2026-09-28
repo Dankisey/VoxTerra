@@ -2,36 +2,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>
-    /// Рисует положение персонажа между тиками там, где его никто не интерполирует.
-    /// </summary>
+    /// <summary>Рисует положение персонажа между тиками там, где его никто не интерполирует.</summary>
     /// <remarks>
-    /// <b>Это единственный собственный интерполятор в проекте, и включается он ровно
-    /// в одной дырке.</b> Обычно за плавность отвечает FishNet: свой персонаж сглаживается
-    /// смузером предсказания на графическом объекте, чужой на клиенте — интерполяцией
-    /// <c>NetworkTransform</c>. Но на хосте чужой персонаж не попадает ни туда, ни туда:
-    /// <c>NetworkTransform</c> на сервере ничего не интерполирует (он оттуда читает),
-    /// а смузер FishNet для предсказываемого объекта без state forwarding отказывается
-    /// работать у всех, кроме его контроллера — <c>TransformTickSmoother.CanSmooth</c>.
-    /// В итоге трансформ чужого игрока на хосте менялся ступеньками 30 раз в секунду.
-    ///
-    /// Отображению этого мало: <see cref="FootPlacement"/> выводит скорость тела из разницы
-    /// позиций за кадр, и на ступеньках она скакала между нулём и двадцатью метрами
-    /// в секунду — шагатель то останавливал походку, то запускал заново, и ноги дёргались.
-    ///
-    /// Положение отстаёт ровно на один тик — как и сглаживание владельца у FishNet. Иначе
-    /// пришлось бы экстраполировать, а это уже гадание о чужом вводе.
-    ///
-    /// Класс чистый: ни трансформов, ни сцены. Поэтому проверяется тестами.
+    /// Единственный свой интерполятор в проекте, и включается ровно в одной дырке: чужой персонаж
+    /// на хосте, которого не сглаживает ни <c>NetworkTransform</c>, ни смузер FishNet. Без него
+    /// шагатель видел скорость тела скачками от нуля до двадцати м/с и дёргал ноги. Отстаёт на
+    /// один тик, как смузер владельца: иначе пришлось бы гадать о чужом вводе.
     /// </remarks>
     public sealed class RigSmoothing
     {
-        /// <summary>Дальше этого скачка положение не интерполируется, а ставится сразу.</summary>
-        /// <remarks>
-        /// Респавн и телепорт — не движение, и растягивать их на тик значит показать,
-        /// как персонаж летит через полкарты. Число то же, что стоит телепортом
-        /// в настройках предсказания префаба.
-        /// </remarks>
+        /// <summary>Дальше этого скачка положение ставится сразу: респавн — не движение. То же число, что в префабе.</summary>
         private const float TELEPORT_DISTANCE = 3f;
 
         private float3 _previousPosition;
@@ -47,7 +27,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Запоминает положение корня на новом тике. В пределах тика ничего не делает.</summary>
         public void Sample(uint tick, float3 position, quaternion rotation)
         {
-            if (_hasSample && tick == _sampledTick)
+            bool isSameTick = _hasSample && tick == _sampledTick;
+
+            if (isSameTick)
                 return;
 
             _previousPosition = _hasSample ? _currentPosition : position;
@@ -57,7 +39,9 @@ namespace _Project.Code.Client.Presentation.Characters
             _sampledTick = tick;
             _hasSample = true;
 
-            if (math.distance(_previousPosition, _currentPosition) <= TELEPORT_DISTANCE)
+            bool isOrdinaryMove = math.distance(_previousPosition, _currentPosition) <= TELEPORT_DISTANCE;
+
+            if (isOrdinaryMove)
                 return;
 
             _previousPosition = _currentPosition;
@@ -70,7 +54,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.lerp(_previousPosition, _currentPosition, math.saturate(alpha));
         }
 
-        /// <summary>Поворот на ту же долю тика.</summary>
         public quaternion RotationAt(float alpha)
         {
             return math.slerp(_previousRotation, _currentRotation, math.saturate(alpha));

@@ -1,26 +1,22 @@
-﻿using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>
-    /// Где удар находится прямо сейчас: какая фаза и какая доля её пройдена.
-    /// </summary>
+    /// <summary>Где удар находится прямо сейчас: какая фаза и какая доля её пройдена.</summary>
     /// <remarks>
-    /// То же место, что раньше занимал <see cref="ClipPlayback"/>, и по той же причине:
-    /// позиция внутри движения обязана быть <b>чистой функцией</b> от номера тика. Ни одного
-    /// слагаемого, накопленного по кадрам, — иначе при откате предсказания поза перестанет
-    /// повторяться.
-    ///
-    /// <b>У владельца границы фазы берутся из его состояния, у зрителя — из каталога.</b>
-    /// Владелец знает точные тики начала и конца фазы; зритель получает по сети только
-    /// номер фазы, и её длительность он берёт из боевого каталога, а началом считает тик,
-    /// в котором фаза сменилась. На экране это опоздание на половину RTT, а не разъехавшееся
-    /// движение.
+    /// Положение — чистая функция от номера тика, без накопления по кадрам: иначе при откате
+    /// предсказания поза не повторится. Владелец берёт границы фазы из своего состояния, зритель —
+    /// длительность из каталога и начало с тика смены фазы: опоздание на пол-RTT, а не другое движение.
     /// </remarks>
     public sealed class StrikePlayback
     {
+        private const int MIN_TICKS = 1;
+        private const float FULL_WEIGHT = 1f;
+        private const float NO_WEIGHT = 0f;
+        private const float PHASE_END = 1f;
+
         private uint _instanceId;
         private byte _phaseIndex;
         private uint _phaseStartedAtTick;
@@ -37,7 +33,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Отдаёт ли удар кости обратно процедурному слою прямо сейчас.</summary>
         public bool IsReleasing => _isReleasing;
 
-        /// <summary>Фаза, которую показываем.</summary>
         public CombatActionPhase Phase => (CombatActionPhase)_phaseIndex;
 
         /// <summary>Доля пройденной фазы от нуля до единицы.</summary>
@@ -52,62 +47,48 @@ namespace _Project.Code.Client.Presentation.Characters
             _isReleasing = false;
             _instanceId = 0u;
             Progress = 0f;
-            Weight = 0f;
+            Weight = NO_WEIGHT;
         }
 
-        /// <summary>
-        /// Пересчитывает положение внутри удара на текущий кадр.
-        /// </summary>
-        /// <param name="tick">Номер тика симуляции.</param>
         /// <param name="alpha">Доля времени до следующего тика, 0..1.</param>
-        /// <param name="action">Действие, как его видит отображение.</param>
         /// <param name="phaseDurationTicks">Длительность фазы из боевого каталога.</param>
         public void Update(uint tick, float alpha, in VisibleCombatAction action, int phaseDurationTicks)
         {
-            bool restarted = _isActive == false
+            bool hasRestarted = _isActive == false
                 || _isReleasing
                 || action.InstanceId != _instanceId
                 || action.PhaseIndex != _phaseIndex;
 
             _isReleasing = false;
-            Weight = 1f;
+            Weight = FULL_WEIGHT;
 
-            if (restarted)
+            if (hasRestarted)
             {
                 _instanceId = action.InstanceId;
                 _phaseIndex = action.PhaseIndex;
                 _phaseStartedAtTick = action.HasStartedAtTick ? action.PhaseStartedAtTick : tick;
-                _phaseDurationTicks = math.max(phaseDurationTicks, 1);
+                _phaseDurationTicks = math.max(phaseDurationTicks, MIN_TICKS);
                 _isActive = true;
             }
 
-            if (action.HasStartedAtTick && action.PhaseEndsAtTick > action.PhaseStartedAtTick)
+            bool knowsPhaseBounds = action.HasStartedAtTick && action.PhaseEndsAtTick > action.PhaseStartedAtTick;
+
+            if (knowsPhaseBounds)
             {
                 _phaseStartedAtTick = action.PhaseStartedAtTick;
                 _phaseDurationTicks = (int)(action.PhaseEndsAtTick - action.PhaseStartedAtTick);
             }
 
-            // Тик меньше стартового — обычное состояние при откате предсказания, а не ошибка:
-            // движение просто стоит в начале фазы, пока время до него не дошло.
-            float elapsed = tick < _phaseStartedAtTick
-                ? 0f
-                : tick - _phaseStartedAtTick + math.saturate(alpha);
-
+            // Тик раньше стартового — обычное дело при откате предсказания: движение стоит в начале фазы.
+            float elapsed = ElapsedSince(_phaseStartedAtTick, tick, alpha);
             Progress = math.saturate(elapsed / _phaseDurationTicks);
         }
 
-        /// <summary>
-        /// Отдаёт кости процедурному слою за несколько тиков вместо того, чтобы бросить их
-        /// на одном кадре.
-        /// </summary>
+        /// <summary>Отдаёт кости процедурному слою за несколько тиков, а не бросает их на одном кадре.</summary>
         /// <remarks>
-        /// Зовётся, когда действие кончилось, а поза удара ещё стоит на костях. Без этого
-        /// возврата кисть с клинком прыгает из финальной позы в боевую стойку за один кадр —
-        /// снаружи это читается как щелчок, и ровно на нём заканчивалась каждая связка.
-        ///
-        /// Возвращает <c>false</c>, когда отдавать больше нечего: удар кончился совсем.
-        /// Прерванный на замахе удар не доигрывается — держать позу незаконченного удара
-        /// значило бы показывать то, чего в симуляции нет.
+        /// Без возврата кисть с клинком прыгала из финальной позы в стойку щелчком. Возвращает
+        /// <c>false</c>, когда отдавать нечего. Прерванный на замахе удар не доигрывается:
+        /// показывал бы то, чего в симуляции нет.
         /// </remarks>
         public bool Release(uint tick, float alpha, int releaseTicks, bool wasFinished)
         {
@@ -123,28 +104,35 @@ namespace _Project.Code.Client.Presentation.Characters
                     return false;
                 }
 
-                _isReleasing = true;
-                _releasedAtTick = tick;
-                _releaseTicks = math.max(releaseTicks, 1);
-                _releaseFromProgress = Progress;
+                StartRelease(tick, releaseTicks);
             }
 
-            float elapsed = tick < _releasedAtTick ? 0f : tick - _releasedAtTick + math.saturate(alpha);
+            float elapsed = ElapsedSince(_releasedAtTick, tick, alpha);
             float share = math.saturate(elapsed / _releaseTicks);
 
-            // Дуга доводится до конца своей фазы, а не бросается там, где её застали.
-            // Доигранному удару это ничего не меняет — он и так стоит на единице, — а
-            // прерванный за эти тики успевает показать остаток движения вместо того, чтобы
-            // исчезнуть. Вес при этом падает, поэтому поза уходит в стойку, а не застывает.
-            Progress = math.lerp(_releaseFromProgress, 1f, share);
-            Weight = 1f - share;
+            // Дуга доводится до конца фазы, а не бросается, где её застали; вес падает — поза уходит в стойку.
+            Progress = math.lerp(_releaseFromProgress, PHASE_END, share);
+            Weight = FULL_WEIGHT - share;
 
-            if (Weight > 0f)
+            if (Weight > NO_WEIGHT)
                 return true;
 
             Stop();
 
             return false;
+        }
+
+        private void StartRelease(uint tick, int releaseTicks)
+        {
+            _isReleasing = true;
+            _releasedAtTick = tick;
+            _releaseTicks = math.max(releaseTicks, MIN_TICKS);
+            _releaseFromProgress = Progress;
+        }
+
+        private static float ElapsedSince(uint startTick, uint tick, float alpha)
+        {
+            return tick < startTick ? 0f : tick - startTick + math.saturate(alpha);
         }
     }
 }

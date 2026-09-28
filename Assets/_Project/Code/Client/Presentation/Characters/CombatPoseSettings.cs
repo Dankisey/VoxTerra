@@ -1,12 +1,8 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Боевые позы: рывок, возврат после удара и стойка лучника.</summary>
-    /// <remarks>
-    /// Клипов среди этих чисел нет и быть не может: боевые действия рисуются кодом по номеру
-    /// тика, а аниматор из проекта убран вместе с гуманоидным аватаром.
-    /// </remarks>
+    /// <summary>Боевые позы: рывок, возврат после удара и стойка лучника. Клипов среди них нет.</summary>
     [CreateAssetMenu(fileName = "CombatPoseSettings", menuName = "CubePG/Characters/Animation/CombatPose")]
     public sealed class CombatPoseSettings : ScriptableObject
     {
@@ -34,51 +30,26 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How quickly the sideways archer stance blends in and out, in seconds. On a single frame it reads as a jerk of the whole body.")]
         [SerializeField, Min(0.01f)] private float _aimStanceTimeConstant = 0.12f;
 
-        /// <summary>Наклон корпуса к направлению скользящего рывка.</summary>
         public float DodgeLeanDegrees => _dodgeLeanDegrees;
-
-        /// <summary>Насколько кисти отлетают назад от направления рывка.</summary>
         public float DodgeHandTrail => _dodgeHandTrail;
-
-        /// <summary>Насколько визуальные стопы отлетают назад от направления рывка.</summary>
         public float DodgeFootTrail => _dodgeFootTrail;
-
-        /// <summary>Время входа в позу рывка и выхода из неё.</summary>
         public float DodgePoseTimeConstant => _dodgePoseTimeConstant;
 
-        /// <summary>
-        /// За сколько тиков поза удара отдаёт кости процедурной стойке, когда действие кончилось.
-        /// </summary>
-        /// <remarks>
-        /// Число ощущений, а не правило боя: симуляция к этому моменту уже вышла из действия,
-        /// и следующий удар может начаться прямо посреди возврата — он просто перебьёт его
-        /// своим замахом.
-        /// </remarks>
+        /// <summary>За сколько тиков поза удара отдаёт кости стойке, когда действие кончилось.</summary>
+        /// <remarks>Число ощущений, а не правило боя: следующий удар может начаться посреди возврата и перебить его.</remarks>
         public int StrikeReleaseTicks => _strikeReleaseTicks;
 
         /// <summary>Сколько тиков прерванный удар продолжает движение, гасясь.</summary>
-        /// <remarks>
-        /// Больше обычного возврата, и намеренно: обычный отдаёт кости после <b>доигранного</b>
-        /// удара, которому двигаться уже некуда, а прерванный гасят в начале активной фазы —
-        /// то есть ровно там, где начинается видимый рез.
-        /// </remarks>
+        /// <remarks>Дольше обычного возврата: прерванный гасят в начале активной фазы, там, где рез только начинается.</remarks>
         public int StrikeInterruptTicks => _strikeInterruptTicks;
 
-        /// <summary>
-        /// На сколько градусов корпус и ноги разворачиваются от курса взгляда, пока игрок целится.
-        /// </summary>
+        /// <summary>На сколько градусов таз, корпус и стопы разворачиваются от взгляда, пока игрок целится.</summary>
         /// <remarks>
-        /// Так стоит настоящий лучник: корпус боком к цели, руки на линии выстрела, голова
-        /// повёрнута обратно. Нам это нужно ради читаемости — со стороны камеры натяжение
-        /// видно в профиль, а не в спину.
-        ///
-        /// Разворачиваются только таз, корпус и стопы. Кисти остаются там, куда их поставила
-        /// поза, то есть на линии выстрела, а голова — на курсе взгляда: она и даёт тот самый
-        /// встречный поворот.
+        /// Лучник стоит боком — со стороны камеры натяжение видно в профиль. Кисти остаются на линии
+        /// выстрела, голова на курсе взгляда: встречный поворот получается сам.
         /// </remarks>
         public float AimStanceDegrees => _aimStanceDegrees;
 
-        /// <summary>За сколько секунд стойка приходит в разворот и обратно.</summary>
         public float AimStanceTimeConstant => _aimStanceTimeConstant;
     }
 }
