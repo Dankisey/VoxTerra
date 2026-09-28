@@ -45,7 +45,7 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private StatusStackScope _stackScope;
 
         [Tooltip("Whether the status is dropped when the target dies.")]
-        [SerializeField] private bool _removeOnDeath;
+        [SerializeField] private bool _removeOnDeath = REMOVED_ON_DEATH;
 
         [Tooltip("How many separate sources may hold this status on one target at once.")]
         [Min(1)] [SerializeField] private int _maximumSourceInstances = SINGLE_SOURCE;
@@ -78,7 +78,6 @@ namespace _Project.Code.Shared.Combat
             definition.SetId(id);
             definition._durationTicks = durationTicks;
             definition._periodTicks = periodTicks;
-            definition._removeOnDeath = REMOVED_ON_DEATH;
             definition._periodicEffects = new List<CombatEffectData>(periodicEffects);
 
             return definition;
