@@ -4,23 +4,13 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>
-    /// Движение существа у отладочного водителя: куда оно хочет идти в выбранном режиме,
-    /// как поворачивает и как держится за землю.
-    /// </summary>
+    /// <summary>Движение существа у отладочного водителя: куда оно хочет в режиме, как поворачивает и держится за землю.</summary>
     /// <remarks>
-    /// Это не симуляция и не ИИ, а подставка для глаз: существо в вехе M6 живёт только
-    /// у клиента, и двигать его по тикам незачем — оно ничего не решает в игре. Поэтому
-    /// шаг кадровый, по <c>deltaTime</c>, и столкновений у тела нет: существо просто стоит
-    /// на верхней грани блока под собой.
-    ///
-    /// Две вещи всё же взяты всерьёз, потому что без них походку не проверить. Существо
-    /// <b>не забирается на стену</b>: уступ выше <see cref="CreatureDebugSettings.MaxStepUp"/>
-    /// останавливает его, как и обрыв глубже <see cref="CreatureDebugSettings.MaxStepDown"/>.
-    /// И корпус догоняет смену высоты <b>сглаженно</b>: скачок на блок за кадр читался бы
-    /// как подпрыгивание самого шагателя.
-    ///
-    /// Класс чистый — без Unity-объектов, — чтобы проверить его тестом на настоящих блоках.
+    /// Подставка для глаз, а не симуляция: существо в M6 живёт только у клиента, поэтому шаг
+    /// кадровый и столкновений у тела нет. Всерьёз взяты две вещи, без которых походку не проверить:
+    /// уступ выше <see cref="CreatureDebugSettings.MaxStepUp"/> и обрыв глубже
+    /// <see cref="CreatureDebugSettings.MaxStepDown"/> останавливают существо, а высоту корпус
+    /// догоняет сглаженно. Класс без Unity-объектов — его проверяют тестом на настоящих блоках.
     /// </remarks>
     public sealed class CreatureDebugMotion
     {
@@ -57,10 +47,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// <summary>Упёрлось ли существо в этом кадре в стену или в обрыв.</summary>
         public bool IsBlocked => _isBlocked;
 
-        /// <summary>
-        /// Начинает режим с текущего места: круг ложится справа от существа, прямая идёт
-        /// вперёд по его курсу.
-        /// </summary>
+        /// <summary>Начинает режим с текущего места: круг ложится справа, прямая идёт вперёд по курсу.</summary>
         public void Restart(CreatureDebugSettings settings)
         {
             _lineDirection = ForwardOf(_yaw);
@@ -76,14 +63,18 @@ namespace _Project.Code.Client.Presentation.Creatures
             float speed,
             float deltaTime,
             IWorld world,
-            CreatureDebugSettings settings)
+            CreatureDebugSettings settings
+        )
         {
             _isBlocked = false;
 
             if (speed > 0f && TryDesiredDirection(mode, target, settings, out float3 direction))
             {
                 Turn(direction, settings.TurnDegreesPerSecond, deltaTime);
-                Advance(mode, speed * AlignedShareOf(direction, settings.TurningSpeedShare), deltaTime, world, settings);
+
+                // Доля считается после поворота: она смотрит на уже довёрнутый курс.
+                float alignedSpeed = speed * AlignedShareOf(direction, settings.TurningSpeedShare);
+                Advance(mode, alignedSpeed, deltaTime, world, settings);
             }
 
             _renderedHeight = FootStepper.SmoothedScalar(_renderedHeight, _position.y, deltaTime, settings.HeightTimeConstant);
@@ -121,8 +112,9 @@ namespace _Project.Code.Client.Presentation.Creatures
             float distance = math.length(radial);
             float3 outward = distance > math.EPSILON ? radial / distance : -RightOf(_yaw);
             float3 tangent = math.cross(math.up(), outward);
+            float radiusCorrection = (radius - distance) / radius;
 
-            return math.normalizesafe(tangent + outward * ((radius - distance) / radius));
+            return math.normalizesafe(tangent + outward * radiusCorrection);
         }
 
         private float3 LineDirection(float length)
@@ -151,14 +143,8 @@ namespace _Project.Code.Client.Presentation.Creatures
             return distance > stopDistance;
         }
 
-        /// <summary>
-        /// Какую долю скорости существо берёт, смотря под углом к цели.
-        /// </summary>
-        /// <remarks>
-        /// Косинус угла: прямо на цель — полная скорость, боком — остаток, спиной — тоже
-        /// остаток. Так существо, которому надо назад, почти стоит и разворачивается на месте,
-        /// а не описывает петлю: этого прямо попросил пользователь.
-        /// </remarks>
+        /// <summary>Доля скорости при взгляде под углом к цели: косинус угла, но не меньше остатка на разворот.</summary>
+        /// <remarks>Существо, которому надо назад, почти стоит и разворачивается на месте, а не описывает петлю — так просил пользователь.</remarks>
         private float AlignedShareOf(float3 direction, float turningShare)
         {
             float alignment = math.dot(ForwardOf(_yaw), direction);
@@ -177,9 +163,8 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         /// <summary>Шаг вперёд по курсу, если впереди есть на что встать.</summary>
         /// <remarks>
-        /// Существо идёт туда, куда смотрит, а не туда, куда хочет: так оно поворачивает
-        /// на ходу по дуге, как живое, а не боком. Упёрлось — на прямой разворачивается,
-        /// в остальных режимах просто стоит и доворачивает.
+        /// Идёт туда, куда смотрит, а не туда, куда хочет, — поэтому поворачивает дугой, а не боком.
+        /// Упёрлось — на прямой разворачивается, в остальных режимах стоит и доворачивает.
         /// </remarks>
         private void Advance(CreatureDebugMode mode, float speed, float deltaTime, IWorld world, CreatureDebugSettings settings)
         {
@@ -203,7 +188,9 @@ namespace _Project.Code.Client.Presentation.Creatures
             if (FootStepper.TryFindGround(world, point, settings.MaxStepUp, settings.MaxStepDown, out ground) == false)
                 return false;
 
-            return ground - _position.y <= settings.MaxStepUp;
+            float rise = ground - _position.y;
+
+            return rise <= settings.MaxStepUp;
         }
 
         private static float3 Flat(float3 vector)

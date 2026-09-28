@@ -117,13 +117,17 @@ Editor целиком (vox-парсер разбит). **Shared целиком**
 `WeaponVisual` с флагом стойки; цепочки конструкторов поз свёрнуты в один с необязательными
 параметрами.
 
+**Client/Presentation/Creatures** (2026-09-28): `CreatureSpeciesValidation` → `CreatureSpeciesValidator`;
+ноги арматуры считает одна `CreatureLegLayout.LegsOf` (`LegCountOf` удалён); длинные методы позера,
+раскладки ног и отладочного водителя разбиты на именованные шаги.
+
 Пользователь проверил в игре только ввод. Остальное — компиляция и edit-mode тесты (на 2026-09-28 — 549/549)
 и smoke-прогон.
 
 ## Очередь
 
-1. Client/Presentation: Creatures (~1.2 тыс. строк), Characters (~8.3 — самое большое,
-   шагатель: перед правкой читать `locomotion-debug-log.md`).
+1. Client/Presentation/Characters (~8.3 тыс. строк — самое большое; шагатель: перед правкой
+   читать `locomotion-debug-log.md`).
 2. Tests — последними и только оформление; имена тестов как правила фразой.
 
 Находки, отложенные при переписывании Shared, — в `debts.md` (выход из Play и `ChunkMeshJob`,

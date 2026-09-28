@@ -9,30 +9,26 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Zenject;
+using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>
-    /// Отладочный водитель существ: спавнит существо рядом с игроком и гоняет его по миру
-    /// без всякого ИИ.
-    /// </summary>
+    /// <summary>Отладочный водитель: спавнит существо рядом с игроком и гоняет его по миру без ИИ.</summary>
     /// <remarks>
-    /// Единственный способ увидеть результат вехи M6: ИИ появится только в M7, а походку
-    /// четвероногого надо принять глазами раньше. Поэтому водитель делается до арматур,
-    /// а не после, и живёт в обычной сборке, а не в редакторе — проверка идёт в билде.
-    ///
-    /// Клавиши: <b>F11</b> — следующий вид, после последнего существо убирается;
-    /// <b>F12</b> — следующий режим; <b>минус</b> и <b>равно</b> — скорость ниже и выше.
-    /// Оверлей в левом нижнем углу показывает вид, режим, скорость и идущую походку.
-    ///
-    /// Существо живёт только у этого клиента: в симуляции и в сети его нет, и второе окно
-    /// его не видит. Это граница вехи, а не недосмотр.
+    /// Способ принять походку глазами до ИИ вехи M7, поэтому живёт в обычной сборке, а не в редакторе.
+    /// F11 — следующий вид, после последнего существо убирается; F12 — следующий режим; минус и равно —
+    /// скорость. Существо только у этого клиента: в симуляции и сети его нет — это граница вехи.
     /// </remarks>
     public sealed class CreatureDebugDriver : IInitializable, ITickable, ILateTickable, IDisposable
     {
         private const string OVERLAY_NAME = "CreatureDebugOverlay";
         private const int OVERLAY_LINES = 6;
         private const int OVERLAY_WIDTH = 460;
+        private const int NO_SPECIES = -1;
+        private const bool IS_GROUNDED = true;
+
+        /// <summary>Во сколько раз шире обычного шага ищется земля под новым существом.</summary>
+        private const float SPAWN_GROUND_SEARCH_SCALE = 2f;
 
         private static readonly CreatureDebugMode[] Modes = (CreatureDebugMode[])Enum.GetValues(typeof(CreatureDebugMode));
 
@@ -46,7 +42,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         private DebugOverlayView _overlay;
         private CreatureBody _body;
         private CreatureDebugMotion _motion;
-        private int _speciesIndex = -1;
+        private int _speciesIndex = NO_SPECIES;
         private int _modeIndex;
         private int _speedIndex;
         private float3 _crosshairTarget;
@@ -55,7 +51,8 @@ namespace _Project.Code.Client.Presentation.Creatures
             CreatureDebugSettings settings,
             CreatureAssembler assembler,
             CharacterViewRegistry characters,
-            IWorld world)
+            IWorld world
+        )
         {
             _settings = settings;
             _assembler = assembler;
@@ -86,15 +83,15 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <remarks>
-        /// Позу существо получает в позднем проходе, после движения корня: шагатель считает
-        /// скорость тела по смещению корня, и в обычном проходе он увидел бы прошлый кадр.
+        /// Поза — в позднем проходе, после движения корня: шагатель берёт скорость тела по его смещению,
+        /// и в обычном проходе увидел бы прошлый кадр.
         /// </remarks>
         public void LateTick()
         {
             if (_body == null)
                 return;
 
-            CreaturePoser.Pose(_body, true, Time.deltaTime, _world);
+            CreaturePoser.Pose(_body, IS_GROUNDED, Time.deltaTime, _world);
             _overlay.SetText(BuildText());
         }
 
@@ -103,7 +100,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             _body?.Destroy();
 
             if (_overlay != null)
-                UnityEngine.Object.Destroy(_overlay.gameObject);
+                Object.Destroy(_overlay.gameObject);
         }
 
         private void ReadKeys()
@@ -120,10 +117,7 @@ namespace _Project.Code.Client.Presentation.Creatures
                 return;
 
             if (keyboard.f12Key.wasPressedThisFrame)
-            {
-                _modeIndex = (_modeIndex + 1) % Modes.Length;
-                _motion.Restart(_settings);
-            }
+                SwitchToNextMode();
 
             if (keyboard.minusKey.wasPressedThisFrame)
                 _speedIndex = math.max(_speedIndex - 1, 0);
@@ -132,16 +126,23 @@ namespace _Project.Code.Client.Presentation.Creatures
                 _speedIndex = math.min(_speedIndex + 1, math.max(_settings.Speeds.Count - 1, 0));
         }
 
+        private void SwitchToNextMode()
+        {
+            _modeIndex = (_modeIndex + 1) % Modes.Length;
+            _motion.Restart(_settings);
+        }
+
         /// <summary>Спавнит следующий вид перед игроком. После последнего — убирает существо.</summary>
         private void SpawnNextSpecies()
         {
-            _body?.Destroy();
-            _body = null;
+            RemoveCreature();
             _speciesIndex++;
 
-            if (_speciesIndex >= _settings.Species.Count)
+            bool hasRunOutOfSpecies = _speciesIndex >= _settings.Species.Count;
+
+            if (hasRunOutOfSpecies)
             {
-                _speciesIndex = -1;
+                _speciesIndex = NO_SPECIES;
                 HideOverlay();
 
                 return;
@@ -149,30 +150,46 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             CreatureSpecies species = _settings.Species[_speciesIndex];
 
+            if (IsAssemblable(species) == false)
+                return;
+
+            if (TryGetPlayer(out float3 playerFeet, out float playerYaw))
+                SpawnInFrontOfPlayer(species, playerFeet, playerYaw);
+        }
+
+        private void RemoveCreature()
+        {
+            _body?.Destroy();
+            _body = null;
+        }
+
+        private bool IsAssemblable(CreatureSpecies species)
+        {
             _errors.Clear();
 
-            if (CreatureSpeciesValidation.TryValidate(species, _errors) == false)
-            {
-                string errors = string.Join("\n", _errors);
+            if (CreatureSpeciesValidator.TryValidate(species, _errors))
+                return true;
 
-                Debug.LogError("Существо не собрано:\n" + errors);
+            string errors = string.Join("\n", _errors);
+            Debug.LogError("Существо не собрано:\n" + errors);
 
-                return;
-            }
+            return false;
+        }
 
-            if (TryGetPlayer(out float3 playerFeet, out float playerYaw) == false)
-                return;
-
+        /// <remarks>Лицом к игроку: так на первом же шаге видно и морду, и ноги.</remarks>
+        private void SpawnInFrontOfPlayer(CreatureSpecies species, float3 playerFeet, float playerYaw)
+        {
             float3 forward = new float3(math.sin(playerYaw), 0f, math.cos(playerYaw));
             float3 spot = playerFeet + forward * _settings.SpawnDistance;
+            float searchUp = _settings.MaxStepUp * SPAWN_GROUND_SEARCH_SCALE;
+            float searchDown = _settings.MaxStepDown * SPAWN_GROUND_SEARCH_SCALE;
 
-            if (FootStepper.TryFindGround(_world, spot, _settings.MaxStepUp * 2f, _settings.MaxStepDown * 2f, out float ground))
+            if (FootStepper.TryFindGround(_world, spot, searchUp, searchDown, out float ground))
                 spot.y = ground;
 
-            // Существо ставится лицом к игроку: так на первом же шаге видно и морду, и ноги.
-            float yaw = playerYaw + math.PI;
+            float yawTowardsPlayer = playerYaw + math.PI;
 
-            _motion = new CreatureDebugMotion(spot, yaw);
+            _motion = new CreatureDebugMotion(spot, yawTowardsPlayer);
             _motion.Restart(_settings);
             _body = _assembler.Assemble(species, spot, _motion.Rotation);
 
@@ -219,10 +236,8 @@ namespace _Project.Code.Client.Presentation.Creatures
                 if (character.IsOwner == false)
                     continue;
 
-                feet = character.FeetPosition;
-
                 Vector3 forward = character.Rig.transform.forward;
-
+                feet = character.FeetPosition;
                 yaw = math.atan2(forward.x, forward.z);
 
                 return true;
@@ -238,13 +253,14 @@ namespace _Project.Code.Client.Presentation.Creatures
         {
             Gait gait = _body.Species.Gaits[_body.Feet.GaitIndex];
             string speed = Speed.ToString("0.0");
+            string blockedLine = _motion.IsBlocked ? "Blocked by a wall or a cliff" : string.Empty;
 
             _text.Clear();
             _text.AppendLine("Creature: " + _body.Species.SpeciesName + "   (F11 next / remove)");
             _text.AppendLine("Mode: " + Mode + "   (F12 next)");
             _text.AppendLine("Speed: " + speed + " m/s   (- and = change)");
             _text.AppendLine("Gait: " + gait.Name);
-            _text.AppendLine(_motion.IsBlocked ? "Blocked by a wall or a cliff" : string.Empty);
+            _text.AppendLine(blockedLine);
 
             return _text.ToString();
         }

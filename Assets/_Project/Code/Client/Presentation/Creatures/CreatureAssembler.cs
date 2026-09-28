@@ -4,22 +4,17 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>
-    /// Собирает существо: кладёт модель арматуры под пустой корень, привязывает к ней вью
-    /// и вешает части тела на кости.
-    /// </summary>
+    /// <summary>Собирает существо: кладёт модель арматуры под пустой корень, привязывает вью и вешает части на кости.</summary>
     /// <remarks>
-    /// Путь тот же, что у игрока, и держится на тех же классах: кости ищет
-    /// <see cref="CharacterRigView"/> по описанию арматуры, часть на кость ставит
-    /// <see cref="BonePlacement"/>. Отличие одно — у игрока вью и арматура лежат в сетевом
-    /// префабе, а существо собирается кодом целиком, поэтому вью привязывается к арматуре
-    /// явно, после того как модель легла внутрь.
-    ///
-    /// Цвет части ставится через <see cref="MaterialPropertyBlock"/>, как у частей игрока:
-    /// у материала персонажа тонировка объявлена instanced.
+    /// Путь тот же, что у игрока, на тех же <see cref="CharacterRigView"/> и <see cref="BonePlacement"/>.
+    /// Отличие одно: у игрока вью лежит в сетевом префабе, а существо собирается кодом, поэтому вью
+    /// привязывается к арматуре явно, когда модель уже легла внутрь.
     /// </remarks>
     public sealed class CreatureAssembler
     {
+        /// <summary>Существа собираются в натуральную величину: масштаб корня — единица.</summary>
+        private const float NATURAL_SCALE = 1f;
+
         private static readonly int TintId = Shader.PropertyToID("_Tint");
 
         private readonly Material _material;
@@ -30,35 +25,36 @@ namespace _Project.Code.Client.Presentation.Creatures
             _material = material;
         }
 
-        /// <summary>Собирает существо в точке ступней с заданным курсом.</summary>
         public CreatureBody Assemble(CreatureSpecies species, Vector3 feetPosition, Quaternion rotation)
         {
             GameObject root = new GameObject(species.SpeciesName);
-
             root.transform.SetPositionAndRotation(feetPosition, rotation);
 
             CharacterRigView rig = root.AddComponent<CharacterRigView>();
-
             Object.Instantiate(species.Model, root.transform, false);
             rig.Bind(species.Rig);
 
-            for (int i = 0; i < species.Parts.Count; i++)
-                CreatePart(rig, species.Parts[i]);
+            foreach (CreaturePart part in species.Parts)
+                CreatePart(rig, part);
 
             LegPairLayout[] pairs = CreatureLegLayout.PairsOf(
                 rig,
-                1f,
+                NATURAL_SCALE,
                 species.Animation,
                 species.BodyFront,
                 species.BodyBack,
                 species.BodyHalfWidth,
-                out CreatureBone[] footBones);
+                out CreatureBone[] footBones
+            );
+
             FootPlacement feet = new FootPlacement(species.Gaits);
-            Vector3 rearJoint = CreatureLegLayout.JointRestOf(rig, pairs.Length - 1);
+            int rearPair = pairs.Length - 1;
+            Vector3 rearJoint = CreatureLegLayout.JointRestOf(rig, rearPair);
 
             return new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint);
         }
 
+        /// <remarks>Цвет — через <see cref="MaterialPropertyBlock"/>: тонировка у материала персонажа instanced.</remarks>
         private void CreatePart(CharacterRigView rig, CreaturePart part)
         {
             Transform bone = rig.BoneOf(part.Bone);

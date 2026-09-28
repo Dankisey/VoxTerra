@@ -103,7 +103,7 @@ namespace _Project.Code.Tests.Characters
         {
             List<string> errors = new List<string>();
 
-            Assert.IsTrue(CreatureSpeciesValidation.TryValidate(_species, errors), string.Join("\n", errors));
+            Assert.IsTrue(CreatureSpeciesValidator.TryValidate(_species, errors), string.Join("\n", errors));
         }
 
         /// <summary>Собранное существо нашло все свои кости и разложило ноги на два пояса.</summary>

@@ -5,18 +5,11 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>
-    /// Вид существа с точки зрения отображения: на какой арматуре оно собрано, из каких частей
-    /// и как ходит.
-    /// </summary>
+    /// <summary>Вид существа глазами отображения: арматура, части и походки.</summary>
     /// <remarks>
-    /// Живёт в клиенте, потому что в вехе M6 существо целиком локальное: его нет ни в симуляции,
-    /// ни в сети. Мобам вехи M7 понадобятся и серверные числа вида — здоровье, скорости, атаки, —
-    /// и они лягут в свой ассет в <c>Shared</c>, а этот останется его картинкой.
-    ///
-    /// <b>Настройки анимации у вида свои.</b> Шагатель читает из них только ноги, но ноги
-    /// у зверя другие: уже стойка, другая доля вылета, ниже дуга шага. Руки, корпус и боевые
-    /// позы в них могут ссылаться на ассеты персонажа — их у существа никто не читает.
+    /// В клиенте, потому что в M6 существо локальное. Серверные числа мобов M7 лягут в свой ассет
+    /// в <c>Shared</c>, а этот останется картинкой. Настройки анимации свои: шагатель читает только
+    /// ноги, а ноги у зверя другие.
     /// </remarks>
     [CreateAssetMenu(fileName = "CreatureSpecies", menuName = "CubePG/Creatures/Creature Species")]
     public sealed class CreatureSpecies : ScriptableObject
@@ -51,24 +44,16 @@ namespace _Project.Code.Client.Presentation.Creatures
         [SerializeField] private float _bodyHalfWidth = 0.25f;
 
         public string SpeciesName => _speciesName;
-
         public CreatureRigDefinition Rig => _rig;
-
         public GameObject Model => _model;
-
         public CharacterAnimationSettings Animation => _animation;
-
         public GaitSet Gaits => _gaits;
-
         public IReadOnlyList<CreaturePart> Parts => _parts;
 
-        /// <summary>
-        /// Где кончается тело спереди, вдоль курса от корня. Под этим краем передний пояс
-        /// ищет опору, чтобы голова не въезжала в уступ раньше пояса.
-        /// </summary>
+        /// <summary>Край тела спереди: под ним передний пояс ищет опору, чтобы голова не въезжала в уступ.</summary>
         public float BodyFront => _bodyFront;
 
-        /// <summary>Где кончается тело сзади. Отрицательное число.</summary>
+        /// <summary>Край тела сзади. Отрицательное число.</summary>
         public float BodyBack => _bodyBack;
 
         public float BodyHalfWidth => _bodyHalfWidth;

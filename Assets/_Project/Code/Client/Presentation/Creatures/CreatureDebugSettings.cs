@@ -3,15 +3,8 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>
-    /// Настройки отладочного водителя существ: кого он умеет спавнить и как гоняет.
-    /// </summary>
-    /// <remarks>
-    /// Водитель — единственный способ увидеть результат вехи M6 до появления ИИ, поэтому
-    /// его числа лежат в ассете и крутятся в инспекторе прямо в игре, а не в коде.
-    /// Скорости — это точки проверки походок, а не игровые скорости существ: те появятся
-    /// у мобов в вехе M7.
-    /// </remarks>
+    /// <summary>Настройки отладочного водителя существ: кого он спавнит и как гоняет.</summary>
+    /// <remarks>Скорости — точки проверки походок, а не игровые скорости существ: те появятся у мобов M7.</remarks>
     [CreateAssetMenu(fileName = "CreatureDebugSettings", menuName = "CubePG/Creatures/Creature Debug Settings")]
     public sealed class CreatureDebugSettings : ScriptableObject
     {
@@ -62,31 +55,19 @@ namespace _Project.Code.Client.Presentation.Creatures
         [SerializeField] private float _crosshairDistance = 60f;
 
         public IReadOnlyList<CreatureSpecies> Species => _species;
-
         public IReadOnlyList<float> Speeds => _speeds;
-
         public float TurnDegreesPerSecond => _turnDegreesPerSecond;
 
-        /// <summary>
-        /// Какая доля скорости остаётся, пока существо смотрит мимо цели. Чем меньше,
-        /// тем больше оно разворачивается на месте, а не по дуге.
-        /// </summary>
+        /// <summary>Доля скорости, пока существо смотрит мимо цели: меньше — больше разворачивается на месте.</summary>
         public float TurningSpeedShare => _turningSpeedShare;
 
         public float CircleRadius => _circleRadius;
-
         public float LineLength => _lineLength;
-
         public float StopDistance => _stopDistance;
-
         public float SpawnDistance => _spawnDistance;
-
         public float MaxStepUp => _maxStepUp;
-
         public float MaxStepDown => _maxStepDown;
-
         public float HeightTimeConstant => _heightTimeConstant;
-
         public float CrosshairDistance => _crosshairDistance;
     }
 }

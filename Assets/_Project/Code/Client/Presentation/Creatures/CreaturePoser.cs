@@ -6,25 +6,23 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>
-    /// Правит кости существа за кадр: ведёт шагатель и ставит стопы в найденные точки мира.
-    /// </summary>
+    /// <summary>Правит кости существа за кадр: ведёт шагатель, наклоняет и качает корпус, ставит стопы.</summary>
     /// <remarks>
-    /// Тот же процедурный слой, что у игрока, без его человеческих надстроек: у существа нет
-    /// ни кистей, ни боевых поз, ни взгляда. Колена в кадре нет и здесь — конечности
-    /// плавающие, кость стопы ставится прямо в точку, а достижимое множество держит сам
-    /// шагатель (<see cref="FootStepper.ConstrainedToJoint"/>).
-    ///
-    /// <b>Система координат — корень существа.</b> Его двигает водитель, и шагатель считает
-    /// скорость тела по смещению этого же объекта: стопы отвечают тому, что видно на экране.
+    /// Тот же процедурный слой, что у игрока, без кистей, боевых поз и взгляда. Колена нет: кость
+    /// стопы ставится прямо в точку, досягаемость держит шагатель. Считается всё в осях корня,
+    /// который двигает водитель, — по его же смещению шагатель берёт скорость тела.
     /// </remarks>
     public static class CreaturePoser
     {
-        /// <summary>Какую долю размаха волны берёт изгиб позвоночника.</summary>
         private const float SPINE_WAVE_SHARE = 0.5f;
-
-        /// <summary>За сколько секунд волна корпуса гаснет и возвращается.</summary>
         private const float WAVE_FADE_TIME_CONSTANT = 0.1f;
+        private const float FULL_TURN = 2f * math.PI;
+        private const float QUARTER_TURN = 0.5f * math.PI;
+        private const float WAVE_ON = 1f;
+        private const float WAVE_OFF = 0f;
+        private const float HALF = 0.5f;
+        private const float WHOLE_TORSO = 1f;
+        private const int FRONT_PAIR = 0;
 
         public static void Pose(CreatureBody body, bool isGrounded, float deltaTime, IWorld world)
         {
@@ -37,60 +35,62 @@ namespace _Project.Code.Client.Presentation.Creatures
                 isGrounded,
                 deltaTime,
                 world,
-                body.Species.Animation);
+                body.Species.Animation
+            );
 
-            // Корпус ставится до стоп: кости стоп — дети таза, и сдвинь таз после них,
-            // он унёс бы с собой уже поставленные стопы.
-            if (body.Feet.PairCount > 1)
+            // Корпус ставится до стоп: кости стоп — дети таза, и таз, сдвинутый после, унёс бы их.
+            bool hasSeveralPairs = body.Feet.PairCount > 1;
+
+            if (hasSeveralPairs)
             {
                 PitchBody(body);
                 WaveBody(body, deltaTime);
             }
 
-            for (int leg = 0; leg < body.FootBones.Length; leg++)
-            {
-                BonePlacement.PlaceInWorld(
-                    body.Rig,
-                    body.FootBones[leg],
-                    body.Feet.FootOf(leg),
-                    body.Feet.FootYawOf(leg),
-                    body.Feet.FootPitchOf(leg));
-            }
+            PlaceFeet(body);
         }
 
-        /// <summary>
-        /// Ставит таз на задний пояс и наклоняет корпус к переднему.
-        /// </summary>
+        /// <summary>Ставит таз в сустав заднего пояса и наклоняет позвоночник к суставу переднего.</summary>
         /// <remarks>
-        /// У каждого пояса своя высота опоры, и на уступе передний оказывается выше заднего.
-        /// Корпус, оставленный ровным, висел бы над уступом передом в воздухе, а передние
-        /// ноги не доставали бы до ступени. Поэтому таз — корень всей иерархии — встаёт
-        /// в сустав заднего пояса и поворачивается вокруг поперечной оси так, чтобы
-        /// позвоночник смотрел на сустав переднего. Шея, голова, хвост и торс едут за ним
-        /// по иерархии сами.
+        /// На уступе передний пояс выше заднего: ровный корпус висел бы передом в воздухе, и передние
+        /// ноги не доставали бы до ступени. Шея, голова, хвост и торс едут за тазом по иерархии.
         /// </remarks>
-        /// <summary>
-        /// Качает корпус волной, если её просит идущая походка.
-        /// </summary>
+        private static void PitchBody(CreatureBody body)
+        {
+            CharacterRigView rig = body.Rig;
+            Transform root = rig.transform;
+            CreatureBone rootBone = rig.Definition.RootBone;
+            Transform hips = rig.BoneOf(rootBone);
+
+            if (hips == null)
+                return;
+
+            float3 front = body.Feet.HipOf(FRONT_PAIR);
+            float3 rear = body.Feet.HipOf(RearPairOf(body));
+            Vector3 frontFromRear = Quaternion.Inverse(root.rotation) * (Vector3)(front - rear);
+            float pitchDegrees = math.degrees(math.atan2(frontFromRear.y, frontFromRear.z));
+            Quaternion pitched = root.rotation * Quaternion.AngleAxis(-pitchDegrees, Vector3.right);
+            Vector3 hipsFromRearJoint = rig.RestPositionOf(rootBone) - body.RearJointRest;
+
+            hips.SetPositionAndRotation((Vector3)rear + pitched * hipsFromRearJoint, pitched * rig.RestRotationOf(rootBone));
+        }
+
+        /// <summary>Качает корпус волной, если её просит идущая походка.</summary>
         /// <remarks>
-        /// Весь корпус качается вокруг середины между поясами — перед вверх, зад вниз
-        /// и обратно, раз за цикл, — а позвоночник гнётся на четверть цикла позже. Из двух
-        /// сдвинутых по фазе движений и складывается волна, а не простое кивание.
-        /// Стопы после этого ставятся в свои точки мира и от волны не зависят.
+        /// Корпус качается вокруг середины между поясами, а позвоночник гнётся на четверть цикла
+        /// позже: из двух сдвинутых движений складывается волна, а не кивание. На уступе волна
+        /// гаснет — там зверь карабкается, а не скачет.
         /// </remarks>
         private static void WaveBody(CreatureBody body, float deltaTime)
         {
-            float wanted = IsAnyPairHopping(body.Feet) ? 0f : 1f;
-
-            body.WaveWeight = FootStepper.SmoothedScalar(body.WaveWeight, wanted, deltaTime, WAVE_FADE_TIME_CONSTANT);
+            float wantedWeight = IsAnyPairHopping(body.Feet) ? WAVE_OFF : WAVE_ON;
+            body.WaveWeight = FootStepper.SmoothedScalar(body.WaveWeight, wantedWeight, deltaTime, WAVE_FADE_TIME_CONSTANT);
 
             float amplitude = body.Species.Gaits[body.Feet.GaitIndex].BodyWaveDegrees * body.WaveWeight;
 
-            // Изгиб кладётся поверх позы покоя позвоночника, а не поверх прошлого кадра:
-            // таз ставится заново каждый кадр, а локальный поворот позвоночника живёт между
-            // кадрами, и поворот поверх него копился — корпус за пару секунд сгибался на 27°.
-            // Сбрасывается и без волны, иначе после быстрой походки изгиб застыл бы.
-            body.Rig.RestoreTorso(1f);
+            // Изгиб кладётся поверх позы покоя, а не прошлого кадра: иначе он копился и за пару
+            // секунд сгибал корпус на 27°. Сбрасывается и без волны, чтобы изгиб не застыл.
+            body.Rig.RestoreTorso(WHOLE_TORSO);
 
             if (amplitude <= 0f)
                 return;
@@ -102,15 +102,32 @@ namespace _Project.Code.Client.Presentation.Creatures
             if (hips == null)
                 return;
 
-            float cycle = 2f * math.PI * body.Feet.GaitPhase;
+            float cycle = FULL_TURN * body.Feet.GaitPhase;
             Vector3 right = rig.transform.right;
-            Vector3 middle = (Vector3)(body.Feet.HipOf(0) + body.Feet.HipOf(body.Feet.PairCount - 1)) * 0.5f;
+            Vector3 middle = (Vector3)(body.Feet.HipOf(FRONT_PAIR) + body.Feet.HipOf(RearPairOf(body))) * HALF;
             Quaternion rock = Quaternion.AngleAxis(-amplitude * math.sin(cycle), right);
 
             hips.SetPositionAndRotation(middle + rock * (hips.position - middle), rock * hips.rotation);
 
-            if (spine != null)
-                spine.rotation = Quaternion.AngleAxis(amplitude * SPINE_WAVE_SHARE * math.sin(cycle - 0.5f * math.PI), right) * spine.rotation;
+            if (spine == null)
+                return;
+
+            float spineBendDegrees = amplitude * SPINE_WAVE_SHARE * math.sin(cycle - QUARTER_TURN);
+            spine.rotation = Quaternion.AngleAxis(spineBendDegrees, right) * spine.rotation;
+        }
+
+        private static void PlaceFeet(CreatureBody body)
+        {
+            for (int leg = 0; leg < body.FootBones.Length; leg++)
+            {
+                BonePlacement.PlaceInWorld(
+                    body.Rig,
+                    body.FootBones[leg],
+                    body.Feet.FootOf(leg),
+                    body.Feet.FootYawOf(leg),
+                    body.Feet.FootPitchOf(leg)
+                );
+            }
         }
 
         private static bool IsAnyPairHopping(FootPlacement feet)
@@ -124,24 +141,9 @@ namespace _Project.Code.Client.Presentation.Creatures
             return false;
         }
 
-        private static void PitchBody(CreatureBody body)
+        private static int RearPairOf(CreatureBody body)
         {
-            CharacterRigView rig = body.Rig;
-            Transform root = rig.transform;
-            CreatureBone rootBone = rig.Definition.RootBone;
-            Transform hips = rig.BoneOf(rootBone);
-
-            if (hips == null)
-                return;
-
-            float3 front = body.Feet.HipOf(0);
-            float3 rear = body.Feet.HipOf(body.Feet.PairCount - 1);
-            Vector3 local = Quaternion.Inverse(root.rotation) * (Vector3)(front - rear);
-            float pitchDegrees = math.degrees(math.atan2(local.y, local.z));
-            Quaternion pitched = root.rotation * Quaternion.AngleAxis(-pitchDegrees, Vector3.right);
-            Vector3 hipsFromRear = rig.RestPositionOf(rootBone) - body.RearJointRest;
-
-            hips.SetPositionAndRotation((Vector3)rear + pitched * hipsFromRear, pitched * rig.RestRotationOf(rootBone));
+            return body.Feet.PairCount - 1;
         }
     }
 }

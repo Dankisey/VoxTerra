@@ -4,16 +4,11 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>
-    /// Одна часть тела существа: меш, кость, к которой он крепится, и как его на ней сдвинуть.
-    /// </summary>
+    /// <summary>Одна часть тела существа: меш, кость и как его на ней сдвинуть.</summary>
     /// <remarks>
-    /// У существ нет выбора внешности — один вид, один набор частей, — поэтому здесь нет ни
-    /// номера для сети, ни слота. Смещение и поворот заданы в осях существа (Y вверх, Z вперёд),
-    /// как у частей персонажа: в оси кости их переводит <c>BonePlacement</c>.
-    ///
-    /// Одна и та же часть может висеть на нескольких костях — у четвероногого четыре одинаковые
-    /// стопы, — поэтому меш здесь ссылка, а не владение.
+    /// Выбора внешности у существ нет, поэтому ни номера для сети, ни слота. Смещение и поворот —
+    /// в осях существа, в оси кости их переводит <c>BonePlacement</c>. Меш — ссылка: четыре стопы
+    /// четвероногого делят один.
     /// </remarks>
     [Serializable]
     public sealed class CreaturePart
@@ -37,9 +32,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         [SerializeField] private Color _tint = Color.white;
 
         public string Name => _name;
-
         public CreatureBone Bone => _bone;
-
         public Mesh Mesh => _mesh;
 
         /// <summary>Смещение от кости в осях существа, метры.</summary>

@@ -28,8 +28,6 @@
 
 ## Переименования, отложенные до своей папки
 
-- `CreatureSpeciesValidation` (Client/Presentation/Creatures) → `CreatureSpeciesValidator` — вместе
-  с переписыванием Creatures.
 - `BowMath` → имя исполнителя или раскладки натяжения (`BowDraw`?) — зовут из пяти мест.
 - `CombatMode` (Shared/Combat) конфликтует с namespace фичи, снаружи нужен алиас `CombatModeRules` —
   переименовать в него сам класс.
