@@ -9,8 +9,8 @@ namespace _Project.Code.Shared.Net
     /// <summary>Достраивает заготовку зеркала своего персонажа до сущности, которую двигает предсказание.</summary>
     /// <remarks>
     /// Добавляет только недостающие компоненты, поэтому повторный вызов безобиден.
-    /// Порядок добавления сохраняй: заряды заводятся до набора способностей и потому
-    /// считаются от пустых слотов, если набор ещё не приехал.
+    /// Порядок добавления сохраняй: набор способностей ложится до зарядов, потому что
+    /// потолок зарядов читается из набора, а без него слоты пусты и зарядов ноль.
     /// </remarks>
     internal static class PredictedEntityCompleter
     {
@@ -110,14 +110,14 @@ namespace _Project.Code.Shared.Net
 
         private static void AddMissingAbilities(GameEntity entity, BridgeCombatContent content, AbilityLoadout loadout)
         {
+            if (entity.hasAbilityLoadout == false)
+                SyncedFieldWriter.WriteAbilityLoadout(entity, loadout);
+
             if (entity.hasAbilityCharges == false)
                 AddFullCharges(entity, content);
 
             if (entity.hasAbilityCooldowns == false)
                 entity.AddAbilityCooldowns(0u, 0u, 0u);
-
-            if (entity.hasAbilityLoadout == false)
-                SyncedFieldWriter.WriteAbilityLoadout(entity, loadout);
         }
 
         private static void AddMissingEffects(GameEntity entity, MovementBody body)
