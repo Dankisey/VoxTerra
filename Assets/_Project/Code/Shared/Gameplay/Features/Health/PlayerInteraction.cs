@@ -1,0 +1,48 @@
+namespace _Project.Code.Shared.Gameplay.Features.Health
+{
+    /// <summary>Может ли один игрок задеть другого: помочь, толкнуть, ранить.</summary>
+    /// <remarks>
+    /// Союзнику помогать можно всегда, а на чужого игрока любой эффект ложится только при
+    /// взаимном PvP — иначе без PvP пинок толкал бы, а метка вешалась, хотя урона нет.
+    /// Урон строже: своей команде он не проходит даже при PvP. Не игроков это правило не касается.
+    /// </remarks>
+    public static class PlayerInteraction
+    {
+        public static bool CanAffect(GameEntity source, GameEntity target)
+        {
+            bool isBetweenPlayers = IsBetweenPlayers(source, target);
+
+            if (isBetweenPlayers == false || TeamRelation.AreAllies(source, target))
+                return true;
+
+            return IsPvPEnabled(source) && IsPvPEnabled(target);
+        }
+
+        /// <remarks>Без команды урон между игроками не проходит: не бить, пока непонятно.</remarks>
+        public static bool CanDamage(GameEntity source, GameEntity target)
+        {
+            bool isBetweenPlayers = IsBetweenPlayers(source, target);
+
+            if (isBetweenPlayers == false)
+                return true;
+
+            bool bothWantPvP = IsPvPEnabled(source) && IsPvPEnabled(target);
+            bool areOpponents = source.hasTeamId && target.hasTeamId && source.teamId.Value != target.teamId.Value;
+
+            return bothWantPvP && areOpponents;
+        }
+
+        private static bool IsBetweenPlayers(GameEntity source, GameEntity target)
+        {
+            bool isSourcePlayer = source != null && source.isEnabled && source.isPlayer;
+            bool isTargetPlayer = target != null && target.isEnabled && target.isPlayer;
+
+            return isSourcePlayer && isTargetPlayer;
+        }
+
+        private static bool IsPvPEnabled(GameEntity player)
+        {
+            return player.hasPvPEnabled && player.pvPEnabled.Value;
+        }
+    }
+}

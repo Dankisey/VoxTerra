@@ -13,6 +13,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
     {
         private const uint FIRST_BATCH_ID = 1u;
         private const uint NO_TARGET = 0u;
+        private const uint NO_SOURCE = 0u;
 
         /// <summary>По номеру пачки вампиризм находит свой урон.</summary>
         public static uint NextBatchId(GameContext game)
@@ -76,6 +77,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             if (targetNetworkId == NO_TARGET)
                 return;
 
+            bool isDamage = effect is DamageCombatEffectData;
+
+            if (isDamage == false && CanAffect(game, context.SourceNetworkId, targetNetworkId) == false)
+                return;
+
             switch (effect)
             {
                 case DamageCombatEffectData damage:
@@ -123,6 +129,15 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                     game.CreateEntity().AddParryRequest(targetNetworkId, parry.DurationTicks, parry.StaggerTicks);
                     break;
             }
+        }
+
+        /// <remarks>Урон между игроками решает свой фильтр ниже по тику: там же парирование и неуязвимость.</remarks>
+        private static bool CanAffect(GameContext game, uint sourceNetworkId, uint targetNetworkId)
+        {
+            GameEntity source = sourceNetworkId == NO_SOURCE ? null : game.GetEntityWithNetworkId(sourceNetworkId);
+            GameEntity target = game.GetEntityWithNetworkId(targetNetworkId);
+
+            return PlayerInteraction.CanAffect(source, target);
         }
 
         private static void EmitDamage(GameContext game, DamageCombatEffectData damage, in CombatEffectContext context, ushort effectId, uint targetNetworkId)

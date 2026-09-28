@@ -26,12 +26,24 @@ namespace _Project.Code.Shared.Net
             if (TryFindLivingOther(targetNetworkId, out PlayerNetworkBridge target) == false)
                 return false;
 
-            if (side == CombatTargetSide.Everyone)
-                return true;
-
             bool areAllies = AreAllies(target);
 
-            return side == CombatTargetSide.Allies ? areAllies : areAllies == false;
+            if (areAllies)
+                return side != CombatTargetSide.Enemies;
+
+            if (side == CombatTargetSide.Allies)
+                return false;
+
+            return IsMutualPvP(target);
+        }
+
+        /// <remarks>Чужой игрок без взаимного PvP целью не считается — то же правило, что <c>PlayerInteraction</c>.</remarks>
+        private bool IsMutualPvP(PlayerNetworkBridge target)
+        {
+            bool hasOwnTeam = _owner.TryGetTeam(out _, out bool isOwnPvPEnabled);
+            bool hasTargetTeam = target.TryGetTeam(out _, out bool isTargetPvPEnabled);
+
+            return hasOwnTeam && hasTargetTeam && isOwnPvPEnabled && isTargetPvPEnabled;
         }
 
         private bool AreAllies(PlayerNetworkBridge target)

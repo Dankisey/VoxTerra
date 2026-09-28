@@ -22,21 +22,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             if (target == null || target.isEnabled == false)
                 return;
 
-            bool isPlayerVersusPlayer = source != null && source.isEnabled && source.isPlayer && target.isPlayer;
-
-            if (isPlayerVersusPlayer && IsAllowedBetweenPlayers(source, target) == false)
+            if (PlayerInteraction.CanDamage(source, target) == false)
                 return;
 
             entity.isDamagePvPAccepted = true;
-        }
-
-        /// <remarks>Нужны взаимный PvP и разные команды; без команды — нельзя: не бить, пока непонятно.</remarks>
-        private static bool IsAllowedBetweenPlayers(GameEntity source, GameEntity target)
-        {
-            bool bothWantPvP = source.hasPvPEnabled && target.hasPvPEnabled && source.pvPEnabled.Value && target.pvPEnabled.Value;
-            bool areOpponents = source.hasTeamId && target.hasTeamId && source.teamId.Value != target.teamId.Value;
-
-            return bothWantPvP && areOpponents;
         }
     }
 }
