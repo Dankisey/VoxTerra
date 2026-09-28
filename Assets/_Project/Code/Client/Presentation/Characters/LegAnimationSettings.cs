@@ -25,7 +25,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How high a foot lifts during a step, as a share of leg length.")]
         [SerializeField, Range(0.05f, 0.9f)] private float _footClearanceShare = 0.35f;
 
-        [Tooltip("Upper limit on step frequency. A safety net: at the single running speed the geometry never reaches it.")]
+        [Tooltip("Upper limit on step frequency. Speed never reaches it; fast turns do, when the body spins after the camera.")]
         [SerializeField, Range(2f, 20f)] private float _maxStepsPerSecond = 12f;
 
         [Tooltip("How much of the allowed leg reach a normal step actually uses. Below one leaves room for uneven ground.")]
@@ -129,6 +129,11 @@ namespace _Project.Code.Client.Presentation.Characters
         public float FootClearanceShare => _footClearanceShare;
 
         /// <summary>Потолок частоты шагов, а не желаемая частота: частота выводится из скорости и длины шага.</summary>
+        /// <remarks>
+        /// По скорости он не срабатывает ни у одного вида. Работает на разворотах: угловой период — два предела
+        /// поворота стопы на скорость разворота, и у игрока, который крутит корпус за камерой на 720°/с, без потолка
+        /// вышло бы 24 шага в секунду. Замер 2026-09-28 — в <c>locomotion-debug-log.md</c>.
+        /// </remarks>
         public float MaxStepsPerSecond => _maxStepsPerSecond;
 
         public float MinStepsPerSecond => _minStepsPerSecond;
