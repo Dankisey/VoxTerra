@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Shared.Combat
 {
@@ -41,6 +42,12 @@ namespace _Project.Code.Shared.Combat
 
             if (hasEffectsWithoutActivePhase)
                 errors.Add(owner + ": эффекты не выпустятся без активной фазы");
+
+            // Номер снаряда в ключе предсказания ограничен битами: лишний снаряд получил бы ключ первого.
+            bool hasTooManyProjectiles = ProjectileCountOf(ability) > ProjectilePredictionKey.MAX_PROJECTILES_PER_ACTION;
+
+            if (hasTooManyProjectiles)
+                errors.Add(owner + ": снарядов больше, чем различает ключ предсказания");
 
             CombatTargetingValidator.Validate(ability.Targeting, owner, errors);
             CombatEffectsValidator.ValidateRequired(ability.Effects, owner, knownIds, errors);
@@ -124,6 +131,20 @@ namespace _Project.Code.Shared.Combat
                 errors.Add(owner + ": max targets вне предела");
 
             CombatEffectsValidator.Validate(zone.Effects, owner, knownIds, errors);
+        }
+
+        /// <summary>Сколько снарядов выпускает способность: по одному на каждый эффект «выпустить снаряд».</summary>
+        private static int ProjectileCountOf(AbilityDefinition ability)
+        {
+            int count = 0;
+
+            foreach (CombatEffectData effect in ability.Effects)
+            {
+                if (effect is SpawnProjectileCombatEffectData)
+                    count++;
+            }
+
+            return count;
         }
     }
 }

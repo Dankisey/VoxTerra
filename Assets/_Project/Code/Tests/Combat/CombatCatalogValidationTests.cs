@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -106,6 +107,33 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("ссылка на зону 7 не перечислена в каталоге"));
+        }
+
+        /// <remarks>
+        /// Ключ предсказания снаряда хранит его номер в действии тремя битами: девятый снаряд получил бы
+        /// ключ первого, и сервер подтвердил бы не ту стрелу. Ловить это обязан каталог, а не игра.
+        /// </remarks>
+        [Test]
+        public void Validate_AbilityWithMoreProjectilesThanPredictionKeysHold_Fails()
+        {
+            Fixture fixture = new Fixture();
+            ProjectileDefinition knife = fixture.Knife();
+            AbilityDefinition volley = AbilityWithProjectiles(knife, ProjectilePredictionKey.MAX_PROJECTILES_PER_ACTION + 1);
+            CombatCatalogData data = fixture.Build(new[] { volley }, new StatusDefinition[0], extraProjectiles: new[] { knife });
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("снарядов больше, чем различает ключ предсказания"));
+        }
+
+        [Test]
+        public void Validate_AbilityWithAsManyProjectilesAsPredictionKeysHold_Passes()
+        {
+            Fixture fixture = new Fixture();
+            ProjectileDefinition knife = fixture.Knife();
+            AbilityDefinition volley = AbilityWithProjectiles(knife, ProjectilePredictionKey.MAX_PROJECTILES_PER_ACTION);
+            CombatCatalogData data = fixture.Build(new[] { volley }, new StatusDefinition[0], extraProjectiles: new[] { knife });
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
         }
 
         [Test]
@@ -319,12 +347,27 @@ namespace _Project.Code.Tests.Combat
             return string.Join("\n", _errors);
         }
 
+        private static AbilityDefinition AbilityWithProjectiles(ProjectileDefinition projectile, int count)
+        {
+            CombatEffectData[] effects = new CombatEffectData[count];
+
+            for (int effect = 0; effect < count; effect++)
+                effects[effect] = new SpawnProjectileCombatEffectData(projectile);
+
+            return AbilityDefinition.Create(1, new SelfCombatTargetingData(), effects);
+        }
+
         /// <summary>Минимальный связный каталог, вокруг которого фикстуры ломают что-то одно.</summary>
         private sealed class Fixture
         {
             public readonly DamageTypeDefinition Physical = DamageTypeDefinition.Create(1);
             public readonly StatDefinition FirstStat = StatDefinition.Create(1, CombatStatKind.None, 100f);
             public readonly StatDefinition SecondStat = StatDefinition.Create(2, CombatStatKind.None, 10f);
+
+            public ProjectileDefinition Knife()
+            {
+                return ProjectileDefinition.Create(2, 10f, -1f, 0.1f, new DamageCombatEffectData(10f, Physical));
+            }
 
             public AbilityDefinition Ability(ushort id, float damage)
             {

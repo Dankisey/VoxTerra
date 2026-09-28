@@ -11,7 +11,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
     public static class ProjectilePredictionKey
     {
         /// <summary>Сколько снарядов одно действие может выпустить под своими ключами.</summary>
-        /// <remarks>Девятый снаряд одного действия получил бы ключ первого — проверяй это в валидаторе способностей.</remarks>
+        /// <remarks>Девятый снаряд одного действия получил бы ключ первого — это ловит <c>CombatDefinitionsValidator</c>.</remarks>
         public const int MAX_PROJECTILES_PER_ACTION = 1 << ORDINAL_BITS;
 
         private const int ORDINAL_BITS = 3;
