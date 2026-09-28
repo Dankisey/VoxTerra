@@ -48,3 +48,20 @@ NugetForUnity.NugetPackageInstaller.InstallIdentifier(p, refreshAssets: true, is
 **Что делать.** Дать плагину свой `asmdef`. У Zenject и FishNet он свой уже есть. На DLL это не распространяется: precompiled-сборки (Entitas, NuGet-пакеты) подключаются автоматически, пока в asmdef не выставлен `overrideReferences`.
 
 ---
+
+## Билд держался на системных сборках, которые подкладывал пакет CLI
+
+**Симптом.** После обновления `com.unity.pipeline` с 0.5 до 0.8 (2026-09-28) сборка игрока падает
+в линкере: `IL1010: Assembly 'R3.Unity' cannot be loaded due to failure in processing 'R3'
+reference`. В редакторе всё компилируется, тесты зелёные.
+
+**Причина.** `R3`, `ObservableCollections` и `MemoryPack.Core` ссылаются на
+`System.Runtime.CompilerServices.Unsafe`, а MemoryPack ещё и на `System.Collections.Immutable`.
+NuGetForUnity эти зависимости не ставит — считает, что они уже есть в Unity, и в редакторе
+они правда есть. В билд их до сих пор приносил старый `com.unity.pipeline`, а 0.8 переименовал
+свои копии с префиксом `UnityPipeline.`.
+
+**Что сделано.** Обе поставлены явно через NuGetForUnity, версии 6.0.0 из `.nuspec` самих
+пакетов, с флагом `isSlimRestoreInstall` — он пропускает проверку «уже есть в Unity»:
+`NugetPackageInstaller.InstallIdentifier(new NugetPackageIdentifier(id, "6.0.0"), true, true, true)`.
+Если NuGetForUnity при восстановлении снова решит их выкинуть — смотреть сюда.
