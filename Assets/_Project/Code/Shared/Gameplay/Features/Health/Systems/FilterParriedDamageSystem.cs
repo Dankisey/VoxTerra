@@ -44,13 +44,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
         private void DeferReply(GameEntity parrier, GameEntity attacker)
         {
-            ParryWindowComponent window = parrier.parryWindow;
-
             _game.CreateEntity().AddParryReplyRequest(
                 parrier.networkId.Value,
                 attacker.networkId.Value,
-                window.AbilityId,
-                window.EffectIndex
+                parrier.parryWindow.ReplyEffectSetId
             );
         }
 
@@ -67,7 +64,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         /// </remarks>
         private static void SpendParryWindow(GameEntity target, uint tick)
         {
-            target.ReplaceParryWindow(tick, tick, target.parryWindow.AbilityId, target.parryWindow.EffectIndex);
+            target.ReplaceParryWindow(tick, tick, target.parryWindow.ReplyEffectSetId);
         }
 
         /// <remarks>

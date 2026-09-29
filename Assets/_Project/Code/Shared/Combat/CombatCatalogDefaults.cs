@@ -31,6 +31,8 @@ namespace _Project.Code.Shared.Combat
 
         private const ushort BURN_STATUS_ID = 1;
 
+        private const ushort PARRY_STAGGER_EFFECT_SET_ID = 1;
+
         private const ushort KICK_ABILITY_ID = 1;
         private const ushort KNIFE_THROW_ABILITY_ID = 2;
         private const ushort BATTLE_CRY_ABILITY_ID = 3;
@@ -379,7 +381,11 @@ namespace _Project.Code.Shared.Combat
             AbilityDefinition leap = CreateLeap();
             AbilityDefinition smokeScreen = CreateSmokeScreen(smokeZone);
             AbilityDefinition trap = CreateTrap(trapDart);
-            AbilityDefinition parry = CreateParry();
+            EffectSetDefinition parryStagger = Named(
+                EffectSetDefinition.Create(PARRY_STAGGER_EFFECT_SET_ID, new StaggerCombatEffectData(PARRY_STAGGER_TICKS)),
+                "ParryStagger"
+            );
+            AbilityDefinition parry = CreateParry(parryStagger);
 
             MeleeWeaponDefinition katana = CreateKatana(physical);
             BowWeaponDefinition bow = CreateBow(arrow);
@@ -393,7 +399,8 @@ namespace _Project.Code.Shared.Combat
                 new[] { arrow, knife, trapDart },
                 new[] { trapZone, smokeZone },
                 DodgeDefinition.Default
-            );
+            )
+                .WithEffectSets(parryStagger);
         }
 
         private static StatDefinition CreateStat(ushort id, CombatStatKind kind, float baseValue, string name)
@@ -640,12 +647,12 @@ namespace _Project.Code.Shared.Combat
             return Named(trap, "Trap");
         }
 
-        private static AbilityDefinition CreateParry()
+        private static AbilityDefinition CreateParry(EffectSetDefinition reply)
         {
             AbilityDefinition parry = AbilityDefinition.Create(
                 PARRY_ABILITY_ID,
                 new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, new StaggerCombatEffectData(PARRY_STAGGER_TICKS))
+                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, reply)
             )
                 .WithCooldownTicks(PARRY_COOLDOWN_TICKS)
                 .WithMaxCharges(PARRY_CHARGES)

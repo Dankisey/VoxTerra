@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <remarks>Чей это эффект, запоминается вместе со сроком: к попаданию открывшее окно действие уже кончится.</remarks>
+    /// <remarks>Ответ запоминается вместе со сроком: к попаданию открывшее окно действие уже кончится.</remarks>
     public sealed class ApplyParryRequestsSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             bool isOpenNow = target.hasParryWindow && ParryWindowRules.IsOpenAt(target.parryWindow, now);
             uint openedAt = isOpenNow ? target.parryWindow.OpenedAtTick : now;
 
-            target.ReplaceParryWindow(openedAt, math.max(until, current), request.AbilityId, request.EffectIndex);
+            target.ReplaceParryWindow(openedAt, math.max(until, current), request.ReplyEffectSetId);
         }
     }
 }

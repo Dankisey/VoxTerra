@@ -67,6 +67,9 @@ namespace _Project.Code.Shared.Combat
             foreach (ZoneDefinition zone in data.Zones)
                 count += CountModifiers(zone?.Effects);
 
+            foreach (EffectSetDefinition effectSet in data.EffectSets)
+                count += CountModifiers(effectSet?.Effects);
+
             return count;
         }
 
@@ -82,8 +85,6 @@ namespace _Project.Code.Shared.Combat
                 if (effect is ModifyStatCombatEffectData)
                     count++;
 
-                if (effect is GrantParryCombatEffectData parry)
-                    count += CountModifiers(parry.ReplyEffects);
             }
 
             return count;

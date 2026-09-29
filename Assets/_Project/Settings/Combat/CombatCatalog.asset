@@ -50,6 +50,8 @@ MonoBehaviour:
     _zones:
     - {fileID: 11400000, guid: 23e96f896b69bc34c8df6e45738c9b36, type: 2}
     - {fileID: 11400000, guid: 8c75bb7dfb5eb3e49b402a4cdd8aebd2, type: 2}
+    _effectSets:
+    - {fileID: 11400000, guid: 27fb8a87945ae1c4ca9e24d478eb34e2, type: 2}
     _dodge:
       _durationTicks: 12
       _iframeStartTick: 1

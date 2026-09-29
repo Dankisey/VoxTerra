@@ -265,38 +265,46 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Окно парирования помнит номер способности и номер эффекта в ней, по ним и ищется ответ.
-        /// Выданное статусом, оно указало бы номером статуса на чужую способность.
+        /// Окно хранит номер ответа, как номер статуса, поэтому открыть его может что угодно.
+        /// Здесь окно открывает статус, и каталог при этом цел.
         /// </remarks>
         [Test]
-        public void Validate_ParryGrantedByAStatus_Fails()
+        public void Validate_ParryGrantedByAStatus_Passes()
         {
             Fixture fixture = new Fixture();
-            StatusDefinition guarding = StatusDefinition.Create(1, 30, 1, new GrantParryCombatEffectData(30));
+            EffectSetDefinition reply = EffectSetDefinition.Create(1, new StaggerCombatEffectData(30));
+            StatusDefinition guarding = StatusDefinition.Create(1, 30, 1, new GrantParryCombatEffectData(30, reply));
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
-                new[] { guarding });
+                new[] { guarding })
+                .WithEffectSets(reply);
 
-            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("парирование выдаётся только способностью"));
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
         }
 
         [Test]
-        public void Validate_ParryReplyIsCheckedLikeAnyEffectList()
+        public void Validate_ParryReplyOutsideCatalog_Fails()
         {
             Fixture fixture = new Fixture();
-            GrantParryCombatEffectData nestedParry = new GrantParryCombatEffectData(
-                30,
-                new StaggerCombatEffectData(-1),
-                new GrantParryCombatEffectData(30)
-            );
-            AbilityDefinition parry = AbilityDefinition.Create(1, new SelfCombatTargetingData(), nestedParry);
+            EffectSetDefinition forgotten = EffectSetDefinition.Create(1, new StaggerCombatEffectData(30));
+            AbilityDefinition parry = AbilityDefinition.Create(1, new SelfCombatTargetingData(), new GrantParryCombatEffectData(30, forgotten));
             CombatCatalogData data = fixture.Build(new[] { parry }, new StatusDefinition[0]);
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("ответ парирования 0: длительность stagger 0 не может быть отрицательной"));
-            Assert.That(JoinErrors(), Does.Contain("ответ парирования 0: парирование выдаётся только способностью"));
+            Assert.That(JoinErrors(), Does.Contain("ответ парирования 1 не перечислена в каталоге"));
+        }
+
+        [Test]
+        public void Validate_EffectSetIsCheckedLikeAnyEffectList()
+        {
+            Fixture fixture = new Fixture();
+            EffectSetDefinition broken = EffectSetDefinition.Create(1, new StaggerCombatEffectData(-1));
+            CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0])
+                .WithEffectSets(broken);
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("Набор эффектов 1: длительность stagger 0 не может быть отрицательной"));
         }
 
         [Test]
@@ -310,21 +318,15 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void Hash_ParryReplyChangesHash()
+        public void Hash_EffectSetContentChangesHash()
         {
             Fixture fixture = new Fixture();
-            AbilityDefinition staggering = AbilityDefinition.Create(
-                1,
-                new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(30, new StaggerCombatEffectData(30))
-            );
-            AbilityDefinition pushing = AbilityDefinition.Create(
-                1,
-                new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(30, new KnockbackCombatEffectData(8f))
-            );
-            CombatCatalogData withStagger = fixture.Build(new[] { staggering }, new StatusDefinition[0]);
-            CombatCatalogData withPush = fixture.Build(new[] { pushing }, new StatusDefinition[0]);
+            EffectSetDefinition stagger = EffectSetDefinition.Create(1, new StaggerCombatEffectData(30));
+            EffectSetDefinition push = EffectSetDefinition.Create(1, new KnockbackCombatEffectData(8f));
+            CombatCatalogData withStagger = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0])
+                .WithEffectSets(stagger);
+            CombatCatalogData withPush = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0])
+                .WithEffectSets(push);
 
             Assert.That(
                 CombatContentHash.Compute(withStagger, CombatAimParams.Default),

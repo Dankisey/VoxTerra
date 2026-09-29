@@ -42,6 +42,9 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Every zone that exists this session: traps, clouds and anything else that stands in the world.")]
         [SerializeField] private List<ZoneDefinition> _zones = new List<ZoneDefinition>();
 
+        [Tooltip("Every effect set that exists this session: named groups of effects other definitions point to, like the reply to a parry.")]
+        [SerializeField] private List<EffectSetDefinition> _effectSets = new List<EffectSetDefinition>();
+
         [Tooltip("The dodge. One for everybody, so it is not a separate asset.")]
         [SerializeField] private DodgeDefinition _dodge = DodgeDefinition.Default;
 
@@ -90,6 +93,7 @@ namespace _Project.Code.Shared.Combat
         public IReadOnlyList<WeaponDefinition> Weapons => _weapons;
         public IReadOnlyList<ProjectileDefinition> Projectiles => _projectiles;
         public IReadOnlyList<ZoneDefinition> Zones => _zones;
+        public IReadOnlyList<EffectSetDefinition> EffectSets => _effectSets;
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
         public HealthDefinition Health => _health ?? HealthDefinition.Default;
 
@@ -123,6 +127,11 @@ namespace _Project.Code.Shared.Combat
             return FindById(_zones, id);
         }
 
+        public EffectSetDefinition EffectSetById(ushort id)
+        {
+            return FindById(_effectSets, id);
+        }
+
         public AbilityDefinition AbilityById(ushort id)
         {
             return FindById(_abilities, id);
@@ -131,6 +140,13 @@ namespace _Project.Code.Shared.Combat
         public StatusDefinition StatusById(ushort id)
         {
             return FindById(_statuses, id);
+        }
+
+        public CombatCatalogData WithEffectSets(params EffectSetDefinition[] effectSets)
+        {
+            _effectSets = ListOrEmpty(effectSets);
+
+            return this;
         }
 
         public StatDefinition StatByKind(CombatStatKind kind)

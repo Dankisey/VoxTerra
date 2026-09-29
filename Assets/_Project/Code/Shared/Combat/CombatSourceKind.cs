@@ -1,6 +1,6 @@
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Откуда пришёл боевой эффект: из действия, снаряда, способности или статуса.</summary>
+    /// <summary>Откуда пришёл боевой эффект: из действия, снаряда, способности, статуса, зоны или набора эффектов.</summary>
     /// <remarks>
     /// Нужен потому, что идентификаторы этих четырёх видов живут в независимых пространствах
     /// и пересекаются: у катаны <c>CombatActionId.Katana = 1</c>, у стрелы — снаряд с тем же
@@ -15,6 +15,7 @@ namespace _Project.Code.Shared.Combat
         Projectile = 2,
         Ability = 3,
         Status = 4,
-        Zone = 5
+        Zone = 5,
+        EffectSet = 6
     }
 }

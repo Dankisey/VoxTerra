@@ -51,6 +51,7 @@ namespace _Project.Code.Shared.Combat
             AddWeapons(writer, data.Weapons);
             AddProjectiles(writer, data.Projectiles);
             AddZones(writer, data.Zones);
+            AddEffectSets(writer, data.EffectSets);
             AddDodge(writer, data.Dodge);
             AddHealth(writer, data.Health);
             writer.AddInt(data.InputBufferTicks);
@@ -252,6 +253,18 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
+        private static void AddEffectSets(CombatContentHashWriter writer, IReadOnlyList<EffectSetDefinition> definitions)
+        {
+            List<EffectSetDefinition> effectSets = SortedById(definitions);
+            writer.AddInt(effectSets.Count);
+
+            foreach (EffectSetDefinition effectSet in effectSets)
+            {
+                writer.AddUshort(effectSet.Id);
+                AddEffects(writer, effectSet.Effects);
+            }
+        }
+
         private static void AddDodge(CombatContentHashWriter writer, DodgeDefinition dodge)
         {
             writer.AddInt(dodge.DurationTicks);
@@ -375,7 +388,7 @@ namespace _Project.Code.Shared.Combat
                 case GrantParryCombatEffectData parry:
                     writer.AddByte(GRANT_PARRY_EFFECT);
                     writer.AddInt(parry.DurationTicks);
-                    AddEffects(writer, parry.ReplyEffects);
+                    writer.AddDefinition(parry.Reply);
                     break;
 
                 case SpawnZoneCombatEffectData spawnZone:

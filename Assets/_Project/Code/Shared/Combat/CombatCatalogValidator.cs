@@ -46,6 +46,9 @@ namespace _Project.Code.Shared.Combat
             foreach (ZoneDefinition zone in data.Zones)
                 CombatDefinitionsValidator.ValidateZone(zone, knownIds, errors);
 
+            foreach (EffectSetDefinition effectSet in data.EffectSets)
+                CombatDefinitionsValidator.ValidateEffectSet(effectSet, knownIds, errors);
+
             CombatStatusCycleValidator.Validate(data.Statuses, errors);
             CombatRuntimeCapacityValidator.Validate(data, errors);
 
@@ -63,10 +66,11 @@ namespace _Project.Code.Shared.Combat
             HashSet<ushort> damageTypeIds = ValidateIds(data.DamageTypes, "Тип урона", errors);
             HashSet<ushort> projectileIds = ValidateIds(data.Projectiles, "Снаряд", errors);
             HashSet<ushort> zoneIds = ValidateIds(data.Zones, "Зона", errors);
+            HashSet<ushort> effectSetIds = ValidateIds(data.EffectSets, "Набор эффектов", errors);
             ValidateIds(data.Abilities, "Способность", errors);
             ValidateIds(data.Weapons, "Оружие", errors);
 
-            return new CombatCatalogKnownIds(statusIds, statIds, damageTypeIds, projectileIds, zoneIds);
+            return new CombatCatalogKnownIds(statusIds, statIds, damageTypeIds, projectileIds, zoneIds, effectSetIds);
         }
 
         private static void ValidateAim(CombatAimParams aim, List<string> errors)

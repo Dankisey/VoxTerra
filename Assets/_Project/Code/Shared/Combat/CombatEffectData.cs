@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using SaintsField;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Combat
@@ -208,9 +206,9 @@ namespace _Project.Code.Shared.Combat
     /// <summary>Открывает окно парирования: урон в нём гаснет, а атакующий получает ответ.</summary>
     /// <remarks>
     /// Единственное место, где урон не только применяется, но и отменяется, <b>порождая
-    /// встречный эффект</b>. Ответ — обычный список эффектов, поэтому меняется в ассете, а не
-    /// в коде. Ложится он на тик позже парирования: парирование судится в фиче здоровья, ниже
-    /// процессоров эффектов, и выпущенный оттуда запрос в этом тике уже никто не исполнит.
+    /// встречный эффект</b>. Ответ — отдельный набор эффектов: окно хранит его номер, как статус
+    /// на игроке, поэтому ответ меняется выбором другого ассета, а окно может открыть что угодно.
+    /// Пустая ссылка законна — такое парирование просто гасит удар.
     /// </remarks>
     [Serializable]
     public sealed class GrantParryCombatEffectData : CombatEffectData
@@ -218,21 +216,21 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("How long the parry window stays open, in ticks.")]
         [Min(0)] [SerializeField] private int _durationTicks;
 
-        [Tooltip("Effects the attacker gets when its hit is parried. They land one tick after the parry.")]
-        [SerializeReference, ReferencePicker] private List<CombatEffectData> _replyEffects = new List<CombatEffectData>();
+        [Tooltip("What the attacker gets when its hit is parried. Lands one tick after the parry. Empty means the parry only stops the hit.")]
+        [SerializeField] private EffectSetDefinition _reply;
 
         public GrantParryCombatEffectData()
         {
         }
 
-        public GrantParryCombatEffectData(int durationTicks, params CombatEffectData[] replyEffects)
+        public GrantParryCombatEffectData(int durationTicks, EffectSetDefinition reply = null)
         {
             _durationTicks = durationTicks;
-            _replyEffects = new List<CombatEffectData>(replyEffects);
+            _reply = reply;
         }
 
         public int DurationTicks => _durationTicks;
-        public IReadOnlyList<CombatEffectData> ReplyEffects => _replyEffects;
+        public EffectSetDefinition Reply => _reply;
     }
 
     /// <summary>Ставит зону в точку, которую выбрал targeting.</summary>

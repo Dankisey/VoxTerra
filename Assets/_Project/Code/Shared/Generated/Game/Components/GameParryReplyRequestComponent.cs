@@ -11,23 +11,21 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Health.ParryReplyRequestComponent parryReplyRequest { get { return (_Project.Code.Shared.Gameplay.Features.Health.ParryReplyRequestComponent)GetComponent(GameComponentsLookup.ParryReplyRequest); } }
     public bool hasParryReplyRequest { get { return HasComponent(GameComponentsLookup.ParryReplyRequest); } }
 
-    public void AddParryReplyRequest(uint newParrierNetworkId, uint newAttackerNetworkId, ushort newAbilityId, ushort newEffectIndex) {
+    public void AddParryReplyRequest(uint newParrierNetworkId, uint newAttackerNetworkId, ushort newEffectSetId) {
         var index = GameComponentsLookup.ParryReplyRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.ParryReplyRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryReplyRequestComponent));
         component.ParrierNetworkId = newParrierNetworkId;
         component.AttackerNetworkId = newAttackerNetworkId;
-        component.AbilityId = newAbilityId;
-        component.EffectIndex = newEffectIndex;
+        component.EffectSetId = newEffectSetId;
         AddComponent(index, component);
     }
 
-    public void ReplaceParryReplyRequest(uint newParrierNetworkId, uint newAttackerNetworkId, ushort newAbilityId, ushort newEffectIndex) {
+    public void ReplaceParryReplyRequest(uint newParrierNetworkId, uint newAttackerNetworkId, ushort newEffectSetId) {
         var index = GameComponentsLookup.ParryReplyRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.ParryReplyRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryReplyRequestComponent));
         component.ParrierNetworkId = newParrierNetworkId;
         component.AttackerNetworkId = newAttackerNetworkId;
-        component.AbilityId = newAbilityId;
-        component.EffectIndex = newEffectIndex;
+        component.EffectSetId = newEffectSetId;
         ReplaceComponent(index, component);
     }
 

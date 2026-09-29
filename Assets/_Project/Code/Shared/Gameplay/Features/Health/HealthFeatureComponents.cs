@@ -86,16 +86,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     /// <summary>Окно парирования <c>[OpenedAtTick, UntilTick)</c>; израсходованное схлопывается в пустое.</summary>
     /// <remarks>
     /// Начало нужно, потому что удар судится на своём тике, в прошлом: без него удар, сделанный до нажатия
-    /// защиты, парировался бы задним числом. С окном хранится, чей это эффект — способность и номер
-    /// эффекта в ней: к попаданию открывшее окно действие кончится, а ответ атакующему лежит в том эффекте.
+    /// защиты, парировался бы задним числом. С окном хранится номер набора эффектов ответа, как номер
+    /// статуса на игроке; ноль — ответа нет, парирование просто гасит удар.
     /// </remarks>
     [Game]
     public sealed class ParryWindowComponent : IComponent
     {
         public uint OpenedAtTick;
         public uint UntilTick;
-        public ushort AbilityId;
-        public ushort EffectIndex;
+        public ushort ReplyEffectSetId;
     }
 
     [Game]
@@ -103,8 +102,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     {
         public uint TargetNetworkId;
         public int DurationTicks;
-        public ushort AbilityId;
-        public ushort EffectIndex;
+        public ushort ReplyEffectSetId;
     }
 
     /// <summary>Ответ атакующему на пойманный удар, отложенный на следующий тик.</summary>
@@ -117,8 +115,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     {
         public uint ParrierNetworkId;
         public uint AttackerNetworkId;
-        public ushort AbilityId;
-        public ushort EffectIndex;
+        public ushort EffectSetId;
     }
 
     /// <summary>Погашен парированием: урона не будет.</summary>

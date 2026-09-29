@@ -126,7 +126,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                     break;
 
                 case GrantParryCombatEffectData parry:
-                    game.CreateEntity().AddParryRequest(targetNetworkId, parry.DurationTicks, context.DefinitionId, effectId);
+                    game.CreateEntity().AddParryRequest(targetNetworkId, parry.DurationTicks, CombatDefinition.IdOf(parry.Reply));
                     break;
             }
         }

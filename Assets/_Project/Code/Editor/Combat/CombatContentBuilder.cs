@@ -23,6 +23,7 @@ namespace _Project.Code.Editor.Combat
         private const string ABILITIES = "Abilities";
         private const string WEAPONS = "Weapons";
         private const string ZONES = "Zones";
+        private const string EFFECT_SETS = "EffectSets";
 
         [MenuItem("CubePG/Combat/Rebuild Combat Content")]
         public static void Rebuild()
@@ -38,10 +39,12 @@ namespace _Project.Code.Editor.Combat
             EnsureFolder(ABILITIES);
             EnsureFolder(WEAPONS);
             EnsureFolder(ZONES);
+            EnsureFolder(EFFECT_SETS);
 
             Write(DAMAGE_TYPES, definitions.DamageTypes, assetOf, written);
             Write(STATS, definitions.Stats, assetOf, written);
             Write(STATUSES, definitions.Statuses, assetOf, written);
+            Write(EFFECT_SETS, definitions.EffectSets, assetOf, written);
             Write(PROJECTILES, definitions.Projectiles, assetOf, written);
             Write(ABILITIES, definitions.Abilities, assetOf, written);
             Write(WEAPONS, definitions.Weapons, assetOf, written);

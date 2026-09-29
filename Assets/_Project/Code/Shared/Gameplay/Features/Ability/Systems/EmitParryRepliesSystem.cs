@@ -10,8 +10,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
     /// <summary>Выпускает атакующему эффекты ответа на пойманный удар — тиком позже самого парирования.</summary>
     /// <remarks>
-    /// Стоит среди источников эффектов, чтобы ответ прошёл через те же процессоры, что и эффекты
-    /// способностей. Исполнитель ответа — тот, кто парировал; направление смотрит от него на атакующего.
+    /// Ответ — набор эффектов, чей номер хранило окно. Стоит среди источников эффектов, чтобы ответ
+    /// прошёл через те же процессоры, что и эффекты способностей. Исполнитель ответа — тот, кто
+    /// парировал; направление смотрит от него на атакующего.
     /// Ответы сортируются: их порядок задаёт порядок запросов.
     /// </remarks>
     public sealed class EmitParryRepliesSystem : IExecuteSystem
@@ -46,10 +47,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
         private void Emit(ParryReplyRequestComponent reply)
         {
-            IReadOnlyList<CombatEffectData> effects = ReplyEffectsOf(reply);
+            EffectSetDefinition effectSet = _catalog.Definitions.EffectSetById(reply.EffectSetId);
             GameEntity parrier = _game.GetEntityWithNetworkId(reply.ParrierNetworkId);
             GameEntity attacker = LivingEntityFinder.Find(_game, reply.AttackerNetworkId);
-            bool canReply = effects != null && parrier != null && parrier.hasPosition && attacker != null && attacker.hasPosition;
+            bool canReply = effectSet != null && parrier != null && parrier.hasPosition && attacker != null && attacker.hasPosition;
 
             if (canReply == false)
                 return;
@@ -58,8 +59,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             float3 towardAttacker = math.normalizesafe(attacker.position.Value - origin);
             CombatEffectContext context = new(
                 reply.ParrierNetworkId,
-                CombatSourceKind.Ability,
-                reply.AbilityId,
+                CombatSourceKind.EffectSet,
+                effectSet.Id,
                 CombatEffectEmitter.NextBatchId(_game),
                 (uint)_game.simulationTick.Value,
                 FULL_POTENCY,
@@ -67,20 +68,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 towardAttacker
             );
 
-            CombatEffectEmitter.Emit(_game, effects, context, reply.AttackerNetworkId);
-        }
-
-        private IReadOnlyList<CombatEffectData> ReplyEffectsOf(ParryReplyRequestComponent reply)
-        {
-            AbilityDefinition ability = _catalog.Definitions.AbilityById(reply.AbilityId);
-            bool hasEffect = ability != null && reply.EffectIndex < ability.Effects.Count;
-
-            if (hasEffect == false)
-                return null;
-
-            GrantParryCombatEffectData parry = ability.Effects[reply.EffectIndex] as GrantParryCombatEffectData;
-
-            return parry?.ReplyEffects;
+            CombatEffectEmitter.Emit(_game, effectSet.Effects, context, reply.AttackerNetworkId);
         }
 
         private static int CompareReplies(GameEntity left, GameEntity right)

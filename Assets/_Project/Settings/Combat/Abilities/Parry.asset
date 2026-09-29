@@ -19,9 +19,9 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 29
   _targeting:
-    rid: 4283932162211184736
+    rid: 4283932162211184771
   _effects:
-  - rid: 4283932162211184737
+  - rid: 4283932162211184772
   _selfImpulse:
     _speed: 0
     _liftShare: 0
@@ -29,16 +29,11 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932162211184736
+    - rid: 4283932162211184771
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932162211184737
+    - rid: 4283932162211184772
       type: {class: GrantParryCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _durationTicks: 30
-        _replyEffects:
-        - rid: 4283932162211184738
-    - rid: 4283932162211184738
-      type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _durationTicks: 30
+        _reply: {fileID: 11400000, guid: 27fb8a87945ae1c4ca9e24d478eb34e2, type: 2}

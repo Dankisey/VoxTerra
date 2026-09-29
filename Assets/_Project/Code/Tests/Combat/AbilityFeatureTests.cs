@@ -48,6 +48,8 @@ namespace _Project.Code.Tests.Combat
         private const ushort NEAREST_STRIKE_ID = 12;
         private const ushort PUSHING_PARRY_ID = 13;
         private const ushort TRAP_ZONE_ID = 1;
+        private const ushort PARRY_STAGGER_SET_ID = 1;
+        private const ushort PARRY_PUSH_SET_ID = 2;
         private const ushort BURN_STATUS_ID = 1;
         private const ushort ARROW_PROJECTILE_ID = 1;
         private const ushort MOVE_SPEED_STAT_ID = 4;
@@ -251,7 +253,7 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Ответ на парирование меняется в данных, а не в коде: другой список эффектов — другой
+        /// Ответ на парирование меняется в данных, а не в коде: другой набор эффектов — другой
         /// ответ. Здесь вместо прерывания атакующего отталкивает от того, кто парировал.
         /// </remarks>
         [Test]
@@ -1085,10 +1087,13 @@ namespace _Project.Code.Tests.Combat
                 .WithActiveTicks(1)
                 .WithRecoveryTicks(4);
 
+            EffectSetDefinition parryStagger = EffectSetDefinition.Create(PARRY_STAGGER_SET_ID, new StaggerCombatEffectData(PARRY_STAGGER_TICKS));
+            EffectSetDefinition parryPush = EffectSetDefinition.Create(PARRY_PUSH_SET_ID, new KnockbackCombatEffectData(PARRY_PUSH_FORCE));
+
             AbilityDefinition parry = AbilityDefinition.Create(
                 PARRY_ID,
                 new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, new StaggerCombatEffectData(PARRY_STAGGER_TICKS))
+                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, parryStagger)
             )
                 .WithCooldownTicks(60)
                 .WithMaxCharges(1)
@@ -1099,7 +1104,7 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition pushingParry = AbilityDefinition.Create(
                 PUSHING_PARRY_ID,
                 new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, new KnockbackCombatEffectData(PARRY_PUSH_FORCE))
+                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, parryPush)
             )
                 .WithCooldownTicks(60)
                 .WithMaxCharges(1)
@@ -1143,7 +1148,8 @@ namespace _Project.Code.Tests.Combat
                 new[] { physical },
                 new WeaponDefinition[0],
                 new[] { arrow },
-                new[] { trapZone });
+                new[] { trapZone })
+                .WithEffectSets(parryStagger, parryPush);
         }
 
         /// <summary>Десять стрел, вампиризм и временное ускорение — одним списком данных.</summary>

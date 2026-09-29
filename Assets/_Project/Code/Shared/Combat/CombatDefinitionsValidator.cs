@@ -79,7 +79,6 @@ namespace _Project.Code.Shared.Combat
                 errors.Add(owner + ": global scope допускает ровно один instance");
 
             CombatEffectsValidator.ValidateRequired(status.PeriodicEffects, owner, knownIds, errors);
-            CombatEffectsValidator.RejectParry(status.PeriodicEffects, owner, errors);
         }
 
         public static void ValidateProjectile(ProjectileDefinition projectile, CombatCatalogKnownIds knownIds, List<string> errors)
@@ -98,7 +97,6 @@ namespace _Project.Code.Shared.Combat
                 errors.Add(owner + ": скорость и радиус не могут быть отрицательными, а срок жизни и подшаг обязаны быть больше нуля");
 
             CombatEffectsValidator.ValidateRequired(projectile.ImpactEffects, owner, knownIds, errors);
-            CombatEffectsValidator.RejectParry(projectile.ImpactEffects, owner, errors);
         }
 
         /// <summary>Проверяет зону: она обязана иметь размер, срок и период.</summary>
@@ -133,7 +131,17 @@ namespace _Project.Code.Shared.Combat
                 errors.Add(owner + ": max targets вне предела");
 
             CombatEffectsValidator.Validate(zone.Effects, owner, knownIds, errors);
-            CombatEffectsValidator.RejectParry(zone.Effects, owner, errors);
+        }
+
+        /// <remarks>Пустой набор законен: ответ парирования без эффектов просто ничего не добавляет к погашенному удару.</remarks>
+        public static void ValidateEffectSet(EffectSetDefinition effectSet, CombatCatalogKnownIds knownIds, List<string> errors)
+        {
+            if (effectSet == null)
+                return;
+
+            string owner = "Набор эффектов " + effectSet.Id;
+
+            CombatEffectsValidator.Validate(effectSet.Effects, owner, knownIds, errors);
         }
 
         /// <summary>Сколько снарядов выпускает способность: по одному на каждый эффект «выпустить снаряд».</summary>

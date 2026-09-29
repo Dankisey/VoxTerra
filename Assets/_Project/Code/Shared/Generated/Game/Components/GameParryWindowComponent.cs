@@ -11,23 +11,21 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent parryWindow { get { return (_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent)GetComponent(GameComponentsLookup.ParryWindow); } }
     public bool hasParryWindow { get { return HasComponent(GameComponentsLookup.ParryWindow); } }
 
-    public void AddParryWindow(uint newOpenedAtTick, uint newUntilTick, ushort newAbilityId, ushort newEffectIndex) {
+    public void AddParryWindow(uint newOpenedAtTick, uint newUntilTick, ushort newReplyEffectSetId) {
         var index = GameComponentsLookup.ParryWindow;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent));
         component.OpenedAtTick = newOpenedAtTick;
         component.UntilTick = newUntilTick;
-        component.AbilityId = newAbilityId;
-        component.EffectIndex = newEffectIndex;
+        component.ReplyEffectSetId = newReplyEffectSetId;
         AddComponent(index, component);
     }
 
-    public void ReplaceParryWindow(uint newOpenedAtTick, uint newUntilTick, ushort newAbilityId, ushort newEffectIndex) {
+    public void ReplaceParryWindow(uint newOpenedAtTick, uint newUntilTick, ushort newReplyEffectSetId) {
         var index = GameComponentsLookup.ParryWindow;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent));
         component.OpenedAtTick = newOpenedAtTick;
         component.UntilTick = newUntilTick;
-        component.AbilityId = newAbilityId;
-        component.EffectIndex = newEffectIndex;
+        component.ReplyEffectSetId = newReplyEffectSetId;
         ReplaceComponent(index, component);
     }
 
