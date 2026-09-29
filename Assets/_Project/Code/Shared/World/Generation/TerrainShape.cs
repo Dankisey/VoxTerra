@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Randomness;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Generation
@@ -50,25 +51,11 @@ namespace _Project.Code.Shared.World.Generation
         /// <summary>Наибольшая допустимая высота поверхности: над ней обязан оставаться воздух.</summary>
         private const int MAX_SURFACE_HEIGHT = WorldConstants.WORLD_HEIGHT_BLOCKS - 2;
 
-        /// <summary>
-        /// Целочисленный хэш. Даёт от сида несвязанное смещение вместо близкого.
-        /// </summary>
-        public static uint Hash(uint value)
-        {
-            value ^= value >> 16;
-            value *= 0x7FEB352Du;
-            value ^= value >> 15;
-            value *= 0x846CA68Bu;
-            value ^= value >> 16;
-
-            return value;
-        }
-
         /// <summary>Смещение координат рельефа, полученное из сида.</summary>
         public static float2 SeedOffset(int seed)
         {
-            uint x = Hash((uint)seed) % SEED_OFFSET_SPAN;
-            uint z = Hash((uint)seed ^ SEED_AXIS_SALT) % SEED_OFFSET_SPAN;
+            uint x = IntegerHash.Mix((uint)seed) % SEED_OFFSET_SPAN;
+            uint z = IntegerHash.Mix((uint)seed ^ SEED_AXIS_SALT) % SEED_OFFSET_SPAN;
 
             return new float2(x, z);
         }
@@ -76,9 +63,9 @@ namespace _Project.Code.Shared.World.Generation
         /// <summary>Смещение координат пещер. Своё, чтобы ходы не повторяли рисунок гор.</summary>
         public static float3 CaveSeedOffset(int seed)
         {
-            uint x = Hash((uint)seed ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
-            uint y = Hash(Hash((uint)seed) ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
-            uint z = Hash((uint)seed ^ SEED_AXIS_SALT ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
+            uint x = IntegerHash.Mix((uint)seed ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
+            uint y = IntegerHash.Mix(IntegerHash.Mix((uint)seed) ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
+            uint z = IntegerHash.Mix((uint)seed ^ SEED_AXIS_SALT ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
 
             return new float3(x, y, z);
         }
