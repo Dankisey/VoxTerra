@@ -52,8 +52,8 @@
 <tr><td>Форма столкновений</td><td>AABB с voxel grid, capsule с entities, подшаг ≤ блока.</td><td>Дешёвый горячий voxel path и естественное расталкивание персонажей без tunneling.</td></tr>
 <tr><td>Рост персонажа</td><td>Модель 2.0 м = 32 art voxels по 1/16; коробка столкновений на воксель ниже, 1.9375 м.</td><td>Кости и meshes совпадают с voxel grid, а коробка ниже двух блоков — иначе персонаж не проходит под потолком в два блока. Тест держит Blender script, оба rig constant и PlayerSettings вместе.</td></tr>
 <tr><td>Внешность</td><td>Fixed-size <code>AppearanceSet</code>, сервер проверяет выбор.</td><td>Snapshot/serialization без ссылочных коллекций; клиент не может назначить несуществующий контент.</td></tr>
-<tr><td>Rig ownership</td><td>Animator — sampler; procedural layer владеет позой вне клипа, стопами всегда.</td><td>Два writers не спорят за кости, а clip phase воспроизводится из tick.</td></tr>
-<tr><td>Avatar metadata</td><td><code>human: []</code> и <code>skeleton: []</code> в FBX meta.</td><td>Unity выводит mapping из модели и не сохраняет устаревшую разметку прежней арматуры.</td></tr>
+<tr><td>Rig ownership</td><td>Кости правит только процедурный слой; <code>Animator</code> и аватара нет с M6.</td><td>Второй writer спорил бы за кости каждый кадр; поза воспроизводится из тика.</td></tr>
+<tr><td>Импорт арматуры</td><td><code>animationType: None</code>, без аватара.</td><td>С Humanoid на объекте снова появляется <code>Animator</code>; стережёт тест <code>Rig_ImportsWithoutAnAvatar</code>.</td></tr>
 <tr><td>Текст и шейдеры</td><td>TextMeshPro; текстовые URP vertex-color shaders чанков.</td><td>Стандартный UI text и маленькие shader diffs без лишнего Shader Graph.</td></tr>
 <tr><td>Jenny</td><td>Reflection provider, <code>IgnoreNamespaces=true</code>.</td><td>Стабильная текущая toolchain; component class names обязаны быть глобально уникальны.</td></tr>
 <tr><td>Jenny artifacts</td><td>Roslyn DLL остаются в <code>.gitignore</code>, а не удаляются вручную.</td><td>Они принадлежат неподключённому варианту generator и могут вернуться при обновлении.</td></tr>
@@ -64,7 +64,7 @@
 <tr><td>Ground support</td><td>Отдельный щуп вниз после движения.</td><td>Grounded должен устойчиво сохраняться на ровной поверхности, даже когда текущий displacement не дал вертикального столкновения.</td></tr>
 <tr><td>Способности</td><td>Definitions и атомарные effects как данные, не класс на каждую способность.</td><td>Контент комбинируется каталогом, а исполнители эффектов остаются единичными и тестируемыми.</td></tr>
 <tr><td>PvP</td><td>Добровольный opt-in и фильтр до <code>ApplyDamage</code>.</td><td>Запрещённый player damage не должен успеть изменить ни HP, ни побочные состояния.</td></tr>
-<tr><td>Арматура</td><td>Собирается скриптом; одна Humanoid armature на всех, различия через root scale.</td><td>Воспроизводимый asset pipeline и один набор retargeted clips.</td></tr>
+<tr><td>Арматура</td><td>Собирается скриптом на каждый вид; кости слотов и конечности называет <code>CreatureRigDefinition</code>; двуногие делят одну арматуру, различия через root scale.</td><td>Воспроизводимый asset pipeline и один путь отображения для двуногих, четвероногих и крылатых.</td></tr>
 <tr><td>Голова и торс</td><td>Голова следует режиму камеры; torso тянется по <code>Hips→UpperChest</code>.</td><td>Free mode не реагирует на мышь, combat читает aim; составные части следуют фактическим костям.</td></tr>
 <tr><td>Foot step state</td><td>Живёт в client presentation service, не ECS.</td><td>Фаза визуального шага не влияет на серверный результат и не нужна snapshot/replay.</td></tr>
 <tr><td>Библиотеки по умолчанию</td><td>UniTask, TextMeshPro, PrimeTween, new Input System, URP.</td><td><code>Task</code>/<code>async void</code> запрещены; sample/OptionalExtras не импортируются ради меньшей сборки и времени компиляции.</td></tr>
