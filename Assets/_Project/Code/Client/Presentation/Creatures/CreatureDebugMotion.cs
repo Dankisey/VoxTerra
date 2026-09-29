@@ -28,6 +28,9 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// <summary>Шаг, с которым проверяется земля впереди по курсу, метры. Меньше блока — уступ не проскочит.</summary>
         private const float LOOK_AHEAD_STEP = 0.5f;
 
+        /// <summary>Какая доля скорости остаётся у самой цели: без неё существо подползало бы к ней вечно.</summary>
+        private const float ARRIVAL_MIN_SHARE = 0.15f;
+
         private readonly bool _isFlying;
 
         private float3 _position;
@@ -38,6 +41,8 @@ namespace _Project.Code.Client.Presentation.Creatures
         private float3 _lineDirection;
         private bool _isReturning;
         private bool _isBlocked;
+        private float _speed;
+        private bool _hasArrived;
 
         /// <param name="feet">Где стоят ступни. У летящего — где они висят в воздухе.</param>
         public CreatureDebugMotion(float3 feet, float yaw, bool isFlying = false)
@@ -85,12 +90,21 @@ namespace _Project.Code.Client.Presentation.Creatures
         {
             _isBlocked = false;
 
-            if (speed > 0f && TryDesiredDirection(mode, target, settings, out float3 direction))
-            {
+            bool hasDirection = TryDesiredDirection(mode, target, settings, out float3 direction);
+            float wantedSpeed = hasDirection ? speed * ArrivalShareOf(mode, target, settings) : 0f;
+
+            // Скорость меняется разгоном, а не скачком: скачок 0 — 5 м/с за кадр у самой цели давал
+            // двенадцать стартов и остановок в секунду и смену походки на каждом.
+            _speed = MovedTowards(_speed, wantedSpeed, settings.Acceleration * deltaTime);
+
+            if (hasDirection)
                 Turn(direction, settings.TurnDegreesPerSecond, deltaTime);
 
+            if (_speed > 0f)
+            {
                 // Доля считается после поворота: она смотрит на уже довёрнутый курс.
-                float alignedSpeed = speed * AlignedShareOf(direction, settings.TurningSpeedShare);
+                float3 heading = hasDirection ? direction : ForwardOf(_yaw);
+                float alignedSpeed = _speed * AlignedShareOf(heading, settings.TurningSpeedShare);
                 Advance(mode, alignedSpeed, deltaTime, world, settings);
             }
 
@@ -170,7 +184,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
                 case CreatureDebugMode.FollowPlayer:
                 case CreatureDebugMode.ToCrosshair:
-                    return TryDirectionTo(target, settings.StopDistance, out direction);
+                    return TryDirectionTo(target, settings, out direction);
 
                 default:
                     direction = float3.zero;
@@ -207,14 +221,38 @@ namespace _Project.Code.Client.Presentation.Creatures
             return toEnd / distance;
         }
 
-        private bool TryDirectionTo(float3 target, float stopDistance, out float3 direction)
+        /// <summary>Куда идти к цели. Дошедшее существо трогается снова, только когда цель отошла дальше зазора.</summary>
+        /// <remarks>Без зазора игрок, шагнувший на сантиметр, каждый раз будил существо на полный шаг.</remarks>
+        private bool TryDirectionTo(float3 target, CreatureDebugSettings settings, out float3 direction)
         {
             float3 toTarget = Flat(target - _position);
             float distance = math.length(toTarget);
+            float resumeDistance = _hasArrived ? settings.StopDistance + settings.RestartMargin : settings.StopDistance;
+            bool isFar = distance > resumeDistance;
 
             direction = distance > math.EPSILON ? toTarget / distance : float3.zero;
+            _hasArrived = isFar == false;
 
-            return distance > stopDistance;
+            return isFar;
+        }
+
+        /// <summary>Доля скорости на подходе к цели: за дистанцию торможения она спадает к малой доле у самой цели.</summary>
+        private float ArrivalShareOf(CreatureDebugMode mode, float3 target, CreatureDebugSettings settings)
+        {
+            bool hasTarget = mode == CreatureDebugMode.FollowPlayer || mode == CreatureDebugMode.ToCrosshair;
+
+            if (hasTarget == false)
+                return 1f;
+
+            float distanceLeft = math.length(Flat(target - _position)) - settings.StopDistance;
+            float share = math.saturate(distanceLeft / settings.ArrivalDistance);
+
+            return math.max(share, ARRIVAL_MIN_SHARE);
+        }
+
+        private static float MovedTowards(float current, float wanted, float maxChange)
+        {
+            return current + math.clamp(wanted - current, -maxChange, maxChange);
         }
 
         /// <summary>Доля скорости при взгляде под углом к цели: косинус угла, но не меньше остатка на разворот.</summary>

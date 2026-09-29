@@ -34,6 +34,18 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Min(0.1f)]
         [SerializeField] private float _stopDistance = 2.5f;
 
+        [Tooltip("How much farther than the stop distance the target has to move before a creature that has arrived sets off again, in meters.")]
+        [Min(0f)]
+        [SerializeField] private float _restartMargin = 0.75f;
+
+        [Tooltip("How far before the stop distance the creature starts slowing down, in meters.")]
+        [Min(0.1f)]
+        [SerializeField] private float _arrivalDistance = 2f;
+
+        [Tooltip("How quickly the creature speeds up and slows down, in m/s².")]
+        [Min(0.1f)]
+        [SerializeField] private float _acceleration = 8f;
+
         [Tooltip("How far in front of the player a new creature appears, in meters.")]
         [Min(1f)]
         [SerializeField] private float _spawnDistance = 4f;
@@ -81,6 +93,9 @@ namespace _Project.Code.Client.Presentation.Creatures
         public float CircleRadius => _circleRadius;
         public float LineLength => _lineLength;
         public float StopDistance => _stopDistance;
+        public float RestartMargin => _restartMargin;
+        public float ArrivalDistance => _arrivalDistance;
+        public float Acceleration => _acceleration;
         public float SpawnDistance => _spawnDistance;
         public float MaxStepUp => _maxStepUp;
         public float MaxStepDown => _maxStepDown;

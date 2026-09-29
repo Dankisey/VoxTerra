@@ -477,6 +477,67 @@ namespace _Project.Code.Tests.Characters
             Assert.LessOrEqual(wideFrames, ALLOWED_WIDE_FRAMES, "лапы шире " + WIDE + " м в " + wideFrames + " кадрах");
         }
 
+        /// <remarks>
+        /// Жалоба с приёмки 2026-09-29: в режиме «за игроком» на большой скорости, когда игрок чуть
+        /// двигается рядом, существо колбасит. Водитель тогда шёл по правилу «дальше остановки —
+        /// полная скорость, иначе стоять»: игрок, отходящий на 1 м/с, давал 146 стартов и остановок
+        /// и 146 смен походки за 12 секунд. Теперь разгон ограничен, у цели торможение, а тронуться
+        /// снова можно, только когда цель отошла дальше зазора.
+        /// </remarks>
+        [TestCase(5f)]
+        [TestCase(2f)]
+        public void FollowingASlowlyWalkingPlayer_DoesNotStutter(float speed)
+        {
+            const int ALLOWED_STARTS_AND_STOPS = 20;
+            const int ALLOWED_GAIT_SWITCHES = 2;
+            const float MOVING_SPEED = 0.05f;
+
+            CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
+            float3 previous = motion.RenderedPosition;
+            float playerWalked = 0f;
+            bool wasMoving = false;
+            int lastGait = 0;
+            int startsAndStops = 0;
+            int gaitSwitches = 0;
+
+            motion.Restart(settings);
+
+            for (int frame = 0; frame < 900; frame++)
+            {
+                // Первые 3 с игрок стоит в 8 м, потом отходит: полсекунды идёт 1 м/с, полсекунды стоит.
+                bool isPlayerWalking = frame >= 180 && ((frame - 180) / 30) % 2 == 0;
+
+                if (isPlayerWalking)
+                    playerWalked += FRAME;
+
+                float3 player = new float3(0f, MovementTestWorld.GROUND_HEIGHT, 8f + playerWalked);
+
+                motion.Step(CreatureDebugMode.FollowPlayer, player, speed, FRAME, _world, settings);
+                body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+                bool isMoving = math.length((motion.RenderedPosition - previous).xz) / FRAME > MOVING_SPEED;
+                bool isWatched = frame >= 180;
+
+                if (isWatched && isMoving != wasMoving)
+                    startsAndStops++;
+
+                if (isWatched && body.Feet.GaitIndex != lastGait)
+                    gaitSwitches++;
+
+                previous = motion.RenderedPosition;
+                wasMoving = isMoving;
+                lastGait = body.Feet.GaitIndex;
+            }
+
+            Object.DestroyImmediate(settings);
+
+            Assert.LessOrEqual(startsAndStops, ALLOWED_STARTS_AND_STOPS, "существо дёргается: стартов и остановок " + startsAndStops);
+            Assert.LessOrEqual(gaitSwitches, ALLOWED_GAIT_SWITCHES, "походка переключается на каждом рывке: " + gaitSwitches);
+        }
+
         [Test]
         public void DebugMotion_ClimbsAStepButNotAWall()
         {

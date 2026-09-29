@@ -47,33 +47,9 @@ MonoBehaviour:
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: -15, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}
-  - _name: Left thigh
-    _bone: 15
-    _mesh: {fileID: -8670151273213183110, guid: 9d4adb59ae36c40449b8bb7597744e06, type: 3}
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 1, g: 1, b: 1, a: 1}
-  - _name: Left shin
-    _bone: 16
-    _mesh: {fileID: -8670151273213183110, guid: 9d4adb59ae36c40449b8bb7597744e06, type: 3}
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Left foot
     _bone: 17
     _mesh: {fileID: -8670151273213183110, guid: 3aff0eb1068f7884daf89035d933ebf2, type: 3}
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 1, g: 1, b: 1, a: 1}
-  - _name: Right thigh
-    _bone: 18
-    _mesh: {fileID: -8670151273213183110, guid: 9d4adb59ae36c40449b8bb7597744e06, type: 3}
-    _offset: {x: 0, y: 0, z: 0}
-    _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 1, g: 1, b: 1, a: 1}
-  - _name: Right shin
-    _bone: 19
-    _mesh: {fileID: -8670151273213183110, guid: 9d4adb59ae36c40449b8bb7597744e06, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}

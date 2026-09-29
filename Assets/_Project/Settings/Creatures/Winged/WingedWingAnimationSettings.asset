@@ -34,6 +34,6 @@ MonoBehaviour:
   _maxBankDegrees: 35
   _attitudeTimeConstant: 0.2
   _headSteadyShare: 0.8
-  _legTrailDegrees: 70
+  _legTrailDegrees: 45
   _legSplayDegrees: 20
   _legSwingDegrees: 12

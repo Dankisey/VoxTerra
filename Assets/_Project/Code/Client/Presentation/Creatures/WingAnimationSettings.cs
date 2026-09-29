@@ -106,7 +106,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Header("Legs in flight")]
         [Tooltip("How far the legs swing back from hanging straight down, in degrees. The membrane runs from the wing to the ankles.")]
         [Range(0f, 120f)]
-        [SerializeField] private float _legTrailDegrees = 70f;
+        [SerializeField] private float _legTrailDegrees = 45f;
 
         [Tooltip("How far the legs spread to the sides, in degrees.")]
         [Range(0f, 60f)]
