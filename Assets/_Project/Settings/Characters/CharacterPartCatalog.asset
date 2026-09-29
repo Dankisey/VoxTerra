@@ -59,13 +59,20 @@ MonoBehaviour:
     _name: Face
     _slot: 6
     _bone: 6
-    _offset: {x: 0, y: 0.375, z: 0.34375}
+    _offset: {x: 0, y: 0, z: 0.28125}
     _rotation: {x: 0, y: 0, z: 0}
     _mesh: {fileID: -8670151273213183110, guid: 639c9ebc12167204399e4b50ec4ede03, type: 3}
+  - _id: 8
+    _name: Hair
+    _slot: 6
+    _bone: 6
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _mesh: {fileID: -8670151273213183110, guid: 6e279c01155be254db887741ca5f9a91, type: 3}
   _presets:
   - _name: Default
     _slotParts: 010203040506
-    _attachments: 07
+    _attachments: 0708
     _slotTints:
     - {r: 0.94, g: 0.78, b: 0.62, a: 1}
     - {r: 0.3, g: 0.52, b: 0.85, a: 1}
@@ -75,7 +82,7 @@ MonoBehaviour:
     - {r: 0.28, g: 0.26, b: 0.3, a: 1}
   - _name: Green
     _slotParts: 010203040506
-    _attachments: 07
+    _attachments: 0708
     _slotTints:
     - {r: 0.75, g: 0.85, b: 0.6, a: 1}
     - {r: 0.85, g: 0.35, b: 0.3, a: 1}
