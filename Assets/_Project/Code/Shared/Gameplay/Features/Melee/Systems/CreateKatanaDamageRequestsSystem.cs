@@ -169,7 +169,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
                 Radius = target.capsuleShape.Radius,
                 Height = target.capsuleShape.Height,
                 IsAlive = true,
-                IsInvulnerable = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions.Dodge, judgedTick)
+                IsInvulnerable = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, judgedTick)
             };
 
             return true;
@@ -198,7 +198,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
                 IS_HISTORICALLY_VALIDATED
             );
 
-            CombatEffectEmitter.Emit(_game, strike.Effects, context, target.networkId.Value);
+            CombatEffectEmitter.Emit(_game, _catalog.Definitions, strike.Effects, context, target.networkId.Value);
         }
 
         private bool WasAlreadyHit(uint sourceNetworkId, uint actionInstanceId, uint targetNetworkId)

@@ -14,18 +14,14 @@ namespace _Project.Code.Server.Net.Systems
     /// <remarks>Сервер шлёт данные симуляции, а не готовое «состояние анимации» — пороги остаются у клиента.</remarks>
     public sealed class WriteEntityStateToBridgeSystem : IteratingSystem
     {
-        private const uint NO_WINDOW = 0u;
-
-        private readonly GameContext _game;
         private readonly NetworkObjectRegistry _objects;
-        private readonly DodgeDefinition _dodge;
+        private readonly CombatCatalogData _definitions;
 
         public WriteEntityStateToBridgeSystem(Contexts contexts, NetworkObjectRegistry objects, CombatCatalog catalog)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Velocity))
         {
-            _game = contexts.game;
             _objects = objects;
-            _dodge = catalog.Definitions.Dodge;
+            _definitions = catalog.Definitions;
         }
 
         protected override void Execute(GameEntity entity)
@@ -33,11 +29,10 @@ namespace _Project.Code.Server.Net.Systems
             if (_objects.TryGetBridge(entity.networkId.Value, out PlayerNetworkBridge bridge) == false)
                 return;
 
-            uint tick = (uint)_game.simulationTick.Value;
-            uint invulnerableUntilTick = CombatInvulnerability.UntilTick(entity, _dodge, tick);
-            uint parryUntilTick = entity.hasParryWindow ? entity.parryWindow.UntilTick : NO_WINDOW;
-            uint invisibleUntilTick = entity.hasInvisibleUntilTick ? entity.invisibleUntilTick.Value : NO_WINDOW;
-            uint markedUntilTick = CombatMark.UntilTick(entity);
+            uint invulnerableUntilTick = CombatInvulnerability.UntilTick(entity, _definitions);
+            uint parryUntilTick = ParryWindowRules.UntilTick(entity, _definitions);
+            uint invisibleUntilTick = CombatInvisibility.UntilTick(entity, _definitions);
+            uint markedUntilTick = CombatMark.UntilTick(entity, _definitions);
             float damageDealtMultiplier = CombatDamage.DealtMultiplierOf(entity);
             float damageTakenMultiplier = CombatDamage.TakenMultiplierOf(entity);
 

@@ -92,7 +92,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
                 float3.zero
             );
 
-            CombatEffectEmitter.Emit(_game, definition.PeriodicEffects, context, carrier.networkId.Value);
+            CombatEffectEmitter.Emit(_game, _catalog.Definitions, definition.PeriodicEffects, context, carrier.networkId.Value);
         }
     }
 }

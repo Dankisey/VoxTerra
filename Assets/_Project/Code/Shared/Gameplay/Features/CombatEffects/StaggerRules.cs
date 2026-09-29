@@ -5,10 +5,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
     /// <summary>Что значит «прервать действие» — одно место на весь бой.</summary>
     /// <remarks>
-    /// Прерывание выдают процессор запросов и парирование внутри фичи здоровья, ниже по тику.
-    /// Правило одно, иначе парированный рывок остался бы неуязвимым. Срок прерывания — конец
-    /// фазы <c>Stagger</c> в состоянии действия: оно едет в снимке reconcile, и владелец видит
-    /// тот же запрет начать новое действие, что и сервер.
+    /// Срок прерывания — конец фазы <c>Stagger</c> в состоянии действия: оно едет в снимке
+    /// reconcile, и владелец видит тот же запрет начать новое действие, что и сервер.
+    /// Неуязвимость здесь не трогается: прервать неуязвимого нельзя вовсе — чужое прерывание
+    /// на него не ложится ещё в <c>CombatEffectEmitter</c>.
     /// </remarks>
     public static class StaggerRules
     {
@@ -21,9 +21,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 
             CombatActionState action = target.combatActionState.Value;
             target.ReplaceCombatActionState(CombatActionStateMachine.Staggered(action, tick, durationTicks));
-
-            if (target.hasDodgeIFramesUntilTick)
-                target.ReplaceDodgeIFramesUntilTick(0u);
         }
     }
 }

@@ -1,9 +1,10 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.Features.Projectile.Systems;
+using _Project.Code.Shared.Gameplay.Features.Status;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using Entitas;
@@ -371,7 +372,7 @@ namespace _Project.Code.Tests.Combat
             systems.Initialize();
 
             GameEntity target = CreateTarget(TARGET_ID, new float3(0.5f, 0f, 1f));
-            target.AddSpawnProtectionUntilTick(10u);
+            StatusApplier.Apply(target, _catalog.Definitions.Health.SpawnProtectionStatus, TARGET_ID, 1f, 1u);
             CreateProjectile(new float3(0.5f, 1f, 0.2f), new float3(0f, 0f, _arrow.Speed));
             SetTick(1u);
 
@@ -602,11 +603,16 @@ namespace _Project.Code.Tests.Combat
 
             for (int index = 0; index < smokeScreen.Effects.Count; index++)
             {
-                if (smokeScreen.Effects[index] is GrantInvulnerabilityCombatEffectData invulnerability)
-                    invulnerableTicks = invulnerability.DurationTicks;
+                if (smokeScreen.Effects[index] is ApplyStatusCombatEffectData applyStatus)
+                {
+                    StatusDefinition status = applyStatus.Status;
 
-                if (smokeScreen.Effects[index] is GrantInvisibilityCombatEffectData invisibility)
-                    invisibleTicks = invisibility.DurationTicks;
+                    if (status.Carries<InvulnerabilityLastingEffectData>())
+                        invulnerableTicks = status.DurationTicks;
+
+                    if (status.Carries<InvisibilityLastingEffectData>())
+                        invisibleTicks = status.DurationTicks;
+                }
 
                 if (smokeScreen.Effects[index] is SpawnZoneCombatEffectData zone)
                     cloud = zone.Zone;
@@ -657,6 +663,7 @@ namespace _Project.Code.Tests.Combat
             target.AddPosition(position);
             target.AddCapsuleShape(TARGET_RADIUS, TARGET_HEIGHT);
             target.AddHealth(100f, 100f);
+            target.AddCombatStatuses(default(CombatStatusBuffer));
 
             return target;
         }

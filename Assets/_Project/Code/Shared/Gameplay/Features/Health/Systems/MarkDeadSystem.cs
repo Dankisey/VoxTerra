@@ -51,9 +51,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
             if (entity.hasCombatInputBuffer)
                 entity.ReplaceCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
-
-            if (entity.hasDodgeIFramesUntilTick)
-                entity.ReplaceDodgeIFramesUntilTick(0u);
         }
     }
 }

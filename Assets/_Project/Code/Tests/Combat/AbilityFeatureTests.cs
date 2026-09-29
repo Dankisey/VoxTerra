@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
@@ -51,6 +51,16 @@ namespace _Project.Code.Tests.Combat
         private const ushort PARRY_STAGGER_SET_ID = 1;
         private const ushort PARRY_PUSH_SET_ID = 2;
         private const ushort BURN_STATUS_ID = 1;
+        private const ushort INSPIRATION_STATUS_ID = 2;
+        private const ushort MARK_STATUS_ID = 3;
+        private const ushort SMOKE_STATUS_ID = 5;
+        private const ushort PARRY_STATUS_ID = 7;
+        private const ushort SLOW_STATUS_ID = 8;
+        private const ushort PUSHING_PARRY_STATUS_ID = 12;
+        private const ushort FRENZY_STATUS_ID = 13;
+        private const ushort LIFESTEAL_STATUS_ID = 14;
+        private const int LASTING_ONLY_PERIOD_TICKS = 1;
+        private const int LIFESTEAL_TICKS = 90;
         private const ushort ARROW_PROJECTILE_ID = 1;
         private const ushort MOVE_SPEED_STAT_ID = 4;
         private const ushort DAMAGE_DEALT_STAT_ID = 5;
@@ -295,7 +305,11 @@ namespace _Project.Code.Tests.Combat
             StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
             ExecuteAndClean(2u);
 
-            Assert.That(caster.parryWindow.UntilTick, Is.LessThanOrEqualTo(2u), "окно осталось открытым после пойманного удара");
+            Assert.That(
+                ParryWindowRules.UntilTick(caster, _catalog.Definitions),
+                Is.LessThanOrEqualTo(2u),
+                "окно осталось открытым после пойманного удара"
+            );
 
             StopAction(enemy);
             StartAbility(enemy, DASH_STRIKE_ID, 0, 3u);
@@ -412,7 +426,7 @@ namespace _Project.Code.Tests.Combat
             ExecuteAndClean(1u);
 
             Assert.That(
-                caster.effectInvulnerabilityUntilTick.Value,
+                CombatInvulnerability.UntilTick(caster, _catalog.Definitions),
                 Is.EqualTo(1u + (uint)SMOKE_SCREEN_INVULNERABLE_TICKS)
             );
 
@@ -916,23 +930,17 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new ExpireStatusesSystem(_contexts));
             systems.Add(new CleanseStatusesSystem(_contexts));
             systems.Add(new CleanupStatusRequestsSystem(_contexts));
-            systems.Add(new ApplyStatModifierRequestsSystem(_contexts));
-            systems.Add(new CleanseStatModifiersSystem(_contexts));
-            systems.Add(new ExpireStatModifiersSystem(_contexts));
+            systems.Add(new RebuildStatModifiersSystem(_contexts, _catalog));
             systems.Add(new ResolveCombatStatsSystem(_contexts));
-            systems.Add(new CleanupStatModifierRequestsSystem(_contexts));
             systems.Add(new ApplyKnockbackRequestsSystem(_contexts));
             systems.Add(new ApplyStaggerRequestsSystem(_contexts));
             systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
-            systems.Add(new ApplyInvulnerabilityRequestsSystem(_contexts));
-            systems.Add(new ApplyParryRequestsSystem(_contexts));
-            systems.Add(new GrantLifestealSystem(_contexts));
             systems.Add(new ValidateDamageRequestsSystem(_contexts));
             systems.Add(new FilterDamageByPvPSystem(_contexts));
-            systems.Add(new FilterParriedDamageSystem(_contexts));
+            systems.Add(new FilterParriedDamageSystem(_contexts, _catalog));
             systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
-            systems.Add(new ApplyDamageSystem(_contexts));
-            systems.Add(new ApplyLifestealSystem(_contexts));
+            systems.Add(new ApplyDamageSystem(_contexts, _catalog));
+            systems.Add(new ApplyLifestealSystem(_contexts, _catalog));
             systems.Add(new ApplyHealSystem(_contexts));
             systems.Add(new CleanupDamageRequestsSystem(_contexts));
             systems.Add(new CleanupHealRequestsSystem(_contexts));
@@ -952,6 +960,13 @@ namespace _Project.Code.Tests.Combat
             StatDefinition moveSpeed = StatDefinition.Create(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, BASE_MOVE_SPEED);
             StatDefinition damageDealt = StatDefinition.Create(DAMAGE_DEALT_STAT_ID, CombatStatKind.DamageDealt, 1f);
             StatDefinition damageTaken = StatDefinition.Create(DAMAGE_TAKEN_STAT_ID, CombatStatKind.DamageTaken, 1f);
+
+            StatusDefinition inspiration = LastingStatus(INSPIRATION_STATUS_ID, 60, new ModifyStatLastingEffectData(moveSpeed, 0f, BATTLE_CRY_SPEED_MULTIPLIER));
+            StatusDefinition markStatus = LastingStatus(MARK_STATUS_ID, 60, new ModifyStatLastingEffectData(damageTaken, 0f, MARK_DAMAGE_TAKEN_MULTIPLIER));
+            StatusDefinition smoke = LastingStatus(SMOKE_STATUS_ID, SMOKE_SCREEN_INVULNERABLE_TICKS, new InvulnerabilityLastingEffectData(true));
+            StatusDefinition slow = LastingStatus(SLOW_STATUS_ID, TRAP_PERIOD_TICKS, new ModifyStatLastingEffectData(moveSpeed, 0f, 0.5f));
+            StatusDefinition frenzy = LastingStatus(FRENZY_STATUS_ID, 60, new ModifyStatLastingEffectData(moveSpeed, 0f, 1.5f));
+            StatusDefinition lifesteal = LastingStatus(LIFESTEAL_STATUS_ID, LIFESTEAL_TICKS, new LifestealLastingEffectData(0.5f));
 
             CombatHitShapeDefinition sector = new CombatHitShapeDefinition(
                 CombatHitShapeType.YawSector,
@@ -1005,7 +1020,7 @@ namespace _Project.Code.Tests.Combat
                     CombatTargetSide.Allies,
                     true
                 ),
-                new ModifyStatCombatEffectData(moveSpeed, 0f, BATTLE_CRY_SPEED_MULTIPLIER, 60)
+                new ApplyStatusCombatEffectData(inspiration)
             )
                 .WithCooldownTicks(60)
                 .WithMaxCharges(1)
@@ -1016,7 +1031,7 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition mark = AbilityDefinition.Create(
                 MARK_ID,
                 new AimedTargetCombatTargetingData(MARK_REACH),
-                new ModifyStatCombatEffectData(damageTaken, 0f, MARK_DAMAGE_TAKEN_MULTIPLIER, 60)
+                new ApplyStatusCombatEffectData(markStatus)
             )
                 .WithCooldownTicks(60)
                 .WithMaxCharges(1)
@@ -1058,7 +1073,7 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition smokeScreen = AbilityDefinition.Create(
                 SMOKE_SCREEN_ID,
                 new SelfCombatTargetingData(),
-                new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS)
+                new ApplyStatusCombatEffectData(smoke)
             )
                 .WithCooldownTicks(60)
                 .WithMaxCharges(1)
@@ -1073,7 +1088,7 @@ namespace _Project.Code.Tests.Combat
                 TRAP_LIFETIME_TICKS,
                 TRAP_PERIOD_TICKS,
                 new DamageCombatEffectData(TRAP_DAMAGE, physical),
-                new ModifyStatCombatEffectData(moveSpeed, 0f, 0.5f, TRAP_PERIOD_TICKS)
+                new ApplyStatusCombatEffectData(slow)
             );
 
             AbilityDefinition trap = AbilityDefinition.Create(
@@ -1089,11 +1104,13 @@ namespace _Project.Code.Tests.Combat
 
             EffectSetDefinition parryStagger = EffectSetDefinition.Create(PARRY_STAGGER_SET_ID, new StaggerCombatEffectData(PARRY_STAGGER_TICKS));
             EffectSetDefinition parryPush = EffectSetDefinition.Create(PARRY_PUSH_SET_ID, new KnockbackCombatEffectData(PARRY_PUSH_FORCE));
+            StatusDefinition parryWindow = LastingStatus(PARRY_STATUS_ID, PARRY_WINDOW_TICKS, new ParryWindowLastingEffectData(parryStagger));
+            StatusDefinition pushingParryWindow = LastingStatus(PUSHING_PARRY_STATUS_ID, PARRY_WINDOW_TICKS, new ParryWindowLastingEffectData(parryPush));
 
             AbilityDefinition parry = AbilityDefinition.Create(
                 PARRY_ID,
                 new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, parryStagger)
+                new ApplyStatusCombatEffectData(parryWindow)
             )
                 .WithCooldownTicks(60)
                 .WithMaxCharges(1)
@@ -1104,7 +1121,7 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition pushingParry = AbilityDefinition.Create(
                 PUSHING_PARRY_ID,
                 new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, parryPush)
+                new ApplyStatusCombatEffectData(pushingParryWindow)
             )
                 .WithCooldownTicks(60)
                 .WithMaxCharges(1)
@@ -1133,7 +1150,7 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition burningVolley = AbilityDefinition.Create(
                 BURNING_VOLLEY_ID,
                 new SelfCombatTargetingData(),
-                VolleyEffects(arrow, moveSpeed)
+                VolleyEffects(arrow, frenzy, lifesteal)
             )
                 .WithCooldownTicks(90)
                 .WithMaxCharges(1)
@@ -1143,7 +1160,7 @@ namespace _Project.Code.Tests.Combat
 
             return new CombatCatalogData(
                 new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen, trap, parry, secondWind, nearestStrike, pushingParry },
-                new[] { burn },
+                new[] { burn, inspiration, markStatus, smoke, parryWindow, slow, pushingParryWindow, frenzy, lifesteal },
                 new[] { moveSpeed, damageDealt, damageTaken },
                 new[] { physical },
                 new WeaponDefinition[0],
@@ -1153,17 +1170,26 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <summary>Десять стрел, вампиризм и временное ускорение — одним списком данных.</summary>
-        private static CombatEffectData[] VolleyEffects(ProjectileDefinition arrow, StatDefinition moveSpeed)
+        /// <remarks>Вампиризм и ускорение — статусы на самом исполнителе: targeting залпа «на себя».</remarks>
+        private static CombatEffectData[] VolleyEffects(ProjectileDefinition arrow, StatusDefinition frenzy, StatusDefinition lifesteal)
         {
             CombatEffectData[] effects = new CombatEffectData[VOLLEY_PROJECTILE_COUNT + 2];
 
             for (int index = 0; index < VOLLEY_PROJECTILE_COUNT; index++)
                 effects[index] = new SpawnProjectileCombatEffectData(arrow);
 
-            effects[VOLLEY_PROJECTILE_COUNT] = new LifestealCombatEffectData(0.5f);
-            effects[VOLLEY_PROJECTILE_COUNT + 1] = new ModifyStatCombatEffectData(moveSpeed, 0f, 1.5f, 60);
+            effects[VOLLEY_PROJECTILE_COUNT] = new ApplyStatusCombatEffectData(lifesteal);
+            effects[VOLLEY_PROJECTILE_COUNT + 1] = new ApplyStatusCombatEffectData(frenzy);
 
             return effects;
+        }
+
+        /// <summary>Статус без периодики с одним длящимся эффектом, по слоту на источник — как в стартовом контенте.</summary>
+        private static StatusDefinition LastingStatus(ushort id, int durationTicks, LastingEffectData effect)
+        {
+            return StatusDefinition.Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
+                .WithStackScope(StatusStackScope.PerSource)
+                .WithLastingEffects(effect);
         }
 
         private int ZoneCount()

@@ -32,11 +32,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             ReturnToSpawn(entity);
             ResetCombat(entity);
             RestoreStamina(entity);
-
-            uint spawnProtectionUntilTick = tick + (uint)_health.SpawnProtectionTicks;
-            entity.ReplaceSpawnProtectionUntilTick(spawnProtectionUntilTick);
             entity.ReplaceRespawnAtTick(0u);
             entity.isDead = false;
+            SpawnProtectionGiver.Give(entity, _health, tick);
         }
 
         private static void ReturnToSpawn(GameEntity entity)
@@ -64,9 +62,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
             if (entity.hasCombatInputBuffer)
                 entity.ReplaceCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
-
-            if (entity.hasDodgeIFramesUntilTick)
-                entity.ReplaceDodgeIFramesUntilTick(0u);
         }
 
         private void RestoreStamina(GameEntity entity)

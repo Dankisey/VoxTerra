@@ -1,12 +1,10 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Проверяет список атомарных эффектов и ссылки из них на другие определения.</summary>
     public static class CombatEffectsValidator
     {
-        private const float MAX_LIFESTEAL_FRACTION = 1f;
-
         public static void ValidateRequired(
             IReadOnlyList<CombatEffectData> effects,
             string owner,
@@ -100,13 +98,6 @@ namespace _Project.Code.Shared.Combat
                     ValidateReference(applyStatus.Status, "статус", owner, knownIds.Statuses, errors);
                     break;
 
-                case ModifyStatCombatEffectData modifier:
-                    if (modifier.DurationTicks < 0)
-                        errors.Add(owner + ": длительность модификатора " + index + " не может быть отрицательной");
-
-                    ValidateReference(modifier.Stat, "стат", owner, knownIds.Stats, errors);
-                    break;
-
                 case SpawnProjectileCombatEffectData spawnProjectile:
                     ValidateReference(spawnProjectile.Projectile, "снаряд", owner, knownIds.Projectiles, errors);
                     break;
@@ -115,34 +106,14 @@ namespace _Project.Code.Shared.Combat
                     ValidateKnockback(knockback, index, owner, errors);
                     break;
 
-                case GrantParryCombatEffectData parry:
-                    ValidateParry(parry, index, owner, knownIds, errors);
-                    break;
-
                 case SpawnZoneCombatEffectData spawnZone:
                     ValidateReference(spawnZone.Zone, "зону", owner, knownIds.Zones, errors);
-                    break;
-
-                case GrantInvulnerabilityCombatEffectData invulnerability:
-                    if (invulnerability.DurationTicks <= 0)
-                        errors.Add(owner + ": неуязвимость " + index + " должна длиться дольше нуля тиков");
-
-                    break;
-
-                case GrantInvisibilityCombatEffectData invisibility:
-                    if (invisibility.DurationTicks <= 0)
-                        errors.Add(owner + ": невидимость " + index + " должна длиться дольше нуля тиков");
-
                     break;
 
                 case StaggerCombatEffectData stagger:
                     if (stagger.DurationTicks < 0)
                         errors.Add(owner + ": длительность stagger " + index + " не может быть отрицательной");
 
-                    break;
-
-                case LifestealCombatEffectData lifesteal:
-                    ValidateLifesteal(lifesteal, index, owner, errors);
                     break;
 
                 case DispelStatusCombatEffectData dispel:
@@ -167,33 +138,6 @@ namespace _Project.Code.Shared.Combat
 
             if (knockback.LiftShare < 0f)
                 errors.Add(owner + ": вертикаль knockback " + index + " не может быть отрицательной");
-        }
-
-        /// <remarks>Ответ необязателен: без него парирование просто гасит удар.</remarks>
-        private static void ValidateParry(
-            GrantParryCombatEffectData parry,
-            int index,
-            string owner,
-            CombatCatalogKnownIds knownIds,
-            List<string> errors
-        )
-        {
-            if (parry.DurationTicks <= 0)
-                errors.Add(owner + ": окно парирования " + index + " должно быть длиннее нуля тиков");
-
-            if (parry.Reply != null)
-                ValidateReference(parry.Reply, "ответ парирования", owner, knownIds.EffectSets, errors);
-        }
-
-        private static void ValidateLifesteal(LifestealCombatEffectData lifesteal, int index, string owner, List<string> errors)
-        {
-            if (lifesteal.DurationTicks <= 0)
-                errors.Add(owner + ": окно lifesteal " + index + " должно быть длиннее нуля тиков");
-
-            bool isFractionOutOfRange = lifesteal.Fraction < 0f || lifesteal.Fraction > MAX_LIFESTEAL_FRACTION;
-
-            if (isFractionOutOfRange)
-                errors.Add(owner + ": доля lifesteal " + index + " должна быть от нуля до единицы");
         }
     }
 }

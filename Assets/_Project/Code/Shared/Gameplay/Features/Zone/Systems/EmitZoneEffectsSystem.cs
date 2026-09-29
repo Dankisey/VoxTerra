@@ -97,7 +97,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
                 targets.Direction
             );
 
-            CombatEffectEmitter.Emit(_game, definition.Effects, context, targets);
+            CombatEffectEmitter.Emit(_game, _catalog.Definitions, definition.Effects, context, targets);
         }
 
         private static void ScheduleNextFiring(GameEntity zone, ZoneComponent state, ZoneDefinition definition)

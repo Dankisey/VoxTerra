@@ -29,8 +29,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         public uint StaminaRegenBlockedUntilTick;
 
-        public uint DodgeIFramesUntilTick;
-
         public float HealthCurrent;
 
         public float HealthMax;
@@ -40,8 +38,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         public uint DeathTick;
 
         public uint RespawnAtTick;
-
-        public uint SpawnProtectionUntilTick;
 
         public bool IsDead;
 

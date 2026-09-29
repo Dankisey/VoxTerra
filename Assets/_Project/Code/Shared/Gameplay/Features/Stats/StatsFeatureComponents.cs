@@ -27,19 +27,4 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats
     {
         public float Value;
     }
-
-    [Game]
-    public sealed class StatModifierRequestComponent : IComponent
-    {
-        public uint TargetNetworkId;
-        public uint SourceNetworkId;
-        public ushort DefinitionId;
-        public ushort EffectId;
-        public ushort StatId;
-        public float Add;
-        public float Multiply;
-        public int DurationTicks;
-        public bool RemoveOnDeath;
-        public uint OriginalTick;
-    }
 }

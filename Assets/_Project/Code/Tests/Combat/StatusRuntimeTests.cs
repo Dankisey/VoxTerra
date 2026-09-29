@@ -103,6 +103,38 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
+        public void Apply_WithExtendDurationPolicy_AddsItsDurationToWhatIsLeft()
+        {
+            UseCatalog(StatusStackPolicy.ExtendDuration, StatusStackScope.Global, true);
+            GameEntity target = CreateCombatant(1u);
+
+            RequestStatus(target.networkId.Value, 2u, 1f);
+            ExecuteAndClean(1u);
+            RequestStatus(target.networkId.Value, 2u, 1f);
+            ExecuteAndClean(11u);
+
+            CombatStatusEntry status = target.combatStatuses.Value.EntryAt(0);
+
+            Assert.That(status.ExpiresAtTick, Is.EqualTo(1u + BURN_DURATION_TICKS + BURN_DURATION_TICKS));
+            Assert.That(status.AppliedAtTick, Is.EqualTo(1u), "продление не начинает статус заново");
+            Assert.That(status.Stacks, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Apply_WithRefreshDurationPolicy_StartsTheDurationOver()
+        {
+            UseCatalog(StatusStackPolicy.RefreshDuration, StatusStackScope.Global, true);
+            GameEntity target = CreateCombatant(1u);
+
+            RequestStatus(target.networkId.Value, 2u, 1f);
+            ExecuteAndClean(1u);
+            RequestStatus(target.networkId.Value, 2u, 1f);
+            ExecuteAndClean(11u);
+
+            Assert.That(target.combatStatuses.Value.EntryAt(0).ExpiresAtTick, Is.EqualTo(11u + BURN_DURATION_TICKS));
+        }
+
+        [Test]
         public void Execute_AfterDuration_RemovesStatus()
         {
             GameEntity target = CreateCombatant(1u);
@@ -205,7 +237,7 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new ValidateDamageRequestsSystem(_contexts));
             systems.Add(new FilterDamageByPvPSystem(_contexts));
             systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
-            systems.Add(new ApplyDamageSystem(_contexts));
+            systems.Add(new ApplyDamageSystem(_contexts, _catalog));
             systems.Add(new CleanupDamageRequestsSystem(_contexts));
             systems.Initialize();
 

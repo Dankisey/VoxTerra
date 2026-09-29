@@ -35,13 +35,11 @@ namespace _Project.Code.Shared.Net
                 BufferedActionYaw = entity.combatInputBuffer.LockedYaw,
                 Stamina = entity.stamina.Value,
                 StaminaRegenBlockedUntilTick = entity.staminaRegenBlockedUntilTick.Value,
-                DodgeIFramesUntilTick = entity.dodgeIFramesUntilTick.Value,
                 HealthCurrent = entity.health.Current,
                 HealthMax = entity.health.Max,
                 LastDamagedTick = entity.lastDamagedTick.Value,
                 DeathTick = entity.deathTick.Value,
                 RespawnAtTick = entity.respawnAtTick.Value,
-                SpawnProtectionUntilTick = entity.spawnProtectionUntilTick.Value,
                 IsDead = entity.isDead,
                 AbilityOneCharges = entity.abilityCharges.AbilityOne,
                 AbilityTwoCharges = entity.abilityCharges.AbilityTwo,
@@ -72,12 +70,10 @@ namespace _Project.Code.Shared.Net
             entity.ReplaceCombatInputBuffer(state.BufferedInputUntilTick, state.BufferedButtons, state.BufferedActionYaw);
             entity.ReplaceStamina(state.Stamina);
             entity.ReplaceStaminaRegenBlockedUntilTick(state.StaminaRegenBlockedUntilTick);
-            entity.ReplaceDodgeIFramesUntilTick(state.DodgeIFramesUntilTick);
             entity.ReplaceHealth(state.HealthCurrent, state.HealthMax);
             entity.ReplaceLastDamagedTick(state.LastDamagedTick);
             entity.ReplaceDeathTick(state.DeathTick);
             entity.ReplaceRespawnAtTick(state.RespawnAtTick);
-            entity.ReplaceSpawnProtectionUntilTick(state.SpawnProtectionUntilTick);
             entity.isDead = state.IsDead;
             entity.ReplaceAbilityCharges(state.AbilityOneCharges, state.AbilityTwoCharges, state.AbilityThreeCharges);
             entity.ReplaceAbilityCooldowns(

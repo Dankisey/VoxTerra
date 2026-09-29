@@ -1,18 +1,36 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Melee;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Открыто ли окно парирования в данный тик и на каком тике судить пришедший удар.</summary>
+    /// <summary>Открыто ли окно парирования, до какого тика и на каком тике судить пришедший удар.</summary>
     /// <remarks>
-    /// Удар катаны судится на своём тике, как и неуязвимость: владелец видит искры по тому же тику, и сервер
-    /// обязан решить так же. Остальной урон — снаряд, зона, статус — на тике, в котором пришёл.
+    /// Окно — статус с длящимся эффектом парирования, полуинтервал <c>[тик наложения, конец)</c>.
+    /// Удар катаны судится на своём тике, как и неуязвимость: владелец видит искры по тому же тику,
+    /// и сервер обязан решить так же. Остальной урон — снаряд, зона, статус — на тике, в котором пришёл.
     /// </remarks>
     public static class ParryWindowRules
     {
-        public static bool IsOpenAt(ParryWindowComponent window, uint tick)
+        public const int NO_WINDOW = LastingEffectFinder.NOT_FOUND;
+
+        /// <summary>Слот статуса, чьё окно открыто в данный тик; <see cref="NO_WINDOW"/> — такого нет.</summary>
+        public static int OpenWindowAt(GameEntity target, CombatCatalogData definitions, uint tick)
         {
-            return window.OpenedAtTick <= tick && tick < window.UntilTick;
+            if (LastingEffectFinder.CanCarryStatuses(target) == false)
+                return NO_WINDOW;
+
+            return LastingEffectFinder.IndexOfOpenAt<ParryWindowLastingEffectData>(
+                target.combatStatuses.Value,
+                definitions,
+                tick
+            );
+        }
+
+        /// <remarks>Срок едет зрителям полем моста: по нему атакующий предсказывает отбитый удар.</remarks>
+        public static uint UntilTick(GameEntity target, CombatCatalogData definitions)
+        {
+            return LastingEffectFinder.LatestEndOf<ParryWindowLastingEffectData>(target, definitions);
         }
 
         public static uint JudgedTickOf(DamageRequestComponent request, GameEntity attacker, uint currentTick)

@@ -1,7 +1,9 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Dodge.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Melee.Systems;
+using _Project.Code.Shared.Gameplay.Features.Status;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -23,10 +25,17 @@ namespace _Project.Code.Tests.Combat
         private const float BODY_RADIUS = 0.4f;
         private const float BODY_HEIGHT = 1.6875f;
         private const float FULL_HEALTH = 100f;
+        private const ushort SHORT_SMOKE_STATUS_ID = 100;
+        private const ushort LONG_SMOKE_STATUS_ID = 101;
+        private const int LASTING_ONLY_PERIOD_TICKS = 1;
+        private const int SHORT_SMOKE_TICKS = 2;
+        private const int LONG_SMOKE_TICKS = 100;
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
+        private StatusDefinition _shortSmoke;
+        private StatusDefinition _longSmoke;
 
         [SetUp]
         public void SetUp()
@@ -34,6 +43,7 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyDefinitionsForAuthoring(WithSmokeOfTestLengths(_catalog.Definitions));
             _systems = new Systems();
             _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog));
             _systems.Add(new DestroyExpiredMeleeHitRecordsSystem(_contexts));
@@ -159,21 +169,19 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void KatanaStrike_LandingAfterSmokeEnded_Hits()
         {
-            const uint SMOKE_ENDS_AT_TICK = SWING_STARTED_AT_TICK + 2u;
-
             CombatHistory history = new CombatHistory();
             UseSystemsRecordingHistory(history);
 
             GameEntity attacker = CreateSwingingAttacker(10u, new float3(0f, 1f, 0f));
             GameEntity target = CreateRecordedTarget(2u, new float3(0f, 1f, 0.7f));
-            target.AddEffectInvulnerabilityUntilTick(SMOKE_ENDS_AT_TICK);
+            StatusApplier.Apply(target, _shortSmoke, target.networkId.Value, 1f, SWING_STARTED_AT_TICK);
 
             for (uint tick = SWING_STARTED_AT_TICK; tick < STRIKE_TICK; tick++)
                 ExecuteSwingStep(attacker, tick, CombatActionPhase.Windup);
 
             ExecuteSwingStep(attacker, STRIKE_TICK, CombatActionPhase.Active);
 
-            uint shownUntilTick = CombatInvulnerability.UntilTick(target, _catalog.Definitions.Dodge, STRIKE_TICK);
+            uint shownUntilTick = CombatInvulnerability.UntilTick(target, _catalog.Definitions);
             bool isShownAsInvulnerable = CombatInvulnerability.IsInvulnerableAt(shownUntilTick, STRIKE_TICK);
 
             Assert.That(isShownAsInvulnerable, Is.False);
@@ -197,14 +205,64 @@ namespace _Project.Code.Tests.Combat
                 if (tick == DODGE_STARTED_AT_TICK)
                     StartDodge(target, tick);
 
+                ClaimTick(target, tick);
                 ExecuteSwingStep(attacker, tick, CombatActionPhase.Windup);
             }
 
+            ClaimTick(target, STRIKE_TICK);
             ExecuteSwingStep(attacker, STRIKE_TICK, CombatActionPhase.Active);
 
-            bool isDodgingAtStrike = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions.Dodge, STRIKE_TICK);
+            bool isDodgingAtStrike = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, STRIKE_TICK);
 
             Assert.That(isDodgingAtStrike, Is.True);
+            Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
+        }
+
+        /// <remarks>
+        /// Лаг-компенсация: удар заявлен на тике, когда цель была в кадрах рывка, а до сервера дошёл,
+        /// когда статус уже кончился. История помнит неуязвимость того тика — удар обязан погаснуть,
+        /// хотя сейчас цель уязвима.
+        /// </remarks>
+        [Test]
+        public void KatanaStrike_JudgedInThePastDuringDodgeFrames_IsStillBlocked()
+        {
+            const uint DODGE_STARTED_AT_TICK = 5u;
+            const uint STRIKE_CLAIMED_TICK = 8u;
+            const uint STRIKE_ARRIVES_AT_TICK = 15u;
+
+            CombatHistory history = new CombatHistory();
+            UseSystemsRecordingHistory(history);
+
+            GameEntity target = CreateRecordedTarget(2u, new float3(0f, 1f, 0.7f));
+            StartDodge(target, DODGE_STARTED_AT_TICK);
+
+            for (uint tick = DODGE_STARTED_AT_TICK; tick < STRIKE_ARRIVES_AT_TICK; tick++)
+            {
+                ClaimTick(target, tick);
+                Execute(tick);
+            }
+
+            GameEntity attacker = CreateSwingingAttacker(10u, new float3(0f, 1f, 0f));
+            attacker.ReplaceCombatActionState(
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Katana,
+                    PhaseIndex = (byte)CombatActionPhase.Active,
+                    PhaseStartedAtTick = STRIKE_CLAIMED_TICK,
+                    PhaseEndsAtTick = STRIKE_CLAIMED_TICK + 1u,
+                    ActionStartedAtTick = STRIKE_CLAIMED_TICK,
+                    ActionInstanceId = SWING_INSTANCE_ID,
+                    ClaimedTick = STRIKE_CLAIMED_TICK,
+                    RequestId = SWING_REQUEST_ID
+                }
+            );
+            attacker.ReplaceInput(CommandClaiming(STRIKE_CLAIMED_TICK));
+            ClaimTick(target, STRIKE_ARRIVES_AT_TICK);
+            Execute(STRIKE_ARRIVES_AT_TICK);
+
+            bool isInvulnerableNow = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, STRIKE_ARRIVES_AT_TICK);
+
+            Assert.That(isInvulnerableNow, Is.False, "к приходу удара кадры рывка уже кончились");
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 
@@ -248,7 +306,6 @@ namespace _Project.Code.Tests.Combat
         public void SmokeInvulnerability_BlocksKatanaHit()
         {
             const uint TICK = 5u;
-            const uint SMOKE_ENDS_AT_TICK = 100u;
 
             CombatHistory history = new CombatHistory();
             UseSystemsRecordingHistory(history);
@@ -273,7 +330,7 @@ namespace _Project.Code.Tests.Combat
 
             GameEntity target = CreateTarget(2u, new float3(0f, 1f, 0.7f));
             target.AddRotation(quaternion.identity);
-            target.AddEffectInvulnerabilityUntilTick(SMOKE_ENDS_AT_TICK);
+            StatusApplier.Apply(target, _longSmoke, target.networkId.Value, 1f, TICK);
 
             Execute(TICK);
 
@@ -309,6 +366,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddPosition(position);
             entity.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
             entity.AddHealth(FULL_HEALTH, FULL_HEALTH);
+            entity.AddCombatStatuses(default(CombatStatusBuffer));
 
             return entity;
         }
@@ -357,6 +415,7 @@ namespace _Project.Code.Tests.Combat
             Execute(tick);
         }
 
+        /// <remarks>Кадры рывка вешает система рывка, когда команда цели заявит тик их начала.</remarks>
         private void StartDodge(GameEntity target, uint tick)
         {
             DodgeDefinition dodge = _catalog.Definitions.Dodge;
@@ -373,7 +432,47 @@ namespace _Project.Code.Tests.Combat
                     ClaimedTick = tick
                 }
             );
-            target.AddDodgeIFramesUntilTick(tick + (uint)dodge.IframeEndTick);
+        }
+
+        private static void ClaimTick(GameEntity entity, uint tick)
+        {
+            if (entity.hasInput)
+                entity.ReplaceInput(CommandClaiming(tick));
+            else
+                entity.AddInput(CommandClaiming(tick));
+        }
+
+        /// <remarks>
+        /// Дым стартового контента длится шестьдесят тиков, а тестам нужны сроки, которые
+        /// кончаются посреди замаха или переживают весь бой. Статусы добавлены в каталог:
+        /// ассет вне каталога для игры не существует, и спросить про его неуязвимость нельзя.
+        /// </remarks>
+        private CombatCatalogData WithSmokeOfTestLengths(CombatCatalogData baseline)
+        {
+            _shortSmoke = SmokeLasting(SHORT_SMOKE_STATUS_ID, SHORT_SMOKE_TICKS);
+            _longSmoke = SmokeLasting(LONG_SMOKE_STATUS_ID, LONG_SMOKE_TICKS);
+            List<StatusDefinition> statuses = new List<StatusDefinition>(baseline.Statuses) { _shortSmoke, _longSmoke };
+            EffectSetDefinition[] effectSets = new List<EffectSetDefinition>(baseline.EffectSets).ToArray();
+
+            return new CombatCatalogData(
+                baseline.Abilities,
+                statuses,
+                baseline.Stats,
+                baseline.DamageTypes,
+                baseline.Weapons,
+                baseline.Projectiles,
+                baseline.Zones,
+                baseline.Dodge,
+                baseline.Health
+            )
+                .WithEffectSets(effectSets);
+        }
+
+        private static StatusDefinition SmokeLasting(ushort id, int durationTicks)
+        {
+            return StatusDefinition.Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
+                .WithStackScope(StatusStackScope.PerSource)
+                .WithLastingEffects(new InvulnerabilityLastingEffectData(true));
         }
 
         /// <summary>Та же проверка, что делает клиентская косметика: обе фигуры там, где стоят сейчас.</summary>
@@ -423,6 +522,7 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
+            _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog));
             _systems.Add(new RecordCombatHistorySystem(_contexts, history, _catalog));
             _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog, history));
             _systems.Initialize();

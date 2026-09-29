@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Combat
@@ -89,52 +89,6 @@ namespace _Project.Code.Shared.Combat
     }
 
     [Serializable]
-    public sealed class ModifyStatCombatEffectData : CombatEffectData
-    {
-        private const float NEUTRAL_MULTIPLIER = 1f;
-
-        [Tooltip("Stat this modifier changes.")]
-        [SerializeField] private StatDefinition _stat;
-
-        [Tooltip("Added to the stat before the multipliers are applied.")]
-        [SerializeField] private float _add;
-
-        [Tooltip("Multiplies the stat after every addition. One leaves it alone.")]
-        [SerializeField] private float _multiply = NEUTRAL_MULTIPLIER;
-
-        [Tooltip("How long the modifier lasts, in ticks. Zero lasts until something removes it.")]
-        [Min(0)] [SerializeField] private int _durationTicks;
-
-        [Tooltip("Whether the modifier is dropped when the target dies.")]
-        [SerializeField] private bool _removeOnDeath = true;
-
-        public ModifyStatCombatEffectData()
-        {
-        }
-
-        public ModifyStatCombatEffectData(
-            StatDefinition stat,
-            float add,
-            float multiply,
-            int durationTicks,
-            bool removeOnDeath = true
-        )
-        {
-            _stat = stat;
-            _add = add;
-            _multiply = multiply;
-            _durationTicks = durationTicks;
-            _removeOnDeath = removeOnDeath;
-        }
-
-        public StatDefinition Stat => _stat;
-        public float Add => _add;
-        public float Multiply => _multiply;
-        public int DurationTicks => _durationTicks;
-        public bool RemoveOnDeath => _removeOnDeath;
-    }
-
-    [Serializable]
     public sealed class SpawnProjectileCombatEffectData : CombatEffectData
     {
         [Tooltip("Projectile to launch.")]
@@ -203,36 +157,6 @@ namespace _Project.Code.Shared.Combat
         public float LiftShare => _liftShare;
     }
 
-    /// <summary>Открывает окно парирования: урон в нём гаснет, а атакующий получает ответ.</summary>
-    /// <remarks>
-    /// Единственное место, где урон не только применяется, но и отменяется, <b>порождая
-    /// встречный эффект</b>. Ответ — отдельный набор эффектов: окно хранит его номер, как статус
-    /// на игроке, поэтому ответ меняется выбором другого ассета, а окно может открыть что угодно.
-    /// Пустая ссылка законна — такое парирование просто гасит удар.
-    /// </remarks>
-    [Serializable]
-    public sealed class GrantParryCombatEffectData : CombatEffectData
-    {
-        [Tooltip("How long the parry window stays open, in ticks.")]
-        [Min(0)] [SerializeField] private int _durationTicks;
-
-        [Tooltip("What the attacker gets when its hit is parried. Lands one tick after the parry. Empty means the parry only stops the hit.")]
-        [SerializeField] private EffectSetDefinition _reply;
-
-        public GrantParryCombatEffectData()
-        {
-        }
-
-        public GrantParryCombatEffectData(int durationTicks, EffectSetDefinition reply = null)
-        {
-            _durationTicks = durationTicks;
-            _reply = reply;
-        }
-
-        public int DurationTicks => _durationTicks;
-        public EffectSetDefinition Reply => _reply;
-    }
-
     /// <summary>Ставит зону в точку, которую выбрал targeting.</summary>
     /// <remarks>
     /// Цель эффекту не нужна: кого зона накроет, решается в её собственных тиках, и в момент
@@ -256,54 +180,6 @@ namespace _Project.Code.Shared.Combat
         public ZoneDefinition Zone => _zone;
     }
 
-    /// <summary>Неуязвимость на срок: тем же числом, каким её дают рывок и защита появления.</summary>
-    /// <remarks>
-    /// Атом, а не статус: срок читают и фильтр урона на сервере, и клиент, решающий про
-    /// косметику попадания, — оба из <c>CombatInvulnerability.UntilTick</c>. Статус пришлось бы
-    /// разбирать обоим отдельно.
-    /// </remarks>
-    [Serializable]
-    public sealed class GrantInvulnerabilityCombatEffectData : CombatEffectData
-    {
-        [Tooltip("How long the target cannot be hurt, in ticks.")]
-        [Min(0)] [SerializeField] private int _durationTicks;
-
-        public GrantInvulnerabilityCombatEffectData()
-        {
-        }
-
-        public GrantInvulnerabilityCombatEffectData(int durationTicks)
-        {
-            _durationTicks = durationTicks;
-        }
-
-        public int DurationTicks => _durationTicks;
-    }
-
-    /// <summary>Невидимость на срок: цель перестают замечать, пока она не ударит и не получит удар.</summary>
-    /// <remarks>
-    /// Атом по той же причине, что и неуязвимость: срок читают выбор целей, отображение
-    /// и правило «урон снимает», все из <c>CombatInvisibility</c>. Снятие уроном в обе стороны —
-    /// правило механики, а не поле эффекта, и живёт в <c>ApplyDamageSystem</c>.
-    /// </remarks>
-    [Serializable]
-    public sealed class GrantInvisibilityCombatEffectData : CombatEffectData
-    {
-        [Tooltip("How long the target stays unseen, in ticks. Any damage taken or dealt ends it early.")]
-        [Min(0)] [SerializeField] private int _durationTicks;
-
-        public GrantInvisibilityCombatEffectData()
-        {
-        }
-
-        public GrantInvisibilityCombatEffectData(int durationTicks)
-        {
-            _durationTicks = durationTicks;
-        }
-
-        public int DurationTicks => _durationTicks;
-    }
-
     [Serializable]
     public sealed class StaggerCombatEffectData : CombatEffectData
     {
@@ -319,36 +195,6 @@ namespace _Project.Code.Shared.Combat
             _durationTicks = durationTicks;
         }
 
-        public int DurationTicks => _durationTicks;
-    }
-
-    /// <summary>Вампиризм — не мгновенный эффект, а окно: он ловит урон, нанесённый позже.</summary>
-    /// <remarks>
-    /// Иначе залп стрел не лечил бы вообще: снаряды попадают через несколько тиков, и эффект,
-    /// живущий один тик, к этому моменту исчез бы.
-    /// </remarks>
-    [Serializable]
-    public sealed class LifestealCombatEffectData : CombatEffectData
-    {
-        private const int DEFAULT_DURATION_TICKS = 90;
-
-        [Tooltip("Share of the damage dealt that comes back as health.")]
-        [Range(0f, 1f)] [SerializeField] private float _fraction;
-
-        [Tooltip("How long the window catches damage, in ticks.")]
-        [Min(1)] [SerializeField] private int _durationTicks = DEFAULT_DURATION_TICKS;
-
-        public LifestealCombatEffectData()
-        {
-        }
-
-        public LifestealCombatEffectData(float fraction, int durationTicks = DEFAULT_DURATION_TICKS)
-        {
-            _fraction = fraction;
-            _durationTicks = durationTicks;
-        }
-
-        public float Fraction => _fraction;
         public int DurationTicks => _durationTicks;
     }
 
@@ -375,7 +221,7 @@ namespace _Project.Code.Shared.Combat
     /// Отдельный эффект, а не список статусов: «снять отрицательное» обязано работать и с тем,
     /// чего при авторинге ещё не было. <b>Отрицательное определяется источником, а не флагом
     /// в определении</b> — флаг пришлось бы ставить руками, и первая опечатка сняла бы свой
-    /// бафф. Снимаются и статусы, и модификаторы статов: метка — обычный <c>ModifyStat</c>.
+    /// бафф. Модификаторы статов лежат в статусах и уходят вместе с ними.
     /// </remarks>
     [Serializable]
     public sealed class CleanseCombatEffectData : CombatEffectData

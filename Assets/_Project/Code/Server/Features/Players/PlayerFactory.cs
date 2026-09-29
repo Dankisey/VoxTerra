@@ -132,6 +132,7 @@ namespace _Project.Code.Server.Features.Players
             AddCombatAction(entity, teamId);
             AddHealth(entity, spawnPosition);
             AddStatsAndAbilities(entity);
+            GiveSpawnProtection(entity);
 
             return entity;
         }
@@ -169,7 +170,6 @@ namespace _Project.Code.Server.Features.Players
             entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
             entity.AddStamina(maxStamina);
             entity.AddStaminaRegenBlockedUntilTick(0u);
-            entity.AddDodgeIFramesUntilTick(0u);
             entity.AddTeamId(teamId);
             entity.AddPvPEnabled(PVP_ENABLED_ON_SPAWN);
         }
@@ -177,15 +177,20 @@ namespace _Project.Code.Server.Features.Players
         private void AddHealth(GameEntity entity, float3 spawnPosition)
         {
             HealthDefinition health = _combatCatalog.Definitions.Health;
-            uint currentTick = (uint)_game.simulationTick.Value;
-            uint spawnProtectionUntilTick = currentTick + (uint)health.SpawnProtectionTicks;
 
             entity.AddHealth(health.MaxHealth, health.MaxHealth);
             entity.AddLastDamagedTick(0u);
             entity.AddDeathTick(0u);
             entity.AddRespawnAtTick(0u);
-            entity.AddSpawnProtectionUntilTick(spawnProtectionUntilTick);
             entity.AddSpawnPosition(spawnPosition);
+        }
+
+        /// <remarks>После статов и статусов: защита появления — статус, и без набора ей некуда лечь.</remarks>
+        private void GiveSpawnProtection(GameEntity entity)
+        {
+            uint currentTick = (uint)_game.simulationTick.Value;
+
+            SpawnProtectionGiver.Give(entity, _combatCatalog.Definitions.Health, currentTick);
         }
 
         /// <remarks>

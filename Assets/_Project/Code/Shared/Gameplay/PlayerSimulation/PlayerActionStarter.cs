@@ -93,7 +93,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             state = WithStartedAction(state, input, CombatActionId.Dodge, CombatActionPhase.Dodge, endsAtTick, FIRST_COMBO_INDEX);
             state.Stamina -= dodge.StaminaCost;
             state.StaminaRegenBlockedUntilTick = math.max(state.StaminaRegenBlockedUntilTick, regenBlockedUntilTick);
-            state.DodgeIFramesUntilTick = input.ClaimedTick + (uint)dodge.IframeEndTick;
 
             return state;
         }
@@ -167,7 +166,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 .WithLockedYaw(state.BufferedActionYaw)
                 .WithRequestId(input.RequestId);
             state.ActionTargetNetworkId = AimedTargetRules.NO_TARGET;
-            state.DodgeIFramesUntilTick = 0u;
 
             return PlayerInputBufferFiller.Clear(state);
         }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using NUnit.Framework;
@@ -75,13 +75,15 @@ namespace _Project.Code.Tests.Combat
         {
             Fixture fixture = new Fixture();
             StatDefinition orphan = StatDefinition.Create(999, CombatStatKind.None, 1f);
+            StatusDefinition buff = StatusDefinition.Create(1, 30, 1)
+                .WithLastingEffects(new ModifyStatLastingEffectData(orphan, 1f, 1f));
             AbilityDefinition ability = AbilityDefinition.Create(
                 1,
                 new SelfCombatTargetingData(),
-                new ModifyStatCombatEffectData(orphan, 1f, 1f, 30)
+                new ApplyStatusCombatEffectData(buff)
             );
 
-            CombatCatalogData data = fixture.Build(new[] { ability }, new StatusDefinition[0]);
+            CombatCatalogData data = fixture.Build(new[] { ability }, new[] { buff });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("ссылка на стат 999 не перечислена в каталоге"));
@@ -264,16 +266,13 @@ namespace _Project.Code.Tests.Combat
             Assert.That(JoinErrors(), Does.Contain("циклическая ссылка"));
         }
 
-        /// <remarks>
-        /// Окно хранит номер ответа, как номер статуса, поэтому открыть его может что угодно.
-        /// Здесь окно открывает статус, и каталог при этом цел.
-        /// </remarks>
+        /// <remarks>Окно парирования — длящийся эффект статуса, и ответ на него — набор из каталога.</remarks>
         [Test]
-        public void Validate_ParryGrantedByAStatus_Passes()
+        public void Validate_ParryWindowInAStatus_Passes()
         {
             Fixture fixture = new Fixture();
             EffectSetDefinition reply = EffectSetDefinition.Create(1, new StaggerCombatEffectData(30));
-            StatusDefinition guarding = StatusDefinition.Create(1, 30, 1, new GrantParryCombatEffectData(30, reply));
+            StatusDefinition guarding = ParryStatus(1, reply);
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
@@ -288,8 +287,9 @@ namespace _Project.Code.Tests.Combat
         {
             Fixture fixture = new Fixture();
             EffectSetDefinition forgotten = EffectSetDefinition.Create(1, new StaggerCombatEffectData(30));
-            AbilityDefinition parry = AbilityDefinition.Create(1, new SelfCombatTargetingData(), new GrantParryCombatEffectData(30, forgotten));
-            CombatCatalogData data = fixture.Build(new[] { parry }, new StatusDefinition[0]);
+            StatusDefinition guarding = ParryStatus(1, forgotten);
+            AbilityDefinition parry = AbilityDefinition.Create(1, new SelfCombatTargetingData(), new ApplyStatusCombatEffectData(guarding));
+            CombatCatalogData data = fixture.Build(new[] { parry }, new[] { guarding });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
             Assert.That(JoinErrors(), Does.Contain("ответ парирования 1 не перечислена в каталоге"));
@@ -311,10 +311,95 @@ namespace _Project.Code.Tests.Combat
         public void Validate_ParryWithoutReply_Passes()
         {
             Fixture fixture = new Fixture();
-            AbilityDefinition parry = AbilityDefinition.Create(1, new SelfCombatTargetingData(), new GrantParryCombatEffectData(30));
-            CombatCatalogData data = fixture.Build(new[] { parry }, new StatusDefinition[0]);
+            StatusDefinition guarding = ParryStatus(1, null);
+            AbilityDefinition parry = AbilityDefinition.Create(1, new SelfCombatTargetingData(), new ApplyStatusCombatEffectData(guarding));
+            CombatCatalogData data = fixture.Build(new[] { parry }, new[] { guarding });
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+        }
+
+        /// <remarks>Пойманный удар снимает статус целиком, и второе окно ушло бы вместе с первым, ничего не поймав.</remarks>
+        [Test]
+        public void Validate_TwoParryWindowsInOneStatus_Fails()
+        {
+            Fixture fixture = new Fixture();
+            StatusDefinition guarding = StatusDefinition.Create(1, 30, 1)
+                .WithLastingEffects(new ParryWindowLastingEffectData(null), new ParryWindowLastingEffectData(null));
+            CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { guarding });
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("больше одного окна парирования"));
+        }
+
+        [Test]
+        public void Validate_StatusWithoutAnyEffects_Fails()
+        {
+            Fixture fixture = new Fixture();
+            StatusDefinition empty = StatusDefinition.Create(1, 30, 1);
+            CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { empty });
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("нет ни периодических, ни длящихся эффектов"));
+        }
+
+        [Test]
+        public void Validate_StatusWithOnlyLastingEffects_Passes()
+        {
+            Fixture fixture = new Fixture();
+            StatusDefinition hiding = StatusDefinition.Create(1, 30, 1)
+                .WithLastingEffects(new InvisibilityLastingEffectData());
+            CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { hiding });
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+        }
+
+        /// <remarks>Кадры рывка — статус, и для сети он существует только из списка каталога.</remarks>
+        [Test]
+        public void Validate_DodgeFramesStatusOutsideCatalog_Fails()
+        {
+            Fixture fixture = new Fixture();
+            StatusDefinition frames = InvulnerabilityStatus(1, 7);
+            CombatCatalogData data = fixture.Build(
+                new[] { fixture.Ability(1, 10f) },
+                new StatusDefinition[0],
+                dodge: new DodgeDefinition().WithIframeStatus(frames)
+            );
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("статус кадров неуязвимости 1 не перечислена в каталоге"));
+        }
+
+        [Test]
+        public void Validate_DodgeFramesOutlivingTheDodge_Fails()
+        {
+            Fixture fixture = new Fixture();
+            int longerThanDodge = DodgeDefinition.DEFAULT_DURATION_TICKS;
+            StatusDefinition frames = InvulnerabilityStatus(1, longerThanDodge);
+            CombatCatalogData data = fixture.Build(
+                new[] { fixture.Ability(1, 10f) },
+                new[] { frames },
+                dodge: new DodgeDefinition().WithIframeStatus(frames)
+            );
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("кадры неуязвимости не могут длиться дольше самого рывка"));
+        }
+
+        [Test]
+        public void Hash_LastingEffectContentChangesHash()
+        {
+            Fixture fixture = new Fixture();
+            StatusDefinition shielding = StatusDefinition.Create(1, 30, 1)
+                .WithLastingEffects(new InvulnerabilityLastingEffectData(true));
+            StatusDefinition hiding = StatusDefinition.Create(1, 30, 1)
+                .WithLastingEffects(new InvisibilityLastingEffectData());
+            CombatCatalogData withShield = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { shielding });
+            CombatCatalogData withHiding = fixture.Build(new[] { fixture.Ability(1, 10f) }, new[] { hiding });
+
+            Assert.That(
+                CombatContentHash.Compute(withShield, CombatAimParams.Default),
+                Is.Not.EqualTo(CombatContentHash.Compute(withHiding, CombatAimParams.Default))
+            );
         }
 
         [Test]
@@ -417,6 +502,18 @@ namespace _Project.Code.Tests.Combat
             return string.Join("\n", _errors);
         }
 
+        private static StatusDefinition ParryStatus(ushort id, EffectSetDefinition reply)
+        {
+            return StatusDefinition.Create(id, 30, 1)
+                .WithLastingEffects(new ParryWindowLastingEffectData(reply));
+        }
+
+        private static StatusDefinition InvulnerabilityStatus(ushort id, int durationTicks)
+        {
+            return StatusDefinition.Create(id, durationTicks, 1)
+                .WithLastingEffects(new InvulnerabilityLastingEffectData(false));
+        }
+
         private static AbilityDefinition AbilityWithProjectiles(ProjectileDefinition projectile, int count)
         {
             CombatEffectData[] effects = new CombatEffectData[count];
@@ -453,7 +550,8 @@ namespace _Project.Code.Tests.Combat
                 IReadOnlyList<StatusDefinition> statuses,
                 IReadOnlyList<WeaponDefinition> weapons = null,
                 IReadOnlyList<ProjectileDefinition> extraProjectiles = null,
-                IReadOnlyList<ZoneDefinition> zones = null
+                IReadOnlyList<ZoneDefinition> zones = null,
+                DodgeDefinition dodge = null
             )
             {
                 ProjectileDefinition arrow = ProjectileDefinition.Create(
@@ -476,7 +574,8 @@ namespace _Project.Code.Tests.Combat
                     new[] { Physical },
                     weapons ?? DefaultWeapons(),
                     projectiles,
-                    zones
+                    zones,
+                    dodge
                 );
             }
 

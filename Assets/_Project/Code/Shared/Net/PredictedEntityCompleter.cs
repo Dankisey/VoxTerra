@@ -74,9 +74,6 @@ namespace _Project.Code.Shared.Net
             if (entity.hasStaminaRegenBlockedUntilTick == false)
                 entity.AddStaminaRegenBlockedUntilTick(0u);
 
-            if (entity.hasDodgeIFramesUntilTick == false)
-                entity.AddDodgeIFramesUntilTick(0u);
-
             if (entity.hasHealth == false)
                 entity.AddHealth(content.Health.MaxHealth, content.Health.MaxHealth);
 
@@ -88,9 +85,6 @@ namespace _Project.Code.Shared.Net
 
             if (entity.hasRespawnAtTick == false)
                 entity.AddRespawnAtTick(0u);
-
-            if (entity.hasSpawnProtectionUntilTick == false)
-                entity.AddSpawnProtectionUntilTick(0u);
 
             if (entity.hasSpawnPosition == false)
                 entity.AddSpawnPosition(transform.position);

@@ -4,12 +4,17 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Правила хранения одинакового статуса.</summary>
+    /// <summary>Что делает повторное наложение того же статуса.</summary>
+    /// <remarks>
+    /// <see cref="ExtendDuration"/> прибавляет свою длительность к оставшемуся сроку, а не начинает
+    /// срок заново. Новые значения добавляются в конец: номер значения входит в хэш контента.
+    /// </remarks>
     public enum StatusStackPolicy : byte
     {
         RefreshDuration,
         AddStack,
-        ReplaceStronger
+        ReplaceStronger,
+        ExtendDuration
     }
 
     /// <summary>Считается ли стопка общей или отдельной на каждый источник.</summary>
@@ -19,11 +24,12 @@ namespace _Project.Code.Shared.Combat
         PerSource
     }
 
-    /// <summary>Периодический или временный эффект, висящий на цели.</summary>
+    /// <summary>Контейнер эффектов, которые живут на цели заданное число тиков.</summary>
     /// <remarks>
-    /// Наборы статусов ограничены (<see cref="CombatRuntimeLimits"/>), потому что целиком
-    /// входят в состояние: снапшот обязан сниматься и восстанавливаться без коллекций
-    /// переменной длины.
+    /// Всё, что длится, — статус: баффы статов, неуязвимость, невидимость, окно парирования.
+    /// Эффекты внутри двух видов: периодические срабатывают раз в период, длящиеся действуют,
+    /// пока статус висит. Наборы статусов ограничены (<see cref="CombatRuntimeLimits"/>), потому
+    /// что целиком входят в состояние: снапшот обязан сниматься без коллекций переменной длины.
     /// </remarks>
     [CreateAssetMenu(fileName = "Status", menuName = "CubePG/Combat/Status")]
     public sealed class StatusDefinition : CombatDefinition
@@ -31,6 +37,7 @@ namespace _Project.Code.Shared.Combat
         private const int SINGLE_STACK = 1;
         private const int SINGLE_SOURCE = 1;
         private const bool REMOVED_ON_DEATH = true;
+        private const int NOT_FOUND = -1;
 
         [Tooltip("How long the status lasts, in ticks.")]
         [Min(0)] [SerializeField] private int _durationTicks;
@@ -53,8 +60,11 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("How often the periodic effects below fire, in ticks.")]
         [Min(1)] [SerializeField] private int _periodTicks = 1;
 
-        [Tooltip("Effects fired on every period. Leave empty for a status that only carries stat modifiers.")]
+        [Tooltip("Effects fired on every period, stronger with every stack. Leave empty for a status that only carries lasting effects.")]
         [SerializeReference, ReferencePicker] private List<CombatEffectData> _periodicEffects = new List<CombatEffectData>();
+
+        [Tooltip("Effects that hold for as long as the status is on the target: stat changes, invulnerability, invisibility, a parry window, lifesteal.")]
+        [SerializeReference, ReferencePicker] private List<LastingEffectData> _lastingEffects = new List<LastingEffectData>();
 
         public int DurationTicks => _durationTicks;
         public int MaxStacks => _maxStacks;
@@ -64,6 +74,7 @@ namespace _Project.Code.Shared.Combat
         public int MaximumSourceInstances => _maximumSourceInstances;
         public int PeriodTicks => _periodTicks;
         public IReadOnlyList<CombatEffectData> PeriodicEffects => _periodicEffects;
+        public IReadOnlyList<LastingEffectData> LastingEffects => _lastingEffects;
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         /// <remarks>Остальные поля задаются цепочкой <c>With…</c>; не заданное остаётся по умолчанию.</remarks>
@@ -81,6 +92,28 @@ namespace _Project.Code.Shared.Combat
             definition._periodicEffects = new List<CombatEffectData>(periodicEffects);
 
             return definition;
+        }
+
+        /// <summary>Лежит ли в статусе длящийся эффект этого вида.</summary>
+        public bool Carries<T>() where T : LastingEffectData
+        {
+            return TryGetLastingEffect(out T _);
+        }
+
+        /// <summary>Первый длящийся эффект этого вида; вида может не быть вовсе.</summary>
+        public bool TryGetLastingEffect<T>(out T effect) where T : LastingEffectData
+        {
+            int index = IndexOfLastingEffect<T>();
+            effect = index == NOT_FOUND ? null : (T)_lastingEffects[index];
+
+            return effect != null;
+        }
+
+        public StatusDefinition WithLastingEffects(params LastingEffectData[] lastingEffects)
+        {
+            _lastingEffects = new List<LastingEffectData>(lastingEffects);
+
+            return this;
         }
 
         public StatusDefinition WithMaxStacks(int maxStacks)
@@ -116,6 +149,17 @@ namespace _Project.Code.Shared.Combat
             _maximumSourceInstances = maximumSourceInstances;
 
             return this;
+        }
+
+        private int IndexOfLastingEffect<T>() where T : LastingEffectData
+        {
+            for (int index = 0; index < _lastingEffects.Count; index++)
+            {
+                if (_lastingEffects[index] is T)
+                    return index;
+            }
+
+            return NOT_FOUND;
         }
     }
 }

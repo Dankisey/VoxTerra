@@ -30,6 +30,28 @@ namespace _Project.Code.Shared.Combat
         private const ushort SMOKE_ZONE_ID = 2;
 
         private const ushort BURN_STATUS_ID = 1;
+        private const ushort INSPIRATION_STATUS_ID = 2;
+        private const ushort MARK_STATUS_ID = 3;
+        private const ushort LEAP_INVULNERABILITY_STATUS_ID = 4;
+        private const ushort SMOKE_INVULNERABILITY_STATUS_ID = 5;
+        private const ushort INVISIBILITY_STATUS_ID = 6;
+        private const ushort PARRY_STATUS_ID = 7;
+        private const ushort SLOW_STATUS_ID = 8;
+        private const ushort DODGE_IFRAMES_STATUS_ID = 9;
+        private const ushort SPAWN_PROTECTION_STATUS_ID = 10;
+
+        /// <summary>Период статуса, у которого нет периодических эффектов: поле обязано быть не меньше тика.</summary>
+        private const int LASTING_ONLY_PERIOD_TICKS = 1;
+
+        /// <remarks>
+        /// Статусы способностей хранятся по источнику: очистка отличает свой бафф от чужого только
+        /// по нему, а общий слот стёр бы источник, и второе дыхание сняло бы собственный клич.
+        /// Один экземпляр на источник — как прежний модификатор с ключом по источнику.
+        /// </remarks>
+        private const int SINGLE_SOURCE_INSTANCE = 1;
+
+        private const bool BROKEN_BY_ATTACKING = true;
+        private const bool KEPT_WHILE_ATTACKING = false;
 
         private const ushort PARRY_STAGGER_EFFECT_SET_ID = 1;
 
@@ -346,6 +368,14 @@ namespace _Project.Code.Shared.Combat
         private const int PARRY_WINDOW_TICKS = 30;
         private const int PARRY_STAGGER_TICKS = 30;
 
+        /// <remarks>
+        /// Кадры рывка — статус длиной в семь тиков, наложенный на первом тике рывка: ровно прежнее
+        /// окно с первого по восьмой тик (<c>IframeStartTick</c> 1, конец 8).
+        /// </remarks>
+        private const int DODGE_IFRAME_TICKS = 7;
+
+        private const int SPAWN_PROTECTION_TICKS = 60;
+
         private const float HALF = 0.5f;
         private const byte SINGLE_HIT_ZONE = 0;
         private const float NEUTRAL_DAMAGE_MULTIPLIER = 1f;
@@ -366,39 +396,65 @@ namespace _Project.Code.Shared.Combat
             StatDefinition damageDealt = CreateStat(DAMAGE_DEALT_STAT_ID, CombatStatKind.DamageDealt, DAMAGE_MULTIPLIER_BASE, "DamageDealt");
             StatDefinition damageTaken = CreateStat(DAMAGE_TAKEN_STAT_ID, CombatStatKind.DamageTaken, DAMAGE_MULTIPLIER_BASE, "DamageTaken");
 
-            ProjectileDefinition arrow = CreateArrow(physical);
-            ProjectileDefinition knife = CreateKnife(physical);
-            ZoneDefinition trapZone = CreateTrapZone(physical, moveSpeed);
-            ZoneDefinition smokeZone = CreateSmokeZone();
-            ProjectileDefinition trapDart = CreateTrapDart(trapZone);
-            StatusDefinition burn = CreateBurn(physical);
-
-            AbilityDefinition kick = CreateKick(physical);
-            AbilityDefinition knifeThrow = CreateKnifeThrow(knife);
-            AbilityDefinition battleCry = CreateBattleCry(damageDealt, moveSpeed);
-            AbilityDefinition secondWind = CreateSecondWind();
-            AbilityDefinition mark = CreateMark(damageTaken);
-            AbilityDefinition leap = CreateLeap();
-            AbilityDefinition smokeScreen = CreateSmokeScreen(smokeZone);
-            AbilityDefinition trap = CreateTrap(trapDart);
             EffectSetDefinition parryStagger = Named(
                 EffectSetDefinition.Create(PARRY_STAGGER_EFFECT_SET_ID, new StaggerCombatEffectData(PARRY_STAGGER_TICKS)),
                 "ParryStagger"
             );
-            AbilityDefinition parry = CreateParry(parryStagger);
+
+            StatusDefinition burn = CreateBurn(physical);
+            StatusDefinition inspiration = CreateInspiration(damageDealt, moveSpeed);
+            StatusDefinition markStatus = CreateMarkStatus(damageTaken);
+            StatusDefinition leapInvulnerability = CreateInvulnerability(LEAP_INVULNERABILITY_STATUS_ID, LEAP_INVULNERABLE_TICKS, BROKEN_BY_ATTACKING, "LeapInvulnerability");
+            StatusDefinition smokeInvulnerability = CreateInvulnerability(SMOKE_INVULNERABILITY_STATUS_ID, SMOKE_SCREEN_INVULNERABLE_TICKS, BROKEN_BY_ATTACKING, "SmokeInvulnerability");
+            StatusDefinition invisibility = CreateInvisibility();
+            StatusDefinition parryWindow = CreateParryWindow(parryStagger);
+            StatusDefinition slow = CreateSlow(moveSpeed);
+            StatusDefinition dodgeIframes = CreateInvulnerability(DODGE_IFRAMES_STATUS_ID, DODGE_IFRAME_TICKS, KEPT_WHILE_ATTACKING, "DodgeIframes");
+            StatusDefinition spawnProtection = CreateInvulnerability(SPAWN_PROTECTION_STATUS_ID, SPAWN_PROTECTION_TICKS, KEPT_WHILE_ATTACKING, "SpawnProtection");
+
+            ProjectileDefinition arrow = CreateArrow(physical);
+            ProjectileDefinition knife = CreateKnife(physical);
+            ZoneDefinition trapZone = CreateTrapZone(physical, slow);
+            ZoneDefinition smokeZone = CreateSmokeZone();
+            ProjectileDefinition trapDart = CreateTrapDart(trapZone);
+
+            AbilityDefinition kick = CreateKick(physical);
+            AbilityDefinition knifeThrow = CreateKnifeThrow(knife);
+            AbilityDefinition battleCry = CreateBattleCry(inspiration);
+            AbilityDefinition secondWind = CreateSecondWind();
+            AbilityDefinition mark = CreateMark(markStatus);
+            AbilityDefinition leap = CreateLeap(leapInvulnerability);
+            AbilityDefinition smokeScreen = CreateSmokeScreen(smokeInvulnerability, invisibility, smokeZone);
+            AbilityDefinition trap = CreateTrap(trapDart);
+            AbilityDefinition parry = CreateParry(parryWindow);
 
             MeleeWeaponDefinition katana = CreateKatana(physical);
             BowWeaponDefinition bow = CreateBow(arrow);
 
+            StatusDefinition[] statuses =
+            {
+                burn,
+                inspiration,
+                markStatus,
+                leapInvulnerability,
+                smokeInvulnerability,
+                invisibility,
+                parryWindow,
+                slow,
+                dodgeIframes,
+                spawnProtection
+            };
+
             return new CombatCatalogData(
                 new[] { kick, knifeThrow, battleCry, secondWind, mark, leap, smokeScreen, trap, parry },
-                new[] { burn },
+                statuses,
                 new[] { health, stamina, moveSpeed, damageDealt, damageTaken },
                 new[] { physical },
                 new WeaponDefinition[] { katana, bow },
                 new[] { arrow, knife, trapDart },
                 new[] { trapZone, smokeZone },
-                DodgeDefinition.Default
+                new DodgeDefinition().WithIframeStatus(dodgeIframes),
+                new HealthDefinition().WithSpawnProtectionStatus(spawnProtection)
             )
                 .WithEffectSets(parryStagger);
         }
@@ -438,7 +494,7 @@ namespace _Project.Code.Shared.Combat
             return Named(knife, "Knife");
         }
 
-        private static ZoneDefinition CreateTrapZone(DamageTypeDefinition physical, StatDefinition moveSpeed)
+        private static ZoneDefinition CreateTrapZone(DamageTypeDefinition physical, StatusDefinition slow)
         {
             ZoneDefinition trapZone = ZoneDefinition.Create(
                 TRAP_ZONE_ID,
@@ -447,7 +503,7 @@ namespace _Project.Code.Shared.Combat
                 TRAP_LIFETIME_TICKS,
                 TRAP_PERIOD_TICKS,
                 new DamageCombatEffectData(TRAP_DAMAGE, physical, TRAP_DAMAGE_IS_INDIRECT),
-                new ModifyStatCombatEffectData(moveSpeed, NO_ADDITION, TRAP_SLOW_MULTIPLIER, TRAP_SLOW_TICKS)
+                new ApplyStatusCombatEffectData(slow)
             );
 
             return Named(trapZone, "Trap");
@@ -503,6 +559,70 @@ namespace _Project.Code.Shared.Combat
             return Named(burn, "Burn");
         }
 
+        private static StatusDefinition CreateInspiration(StatDefinition damageDealt, StatDefinition moveSpeed)
+        {
+            StatusDefinition inspiration = LastingStatus(INSPIRATION_STATUS_ID, BATTLE_CRY_DURATION_TICKS)
+                .WithLastingEffects(
+                    new ModifyStatLastingEffectData(damageDealt, NO_ADDITION, BATTLE_CRY_DAMAGE_MULTIPLIER),
+                    new ModifyStatLastingEffectData(moveSpeed, NO_ADDITION, BATTLE_CRY_SPEED_MULTIPLIER)
+                );
+
+            return Named(inspiration, "Inspiration");
+        }
+
+        private static StatusDefinition CreateMarkStatus(StatDefinition damageTaken)
+        {
+            StatusDefinition mark = LastingStatus(MARK_STATUS_ID, MARK_DURATION_TICKS)
+                .WithLastingEffects(new ModifyStatLastingEffectData(damageTaken, NO_ADDITION, MARK_DAMAGE_TAKEN_MULTIPLIER));
+
+            return Named(mark, "Marked");
+        }
+
+        private static StatusDefinition CreateInvulnerability(ushort id, int durationTicks, bool isBrokenByAttacking, string name)
+        {
+            StatusDefinition invulnerability = LastingStatus(id, durationTicks)
+                .WithLastingEffects(new InvulnerabilityLastingEffectData(isBrokenByAttacking));
+
+            return Named(invulnerability, name);
+        }
+
+        private static StatusDefinition CreateInvisibility()
+        {
+            StatusDefinition invisibility = LastingStatus(INVISIBILITY_STATUS_ID, SMOKE_SCREEN_INVISIBLE_TICKS)
+                .WithLastingEffects(new InvisibilityLastingEffectData());
+
+            return Named(invisibility, "Invisibility");
+        }
+
+        private static StatusDefinition CreateParryWindow(EffectSetDefinition reply)
+        {
+            StatusDefinition parryWindow = LastingStatus(PARRY_STATUS_ID, PARRY_WINDOW_TICKS)
+                .WithLastingEffects(new ParryWindowLastingEffectData(reply));
+
+            return Named(parryWindow, "ParryWindow");
+        }
+
+        /// <remarks>
+        /// Ловушка обновляет замедление каждым своим срабатыванием, и срок чуть длиннее периода:
+        /// вышедший из зоны восстанавливает скорость сам, как только статус истечёт.
+        /// </remarks>
+        private static StatusDefinition CreateSlow(StatDefinition moveSpeed)
+        {
+            StatusDefinition slow = LastingStatus(SLOW_STATUS_ID, TRAP_SLOW_TICKS)
+                .WithLastingEffects(new ModifyStatLastingEffectData(moveSpeed, NO_ADDITION, TRAP_SLOW_MULTIPLIER));
+
+            return Named(slow, "Slow");
+        }
+
+        /// <summary>Статус без периодики: только длящиеся эффекты, по экземпляру на источник.</summary>
+        private static StatusDefinition LastingStatus(ushort id, int durationTicks)
+        {
+            return StatusDefinition.Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
+                .WithStackPolicy(StatusStackPolicy.RefreshDuration)
+                .WithStackScope(StatusStackScope.PerSource)
+                .WithMaximumSourceInstances(SINGLE_SOURCE_INSTANCE);
+        }
+
         private static AbilityDefinition CreateKick(DamageTypeDefinition physical)
         {
             CombatHitShapeDefinition kickSector = ForwardSector(KICK_REACH, KICK_ANGLE_DEGREES, KICK_HIT_HEIGHT);
@@ -539,7 +659,7 @@ namespace _Project.Code.Shared.Combat
             return Named(knifeThrow, "KnifeThrow");
         }
 
-        private static AbilityDefinition CreateBattleCry(StatDefinition damageDealt, StatDefinition moveSpeed)
+        private static AbilityDefinition CreateBattleCry(StatusDefinition inspiration)
         {
             RadialAroundSelfCombatTargetingData alliesAround = new RadialAroundSelfCombatTargetingData(
                 BATTLE_CRY_RADIUS,
@@ -551,8 +671,7 @@ namespace _Project.Code.Shared.Combat
             AbilityDefinition battleCry = AbilityDefinition.Create(
                 BATTLE_CRY_ABILITY_ID,
                 alliesAround,
-                new ModifyStatCombatEffectData(damageDealt, NO_ADDITION, BATTLE_CRY_DAMAGE_MULTIPLIER, BATTLE_CRY_DURATION_TICKS),
-                new ModifyStatCombatEffectData(moveSpeed, NO_ADDITION, BATTLE_CRY_SPEED_MULTIPLIER, BATTLE_CRY_DURATION_TICKS)
+                new ApplyStatusCombatEffectData(inspiration)
             )
                 .WithCooldownTicks(BATTLE_CRY_COOLDOWN_TICKS)
                 .WithMaxCharges(BATTLE_CRY_CHARGES)
@@ -580,12 +699,12 @@ namespace _Project.Code.Shared.Combat
             return Named(secondWind, "SecondWind");
         }
 
-        private static AbilityDefinition CreateMark(StatDefinition damageTaken)
+        private static AbilityDefinition CreateMark(StatusDefinition markStatus)
         {
             AbilityDefinition mark = AbilityDefinition.Create(
                 MARK_ABILITY_ID,
                 new AimedTargetCombatTargetingData(MARK_REACH),
-                new ModifyStatCombatEffectData(damageTaken, NO_ADDITION, MARK_DAMAGE_TAKEN_MULTIPLIER, MARK_DURATION_TICKS)
+                new ApplyStatusCombatEffectData(markStatus)
             )
                 .WithCooldownTicks(MARK_COOLDOWN_TICKS)
                 .WithMaxCharges(MARK_CHARGES)
@@ -596,12 +715,12 @@ namespace _Project.Code.Shared.Combat
             return Named(mark, "Mark");
         }
 
-        private static AbilityDefinition CreateLeap()
+        private static AbilityDefinition CreateLeap(StatusDefinition leapInvulnerability)
         {
             AbilityDefinition leap = AbilityDefinition.Create(
                 LEAP_ABILITY_ID,
                 new SelfCombatTargetingData(),
-                new GrantInvulnerabilityCombatEffectData(LEAP_INVULNERABLE_TICKS)
+                new ApplyStatusCombatEffectData(leapInvulnerability)
             )
                 .WithCooldownTicks(LEAP_COOLDOWN_TICKS)
                 .WithMaxCharges(LEAP_CHARGES)
@@ -613,13 +732,17 @@ namespace _Project.Code.Shared.Combat
             return Named(leap, "Leap");
         }
 
-        private static AbilityDefinition CreateSmokeScreen(ZoneDefinition smokeZone)
+        private static AbilityDefinition CreateSmokeScreen(
+            StatusDefinition smokeInvulnerability,
+            StatusDefinition invisibility,
+            ZoneDefinition smokeZone
+        )
         {
             AbilityDefinition smokeScreen = AbilityDefinition.Create(
                 SMOKE_SCREEN_ABILITY_ID,
                 new SelfCombatTargetingData(),
-                new GrantInvulnerabilityCombatEffectData(SMOKE_SCREEN_INVULNERABLE_TICKS),
-                new GrantInvisibilityCombatEffectData(SMOKE_SCREEN_INVISIBLE_TICKS),
+                new ApplyStatusCombatEffectData(smokeInvulnerability),
+                new ApplyStatusCombatEffectData(invisibility),
                 new SpawnZoneCombatEffectData(smokeZone)
             )
                 .WithCooldownTicks(SMOKE_SCREEN_COOLDOWN_TICKS)
@@ -647,12 +770,12 @@ namespace _Project.Code.Shared.Combat
             return Named(trap, "Trap");
         }
 
-        private static AbilityDefinition CreateParry(EffectSetDefinition reply)
+        private static AbilityDefinition CreateParry(StatusDefinition parryWindow)
         {
             AbilityDefinition parry = AbilityDefinition.Create(
                 PARRY_ABILITY_ID,
                 new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, reply)
+                new ApplyStatusCombatEffectData(parryWindow)
             )
                 .WithCooldownTicks(PARRY_COOLDOWN_TICKS)
                 .WithMaxCharges(PARRY_CHARGES)

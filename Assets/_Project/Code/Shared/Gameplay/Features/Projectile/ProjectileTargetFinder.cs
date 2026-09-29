@@ -17,11 +17,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         private const float FULL_DAMAGE = 1f;
 
         private readonly List<CombatHitShape> _targetZones = new List<CombatHitShape>(1);
-        private readonly DodgeDefinition _dodge;
+        private readonly CombatCatalogData _definitions;
 
-        public ProjectileTargetFinder(DodgeDefinition dodge)
+        public ProjectileTargetFinder(CombatCatalogData definitions)
         {
-            _dodge = dodge;
+            _definitions = definitions;
         }
 
         /// <summary>Цель по её нынешнему положению.</summary>
@@ -107,7 +107,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 
         private CombatHistoryPose PresentPoseOf(GameEntity target, uint tick)
         {
-            bool isInvulnerable = CombatInvulnerability.IsInvulnerable(target, _dodge, tick);
+            bool isInvulnerable = CombatInvulnerability.IsInvulnerable(target, _definitions, tick);
 
             return new CombatHistoryPose
             {

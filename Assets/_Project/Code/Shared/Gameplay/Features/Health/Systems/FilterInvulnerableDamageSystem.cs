@@ -8,7 +8,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
     public sealed class FilterInvulnerableDamageSystem : IteratingSystem
     {
         private readonly GameContext _game;
-        private readonly DodgeDefinition _dodge;
+        private readonly CombatCatalog _catalog;
 
         public FilterInvulnerableDamageSystem(Contexts contexts, CombatCatalog catalog)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted)
@@ -16,7 +16,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             )
         {
             _game = contexts.game;
-            _dodge = catalog.Definitions.Dodge;
+            _catalog = catalog;
         }
 
         protected override void Execute(GameEntity entity)
@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;
-            bool isInvulnerable = CombatInvulnerability.IsInvulnerable(target, _dodge, tick);
+            bool isInvulnerable = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, tick);
 
             if (isInvulnerable == false)
                 entity.isDamageAllowed = true;

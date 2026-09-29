@@ -14,7 +14,7 @@
 
 | Файл | Тема | Триггер |
 |---|---|---|
-| `unity-editor.md` | Unity CLI, живой редактор, `eval`, зависания, модальные окна, проверки в play mode | хук на `unity command` |
+| `unity-editor.md` | Unity CLI, живой редактор, `eval`, зависания, модальные окна, проверки в play mode, сериализация в общий объект | хук на `unity command` |
 | `packages.md` | UPM, NuGetForUnity, плагины без asmdef, скрытые зависимости | `manifest.json`, `packages.config`, `*.asmdef` |
 | `entitas-codegen.md` | Jenny: запуск, провайдеры, конфиг, порядок компиляции | `*Components.cs`, `Jenny.properties`, `Generated/**` |
 | `determinism.md` | воспроизводимость симуляции и генерации мира | `World/**`, `Systems/*`, `*System.cs`, `*Job.cs` |

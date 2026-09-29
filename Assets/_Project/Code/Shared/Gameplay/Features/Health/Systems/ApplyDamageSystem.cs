@@ -13,14 +13,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
     public sealed class ApplyDamageSystem : IteratingSystem
     {
         private const uint NO_SOURCE = 0u;
-        private const uint NOT_PROTECTED = 0u;
 
         private readonly GameContext _game;
+        private readonly CombatCatalog _catalog;
 
-        public ApplyDamageSystem(Contexts contexts)
+        public ApplyDamageSystem(Contexts contexts, CombatCatalog catalog)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageAllowed).NoneOf(GameMatcher.DamageApplied))
         {
             _game = contexts.game;
+            _catalog = catalog;
         }
 
         protected override void Execute(GameEntity entity)
@@ -46,7 +47,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             target.ReplaceLastDamagedTick(tick);
             ExtendCombatMode(target, source, tick);
             RevealBothSides(target, source, request);
-            EndAttackerEffectInvulnerability(source, request);
+            EndAttackerInvulnerability(source, request);
             entity.AddDamageApplied(applied, fullAmount);
         }
 
@@ -57,35 +58,31 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
         /// <remarks>
         /// Снимается здесь, потому что только здесь известно, что урон случился. Обе стороны:
-        /// спрятавшийся выдаёт себя и ударив, и получив удар. Непрямой урон (ловушка, горение)
-        /// не выдаёт никого — бьющего в этот момент нет.
+        /// спрятавшийся выдаёт себя и ударив, и получив удар — статусы невидимости снимаются
+        /// целиком. Непрямой урон (ловушка, горение) не выдаёт никого — бьющего в этот момент нет.
         /// </remarks>
-        private static void RevealBothSides(GameEntity target, GameEntity source, DamageRequestComponent request)
+        private void RevealBothSides(GameEntity target, GameEntity source, DamageRequestComponent request)
         {
             if (request.IsIndirect)
                 return;
 
-            CombatInvisibility.Reveal(target);
+            CombatInvisibility.Reveal(target, _catalog.Definitions);
 
             if (request.SourceNetworkId != NO_SOURCE)
-                CombatInvisibility.Reveal(source);
+                CombatInvisibility.Reveal(source, _catalog.Definitions);
         }
 
         /// <remarks>
-        /// Дым прячет и защищает, но бить из-под защиты не даёт: ударивший теряет неуязвимость
-        /// от эффекта так же, как невидимость. Защита появления и кадры рывка лежат в своих полях
-        /// и остаются. Непрямой урон её не снимает — бьющего в этот момент нет.
+        /// Дым прячет и защищает, но бить из-под защиты не даёт: ударивший теряет такую неуязвимость
+        /// так же, как невидимость. Защита появления и кадры рывка ударом не ломаются — это поле
+        /// их длящегося эффекта. Непрямой урон её не снимает — бьющего в этот момент нет.
         /// </remarks>
-        private static void EndAttackerEffectInvulnerability(GameEntity source, DamageRequestComponent request)
+        private void EndAttackerInvulnerability(GameEntity source, DamageRequestComponent request)
         {
             bool isDealtByHand = request.IsIndirect == false;
-            bool isProtectedByEffect = source != null
-                && source.isEnabled
-                && source.hasEffectInvulnerabilityUntilTick
-                && source.effectInvulnerabilityUntilTick.Value != NOT_PROTECTED;
 
-            if (isDealtByHand && isProtectedByEffect)
-                source.ReplaceEffectInvulnerabilityUntilTick(NOT_PROTECTED);
+            if (isDealtByHand && source != null)
+                CombatInvulnerability.BreakByAttacking(source, _catalog.Definitions);
         }
 
         private static void ExtendCombatMode(GameEntity target, GameEntity source, uint tick)

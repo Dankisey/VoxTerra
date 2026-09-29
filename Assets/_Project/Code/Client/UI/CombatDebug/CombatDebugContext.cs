@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 
 namespace _Project.Code.Client.UI.CombatDebug
@@ -21,7 +21,7 @@ namespace _Project.Code.Client.UI.CombatDebug
         /// <summary>Сколько модификаторов статов висит. Пусто у чистого клиента: набор модификаторов живёт на сервере.</summary>
         public readonly int? StatModifierCount;
 
-        public readonly uint EffectInvulnerableUntilTick;
+        public readonly uint InvulnerableUntilTick;
         public readonly uint ParryUntilTick;
         public readonly AbilitySlots Abilities;
         public readonly uint InvisibleUntilTick;
@@ -39,7 +39,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             float damageDealtMultiplier = 1f,
             float damageTakenMultiplier = 1f,
             int? statModifierCount = null,
-            uint effectInvulnerableUntilTick = 0u,
+            uint invulnerableUntilTick = 0u,
             uint parryUntilTick = 0u,
             uint invisibleUntilTick = 0u
         )
@@ -56,7 +56,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             DamageDealtMultiplier = damageDealtMultiplier;
             DamageTakenMultiplier = damageTakenMultiplier;
             StatModifierCount = statModifierCount;
-            EffectInvulnerableUntilTick = effectInvulnerableUntilTick;
+            InvulnerableUntilTick = invulnerableUntilTick;
             ParryUntilTick = parryUntilTick;
             InvisibleUntilTick = invisibleUntilTick;
         }

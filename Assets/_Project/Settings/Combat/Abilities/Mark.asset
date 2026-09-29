@@ -19,9 +19,9 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 9
   _targeting:
-    rid: 4283932111408201847
+    rid: 4283932162211184804
   _effects:
-  - rid: 4283932111408201848
+  - rid: 4283932162211184805
   _selfImpulse:
     _speed: 0
     _liftShare: 0
@@ -29,16 +29,13 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932111408201847
+    - rid: 4283932162211184804
       type: {class: AimedTargetCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _maxDistance: 12
         _side: 0
-    - rid: 4283932111408201848
-      type: {class: ModifyStatCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+    - rid: 4283932162211184805
+      type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
-        _stat: {fileID: 11400000, guid: a1fdbcfd01934b93888b3ce13909ddcf, type: 2}
-        _add: 0
-        _multiply: 1.3
-        _durationTicks: 240
-        _removeOnDeath: 1
+        _status: {fileID: 11400000, guid: 8928aec978e0912449859b47cf44db50, type: 2}
+        _potency: 1

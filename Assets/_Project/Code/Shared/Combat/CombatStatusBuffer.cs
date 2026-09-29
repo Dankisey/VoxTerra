@@ -6,10 +6,12 @@ namespace _Project.Code.Shared.Combat
     {
         Added,
         Refreshed,
+        Extended,
         Stacked,
         ReplacedStronger,
         IgnoredWeaker,
-        OverflowRejected
+        OverflowRejected,
+        NoCarrier
     }
 
     /// <summary>Один снимок статуса из ограниченного буфера.</summary>
@@ -189,6 +191,12 @@ namespace _Project.Code.Shared.Combat
 
                     return CombatStatusApplyResult.Stacked;
 
+                case StatusStackPolicy.ExtendDuration:
+                    _potencies[index] = math.max(_potencies[index], potency);
+                    Extend(index, definition, tick);
+
+                    return CombatStatusApplyResult.Extended;
+
                 default:
                     _potencies[index] = math.max(_potencies[index], potency);
                     Refresh(index, definition, tick);
@@ -216,6 +224,22 @@ namespace _Project.Code.Shared.Combat
             _appliedAtTicks[index] = tick;
             _expiresAtTicks[index] = EndTick(tick, definition.DurationTicks);
             _nextPeriodicAtTicks[index] = PeriodicTick(tick, definition);
+        }
+
+        /// <remarks>
+        /// Срок прибавляется к оставшемуся, а начало и периодика остаются прежними: статус тот же,
+        /// просто длится дольше. Бесконечный статус продлевать некуда.
+        /// </remarks>
+        private void Extend(int index, StatusDefinition definition, uint tick)
+        {
+            uint expiresAtTick = _expiresAtTicks[index];
+
+            if (expiresAtTick == NEVER)
+                return;
+
+            bool isEndlessNow = definition.DurationTicks == 0;
+            uint extendedFromTick = math.max(expiresAtTick, tick);
+            _expiresAtTicks[index] = isEndlessNow ? NEVER : extendedFromTick + (uint)definition.DurationTicks;
         }
 
         private bool IsStored(int index)

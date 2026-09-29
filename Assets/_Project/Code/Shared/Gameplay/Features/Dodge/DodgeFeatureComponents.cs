@@ -14,11 +14,4 @@ namespace _Project.Code.Shared.Gameplay.Features.Dodge
     {
         public uint Value;
     }
-
-    /// <summary>Первый тик после рывка, в который неуязвимости уже нет.</summary>
-    [Game]
-    public sealed class DodgeIFramesUntilTickComponent : IComponent
-    {
-        public uint Value;
-    }
 }

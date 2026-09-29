@@ -11,8 +11,6 @@ namespace _Project.Code.Shared.Combat
         public readonly ushort EffectId;
         public readonly float Add;
         public readonly float Multiply;
-        public readonly uint ExpiresAtTick;
-        public readonly bool RemoveOnDeath;
 
         public CombatStatModifierEntry(
             ushort statId,
@@ -20,9 +18,7 @@ namespace _Project.Code.Shared.Combat
             ushort definitionId,
             ushort effectId,
             float add,
-            float multiply,
-            uint expiresAtTick,
-            bool removeOnDeath
+            float multiply
         )
         {
             StatId = statId;
@@ -31,28 +27,23 @@ namespace _Project.Code.Shared.Combat
             EffectId = effectId;
             Add = add;
             Multiply = multiply;
-            ExpiresAtTick = expiresAtTick;
-            RemoveOnDeath = removeOnDeath;
         }
     }
 
-    /// <summary>Ограниченный набор модификаторов; одинаковый стабильный ключ обновляет свой слот.</summary>
-    /// <remarks>Ключ — стат, источник, definition и индекс эффекта.</remarks>
+    /// <summary>Модификаторы статов, выведенные из висящих статусов.</summary>
+    /// <remarks>
+    /// Своих сроков у модификатора нет: набор пересобирается целиком, когда меняются статусы.
+    /// Ключ — стат, источник статуса, номер статуса и номер длящегося эффекта в нём; по нему
+    /// модификаторы складываются в стабильном порядке.
+    /// </remarks>
     public unsafe struct CombatStatModifierBuffer
     {
-        private const uint NEVER = uint.MaxValue;
-        private const byte TRUE_BYTE = 1;
-        private const byte FALSE_BYTE = 0;
-        private const int NOT_FOUND = -1;
-
         private fixed ushort _statIds[CombatRuntimeLimits.STAT_MODIFIER_CAPACITY];
         private fixed uint _sourceNetworkIds[CombatRuntimeLimits.STAT_MODIFIER_CAPACITY];
         private fixed ushort _definitionIds[CombatRuntimeLimits.STAT_MODIFIER_CAPACITY];
         private fixed ushort _effectIds[CombatRuntimeLimits.STAT_MODIFIER_CAPACITY];
         private fixed float _adds[CombatRuntimeLimits.STAT_MODIFIER_CAPACITY];
         private fixed float _multiplies[CombatRuntimeLimits.STAT_MODIFIER_CAPACITY];
-        private fixed uint _expiresAtTicks[CombatRuntimeLimits.STAT_MODIFIER_CAPACITY];
-        private fixed byte _removeOnDeath[CombatRuntimeLimits.STAT_MODIFIER_CAPACITY];
 
         private byte _count;
 
@@ -69,38 +60,27 @@ namespace _Project.Code.Shared.Combat
                 _definitionIds[index],
                 _effectIds[index],
                 _adds[index],
-                _multiplies[index],
-                _expiresAtTicks[index],
-                _removeOnDeath[index] != FALSE_BYTE
+                _multiplies[index]
             );
         }
 
-        public bool TryAddOrRefresh(
+        /// <summary>Добавляет модификатор; переполненный набор новый не принимает.</summary>
+        public bool TryAdd(
             ushort statId,
             uint sourceNetworkId,
             ushort definitionId,
             ushort effectId,
             float add,
-            float multiply,
-            int durationTicks,
-            bool removeOnDeath,
-            uint tick
+            float multiply
         )
         {
-            int index = IndexOf(statId, sourceNetworkId, definitionId, effectId);
+            bool isFull = _count >= CombatRuntimeLimits.STAT_MODIFIER_CAPACITY;
 
-            if (index == NOT_FOUND)
-            {
-                bool isFull = _count >= CombatRuntimeLimits.STAT_MODIFIER_CAPACITY;
+            if (isFull)
+                return false;
 
-                if (isFull)
-                    return false;
-
-                index = _count;
-                _count++;
-            }
-
-            bool isEndless = durationTicks == 0;
+            int index = _count;
+            _count++;
 
             _statIds[index] = statId;
             _sourceNetworkIds[index] = sourceNetworkId;
@@ -108,93 +88,13 @@ namespace _Project.Code.Shared.Combat
             _effectIds[index] = effectId;
             _adds[index] = add;
             _multiplies[index] = multiply;
-            _expiresAtTicks[index] = isEndless ? NEVER : tick + (uint)durationTicks;
-            _removeOnDeath[index] = removeOnDeath ? TRUE_BYTE : FALSE_BYTE;
 
             return true;
-        }
-
-        public bool RemoveExpired(uint tick)
-        {
-            bool removed = false;
-
-            for (int index = _count - 1; index >= 0; index--)
-            {
-                uint expiresAtTick = _expiresAtTicks[index];
-                bool isExpired = expiresAtTick != NEVER && tick >= expiresAtTick;
-
-                if (isExpired == false)
-                    continue;
-
-                RemoveAt(index);
-                removed = true;
-            }
-
-            return removed;
-        }
-
-        public bool RemoveOnDeath()
-        {
-            bool removed = false;
-
-            for (int index = _count - 1; index >= 0; index--)
-            {
-                if (_removeOnDeath[index] == FALSE_BYTE)
-                    continue;
-
-                RemoveAt(index);
-                removed = true;
-            }
-
-            return removed;
-        }
-
-        /// <summary>Снимает модификатор по номеру. Нужен очистке: она перебирает и решает по источнику.</summary>
-        /// <remarks>Последний элемент переезжает на место удалённого, поэтому обход с удалением идёт с конца.</remarks>
-        public void RemoveAt(int index)
-        {
-            if (IsStored(index) == false)
-                return;
-
-            int last = _count - 1;
-
-            if (index != last)
-                MoveLastTo(index, last);
-
-            _count--;
         }
 
         private bool IsStored(int index)
         {
             return index >= 0 && index < _count;
-        }
-
-        private int IndexOf(ushort statId, uint sourceNetworkId, ushort definitionId, ushort effectId)
-        {
-            for (int index = 0; index < _count; index++)
-            {
-                bool isSameKey = _statIds[index] == statId
-                    && _sourceNetworkIds[index] == sourceNetworkId
-                    && _definitionIds[index] == definitionId
-                    && _effectIds[index] == effectId;
-
-                if (isSameKey)
-                    return index;
-            }
-
-            return NOT_FOUND;
-        }
-
-        private void MoveLastTo(int index, int last)
-        {
-            _statIds[index] = _statIds[last];
-            _sourceNetworkIds[index] = _sourceNetworkIds[last];
-            _definitionIds[index] = _definitionIds[last];
-            _effectIds[index] = _effectIds[last];
-            _adds[index] = _adds[last];
-            _multiplies[index] = _multiplies[last];
-            _expiresAtTicks[index] = _expiresAtTicks[last];
-            _removeOnDeath[index] = _removeOnDeath[last];
         }
     }
 

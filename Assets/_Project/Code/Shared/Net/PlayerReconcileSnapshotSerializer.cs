@@ -29,13 +29,11 @@ namespace _Project.Code.Shared.Net
                 && left.BufferedActionYaw == right.BufferedActionYaw
                 && left.Stamina == right.Stamina
                 && left.StaminaRegenBlockedUntilTick == right.StaminaRegenBlockedUntilTick
-                && left.DodgeIFramesUntilTick == right.DodgeIFramesUntilTick
                 && left.HealthCurrent == right.HealthCurrent
                 && left.HealthMax == right.HealthMax
                 && left.LastDamagedTick == right.LastDamagedTick
                 && left.DeathTick == right.DeathTick
                 && left.RespawnAtTick == right.RespawnAtTick
-                && left.SpawnProtectionUntilTick == right.SpawnProtectionUntilTick
                 && left.IsDead == right.IsDead
                 && left.AbilityOneCharges == right.AbilityOneCharges
                 && left.AbilityTwoCharges == right.AbilityTwoCharges
@@ -70,13 +68,11 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.BufferedActionYaw);
             writer.WriteSingle(value.Stamina);
             writer.WriteUInt32(value.StaminaRegenBlockedUntilTick);
-            writer.WriteUInt32(value.DodgeIFramesUntilTick);
             writer.WriteSingle(value.HealthCurrent);
             writer.WriteSingle(value.HealthMax);
             writer.WriteUInt32(value.LastDamagedTick);
             writer.WriteUInt32(value.DeathTick);
             writer.WriteUInt32(value.RespawnAtTick);
-            writer.WriteUInt32(value.SpawnProtectionUntilTick);
             writer.WriteBoolean(value.IsDead);
             writer.WriteUInt8Unpacked(value.AbilityOneCharges);
             writer.WriteUInt8Unpacked(value.AbilityTwoCharges);
@@ -117,13 +113,11 @@ namespace _Project.Code.Shared.Net
                 BufferedActionYaw = reader.ReadSingle(),
                 Stamina = reader.ReadSingle(),
                 StaminaRegenBlockedUntilTick = reader.ReadUInt32(),
-                DodgeIFramesUntilTick = reader.ReadUInt32(),
                 HealthCurrent = reader.ReadSingle(),
                 HealthMax = reader.ReadSingle(),
                 LastDamagedTick = reader.ReadUInt32(),
                 DeathTick = reader.ReadUInt32(),
                 RespawnAtTick = reader.ReadUInt32(),
-                SpawnProtectionUntilTick = reader.ReadUInt32(),
                 IsDead = reader.ReadBoolean(),
                 AbilityOneCharges = reader.ReadUInt8Unpacked(),
                 AbilityTwoCharges = reader.ReadUInt8Unpacked(),

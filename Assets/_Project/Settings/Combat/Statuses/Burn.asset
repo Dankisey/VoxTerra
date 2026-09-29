@@ -21,11 +21,12 @@ MonoBehaviour:
   _maximumSourceInstances: 4
   _periodTicks: 15
   _periodicEffects:
-  - rid: 4283932111408201831
+  - rid: 4283932162211184778
+  _lastingEffects: []
   references:
     version: 2
     RefIds:
-    - rid: 4283932111408201831
+    - rid: 4283932162211184778
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 2

@@ -128,7 +128,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return CombatActionStateMachine.IsPhaseOver(action, tick) ? CombatActionStateMachine.Ended(action) : action;
         }
 
-        /// <remarks>Кончилось действие — вместе с ним уходят и цель способности, и кадры рывка.</remarks>
+        /// <remarks>Кончилось действие — вместе с ним уходит и цель способности.</remarks>
         private static PlayerSimulationState WithAction(PlayerSimulationState state, CombatActionState action)
         {
             state.Action = action;
@@ -137,10 +137,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 && action.PhaseIndex == (byte)CombatActionPhase.Neutral;
 
             if (hasEnded)
-            {
                 state.ActionTargetNetworkId = AimedTargetRules.NO_TARGET;
-                state.DodgeIFramesUntilTick = 0u;
-            }
 
             return state;
         }

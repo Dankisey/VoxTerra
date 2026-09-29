@@ -106,16 +106,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return new float3(forward.x * dodge.Speed, velocity.y, forward.z * dodge.Speed);
         }
 
-        public static bool HasDodgeIFrames(PlayerSimulationState state, uint tick, DodgeDefinition dodge)
-        {
-            if (state.Action.ActionId != (ushort)CombatActionId.Dodge)
-                return false;
-
-            uint firstIFrameTick = state.Action.PhaseStartedAtTick + (uint)dodge.IframeStartTick;
-
-            return tick >= firstIFrameTick && tick < state.DodgeIFramesUntilTick;
-        }
-
         public static bool IsDrawingBow(PlayerSimulationState state)
         {
             bool isBow = state.Action.ActionId == (ushort)CombatActionId.Bow;

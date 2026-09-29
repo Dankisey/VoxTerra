@@ -78,7 +78,13 @@ namespace _Project.Code.Shared.Combat
             if (isGlobalWithSeveralInstances)
                 errors.Add(owner + ": global scope допускает ровно один instance");
 
-            CombatEffectsValidator.ValidateRequired(status.PeriodicEffects, owner, knownIds, errors);
+            bool hasNoEffects = status.PeriodicEffects.Count == 0 && status.LastingEffects.Count == 0;
+
+            if (hasNoEffects)
+                errors.Add(owner + ": нет ни периодических, ни длящихся эффектов");
+
+            CombatEffectsValidator.Validate(status.PeriodicEffects, owner, knownIds, errors);
+            LastingEffectsValidator.Validate(status.LastingEffects, owner, knownIds, errors);
         }
 
         public static void ValidateProjectile(ProjectileDefinition projectile, CombatCatalogKnownIds knownIds, List<string> errors)

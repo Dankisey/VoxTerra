@@ -20,7 +20,8 @@ namespace _Project.Code.Tests.Net
         // и упакованный номер цели под ним.
         private const int INPUT_COMMAND_BYTES = 49;
         // Упакованный номер цели таргетной способности на этих данных — ноль и один байт.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 101;
+        // Кадры рывка и защита появления ушли в статусы и из снимка — минус их упакованные 1 и 2 байта.
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 98;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -87,13 +88,11 @@ namespace _Project.Code.Tests.Net
                 BufferedActionYaw = 0.75f,
                 Stamina = 65f,
                 StaminaRegenBlockedUntilTick = 125u,
-                DodgeIFramesUntilTick = 106u,
                 HealthCurrent = 75f,
                 HealthMax = 100f,
                 LastDamagedTick = 101u,
                 DeathTick = 0u,
                 RespawnAtTick = 190u,
-                SpawnProtectionUntilTick = 210u,
                 IsDead = true,
                 AbilityOneCharges = 2,
                 AbilityTwoCharges = 1,

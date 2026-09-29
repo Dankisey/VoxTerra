@@ -9,23 +9,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
         private readonly List<GameEntity> _buffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly IGroup<GameEntity> _healRequests;
-        private readonly IGroup<GameEntity> _lifestealRequests;
 
         public CleanupHealRequestsSystem(Contexts contexts)
         {
             _healRequests = contexts.game.GetGroup(GameMatcher.HealRequest);
-            _lifestealRequests = contexts.game.GetGroup(GameMatcher.LifestealRequest);
         }
 
         public void Cleanup()
         {
-            Destroy(_healRequests);
-            Destroy(_lifestealRequests);
-        }
-
-        private void Destroy(IGroup<GameEntity> group)
-        {
-            foreach (GameEntity request in group.GetEntities(_buffer))
+            foreach (GameEntity request in _healRequests.GetEntities(_buffer))
                 request.Destroy();
         }
     }

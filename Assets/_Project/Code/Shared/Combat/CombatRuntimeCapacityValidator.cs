@@ -23,12 +23,12 @@ namespace _Project.Code.Shared.Combat
                 );
             }
 
-            int modifierDefinitions = CountModifiers(data);
+            int modifiers = CountModifiers(data.Statuses);
 
-            if (modifierDefinitions > CombatRuntimeLimits.STAT_MODIFIER_CAPACITY)
+            if (modifiers > CombatRuntimeLimits.STAT_MODIFIER_CAPACITY)
             {
                 errors.Add(
-                    "Модификаторы: достижимый минимум " + modifierDefinitions
+                    "Модификаторы: достижимый максимум " + modifiers
                     + " не помещается в runtime capacity " + CombatRuntimeLimits.STAT_MODIFIER_CAPACITY
                 );
             }
@@ -40,51 +40,42 @@ namespace _Project.Code.Shared.Combat
 
             foreach (StatusDefinition status in statuses)
             {
-                if (status == null)
-                    continue;
-
-                count += status.StackScope == StatusStackScope.Global
-                    ? GLOBAL_STATUS_INSTANCES
-                    : status.MaximumSourceInstances;
+                if (status != null)
+                    count += InstancesOf(status);
             }
 
             return count;
         }
 
-        private static int CountModifiers(CombatCatalogData data)
+        /// <remarks>Модификаторы выводятся из статусов: каждый экземпляр статуса несёт все свои.</remarks>
+        private static int CountModifiers(IReadOnlyList<StatusDefinition> statuses)
         {
             int count = 0;
 
-            foreach (AbilityDefinition ability in data.Abilities)
-                count += CountModifiers(ability?.Effects);
-
-            foreach (StatusDefinition status in data.Statuses)
-                count += CountModifiers(status?.PeriodicEffects);
-
-            foreach (ProjectileDefinition projectile in data.Projectiles)
-                count += CountModifiers(projectile?.ImpactEffects);
-
-            foreach (ZoneDefinition zone in data.Zones)
-                count += CountModifiers(zone?.Effects);
-
-            foreach (EffectSetDefinition effectSet in data.EffectSets)
-                count += CountModifiers(effectSet?.Effects);
+            foreach (StatusDefinition status in statuses)
+            {
+                if (status != null)
+                    count += InstancesOf(status) * CountModifiers(status.LastingEffects);
+            }
 
             return count;
         }
 
-        private static int CountModifiers(IReadOnlyList<CombatEffectData> effects)
+        private static int InstancesOf(StatusDefinition status)
         {
-            if (effects == null)
-                return 0;
+            return status.StackScope == StatusStackScope.Global
+                ? GLOBAL_STATUS_INSTANCES
+                : status.MaximumSourceInstances;
+        }
 
+        private static int CountModifiers(IReadOnlyList<LastingEffectData> effects)
+        {
             int count = 0;
 
-            foreach (CombatEffectData effect in effects)
+            foreach (LastingEffectData effect in effects)
             {
-                if (effect is ModifyStatCombatEffectData)
+                if (effect is ModifyStatLastingEffectData)
                     count++;
-
             }
 
             return count;

@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -51,9 +51,8 @@ namespace _Project.Code.Client.UI.CombatDebug
             string health = Number(state.HealthCurrent, VALUE_FORMAT) + "/" + Number(state.HealthMax, VALUE_FORMAT);
             string dead = YesNo(state.IsDead);
             string respawn = Remaining(state.RespawnAtTick, context.Tick);
-            string protection = Remaining(state.SpawnProtectionUntilTick, context.Tick);
 
-            return $"health {health}, dead {dead}, respawn {respawn}, protection {protection}";
+            return $"health {health}, dead {dead}, respawn {respawn}";
         }
 
         private static string ActionLine(PlayerSimulationState state, CombatDebugContext context)
@@ -74,16 +73,19 @@ namespace _Project.Code.Client.UI.CombatDebug
             return $"buffered {buffered} for {bufferLeft}, claimed tick {state.Action.ClaimedTick}, request {state.Action.RequestId}";
         }
 
+        /// <remarks>
+        /// Защита появления, кадры рывка и дым — всё статусы, и мост везёт их общий срок одним
+        /// числом: «untouchable» покрывает их все.
+        /// </remarks>
         private static string StaminaLine(PlayerSimulationState state, CombatDebugContext context)
         {
             string stamina = Number(state.Stamina, VALUE_FORMAT);
             string regenBlocked = Remaining(state.StaminaRegenBlockedUntilTick, context.Tick);
-            string dodgeFrames = Remaining(state.DodgeIFramesUntilTick, context.Tick);
-            string untouchable = Remaining(context.EffectInvulnerableUntilTick, context.Tick);
+            string untouchable = Remaining(context.InvulnerableUntilTick, context.Tick);
             string parry = Remaining(context.ParryUntilTick, context.Tick);
             string unseen = Remaining(context.InvisibleUntilTick, context.Tick);
 
-            return $"stamina {stamina}, regen blocked {regenBlocked}, i-frames {dodgeFrames}, "
+            return $"stamina {stamina}, regen blocked {regenBlocked}, "
                 + $"untouchable {untouchable}, parry {parry}, unseen {unseen}";
         }
 
@@ -114,6 +116,7 @@ namespace _Project.Code.Client.UI.CombatDebug
 
         /// <remarks>
         /// Клич и метка меняют только статы, и снаружи у них нет ни одного признака, кроме этой строки.
+        /// Модификаторы выведены из статусов и пересобираются вместе с ними.
         /// </remarks>
         private static string StatsLine(CombatDebugContext context)
         {

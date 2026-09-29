@@ -4,6 +4,7 @@ using _Project.Code.Server.Net;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.Dodge;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Melee;
 using _Project.Code.Shared.Gameplay.Features.Movement;
@@ -50,6 +51,7 @@ namespace _Project.Code.EntryPoint
             {
                 _systems.Get<SimulationTickFeature>(),
                 _systems.Get<MovementFeature>(),
+                _systems.Get<DodgeFeature>(),
                 _systems.Get<AbilityFeature>(),
                 _systems.Get<MeleeFeature>(),
                 _systems.Get<ProjectileFeature>(),

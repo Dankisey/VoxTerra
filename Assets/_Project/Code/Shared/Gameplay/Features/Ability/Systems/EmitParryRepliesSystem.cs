@@ -68,7 +68,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 towardAttacker
             );
 
-            CombatEffectEmitter.Emit(_game, effectSet.Effects, context, reply.AttackerNetworkId);
+            CombatEffectEmitter.Emit(_game, _catalog.Definitions, effectSet.Effects, context, reply.AttackerNetworkId);
         }
 
         private static int CompareReplies(GameEntity left, GameEntity right)

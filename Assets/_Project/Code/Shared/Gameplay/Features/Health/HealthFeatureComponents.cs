@@ -29,13 +29,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public uint Value;
     }
 
-    /// <summary>Первый тик без защиты после появления.</summary>
-    [Game]
-    public sealed class SpawnProtectionUntilTickComponent : IComponent
-    {
-        public uint Value;
-    }
-
     [Game]
     public sealed class SpawnPositionComponent : IComponent
     {
@@ -53,56 +46,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     public sealed class PvPEnabledComponent : IComponent
     {
         public bool Value;
-    }
-
-    /// <remarks>Отдельно от защиты появления и кадров рывка; итог выбирает <see cref="CombatInvulnerability"/>.</remarks>
-    [Game]
-    public sealed class EffectInvulnerabilityUntilTickComponent : IComponent
-    {
-        public uint Value;
-    }
-
-    [Game]
-    public sealed class InvulnerabilityRequestComponent : IComponent
-    {
-        public uint TargetNetworkId;
-        public int DurationTicks;
-    }
-
-    /// <remarks>Состояние симуляции, а не косметика: по нему ИИ решает, видит ли цель.</remarks>
-    [Game]
-    public sealed class InvisibleUntilTickComponent : IComponent
-    {
-        public uint Value;
-    }
-
-    [Game]
-    public sealed class InvisibilityRequestComponent : IComponent
-    {
-        public uint TargetNetworkId;
-        public int DurationTicks;
-    }
-
-    /// <summary>Окно парирования <c>[OpenedAtTick, UntilTick)</c>; израсходованное схлопывается в пустое.</summary>
-    /// <remarks>
-    /// Начало нужно, потому что удар судится на своём тике, в прошлом: без него удар, сделанный до нажатия
-    /// защиты, парировался бы задним числом. С окном хранится номер набора эффектов ответа, как номер
-    /// статуса на игроке; ноль — ответа нет, парирование просто гасит удар.
-    /// </remarks>
-    [Game]
-    public sealed class ParryWindowComponent : IComponent
-    {
-        public uint OpenedAtTick;
-        public uint UntilTick;
-        public ushort ReplyEffectSetId;
-    }
-
-    [Game]
-    public sealed class ParryRequestComponent : IComponent
-    {
-        public uint TargetNetworkId;
-        public int DurationTicks;
-        public ushort ReplyEffectSetId;
     }
 
     /// <summary>Ответ атакующему на пойманный удар, отложенный на следующий тик.</summary>
@@ -199,21 +142,5 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public uint TargetNetworkId;
         public uint SourceNetworkId;
         public float Amount;
-    }
-
-    [Game]
-    public sealed class LifestealRequestComponent : IComponent
-    {
-        public uint SourceNetworkId;
-        public float Fraction;
-        public int DurationTicks;
-    }
-
-    /// <remarks>На источнике, а не на пачке: урон залпа стрел приходит через несколько тиков.</remarks>
-    [Game]
-    public sealed class LifestealComponent : IComponent
-    {
-        public float Fraction;
-        public uint ExpiresAtTick;
     }
 }

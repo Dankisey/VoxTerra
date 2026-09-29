@@ -15,14 +15,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
         private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
         private readonly GameContext _game;
         private readonly ICombatHistory _history;
-        private readonly DodgeDefinition _dodge;
+        private readonly CombatCatalogData _definitions;
         private readonly IGroup<GameEntity> _damageables;
 
         public RecordCombatHistorySystem(Contexts contexts, ICombatHistory history, CombatCatalog catalog)
         {
             _game = contexts.game;
             _history = history;
-            _dodge = catalog.Definitions.Dodge;
+            _definitions = catalog.Definitions;
             _damageables = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.Rotation, GameMatcher.CapsuleShape, GameMatcher.Health));
         }
 
@@ -48,7 +48,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
                 Radius = entity.capsuleShape.Radius,
                 Height = entity.capsuleShape.Height,
                 IsAlive = entity.isDead == false,
-                IsInvulnerable = CombatInvulnerability.IsInvulnerable(entity, _dodge, tick)
+                IsInvulnerable = CombatInvulnerability.IsInvulnerable(entity, _definitions, tick)
             });
         }
     }

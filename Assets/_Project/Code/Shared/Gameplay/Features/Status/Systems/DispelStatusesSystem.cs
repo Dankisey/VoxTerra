@@ -27,7 +27,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
             if (removedCount == 0)
                 return;
 
-            target.ReplaceCombatStatuses(statuses);
+            CombatStatusWriter.Write(target, statuses);
         }
     }
 }

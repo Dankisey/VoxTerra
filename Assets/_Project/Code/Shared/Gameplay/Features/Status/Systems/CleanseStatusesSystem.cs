@@ -7,7 +7,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
     /// <summary>Снимает с цели статусы, наложенные не союзником.</summary>
     /// <remarks>
-    /// Половина очистки, вторая — в фиче статов: наборы данных разные, запрос общий.
+    /// Очистка целиком: модификаторы статов выводятся из статусов и уходят вместе с ними.
     /// Исчезнувший источник считается чужим: его статус некому защищать.
     /// </remarks>
     public sealed class CleanseStatusesSystem : IteratingSystem
@@ -44,7 +44,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
             }
 
             if (hasChanged)
-                target.ReplaceCombatStatuses(statuses);
+                CombatStatusWriter.Write(target, statuses);
         }
     }
 }

@@ -27,17 +27,19 @@ namespace _Project.Code.Shared.Combat
         private const byte DAMAGE_EFFECT = 1;
         private const byte HEAL_EFFECT = 2;
         private const byte APPLY_STATUS_EFFECT = 3;
-        private const byte MODIFY_STAT_EFFECT = 4;
         private const byte SPAWN_PROJECTILE_EFFECT = 5;
         private const byte KNOCKBACK_EFFECT = 6;
         private const byte STAGGER_EFFECT = 7;
-        private const byte LIFESTEAL_EFFECT = 8;
-        private const byte GRANT_INVULNERABILITY_EFFECT = 10;
         private const byte SPAWN_ZONE_EFFECT = 11;
-        private const byte GRANT_PARRY_EFFECT = 12;
-        private const byte GRANT_INVISIBILITY_EFFECT = 13;
         private const byte DISPEL_STATUS_EFFECT = 14;
         private const byte CLEANSE_EFFECT = 15;
+
+        private const byte UNKNOWN_LASTING_EFFECT = 0;
+        private const byte MODIFY_STAT_LASTING_EFFECT = 1;
+        private const byte INVULNERABILITY_LASTING_EFFECT = 2;
+        private const byte INVISIBILITY_LASTING_EFFECT = 3;
+        private const byte PARRY_WINDOW_LASTING_EFFECT = 4;
+        private const byte LIFESTEAL_LASTING_EFFECT = 5;
 
         public static ulong Compute(CombatCatalogData data, CombatAimParams aim)
         {
@@ -107,6 +109,7 @@ namespace _Project.Code.Shared.Combat
                 writer.AddBool(status.RemoveOnDeath);
                 writer.AddInt(status.MaximumSourceInstances);
                 AddEffects(writer, status.PeriodicEffects);
+                AddLastingEffects(writer, status.LastingEffects);
             }
         }
 
@@ -269,7 +272,7 @@ namespace _Project.Code.Shared.Combat
         {
             writer.AddInt(dodge.DurationTicks);
             writer.AddInt(dodge.IframeStartTick);
-            writer.AddInt(dodge.IframeEndTick);
+            writer.AddDefinition(dodge.IframeStatus);
             writer.AddFloat(dodge.Speed);
             writer.AddFloat(dodge.StaminaMax);
             writer.AddFloat(dodge.StaminaCost);
@@ -283,7 +286,7 @@ namespace _Project.Code.Shared.Combat
             writer.AddFloat(health.RegenPerTick);
             writer.AddInt(health.RegenDelayTicks);
             writer.AddInt(health.RespawnTicks);
-            writer.AddInt(health.SpawnProtectionTicks);
+            writer.AddDefinition(health.SpawnProtectionStatus);
         }
 
         private static void AddTargeting(CombatContentHashWriter writer, CombatTargetingData targeting)
@@ -371,39 +374,14 @@ namespace _Project.Code.Shared.Combat
                     writer.AddFloat(applyStatus.Potency);
                     break;
 
-                case ModifyStatCombatEffectData modifier:
-                    writer.AddByte(MODIFY_STAT_EFFECT);
-                    writer.AddDefinition(modifier.Stat);
-                    writer.AddFloat(modifier.Add);
-                    writer.AddFloat(modifier.Multiply);
-                    writer.AddInt(modifier.DurationTicks);
-                    writer.AddBool(modifier.RemoveOnDeath);
-                    break;
-
                 case SpawnProjectileCombatEffectData spawnProjectile:
                     writer.AddByte(SPAWN_PROJECTILE_EFFECT);
                     writer.AddDefinition(spawnProjectile.Projectile);
                     break;
 
-                case GrantParryCombatEffectData parry:
-                    writer.AddByte(GRANT_PARRY_EFFECT);
-                    writer.AddInt(parry.DurationTicks);
-                    writer.AddDefinition(parry.Reply);
-                    break;
-
                 case SpawnZoneCombatEffectData spawnZone:
                     writer.AddByte(SPAWN_ZONE_EFFECT);
                     writer.AddDefinition(spawnZone.Zone);
-                    break;
-
-                case GrantInvulnerabilityCombatEffectData invulnerability:
-                    writer.AddByte(GRANT_INVULNERABILITY_EFFECT);
-                    writer.AddInt(invulnerability.DurationTicks);
-                    break;
-
-                case GrantInvisibilityCombatEffectData invisibility:
-                    writer.AddByte(GRANT_INVISIBILITY_EFFECT);
-                    writer.AddInt(invisibility.DurationTicks);
                     break;
 
                 case KnockbackCombatEffectData knockback:
@@ -418,12 +396,6 @@ namespace _Project.Code.Shared.Combat
                     writer.AddInt(stagger.DurationTicks);
                     break;
 
-                case LifestealCombatEffectData lifesteal:
-                    writer.AddByte(LIFESTEAL_EFFECT);
-                    writer.AddFloat(lifesteal.Fraction);
-                    writer.AddInt(lifesteal.DurationTicks);
-                    break;
-
                 case DispelStatusCombatEffectData dispel:
                     writer.AddByte(DISPEL_STATUS_EFFECT);
                     writer.AddDefinition(dispel.Status);
@@ -435,6 +407,52 @@ namespace _Project.Code.Shared.Combat
 
                 default:
                     writer.AddByte(UNKNOWN_EFFECT);
+                    break;
+            }
+        }
+
+        private static void AddLastingEffects(CombatContentHashWriter writer, IReadOnlyList<LastingEffectData> effects)
+        {
+            writer.AddInt(effects.Count);
+
+            foreach (LastingEffectData effect in effects)
+                AddLastingEffect(writer, effect);
+        }
+
+        /// <remarks>Метки длящихся эффектов — своё пространство: список отделён от мгновенных счётчиком.</remarks>
+        private static void AddLastingEffect(CombatContentHashWriter writer, LastingEffectData effect)
+        {
+            switch (effect)
+            {
+                case ModifyStatLastingEffectData modifier:
+                    writer.AddByte(MODIFY_STAT_LASTING_EFFECT);
+                    writer.AddDefinition(modifier.Stat);
+                    writer.AddFloat(modifier.Add);
+                    writer.AddFloat(modifier.Multiply);
+                    writer.AddByte((byte)modifier.StackPolicy);
+                    break;
+
+                case InvulnerabilityLastingEffectData invulnerability:
+                    writer.AddByte(INVULNERABILITY_LASTING_EFFECT);
+                    writer.AddBool(invulnerability.IsBrokenByAttacking);
+                    break;
+
+                case InvisibilityLastingEffectData _:
+                    writer.AddByte(INVISIBILITY_LASTING_EFFECT);
+                    break;
+
+                case ParryWindowLastingEffectData parryWindow:
+                    writer.AddByte(PARRY_WINDOW_LASTING_EFFECT);
+                    writer.AddDefinition(parryWindow.Reply);
+                    break;
+
+                case LifestealLastingEffectData lifesteal:
+                    writer.AddByte(LIFESTEAL_LASTING_EFFECT);
+                    writer.AddFloat(lifesteal.Fraction);
+                    break;
+
+                default:
+                    writer.AddByte(UNKNOWN_LASTING_EFFECT);
                     break;
             }
         }

@@ -41,8 +41,6 @@ namespace _Project.Code.Shared.Net
 
         public uint StaminaRegenBlockedUntilTick;
 
-        public uint DodgeIFramesUntilTick;
-
         public float HealthCurrent;
 
         public float HealthMax;
@@ -52,8 +50,6 @@ namespace _Project.Code.Shared.Net
         public uint DeathTick;
 
         public uint RespawnAtTick;
-
-        public uint SpawnProtectionUntilTick;
 
         public bool IsDead;
 
@@ -91,13 +87,11 @@ namespace _Project.Code.Shared.Net
             BufferedActionYaw = state.BufferedActionYaw;
             Stamina = state.Stamina;
             StaminaRegenBlockedUntilTick = state.StaminaRegenBlockedUntilTick;
-            DodgeIFramesUntilTick = state.DodgeIFramesUntilTick;
             HealthCurrent = state.HealthCurrent;
             HealthMax = state.HealthMax;
             LastDamagedTick = state.LastDamagedTick;
             DeathTick = state.DeathTick;
             RespawnAtTick = state.RespawnAtTick;
-            SpawnProtectionUntilTick = state.SpawnProtectionUntilTick;
             IsDead = state.IsDead;
             AbilityOneCharges = state.AbilityOneCharges;
             AbilityTwoCharges = state.AbilityTwoCharges;
@@ -134,13 +128,11 @@ namespace _Project.Code.Shared.Net
                 BufferedActionYaw = BufferedActionYaw,
                 Stamina = Stamina,
                 StaminaRegenBlockedUntilTick = StaminaRegenBlockedUntilTick,
-                DodgeIFramesUntilTick = DodgeIFramesUntilTick,
                 HealthCurrent = HealthCurrent,
                 HealthMax = HealthMax,
                 LastDamagedTick = LastDamagedTick,
                 DeathTick = DeathTick,
                 RespawnAtTick = RespawnAtTick,
-                SpawnProtectionUntilTick = SpawnProtectionUntilTick,
                 IsDead = IsDead,
                 AbilityOneCharges = AbilityOneCharges,
                 AbilityTwoCharges = AbilityTwoCharges,

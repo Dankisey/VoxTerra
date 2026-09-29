@@ -1,6 +1,7 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
@@ -9,18 +10,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
     /// Единственное место, где входящий урон порождает встречный эффект. Сами эффекты ответа отсюда
     /// не выпускаются: процессоры стоят выше по тику и запрос уже не увидят, а очистка его снесёт.
     /// Поэтому остаётся отложенный запрос, и его выпускает <c>EmitParryRepliesSystem</c> следующим тиком.
-    /// Стоит до неуязвимости — иначе ответ потерялся бы. Окно ловит один удар и закрывается им.
+    /// Стоит до неуязвимости — иначе ответ потерялся бы. Окно ловит один удар: пойманный удар
+    /// снимает статус с окном целиком.
     /// </remarks>
     public sealed class FilterParriedDamageSystem : IteratingSystem
     {
         private const uint NO_SOURCE = 0u;
+        private const ushort NO_REPLY = 0;
 
         private readonly GameContext _game;
+        private readonly CombatCatalog _catalog;
 
-        public FilterParriedDamageSystem(Contexts contexts)
+        public FilterParriedDamageSystem(Contexts contexts, CombatCatalog catalog)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted).NoneOf(GameMatcher.DamageParried))
         {
             _game = contexts.game;
+            _catalog = catalog;
         }
 
         protected override void Execute(GameEntity entity)
@@ -30,41 +35,39 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             GameEntity attacker = request.SourceNetworkId == NO_SOURCE ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
             uint tick = (uint)_game.simulationTick.Value;
             uint judgedTick = ParryWindowRules.JudgedTickOf(request, attacker, tick);
+            int windowIndex = ParryWindowRules.OpenWindowAt(target, _catalog.Definitions, judgedTick);
 
-            if (IsParryingAt(target, judgedTick) == false)
+            if (windowIndex == ParryWindowRules.NO_WINDOW)
                 return;
 
+            ushort replyEffectSetId = ReplyOf(target.combatStatuses.Value.EntryAt(windowIndex));
+
             entity.isDamageParried = true;
-            SpendParryWindow(target, tick);
+            StatusRemover.RemoveAt(target, windowIndex);
             EndGuard(target, tick);
 
             if (attacker != null)
-                DeferReply(target, attacker);
+                DeferReply(target, attacker, replyEffectSetId);
         }
 
-        private void DeferReply(GameEntity parrier, GameEntity attacker)
+        /// <remarks>Ответ берётся из того статуса, чьё окно поймало удар, а не из первого попавшегося.</remarks>
+        private ushort ReplyOf(CombatStatusEntry window)
+        {
+            StatusDefinition definition = _catalog.Definitions.StatusById(window.StatusId);
+
+            if (definition == null || definition.TryGetLastingEffect(out ParryWindowLastingEffectData parry) == false)
+                return NO_REPLY;
+
+            return CombatDefinition.IdOf(parry.Reply);
+        }
+
+        private void DeferReply(GameEntity parrier, GameEntity attacker, ushort replyEffectSetId)
         {
             _game.CreateEntity().AddParryReplyRequest(
                 parrier.networkId.Value,
                 attacker.networkId.Value,
-                parrier.parryWindow.ReplyEffectSetId
+                replyEffectSetId
             );
-        }
-
-        private static bool IsParryingAt(GameEntity target, uint tick)
-        {
-            bool hasWindow = target != null && target.isEnabled && target.hasParryWindow;
-
-            return hasWindow && ParryWindowRules.IsOpenAt(target.parryWindow, tick);
-        }
-
-        /// <remarks>
-        /// Окно ловит один удар и схлопывается в пустое <c>[сейчас, сейчас)</c>: не поймает ни следующий,
-        /// ни заявленный раньше. Вместе с ним гаснет обводка — игрок видит, что защита израсходована.
-        /// </remarks>
-        private static void SpendParryWindow(GameEntity target, uint tick)
-        {
-            target.ReplaceParryWindow(tick, tick, target.parryWindow.ReplyEffectSetId);
         }
 
         /// <remarks>

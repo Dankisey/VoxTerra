@@ -1,10 +1,11 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
-using _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Health.Systems;
 using _Project.Code.Shared.Gameplay.Features.Dodge;
+using _Project.Code.Shared.Gameplay.Features.Status;
+using _Project.Code.Shared.Gameplay.Features.Status.Systems;
 using _Project.Code.Shared.Net;
 using Entitas;
 using NUnit.Framework;
@@ -13,30 +14,49 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Авторитетные правила здоровья до появления оружия и боевых hit-query.</summary>
+    /// <summary>Авторитетные правила здоровья и защит, которые теперь живут в статусах.</summary>
     [TestFixture]
     public sealed class HealthFeatureTests
     {
-        private const uint PROTECTION_ENDS_AT_TICK = 60u;
         private const int PARRY_OPENED_AT_TICK = 10;
         private const int PARRY_DURATION_TICKS = 18;
-        /// <summary>Окну в этих тестах ответ не нужен: они проверяют только, какой удар оно ловит.</summary>
-        private const ushort NO_REPLY = 0;
+        private const int SPAWN_PROTECTION_TICKS = 60;
+        private const int DODGE_IFRAME_TICKS = 7;
+        private const int SMOKE_INVULNERABLE_TICKS = 60;
+        private const int INVISIBLE_TICKS = 900;
+        private const int SHORT_INVISIBLE_TICKS = 30;
+        private const int LASTING_ONLY_PERIOD_TICKS = 1;
+
+        private const ushort SMOKE_INVULNERABILITY_STATUS_ID = 5;
+        private const ushort INVISIBILITY_STATUS_ID = 6;
+        private const ushort PARRY_STATUS_ID = 7;
+        private const ushort DODGE_IFRAMES_STATUS_ID = 9;
+        private const ushort SPAWN_PROTECTION_STATUS_ID = 10;
+        private const ushort SHORT_INVISIBILITY_STATUS_ID = 11;
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
         private Systems _systems;
+        private StatusDefinition _smokeInvulnerability;
+        private StatusDefinition _invisibility;
+        private StatusDefinition _shortInvisibility;
+        private StatusDefinition _parryWindow;
+        private StatusDefinition _dodgeIframes;
+        private StatusDefinition _spawnProtection;
+
+        private CombatCatalogData Definitions => _catalog.Definitions;
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _catalog.ApplyDefinitionsForAuthoring(CreateDefinitions());
             _systems = new Systems();
             _systems.Add(new ValidateDamageRequestsSystem(_contexts));
             _systems.Add(new FilterDamageByPvPSystem(_contexts));
             _systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
-            _systems.Add(new ApplyDamageSystem(_contexts));
+            _systems.Add(new ApplyDamageSystem(_contexts, _catalog));
             _systems.Add(new MarkDeadSystem(_contexts, _catalog));
             _systems.Add(new RegenerateHealthSystem(_contexts, _catalog));
             _systems.Add(new RespawnDeadSystem(_contexts, _catalog));
@@ -73,30 +93,26 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void Execute_SpawnProtectionAndDodgeIFramesBlockDamage()
+        public void SpawnProtection_BlocksDamage()
         {
             GameEntity source = CreateCombatant(1u, 100f, 1, true);
             GameEntity target = CreateCombatant(2u, 100f, 2, true);
-            target.ReplaceSpawnProtectionUntilTick(5u);
+            Give(target, _spawnProtection, 1u);
 
             CreateDamageRequest(target.networkId.Value, source.networkId.Value, 20f, 1u);
             ExecuteAndClean(1u);
 
             Assert.That(target.health.Current, Is.EqualTo(100f));
+        }
 
-            target.ReplaceSpawnProtectionUntilTick(0u);
-            target.ReplaceCombatActionState(
-                new CombatActionState
-                {
-                    ActionId = (ushort)CombatActionId.Dodge,
-                    PhaseIndex = (byte)CombatActionPhase.Dodge,
-                    PhaseStartedAtTick = 5u,
-                    PhaseEndsAtTick = 17u,
-                    ActionStartedAtTick = 5u,
-                    ActionInstanceId = 1u
-                }
-            );
-            target.ReplaceDodgeIFramesUntilTick(13u);
+        /// <remarks>Кадры рывка — статус, наложенный на тик их начала, и урон проходит ровно с тика его конца.</remarks>
+        [Test]
+        public void DodgeIframes_BlockDamageUntilTheStatusEnds()
+        {
+            GameEntity source = CreateCombatant(1u, 100f, 1, true);
+            GameEntity target = CreateCombatant(2u, 100f, 2, true);
+            Give(target, _dodgeIframes, 6u);
+
             CreateDamageRequest(target.networkId.Value, source.networkId.Value, 20f, 6u);
             ExecuteAndClean(6u);
 
@@ -181,9 +197,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.EqualTo(target.health.Max));
             Assert.That(target.position.Value, Is.EqualTo(new float3(2f, 3f, 4f)));
             Assert.That(target.stamina.Value, Is.EqualTo(DodgeDefinition.Default.StaminaMax));
-            Assert.That(target.spawnProtectionUntilTick.Value, Is.EqualTo(
-                10u + (uint)HealthDefinition.DEFAULT_SPAWN_PROTECTION_TICKS
-            ));
+            Assert.That(CombatInvulnerability.UntilTick(target, Definitions), Is.EqualTo(10u + (uint)SPAWN_PROTECTION_TICKS));
             Assert.That(target.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
         }
 
@@ -200,15 +214,16 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity source = CreateCombatant(1u, 100f, 1, true);
             GameEntity target = CreateCombatant(2u, 100f, 2, true);
-            source.AddInvisibleUntilTick(900u);
-            target.AddInvisibleUntilTick(900u);
+            Give(source, _invisibility, 1u);
+            Give(target, _invisibility, 1u);
 
             CreateDamageRequest(target.networkId.Value, source.networkId.Value, 20f, 1u);
             ExecuteAndClean(1u);
 
             Assert.That(target.health.Current, Is.EqualTo(80f));
-            Assert.That(CombatInvisibility.IsHidden(target, 1u), Is.False, "получивший урон обязан проявиться");
-            Assert.That(CombatInvisibility.IsHidden(source, 1u), Is.False, "ударивший обязан проявиться");
+            Assert.That(CombatInvisibility.IsHidden(target, Definitions, 1u), Is.False, "получивший урон обязан проявиться");
+            Assert.That(CombatInvisibility.IsHidden(source, Definitions, 1u), Is.False, "ударивший обязан проявиться");
+            Assert.That(target.combatStatuses.Value.Count, Is.EqualTo(0), "снимается статус целиком");
         }
 
         /// <remarks>
@@ -220,16 +235,16 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity source = CreateCombatant(1u, 100f, 1, true);
             GameEntity target = CreateCombatant(2u, 100f, 2, true);
-            target.ReplaceSpawnProtectionUntilTick(5u);
-            source.AddInvisibleUntilTick(900u);
-            target.AddInvisibleUntilTick(900u);
+            Give(target, _spawnProtection, 1u);
+            Give(source, _invisibility, 1u);
+            Give(target, _invisibility, 1u);
 
             CreateDamageRequest(target.networkId.Value, source.networkId.Value, 20f, 1u);
             ExecuteAndClean(1u);
 
             Assert.That(target.health.Current, Is.EqualTo(100f));
-            Assert.That(CombatInvisibility.IsHidden(target, 1u), Is.True);
-            Assert.That(CombatInvisibility.IsHidden(source, 1u), Is.True);
+            Assert.That(CombatInvisibility.IsHidden(target, Definitions, 1u), Is.True);
+            Assert.That(CombatInvisibility.IsHidden(source, Definitions, 1u), Is.True);
         }
 
         /// <summary>
@@ -244,7 +259,7 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
             GameEntity victim = CreateCombatant(2u, 100f, 2, true);
-            attacker.AddEffectInvulnerabilityUntilTick(PROTECTION_ENDS_AT_TICK);
+            Give(attacker, _smokeInvulnerability, 1u);
 
             CreateDamageRequest(victim.networkId.Value, attacker.networkId.Value, 20f, 1u);
             ExecuteAndClean(1u);
@@ -261,7 +276,7 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
             GameEntity victim = CreateCombatant(2u, 100f, 2, true);
-            attacker.AddEffectInvulnerabilityUntilTick(PROTECTION_ENDS_AT_TICK);
+            Give(attacker, _smokeInvulnerability, 1u);
 
             CreateDamageRequest(victim.networkId.Value, attacker.networkId.Value, 20f, 1u, isIndirect: true);
             ExecuteAndClean(1u);
@@ -272,13 +287,16 @@ namespace _Project.Code.Tests.Combat
             Assert.That(attacker.health.Current, Is.EqualTo(100f));
         }
 
-        /// <remarks>Снимается только неуязвимость от эффекта: защита появления живёт в своём поле и остаётся.</remarks>
+        /// <remarks>
+        /// Удар ломает только ту неуязвимость, что так помечена: у защиты появления и кадров рывка
+        /// флаг выключен, и собственный удар их не снимает.
+        /// </remarks>
         [Test]
         public void SpawnProtectedAttacker_KeepsProtectionWhenItDealsDamage()
         {
             GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
             GameEntity victim = CreateCombatant(2u, 100f, 2, true);
-            attacker.ReplaceSpawnProtectionUntilTick(PROTECTION_ENDS_AT_TICK);
+            Give(attacker, _spawnProtection, 1u);
 
             CreateDamageRequest(victim.networkId.Value, attacker.networkId.Value, 20f, 1u);
             ExecuteAndClean(1u);
@@ -289,63 +307,51 @@ namespace _Project.Code.Tests.Combat
             Assert.That(attacker.health.Current, Is.EqualTo(100f));
         }
 
-        /// <summary>Выдача невидимости продлевает уже висящую, а не укорачивает её.</summary>
+        /// <summary>Два статуса невидимости не укорачивают друг друга: срок — самый поздний конец.</summary>
         [Test]
-        public void ApplyInvisibility_KeepsTheLaterDeadline()
+        public void Invisibility_FromTwoStatuses_LastsUntilTheLaterEnd()
         {
             GameEntity target = CreateCombatant(2u, 100f, 2, true);
-            ApplyInvisibilityRequestsSystem system = new ApplyInvisibilityRequestsSystem(_contexts);
 
-            SetTick(10);
-            _contexts.game.CreateEntity().AddInvisibilityRequest(target.networkId.Value, 900);
-            system.Execute();
+            Give(target, _invisibility, 10u);
+            Give(target, _shortInvisibility, 10u);
 
-            Assert.That(target.invisibleUntilTick.Value, Is.EqualTo(910u));
-
-            _contexts.game.CreateEntity().AddInvisibilityRequest(target.networkId.Value, 30);
-            system.Execute();
-
-            Assert.That(target.invisibleUntilTick.Value, Is.EqualTo(910u));
+            Assert.That(CombatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u));
         }
 
         /// <summary>
-        /// Запрос защиты живёт один тик, поэтому её срок перестаёт уезжать вперёд.
+        /// Запрос статуса живёт один тик, поэтому срок защиты перестаёт уезжать вперёд.
         /// </summary>
         /// <remarks>
-        /// На этом обожглись обе срочные защиты сразу: запросы невидимости и парирования
-        /// не попали в список очистки, процессор находил их в группе каждый тик и каждый тик
-        /// переставлял срок на «сейчас плюс длительность». Невидимость дыма поэтому не кончалась
-        /// никогда — на отладочном HUD навсегда застывшие 899 тиков, — а окно парирования
-        /// оставалось открытым после первого же нажатия.
-        ///
-        /// Тест гоняет два тика подряд: со старым правилом второй тик сдвинул бы срок,
-        /// с новым — нет.
+        /// На этом обожглись обе срочные защиты сразу, когда они были отдельными запросами: запрос
+        /// не попадал в список очистки, процессор находил его в группе каждый тик и каждый тик
+        /// переставлял срок на «сейчас плюс длительность». Теперь обе — статусы, и их запрос
+        /// общий, но правило то же: два тика подряд, и срок стоит на месте.
         /// </remarks>
         [Test]
-        public void Cleanup_ProtectionRequests_LiveExactlyOneTick()
+        public void Cleanup_ProtectionStatusRequests_LiveExactlyOneTick()
         {
             GameEntity target = CreateCombatant(2u, 100f, 2, true);
             Systems systems = new Systems();
-            systems.Add(new ApplyInvisibilityRequestsSystem(_contexts));
-            systems.Add(new ApplyParryRequestsSystem(_contexts));
-            systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
+            systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog));
+            systems.Add(new CleanupStatusRequestsSystem(_contexts));
             systems.Initialize();
 
             SetTick(10);
-            _contexts.game.CreateEntity().AddInvisibilityRequest(target.networkId.Value, 900);
-            _contexts.game.CreateEntity().AddParryRequest(target.networkId.Value, 18, NO_REPLY);
+            RequestStatus(target, INVISIBILITY_STATUS_ID);
+            RequestStatus(target, PARRY_STATUS_ID);
             systems.Execute();
             systems.Cleanup();
 
-            Assert.That(target.invisibleUntilTick.Value, Is.EqualTo(910u));
-            Assert.That(target.parryWindow.UntilTick, Is.EqualTo(28u));
+            Assert.That(CombatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u));
+            Assert.That(ParryWindowRules.UntilTick(target, Definitions), Is.EqualTo(28u));
 
             SetTick(11);
             systems.Execute();
             systems.Cleanup();
 
-            Assert.That(target.invisibleUntilTick.Value, Is.EqualTo(910u), "невидимость обязана кончаться");
-            Assert.That(target.parryWindow.UntilTick, Is.EqualTo(28u), "окно парирования обязано закрываться");
+            Assert.That(CombatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u), "невидимость обязана кончаться");
+            Assert.That(ParryWindowRules.UntilTick(target, Definitions), Is.EqualTo(28u), "окно парирования обязано закрываться");
             systems.TearDown();
         }
 
@@ -383,7 +389,10 @@ namespace _Project.Code.Tests.Combat
             parry.TearDown();
         }
 
-        /// <remarks>Окно ловит один удар: израсходованное не ловит и тот, что был заявлен раньше пойманного.</remarks>
+        /// <remarks>
+        /// Окно ловит один удар: пойманный удар снимает статус окна, и следующий, даже заявленный
+        /// раньше пойманного, проходит.
+        /// </remarks>
         [Test]
         public void Parry_SpentWindow_DoesNotCatchAnEarlierStrike()
         {
@@ -393,6 +402,10 @@ namespace _Project.Code.Tests.Combat
 
             OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
             StrikeWithKatana(parry, attacker, defender, claimedTick: 15u, arrivalTick: 15u);
+
+            Assert.That(defender.health.Current, Is.EqualTo(100f), "первый удар пойман");
+            Assert.That(ParryWindowRules.UntilTick(defender, Definitions), Is.EqualTo(0u), "пойманный удар снимает статус окна");
+
             StrikeWithKatana(parry, attacker, defender, claimedTick: 12u, arrivalTick: 16u);
 
             Assert.That(defender.health.Current, Is.EqualTo(80f), "второй удар прошёл мимо израсходованного окна");
@@ -402,14 +415,14 @@ namespace _Project.Code.Tests.Combat
         private Systems CreateParryPipeline()
         {
             Systems systems = new Systems();
-            systems.Add(new ApplyParryRequestsSystem(_contexts));
+            systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog));
             systems.Add(new ValidateDamageRequestsSystem(_contexts));
             systems.Add(new FilterDamageByPvPSystem(_contexts));
-            systems.Add(new FilterParriedDamageSystem(_contexts));
+            systems.Add(new FilterParriedDamageSystem(_contexts, _catalog));
             systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
-            systems.Add(new ApplyDamageSystem(_contexts));
+            systems.Add(new ApplyDamageSystem(_contexts, _catalog));
             systems.Add(new CleanupDamageRequestsSystem(_contexts));
-            systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
+            systems.Add(new CleanupStatusRequestsSystem(_contexts));
             systems.Initialize();
 
             return systems;
@@ -418,7 +431,7 @@ namespace _Project.Code.Tests.Combat
         private void OpenParryWindow(Systems systems, GameEntity defender, int tick)
         {
             SetTick(tick);
-            _contexts.game.CreateEntity().AddParryRequest(defender.networkId.Value, PARRY_DURATION_TICKS, NO_REPLY);
+            RequestStatus(defender, PARRY_STATUS_ID);
             systems.Execute();
             systems.Cleanup();
         }
@@ -434,12 +447,52 @@ namespace _Project.Code.Tests.Combat
             systems.Cleanup();
         }
 
+        /// <remarks>Статус накладывает себе сам носитель: так защита не зависит от PvP и команд.</remarks>
+        private void Give(GameEntity carrier, StatusDefinition status, uint tick)
+        {
+            StatusApplier.Apply(carrier, status, carrier.networkId.Value, 1f, tick);
+        }
+
+        private void RequestStatus(GameEntity carrier, ushort statusId)
+        {
+            uint carrierNetworkId = carrier.networkId.Value;
+
+            _contexts.game.CreateEntity().AddStatusApplyRequest(carrierNetworkId, carrierNetworkId, statusId, 1f, 0u);
+        }
+
         private void SetTick(int tick)
         {
             if (_contexts.game.hasSimulationTick)
                 _contexts.game.ReplaceSimulationTick(tick);
             else
                 _contexts.game.SetSimulationTick(tick);
+        }
+
+        private CombatCatalogData CreateDefinitions()
+        {
+            _smokeInvulnerability = Lasting(SMOKE_INVULNERABILITY_STATUS_ID, SMOKE_INVULNERABLE_TICKS, new InvulnerabilityLastingEffectData(true));
+            _invisibility = Lasting(INVISIBILITY_STATUS_ID, INVISIBLE_TICKS, new InvisibilityLastingEffectData());
+            _shortInvisibility = Lasting(SHORT_INVISIBILITY_STATUS_ID, SHORT_INVISIBLE_TICKS, new InvisibilityLastingEffectData());
+            _parryWindow = Lasting(PARRY_STATUS_ID, PARRY_DURATION_TICKS, new ParryWindowLastingEffectData(null));
+            _dodgeIframes = Lasting(DODGE_IFRAMES_STATUS_ID, DODGE_IFRAME_TICKS, new InvulnerabilityLastingEffectData(false));
+            _spawnProtection = Lasting(SPAWN_PROTECTION_STATUS_ID, SPAWN_PROTECTION_TICKS, new InvulnerabilityLastingEffectData(false));
+
+            return new CombatCatalogData(
+                new AbilityDefinition[0],
+                new[] { _smokeInvulnerability, _invisibility, _shortInvisibility, _parryWindow, _dodgeIframes, _spawnProtection },
+                new StatDefinition[0],
+                new DamageTypeDefinition[0],
+                new WeaponDefinition[0],
+                new ProjectileDefinition[0],
+                health: new HealthDefinition().WithSpawnProtectionStatus(_spawnProtection)
+            );
+        }
+
+        private static StatusDefinition Lasting(ushort id, int durationTicks, LastingEffectData effect)
+        {
+            return StatusDefinition.Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
+                .WithStackScope(StatusStackScope.PerSource)
+                .WithLastingEffects(effect);
         }
 
         private GameEntity CreateCombatant(uint networkId, float health, byte teamId, bool isPvPEnabled)
@@ -459,7 +512,6 @@ namespace _Project.Code.Tests.Combat
             entity.AddLastDamagedTick(0u);
             entity.AddDeathTick(0u);
             entity.AddRespawnAtTick(0u);
-            entity.AddSpawnProtectionUntilTick(0u);
             entity.AddTeamId(teamId);
             entity.AddPvPEnabled(isPvPEnabled);
             entity.AddCombatModeUntilTick(0u);
@@ -467,7 +519,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
             entity.AddStamina(DodgeDefinition.Default.StaminaMax);
             entity.AddStaminaRegenBlockedUntilTick(0u);
-            entity.AddDodgeIFramesUntilTick(0u);
+            entity.AddCombatStatuses(default(CombatStatusBuffer));
 
             return entity;
         }

@@ -173,7 +173,7 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void TryStartBufferedAction_IFramesAndRegenDelayUseAbsoluteTicks()
+        public void TryStartBufferedAction_RegenDelayUsesAbsoluteTicks()
         {
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
             state.BufferedButtons = PlayerInputButtons.Dodge;
@@ -182,9 +182,8 @@ namespace _Project.Code.Tests.Combat
 
             state = PlayerCombatActions.TryStartBufferedAction(state, Command(10u), DodgeDefinition.Default);
 
-            Assert.That(PlayerCombatActions.HasDodgeIFrames(state, 10u, DodgeDefinition.Default), Is.False);
-            Assert.That(PlayerCombatActions.HasDodgeIFrames(state, 11u, DodgeDefinition.Default), Is.True);
-            Assert.That(PlayerCombatActions.HasDodgeIFrames(state, 18u, DodgeDefinition.Default), Is.False);
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(state.Action.ActionStartedAtTick, Is.EqualTo(10u));
             Assert.That(state.StaminaRegenBlockedUntilTick, Is.EqualTo(30u));
         }
 

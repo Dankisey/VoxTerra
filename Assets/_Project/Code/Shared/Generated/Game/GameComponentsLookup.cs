@@ -42,52 +42,41 @@ public static class GameComponentsLookup {
     public const int ProjectileSpawnRequest = 31;
     public const int StaggerRequest = 32;
     public const int CombatModeUntilTick = 33;
-    public const int DodgeIFramesUntilTick = 34;
-    public const int Stamina = 35;
-    public const int StaminaRegenBlockedUntilTick = 36;
-    public const int DamageAllowed = 37;
-    public const int DamageApplied = 38;
-    public const int DamageHistoricalStateValidated = 39;
-    public const int DamageParried = 40;
-    public const int DamagePvPAccepted = 41;
-    public const int DamageRequest = 42;
-    public const int DamageValidated = 43;
-    public const int Dead = 44;
-    public const int DeathTick = 45;
-    public const int EffectInvulnerabilityUntilTick = 46;
-    public const int HealRequest = 47;
-    public const int Health = 48;
-    public const int InvisibilityRequest = 49;
-    public const int InvisibleUntilTick = 50;
-    public const int InvulnerabilityRequest = 51;
-    public const int LastDamagedTick = 52;
-    public const int Lifesteal = 53;
-    public const int LifestealRequest = 54;
-    public const int ParryReplyRequest = 55;
-    public const int ParryRequest = 56;
-    public const int ParryWindow = 57;
-    public const int PvPEnabled = 58;
-    public const int RespawnAtTick = 59;
-    public const int SpawnPosition = 60;
-    public const int SpawnProtectionUntilTick = 61;
-    public const int SyncedDamageMultipliers = 62;
-    public const int TeamId = 63;
-    public const int MeleeHitRecord = 64;
-    public const int CapsuleShape = 65;
-    public const int Projectile = 66;
-    public const int SimulationTick = 67;
-    public const int CombatStatModifiers = 68;
-    public const int CombatStats = 69;
-    public const int CombatStatsDirty = 70;
-    public const int MoveSpeed = 71;
-    public const int StatModifierRequest = 72;
-    public const int CombatStatuses = 73;
-    public const int StatusApplyRequest = 74;
-    public const int StatusDispelRequest = 75;
-    public const int Zone = 76;
-    public const int ZoneSpawnRequest = 77;
+    public const int Stamina = 34;
+    public const int StaminaRegenBlockedUntilTick = 35;
+    public const int DamageAllowed = 36;
+    public const int DamageApplied = 37;
+    public const int DamageHistoricalStateValidated = 38;
+    public const int DamageParried = 39;
+    public const int DamagePvPAccepted = 40;
+    public const int DamageRequest = 41;
+    public const int DamageValidated = 42;
+    public const int Dead = 43;
+    public const int DeathTick = 44;
+    public const int HealRequest = 45;
+    public const int Health = 46;
+    public const int LastDamagedTick = 47;
+    public const int ParryReplyRequest = 48;
+    public const int PvPEnabled = 49;
+    public const int RespawnAtTick = 50;
+    public const int SpawnPosition = 51;
+    public const int SyncedDamageMultipliers = 52;
+    public const int TeamId = 53;
+    public const int MeleeHitRecord = 54;
+    public const int CapsuleShape = 55;
+    public const int Projectile = 56;
+    public const int SimulationTick = 57;
+    public const int CombatStatModifiers = 58;
+    public const int CombatStats = 59;
+    public const int CombatStatsDirty = 60;
+    public const int MoveSpeed = 61;
+    public const int CombatStatuses = 62;
+    public const int StatusApplyRequest = 63;
+    public const int StatusDispelRequest = 64;
+    public const int Zone = 65;
+    public const int ZoneSpawnRequest = 66;
 
-    public const int TotalComponents = 78;
+    public const int TotalComponents = 67;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -124,7 +113,6 @@ public static class GameComponentsLookup {
         "ProjectileSpawnRequest",
         "StaggerRequest",
         "CombatModeUntilTick",
-        "DodgeIFramesUntilTick",
         "Stamina",
         "StaminaRegenBlockedUntilTick",
         "DamageAllowed",
@@ -136,22 +124,13 @@ public static class GameComponentsLookup {
         "DamageValidated",
         "Dead",
         "DeathTick",
-        "EffectInvulnerabilityUntilTick",
         "HealRequest",
         "Health",
-        "InvisibilityRequest",
-        "InvisibleUntilTick",
-        "InvulnerabilityRequest",
         "LastDamagedTick",
-        "Lifesteal",
-        "LifestealRequest",
         "ParryReplyRequest",
-        "ParryRequest",
-        "ParryWindow",
         "PvPEnabled",
         "RespawnAtTick",
         "SpawnPosition",
-        "SpawnProtectionUntilTick",
         "SyncedDamageMultipliers",
         "TeamId",
         "MeleeHitRecord",
@@ -162,7 +141,6 @@ public static class GameComponentsLookup {
         "CombatStats",
         "CombatStatsDirty",
         "MoveSpeed",
-        "StatModifierRequest",
         "CombatStatuses",
         "StatusApplyRequest",
         "StatusDispelRequest",
@@ -205,7 +183,6 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.CombatEffects.ProjectileSpawnRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatEffects.StaggerRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatMode.CombatModeUntilTickComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Dodge.DodgeIFramesUntilTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Dodge.StaminaComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Dodge.StaminaRegenBlockedUntilTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.DamageAllowedComponent),
@@ -217,22 +194,13 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Health.DamageValidatedComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.DeadComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.DeathTickComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Health.EffectInvulnerabilityUntilTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.HealRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.HealthComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Health.InvisibilityRequestComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Health.InvisibleUntilTickComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Health.InvulnerabilityRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.LastDamagedTickComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Health.LifestealComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Health.LifestealRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryReplyRequestComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryRequestComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.PvPEnabledComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.RespawnAtTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.SpawnPositionComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Health.SpawnProtectionUntilTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.SyncedDamageMultipliersComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.TeamIdComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Melee.MeleeHitRecordComponent),
@@ -243,7 +211,6 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsDirtyComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.MoveSpeedComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Stats.StatModifierRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Status.CombatStatusesComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Status.StatusApplyRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Status.StatusDispelRequestComponent),

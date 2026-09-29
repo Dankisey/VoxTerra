@@ -175,7 +175,6 @@ namespace _Project.Code.Tests.Combat
                 BufferedButtons = PlayerInputButtons.PrimaryAttack,
                 Stamina = 70f,
                 StaminaRegenBlockedUntilTick = TICK + 5u,
-                DodgeIFramesUntilTick = TICK - 1u,
                 HealthCurrent = 80f,
                 HealthMax = 100f,
                 AbilityOneCharges = 2,

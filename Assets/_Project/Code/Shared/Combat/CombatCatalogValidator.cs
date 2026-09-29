@@ -6,7 +6,7 @@ namespace _Project.Code.Shared.Combat
     /// <remarks>
     /// Здесь только порядок проверок и общие таблицы каталога. Проверки определений разложены
     /// по исполнителям: <see cref="CombatDefinitionsValidator"/>, <see cref="CombatWeaponValidator"/>,
-    /// <see cref="CombatEffectsValidator"/>, <see cref="CombatRuntimeCapacityValidator"/>
+    /// <see cref="CombatEffectsValidator"/>, <see cref="LastingEffectsValidator"/>, <see cref="CombatRuntimeCapacityValidator"/>
     /// и <see cref="CombatStatusCycleValidator"/>.
     /// </remarks>
     public static class CombatCatalogValidator
@@ -25,10 +25,10 @@ namespace _Project.Code.Shared.Combat
             }
 
             ValidateAim(aim, errors);
-            ValidateDodge(data.Dodge, errors);
-            ValidateHealth(data.Health, errors);
 
             CombatCatalogKnownIds knownIds = CollectKnownIds(data, errors);
+            ValidateDodge(data.Dodge, knownIds, errors);
+            ValidateHealth(data.Health, knownIds, errors);
             ValidateStatDefinitions(data.Stats, errors);
 
             foreach (AbilityDefinition ability in data.Abilities)
@@ -87,17 +87,12 @@ namespace _Project.Code.Shared.Combat
                 errors.Add("Прицел: радиус щупа камеры не может быть отрицательным");
         }
 
-        private static void ValidateDodge(DodgeDefinition dodge, List<string> errors)
+        private static void ValidateDodge(DodgeDefinition dodge, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (dodge.DurationTicks < 0)
                 errors.Add("Рывок: длительность не может быть отрицательной");
 
-            bool hasInvalidIframes = dodge.IframeStartTick < 0
-                || dodge.IframeEndTick < dodge.IframeStartTick
-                || dodge.IframeEndTick > dodge.DurationTicks;
-
-            if (hasInvalidIframes)
-                errors.Add("Рывок: неверный диапазон кадров неуязвимости");
+            ValidateDodgeIframes(dodge, knownIds, errors);
 
             bool hasInvalidSpeedOrStamina = dodge.Speed < 0f
                 || dodge.StaminaMax < 0f
@@ -113,17 +108,44 @@ namespace _Project.Code.Shared.Combat
                 errors.Add("Рывок: неверная регенерация стамины");
         }
 
-        private static void ValidateHealth(HealthDefinition health, List<string> errors)
+        /// <remarks>
+        /// Кадры рывка — статус: он обязан быть в каталоге и кончаться не позже самого рывка.
+        /// Пустая ссылка законна — такой рывок просто не защищает.
+        /// </remarks>
+        private static void ValidateDodgeIframes(DodgeDefinition dodge, CombatCatalogKnownIds knownIds, List<string> errors)
+        {
+            if (dodge.IframeStartTick < 0)
+                errors.Add("Рывок: кадры неуязвимости не могут начинаться до рывка");
+
+            StatusDefinition iframes = dodge.IframeStatus;
+
+            if (iframes == null)
+                return;
+
+            CombatEffectsValidator.ValidateReference(iframes, "статус кадров неуязвимости", "Рывок", knownIds.Statuses, errors);
+
+            bool isEndless = iframes.DurationTicks == 0;
+            bool outlivesDodge = isEndless || dodge.IframeStartTick + iframes.DurationTicks > dodge.DurationTicks;
+
+            if (outlivesDodge)
+                errors.Add("Рывок: кадры неуязвимости не могут длиться дольше самого рывка");
+        }
+
+        /// <remarks>Защита появления — статус; пустая ссылка законна, такой игрок появляется без защиты.</remarks>
+        private static void ValidateHealth(HealthDefinition health, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             bool hasInvalidPool = health.MaxHealth <= 0f || health.RegenPerTick < 0f;
 
             if (hasInvalidPool)
                 errors.Add("Здоровье: неверные максимум или регенерация");
 
-            bool hasNegativeDuration = health.RegenDelayTicks < 0 || health.RespawnTicks < 0 || health.SpawnProtectionTicks < 0;
+            bool hasNegativeDuration = health.RegenDelayTicks < 0 || health.RespawnTicks < 0;
 
             if (hasNegativeDuration)
                 errors.Add("Здоровье: длительности не могут быть отрицательными");
+
+            if (health.SpawnProtectionStatus != null)
+                CombatEffectsValidator.ValidateReference(health.SpawnProtectionStatus, "статус защиты появления", "Здоровье", knownIds.Statuses, errors);
         }
 
         private static HashSet<ushort> ValidateIds<T>(IReadOnlyList<T> definitions, string kind, List<string> errors)

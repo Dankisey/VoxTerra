@@ -34,7 +34,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         public float3 Value;
     }
 
-    /// <summary>Снять с цели всё, что навесил не союзник: статусы снимает <c>Status</c>, модификаторы — <c>Stats</c>.</summary>
+    /// <summary>Снять с цели все статусы, что навесил не союзник; модификаторы статов уходят вместе с ними.</summary>
     [Game]
     public sealed class CleanseRequestComponent : IComponent
     {

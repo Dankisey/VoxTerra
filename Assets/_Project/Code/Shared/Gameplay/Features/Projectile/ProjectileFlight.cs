@@ -20,13 +20,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 
         private readonly GameContext _game;
         private readonly IWorld _world;
+        private readonly CombatCatalogData _definitions;
         private readonly ProjectileTargetFinder _targetFinder;
 
         public ProjectileFlight(GameContext game, IWorld world, CombatCatalog catalog)
         {
             _game = game;
             _world = world;
-            _targetFinder = new ProjectileTargetFinder(catalog.Definitions.Dodge);
+            _definitions = catalog.Definitions;
+            _targetFinder = new ProjectileTargetFinder(catalog.Definitions);
         }
 
         /// <returns><c>false</c>, если снаряд остановился или истёк и уничтожен.</returns>
@@ -135,7 +137,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         {
             projectile.ReplacePosition(position);
             projectile.ReplaceVelocity(velocity);
-            ProjectileImpactEmitter.Emit(_game, projectile.projectile, definition, targetNetworkId, position, velocity, isHistoricallyValidated);
+            ProjectileImpactEmitter.Emit(
+                _game,
+                _definitions,
+                projectile.projectile,
+                definition,
+                targetNetworkId,
+                position,
+                velocity,
+                isHistoricallyValidated
+            );
             projectile.Destroy();
         }
     }

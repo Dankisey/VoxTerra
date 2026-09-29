@@ -21,6 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 
         public static void Emit(
             GameContext game,
+            CombatCatalogData definitions,
             ProjectileComponent projectile,
             ProjectileDefinition definition,
             uint targetNetworkId,
@@ -42,7 +43,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 isHistoricallyValidated
             );
 
-            CombatEffectEmitter.Emit(game, definition.ImpactEffects, context, targetNetworkId);
+            CombatEffectEmitter.Emit(game, definitions, definition.ImpactEffects, context, targetNetworkId);
         }
     }
 }
