@@ -20,7 +20,9 @@ namespace _Project.Code.Tests.Combat
         private const uint PROTECTION_ENDS_AT_TICK = 60u;
         private const int PARRY_OPENED_AT_TICK = 10;
         private const int PARRY_DURATION_TICKS = 18;
-        private const int PARRY_STAGGER_TICKS = 30;
+        /// <summary>Окну в этих тестах ответ не нужен: они проверяют только, какой удар оно ловит.</summary>
+        private const ushort NO_PARRY_ABILITY = 0;
+        private const ushort FIRST_EFFECT_INDEX = 0;
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
@@ -332,7 +334,7 @@ namespace _Project.Code.Tests.Combat
 
             SetTick(10);
             _contexts.game.CreateEntity().AddInvisibilityRequest(target.networkId.Value, 900);
-            _contexts.game.CreateEntity().AddParryRequest(target.networkId.Value, 18, 30);
+            _contexts.game.CreateEntity().AddParryRequest(target.networkId.Value, 18, NO_PARRY_ABILITY, FIRST_EFFECT_INDEX);
             systems.Execute();
             systems.Cleanup();
 
@@ -417,7 +419,7 @@ namespace _Project.Code.Tests.Combat
         private void OpenParryWindow(Systems systems, GameEntity defender, int tick)
         {
             SetTick(tick);
-            _contexts.game.CreateEntity().AddParryRequest(defender.networkId.Value, PARRY_DURATION_TICKS, PARRY_STAGGER_TICKS);
+            _contexts.game.CreateEntity().AddParryRequest(defender.networkId.Value, PARRY_DURATION_TICKS, NO_PARRY_ABILITY, FIRST_EFFECT_INDEX);
             systems.Execute();
             systems.Cleanup();
         }

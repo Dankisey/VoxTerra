@@ -81,6 +81,9 @@ namespace _Project.Code.Shared.Combat
             {
                 if (effect is ModifyStatCombatEffectData)
                     count++;
+
+                if (effect is GrantParryCombatEffectData parry)
+                    count += CountModifiers(parry.ReplyEffects);
             }
 
             return count;

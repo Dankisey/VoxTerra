@@ -264,6 +264,74 @@ namespace _Project.Code.Tests.Combat
             Assert.That(JoinErrors(), Does.Contain("циклическая ссылка"));
         }
 
+        /// <remarks>
+        /// Окно парирования помнит номер способности и номер эффекта в ней, по ним и ищется ответ.
+        /// Выданное статусом, оно указало бы номером статуса на чужую способность.
+        /// </remarks>
+        [Test]
+        public void Validate_ParryGrantedByAStatus_Fails()
+        {
+            Fixture fixture = new Fixture();
+            StatusDefinition guarding = StatusDefinition.Create(1, 30, 1, new GrantParryCombatEffectData(30));
+
+            CombatCatalogData data = fixture.Build(
+                new[] { fixture.Ability(1, 10f) },
+                new[] { guarding });
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("парирование выдаётся только способностью"));
+        }
+
+        [Test]
+        public void Validate_ParryReplyIsCheckedLikeAnyEffectList()
+        {
+            Fixture fixture = new Fixture();
+            GrantParryCombatEffectData nestedParry = new GrantParryCombatEffectData(
+                30,
+                new StaggerCombatEffectData(-1),
+                new GrantParryCombatEffectData(30)
+            );
+            AbilityDefinition parry = AbilityDefinition.Create(1, new SelfCombatTargetingData(), nestedParry);
+            CombatCatalogData data = fixture.Build(new[] { parry }, new StatusDefinition[0]);
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
+            Assert.That(JoinErrors(), Does.Contain("ответ парирования 0: длительность stagger 0 не может быть отрицательной"));
+            Assert.That(JoinErrors(), Does.Contain("ответ парирования 0: парирование выдаётся только способностью"));
+        }
+
+        [Test]
+        public void Validate_ParryWithoutReply_Passes()
+        {
+            Fixture fixture = new Fixture();
+            AbilityDefinition parry = AbilityDefinition.Create(1, new SelfCombatTargetingData(), new GrantParryCombatEffectData(30));
+            CombatCatalogData data = fixture.Build(new[] { parry }, new StatusDefinition[0]);
+
+            Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+        }
+
+        [Test]
+        public void Hash_ParryReplyChangesHash()
+        {
+            Fixture fixture = new Fixture();
+            AbilityDefinition staggering = AbilityDefinition.Create(
+                1,
+                new SelfCombatTargetingData(),
+                new GrantParryCombatEffectData(30, new StaggerCombatEffectData(30))
+            );
+            AbilityDefinition pushing = AbilityDefinition.Create(
+                1,
+                new SelfCombatTargetingData(),
+                new GrantParryCombatEffectData(30, new KnockbackCombatEffectData(8f))
+            );
+            CombatCatalogData withStagger = fixture.Build(new[] { staggering }, new StatusDefinition[0]);
+            CombatCatalogData withPush = fixture.Build(new[] { pushing }, new StatusDefinition[0]);
+
+            Assert.That(
+                CombatContentHash.Compute(withStagger, CombatAimParams.Default),
+                Is.Not.EqualTo(CombatContentHash.Compute(withPush, CombatAimParams.Default))
+            );
+        }
+
         [Test]
         public void Hash_ListOrderDoesNotChangeHash()
         {

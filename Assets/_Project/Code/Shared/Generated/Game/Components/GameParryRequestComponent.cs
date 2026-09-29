@@ -11,21 +11,23 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Health.ParryRequestComponent parryRequest { get { return (_Project.Code.Shared.Gameplay.Features.Health.ParryRequestComponent)GetComponent(GameComponentsLookup.ParryRequest); } }
     public bool hasParryRequest { get { return HasComponent(GameComponentsLookup.ParryRequest); } }
 
-    public void AddParryRequest(uint newTargetNetworkId, int newDurationTicks, int newStaggerTicks) {
+    public void AddParryRequest(uint newTargetNetworkId, int newDurationTicks, ushort newAbilityId, ushort newEffectIndex) {
         var index = GameComponentsLookup.ParryRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.ParryRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryRequestComponent));
         component.TargetNetworkId = newTargetNetworkId;
         component.DurationTicks = newDurationTicks;
-        component.StaggerTicks = newStaggerTicks;
+        component.AbilityId = newAbilityId;
+        component.EffectIndex = newEffectIndex;
         AddComponent(index, component);
     }
 
-    public void ReplaceParryRequest(uint newTargetNetworkId, int newDurationTicks, int newStaggerTicks) {
+    public void ReplaceParryRequest(uint newTargetNetworkId, int newDurationTicks, ushort newAbilityId, ushort newEffectIndex) {
         var index = GameComponentsLookup.ParryRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.ParryRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryRequestComponent));
         component.TargetNetworkId = newTargetNetworkId;
         component.DurationTicks = newDurationTicks;
-        component.StaggerTicks = newStaggerTicks;
+        component.AbilityId = newAbilityId;
+        component.EffectIndex = newEffectIndex;
         ReplaceComponent(index, component);
     }
 

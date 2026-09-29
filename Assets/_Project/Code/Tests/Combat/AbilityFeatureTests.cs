@@ -46,6 +46,7 @@ namespace _Project.Code.Tests.Combat
         private const ushort PARRY_ID = 10;
         private const ushort SECOND_WIND_ID = 11;
         private const ushort NEAREST_STRIKE_ID = 12;
+        private const ushort PUSHING_PARRY_ID = 13;
         private const ushort TRAP_ZONE_ID = 1;
         private const ushort BURN_STATUS_ID = 1;
         private const ushort ARROW_PROJECTILE_ID = 1;
@@ -67,6 +68,7 @@ namespace _Project.Code.Tests.Combat
         private const int TRAP_LIFETIME_TICKS = 12;
         private const int PARRY_WINDOW_TICKS = 6;
         private const int PARRY_STAGGER_TICKS = 20;
+        private const float PARRY_PUSH_FORCE = 8f;
         private const float DASH_STRIKE_DAMAGE = 25f;
 
         /// <summary>Команда исполнителя. Всё, что стоит в другой команде, ему враг.</summary>
@@ -225,11 +227,11 @@ namespace _Project.Code.Tests.Combat
 
         /// <remarks>
         /// Парирование — единственное место, где входящий урон не просто гаснет, а порождает
-        /// встречный эффект. Прерывание применяется тем же тиком общим правилом: процессор
-        /// запросов живёт выше по тику и запрос отсюда не увидел бы.
+        /// встречный эффект. Ответ — обычный эффект из данных, и ложится он тиком позже:
+        /// парирование судится ниже процессоров, и запрос из того же тика никто бы не исполнил.
         /// </remarks>
         [Test]
-        public void Parry_EatsTheHitAndStunsTheAttacker()
+        public void Parry_EatsTheHitAndStunsTheAttackerOnTheNextTick()
         {
             GameEntity caster = Caster(1u, float3.zero);
             GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
@@ -240,10 +242,36 @@ namespace _Project.Code.Tests.Combat
 
             StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
             ExecuteAndClean(2u);
+            StopAction(enemy);
+            ExecuteAndClean(3u);
 
             Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "парирование пропустило урон");
-            Assert.That(enemy.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger), "атакующий не получил сдачи");
-            Assert.That(enemy.combatActionState.Value.PhaseEndsAtTick, Is.EqualTo(2u + (uint)PARRY_STAGGER_TICKS));
+            Assert.That(enemy.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger), "атакующий не получил ответа");
+            Assert.That(enemy.combatActionState.Value.PhaseEndsAtTick, Is.EqualTo(3u + (uint)PARRY_STAGGER_TICKS));
+        }
+
+        /// <remarks>
+        /// Ответ на парирование меняется в данных, а не в коде: другой список эффектов — другой
+        /// ответ. Здесь вместо прерывания атакующего отталкивает от того, кто парировал.
+        /// </remarks>
+        [Test]
+        public void Parry_ReplyIsWhateverEffectsTheDataLists()
+        {
+            GameEntity caster = Caster(1u, float3.zero);
+            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+
+            StartAbility(caster, PUSHING_PARRY_ID, 0);
+            ExecuteAndClean(1u);
+            StopAction(caster);
+
+            StartAbility(enemy, DASH_STRIKE_ID, 0, 2u);
+            ExecuteAndClean(2u);
+            StopAction(enemy);
+            ExecuteAndClean(3u);
+
+            Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "парирование пропустило урон");
+            Assert.That(enemy.pendingImpulse.Value.z, Is.LessThan(0f), "атакующего не оттолкнуло от парировавшего");
+            Assert.That(CombatActionStateMachine.IsStaggered(enemy.combatActionState.Value), Is.False, "ответ прервал, хотя в данных его нет");
         }
 
         /// <remarks>
@@ -868,6 +896,7 @@ namespace _Project.Code.Tests.Combat
             _movementSettings = ScriptableObject.CreateInstance<MovementSettings>();
 
             Systems systems = new Systems();
+            systems.Add(new EmitParryRepliesSystem(_contexts, _catalog));
             systems.Add(new CreateAbilityUsageRequestsSystem(_contexts, _catalog));
             systems.Add(new ValidateAbilityUsageSystem(_contexts, _catalog));
             systems.Add(new ResolveAbilityTargetsSystem(_contexts, _world, _catalog, _history));
@@ -891,6 +920,7 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new ResolveCombatStatsSystem(_contexts));
             systems.Add(new CleanupStatModifierRequestsSystem(_contexts));
             systems.Add(new ApplyKnockbackRequestsSystem(_contexts));
+            systems.Add(new ApplyStaggerRequestsSystem(_contexts));
             systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
             systems.Add(new ApplyInvulnerabilityRequestsSystem(_contexts));
             systems.Add(new ApplyParryRequestsSystem(_contexts));
@@ -1058,7 +1088,18 @@ namespace _Project.Code.Tests.Combat
             AbilityDefinition parry = AbilityDefinition.Create(
                 PARRY_ID,
                 new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, PARRY_STAGGER_TICKS)
+                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, new StaggerCombatEffectData(PARRY_STAGGER_TICKS))
+            )
+                .WithCooldownTicks(60)
+                .WithMaxCharges(1)
+                .WithWindupTicks(0)
+                .WithActiveTicks(1)
+                .WithRecoveryTicks(4);
+
+            AbilityDefinition pushingParry = AbilityDefinition.Create(
+                PUSHING_PARRY_ID,
+                new SelfCombatTargetingData(),
+                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, new KnockbackCombatEffectData(PARRY_PUSH_FORCE))
             )
                 .WithCooldownTicks(60)
                 .WithMaxCharges(1)
@@ -1096,7 +1137,7 @@ namespace _Project.Code.Tests.Combat
                 .WithRecoveryTicks(4);
 
             return new CombatCatalogData(
-                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen, trap, parry, secondWind, nearestStrike },
+                new[] { dashStrike, shockwave, heal, burningVolley, battleCry, mark, leap, smokeScreen, trap, parry, secondWind, nearestStrike, pushingParry },
                 new[] { burn },
                 new[] { moveSpeed, damageDealt, damageTaken },
                 new[] { physical },

@@ -75,6 +75,7 @@ namespace _Project.Code.Shared.Combat
 
             CombatHitShapeValidator.ValidateStrike(strike.HitShape, strike.Effects, owner, errors);
             CombatEffectsValidator.ValidateRequired(strike.Effects, owner, knownIds, errors);
+            CombatEffectsValidator.RejectParry(strike.Effects, owner, errors);
         }
 
         private static void ValidateBow(BowWeaponDefinition bow, CombatCatalogKnownIds knownIds, List<string> errors)

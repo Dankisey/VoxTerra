@@ -63,30 +63,31 @@ public static class GameComponentsLookup {
     public const int LastDamagedTick = 52;
     public const int Lifesteal = 53;
     public const int LifestealRequest = 54;
-    public const int ParryRequest = 55;
-    public const int ParryWindow = 56;
-    public const int PvPEnabled = 57;
-    public const int RespawnAtTick = 58;
-    public const int SpawnPosition = 59;
-    public const int SpawnProtectionUntilTick = 60;
-    public const int SyncedDamageMultipliers = 61;
-    public const int TeamId = 62;
-    public const int MeleeHitRecord = 63;
-    public const int CapsuleShape = 64;
-    public const int Projectile = 65;
-    public const int SimulationTick = 66;
-    public const int CombatStatModifiers = 67;
-    public const int CombatStats = 68;
-    public const int CombatStatsDirty = 69;
-    public const int MoveSpeed = 70;
-    public const int StatModifierRequest = 71;
-    public const int CombatStatuses = 72;
-    public const int StatusApplyRequest = 73;
-    public const int StatusDispelRequest = 74;
-    public const int Zone = 75;
-    public const int ZoneSpawnRequest = 76;
+    public const int ParryReplyRequest = 55;
+    public const int ParryRequest = 56;
+    public const int ParryWindow = 57;
+    public const int PvPEnabled = 58;
+    public const int RespawnAtTick = 59;
+    public const int SpawnPosition = 60;
+    public const int SpawnProtectionUntilTick = 61;
+    public const int SyncedDamageMultipliers = 62;
+    public const int TeamId = 63;
+    public const int MeleeHitRecord = 64;
+    public const int CapsuleShape = 65;
+    public const int Projectile = 66;
+    public const int SimulationTick = 67;
+    public const int CombatStatModifiers = 68;
+    public const int CombatStats = 69;
+    public const int CombatStatsDirty = 70;
+    public const int MoveSpeed = 71;
+    public const int StatModifierRequest = 72;
+    public const int CombatStatuses = 73;
+    public const int StatusApplyRequest = 74;
+    public const int StatusDispelRequest = 75;
+    public const int Zone = 76;
+    public const int ZoneSpawnRequest = 77;
 
-    public const int TotalComponents = 77;
+    public const int TotalComponents = 78;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -144,6 +145,7 @@ public static class GameComponentsLookup {
         "LastDamagedTick",
         "Lifesteal",
         "LifestealRequest",
+        "ParryReplyRequest",
         "ParryRequest",
         "ParryWindow",
         "PvPEnabled",
@@ -224,6 +226,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Health.LastDamagedTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.LifestealComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.LifestealRequestComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryReplyRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryWindowComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.PvPEnabledComponent),

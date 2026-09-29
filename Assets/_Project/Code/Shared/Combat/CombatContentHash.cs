@@ -375,7 +375,7 @@ namespace _Project.Code.Shared.Combat
                 case GrantParryCombatEffectData parry:
                     writer.AddByte(GRANT_PARRY_EFFECT);
                     writer.AddInt(parry.DurationTicks);
-                    writer.AddInt(parry.StaggerTicks);
+                    AddEffects(writer, parry.ReplyEffects);
                     break;
 
                 case SpawnZoneCombatEffectData spawnZone:

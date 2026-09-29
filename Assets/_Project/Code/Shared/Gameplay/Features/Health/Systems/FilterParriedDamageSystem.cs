@@ -1,15 +1,15 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
-using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Гасит урон, попавший в окно парирования, и отвечает атакующему прерыванием.</summary>
+    /// <summary>Гасит урон, попавший в окно парирования, и откладывает ответ атакующему.</summary>
     /// <remarks>
-    /// Единственное место, где входящий урон порождает встречный эффект. Прерывание применяется
-    /// сразу через <see cref="StaggerRules"/>: запрос отсюда процессор выше по тику уже не увидит.
-    /// Стоит до неуязвимости — иначе сдача потерялась бы. Окно ловит один удар и закрывается им.
+    /// Единственное место, где входящий урон порождает встречный эффект. Сами эффекты ответа отсюда
+    /// не выпускаются: процессоры стоят выше по тику и запрос уже не увидят, а очистка его снесёт.
+    /// Поэтому остаётся отложенный запрос, и его выпускает <c>EmitParryRepliesSystem</c> следующим тиком.
+    /// Стоит до неуязвимости — иначе ответ потерялся бы. Окно ловит один удар и закрывается им.
     /// </remarks>
     public sealed class FilterParriedDamageSystem : IteratingSystem
     {
@@ -38,10 +38,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             SpendParryWindow(target, tick);
             EndGuard(target, tick);
 
-            if (attacker == null)
-                return;
+            if (attacker != null)
+                DeferReply(target, attacker);
+        }
 
-            StaggerRules.Apply(attacker, target.parryWindow.StaggerTicks, tick);
+        private void DeferReply(GameEntity parrier, GameEntity attacker)
+        {
+            ParryWindowComponent window = parrier.parryWindow;
+
+            _game.CreateEntity().AddParryReplyRequest(
+                parrier.networkId.Value,
+                attacker.networkId.Value,
+                window.AbilityId,
+                window.EffectIndex
+            );
         }
 
         private static bool IsParryingAt(GameEntity target, uint tick)
@@ -57,7 +67,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         /// </remarks>
         private static void SpendParryWindow(GameEntity target, uint tick)
         {
-            target.ReplaceParryWindow(tick, tick, target.parryWindow.StaggerTicks);
+            target.ReplaceParryWindow(tick, tick, target.parryWindow.AbilityId, target.parryWindow.EffectIndex);
         }
 
         /// <remarks>

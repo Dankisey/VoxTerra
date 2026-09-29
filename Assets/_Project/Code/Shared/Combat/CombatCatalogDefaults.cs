@@ -645,7 +645,7 @@ namespace _Project.Code.Shared.Combat
             AbilityDefinition parry = AbilityDefinition.Create(
                 PARRY_ABILITY_ID,
                 new SelfCombatTargetingData(),
-                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, PARRY_STAGGER_TICKS)
+                new GrantParryCombatEffectData(PARRY_WINDOW_TICKS, new StaggerCombatEffectData(PARRY_STAGGER_TICKS))
             )
                 .WithCooldownTicks(PARRY_COOLDOWN_TICKS)
                 .WithMaxCharges(PARRY_CHARGES)

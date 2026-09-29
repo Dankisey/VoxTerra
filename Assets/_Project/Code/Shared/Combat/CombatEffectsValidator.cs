@@ -42,6 +42,20 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
+        /// <summary>Парирование выдаётся только способностью: ответ атакующему ищут по её номеру.</summary>
+        /// <remarks>
+        /// Окно помнит номер способности и номер эффекта в ней. Выдай его статус, зона или удар
+        /// оружия — номер указал бы на чужую способность, и ответ пришёл бы не тот или никакой.
+        /// </remarks>
+        public static void RejectParry(IReadOnlyList<CombatEffectData> effects, string owner, List<string> errors)
+        {
+            foreach (CombatEffectData effect in effects)
+            {
+                if (effect is GrantParryCombatEffectData)
+                    errors.Add(owner + ": парирование выдаётся только способностью");
+            }
+        }
+
         /// <summary>
         /// Проверяет ссылку на другое определение: она заполнена и это определение
         /// перечислено в каталоге. Вид пишется в винительном падеже: «ссылка на зону».
@@ -116,7 +130,7 @@ namespace _Project.Code.Shared.Combat
                     break;
 
                 case GrantParryCombatEffectData parry:
-                    ValidateParry(parry, index, owner, errors);
+                    ValidateParry(parry, index, owner, knownIds, errors);
                     break;
 
                 case SpawnZoneCombatEffectData spawnZone:
@@ -169,13 +183,22 @@ namespace _Project.Code.Shared.Combat
                 errors.Add(owner + ": вертикаль knockback " + index + " не может быть отрицательной");
         }
 
-        private static void ValidateParry(GrantParryCombatEffectData parry, int index, string owner, List<string> errors)
+        /// <remarks>Пустой ответ законен: такое парирование просто гасит удар.</remarks>
+        private static void ValidateParry(
+            GrantParryCombatEffectData parry,
+            int index,
+            string owner,
+            CombatCatalogKnownIds knownIds,
+            List<string> errors
+        )
         {
             if (parry.DurationTicks <= 0)
                 errors.Add(owner + ": окно парирования " + index + " должно быть длиннее нуля тиков");
 
-            if (parry.StaggerTicks < 0)
-                errors.Add(owner + ": сдача парирования " + index + " не может быть отрицательной");
+            string replyOwner = owner + ", ответ парирования " + index;
+
+            Validate(parry.ReplyEffects, replyOwner, knownIds, errors);
+            RejectParry(parry.ReplyEffects, replyOwner, errors);
         }
 
         private static void ValidateLifesteal(LifestealCombatEffectData lifesteal, int index, string owner, List<string> errors)
