@@ -231,7 +231,7 @@ Client/Presentation/Combat/
    длящийся эффект, статус, способность, оружие, снаряд, зона, набор эффектов, стат, модификатор,
    выбор целей, запрос — с примерами из игры, где что используется. Решение пользователя: всё
    это «поедет в глоссарий» по окончании работы.
-2. `Documentation/combat.html`, `CLAUDE.md`, `.codex/rules/combat.md`, `.codex/decisions.md`
+2. `Documentation/combat.html`, `AGENTS.md`, `.codex/rules/combat.md`, `.codex/decisions.md`
    и зеркала в `.codex/`.
 
 ## Ожидаемые проблемы
