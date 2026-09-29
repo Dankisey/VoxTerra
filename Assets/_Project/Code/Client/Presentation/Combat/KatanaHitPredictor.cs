@@ -63,8 +63,8 @@ namespace _Project.Code.Client.Presentation.Combat
             if (owner == null || owner.TryGetSimulationState(out PlayerSimulationState state) == false)
                 return;
 
-            bool isCutting = state.ActionId == (ushort)CombatActionId.Katana
-                && state.ActionPhaseIndex == (byte)CombatActionPhase.Active;
+            bool isCutting = state.Action.ActionId == (ushort)CombatActionId.Katana
+                && state.Action.PhaseIndex == (byte)CombatActionPhase.Active;
 
             if (isCutting == false)
                 return;
@@ -82,12 +82,12 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
 
             _lastJudgedTick = tick;
-            ForgetTargetsOfPreviousAction(state.ActionInstanceId);
+            ForgetTargetsOfPreviousAction(state.Action.ActionInstanceId);
 
             if (TryFindStrike(owner, state, out CombatActionTiming strike) == false)
                 return;
 
-            CombatHitShape attack = strike.HitShape.ToWorld(owner.FeetPosition, state.LockedYaw);
+            CombatHitShape attack = strike.HitShape.ToWorld(owner.FeetPosition, state.Action.LockedYaw);
             StrikeContext context = new StrikeContext(owner, ownerEntity, state, strike, attack, tick);
             CollectTargets(owner.NetworkId);
 
@@ -114,10 +114,10 @@ namespace _Project.Code.Client.Presentation.Combat
             strike = null;
             MeleeWeaponDefinition weapon = _combatCatalog.Definitions.MeleeWeaponById(owner.EquippedWeaponId);
 
-            if (weapon == null || state.ComboIndex >= weapon.Actions.Count)
+            if (weapon == null || state.Action.ComboIndex >= weapon.Actions.Count)
                 return false;
 
-            strike = weapon.Actions[state.ComboIndex];
+            strike = weapon.Actions[state.Action.ComboIndex];
 
             return strike.HitShape != null;
         }
@@ -147,7 +147,7 @@ namespace _Project.Code.Client.Presentation.Combat
                     target.NetworkId,
                     strike.Owner.NetworkId,
                     hit.TargetPoint,
-                    strike.State.ActionClaimedTick
+                    strike.State.Action.ClaimedTick
                 ));
 
                 return;
@@ -193,7 +193,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (CombatHitQuery.TryHit(strike.Attack, pose, out hit) == false)
                 return false;
 
-            float3 eye = CombatAimOrigin.EyeOf(strike.Owner.FeetPosition, strike.State.LockedYaw, _combatCatalog.Aim);
+            float3 eye = CombatAimOrigin.EyeOf(strike.Owner.FeetPosition, strike.State.Action.LockedYaw, _combatCatalog.Aim);
 
             return CombatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
         }
@@ -220,9 +220,9 @@ namespace _Project.Code.Client.Presentation.Combat
                     strike.Owner.NetworkId,
                     target.NetworkId,
                     CombatSourceKind.Action,
-                    strike.State.ActionId,
+                    strike.State.Action.ActionId,
                     (ushort)effectIndex,
-                    strike.State.ActionClaimedTick,
+                    strike.State.Action.ClaimedTick,
                     amount,
                     hit.TargetPoint,
                     direction,

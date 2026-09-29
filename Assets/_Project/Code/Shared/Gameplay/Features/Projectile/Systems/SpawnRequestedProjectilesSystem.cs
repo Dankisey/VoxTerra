@@ -86,7 +86,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 
             GameEntity projectile = _game.CreateEntity();
             uint predictionKey = isFromPlayerCommand
-                ? ProjectilePredictionKey.OfAction(source.combatActionState.ActionInstanceId, ordinal)
+                ? ProjectilePredictionKey.OfAction(source.combatActionState.Value.ActionInstanceId, ordinal)
                 : ProjectilePredictionKey.Unpredicted(projectile.creationIndex);
 
             projectile.AddPosition(launch.Position);
@@ -115,7 +115,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             if (hasCommand == false)
                 return false;
 
-            bool isAbility = source.combatActionState.ActionId == (ushort)CombatActionId.Ability;
+            bool isAbility = source.combatActionState.Value.ActionId == (ushort)CombatActionId.Ability;
             bool isThisCommand = source.input.Value.ClaimedTick == request.Tick;
 
             return isAbility && isThisCommand;

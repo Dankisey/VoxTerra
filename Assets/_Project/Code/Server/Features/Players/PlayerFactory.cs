@@ -3,6 +3,7 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
@@ -164,7 +165,7 @@ namespace _Project.Code.Server.Features.Players
 
             entity.AddCombatModeUntilTick(0u);
             entity.AddEquippedWeaponId((ushort)CombatActionId.Katana);
-            entity.AddCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Neutral, 0u, 0u, 0u, 0u, 0, 0f, 0u, 0);
+            entity.AddCombatActionState(CombatActionStateMachine.Idle);
             entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
             entity.AddStamina(maxStamina);
             entity.AddStaminaRegenBlockedUntilTick(0u);

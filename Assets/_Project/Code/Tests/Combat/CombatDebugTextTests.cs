@@ -161,13 +161,16 @@ namespace _Project.Code.Tests.Combat
             {
                 CombatModeUntilTick = TICK + 90u,
                 EquippedWeaponId = 1,
-                ActionId = (ushort)CombatActionId.Katana,
-                ActionPhaseIndex = (byte)CombatActionPhase.Windup,
-                ActionPhaseEndsAtTick = TICK + 12u,
-                ActionInstanceId = 17u,
-                ComboIndex = 1,
-                ActionClaimedTick = TICK - 6u,
-                ActionRequestId = 42,
+                Action = new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Katana,
+                    PhaseIndex = (byte)CombatActionPhase.Windup,
+                    PhaseEndsAtTick = TICK + 12u,
+                    ActionInstanceId = 17u,
+                    ComboIndex = 1,
+                    ClaimedTick = TICK - 6u,
+                    RequestId = 42
+                },
                 BufferedInputUntilTick = TICK + 4u,
                 BufferedButtons = PlayerInputButtons.PrimaryAttack,
                 Stamina = 70f,

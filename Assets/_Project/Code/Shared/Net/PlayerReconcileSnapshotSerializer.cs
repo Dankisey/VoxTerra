@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat;
 using FishNet.CodeGenerating;
 using FishNet.Serializing;
 using Unity.Mathematics;
@@ -21,16 +22,7 @@ namespace _Project.Code.Shared.Net
                 && left.Yaw == right.Yaw
                 && left.CombatModeUntilTick == right.CombatModeUntilTick
                 && left.EquippedWeaponId == right.EquippedWeaponId
-                && left.ActionId == right.ActionId
-                && left.ActionPhaseIndex == right.ActionPhaseIndex
-                && left.ActionPhaseStartedAtTick == right.ActionPhaseStartedAtTick
-                && left.ActionPhaseEndsAtTick == right.ActionPhaseEndsAtTick
-                && left.ActionStartedAtTick == right.ActionStartedAtTick
-                && left.ActionInstanceId == right.ActionInstanceId
-                && left.ComboIndex == right.ComboIndex
-                && left.LockedYaw == right.LockedYaw
-                && left.ActionClaimedTick == right.ActionClaimedTick
-                && left.ActionRequestId == right.ActionRequestId
+                && AreEqual(left.Action, right.Action)
                 && left.ActionTargetNetworkId == right.ActionTargetNetworkId
                 && left.BufferedInputUntilTick == right.BufferedInputUntilTick
                 && left.BufferedButtons == right.BufferedButtons
@@ -71,16 +63,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.Yaw);
             writer.WriteUInt32(value.CombatModeUntilTick);
             writer.WriteUInt16(value.EquippedWeaponId);
-            writer.WriteUInt16(value.ActionId);
-            writer.WriteUInt8Unpacked(value.ActionPhaseIndex);
-            writer.WriteUInt32(value.ActionPhaseStartedAtTick);
-            writer.WriteUInt32(value.ActionPhaseEndsAtTick);
-            writer.WriteUInt32(value.ActionStartedAtTick);
-            writer.WriteUInt32(value.ActionInstanceId);
-            writer.WriteUInt8Unpacked(value.ComboIndex);
-            writer.WriteSingle(value.LockedYaw);
-            writer.WriteUInt32(value.ActionClaimedTick);
-            writer.WriteUInt16(value.ActionRequestId);
+            WriteAction(writer, value.Action);
             writer.WriteUInt32(value.ActionTargetNetworkId);
             writer.WriteUInt32(value.BufferedInputUntilTick);
             writer.WriteUInt8Unpacked((byte)value.BufferedButtons);
@@ -127,16 +110,7 @@ namespace _Project.Code.Shared.Net
                 Yaw = reader.ReadSingle(),
                 CombatModeUntilTick = reader.ReadUInt32(),
                 EquippedWeaponId = reader.ReadUInt16(),
-                ActionId = reader.ReadUInt16(),
-                ActionPhaseIndex = reader.ReadUInt8Unpacked(),
-                ActionPhaseStartedAtTick = reader.ReadUInt32(),
-                ActionPhaseEndsAtTick = reader.ReadUInt32(),
-                ActionStartedAtTick = reader.ReadUInt32(),
-                ActionInstanceId = reader.ReadUInt32(),
-                ComboIndex = reader.ReadUInt8Unpacked(),
-                LockedYaw = reader.ReadSingle(),
-                ActionClaimedTick = reader.ReadUInt32(),
-                ActionRequestId = reader.ReadUInt16(),
+                Action = ReadAction(reader),
                 ActionTargetNetworkId = reader.ReadUInt32(),
                 BufferedInputUntilTick = reader.ReadUInt32(),
                 BufferedButtons = (PlayerInputButtons)reader.ReadUInt8Unpacked(),
@@ -164,6 +138,52 @@ namespace _Project.Code.Shared.Net
                     reader.ReadSingle(),
                     reader.ReadSingle()
                 )
+            };
+        }
+
+        /// <remarks>Не расширения: иначе FishNet примет их за сериализатор типа и начнёт звать сам.</remarks>
+        private static bool AreEqual(CombatActionState left, CombatActionState right)
+        {
+            return left.ActionId == right.ActionId
+                && left.PhaseIndex == right.PhaseIndex
+                && left.PhaseStartedAtTick == right.PhaseStartedAtTick
+                && left.PhaseEndsAtTick == right.PhaseEndsAtTick
+                && left.ActionStartedAtTick == right.ActionStartedAtTick
+                && left.ActionInstanceId == right.ActionInstanceId
+                && left.ComboIndex == right.ComboIndex
+                && left.LockedYaw == right.LockedYaw
+                && left.ClaimedTick == right.ClaimedTick
+                && left.RequestId == right.RequestId;
+        }
+
+        private static void WriteAction(Writer writer, CombatActionState action)
+        {
+            writer.WriteUInt16(action.ActionId);
+            writer.WriteUInt8Unpacked(action.PhaseIndex);
+            writer.WriteUInt32(action.PhaseStartedAtTick);
+            writer.WriteUInt32(action.PhaseEndsAtTick);
+            writer.WriteUInt32(action.ActionStartedAtTick);
+            writer.WriteUInt32(action.ActionInstanceId);
+            writer.WriteUInt8Unpacked(action.ComboIndex);
+            writer.WriteSingle(action.LockedYaw);
+            writer.WriteUInt32(action.ClaimedTick);
+            writer.WriteUInt16(action.RequestId);
+        }
+
+        private static CombatActionState ReadAction(Reader reader)
+        {
+            return new CombatActionState
+            {
+                ActionId = reader.ReadUInt16(),
+                PhaseIndex = reader.ReadUInt8Unpacked(),
+                PhaseStartedAtTick = reader.ReadUInt32(),
+                PhaseEndsAtTick = reader.ReadUInt32(),
+                ActionStartedAtTick = reader.ReadUInt32(),
+                ActionInstanceId = reader.ReadUInt32(),
+                ComboIndex = reader.ReadUInt8Unpacked(),
+                LockedYaw = reader.ReadSingle(),
+                ClaimedTick = reader.ReadUInt32(),
+                RequestId = reader.ReadUInt16()
             };
         }
     }

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.World;
@@ -66,7 +65,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
 
         private void StrikeTargets(GameEntity attacker, List<GameEntity> targets)
         {
-            CombatActionStateComponent actionState = attacker.combatActionState;
+            CombatActionState actionState = attacker.combatActionState.Value;
             bool isActiveKatanaStrike = actionState.ActionId == (ushort)CombatActionId.Katana
                 && actionState.PhaseIndex == (byte)CombatActionPhase.Active;
 
@@ -90,7 +89,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
             }
         }
 
-        private bool TryGetStrike(CombatActionStateComponent actionState, out CombatActionTiming strike)
+        private bool TryGetStrike(CombatActionState actionState, out CombatActionTiming strike)
         {
             MeleeWeaponDefinition katana = _catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
             bool hasStrike = katana != null && actionState.ComboIndex < katana.Actions.Count;
@@ -102,7 +101,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
         private bool TryHit(
             GameEntity attacker,
             GameEntity target,
-            CombatActionStateComponent actionState,
+            CombatActionState actionState,
             CombatHitShape attackShape,
             uint judgedTick,
             out CombatHitResult hit
@@ -136,7 +135,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
         /// проверяется на каждом шаге: шаг заявляет свой тик, и принятый старт не делает законным
         /// любой следующий. Без истории (в тестах) судить в прошлом нечем, и шаг судится по текущим позам.
         /// </remarks>
-        private bool CanJudgeStrikeAt(GameEntity attacker, CombatActionStateComponent action, uint judgedTick)
+        private bool CanJudgeStrikeAt(GameEntity attacker, CombatActionState action, uint judgedTick)
         {
             if (_history == null)
                 return true;
@@ -184,7 +183,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
             return new HitboxPose(networkId, _targetZones);
         }
 
-        private void EmitHitEffects(GameEntity attacker, GameEntity target, CombatActionTiming strike, CombatHitResult hit, CombatActionStateComponent actionState)
+        private void EmitHitEffects(GameEntity attacker, GameEntity target, CombatActionTiming strike, CombatHitResult hit, CombatActionState actionState)
         {
             float3 strikeDirection = math.mul(quaternion.RotateY(actionState.LockedYaw), new float3(0f, 0f, 1f));
             CombatEffectContext context = new(

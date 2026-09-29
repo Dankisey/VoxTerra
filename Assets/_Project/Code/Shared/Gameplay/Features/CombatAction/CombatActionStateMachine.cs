@@ -1,127 +1,168 @@
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.Ability;
-using _Project.Code.Shared.Gameplay.PlayerSimulation;
-using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <summary>Действия владельца: буфер ввода, старт действия и продвижение его фаз.</summary>
+    /// <summary>Фазы действия, общие для игрока и моба: старт, смена фазы, конец, прерывание и смерть.</summary>
     /// <remarks>
-    /// Каждое из трёх дел живёт в своём классе — <see cref="CombatInputBufferFiller"/>,
-    /// <see cref="CombatActionStarter"/>, <see cref="CombatActionAdvancer"/>; здесь их общий вход.
+    /// Машина не решает, что начать и когда, — это дело того, кто её зовёт. У игрока это буфер
+    /// ввода, стамина и связка (<c>PlayerCombatActions</c>), у моба — его поведение.
     /// </remarks>
     public static class CombatActionStateMachine
     {
-        /// <summary>Для вызовов, которым боевой каталог не передали.</summary>
-        public const uint INPUT_BUFFER_TICKS = (uint)CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
+        public static CombatActionState Idle => default(CombatActionState);
 
-        public static PlayerSimulationState AcceptInput(PlayerSimulationState state, InputCommand input)
+        /// <summary>Можно ли начать новое действие с чистого листа, никого не отменяя.</summary>
+        public static bool CanStartAction(CombatActionState action)
         {
-            return AcceptInput(state, input, INPUT_BUFFER_TICKS);
+            bool hasNoAction = action.ActionId == (ushort)CombatActionId.None;
+
+            return hasNoAction && IsStaggered(action) == false && IsDead(action) == false;
         }
 
-        public static PlayerSimulationState AcceptInput(PlayerSimulationState state, InputCommand input, uint bufferTicks)
+        public static bool IsStaggered(CombatActionState action)
         {
-            return CombatInputBufferFiller.Fill(state, input, bufferTicks);
+            return action.PhaseIndex == (byte)CombatActionPhase.Stagger;
         }
 
-        /// <summary>Меняет два стартовых оружия только в нейтральном состоянии.</summary>
-        public static PlayerSimulationState TrySwitchWeapon(PlayerSimulationState state, InputCommand input)
+        public static bool IsDead(CombatActionState action)
         {
-            bool wantsSwitch = (input.PressedButtons & PlayerInputButtons.SwitchWeapon) != PlayerInputButtons.None;
-            bool isNeutral = state.ActionId == (ushort)CombatActionId.None;
-
-            if (wantsSwitch == false || isNeutral == false)
-                return state;
-
-            bool holdsKatana = state.EquippedWeaponId == (ushort)CombatActionId.Katana;
-            state.EquippedWeaponId = holdsKatana ? (ushort)CombatActionId.Bow : (ushort)CombatActionId.Katana;
-
-            return state;
+            return action.PhaseIndex == (byte)CombatActionPhase.Dead;
         }
 
-        public static PlayerSimulationState TryStartBufferedAction(PlayerSimulationState state, InputCommand input, DodgeDefinition dodge)
+        /// <remarks>Фаза считается прошедшей в свой последний тик: следующая начинается со следующего.</remarks>
+        public static bool IsPhaseOver(CombatActionState action, uint tick)
         {
-            return TryStartBufferedAction(state, input, dodge, null);
+            return tick + 1u >= action.PhaseEndsAtTick;
         }
 
-        public static PlayerSimulationState TryStartBufferedAction(
-            PlayerSimulationState state,
-            InputCommand input,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana
-        )
-        {
-            return TryStartBufferedAction(state, input, dodge, katana, null);
-        }
-
-        public static PlayerSimulationState TryStartBufferedAction(
-            PlayerSimulationState state,
-            InputCommand input,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana,
-            BowWeaponDefinition bow,
-            AbilitySlots abilities = default(AbilitySlots),
-            IAimTargetFilter aimTargets = null
-        )
-        {
-            return CombatActionStarter.TryStart(state, input, dodge, katana, bow, abilities, aimTargets);
-        }
-
-        public static PlayerSimulationState Advance(PlayerSimulationState state, uint tick, DodgeDefinition dodge)
-        {
-            return Advance(state, tick, dodge, null);
-        }
-
-        public static PlayerSimulationState Advance(PlayerSimulationState state, uint tick, DodgeDefinition dodge, MeleeWeaponDefinition katana)
-        {
-            return Advance(state, default(InputCommand), tick, dodge, katana, null);
-        }
-
-        public static PlayerSimulationState Advance(
-            PlayerSimulationState state,
-            InputCommand input,
+        /// <summary>Новое действие с первой фазой; номер запуска растёт.</summary>
+        public static CombatActionState Started(
+            CombatActionState action,
+            CombatActionId actionId,
+            CombatActionPhase phase,
             uint tick,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana,
-            BowWeaponDefinition bow,
-            AbilitySlots abilities = default(AbilitySlots)
+            uint phaseEndsAtTick
         )
         {
-            return CombatActionAdvancer.Advance(state, input, tick, dodge, katana, bow, abilities);
+            return new CombatActionState
+            {
+                ActionId = (ushort)actionId,
+                PhaseIndex = (byte)phase,
+                PhaseStartedAtTick = tick,
+                PhaseEndsAtTick = phaseEndsAtTick,
+                ActionStartedAtTick = tick,
+                ActionInstanceId = action.ActionInstanceId + 1u,
+                ClaimedTick = tick
+            };
         }
 
-        /// <summary>Скорость, которой текущее действие заменяет обычное движение.</summary>
-        public static float3 HorizontalVelocity(PlayerSimulationState state, float3 velocity, uint tick, DodgeDefinition dodge)
+        public static CombatActionState WithComboIndex(this CombatActionState action, byte comboIndex)
         {
-            bool isDodging = state.ActionId == (ushort)CombatActionId.Dodge && tick < state.ActionPhaseEndsAtTick;
+            action.ComboIndex = comboIndex;
 
-            if (isDodging == false)
-                return velocity;
-
-            float3 forward = math.mul(quaternion.RotateY(state.LockedYaw), new float3(0f, 0f, 1f));
-
-            return new float3(forward.x * dodge.Speed, velocity.y, forward.z * dodge.Speed);
+            return action;
         }
 
-        public static bool HasDodgeIFrames(PlayerSimulationState state, uint tick, DodgeDefinition dodge)
+        public static CombatActionState WithLockedYaw(this CombatActionState action, float lockedYaw)
         {
-            if (state.ActionId != (ushort)CombatActionId.Dodge)
-                return false;
+            action.LockedYaw = lockedYaw;
 
-            uint firstIFrameTick = state.ActionPhaseStartedAtTick + (uint)dodge.IframeStartTick;
-
-            return tick >= firstIFrameTick && tick < state.DodgeIFramesUntilTick;
+            return action;
         }
 
-        public static bool IsDrawingBow(PlayerSimulationState state)
+        public static CombatActionState WithRequestId(this CombatActionState action, ushort requestId)
         {
-            bool isBow = state.ActionId == (ushort)CombatActionId.Bow;
-            bool isDrawingOrHolding = state.ActionPhaseIndex == (byte)CombatActionPhase.Draw
-                || state.ActionPhaseIndex == (byte)CombatActionPhase.Hold;
+            action.RequestId = requestId;
 
-            return isBow && isDrawingOrHolding;
+            return action;
+        }
+
+        public static CombatActionState WithPhase(CombatActionState action, CombatActionPhase phase, uint startedAtTick, int durationTicks)
+        {
+            action.PhaseIndex = (byte)phase;
+            action.PhaseStartedAtTick = startedAtTick;
+            action.PhaseEndsAtTick = startedAtTick + (uint)durationTicks;
+
+            return action;
+        }
+
+        /// <summary>Замах, активная фаза, отход — и конец действия.</summary>
+        public static CombatActionState AdvanceStrike(CombatActionState action, uint tick, int activeTicks, int recoveryTicks)
+        {
+            if (IsPhaseOver(action, tick) == false)
+                return action;
+
+            uint nextTick = tick + 1u;
+
+            return (CombatActionPhase)action.PhaseIndex switch
+            {
+                CombatActionPhase.Windup => WithPhase(action, CombatActionPhase.Active, nextTick, activeTicks),
+
+                CombatActionPhase.Active => WithPhase(action, CombatActionPhase.Recovery, nextTick, recoveryTicks),
+
+                _ => Ended(action)
+            };
+        }
+
+        /// <summary>Снимает прерывание, когда его срок вышел.</summary>
+        public static CombatActionState AdvanceStagger(CombatActionState action, uint tick)
+        {
+            bool isStaggerOver = IsStaggered(action) && IsPhaseOver(action, tick);
+
+            return isStaggerOver ? Ended(action) : action;
+        }
+
+        /// <summary>Действие кончилось своим чередом: покой, и помнится только номер запуска.</summary>
+        public static CombatActionState Ended(CombatActionState action)
+        {
+            return new CombatActionState
+            {
+                ActionInstanceId = action.ActionInstanceId
+            };
+        }
+
+        /// <summary>Действие оборвано до конца, и новое можно начать сразу.</summary>
+        /// <remarks>
+        /// Прежний запуск, курс и заявленный тик остаются: по ним отображение узнаёт, какую позу
+        /// оборвали, и гасит её, а не бросает на одном кадре.
+        /// </remarks>
+        public static CombatActionState EndedEarly(CombatActionState action, uint tick)
+        {
+            return Interrupted(action, CombatActionPhase.Neutral, tick, tick);
+        }
+
+        /// <summary>Действие оборвано, и до конца срока новое начать нельзя.</summary>
+        /// <remarks>Повторное прерывание срок не укорачивает: выигрывает более позднее окончание.</remarks>
+        public static CombatActionState Staggered(CombatActionState action, uint tick, int durationTicks)
+        {
+            uint endsAtTick = tick + (uint)durationTicks;
+
+            if (IsStaggered(action))
+                endsAtTick = math.max(endsAtTick, action.PhaseEndsAtTick);
+
+            return Interrupted(action, CombatActionPhase.Stagger, tick, endsAtTick);
+        }
+
+        public static CombatActionState Died(CombatActionState action, uint tick)
+        {
+            return new CombatActionState
+            {
+                PhaseIndex = (byte)CombatActionPhase.Dead,
+                PhaseStartedAtTick = tick,
+                ActionInstanceId = action.ActionInstanceId
+            };
+        }
+
+        private static CombatActionState Interrupted(CombatActionState action, CombatActionPhase phase, uint tick, uint endsAtTick)
+        {
+            action.ActionId = (ushort)CombatActionId.None;
+            action.PhaseIndex = (byte)phase;
+            action.PhaseStartedAtTick = tick;
+            action.PhaseEndsAtTick = endsAtTick;
+            action.ComboIndex = 0;
+
+            return action;
         }
     }
 }

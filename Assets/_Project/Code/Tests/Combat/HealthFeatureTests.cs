@@ -85,16 +85,15 @@ namespace _Project.Code.Tests.Combat
 
             target.ReplaceSpawnProtectionUntilTick(0u);
             target.ReplaceCombatActionState(
-                (ushort)CombatActionId.Dodge,
-                (byte)CombatActionPhase.Dodge,
-                5u,
-                17u,
-                5u,
-                1u,
-                0,
-                0f,
-                0u,
-                0
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Dodge,
+                    PhaseIndex = (byte)CombatActionPhase.Dodge,
+                    PhaseStartedAtTick = 5u,
+                    PhaseEndsAtTick = 17u,
+                    ActionStartedAtTick = 5u,
+                    ActionInstanceId = 1u
+                }
             );
             target.ReplaceDodgeIFramesUntilTick(13u);
             CreateDamageRequest(target.networkId.Value, source.networkId.Value, 20f, 6u);
@@ -120,7 +119,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.EqualTo(0f));
             Assert.That(target.isDead, Is.True);
             Assert.That(target.deathTick.Value, Is.EqualTo(1u));
-            Assert.That(target.combatActionState.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Dead));
+            Assert.That(target.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Dead));
 
             CreateDamageRequest(target.networkId.Value, source.networkId.Value, 5f, 2u);
             ExecuteAndClean(2u);
@@ -160,16 +159,15 @@ namespace _Project.Code.Tests.Combat
             target.ReplaceSpawnPosition(new float3(2f, 3f, 4f));
             target.ReplaceStamina(1f);
             target.ReplaceCombatActionState(
-                (ushort)CombatActionId.Dodge,
-                (byte)CombatActionPhase.Dodge,
-                1u,
-                13u,
-                1u,
-                1u,
-                0,
-                0f,
-                0u,
-                0
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Dodge,
+                    PhaseIndex = (byte)CombatActionPhase.Dodge,
+                    PhaseStartedAtTick = 1u,
+                    PhaseEndsAtTick = 13u,
+                    ActionStartedAtTick = 1u,
+                    ActionInstanceId = 1u
+                }
             );
 
             ExecuteAndClean(9u);
@@ -185,7 +183,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.spawnProtectionUntilTick.Value, Is.EqualTo(
                 10u + (uint)HealthDefinition.DEFAULT_SPAWN_PROTECTION_TICKS
             ));
-            Assert.That(target.combatActionState.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
+            Assert.That(target.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
         }
 
         /// <summary>
@@ -464,7 +462,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddTeamId(teamId);
             entity.AddPvPEnabled(isPvPEnabled);
             entity.AddCombatModeUntilTick(0u);
-            entity.AddCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Neutral, 0u, 0u, 0u, 0u, 0, 0f, 0u, 0);
+            entity.AddCombatActionState(CombatActionStateMachine.Idle);
             entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
             entity.AddStamina(DodgeDefinition.Default.StaminaMax);
             entity.AddStaminaRegenBlockedUntilTick(0u);

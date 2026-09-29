@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
@@ -59,10 +60,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 entity.ReplaceCombatModeUntilTick(0u);
 
             if (entity.hasCombatActionState)
-            {
-                uint actionInstanceId = entity.combatActionState.ActionInstanceId;
-                entity.ReplaceCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Neutral, 0u, 0u, 0u, actionInstanceId, 0, 0f, 0u, 0);
-            }
+                entity.ReplaceCombatActionState(CombatActionStateMachine.Ended(entity.combatActionState.Value));
 
             if (entity.hasCombatInputBuffer)
                 entity.ReplaceCombatInputBuffer(0u, PlayerInputButtons.None, 0f);

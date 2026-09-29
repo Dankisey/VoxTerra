@@ -163,7 +163,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddTeamId(teamId);
             entity.AddPvPEnabled(true);
             entity.AddCombatModeUntilTick(0u);
-            entity.AddCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Neutral, 0u, 0u, 0u, 0u, 0, 0f, 0u, 0);
+            entity.AddCombatActionState(CombatActionStateMachine.Idle);
             entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);
             entity.AddStamina(DodgeDefinition.Default.StaminaMax);
             entity.AddStaminaRegenBlockedUntilTick(0u);

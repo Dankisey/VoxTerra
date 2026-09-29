@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
@@ -13,25 +14,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         public ushort EquippedWeaponId;
 
-        public ushort ActionId;
-
-        public byte ActionPhaseIndex;
-
-        public uint ActionPhaseStartedAtTick;
-
-        public uint ActionPhaseEndsAtTick;
-
-        public uint ActionStartedAtTick;
-
-        public uint ActionInstanceId;
-
-        public byte ComboIndex;
-
-        public float LockedYaw;
-
-        public uint ActionClaimedTick;
-
-        public ushort ActionRequestId;
+        public CombatActionState Action;
 
         /// <summary>Кто стоял под перекрестием в тик старта таргетной способности; ноль — никто.</summary>
         public uint ActionTargetNetworkId;

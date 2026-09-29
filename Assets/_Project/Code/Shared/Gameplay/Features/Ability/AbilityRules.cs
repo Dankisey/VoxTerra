@@ -154,19 +154,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         /// </remarks>
         public static PlayerSimulationState WithSelfImpulse(PlayerSimulationState state, AbilitySlots slots, InputCommand input)
         {
-            if (state.ActionId != (ushort)CombatActionId.Ability)
+            if (state.Action.ActionId != (ushort)CombatActionId.Ability)
                 return state;
 
-            AbilityDefinition definition = slots.At(state.ComboIndex);
+            AbilityDefinition definition = slots.At(state.Action.ComboIndex);
             bool hasSelfImpulse = definition != null && definition.SelfImpulse.Speed > 0f;
 
             if (hasSelfImpulse == false)
                 return state;
 
-            bool isActiveStartTick = ActiveStartTickOf(state.ActionStartedAtTick, definition) == input.ClaimedTick;
+            bool isActiveStartTick = ActiveStartTickOf(state.Action.ActionStartedAtTick, definition) == input.ClaimedTick;
 
             if (isActiveStartTick)
-                state.PendingImpulse += definition.SelfImpulse.Of(state.LockedYaw, input.Pitch);
+                state.PendingImpulse += definition.SelfImpulse.Of(state.Action.LockedYaw, input.Pitch);
 
             return state;
         }

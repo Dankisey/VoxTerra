@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Net;
 using Entitas;
 
@@ -49,7 +48,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
         private void CreateRequestIfActivatedThisTick(GameEntity source)
         {
-            CombatActionStateComponent action = source.combatActionState;
+            CombatActionState action = source.combatActionState.Value;
 
             if (action.ActionId != (ushort)CombatActionId.Ability)
                 return;

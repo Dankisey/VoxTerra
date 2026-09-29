@@ -1,6 +1,5 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Dodge;
 using _Project.Code.Shared.Gameplay.Features.SimulationTick.Systems;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -89,16 +88,16 @@ namespace _Project.Code.Tests.Combat
         public void StartedAction_StampsPhaseWithClaimedTick_NotLocalTick()
         {
             PlayerSimulationState state = new PlayerSimulationState();
-            state = CombatActionStateMachine.AcceptInput(state, Command(PlayerInputButtons.Dodge));
+            state = PlayerCombatActions.AcceptInput(state, Command(PlayerInputButtons.Dodge));
             state.Stamina = DodgeDefinition.Default.StaminaMax;
 
-            state = CombatActionStateMachine.TryStartBufferedAction(state, Command(), DodgeDefinition.Default);
+            state = PlayerCombatActions.TryStartBufferedAction(state, Command(), DodgeDefinition.Default);
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
-            Assert.That(state.ActionPhaseStartedAtTick, Is.EqualTo(NETWORK_TICK));
-            Assert.That(state.ActionStartedAtTick, Is.EqualTo(NETWORK_TICK));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(state.Action.PhaseStartedAtTick, Is.EqualTo(NETWORK_TICK));
+            Assert.That(state.Action.ActionStartedAtTick, Is.EqualTo(NETWORK_TICK));
             Assert.That(
-                state.ActionPhaseEndsAtTick,
+                state.Action.PhaseEndsAtTick,
                 Is.EqualTo(NETWORK_TICK + (uint)DodgeDefinition.Default.DurationTicks)
             );
         }
@@ -108,11 +107,11 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = new PlayerSimulationState();
 
-            state = CombatActionStateMachine.AcceptInput(state, Command(PlayerInputButtons.PrimaryAttack));
+            state = PlayerCombatActions.AcceptInput(state, Command(PlayerInputButtons.PrimaryAttack));
 
             Assert.That(
                 state.BufferedInputUntilTick,
-                Is.EqualTo(NETWORK_TICK + CombatActionStateMachine.INPUT_BUFFER_TICKS)
+                Is.EqualTo(NETWORK_TICK + PlayerCombatActions.INPUT_BUFFER_TICKS)
             );
         }
 

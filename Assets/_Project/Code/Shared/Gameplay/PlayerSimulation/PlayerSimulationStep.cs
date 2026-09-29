@@ -1,7 +1,6 @@
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -86,7 +85,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             state = StartCombatAction(state, input, dodge, katana, bow, abilities, (uint)inputBufferTicks, aimTargets);
             state = MoveBody(state, input, body, world, settings, dodge, bow);
-            state = CombatActionStateMachine.Advance(state, input, input.ClaimedTick, dodge, katana, bow, abilities);
+            state = PlayerCombatActions.Advance(state, input, input.ClaimedTick, dodge, katana, bow, abilities);
 
             return state;
         }
@@ -119,15 +118,15 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IAimTargetFilter aimTargets
         )
         {
-            state = CombatActionStateMachine.TrySwitchWeapon(state, input);
-            state = CombatActionStateMachine.AcceptInput(state, input, inputBufferTicks);
+            state = PlayerCombatActions.TrySwitchWeapon(state, input);
+            state = PlayerCombatActions.AcceptInput(state, input, inputBufferTicks);
             state = AbilityRules.Recharge(state, abilities, input.ClaimedTick);
 
-            uint actionInstanceBeforeStart = state.ActionInstanceId;
-            state = CombatActionStateMachine.TryStartBufferedAction(state, input, dodge, katana, bow, abilities, aimTargets);
+            uint actionInstanceBeforeStart = state.Action.ActionInstanceId;
+            state = PlayerCombatActions.TryStartBufferedAction(state, input, dodge, katana, bow, abilities, aimTargets);
 
-            bool hasStartedAction = state.ActionInstanceId != actionInstanceBeforeStart;
-            bool isDodge = state.ActionId == (ushort)CombatActionId.Dodge;
+            bool hasStartedAction = state.Action.ActionInstanceId != actionInstanceBeforeStart;
+            bool isDodge = state.Action.ActionId == (ushort)CombatActionId.Dodge;
 
             if (hasStartedAction && isDodge == false)
                 state = WithExtendedCombatMode(state, input);
@@ -155,14 +154,14 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         )
         {
             MovementState movement = state.Movement;
-            bool isDodging = state.ActionId == (ushort)CombatActionId.Dodge;
+            bool isDodging = state.Action.ActionId == (ushort)CombatActionId.Dodge;
 
             if (isDodging == false)
                 movement.IsJumpRequested |= input.IsJumpHeld;
 
             float movementSpeed = MovementSpeedOf(state, body, bow);
             movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);
-            movement.Velocity = CombatActionStateMachine.HorizontalVelocity(state, movement.Velocity, input.ClaimedTick, dodge);
+            movement.Velocity = PlayerCombatActions.HorizontalVelocity(state, movement.Velocity, input.ClaimedTick, dodge);
             movement.Velocity += state.PendingImpulse;
 
             bool canJump = movement.IsJumpRequested && movement.IsGrounded;
@@ -201,11 +200,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// </remarks>
         private static bool IsHoldingCombatMode(PlayerSimulationState state)
         {
-            if (CombatActionStateMachine.IsDrawingBow(state))
+            if (PlayerCombatActions.IsDrawingBow(state))
                 return true;
 
-            bool hasAction = state.ActionId != (ushort)CombatActionId.None;
-            bool isDodge = state.ActionId == (ushort)CombatActionId.Dodge;
+            bool hasAction = state.Action.ActionId != (ushort)CombatActionId.None;
+            bool isDodge = state.Action.ActionId == (ushort)CombatActionId.Dodge;
 
             return hasAction && isDodge == false;
         }
@@ -213,7 +212,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         private static float MovementSpeedOf(PlayerSimulationState state, MovementBody body, BowWeaponDefinition bow)
         {
             float baseSpeed = BaseSpeedOf(state, body);
-            bool isSlowedByBow = CombatActionStateMachine.IsDrawingBow(state) && bow != null;
+            bool isSlowedByBow = PlayerCombatActions.IsDrawingBow(state) && bow != null;
 
             return isSlowedByBow ? baseSpeed * bow.MovementMultiplier : baseSpeed;
         }

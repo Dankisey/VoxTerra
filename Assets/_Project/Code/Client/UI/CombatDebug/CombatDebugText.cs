@@ -58,11 +58,11 @@ namespace _Project.Code.Client.UI.CombatDebug
 
         private static string ActionLine(PlayerSimulationState state, CombatDebugContext context)
         {
-            CombatActionId action = (CombatActionId)state.ActionId;
-            CombatActionPhase phase = (CombatActionPhase)state.ActionPhaseIndex;
-            string phaseEnds = Remaining(state.ActionPhaseEndsAtTick, context.Tick);
+            CombatActionId action = (CombatActionId)state.Action.ActionId;
+            CombatActionPhase phase = (CombatActionPhase)state.Action.PhaseIndex;
+            string phaseEnds = Remaining(state.Action.PhaseEndsAtTick, context.Tick);
 
-            return $"action {action} / {phase}, ends {phaseEnds}, combo {state.ComboIndex}, instance {state.ActionInstanceId}";
+            return $"action {action} / {phase}, ends {phaseEnds}, combo {state.Action.ComboIndex}, instance {state.Action.ActionInstanceId}";
         }
 
         private static string BufferLine(PlayerSimulationState state, CombatDebugContext context)
@@ -71,7 +71,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             string buffered = hasBufferedInput ? state.BufferedButtons.ToString() : NO_VALUE;
             string bufferLeft = Remaining(state.BufferedInputUntilTick, context.Tick);
 
-            return $"buffered {buffered} for {bufferLeft}, claimed tick {state.ActionClaimedTick}, request {state.ActionRequestId}";
+            return $"buffered {buffered} for {bufferLeft}, claimed tick {state.Action.ClaimedTick}, request {state.Action.RequestId}";
         }
 
         private static string StaminaLine(PlayerSimulationState state, CombatDebugContext context)

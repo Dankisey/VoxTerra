@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
@@ -20,7 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Melee.Systems
             bool isSameActionGoing = source != null
                 && source.isEnabled
                 && source.hasCombatActionState
-                && source.combatActionState.ActionInstanceId == record.ActionInstanceId;
+                && source.combatActionState.Value.ActionInstanceId == record.ActionInstanceId;
 
             if (isSameActionGoing == false)
                 entity.Destroy();

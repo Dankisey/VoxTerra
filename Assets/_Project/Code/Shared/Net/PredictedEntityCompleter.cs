@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using Unity.Mathematics;
 using UnityEngine;
@@ -53,20 +54,7 @@ namespace _Project.Code.Shared.Net
                 entity.AddEquippedWeaponId((ushort)CombatActionId.Katana);
 
             if (entity.hasCombatActionState == false)
-            {
-                entity.AddCombatActionState(
-                    (ushort)CombatActionId.None,
-                    (byte)CombatActionPhase.Neutral,
-                    0u,
-                    0u,
-                    0u,
-                    0u,
-                    0,
-                    0f,
-                    0u,
-                    0
-                );
-            }
+                entity.AddCombatActionState(CombatActionStateMachine.Idle);
 
             if (entity.hasCombatInputBuffer == false)
                 entity.AddCombatInputBuffer(0u, PlayerInputButtons.None, 0f);

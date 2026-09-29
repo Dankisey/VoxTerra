@@ -46,8 +46,8 @@ namespace _Project.Code.Tests.Combat
             state = Execute(state, Command(0u, true, PlayerInputButtons.PrimaryAttack));
             state = Execute(state, Command((uint)_bow.MinDrawTicks - 1u, false));
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None));
-            Assert.That(state.ActionPhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
         }
 
         [Test]
@@ -57,14 +57,14 @@ namespace _Project.Code.Tests.Combat
 
             state = Execute(state, Command(0u, true, PlayerInputButtons.PrimaryAttack, new float2(0f, 1f)));
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
-            Assert.That(state.ActionPhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
+            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
             Assert.That(state.Movement.Velocity.z, Is.EqualTo(SPEED * _bow.MovementMultiplier).Within(0.0001f));
 
             state = Execute(state, Command((uint)_bow.MinDrawTicks, false));
 
-            Assert.That(state.ActionPhaseIndex, Is.EqualTo((byte)CombatActionPhase.Release));
-            Assert.That(state.ActionPhaseStartedAtTick, Is.EqualTo((uint)_bow.MinDrawTicks));
+            Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Release));
+            Assert.That(state.Action.PhaseStartedAtTick, Is.EqualTo((uint)_bow.MinDrawTicks));
         }
 
         [Test]

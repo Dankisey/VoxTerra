@@ -1,7 +1,6 @@
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.World;
@@ -149,11 +148,11 @@ namespace _Project.Code.Shared.Net
 
         /// <summary>Зафиксированный в момент нажатия курс текущего рывка.</summary>
         public float DodgeYaw => HasLiveEntity && _entity.hasCombatActionState
-            ? _entity.combatActionState.LockedYaw
+            ? _entity.combatActionState.Value.LockedYaw
             : 0f;
 
         public CombatActionPhase VisibleActionPhase => IsOwnerPredicted && _entity.hasCombatActionState
-            ? (CombatActionPhase)_entity.combatActionState.PhaseIndex
+            ? (CombatActionPhase)_entity.combatActionState.Value.PhaseIndex
             : (CombatActionPhase)_actionPhase.Value;
 
         /// <summary>Способности этого игрока по слотам. Пустой слот — обычное состояние.</summary>
@@ -283,7 +282,7 @@ namespace _Project.Code.Shared.Net
             if (hasAction == false)
                 return false;
 
-            CombatActionStateComponent action = _entity.combatActionState;
+            CombatActionState action = _entity.combatActionState.Value;
 
             return action.ActionId == (ushort)CombatActionId.Dodge && tick < action.PhaseEndsAtTick;
         }
@@ -300,7 +299,7 @@ namespace _Project.Code.Shared.Net
         {
             if (IsOwnerPredicted && _entity.hasCombatActionState)
             {
-                CombatActionStateComponent state = _entity.combatActionState;
+                CombatActionState state = _entity.combatActionState.Value;
 
                 action = new VisibleCombatAction(
                     state.ActionId,
@@ -340,7 +339,7 @@ namespace _Project.Code.Shared.Net
             if (hasAction == false)
                 return false;
 
-            CombatActionStateComponent action = _entity.combatActionState;
+            CombatActionState action = _entity.combatActionState.Value;
             actionId = action.ActionId;
             phaseIndex = action.PhaseIndex;
             comboIndex = action.ComboIndex;
@@ -764,10 +763,10 @@ namespace _Project.Code.Shared.Net
 
             _equippedWeaponId.Value = result.EquippedWeaponId;
             _isInCombatMode.Value = Combat.CombatModeRules.IsActive(result.CombatModeUntilTick, input.ClaimedTick);
-            _actionPhase.Value = result.ActionPhaseIndex;
-            _actionId.Value = result.ActionId;
-            _actionComboIndex.Value = result.ComboIndex;
-            _actionInstanceId.Value = result.ActionInstanceId;
+            _actionPhase.Value = result.Action.PhaseIndex;
+            _actionId.Value = result.Action.ActionId;
+            _actionComboIndex.Value = result.Action.ComboIndex;
+            _actionInstanceId.Value = result.Action.ActionInstanceId;
         }
 
         /// <summary>Показывает владельцу стрелу, нож или дротик, не дожидаясь ответа сервера.</summary>

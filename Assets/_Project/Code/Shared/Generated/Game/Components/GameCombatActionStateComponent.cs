@@ -11,35 +11,17 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionStateComponent combatActionState { get { return (_Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionStateComponent)GetComponent(GameComponentsLookup.CombatActionState); } }
     public bool hasCombatActionState { get { return HasComponent(GameComponentsLookup.CombatActionState); } }
 
-    public void AddCombatActionState(ushort newActionId, byte newPhaseIndex, uint newPhaseStartedAtTick, uint newPhaseEndsAtTick, uint newActionStartedAtTick, uint newActionInstanceId, byte newComboIndex, float newLockedYaw, uint newClaimedTick, ushort newRequestId) {
+    public void AddCombatActionState(_Project.Code.Shared.Combat.CombatActionState newValue) {
         var index = GameComponentsLookup.CombatActionState;
         var component = (_Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionStateComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionStateComponent));
-        component.ActionId = newActionId;
-        component.PhaseIndex = newPhaseIndex;
-        component.PhaseStartedAtTick = newPhaseStartedAtTick;
-        component.PhaseEndsAtTick = newPhaseEndsAtTick;
-        component.ActionStartedAtTick = newActionStartedAtTick;
-        component.ActionInstanceId = newActionInstanceId;
-        component.ComboIndex = newComboIndex;
-        component.LockedYaw = newLockedYaw;
-        component.ClaimedTick = newClaimedTick;
-        component.RequestId = newRequestId;
+        component.Value = newValue;
         AddComponent(index, component);
     }
 
-    public void ReplaceCombatActionState(ushort newActionId, byte newPhaseIndex, uint newPhaseStartedAtTick, uint newPhaseEndsAtTick, uint newActionStartedAtTick, uint newActionInstanceId, byte newComboIndex, float newLockedYaw, uint newClaimedTick, ushort newRequestId) {
+    public void ReplaceCombatActionState(_Project.Code.Shared.Combat.CombatActionState newValue) {
         var index = GameComponentsLookup.CombatActionState;
         var component = (_Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionStateComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionStateComponent));
-        component.ActionId = newActionId;
-        component.PhaseIndex = newPhaseIndex;
-        component.PhaseStartedAtTick = newPhaseStartedAtTick;
-        component.PhaseEndsAtTick = newPhaseEndsAtTick;
-        component.ActionStartedAtTick = newActionStartedAtTick;
-        component.ActionInstanceId = newActionInstanceId;
-        component.ComboIndex = newComboIndex;
-        component.LockedYaw = newLockedYaw;
-        component.ClaimedTick = newClaimedTick;
-        component.RequestId = newRequestId;
+        component.Value = newValue;
         ReplaceComponent(index, component);
     }
 

@@ -187,16 +187,18 @@ namespace _Project.Code.Tests.Combat
                 caster.RemoveCombatActionState();
 
             caster.AddCombatActionState(
-                (ushort)CombatActionId.Ability,
-                (byte)CombatActionPhase.Active,
-                commandTick,
-                commandTick + 1u,
-                startedAtTick,
-                actionInstanceId,
-                0,
-                LOCKED_YAW,
-                startedAtTick,
-                REQUEST_ID
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Ability,
+                    PhaseIndex = (byte)CombatActionPhase.Active,
+                    PhaseStartedAtTick = commandTick,
+                    PhaseEndsAtTick = commandTick + 1u,
+                    ActionStartedAtTick = startedAtTick,
+                    ActionInstanceId = actionInstanceId,
+                    LockedYaw = LOCKED_YAW,
+                    ClaimedTick = startedAtTick,
+                    RequestId = REQUEST_ID
+                }
             );
         }
 

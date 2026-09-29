@@ -34,12 +34,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         public float3 Value;
     }
 
-    [Game]
-    public sealed class StaggerUntilTickComponent : IComponent
-    {
-        public uint Value;
-    }
-
     /// <summary>Снять с цели всё, что навесил не союзник: статусы снимает <c>Status</c>, модификаторы — <c>Stats</c>.</summary>
     [Game]
     public sealed class CleanseRequestComponent : IComponent

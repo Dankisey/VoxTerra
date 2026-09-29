@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Melee.Systems;
 using _Project.Code.Shared.Gameplay.Features.Movement;
@@ -259,16 +258,17 @@ namespace _Project.Code.Tests.Combat
             attacker.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
             attacker.AddHealth(FULL_HEALTH, FULL_HEALTH);
             attacker.ReplaceCombatActionState(
-                (ushort)CombatActionId.Katana,
-                (byte)CombatActionPhase.Active,
-                TICK,
-                7u,
-                TICK,
-                4u,
-                0,
-                0f,
-                TICK,
-                7
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Katana,
+                    PhaseIndex = (byte)CombatActionPhase.Active,
+                    PhaseStartedAtTick = TICK,
+                    PhaseEndsAtTick = 7u,
+                    ActionStartedAtTick = TICK,
+                    ActionInstanceId = 4u,
+                    ClaimedTick = TICK,
+                    RequestId = 7
+                }
             );
 
             GameEntity target = CreateTarget(2u, new float3(0f, 1f, 0.7f));
@@ -287,16 +287,15 @@ namespace _Project.Code.Tests.Combat
             entity.AddNetworkId(networkId);
             entity.AddPosition(new float3(0f, 1f, 0f));
             entity.AddCombatActionState(
-                (ushort)CombatActionId.Katana,
-                (byte)CombatActionPhase.Active,
-                5u,
-                7u,
-                1u,
-                actionInstanceId,
-                0,
-                0f,
-                0u,
-                0
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Katana,
+                    PhaseIndex = (byte)CombatActionPhase.Active,
+                    PhaseStartedAtTick = 5u,
+                    PhaseEndsAtTick = 7u,
+                    ActionStartedAtTick = 1u,
+                    ActionInstanceId = actionInstanceId
+                }
             );
 
             return entity;
@@ -341,16 +340,17 @@ namespace _Project.Code.Tests.Combat
         private void ExecuteSwingStep(GameEntity attacker, uint tick, CombatActionPhase phase)
         {
             attacker.ReplaceCombatActionState(
-                (ushort)CombatActionId.Katana,
-                (byte)phase,
-                tick,
-                tick + 1u,
-                SWING_STARTED_AT_TICK,
-                SWING_INSTANCE_ID,
-                0,
-                0f,
-                SWING_STARTED_AT_TICK,
-                SWING_REQUEST_ID
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Katana,
+                    PhaseIndex = (byte)phase,
+                    PhaseStartedAtTick = tick,
+                    PhaseEndsAtTick = tick + 1u,
+                    ActionStartedAtTick = SWING_STARTED_AT_TICK,
+                    ActionInstanceId = SWING_INSTANCE_ID,
+                    ClaimedTick = SWING_STARTED_AT_TICK,
+                    RequestId = SWING_REQUEST_ID
+                }
             );
             attacker.ReplaceInput(CommandClaiming(tick));
 
@@ -362,16 +362,16 @@ namespace _Project.Code.Tests.Combat
             DodgeDefinition dodge = _catalog.Definitions.Dodge;
 
             target.AddCombatActionState(
-                (ushort)CombatActionId.Dodge,
-                (byte)CombatActionPhase.Dodge,
-                tick,
-                tick + (uint)dodge.DurationTicks,
-                tick,
-                1u,
-                0,
-                0f,
-                tick,
-                0
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Dodge,
+                    PhaseIndex = (byte)CombatActionPhase.Dodge,
+                    PhaseStartedAtTick = tick,
+                    PhaseEndsAtTick = tick + (uint)dodge.DurationTicks,
+                    ActionStartedAtTick = tick,
+                    ActionInstanceId = 1u,
+                    ClaimedTick = tick
+                }
             );
             target.AddDodgeIFramesUntilTick(tick + (uint)dodge.IframeEndTick);
         }
@@ -381,7 +381,7 @@ namespace _Project.Code.Tests.Combat
         {
             MeleeWeaponDefinition katana = _catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
             CombatActionTiming firstStrike = katana.Actions[0];
-            CombatHitShape attack = firstStrike.HitShape.ToWorld(attacker.position.Value, attacker.combatActionState.LockedYaw);
+            CombatHitShape attack = firstStrike.HitShape.ToWorld(attacker.position.Value, attacker.combatActionState.Value.LockedYaw);
             List<CombatHitShape> targetZones = new List<CombatHitShape>
             {
                 CombatHitShape.Capsule(target.position.Value, BODY_RADIUS, BODY_HEIGHT, 0, 1f)

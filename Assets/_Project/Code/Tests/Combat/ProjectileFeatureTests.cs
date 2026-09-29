@@ -1,6 +1,5 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
@@ -136,16 +135,15 @@ namespace _Project.Code.Tests.Combat
                 6u
             ));
             source.AddCombatActionState(
-                (ushort)CombatActionId.Bow,
-                (byte)CombatActionPhase.Release,
-                6u,
-                9u,
-                0u,
-                1u,
-                0,
-                0f,
-                0u,
-                1
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Bow,
+                    PhaseIndex = (byte)CombatActionPhase.Release,
+                    PhaseStartedAtTick = 6u,
+                    PhaseEndsAtTick = 9u,
+                    ActionInstanceId = 1u,
+                    RequestId = 1
+                }
             );
             SetTick(9u);
 
@@ -727,16 +725,15 @@ namespace _Project.Code.Tests.Combat
             shooter.AddCapsuleShape(TARGET_RADIUS, TARGET_HEIGHT);
             shooter.AddInput(command);
             shooter.AddCombatActionState(
-                (ushort)CombatActionId.Bow,
-                (byte)CombatActionPhase.Release,
-                RELEASE_TICK,
-                RELEASE_TICK + 1u,
-                0u,
-                1u,
-                0,
-                0f,
-                0u,
-                1
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Bow,
+                    PhaseIndex = (byte)CombatActionPhase.Release,
+                    PhaseStartedAtTick = RELEASE_TICK,
+                    PhaseEndsAtTick = RELEASE_TICK + 1u,
+                    ActionInstanceId = 1u,
+                    RequestId = 1
+                }
             );
 
             return shooter;

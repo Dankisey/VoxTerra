@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
@@ -74,7 +73,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 
         private static bool IsReleasedByThisCommand(GameEntity source)
         {
-            CombatActionStateComponent action = source.combatActionState;
+            CombatActionState action = source.combatActionState.Value;
             bool isBow = action.ActionId == (ushort)CombatActionId.Bow;
             bool isRelease = action.PhaseIndex == (byte)CombatActionPhase.Release;
             bool hasReleaseStartedThisCommand = action.PhaseStartedAtTick == source.input.Value.ClaimedTick;
@@ -88,7 +87,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         /// </remarks>
         private bool TryAcceptRelease(GameEntity source, BowWeaponDefinition bow, uint releaseTick, uint tick)
         {
-            CombatActionStateComponent action = source.combatActionState;
+            CombatActionState action = source.combatActionState.Value;
             bool isFromFuture = releaseTick > tick;
 
             if (isFromFuture || BowDraw.IsReleasedEarly(bow, action.ClaimedTick, releaseTick))
@@ -113,7 +112,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         /// </remarks>
         private GameEntity CreateArrow(GameEntity source, BowWeaponDefinition bow, ProjectileDefinition arrowDefinition, uint releaseTick)
         {
-            CombatActionStateComponent action = source.combatActionState;
+            CombatActionState action = source.combatActionState.Value;
             ProjectileLaunch launch = ProjectileLaunch.OfArrow(
                 _world,
                 _catalog.Aim,

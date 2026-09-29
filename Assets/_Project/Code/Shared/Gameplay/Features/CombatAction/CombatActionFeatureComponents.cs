@@ -1,5 +1,6 @@
 using Entitas;
 using Entitas.CodeGeneration.Attributes;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
@@ -15,16 +16,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
     [Game]
     public sealed class CombatActionStateComponent : IComponent
     {
-        public ushort ActionId;
-        public byte PhaseIndex;
-        public uint PhaseStartedAtTick;
-        public uint PhaseEndsAtTick;
-        public uint ActionStartedAtTick;
-        public uint ActionInstanceId;
-        public byte ComboIndex;
-        public float LockedYaw;
-        public uint ClaimedTick;
-        public ushort RequestId;
+        public CombatActionState Value;
     }
 
     /// <summary>Цель, которую таргетная способность запомнила на старте; ноль — цели нет.</summary>

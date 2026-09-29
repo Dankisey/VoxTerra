@@ -1,13 +1,13 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
-using _Project.Code.Shared.Gameplay.PlayerSimulation;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
-namespace _Project.Code.Shared.Gameplay.Features.CombatAction
+namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
     /// <summary>Запускает из буфера рывок, способность или действие выбранного оружия.</summary>
-    public static class CombatActionStarter
+    public static class PlayerActionStarter
     {
         private const byte FIRST_COMBO_INDEX = 0;
         private const uint OPEN_ENDED_PHASE = 0u;
@@ -53,16 +53,17 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         /// <summary>Рывок отменяет любое действие, кроме прерывания и смерти, а катану — только в отходе и фиксации.</summary>
         public static bool CanStartDodge(PlayerSimulationState state)
         {
-            bool isStaggered = state.ActionPhaseIndex == (byte)CombatActionPhase.Stagger;
-            bool isDead = state.ActionPhaseIndex == (byte)CombatActionPhase.Dead;
+            CombatActionState action = state.Action;
+            bool isStaggered = CombatActionStateMachine.IsStaggered(action);
+            bool isDead = CombatActionStateMachine.IsDead(action);
 
             if (isStaggered || isDead)
                 return false;
 
-            bool isRecovering = state.ActionPhaseIndex == (byte)CombatActionPhase.Recovery;
-            bool isFinishing = state.ActionPhaseIndex == (byte)CombatActionPhase.Finish;
+            bool isRecovering = action.PhaseIndex == (byte)CombatActionPhase.Recovery;
+            bool isFinishing = action.PhaseIndex == (byte)CombatActionPhase.Finish;
 
-            return (CombatActionId)state.ActionId switch
+            return (CombatActionId)action.ActionId switch
             {
                 CombatActionId.None => true,
 
@@ -70,7 +71,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
                 CombatActionId.Ability => isRecovering,
 
-                _ => state.ActionId == (ushort)CombatActionId.Bow
+                _ => action.ActionId == (ushort)CombatActionId.Bow
             };
         }
 
@@ -123,20 +124,16 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             IAimTargetFilter aimTargets
         )
         {
-            bool hasCleanState = state.ActionId == (ushort)CombatActionId.None
-                && state.ActionPhaseIndex != (byte)CombatActionPhase.Stagger
-                && state.ActionPhaseIndex != (byte)CombatActionPhase.Dead;
-
-            if (hasCleanState == false)
+            if (CombatActionStateMachine.CanStartAction(state.Action) == false)
                 return state;
 
             if (AbilityRules.CanUse(state, abilities, slot) == false)
-                return CombatInputBufferFiller.Clear(state);
+                return PlayerInputBufferFiller.Clear(state);
 
             AbilityDefinition definition = abilities.At(slot);
 
             if (AimedTargetRules.CanStart(definition, state.Movement.Position, input, aimTargets) == false)
-                return CombatInputBufferFiller.Clear(state);
+                return PlayerInputBufferFiller.Clear(state);
 
             uint endsAtTick = input.ClaimedTick + (uint)definition.WindupTicks;
             state = AbilityRules.Use(state, definition, slot, input.ClaimedTick);
@@ -148,7 +145,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         private static PlayerSimulationState TryStartBow(PlayerSimulationState state, InputCommand input, BowWeaponDefinition bow)
         {
-            bool canDraw = bow != null && state.ActionId == (ushort)CombatActionId.None;
+            bool canDraw = bow != null && CombatActionStateMachine.CanStartAction(state.Action);
 
             if (canDraw == false)
                 return state;
@@ -159,29 +156,23 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         private static PlayerSimulationState WithStartedAction(
             PlayerSimulationState state,
             InputCommand input,
-            CombatActionId action,
+            CombatActionId actionId,
             CombatActionPhase phase,
             uint phaseEndsAtTick,
             byte comboIndex
         )
         {
-            state.ActionId = (ushort)action;
-            state.ActionPhaseIndex = (byte)phase;
-            state.ActionPhaseStartedAtTick = input.ClaimedTick;
-            state.ActionPhaseEndsAtTick = phaseEndsAtTick;
-            state.ActionStartedAtTick = input.ClaimedTick;
-            state.ActionInstanceId++;
-            state.ComboIndex = comboIndex;
-            state.LockedYaw = state.BufferedActionYaw;
-            state.ActionClaimedTick = input.ClaimedTick;
-            state.ActionRequestId = input.RequestId;
+            state.Action = CombatActionStateMachine.Started(state.Action, actionId, phase, input.ClaimedTick, phaseEndsAtTick)
+                .WithComboIndex(comboIndex)
+                .WithLockedYaw(state.BufferedActionYaw)
+                .WithRequestId(input.RequestId);
             state.ActionTargetNetworkId = AimedTargetRules.NO_TARGET;
             state.DodgeIFramesUntilTick = 0u;
 
-            return CombatInputBufferFiller.Clear(state);
+            return PlayerInputBufferFiller.Clear(state);
         }
 
-        /// <remarks>Новый удар — только из нейтрали или в окне продолжения в конце фиксации прошлого.</remarks>
+        /// <remarks>Новый удар — только из покоя или в окне продолжения в конце фиксации прошлого.</remarks>
         private static bool CanStartKatana(PlayerSimulationState state, uint tick, MeleeWeaponDefinition katana)
         {
             bool hasStrikes = katana != null && katana.Actions.Count > 0;
@@ -189,17 +180,19 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (hasStrikes == false)
                 return false;
 
-            if (state.ActionId == (ushort)CombatActionId.None)
+            CombatActionState action = state.Action;
+
+            if (CombatActionStateMachine.CanStartAction(action))
                 return true;
 
-            bool isFinishingStrike = state.ActionId == (ushort)CombatActionId.Katana
-                && state.ActionPhaseIndex == (byte)CombatActionPhase.Finish;
+            bool isFinishingStrike = action.ActionId == (ushort)CombatActionId.Katana
+                && action.PhaseIndex == (byte)CombatActionPhase.Finish;
 
-            if (isFinishingStrike == false || state.ComboIndex >= katana.Actions.Count)
+            if (isFinishingStrike == false || action.ComboIndex >= katana.Actions.Count)
                 return false;
 
-            CombatActionTiming action = katana.Actions[state.ComboIndex];
-            uint continueStartsAtTick = state.ActionPhaseEndsAtTick - (uint)action.ContinueWindowTicks;
+            CombatActionTiming strike = katana.Actions[action.ComboIndex];
+            uint continueStartsAtTick = action.PhaseEndsAtTick - (uint)strike.ContinueWindowTicks;
 
             return tick >= continueStartsAtTick;
         }
@@ -207,10 +200,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         /// <remarks>Исчерпанная связка начинается заново, а не съедает нажатие.</remarks>
         private static int NextKatanaComboIndex(PlayerSimulationState state, MeleeWeaponDefinition katana)
         {
-            if (state.ActionId != (ushort)CombatActionId.Katana)
+            if (state.Action.ActionId != (ushort)CombatActionId.Katana)
                 return FIRST_COMBO_INDEX;
 
-            int next = state.ComboIndex + 1;
+            int next = state.Action.ComboIndex + 1;
 
             return next < katana.Actions.Count ? next : FIRST_COMBO_INDEX;
         }

@@ -1,16 +1,15 @@
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
-namespace _Project.Code.Shared.Gameplay.Features.CombatAction
+namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
     /// <summary>Кладёт нажатие в буфер боевого ввода, не давая слабому приоритету стереть сильный.</summary>
     /// <remarks>
     /// Буфер нужен, чтобы нажатие, сделанное раньше окна продолжения, его дождалось.
     /// Приоритет: рывок, затем способности, затем атака.
     /// </remarks>
-    public static class CombatInputBufferFiller
+    public static class PlayerInputBufferFiller
     {
         /// <summary>
         /// Запрос от удержания живёт один тик: удержание обязано перестать работать в тот же миг,
@@ -83,7 +82,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         {
             bool isAttackHeld = (input.HeldButtons & PlayerInputButtons.PrimaryAttack) != PlayerInputButtons.None;
             bool hasBow = state.EquippedWeaponId == (ushort)CombatActionId.Bow;
-            bool isKatanaStrikeGoing = state.ActionId == (ushort)CombatActionId.Katana;
+            bool isKatanaStrikeGoing = state.Action.ActionId == (ushort)CombatActionId.Katana;
 
             return isAttackHeld && hasBow == false && isKatanaStrikeGoing;
         }

@@ -28,16 +28,7 @@ namespace _Project.Code.Shared.Net
                 },
                 CombatModeUntilTick = entity.combatModeUntilTick.Value,
                 EquippedWeaponId = entity.equippedWeaponId.Value,
-                ActionId = entity.combatActionState.ActionId,
-                ActionPhaseIndex = entity.combatActionState.PhaseIndex,
-                ActionPhaseStartedAtTick = entity.combatActionState.PhaseStartedAtTick,
-                ActionPhaseEndsAtTick = entity.combatActionState.PhaseEndsAtTick,
-                ActionStartedAtTick = entity.combatActionState.ActionStartedAtTick,
-                ActionInstanceId = entity.combatActionState.ActionInstanceId,
-                ComboIndex = entity.combatActionState.ComboIndex,
-                LockedYaw = entity.combatActionState.LockedYaw,
-                ActionClaimedTick = entity.combatActionState.ClaimedTick,
-                ActionRequestId = entity.combatActionState.RequestId,
+                Action = entity.combatActionState.Value,
                 ActionTargetNetworkId = ActionTargetOf(entity),
                 BufferedInputUntilTick = entity.combatInputBuffer.ExpiresAtTick,
                 BufferedButtons = entity.combatInputBuffer.Buttons,
@@ -76,18 +67,7 @@ namespace _Project.Code.Shared.Net
             entity.isGrounded = movement.IsGrounded;
             entity.ReplaceCombatModeUntilTick(state.CombatModeUntilTick);
             entity.ReplaceEquippedWeaponId(state.EquippedWeaponId);
-            entity.ReplaceCombatActionState(
-                state.ActionId,
-                state.ActionPhaseIndex,
-                state.ActionPhaseStartedAtTick,
-                state.ActionPhaseEndsAtTick,
-                state.ActionStartedAtTick,
-                state.ActionInstanceId,
-                state.ComboIndex,
-                state.LockedYaw,
-                state.ActionClaimedTick,
-                state.ActionRequestId
-            );
+            entity.ReplaceCombatActionState(state.Action);
             entity.ReplaceCombatActionTarget(state.ActionTargetNetworkId);
             entity.ReplaceCombatInputBuffer(state.BufferedInputUntilTick, state.BufferedButtons, state.BufferedActionYaw);
             entity.ReplaceStamina(state.Stamina);

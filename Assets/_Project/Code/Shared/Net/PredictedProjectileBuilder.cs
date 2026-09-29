@@ -35,7 +35,7 @@ namespace _Project.Code.Shared.Net
         {
             messages.Clear();
 
-            bool isAlreadyBuilt = _hasBuiltAny && _lastBuiltActionInstance == result.ActionInstanceId;
+            bool isAlreadyBuilt = _hasBuiltAny && _lastBuiltActionInstance == result.Action.ActionInstanceId;
 
             if (isAlreadyBuilt)
                 return;
@@ -48,14 +48,14 @@ namespace _Project.Code.Shared.Net
             if (messages.Count == 0)
                 return;
 
-            _lastBuiltActionInstance = result.ActionInstanceId;
+            _lastBuiltActionInstance = result.Action.ActionInstanceId;
             _hasBuiltAny = true;
         }
 
         private static bool IsBowRelease(PlayerSimulationState result, BridgeCombatContent content)
         {
-            bool isRelease = result.ActionId == (ushort)CombatActionId.Bow
-                && result.ActionPhaseIndex == (byte)CombatActionPhase.Release;
+            bool isRelease = result.Action.ActionId == (ushort)CombatActionId.Bow
+                && result.Action.PhaseIndex == (byte)CombatActionPhase.Release;
             bool hasBowContent = content.Projectile != null && content.Bow != null;
 
             return isRelease && hasBowContent;
@@ -71,15 +71,15 @@ namespace _Project.Code.Shared.Net
         {
             ability = null;
 
-            if (result.ActionId != (ushort)CombatActionId.Ability)
+            if (result.Action.ActionId != (ushort)CombatActionId.Ability)
                 return false;
 
-            ability = abilities.At(result.ComboIndex);
+            ability = abilities.At(result.Action.ComboIndex);
 
             if (ability == null)
                 return false;
 
-            return AbilityRules.ActiveStartTickOf(result.ActionStartedAtTick, ability) == input.ClaimedTick;
+            return AbilityRules.ActiveStartTickOf(result.Action.ActionStartedAtTick, ability) == input.ClaimedTick;
         }
 
         private static ProjectileVisualMessage ArrowOf(
@@ -98,10 +98,10 @@ namespace _Project.Code.Shared.Net
                 content.Projectile,
                 result.Movement.Position,
                 body.Height,
-                result.ActionClaimedTick,
+                result.Action.ClaimedTick,
                 input
             );
-            uint predictionKey = ProjectilePredictionKey.OfBowArrow(result.ActionInstanceId);
+            uint predictionKey = ProjectilePredictionKey.OfBowArrow(result.Action.ActionInstanceId);
 
             return MessageOf(sourceNetworkId, predictionKey, content.Projectile, launch);
         }
@@ -151,7 +151,7 @@ namespace _Project.Code.Shared.Net
                 projectile,
                 result.Movement.Position,
                 body.Height,
-                result.LockedYaw,
+                result.Action.LockedYaw,
                 input,
                 out ProjectileLaunch launch
             );
@@ -159,7 +159,7 @@ namespace _Project.Code.Shared.Net
             if (isLaunched == false)
                 return;
 
-            uint predictionKey = ProjectilePredictionKey.OfAction(result.ActionInstanceId, ordinal);
+            uint predictionKey = ProjectilePredictionKey.OfAction(result.Action.ActionInstanceId, ordinal);
             messages.Add(MessageOf(sourceNetworkId, predictionKey, projectile, launch));
         }
 

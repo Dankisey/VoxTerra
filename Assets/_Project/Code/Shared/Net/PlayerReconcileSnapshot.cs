@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using FishNet.Object.Prediction;
@@ -26,25 +27,7 @@ namespace _Project.Code.Shared.Net
 
         public ushort EquippedWeaponId;
 
-        public ushort ActionId;
-
-        public byte ActionPhaseIndex;
-
-        public uint ActionPhaseStartedAtTick;
-
-        public uint ActionPhaseEndsAtTick;
-
-        public uint ActionStartedAtTick;
-
-        public uint ActionInstanceId;
-
-        public byte ComboIndex;
-
-        public float LockedYaw;
-
-        public uint ActionClaimedTick;
-
-        public ushort ActionRequestId;
+        public CombatActionState Action;
 
         public uint ActionTargetNetworkId;
 
@@ -101,16 +84,7 @@ namespace _Project.Code.Shared.Net
             Yaw = state.Movement.Yaw;
             CombatModeUntilTick = state.CombatModeUntilTick;
             EquippedWeaponId = state.EquippedWeaponId;
-            ActionId = state.ActionId;
-            ActionPhaseIndex = state.ActionPhaseIndex;
-            ActionPhaseStartedAtTick = state.ActionPhaseStartedAtTick;
-            ActionPhaseEndsAtTick = state.ActionPhaseEndsAtTick;
-            ActionStartedAtTick = state.ActionStartedAtTick;
-            ActionInstanceId = state.ActionInstanceId;
-            ComboIndex = state.ComboIndex;
-            LockedYaw = state.LockedYaw;
-            ActionClaimedTick = state.ActionClaimedTick;
-            ActionRequestId = state.ActionRequestId;
+            Action = state.Action;
             ActionTargetNetworkId = state.ActionTargetNetworkId;
             BufferedInputUntilTick = state.BufferedInputUntilTick;
             BufferedButtons = state.BufferedButtons;
@@ -153,16 +127,7 @@ namespace _Project.Code.Shared.Net
                 },
                 CombatModeUntilTick = CombatModeUntilTick,
                 EquippedWeaponId = EquippedWeaponId,
-                ActionId = ActionId,
-                ActionPhaseIndex = ActionPhaseIndex,
-                ActionPhaseStartedAtTick = ActionPhaseStartedAtTick,
-                ActionPhaseEndsAtTick = ActionPhaseEndsAtTick,
-                ActionStartedAtTick = ActionStartedAtTick,
-                ActionInstanceId = ActionInstanceId,
-                ComboIndex = ComboIndex,
-                LockedYaw = LockedYaw,
-                ActionClaimedTick = ActionClaimedTick,
-                ActionRequestId = ActionRequestId,
+                Action = Action,
                 ActionTargetNetworkId = ActionTargetNetworkId,
                 BufferedInputUntilTick = BufferedInputUntilTick,
                 BufferedButtons = BufferedButtons,

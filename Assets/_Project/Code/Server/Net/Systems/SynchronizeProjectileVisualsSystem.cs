@@ -4,7 +4,6 @@ using Entitas;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Net;
 
@@ -91,7 +90,7 @@ namespace _Project.Code.Server.Net.Systems
         /// </remarks>
         private void CancelPredictedWithoutProjectile(GameEntity shooter)
         {
-            CombatActionStateComponent action = shooter.combatActionState;
+            CombatActionState action = shooter.combatActionState.Value;
             uint commandTick = shooter.input.Value.ClaimedTick;
 
             if (IsBowReleasedAt(action, commandTick))
@@ -108,7 +107,7 @@ namespace _Project.Code.Server.Net.Systems
                 CancelIfMissing(shooter, ProjectilePredictionKey.OfAction(action.ActionInstanceId, ordinal));
         }
 
-        private static bool IsBowReleasedAt(CombatActionStateComponent action, uint commandTick)
+        private static bool IsBowReleasedAt(CombatActionState action, uint commandTick)
         {
             bool isBow = action.ActionId == (ushort)CombatActionId.Bow;
             bool isRelease = action.PhaseIndex == (byte)CombatActionPhase.Release;
@@ -120,7 +119,7 @@ namespace _Project.Code.Server.Net.Systems
         /// <returns>Способность, чья активная фаза началась командой этого тика, иначе <c>null</c>.</returns>
         private AbilityDefinition StartedAbilityOf(GameEntity shooter, uint commandTick)
         {
-            CombatActionStateComponent action = shooter.combatActionState;
+            CombatActionState action = shooter.combatActionState.Value;
             bool isAbility = action.ActionId == (ushort)CombatActionId.Ability;
 
             if (isAbility == false || shooter.hasAbilityLoadout == false)

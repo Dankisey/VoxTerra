@@ -69,23 +69,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             if (target.hasCombatActionState == false)
                 return;
 
-            CombatActionStateComponent action = target.combatActionState;
+            CombatActionState action = target.combatActionState.Value;
 
             if (action.ActionId != (ushort)CombatActionId.Ability)
                 return;
 
-            target.ReplaceCombatActionState(
-                (ushort)CombatActionId.None,
-                (byte)CombatActionPhase.Neutral,
-                tick,
-                tick,
-                action.ActionStartedAtTick,
-                action.ActionInstanceId,
-                0,
-                action.LockedYaw,
-                action.ClaimedTick,
-                action.RequestId
-            );
+            target.ReplaceCombatActionState(CombatActionStateMachine.EndedEarly(action, tick));
         }
     }
 }

@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
@@ -46,10 +47,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         private static void CancelCombat(GameEntity entity, uint tick)
         {
             if (entity.hasCombatActionState)
-            {
-                uint actionInstanceId = entity.combatActionState.ActionInstanceId;
-                entity.ReplaceCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Dead, tick, 0u, 0u, actionInstanceId, 0, 0f, 0u, 0);
-            }
+                entity.ReplaceCombatActionState(CombatActionStateMachine.Died(entity.combatActionState.Value, tick));
 
             if (entity.hasCombatInputBuffer)
                 entity.ReplaceCombatInputBuffer(0u, PlayerInputButtons.None, 0f);

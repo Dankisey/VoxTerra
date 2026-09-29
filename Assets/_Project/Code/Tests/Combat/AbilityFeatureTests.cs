@@ -242,8 +242,8 @@ namespace _Project.Code.Tests.Combat
             ExecuteAndClean(2u);
 
             Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "парирование пропустило урон");
-            Assert.That(enemy.hasStaggerUntilTick, Is.True, "атакующий не получил сдачи");
-            Assert.That(enemy.staggerUntilTick.Value, Is.EqualTo(2u + (uint)PARRY_STAGGER_TICKS));
+            Assert.That(enemy.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger), "атакующий не получил сдачи");
+            Assert.That(enemy.combatActionState.Value.PhaseEndsAtTick, Is.EqualTo(2u + (uint)PARRY_STAGGER_TICKS));
         }
 
         /// <remarks>
@@ -292,7 +292,7 @@ namespace _Project.Code.Tests.Combat
             ExecuteAndClean(2u);
 
             Assert.That(
-                caster.combatActionState.ActionId,
+                caster.combatActionState.Value.ActionId,
                 Is.EqualTo((ushort)CombatActionId.None),
                 "стойка защиты осталась стоять после пойманного удара"
             );
@@ -651,7 +651,7 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne), MarkInFirstSlot());
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
             Assert.That(state.AbilityOneReadyAtTick, Is.EqualTo(0u));
             Assert.That(state.CombatModeUntilTick, Is.EqualTo(0u), "несостоявшаяся способность отобрала камеру");
@@ -670,7 +670,7 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, press, MarkInFirstSlot());
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
             Assert.That(state.AbilityOneCharges, Is.EqualTo(0));
             Assert.That(state.ActionTargetNetworkId, Is.EqualTo(2u));
         }
@@ -685,7 +685,7 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, press, MarkInFirstSlot());
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
         }
 
@@ -702,7 +702,7 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, press, MarkInFirstSlot(), aimTargets);
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
         }
 
@@ -715,7 +715,7 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, press, MarkInFirstSlot(), aimTargets);
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
             Assert.That(state.ActionTargetNetworkId, Is.EqualTo(2u));
         }
 
@@ -733,7 +733,7 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne));
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
         }
 
         [Test]
@@ -744,7 +744,7 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, PressAbility(1u, PlayerInputButtons.AbilityOne));
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
             Assert.That(state.AbilityOneCharges, Is.EqualTo(dashStrike.MaxCharges - 1));
             Assert.That(state.AbilityOneReadyAtTick, Is.EqualTo(1u + (uint)dashStrike.CooldownTicks));
 
@@ -753,7 +753,7 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, PressAbility(20u, PlayerInputButtons.AbilityOne));
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
         }
 
         [Test]
@@ -770,7 +770,7 @@ namespace _Project.Code.Tests.Combat
 
             state = Step(state, PressAbility(readyTick, PlayerInputButtons.AbilityOne));
 
-            Assert.That(state.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
         }
 
         /// <remarks>
@@ -811,18 +811,7 @@ namespace _Project.Code.Tests.Combat
         private static void WriteOwnerState(GameEntity entity, PlayerSimulationState state, InputCommand input)
         {
             entity.ReplaceInput(input);
-            entity.ReplaceCombatActionState(
-                state.ActionId,
-                state.ActionPhaseIndex,
-                state.ActionPhaseStartedAtTick,
-                state.ActionPhaseEndsAtTick,
-                state.ActionStartedAtTick,
-                state.ActionInstanceId,
-                state.ComboIndex,
-                state.LockedYaw,
-                state.ActionClaimedTick,
-                state.ActionRequestId
-            );
+            entity.ReplaceCombatActionState(state.Action);
             entity.ReplaceCombatActionTarget(state.ActionTargetNetworkId);
         }
 
@@ -1165,16 +1154,18 @@ namespace _Project.Code.Tests.Combat
             );
             caster.ReplaceInput(new InputCommand(tick, float2.zero, 0f, 0f, false));
             caster.ReplaceCombatActionState(
-                (ushort)CombatActionId.Ability,
-                (byte)CombatActionPhase.Active,
-                tick,
-                tick + 1u,
-                startedAtTick,
-                tick,
-                slot,
-                0f,
-                tick,
-                (ushort)tick
+                new CombatActionState
+                {
+                    ActionId = (ushort)CombatActionId.Ability,
+                    PhaseIndex = (byte)CombatActionPhase.Active,
+                    PhaseStartedAtTick = tick,
+                    PhaseEndsAtTick = tick + 1u,
+                    ActionStartedAtTick = startedAtTick,
+                    ActionInstanceId = tick,
+                    ComboIndex = slot,
+                    ClaimedTick = tick,
+                    RequestId = (ushort)tick
+                }
             );
         }
 
@@ -1188,18 +1179,7 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Возвращает сущность в нейтральное состояние: действия больше нет.</summary>
         private static void StopAction(GameEntity entity)
         {
-            entity.ReplaceCombatActionState(
-                (ushort)CombatActionId.None,
-                (byte)CombatActionPhase.Neutral,
-                0u,
-                0u,
-                0u,
-                0u,
-                0,
-                0f,
-                0u,
-                0
-            );
+            entity.ReplaceCombatActionState(CombatActionStateMachine.Idle);
         }
 
         /// <summary>Исполнитель способности: он в своей команде, всё остальное — чужие.</summary>
@@ -1233,7 +1213,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddTeamId(teamId);
             entity.AddPvPEnabled(false);
             entity.AddInput(default(InputCommand));
-            entity.AddCombatActionState((ushort)CombatActionId.None, (byte)CombatActionPhase.Neutral, 0u, 0u, 0u, 0u, 0, 0f, 0u, 0);
+            entity.AddCombatActionState(CombatActionStateMachine.Idle);
             entity.AddAbilityLoadout(0, 0, 0);
             entity.AddAbilityCooldowns(0u, 0u, 0u);
             entity.AddAbilityCharges(1, 1, 1);
