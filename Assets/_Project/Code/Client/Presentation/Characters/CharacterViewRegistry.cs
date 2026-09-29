@@ -99,7 +99,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (networkObject.TryGetComponent(out PlayerNetworkBridge bridge) == false)
                 return;
 
-            CharacterRigView rig = networkObject.GetComponentInChildren<CharacterRigView>(true);
+            CreatureRigView rig = networkObject.GetComponentInChildren<CreatureRigView>(true);
 
             if (rig == null)
                 return;
@@ -120,7 +120,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Вешает на арматуру отладочные гизмо — только в редакторе.</summary>
         /// <remarks>Компонентом, потому что <c>OnDrawGizmos</c> есть только у <c>MonoBehaviour</c>; в рантайме, чтобы не ехать в билд.</remarks>
-        private void AttachGizmos(CharacterRigView rig, CharacterView view)
+        private void AttachGizmos(CreatureRigView rig, CharacterView view)
         {
 #if UNITY_EDITOR
             rig.gameObject.AddComponent<CharacterGizmos>().Bind(view, _settings, _combatCatalog, _world);

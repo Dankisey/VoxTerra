@@ -80,7 +80,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// </remarks>
         private static void PitchBody(CreatureBody body)
         {
-            CharacterRigView rig = body.Rig;
+            CreatureRigView rig = body.Rig;
             Transform root = rig.transform;
             CreatureBone rootBone = rig.Definition.RootBone;
             Transform hips = rig.BoneOf(rootBone);
@@ -118,7 +118,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             if (amplitude <= 0f)
                 return;
 
-            CharacterRigView rig = body.Rig;
+            CreatureRigView rig = body.Rig;
             Transform hips = rig.BoneOf(rig.Definition.RootBone);
             Transform spine = rig.BoneOf(CreatureBone.Spine);
 

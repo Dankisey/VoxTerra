@@ -24,7 +24,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// Номер пришёл от сервера и уже проверен; незнакомым он бывает только при расхождении версий,
         /// и лучше остаться без модели, чем без персонажа.
         /// </remarks>
-        public WeaponAssembly Assemble(CharacterRigView view, ushort weaponId)
+        public WeaponAssembly Assemble(CreatureRigView view, ushort weaponId)
         {
             if (view == null || _catalog == null)
                 return null;

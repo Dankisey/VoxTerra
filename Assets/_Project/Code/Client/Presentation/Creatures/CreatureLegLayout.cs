@@ -22,7 +22,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// задний — всё до конца торса.
         /// </remarks>
         public static LegPairLayout[] PairsOf(
-            CharacterRigView rig,
+            CreatureRigView rig,
             float scale,
             CharacterAnimationSettings settings,
             float bodyFront,
@@ -49,7 +49,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <summary>Сустав пояса в позе покоя, в осях корня: середина между суставами пары.</summary>
-        public static Vector3 JointRestOf(CharacterRigView rig, int pair)
+        public static Vector3 JointRestOf(CreatureRigView rig, int pair)
         {
             List<CreatureLimb> legs = LegsOf(rig.Definition);
             Vector3 left = rig.RestPositionOf(legs[LeftLegOf(pair)].Root);
@@ -72,7 +72,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         private static LegPairLayout MeasurePair(
-            CharacterRigView rig,
+            CreatureRigView rig,
             List<CreatureLimb> legs,
             int pair,
             float scale,

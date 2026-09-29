@@ -7,7 +7,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 {
     /// <summary>Собирает существо: кладёт модель арматуры под пустой корень, привязывает вью и вешает части на кости.</summary>
     /// <remarks>
-    /// Путь тот же, что у игрока, на тех же <see cref="CharacterRigView"/> и <see cref="BonePlacement"/>.
+    /// Путь тот же, что у игрока, на тех же <see cref="CreatureRigView"/> и <see cref="BonePlacement"/>.
     /// Отличие одно: у игрока вью лежит в сетевом префабе, а существо собирается кодом, поэтому вью
     /// привязывается к арматуре явно, когда модель уже легла внутрь.
     /// </remarks>
@@ -31,7 +31,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             GameObject root = new GameObject(species.SpeciesName);
             root.transform.SetPositionAndRotation(feetPosition, rotation);
 
-            CharacterRigView rig = root.AddComponent<CharacterRigView>();
+            CreatureRigView rig = root.AddComponent<CreatureRigView>();
             Object.Instantiate(species.Model, root.transform, false);
             rig.Bind(species.Rig);
 
@@ -78,7 +78,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <summary>Середина между плечевыми суставами крыльев в позе покоя: вокруг неё кренится корпус в полёте.</summary>
-        private static Vector3 WingRootsMiddleOf(CharacterRigView rig, List<CreatureLimb> wings)
+        private static Vector3 WingRootsMiddleOf(CreatureRigView rig, List<CreatureLimb> wings)
         {
             Vector3 sum = Vector3.zero;
 
@@ -89,7 +89,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <remarks>Цвет — через <see cref="MaterialPropertyBlock"/>: тонировка у материала персонажа instanced.</remarks>
-        private void CreatePart(CharacterRigView rig, CreaturePart part)
+        private void CreatePart(CreatureRigView rig, CreaturePart part)
         {
             Transform bone = rig.BoneOf(part.Bone);
 

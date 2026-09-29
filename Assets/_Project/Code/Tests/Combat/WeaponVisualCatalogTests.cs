@@ -526,7 +526,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(prefab, Is.Not.Null, PLAYER_PREFAB_PATH);
 
-            CharacterRigView view = prefab.GetComponentInChildren<CharacterRigView>();
+            CreatureRigView view = prefab.GetComponentInChildren<CreatureRigView>();
 
             Assert.That(view, Is.Not.Null, "в префабе игрока нет вью арматуры");
             Assert.That(view.Definition, Is.Not.Null, "вью арматуры не знает своего описания");

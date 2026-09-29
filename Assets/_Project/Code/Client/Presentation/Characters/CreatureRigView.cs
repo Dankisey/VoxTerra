@@ -5,48 +5,29 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Держит ссылки на арматуру: кости по слотам описания и позу покоя, снятую до первого движения.</summary>
+    /// <summary>Держит ссылки на арматуру любого существа: кости по слотам описания и позу покоя, снятую до первого движения.</summary>
     /// <remarks>
-    /// Логики нет: кости правит <c>CharacterRigDriver</c>, а вью даёт ему кости по номеру слота без обхода
+    /// Логики нет: кости правят <c>CharacterRigDriver</c> у игрока и <c>CreaturePoser</c> у существ, а вью даёт им кости по номеру слота без обхода
     /// иерархии. Раскладку держит <see cref="CreatureRigDefinition"/>, а не аватар — аватар бывает только
     /// у двуногих. Поза покоя снимается сразу при привязке: снятая позже, во время движения, повернула бы
     /// части на случайный угол. Вью висит на обёртке-графическом объекте, а не на FBX: оси брать отсюда.
+    /// Человеческие размеры — торс, рука — считает <see cref="HumanRestSizes"/>: у четвероногого их нет.
     /// </remarks>
     [DisallowMultipleComponent]
-    public sealed class CharacterRigView : MonoBehaviour
+    public sealed class CreatureRigView : MonoBehaviour
     {
         private const float FULL_WEIGHT = 1f;
 
         private readonly Dictionary<Transform, Quaternion> _restLocalRotations = new Dictionary<Transform, Quaternion>();
 
-        [Tooltip("Rig this character is built on. Says which bone of the hierarchy fills which slot.")]
+        [Tooltip("Rig this creature is built on. Says which bone of the hierarchy fills which slot.")]
         [SerializeField] private CreatureRigDefinition _rig;
 
         private Transform[] _bones = Array.Empty<Transform>();
         private Quaternion[] _restRotations = Array.Empty<Quaternion>();
         private Vector3[] _restPositions = Array.Empty<Vector3>();
-        private float _torsoRestLength;
-        private float _ankleHeight;
-        private float _armRestLength;
-        private Vector3 _restHipsPosition;
-        private Vector3 _restShoulderPosition;
 
         public CreatureRigDefinition Definition => _rig;
-
-        /// <summary>Длина отрезка <c>Hips</c>→<c>UpperChest</c> в позе покоя. По ней тянется торс.</summary>
-        public float TorsoRestLength => _torsoRestLength;
-
-        /// <summary>Высота щиколотки над ступнями в позе покоя: шагатель ищет грунт, а ставит кость на высоту стопы выше.</summary>
-        public float AnkleHeight => _ankleHeight;
-
-        /// <summary>Таз в позе покоя: присед считается от него, а не от прошлого кадра, иначе копился бы.</summary>
-        public Vector3 RestHipsPosition => _restHipsPosition;
-
-        /// <summary>Левый плечевой сустав в позе покоя: кисть подвешена к плечу, а не к корню.</summary>
-        public Vector3 RestShoulderPosition => _restShoulderPosition;
-
-        /// <summary>Длина руки от плечевого сустава до кисти в позе покоя.</summary>
-        public float ArmRestLength => _armRestLength;
 
         private void Awake()
         {
@@ -125,7 +106,7 @@ namespace _Project.Code.Client.Presentation.Characters
             for (int index = 0; index < _restRotations.Length; index++)
                 _restRotations[index] = Quaternion.identity;
 
-            CaptureRestPose();
+            CaptureBoneRests();
         }
 
         private void RestoreLocalRotation(CreatureBone bone, float weight)
@@ -138,12 +119,6 @@ namespace _Project.Code.Client.Presentation.Characters
             target.localRotation = weight >= FULL_WEIGHT
                 ? rest
                 : Quaternion.Slerp(target.localRotation, rest, Mathf.Clamp01(weight));
-        }
-
-        private void CaptureRestPose()
-        {
-            CaptureBoneRests();
-            CaptureBodySizes();
         }
 
         private void CaptureBoneRests()
@@ -163,36 +138,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 _restPositions[index] = transform.InverseTransformPoint(boneTransform.position);
                 _restLocalRotations[boneTransform] = boneTransform.localRotation;
             }
-        }
-
-        /// <remarks>Длины — в осях этого объекта: масштаб корня выводится из высоты формы, и мировая длина уехала бы с ним.</remarks>
-        private void CaptureBodySizes()
-        {
-            Transform hips = BoneOf(CreatureBone.Hips);
-            Transform upperChest = BoneOf(CreatureBone.UpperChest);
-
-            if (hips == null || upperChest == null)
-                return;
-
-            Vector3 hipsLocal = transform.InverseTransformPoint(hips.position);
-            Vector3 chestLocal = transform.InverseTransformPoint(upperChest.position);
-            _torsoRestLength = Vector3.Distance(hipsLocal, chestLocal);
-
-            Transform foot = BoneOf(CreatureBone.LeftFoot);
-
-            if (foot != null)
-                _ankleHeight = transform.InverseTransformPoint(foot.position).y;
-
-            _restHipsPosition = hipsLocal;
-
-            Transform shoulder = BoneOf(CreatureBone.LeftUpperArm);
-            Transform hand = BoneOf(CreatureBone.LeftHand);
-
-            if (shoulder == null || hand == null)
-                return;
-
-            _restShoulderPosition = transform.InverseTransformPoint(shoulder.position);
-            _armRestLength = Vector3.Distance(_restShoulderPosition, transform.InverseTransformPoint(hand.position));
         }
     }
 }

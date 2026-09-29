@@ -14,7 +14,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         public CreatureBody(
             CreatureSpecies species,
             GameObject root,
-            CharacterRigView rig,
+            CreatureRigView rig,
             FootPlacement feet,
             LegPairLayout[] pairs,
             CreatureBone[] footBones,
@@ -35,7 +35,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// <summary>Корень существа: ступни и курс корпуса. Его двигает водитель.</summary>
         public GameObject Root { get; }
 
-        public CharacterRigView Rig { get; }
+        public CreatureRigView Rig { get; }
         public FootPlacement Feet { get; }
 
         /// <summary>Пояса ног, снятые с позы покоя арматуры.</summary>

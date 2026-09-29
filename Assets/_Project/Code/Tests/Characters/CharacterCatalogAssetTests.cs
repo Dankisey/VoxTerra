@@ -93,14 +93,14 @@ namespace _Project.Code.Tests.Characters
             rig.transform.SetParent(wrapper.transform, false);
             _rig = wrapper;
 
-            CharacterRigView view = wrapper.AddComponent<CharacterRigView>();
+            CreatureRigView view = wrapper.AddComponent<CreatureRigView>();
             SerializedObject serialized = new SerializedObject(view);
 
             serialized.FindProperty("_rig").objectReferenceValue = LoadRigDefinition();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             wrapper.SetActive(true);
 
-            MethodInfo bind = typeof(CharacterRigView).GetMethod(
+            MethodInfo bind = typeof(CreatureRigView).GetMethod(
                 "BindRig",
                 BindingFlags.Instance | BindingFlags.NonPublic
             );

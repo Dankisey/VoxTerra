@@ -81,13 +81,14 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Пропорции по позе покоя арматуры и долям из настроек.</summary>
         /// <remarks>Стороны по модулю: у арматуры из Blender левые кости в <c>+X</c>, знак ставит вызывающий.</remarks>
-        public static CharacterProportions Of(CharacterRigView rig, float scale, CharacterAnimationSettings settings)
+        public static CharacterProportions Of(CreatureRigView rig, float scale, CharacterAnimationSettings settings)
         {
-            float hipHeight = rig.RestHipsPosition.y * scale;
-            float ankleHeight = rig.AnkleHeight * scale;
-            float shoulderHeight = rig.RestShoulderPosition.y * scale;
-            float shoulderHalfWidth = math.abs(rig.RestShoulderPosition.x) * scale;
-            float armRestLength = rig.ArmRestLength * scale;
+            HumanRestSizes rest = HumanRestSizes.Of(rig);
+            float hipHeight = rest.HipsPosition.y * scale;
+            float ankleHeight = rest.AnkleHeight * scale;
+            float shoulderHeight = rest.ShoulderPosition.y * scale;
+            float shoulderHalfWidth = math.abs(rest.ShoulderPosition.x) * scale;
+            float armRestLength = rest.ArmLength * scale;
 
             return From(scale, ankleHeight, hipHeight, shoulderHeight, shoulderHalfWidth, armRestLength, settings);
         }

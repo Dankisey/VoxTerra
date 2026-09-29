@@ -25,7 +25,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Ставит корпус и ведущую кисть по позе удара. Возвращает кость кисти, которую заняла поза.</summary>
         public static CreatureBone PlaceStrike(CharacterView character, Transform rigTransform, in StrikeSample strike, float weight)
         {
-            CharacterRigView rig = character.Rig;
+            CreatureRigView rig = character.Rig;
             float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
 
             TurnTorso(rig, bodyYaw, strike.Lean, strike.Twist, weight);
@@ -92,7 +92,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Ставит корпус и обе кисти по позе лука; фактическая точка тянущей кисти становится ноком тетивы и стрелы.</summary>
         public static void PlaceBow(CharacterView character, Transform rigTransform, in BowSample bow, float weight, float stanceYaw)
         {
-            CharacterRigView rig = character.Rig;
+            CreatureRigView rig = character.Rig;
             float bodyYaw = MovementStep.YawOf(rigTransform.rotation) + stanceYaw;
 
             TurnTorso(rig, bodyYaw, bow.Lean, bow.Twist, weight);
@@ -115,7 +115,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private static void PlaceStringHand(CharacterView character, Transform rigTransform, in BowSample bow, float weight, CreatureBone stringBone)
         {
-            CharacterRigView rig = character.Rig;
+            CreatureRigView rig = character.Rig;
             float3 localAim = BowMotion.AimDirection(bow);
             Vector3 aimDirection = rigTransform.TransformDirection((Vector3)localAim);
             Vector3 bowUp = rigTransform.TransformDirection((Vector3)bow.BowUp);
@@ -144,7 +144,7 @@ namespace _Project.Code.Client.Presentation.Characters
             hand.position = character.Rig.transform.TransformPoint(local);
         }
 
-        private static void TurnTorso(CharacterRigView rig, float bodyYaw, float leanDegrees, float twistDegrees, float weight)
+        private static void TurnTorso(CreatureRigView rig, float bodyYaw, float leanDegrees, float twistDegrees, float weight)
         {
             TurnTorsoBone(rig, CreatureBone.Spine, bodyYaw, leanDegrees, twistDegrees, SPINE_SHARE, weight);
             TurnTorsoBone(rig, CreatureBone.Chest, bodyYaw, leanDegrees, twistDegrees, CHEST_SHARE, weight);
@@ -152,7 +152,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <remarks>На выходе из позы корпус возвращается к тому, что ему оставила цепочка от таза: там живут наклон и качание.</remarks>
         private static void TurnTorsoBone(
-            CharacterRigView rig,
+            CreatureRigView rig,
             CreatureBone bone,
             float bodyYaw,
             float leanDegrees,

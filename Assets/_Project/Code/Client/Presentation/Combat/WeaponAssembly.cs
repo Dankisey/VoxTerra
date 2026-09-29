@@ -21,7 +21,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private static readonly Func<WeaponVisualPiece, bool> IsPosed = piece => piece.IsPosed;
         private static readonly Func<WeaponVisualPiece, bool> HasGuard = piece => piece.HasGuard;
 
-        private readonly CharacterRigView _view;
+        private readonly CreatureRigView _view;
         private readonly List<WeaponPieceObject> _pieces;
         private readonly bool _stowsInGuard;
         private readonly BowStringVisual _bowString;
@@ -34,7 +34,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private float _ghost;
 
         public WeaponAssembly(
-            CharacterRigView view,
+            CreatureRigView view,
             List<WeaponPieceObject> pieces,
             Material material,
             bool stowsInGuard = false

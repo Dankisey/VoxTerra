@@ -54,7 +54,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             _foldWeight = FootStepper.SmoothedScalar(_foldWeight, wantedFold, deltaTime, _settings.FoldTimeConstant);
         }
 
-        public void Apply(CharacterRigView rig)
+        public void Apply(CreatureRigView rig)
         {
             foreach (CreatureLimb wing in _wings)
             {

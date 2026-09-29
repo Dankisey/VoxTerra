@@ -81,7 +81,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         /// <summary>Ставит таз, голову и лапы на этот кадр полёта.</summary>
         /// <param name="flapPhase">Доля взмаха, ноль — крылья наверху: корпус ниже всего наверху взмаха и выше всего внизу.</param>
-        public void Apply(CharacterRigView rig, float flapPhase)
+        public void Apply(CreatureRigView rig, float flapPhase)
         {
             float beat = -math.cos(FULL_TURN * flapPhase);
 
@@ -91,7 +91,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <summary>Наклоняет и кренит корпус вокруг плеч крыльев и поднимает его на взмахе вниз.</summary>
-        private void PlaceBody(CharacterRigView rig, float beat)
+        private void PlaceBody(CreatureRigView rig, float beat)
         {
             CreatureBone rootBone = rig.Definition.RootBone;
             Transform hips = rig.BoneOf(rootBone);
@@ -110,7 +110,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <summary>Голова смотрит почти ровно вперёд, пока корпус качается: так её держат и птицы, и мыши.</summary>
-        private void KeepHeadLevel(CharacterRigView rig)
+        private void KeepHeadLevel(CreatureRigView rig)
         {
             Transform head = rig.BoneOf(CreatureBone.Head);
 
@@ -123,7 +123,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <summary>Отводит лапы назад и в стороны и качает их вслед за крыльями.</summary>
-        private void TrailLegs(CharacterRigView rig, float beat)
+        private void TrailLegs(CreatureRigView rig, float beat)
         {
             float trail = _settings.LegTrailDegrees - _settings.LegSwingDegrees * beat;
 

@@ -17,7 +17,7 @@ namespace _Project.Code.Client.Presentation
         private readonly CombatCameraInputState _combatCamera;
 
         private PlayerNetworkBridge _bridge;
-        private CharacterRigView _rig;
+        private CreatureRigView _rig;
 
         public LocalPlayerCameraBinder(NetworkManager network, FollowCamera camera, CombatCameraInputState combatCamera)
         {
@@ -50,7 +50,7 @@ namespace _Project.Code.Client.Presentation
 
         private void TryBindCamera()
         {
-            _rig = _bridge.GetComponentInChildren<CharacterRigView>();
+            _rig = _bridge.GetComponentInChildren<CreatureRigView>();
 
             if (_rig != null)
                 _camera.SetTarget(_rig.transform);

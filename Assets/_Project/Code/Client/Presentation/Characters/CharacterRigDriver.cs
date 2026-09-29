@@ -61,7 +61,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (character.IsHitStopped(Time.unscaledTime))
                 return;
 
-            CharacterRigView rig = character.Rig;
+            CreatureRigView rig = character.Rig;
             Transform rigTransform = rig.transform;
 
             // Масштаб корня выводится из высоты формы и обязан войти в мировые размеры.
@@ -122,7 +122,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float stanceYaw
         )
         {
-            CharacterRigView rig = character.Rig;
+            CreatureRigView rig = character.Rig;
             float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
 
             character.Body.Update(
@@ -154,7 +154,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private static void PlaceHands(CharacterView character, Transform rigTransform, float bodyYaw)
         {
-            CharacterRigView rig = character.Rig;
+            CreatureRigView rig = character.Rig;
             float3 leftHand = character.Body.LeftHand;
             float3 rightHand = character.Body.RightHand;
 
@@ -268,7 +268,7 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Наклоняет верх тела от источника удара, не прерывая игровое действие.</summary>
-        private static void ApplyDamageReaction(CharacterView character, CharacterRigView rig, float now)
+        private static void ApplyDamageReaction(CharacterView character, CreatureRigView rig, float now)
         {
             if (character.TryGetDamageReaction(now, out Vector3 direction, out float leanDegrees) == false)
                 return;
@@ -294,7 +294,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Только поворот: положение головы решает цепочка от таза. Порядок как у камеры — курс, потом наклон,
         /// иначе голова уходит набок, стоит посмотреть вверх и повернуться.
         /// </remarks>
-        private static void TurnHead(CharacterRigView rig, float yaw, float pitch)
+        private static void TurnHead(CreatureRigView rig, float yaw, float pitch)
         {
             Transform head = rig.BoneOf(CreatureBone.Head);
 
@@ -307,14 +307,14 @@ namespace _Project.Code.Client.Presentation.Characters
             BoneBlender.TurnTowards(head, target, PROCEDURAL);
         }
 
-        private static void PlaceHips(CharacterRigView rig, Transform rigTransform, BodyMotion body, float bodyYaw)
+        private static void PlaceHips(CreatureRigView rig, Transform rigTransform, BodyMotion body, float bodyYaw)
         {
             Transform hips = rig.BoneOf(CreatureBone.Hips);
 
             if (hips == null)
                 return;
 
-            Vector3 restPosition = rigTransform.TransformPoint(rig.RestHipsPosition);
+            Vector3 restPosition = rigTransform.TransformPoint(rig.RestPositionOf(CreatureBone.Hips));
             quaternion orientation = math.mul(
                 quaternion.RotateY(bodyYaw),
                 math.mul(quaternion.RotateX(body.Lean), quaternion.RotateZ(body.Roll))

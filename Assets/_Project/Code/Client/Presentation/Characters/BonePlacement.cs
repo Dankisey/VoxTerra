@@ -23,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Ставит кость в точку мира с курсом и наклоном носка — так стоят стопы и кисти процедурного слоя.</summary>
-        public static void PlaceInWorld(CharacterRigView rig, CreatureBone bone, float3 point, float yaw, float pitch)
+        public static void PlaceInWorld(CreatureRigView rig, CreatureBone bone, float3 point, float yaw, float pitch)
         {
             Transform boneTransform = rig.BoneOf(bone);
 
@@ -34,7 +34,7 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Мировой поворот кости с курсом и наклоном в осях существа поверх её позы покоя.</summary>
-        public static Quaternion TargetRotationOf(CharacterRigView rig, CreatureBone bone, float yaw, float pitch)
+        public static Quaternion TargetRotationOf(CreatureRigView rig, CreatureBone bone, float yaw, float pitch)
         {
             quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));
 

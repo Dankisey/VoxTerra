@@ -23,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
         private static readonly int OutlineCenterId = Shader.PropertyToID("_OutlineCenter");
 
-        private readonly CharacterRigView _view;
+        private readonly CreatureRigView _view;
         private readonly List<GameObject> _objects;
         private readonly List<MeshRenderer> _renderers;
         private readonly List<MeshRenderer> _outlines = new List<MeshRenderer>();
@@ -35,7 +35,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
 
         public CharacterAssembly(
-            CharacterRigView view,
+            CreatureRigView view,
             List<GameObject> objects,
             List<MeshRenderer> renderers,
             Transform torso,
@@ -49,10 +49,10 @@ namespace _Project.Code.Client.Presentation.Characters
             _outlineMaterial = outlineMaterial;
             _hips = view.BoneOf(CreatureBone.Hips);
             _upperChest = view.BoneOf(CreatureBone.UpperChest);
-            _torsoRestLength = view.TorsoRestLength;
+            _torsoRestLength = HumanRestSizes.Of(view).TorsoLength;
         }
 
-        public CharacterRigView View => _view;
+        public CreatureRigView View => _view;
 
         /// <summary>Ставит торс на отрезок между тазом и верхом груди и тянет его по длине отрезка.</summary>
         public void FitTorso()

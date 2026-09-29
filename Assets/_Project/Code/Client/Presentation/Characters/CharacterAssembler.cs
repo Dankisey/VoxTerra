@@ -31,7 +31,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Незнакомый номер части молча пропускается: набор уже проверил сервер, и такое бывает
         /// только при расхождении версий — лучше без одной части, чем без персонажа.
         /// </remarks>
-        public CharacterAssembly Assemble(CharacterRigView view, AppearanceSet appearance)
+        public CharacterAssembly Assemble(CreatureRigView view, AppearanceSet appearance)
         {
             List<GameObject> objects = new List<GameObject>();
             List<MeshRenderer> renderers = new List<MeshRenderer>();
@@ -65,7 +65,7 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         private void CreateOnBone(
-            CharacterRigView view,
+            CreatureRigView view,
             CharacterPart part,
             Color tint,
             List<GameObject> objects,
@@ -83,7 +83,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <remarks>Торс — ребёнок арматуры, а не кости: его растягивают каждый кадр между тазом и верхом груди.</remarks>
         private Transform CreateTorso(
-            CharacterRigView view,
+            CreatureRigView view,
             CharacterPart part,
             Color tint,
             List<GameObject> objects,

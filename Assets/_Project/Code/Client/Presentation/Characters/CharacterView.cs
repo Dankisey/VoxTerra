@@ -23,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float NO_OUTLINE = 0f;
         private const float NOT_GHOST = 0f;
 
-        private readonly CharacterRigView _rig;
+        private readonly CreatureRigView _rig;
         private readonly PlayerNetworkBridge _bridge;
         private readonly CharacterAssembler _assembler;
         private readonly WeaponAssembler _weaponAssembler;
@@ -46,7 +46,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private bool _hasAppliedDamageFlash;
 
         public CharacterView(
-            CharacterRigView rig,
+            CreatureRigView rig,
             PlayerNetworkBridge bridge,
             CharacterAssembler assembler,
             WeaponAssembler weaponAssembler,
@@ -69,7 +69,7 @@ namespace _Project.Code.Client.Presentation.Characters
         public bool IsAlive => _rig != null && _bridge != null;
 
         /// <summary>Арматура персонажа. У уничтоженного объекта равна <c>null</c>.</summary>
-        public CharacterRigView Rig => _rig;
+        public CreatureRigView Rig => _rig;
 
         public FootPlacement Feet => _feet;
 
