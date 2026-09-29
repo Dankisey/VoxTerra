@@ -54,10 +54,9 @@ IRIS = (58, 40, 30)
 LID = (34, 24, 22)
 BROW = (74, 46, 28)
 MOUTH = (132, 62, 58)
-HAIR_TOP = (150, 94, 52)
-HAIR = (122, 74, 40)
-HAIR_DARK = (92, 55, 30)
-HAIR_DEEP = (70, 42, 24)
+HAIR_TOP = (142, 89, 49)
+HAIR = (126, 78, 43)
+HAIR_DARK = (104, 63, 34)
 
 
 def chunk(chunk_id, content, children=b""):
@@ -257,21 +256,23 @@ def hair():
         voxels[(x, y, column_top + 1)] = HAIR_TOP
         voxels[(x, y - 1, column_top + 1)] = HAIR_TOP
 
+    # Три тона, в основном сплошной цвет (гайд Trove): светлая макушка, основной тон, и на тон
+    # темнее — только нижний край, где под волосами кончается линия роста, кончики чёлки и пряди.
+    # Раньше тёмным красился любой воксель, под которым пусто: каждая ступенька утолщения давала
+    # тёмный ободок вокруг головы, а светлый верх ступеньки — зебру.
     shaded = {}
 
     for (x, y, z), color in voxels.items():
-        is_exposed_top = (x, y, z + 1) not in voxels
-        is_underside = (x, y, z - 1) not in voxels and (x, y, z - 1) not in head_cells
-        is_groove = x % 3 == 0 and y <= 1
+        is_hem = (x, y, z - 1) not in voxels and is_above_hairline(x, y, z - 1) is False
+        is_fringe_tip = y == 10 and (x, y, z - 1) not in voxels
+        is_strand = (x % 3 == 0 and y <= 1) or (y % 3 == 0 and (x <= 0 or x >= 11))
 
-        if is_underside:
-            shade = HAIR_DEEP
-        elif is_exposed_top and z >= 10:
-            shade = HAIR_TOP
-        elif z <= 6 or is_groove:
+        if is_hem or is_fringe_tip or (is_strand and z <= 9):
             shade = HAIR_DARK
+        elif color == HAIR_TOP or z >= 11:
+            shade = HAIR_TOP
         else:
-            shade = color
+            shade = HAIR
 
         shaded[(x, y, z)] = shade
 
