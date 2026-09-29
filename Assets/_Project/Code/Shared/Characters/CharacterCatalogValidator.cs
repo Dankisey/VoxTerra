@@ -10,6 +10,9 @@ namespace _Project.Code.Shared.Characters
     /// <remarks>
     /// Часть шире коробки столкновений не падает и не мигает: персонаж просто задевает стены
     /// плечом там, где по симуляции проходит. Поэтому ловить её надо до сборки.
+    ///
+    /// Навесных частей это не касается: волосы и шляпы не физичны и могут выходить за силуэт,
+    /// как в Cube World и Trove, — решение пользователя от 2026-09-29.
     /// </remarks>
     public static class CharacterCatalogValidator
     {
@@ -104,9 +107,11 @@ namespace _Project.Code.Shared.Characters
             if (seenIds.Add(part.Id) == false)
                 errors.Add(title + ": номер " + part.Id + " уже занят");
 
+            bool isWidthLimited = part.Slot != CharacterSlot.Attachment;
+
             if (part.Mesh == null)
                 errors.Add(title + ": не задан меш");
-            else if (IsWidthValid(part.Mesh) == false)
+            else if (isWidthLimited && IsWidthValid(part.Mesh) == false)
                 errors.Add(title + ": шире " + CharacterCatalogLimits.MAX_PART_WIDTH + " м");
         }
 

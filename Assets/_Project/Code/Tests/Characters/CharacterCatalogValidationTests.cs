@@ -86,6 +86,16 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
+        /// <remarks>Волосы и шляпы не физичны и выходят за силуэт — решение пользователя от 2026-09-29.</remarks>
+        [Test]
+        public void Validate_WideAttachment_Passes()
+        {
+            float tooWide = CharacterCatalogLimits.MAX_PART_WIDTH + CharacterCatalogLimits.ART_VOXEL_SIZE * 4f;
+            List<CharacterPart> parts = new List<CharacterPart> { PartOf(1, CharacterSlot.Attachment, tooWide) };
+
+            Assert.IsTrue(CharacterCatalogValidator.TryValidateParts(parts, _errors), Join());
+        }
+
         [Test]
         public void Validate_PartAtExactWidthLimit_Passes()
         {

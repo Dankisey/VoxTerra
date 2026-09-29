@@ -15,7 +15,8 @@
 #
 # Габариты туловища, кистей и ступней прежние: на них настроены позы, хват оружия и правило
 # «кисть не внутри торса». Голова сменила форму: череп 10 x 10 x 11 плюс уши по бокам — те же
-# 12 вокселей ширины, упор в ширину коробки столкновений (CharacterCatalogLimits).
+# 12 вокселей ширины, упор в ширину коробки столкновений (CharacterCatalogLimits). Волосы не
+# физичны и за этот предел выходят — навесных частей он не касается.
 #
 # Точки крепления и детализацию скрипт вписывает в .meta сам.
 
@@ -95,21 +96,51 @@ SKULL_Z = range(0, 11)      # 11 ввысь от шеи
 HEAD_DEPTH = 11             # с носом
 
 
+def is_skull(x, y, z):
+    """Клетка черепа: коробка 10 x 10 x 11 со срезанными рёбрами и челюстью уже лба."""
+    is_inside = x in SKULL_X and y in SKULL_Y and z in SKULL_Z
+
+    if is_inside is False:
+        return False
+
+    top = SKULL_Z[-1]
+    is_side = x in (SKULL_X[0], SKULL_X[-1])
+    is_back = y == SKULL_Y[0]
+    is_front = y == SKULL_Y[-1]
+
+    # Вертикальные рёбра срезаны: сверху голова читается восьмигранником, а не квадратом.
+    if is_side and (is_back or is_front):
+        return False
+
+    # Край макушки опущен на воксель — верх скруглён, но лоб остаётся ровным под лицо.
+    if z == top and (is_side or is_back or is_front):
+        return False
+
+    # Челюсть уже черепа, затылок у шеи подрезан.
+    if z <= 1 and is_side:
+        return False
+
+    if z == 0 and is_back:
+        return False
+
+    return True
+
+
 def head():
     voxels = {}
-    top = SKULL_Z[-1]
 
     for x in SKULL_X:
         for y in SKULL_Y:
             for z in SKULL_Z:
-                is_top_corner = z == top and x in (SKULL_X[0], SKULL_X[-1]) and y in (SKULL_Y[0], SKULL_Y[-1])
-
-                if is_top_corner:
+                if is_skull(x, y, z) is False:
                     continue
+
+                is_bevel = x in (2, 9) and y in (SKULL_Y[0], SKULL_Y[-1])
+                is_side = x in (SKULL_X[0], SKULL_X[-1]) or y == SKULL_Y[0] or is_bevel
 
                 if z <= 1:
                     shade = SHADE
-                elif x in (SKULL_X[0], SKULL_X[-1]) or y == SKULL_Y[0]:
+                elif is_side:
                     shade = SIDE
                 else:
                     shade = LIGHT
@@ -120,9 +151,10 @@ def head():
     for x in (2, 9):
         voxels[(x, 9, 3)] = BLUSH
 
-    # Нос — один выступ 2 x 1 x 1 по центру лица.
+    # Нос 2 x 1 x 2 по центру лица, низ в тени.
     for x in (5, 6):
-        voxels[(x, 10, 3)] = LIGHT
+        voxels[(x, 10, 4)] = LIGHT
+        voxels[(x, 10, 3)] = SIDE
 
     # Уши: 1 вширь, 2 вглубь, 3 ввысь, внутренняя сторона в тени.
     for ear_x in (0, 11):
@@ -166,52 +198,90 @@ def face():
     return voxels, (20, 1, 22), (10.0, 0.0, 0.0)
 
 
+def is_above_hairline(x, y, z):
+    """Где волосам можно расти: над лбом, над ушами по бокам и низко на затылке."""
+    is_front = y >= SKULL_Y[-1]
+    is_face_side_lock = x <= SKULL_X[0] or x >= SKULL_X[-1]
+
+    if is_front:
+        return z >= (5 if is_face_side_lock else 9)
+
+    if y <= 1:
+        return z >= (3 if x % 3 == 1 else 2)
+
+    return z >= 6
+
+
+def hair_thickness(x, y, z):
+    """Насколько далеко от черепа тянутся волосы: у шеи облегают, к макушке пышнее, на темени шапкой."""
+    # Толщина растёт плавно: скачок с одного вокселя на два на одной высоте давал карниз,
+    # и волосы сидели шляпкой жёлудя.
+    if z >= SKULL_Z[-1]:
+        crown = 1.0 - ((x - 5.5) / 6.5) ** 2 - ((y - 4.0) / 6.5) ** 2
+        return 1.7 + 1.3 * max(crown, 0.0)
+
+    return 1.0 + 0.2 * max(z - 6, 0)
+
+
 def hair():
-    # Волосы-шапка: макушка, бока над ушами, затылок до шеи и чёлка прядями.
-    # Сетка совпадает с сеткой головы, только сдвинута на воксель назад (затылок на y = -1).
+    # Волосы не физичны и выходят за силуэт головы (решение пользователя от 2026-09-29), поэтому
+    # строятся от формы черепа: всё, что ближе к нему, чем толщина волос в этом месте, и выше
+    # линии роста. Сверху — шапка с куполом и вихрами, иначе макушка выглядела сплюснутой.
+    skull = [(x, y, z) for x in SKULL_X for y in SKULL_Y for z in SKULL_Z if is_skull(x, y, z)]
+    head_cells, _ = head()
     voxels = {}
-    top = SKULL_Z[-1] + 1
 
-    def put(x, y, z, color):
-        voxels[(x, y + 1, z)] = color
+    for x in range(-3, 15):
+        for y in range(-3, 12):
+            for z in range(0, 17):
+                if (x, y, z) in head_cells or is_above_hairline(x, y, z) is False:
+                    continue
 
-    for x in range(0, 12):
-        for y in range(-1, 10):
-            put(x, y, top, HAIR_TOP)
+                reach = hair_thickness(x, y, z)
+                is_near_skull = any(
+                    (x - sx) ** 2 + (y - sy) ** 2 + (z - sz) ** 2 <= reach * reach
+                    for sx, sy, sz in skull
+                )
 
-    # Козырёк над лбом: чёлка растёт из него гранью, а не касается макушки ребром (гайд Trove).
-    for x in SKULL_X:
-        put(x, 10, top, HAIR_TOP)
+                if is_near_skull:
+                    voxels[(x, y, z)] = HAIR
 
-    for side_x in (0, 11):
-        for y in range(-1, 9):
-            for z in range(7, top):
-                put(side_x, y, z, HAIR if z >= 9 else HAIR_DARK)
+    # Чёлка до бровей прядями разной длины: брови на уровне z = 7, лицо ниже не закрывается.
+    for x, bottom in zip(range(2, 10), (9, 8, 9, 8, 8, 9, 8, 9)):
+        for z in range(bottom, 11):
+            voxels[(x, 10, z)] = HAIR
 
-    # Затылок прядями: неровный нижний край и тёмные борозды сверху вниз, иначе он читается коробкой.
-    for x in range(0, 12):
-        bottom = 3 if x % 3 == 1 else 2
-        is_groove = x % 4 == 0
+    # Вихры на макушке пологие и зачёсаны назад: прядь в два вокселя лежит, а не торчит ёжиком.
+    for x, y in ((4, 7), (7, 5), (5, 2)):
+        column_top = max(z for (cx, cy, z) in voxels if cx == x and cy == y)
+        voxels[(x, y, column_top + 1)] = HAIR_TOP
+        voxels[(x, y - 1, column_top + 1)] = HAIR_TOP
 
-        for z in range(bottom, top):
-            color = HAIR_DARK if z < 5 or is_groove else HAIR
-            put(x, -1, z, color)
+    shaded = {}
 
-    # Хохолок на макушке: без него силуэт головы сверху ровный, как у коробки.
-    for x, y in ((5, 5), (6, 5), (6, 6)):
-        put(x, y, top + 1, HAIR_TOP)
+    for (x, y, z), color in voxels.items():
+        is_exposed_top = (x, y, z + 1) not in voxels
+        is_underside = (x, y, z - 1) not in voxels and (x, y, z - 1) not in head_cells
+        is_groove = x % 3 == 0 and y <= 1
 
-    # Чёлка: пряди разной длины, края темнее — так она читается прядями, а не козырьком.
-    fringe_lengths = [2, 3, 2, 3, 3, 2, 3, 3, 2, 3]
+        if is_underside:
+            shade = HAIR_DEEP
+        elif is_exposed_top and z >= 10:
+            shade = HAIR_TOP
+        elif z <= 6 or is_groove:
+            shade = HAIR_DARK
+        else:
+            shade = color
 
-    for index, x in enumerate(SKULL_X):
-        length = fringe_lengths[index]
+        shaded[(x, y, z)] = shade
 
-        for step in range(length):
-            z = top - 1 - step
-            put(x, 10, z, HAIR_DEEP if step == length - 1 else HAIR)
+    # Сдвиг в неотрицательные координаты файла; точка крепления — та же, что у головы.
+    shift = tuple(-min(cell[axis] for cell in shaded) for axis in range(3))
+    shifted = {(x + shift[0], y + shift[1], z + shift[2]): color for (x, y, z), color in shaded.items()}
+    head_pivot_in_file = (6.0, HEAD_DEPTH / 2.0, 0.0)
+    pivot_unity = (head_pivot_in_file[0] + shift[0], head_pivot_in_file[2] + shift[2], head_pivot_in_file[1] + shift[1])
 
-    return voxels, None
+    return shifted, pivot_unity
 
 
 # ---------------------------------------------------------------- туловище, кисти, ступни
@@ -321,16 +391,15 @@ def write_meta(name, pivot_mode, detail, pivot_unity):
 
 def main():
     head_voxels, _ = head()
-    hair_voxels, _ = hair()
+    hair_voxels, hair_pivot = hair()
     face_voxels, face_size, face_pivot = face()
     torso_voxels, _ = torso()
     hand_voxels, _ = hand()
     foot_voxels, _ = foot()
 
     # Крепление головы — низ по центру всего рисунка: 12 вширь и 11 вглубь с носом.
-    # Волосы ложатся в ту же точку: их сетка на воксель глубже из-за затылка.
+    # Волосы ложатся в ту же точку, её пересчитывает hair().
     head_pivot = (6.0, 0.0, HEAD_DEPTH / 2.0)
-    hair_pivot = (6.0, 0.0, HEAD_DEPTH / 2.0 + 1.0)
 
     parts = [
         ("Head", head_voxels, None, PIVOT_CUSTOM, DETAIL_BASE, head_pivot),
