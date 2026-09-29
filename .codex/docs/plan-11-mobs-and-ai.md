@@ -314,7 +314,7 @@ Assets/_Project/Code/Client/
 
 ## Шаг 1. Общая фазовая машина действия
 
-> **Сделан 2026-09-29, ждёт контрольной точки 1.** Машина — `CombatActionStateMachine` над
+> **Сделан 2026-09-29, контрольная точка 1 принята пользователем в тот же день.** Машина — `CombatActionStateMachine` над
 > структурой `CombatActionState`, игроцкая прослойка — `PlayerCombatActions` в
 > `Shared/Gameplay/PlayerSimulation/`. Срок прерывания и раньше ехал в снимке — это конец
 > фазы `Stagger`; дыра была в гейтах удара и лука, которые смотрели только на `ActionId`.
