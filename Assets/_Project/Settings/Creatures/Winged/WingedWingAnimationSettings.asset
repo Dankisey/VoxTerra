@@ -12,19 +12,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 75fa451b7b17a3f45a60b76f910f14f7, type: 3}
   m_Name: WingedWingAnimationSettings
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Creatures.WingAnimationSettings
-  _flapsPerSecond: 2.5
+  _flapsPerSecond: 4
   _extraFlapsPerSpeed: 0.2
-  _flapDegrees: 45
-  _raisedDegrees: 10
-  _forearmBendDegrees: 25
-  _handBendDegrees: 30
-  _lagShare: 0.12
+  _topDegrees: 55
+  _bottomDegrees: 50
+  _downstrokeShare: 0.5
+  _foldLeadShare: 0.08
+  _elbowFoldDegrees: 55
+  _wristFoldDegrees: 75
+  _handCurlDegrees: 30
+  _handTwistDegrees: 35
   _foldDroopDegrees: 70
   _foldBackDegrees: 150
   _foldTimeConstant: 0.15
-  _bodyBobHeight: 0.05
+  _hoverPitchDegrees: 30
+  _cruisePitchDegrees: 5
+  _cruiseSpeed: 5
+  _bodyBobHeight: 0.06
+  _bodyRockDegrees: 5
   _bankPerAcceleration: 5
   _maxBankDegrees: 35
-  _pitchPerSpeed: 3
-  _maxPitchDegrees: 20
   _attitudeTimeConstant: 0.2
+  _headSteadyShare: 0.8
+  _legTrailDegrees: 70
+  _legSplayDegrees: 20
+  _legSwingDegrees: 12

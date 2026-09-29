@@ -50,7 +50,11 @@ namespace _Project.Code.Client.Presentation.Creatures
             if (body.HasWings)
                 FlapWings(body, isGrounded, deltaTime);
 
-            PlaceFeet(body);
+            // В полёте лапами крылатого правит полёт: они тянутся назад за перепонкой, а не поджимаются под таз.
+            bool areLegsFlown = body.HasWings && isGrounded == false;
+
+            if (areLegsFlown == false)
+                PlaceFeet(body);
         }
 
         /// <summary>Машет крыльями и держит корпус в полёте; на земле складывает крылья.</summary>

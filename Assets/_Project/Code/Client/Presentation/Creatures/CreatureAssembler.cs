@@ -58,7 +58,8 @@ namespace _Project.Code.Client.Presentation.Creatures
                 return body;
 
             WingMotion wingMotion = new WingMotion(species.Wings, wings);
-            FlightAttitude flight = new FlightAttitude(species.Wings, WingRootsMiddleOf(rig, wings));
+            List<CreatureLimb> legs = CreatureLegLayout.LegsOf(species.Rig);
+            FlightAttitude flight = new FlightAttitude(species.Wings, WingRootsMiddleOf(rig, wings), legs);
 
             return body.WithWings(wingMotion, flight);
         }

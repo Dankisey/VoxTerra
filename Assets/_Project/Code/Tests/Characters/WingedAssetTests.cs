@@ -106,6 +106,38 @@ namespace _Project.Code.Tests.Characters
                 Assert.IsNotNull(body.Rig.BoneOf(part.Bone), "часть " + part.Name + " висит на отсутствующей кости");
         }
 
+        /// <remarks>
+        /// Главное отличие перепончатого крыла от птичьего по референсам: вниз оно идёт расправленным,
+        /// вверх — сложенным в локте и запястье. Одинаковый сгиб в обе стороны пользователь прочёл птичьим.
+        /// </remarks>
+        [Test]
+        public void UpStroke_FoldsTheWingCloserThanDownStroke()
+        {
+            CreatureBody body = Assemble(new float3(0f, 20f, 0f));
+            TerrainSurfaceWorld world = new TerrainSurfaceWorld(SEED, Terrain());
+            float period = 1f / _species.Wings.FlapsPerSecond;
+            float downStrokeReach = float.MinValue;
+            float upStrokeReach = float.MaxValue;
+
+            for (int frame = 0; frame < 240; frame++)
+            {
+                CreaturePoser.Pose(body, false, period / 40f, world);
+
+                float reach = WingSpanOf(body);
+                float phase = body.Wings.Phase;
+                bool isMiddleOfDownStroke = phase > 0.2f && phase < 0.3f;
+                bool isMiddleOfUpStroke = phase > 0.7f && phase < 0.8f;
+
+                if (isMiddleOfDownStroke)
+                    downStrokeReach = math.max(downStrokeReach, reach);
+
+                if (isMiddleOfUpStroke)
+                    upStrokeReach = math.min(upStrokeReach, reach);
+            }
+
+            Assert.Less(upStrokeReach, downStrokeReach * 0.75f, "на взмахе вверх крыло не сложено: " + upStrokeReach.ToString("F2") + " против " + downStrokeReach.ToString("F2"));
+        }
+
         /// <summary>Запястье крыла за взмах уходит и выше, и ниже плеча.</summary>
         [Test]
         public void Flapping_SwingsTheWristAboveAndBelowTheShoulder()
@@ -249,6 +281,26 @@ namespace _Project.Code.Tests.Characters
             _created.Add(body.Root);
 
             return body;
+        }
+
+        /// <summary>Насколько далеко в сторону от тела выходит перепонка кисти левого крыла, в осях корня.</summary>
+        private static float WingSpanOf(CreatureBody body)
+        {
+            Transform hand = body.Rig.BoneOf(CreatureBone.LeftWingTip);
+            Transform root = body.Root.transform;
+            float widest = 0f;
+
+            foreach (MeshFilter part in hand.GetComponentsInChildren<MeshFilter>())
+            {
+                foreach (Vector3 vertex in part.sharedMesh.vertices)
+                {
+                    Vector3 local = root.InverseTransformPoint(part.transform.TransformPoint(vertex));
+
+                    widest = math.max(widest, math.abs(local.x));
+                }
+            }
+
+            return widest;
         }
 
         /// <summary>Запястье крыла — начало кости кисти, в 0.8 м от плеча.</summary>

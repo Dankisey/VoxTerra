@@ -32,63 +32,93 @@ MonoBehaviour:
   - _name: Torso
     _bone: 2
     _mesh: {fileID: -8670151273213183110, guid: 7b947c2e070695a4ea48c8a044fbe3ec, type: 3}
-    _offset: {x: 0, y: 0, z: 0.0625}
+    _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 0.36, g: 0.28, b: 0.25, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Head
     _bone: 6
     _mesh: {fileID: -8670151273213183110, guid: 67527639a8d8c4949925f5f68ee971ca, type: 3}
-    _offset: {x: 0, y: 0.03125, z: 0.15625}
+    _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 0.36, g: 0.28, b: 0.25, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+  - _name: Tail membrane
+    _bone: 1
+    _mesh: {fileID: -8670151273213183110, guid: f15ae929aede39a429f3fff87ba5a2fd, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: -15, y: 0, z: 0}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+  - _name: Left thigh
+    _bone: 15
+    _mesh: {fileID: -8670151273213183110, guid: 9d4adb59ae36c40449b8bb7597744e06, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+  - _name: Left shin
+    _bone: 16
+    _mesh: {fileID: -8670151273213183110, guid: 9d4adb59ae36c40449b8bb7597744e06, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Left foot
     _bone: 17
     _mesh: {fileID: -8670151273213183110, guid: 3aff0eb1068f7884daf89035d933ebf2, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 0.15, g: 0.12, b: 0.11, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+  - _name: Right thigh
+    _bone: 18
+    _mesh: {fileID: -8670151273213183110, guid: 9d4adb59ae36c40449b8bb7597744e06, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+  - _name: Right shin
+    _bone: 19
+    _mesh: {fileID: -8670151273213183110, guid: 9d4adb59ae36c40449b8bb7597744e06, type: 3}
+    _offset: {x: 0, y: 0, z: 0}
+    _rotation: {x: 0, y: 0, z: 0}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Right foot
     _bone: 20
     _mesh: {fileID: -8670151273213183110, guid: 3aff0eb1068f7884daf89035d933ebf2, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 0.15, g: 0.12, b: 0.11, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Left wing upper
     _bone: 29
     _mesh: {fileID: -8670151273213183110, guid: 0a90c77649e8d404482f7e77895884a5, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Left wing lower
     _bone: 30
     _mesh: {fileID: -8670151273213183110, guid: 0332fa104c21e22409dcf93377a6c53c, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
-  - _name: Left wing tip
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+  - _name: Left wing hand
     _bone: 31
-    _mesh: {fileID: -8670151273213183110, guid: a6c8b283552977746bff3bebfc4148bf, type: 3}
+    _mesh: {fileID: -8670151273213183110, guid: aeacc723800b2dd43a45c0205bf5dbdb, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Right wing upper
     _bone: 32
     _mesh: {fileID: -8670151273213183110, guid: aad24173cfce1ea44b5cf1c5cf2bc7fa, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Right wing lower
     _bone: 33
     _mesh: {fileID: -8670151273213183110, guid: d0e97c91cdf86114999157c397135a07, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
-  - _name: Right wing tip
+    _tint: {r: 1, g: 1, b: 1, a: 1}
+  - _name: Right wing hand
     _bone: 34
-    _mesh: {fileID: -8670151273213183110, guid: 39d7962e9aa1d554ba5ccae666b8cc69, type: 3}
+    _mesh: {fileID: -8670151273213183110, guid: 691019cdd2d152d4c81f785f36750d33, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
-    _tint: {r: 0.2, g: 0.15, b: 0.14, a: 1}
+    _tint: {r: 1, g: 1, b: 1, a: 1}
   _bodyFront: 0.5
   _bodyBack: -0.25
   _bodyHalfWidth: 0.15625

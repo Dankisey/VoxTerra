@@ -6,16 +6,17 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Машет крыльями существа по своей фазе, а на земле складывает их.</summary>
+    /// <summary>Машет перепончатыми крыльями по своей фазе, а на земле складывает их.</summary>
     /// <remarks>
-    /// Фаза идёт от времени, а не от пути: крыло машет и в зависании. Частота растёт со скоростью.
-    /// Режим «в воздухе / на земле» приходит снаружи — существо, которое и летает, и ходит, переключает
-    /// его само, а крылья только раскрываются и складываются вслед. Углы — от позы покоя, в которой
-    /// крыло расправлено горизонтально, поэтому за кадры не копятся.
+    /// Взмах несимметричный, как у летучей мыши: вниз крыло идёт расправленным и глубоко, вверх — сложенным
+    /// в локте и запястье, с кистью, подвёрнутой ладонью вверх и поднятой к телу. Одинаковый сгиб в обе
+    /// стороны читался птичьим. Фаза идёт от времени: крыло машет и в зависании, скорость только учащает
+    /// взмахи. Режим «в воздухе / на земле» приходит снаружи — существо, которое и летает, и ходит,
+    /// переключает его само.
     /// </remarks>
     public sealed class WingMotion
     {
-        private const float FULL_TURN = 2f * math.PI;
+        private const float HALF = 0.5f;
         private const float OPEN = 0f;
         private const float FOLDED = 1f;
         private const int SHOULDER = 0;
@@ -36,10 +37,10 @@ namespace _Project.Code.Client.Presentation.Creatures
                 _wings[index] = wings[index];
         }
 
-        /// <summary>Доля текущего взмаха, от нуля до единицы. Ноль — крыло посередине и идёт вверх.</summary>
+        /// <summary>Доля текущего взмаха, от нуля до единицы. Ноль — крыло наверху и идёт вниз.</summary>
         public float Phase => _phase;
 
-        /// <summary>Насколько крылья сложены: ноль — раскрыты в полёте, единица — сложены на земле.</summary>
+        /// <summary>Насколько крылья сложены на земле: ноль — раскрыты в полёте, единица — сложены.</summary>
         public float FoldWeight => _foldWeight;
 
         public void Advance(float flightSpeed, bool isGrounded, float deltaTime)
@@ -62,41 +63,88 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        /// <summary>Подъём кости над её родителем в полёте, в градусах. Вверх — положительный.</summary>
-        /// <remarks>Плечо машет целиком, каждая следующая кость гнётся и отстаёт на долю взмаха.</remarks>
-        public float LiftDegreesOf(int boneIndex)
+        /// <summary>Подъём плеча над позой покоя, в градусах: наверху взмаха — вверх, внизу — глубоко вниз.</summary>
+        /// <remarks>Косинусная доводка у краёв: крыло тормозит перед разворотом, а не отскакивает от него.</remarks>
+        public float ShoulderLiftDegrees()
         {
-            float lagged = _phase - _settings.LagShare * boneIndex;
-            float wave = math.sin(FULL_TURN * lagged);
+            float downstroke = _settings.DownstrokeShare;
+            bool isGoingDown = _phase < downstroke;
+            float progress = isGoingDown ? _phase / downstroke : (_phase - downstroke) / (1f - downstroke);
+            float eased = (1f - math.cos(math.PI * progress)) * HALF;
+            float top = _settings.TopDegrees;
+            float bottom = -_settings.BottomDegrees;
 
-            switch (boneIndex)
-            {
-                case SHOULDER:
-                    return _settings.RaisedDegrees + _settings.FlapDegrees * wave;
+            return isGoingDown ? math.lerp(top, bottom, eased) : math.lerp(bottom, top, eased);
+        }
 
-                case FOREARM:
-                    return _settings.ForearmBendDegrees * wave;
+        /// <summary>Насколько крыло сложено в полёте: ноль на взмахе вниз, единица в середине взмаха вверх.</summary>
+        /// <remarks>Складывание начинается чуть раньше нижней точки и кончается к верхней — крыло раскрывается под новый взмах вниз.</remarks>
+        public float StrokeFold()
+        {
+            float foldStart = _settings.DownstrokeShare - _settings.FoldLeadShare;
 
-                default:
-                    return _settings.HandBendDegrees * wave;
-            }
+            if (_phase < foldStart)
+                return 0f;
+
+            float progress = (_phase - foldStart) / (1f - foldStart);
+
+            return math.sin(math.PI * progress);
         }
 
         private Quaternion TurnOf(CreatureBodySide side, int boneIndex)
         {
             float outward = side == CreatureBodySide.Left ? -1f : 1f;
-            float lift = math.lerp(LiftDegreesOf(boneIndex), FoldedLiftDegreesOf(boneIndex), _foldWeight);
-            float back = FoldedBackDegreesOf(boneIndex) * _foldWeight;
+            float strokeFold = StrokeFold();
+            float lift = math.lerp(FlightLiftDegreesOf(boneIndex, strokeFold), FoldedLiftDegreesOf(boneIndex), _foldWeight);
+            float back = math.lerp(FlightBackDegreesOf(boneIndex, strokeFold), FoldedBackDegreesOf(boneIndex), _foldWeight);
+            float twist = FlightTwistDegreesOf(boneIndex, strokeFold) * (1f - _foldWeight);
 
-            // Подъём — вокруг оси вперёд, складывание — вокруг оси вверх, то есть в плоскости крыла.
-            // Для правого крыла положительный угол поднимает и уводит назад, для левого — наоборот.
-            Quaternion lifted = Quaternion.AngleAxis(lift * outward, Vector3.forward);
+            // Подъём — вокруг оси вперёд, заводка назад — вокруг оси вверх, то есть в плоскости крыла,
+            // поворот ладонью вверх — вокруг оси вбок. Для правого крыла положительные углы поднимают
+            // и уводят назад, для левого подъём и заводка зеркальны, а поворот ладонью вверх — нет.
             Quaternion foldedBack = Quaternion.AngleAxis(back * outward, Vector3.up);
+            Quaternion lifted = Quaternion.AngleAxis(lift * outward, Vector3.forward);
+            Quaternion twisted = Quaternion.AngleAxis(twist, Vector3.right);
 
-            return foldedBack * lifted;
+            return foldedBack * lifted * twisted;
         }
 
-        /// <summary>Сложенное крыло висит вдоль тела: плечо опущено, остальные кости лежат на нём.</summary>
+        private float FlightLiftDegreesOf(int boneIndex, float strokeFold)
+        {
+            switch (boneIndex)
+            {
+                case SHOULDER:
+                    return ShoulderLiftDegrees();
+
+                case FOREARM:
+                    return 0f;
+
+                default:
+                    return _settings.HandCurlDegrees * strokeFold;
+            }
+        }
+
+        private float FlightBackDegreesOf(int boneIndex, float strokeFold)
+        {
+            switch (boneIndex)
+            {
+                case SHOULDER:
+                    return 0f;
+
+                case FOREARM:
+                    return _settings.ElbowFoldDegrees * strokeFold;
+
+                default:
+                    return _settings.WristFoldDegrees * strokeFold;
+            }
+        }
+
+        private float FlightTwistDegreesOf(int boneIndex, float strokeFold)
+        {
+            return boneIndex > FOREARM ? _settings.HandTwistDegrees * strokeFold : 0f;
+        }
+
+        /// <summary>Сложенное на земле крыло висит вдоль тела: плечо опущено, остальные кости лежат на нём.</summary>
         private float FoldedLiftDegreesOf(int boneIndex)
         {
             return boneIndex == SHOULDER ? -_settings.FoldDroopDegrees : 0f;
