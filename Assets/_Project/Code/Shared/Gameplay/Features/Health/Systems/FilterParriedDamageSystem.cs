@@ -11,7 +11,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
     /// не выпускаются: процессоры стоят выше по тику и запрос уже не увидят, а очистка его снесёт.
     /// Поэтому остаётся отложенный запрос, и его выпускает <c>EmitParryRepliesSystem</c> следующим тиком.
     /// Стоит до неуязвимости — иначе ответ потерялся бы. Окно ловит один удар: пойманный удар
-    /// снимает статус с окном целиком.
+    /// снимает статус с окном целиком, а тик удара остаётся на цели — по нему предсказание,
+    /// опоздавшее к закрытию окна, узнаёт отбитый удар.
     /// </remarks>
     public sealed class FilterParriedDamageSystem : IteratingSystem
     {
@@ -44,6 +45,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
             entity.isDamageParried = true;
             StatusRemover.RemoveAt(target, windowIndex);
+            target.ReplaceParryCaughtAtTick(judgedTick);
             EndGuard(target, tick);
 
             if (attacker != null)

@@ -114,10 +114,10 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <remarks>Ножны спрашиваются отдельно: лук в руке всегда, и иначе любая способность лучника уехала бы в кисть с луком.</remarks>
         private bool IsAbilityArmed => _weapon != null && _weapon.StowsInGuard && IsHoldingWeapon;
 
-        /// <summary>Окно парирования — срок сервера из поля моста; удар, пойманный окном, цифры не рисует.</summary>
-        public bool IsParrying(uint tick)
+        /// <summary>Отбит ли удар, сделанный на этом тике; отбитый удар цифры не рисует.</summary>
+        public bool IsStrikeParriedAt(uint strikeTick)
         {
-            return IsAlive && _bridge.IsParrying(tick);
+            return IsAlive && _bridge.IsStrikeParriedAt(strikeTick);
         }
 
         public bool IsInvulnerable(uint tick)

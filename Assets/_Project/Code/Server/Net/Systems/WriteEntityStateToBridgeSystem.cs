@@ -31,6 +31,7 @@ namespace _Project.Code.Server.Net.Systems
 
             uint invulnerableUntilTick = CombatInvulnerability.UntilTick(entity, _definitions);
             uint parryUntilTick = ParryWindowRules.UntilTick(entity, _definitions);
+            uint parryCaughtAtTick = ParryWindowRules.CaughtAtTick(entity);
             uint invisibleUntilTick = CombatInvisibility.UntilTick(entity, _definitions);
             uint markedUntilTick = CombatMark.UntilTick(entity, _definitions);
             float damageDealtMultiplier = CombatDamage.DealtMultiplierOf(entity);
@@ -43,6 +44,7 @@ namespace _Project.Code.Server.Net.Systems
                 entity.isDead,
                 invulnerableUntilTick,
                 parryUntilTick,
+                parryCaughtAtTick,
                 invisibleUntilTick,
                 markedUntilTick,
                 damageDealtMultiplier,

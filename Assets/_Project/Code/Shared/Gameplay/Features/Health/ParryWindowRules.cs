@@ -13,6 +13,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     public static class ParryWindowRules
     {
         public const int NO_WINDOW = LastingEffectFinder.NOT_FOUND;
+        public const uint NEVER_CAUGHT = 0u;
 
         /// <summary>Слот статуса, чьё окно открыто в данный тик; <see cref="NO_WINDOW"/> — такого нет.</summary>
         public static int OpenWindowAt(GameEntity target, CombatCatalogData definitions, uint tick)
@@ -31,6 +32,29 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public static uint UntilTick(GameEntity target, CombatCatalogData definitions)
         {
             return LastingEffectFinder.LatestEndOf<ParryWindowLastingEffectData>(target, definitions);
+        }
+
+        public static uint CaughtAtTick(GameEntity target)
+        {
+            return target.hasParryCaughtAtTick ? target.parryCaughtAtTick.Value : NEVER_CAUGHT;
+        }
+
+        /// <remarks>Срок едет полем моста, а начала окна зритель не знает: судится только конец.</remarks>
+        public static bool IsOpenAt(uint untilTick, uint tick)
+        {
+            return tick < untilTick;
+        }
+
+        /// <remarks>
+        /// Пойманный удар закрывает окно тем же тиком, а предсказание на хосте судит его уже после:
+        /// по одному сроку окна оно рисовало попадание рядом с искрами. Удар на тике поимки поэтому
+        /// остаётся отбитым, хотя окна уже нет.
+        /// </remarks>
+        public static bool IsStrikeParriedAt(uint untilTick, uint caughtAtTick, uint strikeTick)
+        {
+            bool wasCaughtOnStrikeTick = caughtAtTick != NEVER_CAUGHT && caughtAtTick == strikeTick;
+
+            return IsOpenAt(untilTick, strikeTick) || wasCaughtOnStrikeTick;
         }
 
         public static uint JudgedTickOf(DamageRequestComponent request, GameEntity attacker, uint currentTick)

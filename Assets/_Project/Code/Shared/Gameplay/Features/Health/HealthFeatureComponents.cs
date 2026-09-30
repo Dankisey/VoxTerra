@@ -61,6 +61,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public ushort EffectSetId;
     }
 
+    /// <summary>Тик удара, который поймало окно парирования; ноль — не ловило ни разу.</summary>
+    /// <remarks>
+    /// Пойманный удар снимает окно, и срок в мосту обнуляется тем же тиком. Предсказание, которое
+    /// судит этот удар позже в кадре, — на хосте так всегда — узнаёт его по этому тику.
+    /// </remarks>
+    [Game]
+    public sealed class ParryCaughtAtTickComponent : IComponent
+    {
+        public uint Value;
+    }
+
     /// <summary>Погашен парированием: урона не будет.</summary>
     [Game]
     public sealed class DamageParriedComponent : IComponent

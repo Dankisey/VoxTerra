@@ -87,6 +87,12 @@ namespace _Project.Code.Shared.Net
         private readonly SyncVar<uint> _invulnerableUntilTick = new SyncVar<uint>();
         private readonly SyncVar<uint> _parryUntilTick = new SyncVar<uint>();
 
+        /// <remarks>
+        /// Пойманный удар обнуляет срок окна тем же тиком, и без этого поля предсказание, судящее
+        /// удар после сервера, — хост — рисовало бы попадание рядом с искрами.
+        /// </remarks>
+        private readonly SyncVar<uint> _parryCaughtAtTick = new SyncVar<uint>();
+
         /// <remarks>Владелец тоже берёт его отсюда: невидимость выдаёт сервер, предсказывать нечего.</remarks>
         private readonly SyncVar<uint> _invisibleUntilTick = new SyncVar<uint>();
 
@@ -389,9 +395,23 @@ namespace _Project.Code.Shared.Net
             return tick < _markedUntilTick.Value;
         }
 
+        /// <remarks>Открыто ли окно сейчас — вопрос обводки: пойманный удар её гасит.</remarks>
         public bool IsParrying(uint tick)
         {
-            return tick < _parryUntilTick.Value;
+            return Gameplay.Features.Health.ParryWindowRules.IsOpenAt(_parryUntilTick.Value, tick);
+        }
+
+        /// <remarks>
+        /// Вопрос предсказанного удара, а не обводки: окно, поймавшее этот самый удар, уже закрыто,
+        /// а удар всё равно отбит.
+        /// </remarks>
+        public bool IsStrikeParriedAt(uint strikeTick)
+        {
+            return Gameplay.Features.Health.ParryWindowRules.IsStrikeParriedAt(
+                _parryUntilTick.Value,
+                _parryCaughtAtTick.Value,
+                strikeTick
+            );
         }
 
         /// <summary>
@@ -469,6 +489,7 @@ namespace _Project.Code.Shared.Net
             bool isDead,
             uint invulnerableUntilTick,
             uint parryUntilTick,
+            uint parryCaughtAtTick,
             uint invisibleUntilTick,
             uint markedUntilTick,
             float damageDealtMultiplier,
@@ -481,6 +502,7 @@ namespace _Project.Code.Shared.Net
             _isDead.Value = isDead;
             _invulnerableUntilTick.Value = invulnerableUntilTick;
             _parryUntilTick.Value = parryUntilTick;
+            _parryCaughtAtTick.Value = parryCaughtAtTick;
             _invisibleUntilTick.Value = invisibleUntilTick;
             _markedUntilTick.Value = markedUntilTick;
             _damageDealtMultiplier.Value = damageDealtMultiplier;

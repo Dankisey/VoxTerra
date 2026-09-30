@@ -412,6 +412,60 @@ namespace _Project.Code.Tests.Combat
             parry.TearDown();
         }
 
+        /// <remarks>
+        /// Запоминается тик самого удара, а не тик прихода: его же спрашивает предсказание владельца.
+        /// </remarks>
+        [Test]
+        public void Parry_RemembersTheTickOfTheStrikeItCaught()
+        {
+            GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
+            GameEntity defender = CreateCombatant(2u, 100f, 2, true);
+            Systems parry = CreateParryPipeline();
+
+            OpenParryWindow(parry, defender, PARRY_OPENED_AT_TICK);
+
+            Assert.That(ParryWindowRules.CaughtAtTick(defender), Is.EqualTo(ParryWindowRules.NEVER_CAUGHT), "окно ещё ничего не ловило");
+
+            StrikeWithKatana(parry, attacker, defender, claimedTick: 20u, arrivalTick: 30u);
+
+            Assert.That(ParryWindowRules.CaughtAtTick(defender), Is.EqualTo(20u), "окно обязано запомнить тик пойманного удара");
+            parry.TearDown();
+        }
+
+        /// <remarks>
+        /// На хосте предсказание судит удар уже после сервера, когда пойманный удар окно закрыл,
+        /// и по одному сроку окна рисовало попадание рядом с искрами. Удар на тике поимки обязан
+        /// остаться отбитым, а удар следующего тика по закрытому окну — нет.
+        /// </remarks>
+        [Test]
+        public void ParryRules_StrikeOnTheCaughtTickStaysParried_TheNextOneDoesNot()
+        {
+            uint closedWindowUntilTick = 0u;
+            uint caughtAtTick = 20u;
+            uint nextTick = caughtAtTick + 1u;
+
+            bool isCaughtStrikeParried = ParryWindowRules.IsStrikeParriedAt(closedWindowUntilTick, caughtAtTick, caughtAtTick);
+            bool isNextStrikeParried = ParryWindowRules.IsStrikeParriedAt(closedWindowUntilTick, caughtAtTick, nextTick);
+
+            Assert.That(isCaughtStrikeParried, Is.True, "пойманный удар остаётся отбитым после закрытия окна");
+            Assert.That(isNextStrikeParried, Is.False, "закрытое окно не отбивает следующий удар");
+        }
+
+        [Test]
+        public void ParryRules_OpenWindowParriesAStrike_NeverCaughtDoesNotParryTickZero()
+        {
+            uint openWindowUntilTick = 28u;
+            uint strikeTick = 20u;
+            uint noWindowUntilTick = 0u;
+            uint firstTick = 0u;
+
+            bool isStrikeInOpenWindowParried = ParryWindowRules.IsStrikeParriedAt(openWindowUntilTick, ParryWindowRules.NEVER_CAUGHT, strikeTick);
+            bool isFirstTickParriedWithoutWindow = ParryWindowRules.IsStrikeParriedAt(noWindowUntilTick, ParryWindowRules.NEVER_CAUGHT, firstTick);
+
+            Assert.That(isStrikeInOpenWindowParried, Is.True, "удар внутри открытого окна отбит");
+            Assert.That(isFirstTickParriedWithoutWindow, Is.False, "«не ловило» не должно совпасть с нулевым тиком удара");
+        }
+
         private Systems CreateParryPipeline()
         {
             Systems systems = new Systems();

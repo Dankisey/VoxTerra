@@ -56,27 +56,28 @@ public static class GameComponentsLookup {
     public const int HealRequest = 45;
     public const int Health = 46;
     public const int LastDamagedTick = 47;
-    public const int ParryReplyRequest = 48;
-    public const int PvPEnabled = 49;
-    public const int RespawnAtTick = 50;
-    public const int SpawnPosition = 51;
-    public const int SyncedDamageMultipliers = 52;
-    public const int TeamId = 53;
-    public const int MeleeHitRecord = 54;
-    public const int CapsuleShape = 55;
-    public const int Projectile = 56;
-    public const int SimulationTick = 57;
-    public const int CombatStatModifiers = 58;
-    public const int CombatStats = 59;
-    public const int CombatStatsDirty = 60;
-    public const int MoveSpeed = 61;
-    public const int CombatStatuses = 62;
-    public const int StatusApplyRequest = 63;
-    public const int StatusDispelRequest = 64;
-    public const int Zone = 65;
-    public const int ZoneSpawnRequest = 66;
+    public const int ParryCaughtAtTick = 48;
+    public const int ParryReplyRequest = 49;
+    public const int PvPEnabled = 50;
+    public const int RespawnAtTick = 51;
+    public const int SpawnPosition = 52;
+    public const int SyncedDamageMultipliers = 53;
+    public const int TeamId = 54;
+    public const int MeleeHitRecord = 55;
+    public const int CapsuleShape = 56;
+    public const int Projectile = 57;
+    public const int SimulationTick = 58;
+    public const int CombatStatModifiers = 59;
+    public const int CombatStats = 60;
+    public const int CombatStatsDirty = 61;
+    public const int MoveSpeed = 62;
+    public const int CombatStatuses = 63;
+    public const int StatusApplyRequest = 64;
+    public const int StatusDispelRequest = 65;
+    public const int Zone = 66;
+    public const int ZoneSpawnRequest = 67;
 
-    public const int TotalComponents = 67;
+    public const int TotalComponents = 68;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -127,6 +128,7 @@ public static class GameComponentsLookup {
         "HealRequest",
         "Health",
         "LastDamagedTick",
+        "ParryCaughtAtTick",
         "ParryReplyRequest",
         "PvPEnabled",
         "RespawnAtTick",
@@ -197,6 +199,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Health.HealRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.HealthComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.LastDamagedTickComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryCaughtAtTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.ParryReplyRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.PvPEnabledComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.RespawnAtTickComponent),

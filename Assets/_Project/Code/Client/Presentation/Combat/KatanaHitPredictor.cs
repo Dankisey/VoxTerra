@@ -141,7 +141,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _alreadyHitTargets.Add(target.NetworkId);
 
             // Окно парирования едет полем моста: отбитый удар владелец показывает сам, без цифры.
-            if (target.IsParrying(strike.Tick))
+            if (target.IsStrikeParriedAt(strike.Tick))
             {
                 parries.Add(new CombatParryMessage(
                     target.NetworkId,
