@@ -122,14 +122,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         /// </remarks>
         public static PlayerSimulationState Use(PlayerSimulationState state, AbilityDefinition definition, int slot, uint tick)
         {
-            bool isRechargeIdle = tick >= ReadyAtTick(state, slot);
+            uint readyAtTick = ReadyAtTickWhenRecharging(ReadyAtTick(state, slot), definition, tick);
 
             state = WithCharges(state, slot, Charges(state, slot) - 1);
 
-            if (isRechargeIdle)
-                state = WithReadyAtTick(state, slot, tick + (uint)definition.CooldownTicks);
+            return WithReadyAtTick(state, slot, readyAtTick);
+        }
 
-            return state;
+        /// <summary>Срок заряда слота, которому с этого тика заряда не хватает.</summary>
+        /// <remarks>
+        /// Идущий откат остаётся как был, простаивающий заводится от этого тика. Одно правило
+        /// и для траты, и для смены способности в слоте: разойдясь, они дали бы разный откат.
+        /// </remarks>
+        public static uint ReadyAtTickWhenRecharging(uint readyAtTick, AbilityDefinition definition, uint tick)
+        {
+            bool isRechargeIdle = tick >= readyAtTick;
+
+            return isRechargeIdle ? tick + (uint)definition.CooldownTicks : readyAtTick;
         }
 
         /// <summary>Тик, с которого способность бьёт: конец замаха, но не раньше следующего тика.</summary>

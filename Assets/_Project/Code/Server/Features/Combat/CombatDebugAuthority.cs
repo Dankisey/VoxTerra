@@ -88,25 +88,32 @@ namespace _Project.Code.Server.Features.Combat
                 bridge.WriteTeam(teamId, isPvPEnabled);
         }
 
-        /// <remarks>Пустой слот участвует в переборе: игрок начнёт игру именно с такими слотами.</remarks>
+        /// <remarks>
+        /// Пустой слот участвует в переборе: игрок начнёт игру именно с такими слотами.
+        /// В бою запрос молча пропадает, а заряды и откат новой способности решает <see cref="AbilitySlotSwapper"/>.
+        /// </remarks>
         private void SwapAbility(GameEntity entity, int slot)
         {
             IReadOnlyList<AbilityDefinition> abilities = _catalog.Definitions.Abilities;
-            bool canSwap = entity.hasAbilityLoadout && entity.hasNetworkId && abilities.Count > 0;
+            bool canSwap = entity.hasAbilityLoadout && entity.hasNetworkId && _game.hasSimulationTick && abilities.Count > 0;
 
             if (canSwap == false)
                 return;
 
-            AbilityLoadoutComponent loadout = entity.abilityLoadout;
-            ushort next = NextAbilityId(abilities, IdAt(loadout, slot));
-            ushort first = slot == FIRST_SLOT ? next : loadout.AbilityOneId;
-            ushort second = slot == SECOND_SLOT ? next : loadout.AbilityTwoId;
-            ushort third = slot == THIRD_SLOT ? next : loadout.AbilityThreeId;
+            uint tick = (uint)_game.simulationTick.Value;
 
-            entity.ReplaceAbilityLoadout(first, second, third);
+            if (AbilitySlotSwapper.CanSwap(entity, tick) == false)
+                return;
+
+            ushort nextId = NextAbilityId(abilities, IdAt(entity.abilityLoadout, slot));
+            AbilityDefinition next = _catalog.Definitions.AbilityById(nextId);
+
+            AbilitySlotSwapper.PutInSlot(entity, slot, next, tick);
+
+            AbilityLoadoutComponent loadout = entity.abilityLoadout;
 
             if (_objects.TryGetBridge(entity.networkId.Value, out PlayerNetworkBridge bridge))
-                bridge.WriteAbilityLoadout(new AbilityLoadout(first, second, third));
+                bridge.WriteAbilityLoadout(new AbilityLoadout(loadout.AbilityOneId, loadout.AbilityTwoId, loadout.AbilityThreeId));
         }
 
         /// <summary>Следующий номер по списку каталога; за последним идёт пустой слот.</summary>
