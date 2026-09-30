@@ -8,7 +8,16 @@ namespace _Project.Code.Shared.Combat
     /// </remarks>
     public struct CombatActionState
     {
+        /// <summary>Вид действия: удар катаны, лук, рывок, способность.</summary>
         public ushort ActionId;
+
+        /// <summary>Номер боевого действия (<see cref="CombatActionDefinition"/>); ноль — у действия его нет.</summary>
+        /// <remarks>
+        /// По нему определение находится одним поиском в каталоге — у игрока, у моба и в отображении
+        /// одинаково, без знания, чей это слот или чьё оружие. Лук и рывок боевыми действиями ещё
+        /// не стали и несут ноль.
+        /// </remarks>
+        public ushort DefinitionId;
 
         public byte PhaseIndex;
 

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Проверяет числа и эффекты способностей, статусов, снарядов и зон.</summary>
+    /// <remarks>Фазы и инструкции способности проверяет общий <see cref="CombatActionValidator"/>.</remarks>
     public static class CombatDefinitionsValidator
     {
         private const int MIN_CHARGES = 1;
@@ -19,9 +19,6 @@ namespace _Project.Code.Shared.Combat
 
             string owner = "Способность " + ability.Id;
 
-            if (ability.Targeting == null)
-                errors.Add(owner + ": targeting не задан или потерян");
-
             if (ability.CooldownTicks < 0)
                 errors.Add(owner + ": cooldown не может быть отрицательным");
 
@@ -33,24 +30,7 @@ namespace _Project.Code.Shared.Combat
             if (hasUnrecoverableCharges)
                 errors.Add(owner + ": запас зарядов без отката не восстанавливается");
 
-            bool hasNegativePhase = ability.WindupTicks < 0 || ability.ActiveTicks < 0 || ability.RecoveryTicks < 0;
-
-            if (hasNegativePhase)
-                errors.Add(owner + ": длительности фаз не могут быть отрицательными");
-
-            bool hasEffectsWithoutActivePhase = ability.ActiveTicks == 0 && ability.Effects.Count > 0;
-
-            if (hasEffectsWithoutActivePhase)
-                errors.Add(owner + ": эффекты не выпустятся без активной фазы");
-
-            // Номер снаряда в ключе предсказания ограничен битами: лишний снаряд получил бы ключ первого.
-            bool hasTooManyProjectiles = ProjectileCountOf(ability) > ProjectilePredictionKey.MAX_PROJECTILES_PER_ACTION;
-
-            if (hasTooManyProjectiles)
-                errors.Add(owner + ": снарядов больше, чем различает ключ предсказания");
-
-            CombatTargetingValidator.Validate(ability.Targeting, owner, errors);
-            CombatEffectsValidator.ValidateRequired(ability.Effects, owner, knownIds, errors);
+            CombatActionValidator.Validate(ability, owner, knownIds, errors);
         }
 
         public static void ValidateStatus(StatusDefinition status, CombatCatalogKnownIds knownIds, List<string> errors)
@@ -149,20 +129,6 @@ namespace _Project.Code.Shared.Combat
             string owner = "Набор эффектов " + effectSet.Id;
 
             CombatEffectsValidator.Validate(effectSet.Effects, owner, knownIds, errors);
-        }
-
-        /// <summary>Сколько снарядов выпускает способность: по одному на каждый эффект «выпустить снаряд».</summary>
-        private static int ProjectileCountOf(AbilityDefinition ability)
-        {
-            int count = 0;
-
-            foreach (CombatEffectData effect in ability.Effects)
-            {
-                if (effect is SpawnProjectileCombatEffectData)
-                    count++;
-            }
-
-            return count;
         }
     }
 }

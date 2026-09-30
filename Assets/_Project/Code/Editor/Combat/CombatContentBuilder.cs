@@ -21,6 +21,7 @@ namespace _Project.Code.Editor.Combat
         private const string STATUSES = "Statuses";
         private const string PROJECTILES = "Projectiles";
         private const string ABILITIES = "Abilities";
+        private const string ACTIONS = "Actions";
         private const string WEAPONS = "Weapons";
         private const string ZONES = "Zones";
         private const string EFFECT_SETS = "EffectSets";
@@ -37,6 +38,7 @@ namespace _Project.Code.Editor.Combat
             EnsureFolder(STATUSES);
             EnsureFolder(PROJECTILES);
             EnsureFolder(ABILITIES);
+            EnsureFolder(ACTIONS);
             EnsureFolder(WEAPONS);
             EnsureFolder(ZONES);
             EnsureFolder(EFFECT_SETS);
@@ -47,6 +49,7 @@ namespace _Project.Code.Editor.Combat
             Write(EFFECT_SETS, definitions.EffectSets, assetOf, written);
             Write(PROJECTILES, definitions.Projectiles, assetOf, written);
             Write(ABILITIES, definitions.Abilities, assetOf, written);
+            Write(ACTIONS, definitions.Actions, assetOf, written);
             Write(WEAPONS, definitions.Weapons, assetOf, written);
             Write(ZONES, definitions.Zones, assetOf, written);
 

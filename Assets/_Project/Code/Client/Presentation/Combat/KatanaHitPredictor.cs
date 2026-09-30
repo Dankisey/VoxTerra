@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Health;
-using _Project.Code.Shared.Gameplay.Features.Melee;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -16,7 +16,10 @@ namespace _Project.Code.Client.Presentation.Combat
     /// <summary>Находит, по кому сейчас попадает катана владельца, той же геометрией, что и сервер.</summary>
     /// <remarks>
     /// Сам ничего не показывает: попадания и отбитые удары складывает в списки, а рисует их
-    /// сервис попаданий. Одна цель задевается одним запуском действия один раз.
+    /// сервис попаданий. Одна цель задевается одной инструкцией одного запуска действия один раз.
+    /// Когда бьёт удар и какой фигурой, говорят инструкции его боевого действия — те же, по которым
+    /// эффекты выпускает сервер (<see cref="ActionTriggerClock"/>). Предсказываются только удары оружия:
+    /// сервер помечает предсказанными только их (<c>CombatActionSource</c>).
     /// </remarks>
     public sealed class KatanaHitPredictor
     {
@@ -25,6 +28,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private const float WHOLE_BODY_MULTIPLIER = 1f;
         private const uint NO_NETWORK_ID = 0u;
         private const bool CAN_MATCH_PREDICTION = true;
+        private const int INSTRUCTION_KEY_SHIFT = 32;
 
         private readonly NetworkManager _network;
         private readonly GameContext _game;
@@ -33,7 +37,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly IWorld _world;
         private readonly List<CharacterView> _targets = new List<CharacterView>(INITIAL_TARGET_CAPACITY);
         private readonly List<CombatHitShape> _targetBody = new List<CombatHitShape>(1);
-        private readonly HashSet<uint> _alreadyHitTargets = new HashSet<uint>();
+        private readonly HashSet<ulong> _alreadyHitTargets = new HashSet<ulong>();
 
         private readonly Comparison<CharacterView> _byNetworkId =
             (left, right) => left.NetworkId.CompareTo(right.NetworkId);
@@ -63,19 +67,19 @@ namespace _Project.Code.Client.Presentation.Combat
             if (owner == null || owner.TryGetSimulationState(out PlayerSimulationState state) == false)
                 return;
 
-            bool isCutting = state.Action.ActionId == (ushort)CombatActionId.Katana
-                && state.Action.PhaseIndex == (byte)CombatActionPhase.Active;
+            bool isWeaponStrike = state.Action.ActionId == (ushort)CombatActionId.Katana;
 
-            if (isCutting == false)
+            if (isWeaponStrike == false)
                 return;
 
+            CombatActionDefinition strike = _combatCatalog.Definitions.ActionById(state.Action.DefinitionId);
             GameEntity ownerEntity = _game.GetEntityWithNetworkId(owner.NetworkId);
 
-            if (ownerEntity == null)
+            if (strike == null || ownerEntity == null)
                 return;
 
             // Тик тот же, в котором этот шаг судит сервер, иначе у неуязвимости цели другой ответ.
-            uint tick = KatanaStrikeTiming.JudgedTickOf(ownerEntity, _network.TimeManager.Tick);
+            uint tick = ActionStepTiming.JudgedTickOf(ownerEntity, _network.TimeManager.Tick);
 
             // В кадрах одного тика геометрия не меняется: пересчёт дал бы тот же ответ.
             if (tick == _lastJudgedTick)
@@ -83,21 +87,46 @@ namespace _Project.Code.Client.Presentation.Combat
 
             _lastJudgedTick = tick;
             ForgetTargetsOfPreviousAction(state.Action.ActionInstanceId);
-
-            if (TryFindStrike(owner, state, out CombatActionTiming strike) == false)
-                return;
-
-            CombatHitShape attack = strike.HitShape.ToWorld(owner.FeetPosition, state.Action.LockedYaw);
-            StrikeContext context = new StrikeContext(owner, ownerEntity, state, strike, attack, tick);
             CollectTargets(owner.NetworkId);
 
-            foreach (CharacterView target in _targets)
-                PredictHit(context, target, hits, parries);
+            for (int index = 0; index < strike.Instructions.Count; index++)
+            {
+                ActionInstructionData instruction = strike.Instructions[index];
+
+                if (TryGetCutAt(strike, instruction, state.Action.ActionStartedAtTick, tick, out CombatHitShapeDefinition cutVolume) == false)
+                    continue;
+
+                CombatHitShape attack = cutVolume.ToWorld(owner.FeetPosition, state.Action.LockedYaw);
+                StrikeContext context = new StrikeContext(owner, ownerEntity, state, instruction, index, attack, tick);
+
+                foreach (CharacterView target in _targets)
+                    PredictHit(context, target, hits, parries);
+            }
         }
 
         public void Clear()
         {
             _alreadyHitTargets.Clear();
+        }
+
+        /// <summary>Режет ли инструкция объёмом удара в этот тик, и каким объёмом.</summary>
+        private static bool TryGetCutAt(
+            CombatActionDefinition strike,
+            ActionInstructionData instruction,
+            uint actionStartedAtTick,
+            uint tick,
+            out CombatHitShapeDefinition volume
+        )
+        {
+            StrikeVolumeCombatTargetingData cut = instruction == null ? null : instruction.Targeting as StrikeVolumeCombatTargetingData;
+            volume = cut == null ? null : cut.Volume;
+
+            if (volume == null)
+                return false;
+
+            bool firesNow = ActionTriggerClock.FiresAt(instruction.Trigger, strike, actionStartedAtTick, tick);
+
+            return firesNow;
         }
 
         private void ForgetTargetsOfPreviousAction(uint actionInstanceId)
@@ -109,19 +138,6 @@ namespace _Project.Code.Client.Presentation.Combat
             _alreadyHitTargets.Clear();
         }
 
-        private bool TryFindStrike(CharacterView owner, PlayerSimulationState state, out CombatActionTiming strike)
-        {
-            strike = null;
-            MeleeWeaponDefinition weapon = _combatCatalog.Definitions.MeleeWeaponById(owner.EquippedWeaponId);
-
-            if (weapon == null || state.Action.ComboIndex >= weapon.Actions.Count)
-                return false;
-
-            strike = weapon.Actions[state.Action.ComboIndex];
-
-            return strike.HitShape != null;
-        }
-
         private void PredictHit(
             StrikeContext strike,
             CharacterView target,
@@ -129,7 +145,9 @@ namespace _Project.Code.Client.Presentation.Combat
             List<CombatParryMessage> parries
         )
         {
-            if (_alreadyHitTargets.Contains(target.NetworkId))
+            ulong hitKey = HitKeyOf(strike.InstructionIndex, target.NetworkId);
+
+            if (_alreadyHitTargets.Contains(hitKey))
                 return;
 
             if (CanDamage(strike.Owner, target, strike.Tick) == false)
@@ -138,7 +156,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (TryHit(strike, target, out CombatHitResult hit) == false)
                 return;
 
-            _alreadyHitTargets.Add(target.NetworkId);
+            _alreadyHitTargets.Add(hitKey);
 
             // Окно парирования едет полем моста: отбитый удар владелец показывает сам, без цифры.
             if (target.IsStrikeParriedAt(strike.Tick))
@@ -147,7 +165,7 @@ namespace _Project.Code.Client.Presentation.Combat
                     target.NetworkId,
                     strike.Owner.NetworkId,
                     hit.TargetPoint,
-                    strike.State.Action.ClaimedTick
+                    strike.Tick
                 ));
 
                 return;
@@ -207,9 +225,11 @@ namespace _Project.Code.Client.Presentation.Combat
             Vector3 direction = HorizontalDirection(strike.Owner.FeetPosition, target.FeetPosition);
             GameEntity targetEntity = _game.GetEntityWithNetworkId(target.NetworkId);
 
-            for (int effectIndex = 0; effectIndex < strike.Timing.Effects.Count; effectIndex++)
+            IReadOnlyList<CombatEffectData> effects = strike.Instruction.Effects;
+
+            for (int effectIndex = 0; effectIndex < effects.Count; effectIndex++)
             {
-                DamageCombatEffectData damage = strike.Timing.Effects[effectIndex] as DamageCombatEffectData;
+                DamageCombatEffectData damage = effects[effectIndex] as DamageCombatEffectData;
 
                 if (damage == null)
                     continue;
@@ -222,13 +242,18 @@ namespace _Project.Code.Client.Presentation.Combat
                     CombatSourceKind.Action,
                     strike.State.Action.ActionId,
                     (ushort)effectIndex,
-                    strike.State.Action.ClaimedTick,
+                    strike.Tick,
                     amount,
                     hit.TargetPoint,
                     direction,
                     CAN_MATCH_PREDICTION
                 ));
             }
+        }
+
+        private static ulong HitKeyOf(int instructionIndex, uint targetNetworkId)
+        {
+            return ((ulong)instructionIndex << INSTRUCTION_KEY_SHIFT) | targetNetworkId;
         }
 
         private CharacterView OwnerView()
@@ -274,7 +299,8 @@ namespace _Project.Code.Client.Presentation.Combat
             public readonly CharacterView Owner;
             public readonly GameEntity OwnerEntity;
             public readonly PlayerSimulationState State;
-            public readonly CombatActionTiming Timing;
+            public readonly ActionInstructionData Instruction;
+            public readonly int InstructionIndex;
             public readonly CombatHitShape Attack;
             public readonly uint Tick;
 
@@ -282,7 +308,8 @@ namespace _Project.Code.Client.Presentation.Combat
                 CharacterView owner,
                 GameEntity ownerEntity,
                 PlayerSimulationState state,
-                CombatActionTiming timing,
+                ActionInstructionData instruction,
+                int instructionIndex,
                 CombatHitShape attack,
                 uint tick
             )
@@ -290,7 +317,8 @@ namespace _Project.Code.Client.Presentation.Combat
                 Owner = owner;
                 OwnerEntity = ownerEntity;
                 State = state;
-                Timing = timing;
+                Instruction = instruction;
+                InstructionIndex = instructionIndex;
                 Attack = attack;
                 Tick = tick;
             }

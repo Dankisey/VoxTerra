@@ -12,6 +12,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         private const byte FIRST_COMBO_INDEX = 0;
         private const uint OPEN_ENDED_PHASE = 0u;
 
+        /// <summary>Лук и рывок боевыми действиями ещё не стали: номера определения у них нет.</summary>
+        private const ushort NO_DEFINITION = 0;
+
         public static PlayerSimulationState TryStart(
             PlayerSimulationState state,
             InputCommand input,
@@ -90,7 +93,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             uint endsAtTick = input.ClaimedTick + (uint)dodge.DurationTicks;
             uint regenBlockedUntilTick = input.ClaimedTick + (uint)dodge.StaminaRegenBlockTicks;
 
-            state = WithStartedAction(state, input, CombatActionId.Dodge, CombatActionPhase.Dodge, endsAtTick, FIRST_COMBO_INDEX);
+            state = WithStartedAction(state, input, CombatActionId.Dodge, CombatActionPhase.Dodge, endsAtTick, FIRST_COMBO_INDEX, NO_DEFINITION);
             state.Stamina -= dodge.StaminaCost;
             state.StaminaRegenBlockedUntilTick = math.max(state.StaminaRegenBlockedUntilTick, regenBlockedUntilTick);
 
@@ -103,10 +106,14 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
 
             int comboIndex = NextKatanaComboIndex(state, katana);
-            CombatActionTiming action = katana.Actions[comboIndex];
-            uint endsAtTick = input.ClaimedTick + (uint)action.WindupTicks;
+            CombatActionDefinition strike = katana.StrikeActionAt(comboIndex);
 
-            return WithStartedAction(state, input, CombatActionId.Katana, CombatActionPhase.Windup, endsAtTick, (byte)comboIndex);
+            if (strike == null)
+                return state;
+
+            uint endsAtTick = input.ClaimedTick + (uint)strike.WindupTicks;
+
+            return WithStartedAction(state, input, CombatActionId.Katana, CombatActionPhase.Windup, endsAtTick, (byte)comboIndex, strike.Id);
         }
 
         /// <remarks>
@@ -136,7 +143,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             uint endsAtTick = input.ClaimedTick + (uint)definition.WindupTicks;
             state = AbilityRules.Use(state, definition, slot, input.ClaimedTick);
-            state = WithStartedAction(state, input, CombatActionId.Ability, CombatActionPhase.Windup, endsAtTick, (byte)slot);
+            state = WithStartedAction(state, input, CombatActionId.Ability, CombatActionPhase.Windup, endsAtTick, (byte)slot, definition.Id);
             state.ActionTargetNetworkId = AimedTargetRules.TargetOf(definition, input);
 
             return state;
@@ -149,7 +156,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (canDraw == false)
                 return state;
 
-            return WithStartedAction(state, input, CombatActionId.Bow, CombatActionPhase.Draw, OPEN_ENDED_PHASE, FIRST_COMBO_INDEX);
+            return WithStartedAction(state, input, CombatActionId.Bow, CombatActionPhase.Draw, OPEN_ENDED_PHASE, FIRST_COMBO_INDEX, NO_DEFINITION);
         }
 
         private static PlayerSimulationState WithStartedAction(
@@ -158,10 +165,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             CombatActionId actionId,
             CombatActionPhase phase,
             uint phaseEndsAtTick,
-            byte comboIndex
+            byte comboIndex,
+            ushort definitionId
         )
         {
             state.Action = CombatActionStateMachine.Started(state.Action, actionId, phase, input.ClaimedTick, phaseEndsAtTick)
+                .WithDefinitionId(definitionId)
                 .WithComboIndex(comboIndex)
                 .WithLockedYaw(state.BufferedActionYaw)
                 .WithRequestId(input.RequestId);
@@ -173,7 +182,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// <remarks>Новый удар — только из покоя или в окне продолжения в конце фиксации прошлого.</remarks>
         private static bool CanStartKatana(PlayerSimulationState state, uint tick, MeleeWeaponDefinition katana)
         {
-            bool hasStrikes = katana != null && katana.Actions.Count > 0;
+            bool hasStrikes = katana != null && katana.Strikes.Count > 0;
 
             if (hasStrikes == false)
                 return false;
@@ -186,10 +195,14 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             bool isFinishingStrike = action.ActionId == (ushort)CombatActionId.Katana
                 && action.PhaseIndex == (byte)CombatActionPhase.Finish;
 
-            if (isFinishingStrike == false || action.ComboIndex >= katana.Actions.Count)
+            if (isFinishingStrike == false || action.ComboIndex >= katana.Strikes.Count)
                 return false;
 
-            CombatActionTiming strike = katana.Actions[action.ComboIndex];
+            ComboStrike strike = katana.Strikes[action.ComboIndex];
+
+            if (strike == null)
+                return false;
+
             uint continueStartsAtTick = action.PhaseEndsAtTick - (uint)strike.ContinueWindowTicks;
 
             return tick >= continueStartsAtTick;
@@ -203,7 +216,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             int next = state.Action.ComboIndex + 1;
 
-            return next < katana.Actions.Count ? next : FIRST_COMBO_INDEX;
+            return next < katana.Strikes.Count ? next : FIRST_COMBO_INDEX;
         }
     }
 }

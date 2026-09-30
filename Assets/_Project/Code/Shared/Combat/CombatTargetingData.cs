@@ -156,6 +156,31 @@ namespace _Project.Code.Shared.Combat
         public bool IncludesSelf => _includesSelf;
     }
 
+    /// <summary>Все, кого задел объём удара, там, где их видел атакующий в тик этого шага удара.</summary>
+    /// <remarks>
+    /// Отдельный способ, а не <see cref="TargetsInVolumeCombatTargetingData"/>, потому что удар судится
+    /// лаг-компенсацией строго: повторный или слишком старый шаг отбрасывается целиком, цель без кадра
+    /// истории на тик шага не задета, неуязвимость берётся на тот же тик. Стороны и лимита у удара нет:
+    /// кого можно ранить, решают фильтры урона. Так бьёт катана.
+    /// </remarks>
+    [Serializable]
+    public sealed class StrikeVolumeCombatTargetingData : CombatTargetingData
+    {
+        [Tooltip("Volume the strike sweeps, placed relative to the attacker. Its reach must match how far the weapon actually travels: shorter and the blade passes through the target, longer and thin air deals damage.")]
+        [SerializeField] private CombatHitShapeDefinition _volume;
+
+        public StrikeVolumeCombatTargetingData()
+        {
+        }
+
+        public StrikeVolumeCombatTargetingData(CombatHitShapeDefinition volume)
+        {
+            _volume = volume;
+        }
+
+        public CombatHitShapeDefinition Volume => _volume;
+    }
+
     /// <summary>Одна цель — тот, кто стоял под перекрестием в тик старта.</summary>
     /// <remarks>
     /// Без цели такая способность не стартует вовсе: промах мимо цели не тратит заряд.

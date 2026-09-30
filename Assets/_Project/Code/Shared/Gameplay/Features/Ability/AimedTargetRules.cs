@@ -21,7 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         /// стороны в пределах дальности.
         /// </summary>
         /// <remarks>Без фильтра сторон (в тестах шага) сторона не проверяется: её всё равно проверит сервер.</remarks>
-        public static bool CanStart(AbilityDefinition definition, float3 casterFeet, InputCommand input, IAimTargetFilter aimTargets)
+        public static bool CanStart(CombatActionDefinition definition, float3 casterFeet, InputCommand input, IAimTargetFilter aimTargets)
         {
             AimedTargetCombatTargetingData aimedTarget = AimedTargetingOf(definition);
 
@@ -40,7 +40,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         }
 
         /// <summary>Кого способность запомнит на старте; у способности без цели под прицелом — никого.</summary>
-        public static uint TargetOf(AbilityDefinition definition, InputCommand input)
+        public static uint TargetOf(CombatActionDefinition definition, InputCommand input)
         {
             bool needsTarget = AimedTargetingOf(definition) != null;
 
@@ -53,12 +53,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return math.distancesq(casterFeet, point) <= maxDistance * maxDistance;
         }
 
-        private static AimedTargetCombatTargetingData AimedTargetingOf(AbilityDefinition definition)
+        /// <remarks>
+        /// Цель у действия одна на все инструкции: её запоминают на старте, и её же берёт каждая
+        /// инструкция с выбором «цель под прицелом». Правило старта даёт первая такая инструкция.
+        /// </remarks>
+        private static AimedTargetCombatTargetingData AimedTargetingOf(CombatActionDefinition definition)
         {
             if (definition == null)
                 return null;
 
-            return definition.Targeting as AimedTargetCombatTargetingData;
+            foreach (ActionInstructionData instruction in definition.Instructions)
+            {
+                if (instruction != null && instruction.Targeting is AimedTargetCombatTargetingData aimedTarget)
+                    return aimedTarget;
+            }
+
+            return null;
         }
     }
 }

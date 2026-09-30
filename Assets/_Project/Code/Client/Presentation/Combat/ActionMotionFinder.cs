@@ -114,6 +114,7 @@ namespace _Project.Code.Client.Presentation.Combat
             return true;
         }
 
+        /// <remarks>Способность и удар — одинаковые боевые действия; у способности просто нет фиксации.</remarks>
         private static int StrikePhaseTicksOf(
             CombatCatalog combat,
             ushort weaponId,
@@ -124,10 +125,10 @@ namespace _Project.Code.Client.Presentation.Combat
             CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
 
             if (TryFindAbility(abilities, action, out AbilityDefinition ability))
-                return AbilityPhaseTicksOf(ability, phase);
+                return PhaseTicksOf(ability, phase);
 
-            if (TryFindTiming(combat, weaponId, action, out CombatActionTiming timing))
-                return MeleePhaseTicksOf(timing, phase);
+            if (TryFindStrikeAction(combat, weaponId, action, out CombatActionDefinition strike))
+                return PhaseTicksOf(strike, phase);
 
             return NO_TICKS;
         }
@@ -156,57 +157,34 @@ namespace _Project.Code.Client.Presentation.Combat
             return isStrike ? combat.Definitions.MeleeWeaponById(weaponId) : null;
         }
 
-        private static bool TryFindTiming(
+        private static bool TryFindStrikeAction(
             CombatCatalog combat,
             ushort weaponId,
             in VisibleCombatAction action,
-            out CombatActionTiming timing
+            out CombatActionDefinition strike
         )
         {
-            timing = null;
             MeleeWeaponDefinition weapon = MeleeWeaponOf(combat, weaponId, action);
+            strike = weapon == null ? null : weapon.StrikeActionAt(action.ComboIndex);
 
-            if (weapon == null || action.ComboIndex >= weapon.Actions.Count)
-                return false;
-
-            timing = weapon.Actions[action.ComboIndex];
-
-            return timing != null;
+            return strike != null;
         }
 
-        private static int MeleePhaseTicksOf(CombatActionTiming timing, CombatActionPhase phase)
+        private static int PhaseTicksOf(CombatActionDefinition combatAction, CombatActionPhase phase)
         {
             switch (phase)
             {
                 case CombatActionPhase.Windup:
-                    return timing.WindupTicks;
+                    return combatAction.WindupTicks;
 
                 case CombatActionPhase.Active:
-                    return timing.ActiveTicks;
+                    return combatAction.ActiveTicks;
 
                 case CombatActionPhase.Recovery:
-                    return timing.RecoveryTicks;
+                    return combatAction.RecoveryTicks;
 
                 default:
-                    return timing.FinishTicks;
-            }
-        }
-
-        private static int AbilityPhaseTicksOf(AbilityDefinition ability, CombatActionPhase phase)
-        {
-            switch (phase)
-            {
-                case CombatActionPhase.Windup:
-                    return ability.WindupTicks;
-
-                case CombatActionPhase.Active:
-                    return ability.ActiveTicks;
-
-                case CombatActionPhase.Recovery:
-                    return ability.RecoveryTicks;
-
-                default:
-                    return NO_TICKS;
+                    return combatAction.FinishTicks;
             }
         }
 

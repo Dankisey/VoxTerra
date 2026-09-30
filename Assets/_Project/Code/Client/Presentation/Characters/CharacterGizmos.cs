@@ -132,21 +132,19 @@ namespace _Project.Code.Client.Presentation.Characters
 
             MeleeWeaponDefinition katana = _combatCatalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
 
-            if (katana == null || comboIndex >= katana.Actions.Count)
+            CombatActionDefinition strike = katana == null ? null : katana.StrikeActionAt(comboIndex);
+            CombatHitShapeDefinition volume = StrikeVolumeFinder.Find(strike);
+
+            if (volume == null || volume.Type != CombatHitShapeType.YawSector)
                 return;
 
-            CombatActionTiming action = katana.Actions[comboIndex];
-
-            if (action.HitShape == null || action.HitShape.Type != CombatHitShapeType.YawSector)
-                return;
-
-            CombatHitShape shape = action.HitShape.ToWorld(transform.position, yaw);
+            CombatHitShape shape = volume.ToWorld(transform.position, yaw);
             Vector3 origin = new Vector3(
                 shape.Position.x,
                 shape.Position.y + shape.Height * HALF,
                 shape.Position.z
             );
-            float halfAngleDegrees = action.HitShape.HalfAngleDegrees;
+            float halfAngleDegrees = volume.HalfAngleDegrees;
 
             Gizmos.color = PhaseColor((CombatActionPhase)phaseIndex);
             DrawSector(origin, yaw, shape.Radius, halfAngleDegrees);

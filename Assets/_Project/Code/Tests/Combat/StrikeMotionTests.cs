@@ -216,9 +216,9 @@ namespace _Project.Code.Tests.Combat
             StrikePose previous = null;
             string previousName = null;
 
-            for (int index = 0; index < katana.Actions.Count; index++)
+            for (int index = 0; index < katana.Strikes.Count; index++)
             {
-                CombatActionTiming action = katana.Actions[index];
+                CombatActionDefinition action = katana.StrikeActionAt(index);
 
                 StrikeAnimation animation = StrikeOf(presentation, katana, index);
                 Assert.That(animation.HasMotion, Is.True, "Удар " + index + " остался без движения");
@@ -254,9 +254,9 @@ namespace _Project.Code.Tests.Combat
             CombatAnimationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
-            int last = katana.Actions.Count - 1;
+            int last = katana.Strikes.Count - 1;
 
-            for (int index = 0; index < katana.Actions.Count; index++)
+            for (int index = 0; index < katana.Strikes.Count; index++)
             {
                 StrikeAnimation animation = StrikeOf(presentation, katana, index);
                 Assert.That(animation.SheathesOnFinish, Is.EqualTo(index == last), "удар " + (index + 1) + ": ното не на своём месте");
@@ -275,9 +275,9 @@ namespace _Project.Code.Tests.Combat
             CombatAnimationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
-            float3[] blades = new float3[katana.Actions.Count];
+            float3[] blades = new float3[katana.Strikes.Count];
 
-            for (int index = 0; index < katana.Actions.Count; index++)
+            for (int index = 0; index < katana.Strikes.Count; index++)
             {
                 StrikeAnimation animation = StrikeOf(presentation, katana, index);
 
@@ -351,9 +351,9 @@ namespace _Project.Code.Tests.Combat
             CombatCatalog combat = LoadCombat();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
 
-            for (int index = 0; index < katana.Actions.Count; index++)
+            for (int index = 0; index < katana.Strikes.Count; index++)
             {
-                CombatActionTiming action = katana.Actions[index];
+                CombatActionDefinition action = katana.StrikeActionAt(index);
 
                 StrikeAnimation animation = StrikeOf(presentation, katana, index);
 
@@ -518,8 +518,8 @@ namespace _Project.Code.Tests.Combat
             Dictionary<StrikeAnimation, float> strikes = new Dictionary<StrikeAnimation, float>();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
 
-            for (int index = 0; index < katana.Actions.Count; index++)
-                strikes[StrikeOf(presentation, katana, index)] = katana.Actions[index].HitShape.Radius;
+            for (int index = 0; index < katana.Strikes.Count; index++)
+                strikes[StrikeOf(presentation, katana, index)] = StrikeVolumeFinder.Find(katana.StrikeActionAt(index)).Radius;
 
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
 
@@ -531,7 +531,7 @@ namespace _Project.Code.Tests.Combat
                 if (animation.HasMotion == false || animation.Motion.FootSide == StrikeFootSide.None)
                     continue;
 
-                if (ability.Targeting is TargetsInVolumeCombatTargetingData volume && volume.Volume != null)
+                if (ability.Instructions[0].Targeting is TargetsInVolumeCombatTargetingData volume && volume.Volume != null)
                     strikes[animation] = volume.Volume.Radius;
             }
 
@@ -550,7 +550,7 @@ namespace _Project.Code.Tests.Combat
             HashSet<StrikeAnimation> armed = new HashSet<StrikeAnimation>();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
 
-            for (int index = 0; index < katana.Actions.Count; index++)
+            for (int index = 0; index < katana.Strikes.Count; index++)
                 armed.Add(StrikeOf(presentation, katana, index));
 
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
@@ -658,19 +658,20 @@ namespace _Project.Code.Tests.Combat
             CombatCatalog combat = LoadCombat();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
 
-            for (int index = 0; index < katana.Actions.Count; index++)
+            for (int index = 0; index < katana.Strikes.Count; index++)
             {
-                CombatActionTiming action = katana.Actions[index];
+                CombatActionDefinition action = katana.StrikeActionAt(index);
 
                 StrikeAnimation animation = StrikeOf(presentation, katana, index);
                 Assert.That(animation.HasMotion, Is.True, "Удар " + index + " остался без движения");
 
                 float reach = ReachOf(animation.Motion);
+                float coneRadius = StrikeVolumeFinder.Find(action).Radius;
 
                 Assert.That(
-                    action.HitShape.Radius,
+                    coneRadius,
                     Is.EqualTo(reach).Within(0.06f),
-                    "Удар " + index + ": конус " + action.HitShape.Radius + " против досягаемости " + reach
+                    "Удар " + index + ": конус " + coneRadius + " против досягаемости " + reach
                 );
             }
         }

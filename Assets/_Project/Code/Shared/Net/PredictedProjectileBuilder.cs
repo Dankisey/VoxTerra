@@ -42,8 +42,8 @@ namespace _Project.Code.Shared.Net
 
             if (IsBowRelease(result, content))
                 messages.Add(ArrowOf(result, input, world, content, body, sourceNetworkId));
-            else if (TryGetStartedAbility(result, input, abilities, out AbilityDefinition ability))
-                AddAbilityProjectiles(ability, result, input, world, content, body, sourceNetworkId, messages);
+            else if (TryGetCombatAction(result, content, abilities, out CombatActionDefinition action))
+                AddFiringProjectiles(action, result, input, world, content, body, sourceNetworkId, messages);
 
             if (messages.Count == 0)
                 return;
@@ -61,25 +61,31 @@ namespace _Project.Code.Shared.Net
             return isRelease && hasBowContent;
         }
 
-        /// <remarks>Тот же тик, в который сервер заводит запрос способности: начало её активной фазы.</remarks>
-        private static bool TryGetStartedAbility(
+        /// <summary>Боевое действие, которое сейчас играет владелец: удар связки или способность из слота.</summary>
+        /// <remarks>Шаг владельца видит своё оружие и свои слоты, а не каталог, — по ним и ищется.</remarks>
+        private static bool TryGetCombatAction(
             PlayerSimulationState result,
-            InputCommand input,
+            BridgeCombatContent content,
             AbilitySlots abilities,
-            out AbilityDefinition ability
+            out CombatActionDefinition action
         )
         {
-            ability = null;
+            switch ((CombatActionId)result.Action.ActionId)
+            {
+                case CombatActionId.Ability:
+                    action = abilities.At(result.Action.ComboIndex);
+                    break;
 
-            if (result.Action.ActionId != (ushort)CombatActionId.Ability)
-                return false;
+                case CombatActionId.Katana:
+                    action = content.Katana == null ? null : content.Katana.StrikeActionAt(result.Action.ComboIndex);
+                    break;
 
-            ability = abilities.At(result.Action.ComboIndex);
+                default:
+                    action = null;
+                    break;
+            }
 
-            if (ability == null)
-                return false;
-
-            return AbilityRules.ActiveStartTickOf(result.Action.ActionStartedAtTick, ability) == input.ClaimedTick;
+            return action != null;
         }
 
         private static ProjectileVisualMessage ArrowOf(
@@ -106,9 +112,13 @@ namespace _Project.Code.Shared.Net
             return MessageOf(sourceNetworkId, predictionKey, content.Projectile, launch);
         }
 
-        /// <remarks>Номер снаряда в действии — его место среди снарядов в эффектах способности, как у сервера.</remarks>
-        private static void AddAbilityProjectiles(
-            AbilityDefinition ability,
+        /// <remarks>
+        /// Снаряды тех инструкций, что срабатывают в тик этой команды — тот же момент, в который
+        /// сервер их выпускает (<see cref="ActionTriggerClock"/>). Номер снаряда в действии — его место
+        /// среди снарядов этих инструкций в порядке их эффектов, как у сервера.
+        /// </remarks>
+        private static void AddFiringProjectiles(
+            CombatActionDefinition action,
             PlayerSimulationState result,
             InputCommand input,
             IWorld world,
@@ -120,21 +130,29 @@ namespace _Project.Code.Shared.Net
         {
             int ordinal = 0;
 
-            foreach (CombatEffectData effect in ability.Effects)
+            foreach (ActionInstructionData instruction in action.Instructions)
             {
-                if (AbilityProjectiles.IsProjectileLaunch(effect) == false)
+                bool firesNow = instruction != null
+                    && ActionTriggerClock.FiresAt(instruction.Trigger, action, result.Action.ActionStartedAtTick, input.ClaimedTick);
+
+                if (firesNow == false)
                     continue;
 
-                ProjectileDefinition projectile = ((SpawnProjectileCombatEffectData)effect).Projectile;
-                TryAddAbilityProjectile(ability, projectile, ordinal, result, input, world, content, body, sourceNetworkId, messages);
-                ordinal++;
+                foreach (CombatEffectData effect in instruction.Effects)
+                {
+                    if (ActionProjectiles.IsProjectileLaunch(effect) == false)
+                        continue;
+
+                    ProjectileDefinition projectile = ((SpawnProjectileCombatEffectData)effect).Projectile;
+                    ProjectileShot shot = new ProjectileShot(instruction.Targeting, projectile, ordinal);
+                    TryAddActionProjectile(shot, result, input, world, content, body, sourceNetworkId, messages);
+                    ordinal++;
+                }
             }
         }
 
-        private static void TryAddAbilityProjectile(
-            AbilityDefinition ability,
-            ProjectileDefinition projectile,
-            int ordinal,
+        private static void TryAddActionProjectile(
+            ProjectileShot shot,
             PlayerSimulationState result,
             InputCommand input,
             IWorld world,
@@ -144,11 +162,11 @@ namespace _Project.Code.Shared.Net
             List<ProjectileVisualMessage> messages
         )
         {
-            bool isLaunched = ProjectileLaunch.TryOfAbility(
+            bool isLaunched = ProjectileLaunch.TryOfAction(
                 world,
                 content.Aim,
-                ability,
-                projectile,
+                shot.Targeting,
+                shot.Projectile,
                 result.Movement.Position,
                 body.Height,
                 result.Action.LockedYaw,
@@ -159,8 +177,8 @@ namespace _Project.Code.Shared.Net
             if (isLaunched == false)
                 return;
 
-            uint predictionKey = ProjectilePredictionKey.OfAction(result.Action.ActionInstanceId, ordinal);
-            messages.Add(MessageOf(sourceNetworkId, predictionKey, projectile, launch));
+            uint predictionKey = ProjectilePredictionKey.OfAction(result.Action.ActionInstanceId, shot.Ordinal);
+            messages.Add(MessageOf(sourceNetworkId, predictionKey, shot.Projectile, launch));
         }
 
         private static ProjectileVisualMessage MessageOf(
@@ -181,6 +199,21 @@ namespace _Project.Code.Shared.Net
                 projectile.Gravity,
                 lifetimeSeconds
             );
+        }
+
+        /// <summary>Один снаряд инструкции: откуда её прицел, что летит и каким по счёту.</summary>
+        private readonly struct ProjectileShot
+        {
+            public readonly CombatTargetingData Targeting;
+            public readonly ProjectileDefinition Projectile;
+            public readonly int Ordinal;
+
+            public ProjectileShot(CombatTargetingData targeting, ProjectileDefinition projectile, int ordinal)
+            {
+                Targeting = targeting;
+                Projectile = projectile;
+                Ordinal = ordinal;
+            }
         }
     }
 }

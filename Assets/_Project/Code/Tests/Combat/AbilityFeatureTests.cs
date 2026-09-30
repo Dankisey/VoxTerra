@@ -4,6 +4,7 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health;
@@ -913,11 +914,8 @@ namespace _Project.Code.Tests.Combat
 
             Systems systems = new Systems();
             systems.Add(new EmitParryRepliesSystem(_contexts, _catalog));
-            systems.Add(new CreateAbilityUsageRequestsSystem(_contexts, _catalog));
-            systems.Add(new ValidateAbilityUsageSystem(_contexts, _catalog));
-            systems.Add(new ResolveAbilityTargetsSystem(_contexts, _world, _catalog, _history));
-            systems.Add(new EmitAbilityEffectsSystem(_contexts, _catalog));
-            systems.Add(new CleanupAbilityUsageRequestsSystem(_contexts));
+            systems.Add(new FireActionInstructionsSystem(_contexts, _world, _catalog, _history));
+            systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             systems.Add(new SpawnRequestedProjectilesSystem(_contexts, _world, _catalog, null));
             systems.Add(new SpawnRequestedZonesSystem(_contexts, _catalog));
             systems.Add(new EmitZoneEnterEffectsSystem(_contexts, _world, _catalog));
@@ -1233,6 +1231,7 @@ namespace _Project.Code.Tests.Combat
                 new CombatActionState
                 {
                     ActionId = (ushort)CombatActionId.Ability,
+                    DefinitionId = abilityId,
                     PhaseIndex = (byte)CombatActionPhase.Active,
                     PhaseStartedAtTick = tick,
                     PhaseEndsAtTick = tick + 1u,

@@ -11,6 +11,7 @@ namespace _Project.Code.Shared.Combat
         private readonly HashSet<ushort> _projectiles;
         private readonly HashSet<ushort> _zones;
         private readonly HashSet<ushort> _effectSets;
+        private readonly HashSet<ushort> _actions;
 
         public CombatCatalogKnownIds(
             HashSet<ushort> statuses,
@@ -18,7 +19,8 @@ namespace _Project.Code.Shared.Combat
             HashSet<ushort> damageTypes,
             HashSet<ushort> projectiles,
             HashSet<ushort> zones,
-            HashSet<ushort> effectSets
+            HashSet<ushort> effectSets,
+            HashSet<ushort> actions
         )
         {
             _statuses = statuses;
@@ -27,6 +29,7 @@ namespace _Project.Code.Shared.Combat
             _projectiles = projectiles;
             _zones = zones;
             _effectSets = effectSets;
+            _actions = actions;
         }
 
         public HashSet<ushort> Statuses => _statuses;
@@ -35,5 +38,8 @@ namespace _Project.Code.Shared.Combat
         public HashSet<ushort> Projectiles => _projectiles;
         public HashSet<ushort> Zones => _zones;
         public HashSet<ushort> EffectSets => _effectSets;
+
+        /// <summary>Боевые действия, которые не способности: на них ссылаются удары связок.</summary>
+        public HashSet<ushort> Actions => _actions;
     }
 }

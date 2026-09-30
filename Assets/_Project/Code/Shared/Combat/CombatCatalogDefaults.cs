@@ -65,6 +65,14 @@ namespace _Project.Code.Shared.Combat
         private const ushort TRAP_ABILITY_ID = 8;
         private const ushort PARRY_ABILITY_ID = 9;
 
+        /// <remarks>
+        /// Номера ударов делят пространство со способностями — состояние действия находит любое
+        /// из них одним поиском, — поэтому удары живут в своей сотне и не упираются в новые способности.
+        /// </remarks>
+        private const ushort KATANA_FIRST_STRIKE_ID = 101;
+        private const ushort KATANA_SECOND_STRIKE_ID = 102;
+        private const ushort KATANA_THIRD_STRIKE_ID = 103;
+
         private const float HEALTH_BASE_VALUE = 100f;
         private const float STAMINA_BASE_VALUE = 100f;
         private const float MOVE_SPEED = 6f;
@@ -428,7 +436,10 @@ namespace _Project.Code.Shared.Combat
             AbilityDefinition trap = CreateTrap(trapDart);
             AbilityDefinition parry = CreateParry(parryWindow);
 
-            MeleeWeaponDefinition katana = CreateKatana(physical);
+            CombatActionDefinition firstStrike = CreateFirstKatanaStrike(physical);
+            CombatActionDefinition secondStrike = CreateSecondKatanaStrike(physical);
+            CombatActionDefinition thirdStrike = CreateThirdKatanaStrike(physical);
+            MeleeWeaponDefinition katana = CreateKatana(firstStrike, secondStrike, thirdStrike);
             BowWeaponDefinition bow = CreateBow(arrow);
 
             StatusDefinition[] statuses =
@@ -456,7 +467,8 @@ namespace _Project.Code.Shared.Combat
                 new DodgeDefinition().WithIframeStatus(dodgeIframes),
                 new HealthDefinition().WithSpawnProtectionStatus(spawnProtection)
             )
-                .WithEffectSets(parryStagger);
+                .WithEffectSets(parryStagger)
+                .WithActions(firstStrike, secondStrike, thirdStrike);
         }
 
         private static StatDefinition CreateStat(ushort id, CombatStatKind kind, float baseValue, string name)
@@ -788,39 +800,70 @@ namespace _Project.Code.Shared.Combat
             return Named(parry, "Parry");
         }
 
-        private static MeleeWeaponDefinition CreateKatana(DamageTypeDefinition physical)
+        private static CombatActionDefinition CreateFirstKatanaStrike(DamageTypeDefinition physical)
         {
-            CombatActionTiming firstStrike = new CombatActionTiming(
-                FIRST_WINDUP_TICKS,
-                FIRST_ACTIVE_TICKS,
-                FIRST_RECOVERY_TICKS,
-                FIRST_FINISH_TICKS,
-                FIRST_CONTINUE_WINDOW_TICKS,
-                KatanaStrikeShape(FIRST_KATANA_REACH, FIRST_KATANA_ANGLE_DEGREES),
-                new DamageCombatEffectData(FIRST_KATANA_DAMAGE, physical)
-            );
+            CombatActionDefinition strike = CombatActionDefinition.Create(
+                KATANA_FIRST_STRIKE_ID,
+                KatanaCut(FIRST_KATANA_REACH, FIRST_KATANA_ANGLE_DEGREES, FIRST_KATANA_DAMAGE, physical)
+            )
+                .WithWindupTicks(FIRST_WINDUP_TICKS)
+                .WithActiveTicks(FIRST_ACTIVE_TICKS)
+                .WithRecoveryTicks(FIRST_RECOVERY_TICKS)
+                .WithFinishTicks(FIRST_FINISH_TICKS);
 
-            CombatActionTiming secondStrike = new CombatActionTiming(
-                SECOND_WINDUP_TICKS,
-                SECOND_ACTIVE_TICKS,
-                SECOND_RECOVERY_TICKS,
-                SECOND_FINISH_TICKS,
-                SECOND_CONTINUE_WINDOW_TICKS,
-                KatanaStrikeShape(SECOND_KATANA_REACH, SECOND_KATANA_ANGLE_DEGREES),
-                new DamageCombatEffectData(SECOND_KATANA_DAMAGE, physical)
-            );
+            return Named(strike, "KatanaStrike1");
+        }
 
-            CombatActionTiming thirdStrike = new CombatActionTiming(
-                THIRD_WINDUP_TICKS,
-                THIRD_ACTIVE_TICKS,
-                THIRD_RECOVERY_TICKS,
-                THIRD_FINISH_TICKS,
-                THIRD_CONTINUE_WINDOW_TICKS,
-                KatanaStrikeShape(THIRD_KATANA_REACH, THIRD_KATANA_ANGLE_DEGREES),
-                new DamageCombatEffectData(THIRD_KATANA_DAMAGE, physical)
-            );
+        private static CombatActionDefinition CreateSecondKatanaStrike(DamageTypeDefinition physical)
+        {
+            CombatActionDefinition strike = CombatActionDefinition.Create(
+                KATANA_SECOND_STRIKE_ID,
+                KatanaCut(SECOND_KATANA_REACH, SECOND_KATANA_ANGLE_DEGREES, SECOND_KATANA_DAMAGE, physical)
+            )
+                .WithWindupTicks(SECOND_WINDUP_TICKS)
+                .WithActiveTicks(SECOND_ACTIVE_TICKS)
+                .WithRecoveryTicks(SECOND_RECOVERY_TICKS)
+                .WithFinishTicks(SECOND_FINISH_TICKS);
 
-            MeleeWeaponDefinition katana = MeleeWeaponDefinition.Create(KATANA_ID, firstStrike, secondStrike, thirdStrike);
+            return Named(strike, "KatanaStrike2");
+        }
+
+        private static CombatActionDefinition CreateThirdKatanaStrike(DamageTypeDefinition physical)
+        {
+            CombatActionDefinition strike = CombatActionDefinition.Create(
+                KATANA_THIRD_STRIKE_ID,
+                KatanaCut(THIRD_KATANA_REACH, THIRD_KATANA_ANGLE_DEGREES, THIRD_KATANA_DAMAGE, physical)
+            )
+                .WithWindupTicks(THIRD_WINDUP_TICKS)
+                .WithActiveTicks(THIRD_ACTIVE_TICKS)
+                .WithRecoveryTicks(THIRD_RECOVERY_TICKS)
+                .WithFinishTicks(THIRD_FINISH_TICKS);
+
+            return Named(strike, "KatanaStrike3");
+        }
+
+        /// <summary>Рез катаны: всю активную фазу объём удара бьёт каждую цель один раз.</summary>
+        private static ActionInstructionData KatanaCut(float reach, float fullAngleDegrees, float damage, DamageTypeDefinition physical)
+        {
+            return new ActionInstructionData(
+                new WholePhaseActionTriggerData(ActionTriggerPhase.Active),
+                new StrikeVolumeCombatTargetingData(KatanaStrikeShape(reach, fullAngleDegrees)),
+                new DamageCombatEffectData(damage, physical)
+            );
+        }
+
+        private static MeleeWeaponDefinition CreateKatana(
+            CombatActionDefinition firstStrike,
+            CombatActionDefinition secondStrike,
+            CombatActionDefinition thirdStrike
+        )
+        {
+            MeleeWeaponDefinition katana = MeleeWeaponDefinition.Create(
+                KATANA_ID,
+                new ComboStrike(firstStrike, FIRST_CONTINUE_WINDOW_TICKS),
+                new ComboStrike(secondStrike, SECOND_CONTINUE_WINDOW_TICKS),
+                new ComboStrike(thirdStrike, THIRD_CONTINUE_WINDOW_TICKS)
+            );
 
             return Named(katana, "Katana");
         }

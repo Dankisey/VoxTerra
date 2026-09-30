@@ -13,16 +13,20 @@ MonoBehaviour:
   m_Name: SecondWind
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
   _id: 4
-  _cooldownTicks: 600
-  _maxCharges: 1
   _windupTicks: 7
   _activeTicks: 1
   _recoveryTicks: 14
-  _targeting:
-    rid: 4283932111408201844
-  _effects:
-  - rid: 4283932111408201845
-  - rid: 4283932111408201846
+  _finishTicks: 0
+  _instructions:
+  - _trigger:
+      rid: 4283932186107969676
+    _targeting:
+      rid: 4283932186107969677
+    _effects:
+    - rid: 4283932186107969678
+    - rid: 4283932186107969679
+  _cooldownTicks: 600
+  _maxCharges: 1
   _selfImpulse:
     _speed: 0
     _liftShare: 0
@@ -30,13 +34,18 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932111408201844
+    - rid: 4283932186107969676
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 4283932186107969677
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932111408201845
+    - rid: 4283932186107969678
       type: {class: HealCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 35
-    - rid: 4283932111408201846
+    - rid: 4283932186107969679
       type: {class: CleanseCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 

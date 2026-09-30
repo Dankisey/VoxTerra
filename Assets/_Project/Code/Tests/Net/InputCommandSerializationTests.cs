@@ -21,7 +21,8 @@ namespace _Project.Code.Tests.Net
         private const int INPUT_COMMAND_BYTES = 49;
         // Упакованный номер цели таргетной способности на этих данных — ноль и один байт.
         // Кадры рывка и защита появления ушли в статусы и из снимка — минус их упакованные 1 и 2 байта.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 98;
+        // Номер боевого действия в состоянии — плюс два неупакованных байта.
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 100;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -73,6 +74,7 @@ namespace _Project.Code.Tests.Net
                 Action = new CombatActionState
                 {
                     ActionId = 7,
+                    DefinitionId = 101,
                     PhaseIndex = 2,
                     PhaseStartedAtTick = 98u,
                     PhaseEndsAtTick = 105u,

@@ -16,6 +16,9 @@ namespace _Project.Code.Tests.Combat
         private const int FINISH_TICKS = 10;
         private const int CONTINUE_WINDOW_TICKS = 7;
         private const uint BUFFER_TICKS = 15u;
+        private const ushort FIRST_STRIKE_ID = 101;
+        private const ushort SECOND_STRIKE_ID = 102;
+        private const ushort THIRD_STRIKE_ID = 103;
 
         private MovementTestWorld _world;
 
@@ -409,22 +412,21 @@ namespace _Project.Code.Tests.Combat
         {
             return MeleeWeaponDefinition.Create(
                 (ushort)CombatActionId.Katana,
-                Strike(4, 2, 6),
-                Strike(5, 2, 6),
-                Strike(7, 3, 7)
+                Strike(FIRST_STRIKE_ID, 4, 2, 6),
+                Strike(SECOND_STRIKE_ID, 5, 2, 6),
+                Strike(THIRD_STRIKE_ID, 7, 3, 7)
             );
         }
 
-        private static CombatActionTiming Strike(int windup, int active, int recovery)
+        private static ComboStrike Strike(ushort id, int windup, int active, int recovery)
         {
-            return new CombatActionTiming(
-                windup,
-                active,
-                recovery,
-                FINISH_TICKS,
-                CONTINUE_WINDOW_TICKS,
-                null
-            );
+            CombatActionDefinition action = CombatActionDefinition.Create(id)
+                .WithWindupTicks(windup)
+                .WithActiveTicks(active)
+                .WithRecoveryTicks(recovery)
+                .WithFinishTicks(FINISH_TICKS);
+
+            return new ComboStrike(action, CONTINUE_WINDOW_TICKS);
         }
 
         /// <remarks>

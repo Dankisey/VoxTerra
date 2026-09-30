@@ -22,6 +22,11 @@ namespace _Project.Code.Shared.Combat
         private const byte RADIAL_AROUND_SELF_TARGETING = 5;
         private const byte TARGETS_IN_VOLUME_TARGETING = 6;
         private const byte AIMED_TARGET_TARGETING = 7;
+        private const byte STRIKE_VOLUME_TARGETING = 8;
+
+        private const byte UNKNOWN_TRIGGER = 0;
+        private const byte PHASE_DELAY_TRIGGER = 1;
+        private const byte WHOLE_PHASE_TRIGGER = 2;
 
         private const byte UNKNOWN_EFFECT = 0;
         private const byte DAMAGE_EFFECT = 1;
@@ -47,6 +52,7 @@ namespace _Project.Code.Shared.Combat
 
             AddAim(writer, aim);
             AddAbilities(writer, data.Abilities);
+            AddActions(writer, data.Actions);
             AddStatuses(writer, data.Statuses);
             AddStats(writer, data.Stats);
             AddDamageTypes(writer, data.DamageTypes);
@@ -85,11 +91,68 @@ namespace _Project.Code.Shared.Combat
                 writer.AddUshort(ability.Id);
                 writer.AddInt(ability.CooldownTicks);
                 writer.AddInt(ability.MaxCharges);
-                writer.AddInt(ability.WindupTicks);
-                writer.AddInt(ability.ActiveTicks);
-                writer.AddInt(ability.RecoveryTicks);
-                AddTargeting(writer, ability.Targeting);
-                AddEffects(writer, ability.Effects);
+                AddActionBody(writer, ability);
+            }
+        }
+
+        private static void AddActions(CombatContentHashWriter writer, IReadOnlyList<CombatActionDefinition> definitions)
+        {
+            List<CombatActionDefinition> actions = SortedById(definitions);
+            writer.AddInt(actions.Count);
+
+            foreach (CombatActionDefinition action in actions)
+            {
+                writer.AddUshort(action.Id);
+                AddActionBody(writer, action);
+            }
+        }
+
+        /// <summary>Фазы и инструкции — общая часть удара оружия и способности.</summary>
+        private static void AddActionBody(CombatContentHashWriter writer, CombatActionDefinition action)
+        {
+            writer.AddInt(action.WindupTicks);
+            writer.AddInt(action.ActiveTicks);
+            writer.AddInt(action.RecoveryTicks);
+            writer.AddInt(action.FinishTicks);
+            writer.AddInt(action.Instructions.Count);
+
+            foreach (ActionInstructionData instruction in action.Instructions)
+                AddInstruction(writer, instruction);
+        }
+
+        private static void AddInstruction(CombatContentHashWriter writer, ActionInstructionData instruction)
+        {
+            if (instruction == null)
+            {
+                writer.AddByte(ABSENT);
+
+                return;
+            }
+
+            writer.AddByte(PRESENT);
+            AddTrigger(writer, instruction.Trigger);
+            AddTargeting(writer, instruction.Targeting);
+            AddEffects(writer, instruction.Effects);
+        }
+
+        private static void AddTrigger(CombatContentHashWriter writer, ActionTriggerData trigger)
+        {
+            switch (trigger)
+            {
+                case PhaseDelayActionTriggerData atDelay:
+                    writer.AddByte(PHASE_DELAY_TRIGGER);
+                    writer.AddByte((byte)atDelay.Phase);
+                    writer.AddInt(atDelay.DelayTicks);
+                    break;
+
+                case WholePhaseActionTriggerData wholePhase:
+                    writer.AddByte(WHOLE_PHASE_TRIGGER);
+                    writer.AddByte((byte)wholePhase.Phase);
+                    break;
+
+                default:
+                    writer.AddByte(UNKNOWN_TRIGGER);
+                    break;
             }
         }
 
@@ -137,7 +200,8 @@ namespace _Project.Code.Shared.Combat
 
         /// <remarks>
         /// У каждого оружия лежат обе части — лук и связка ударов, — и у чужого вида каждая
-        /// пишется пустой: метка отсутствия лука и ноль ударов.
+        /// пишется пустой: метка отсутствия лука и ноль ударов. Числа самих ударов лежат в их
+        /// боевых действиях и пишутся списком действий; связка добавляет только ссылку и окно.
         /// </remarks>
         private static void AddWeapons(CombatContentHashWriter writer, IReadOnlyList<WeaponDefinition> definitions)
         {
@@ -183,17 +247,20 @@ namespace _Project.Code.Shared.Combat
                 return;
             }
 
-            writer.AddInt(melee.Actions.Count);
+            writer.AddInt(melee.Strikes.Count);
 
-            foreach (CombatActionTiming strike in melee.Actions)
+            foreach (ComboStrike strike in melee.Strikes)
             {
-                writer.AddInt(strike.WindupTicks);
-                writer.AddInt(strike.ActiveTicks);
-                writer.AddInt(strike.RecoveryTicks);
-                writer.AddInt(strike.FinishTicks);
+                if (strike == null)
+                {
+                    writer.AddByte(ABSENT);
+
+                    continue;
+                }
+
+                writer.AddByte(PRESENT);
+                writer.AddDefinition(strike.Action);
                 writer.AddInt(strike.ContinueWindowTicks);
-                AddHitShape(writer, strike.HitShape);
-                AddEffects(writer, strike.Effects);
             }
         }
 
@@ -327,6 +394,11 @@ namespace _Project.Code.Shared.Combat
                     writer.AddInt(volume.MaxTargets);
                     writer.AddByte((byte)volume.Side);
                     writer.AddBool(volume.IncludesSelf);
+                    break;
+
+                case StrikeVolumeCombatTargetingData strike:
+                    writer.AddByte(STRIKE_VOLUME_TARGETING);
+                    AddHitShape(writer, strike.Volume);
                     break;
 
                 case AimedTargetCombatTargetingData aimedTarget:

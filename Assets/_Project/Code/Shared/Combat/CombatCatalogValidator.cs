@@ -5,7 +5,7 @@ namespace _Project.Code.Shared.Combat
     /// <summary>Проверяет целостность симуляционного контента до старта сетевой сессии.</summary>
     /// <remarks>
     /// Здесь только порядок проверок и общие таблицы каталога. Проверки определений разложены
-    /// по исполнителям: <see cref="CombatDefinitionsValidator"/>, <see cref="CombatWeaponValidator"/>,
+    /// по исполнителям: <see cref="CombatDefinitionsValidator"/>, <see cref="CombatActionValidator"/>, <see cref="CombatWeaponValidator"/>,
     /// <see cref="CombatEffectsValidator"/>, <see cref="LastingEffectsValidator"/>, <see cref="CombatRuntimeCapacityValidator"/>
     /// и <see cref="CombatStatusCycleValidator"/>.
     /// </remarks>
@@ -34,6 +34,9 @@ namespace _Project.Code.Shared.Combat
             foreach (AbilityDefinition ability in data.Abilities)
                 CombatDefinitionsValidator.ValidateAbility(ability, knownIds, errors);
 
+            foreach (CombatActionDefinition action in data.Actions)
+                CombatActionValidator.Validate(action, OwnerOf(action), knownIds, errors);
+
             foreach (StatusDefinition status in data.Statuses)
                 CombatDefinitionsValidator.ValidateStatus(status, knownIds, errors);
 
@@ -57,7 +60,9 @@ namespace _Project.Code.Shared.Combat
 
         /// <remarks>
         /// Номера способностей и оружия проверяются на повторы тем же проходом, но в контекст
-        /// не попадают: внутри каталога на них не ссылается ни одно определение.
+        /// не попадают: внутри каталога на них не ссылается ни одно определение. Номера ударов
+        /// и способностей делят одно пространство — состояние действия находит любое из них одним
+        /// поиском, — поэтому повтор между списками тоже ошибка.
         /// </remarks>
         private static CombatCatalogKnownIds CollectKnownIds(CombatCatalogData data, List<string> errors)
         {
@@ -67,10 +72,26 @@ namespace _Project.Code.Shared.Combat
             HashSet<ushort> projectileIds = ValidateIds(data.Projectiles, "Снаряд", errors);
             HashSet<ushort> zoneIds = ValidateIds(data.Zones, "Зона", errors);
             HashSet<ushort> effectSetIds = ValidateIds(data.EffectSets, "Набор эффектов", errors);
-            ValidateIds(data.Abilities, "Способность", errors);
+            HashSet<ushort> actionIds = ValidateIds(data.Actions, "Боевое действие", errors);
+            HashSet<ushort> abilityIds = ValidateIds(data.Abilities, "Способность", errors);
             ValidateIds(data.Weapons, "Оружие", errors);
+            ValidateSharedActionIds(actionIds, abilityIds, errors);
 
-            return new CombatCatalogKnownIds(statusIds, statIds, damageTypeIds, projectileIds, zoneIds, effectSetIds);
+            return new CombatCatalogKnownIds(statusIds, statIds, damageTypeIds, projectileIds, zoneIds, effectSetIds, actionIds);
+        }
+
+        private static void ValidateSharedActionIds(HashSet<ushort> actionIds, HashSet<ushort> abilityIds, List<string> errors)
+        {
+            foreach (ushort id in actionIds)
+            {
+                if (abilityIds.Contains(id))
+                    errors.Add("Боевое действие " + id + ": номер уже занят способностью");
+            }
+        }
+
+        private static string OwnerOf(CombatActionDefinition action)
+        {
+            return "Боевое действие " + CombatDefinition.IdOf(action);
         }
 
         private static void ValidateAim(CombatAimParams aim, List<string> errors)

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.Features.Projectile.Systems;
 using _Project.Code.Shared.Net;
@@ -76,10 +76,10 @@ namespace _Project.Code.Tests.Combat
             _systems.Cleanup();
 
             GameEntity serverKnife = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
-            bool isPredicted = ProjectileLaunch.TryOfAbility(
+            bool isPredicted = ProjectileLaunch.TryOfAction(
                 _world,
                 _catalog.Aim,
-                _knifeThrow,
+                KnifeThrowTargeting(),
                 _knife,
                 _casterFeet,
                 CASTER_HEIGHT,
@@ -138,7 +138,7 @@ namespace _Project.Code.Tests.Combat
             _systems.Cleanup();
 
             GameEntity serverKnife = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
-            ProjectileLaunch.TryOfAbility(_world, _catalog.Aim, _knifeThrow, _knife, _casterFeet, CASTER_HEIGHT, LOCKED_YAW, command, out ProjectileLaunch launch);
+            ProjectileLaunch.TryOfAction(_world, _catalog.Aim, KnifeThrowTargeting(), _knife, _casterFeet, CASTER_HEIGHT, LOCKED_YAW, command, out ProjectileLaunch launch);
             float3 position = launch.Position;
             float3 velocity = launch.Velocity;
 
@@ -153,12 +153,8 @@ namespace _Project.Code.Tests.Combat
         private Systems AbilityProjectileSystems()
         {
             Systems systems = new Systems();
-            systems.Add(new CreateAbilityUsageRequestsSystem(_contexts, _catalog));
-            systems.Add(new ValidateAbilityUsageSystem(_contexts, _catalog));
-            systems.Add(new ResolveAbilityTargetsSystem(_contexts, _world, _catalog));
-            systems.Add(new EmitAbilityEffectsSystem(_contexts, _catalog));
+            systems.Add(new FireActionInstructionsSystem(_contexts, _world, _catalog));
             systems.Add(new SpawnRequestedProjectilesSystem(_contexts, _world, _catalog, null));
-            systems.Add(new CleanupAbilityUsageRequestsSystem(_contexts));
             systems.Add(new CleanupProjectileSpawnRequestsSystem(_contexts));
             systems.Initialize();
 
@@ -190,6 +186,7 @@ namespace _Project.Code.Tests.Combat
                 new CombatActionState
                 {
                     ActionId = (ushort)CombatActionId.Ability,
+                    DefinitionId = KNIFE_THROW_ID,
                     PhaseIndex = (byte)CombatActionPhase.Active,
                     PhaseStartedAtTick = commandTick,
                     PhaseEndsAtTick = commandTick + 1u,
@@ -226,13 +223,22 @@ namespace _Project.Code.Tests.Combat
 
         private static ProjectileDefinition FirstProjectileOf(AbilityDefinition ability)
         {
-            foreach (CombatEffectData effect in ability.Effects)
+            foreach (ActionInstructionData instruction in ability.Instructions)
             {
-                if (effect is SpawnProjectileCombatEffectData spawn)
-                    return spawn.Projectile;
+                foreach (CombatEffectData effect in instruction.Effects)
+                {
+                    if (effect is SpawnProjectileCombatEffectData spawn)
+                        return spawn.Projectile;
+                }
             }
 
             return null;
+        }
+
+        /// <summary>Выбор целей той инструкции броска, что выпускает нож.</summary>
+        private CombatTargetingData KnifeThrowTargeting()
+        {
+            return _knifeThrow.Instructions[0].Targeting;
         }
 
         private void SetTick(uint tick)

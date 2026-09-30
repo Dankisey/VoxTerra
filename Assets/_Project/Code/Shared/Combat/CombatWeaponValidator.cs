@@ -30,16 +30,16 @@ namespace _Project.Code.Shared.Combat
 
         private static void ValidateMelee(MeleeWeaponDefinition melee, CombatCatalogKnownIds knownIds, List<string> errors)
         {
-            if (melee.Actions.Count == 0)
-                errors.Add("Оружие " + melee.Id + ": нет базовых действий");
+            if (melee.Strikes.Count == 0)
+                errors.Add("Оружие " + melee.Id + ": нет ударов");
 
-            for (int i = 0; i < melee.Actions.Count; i++)
+            for (int i = 0; i < melee.Strikes.Count; i++)
             {
-                CombatActionTiming strike = melee.Actions[i];
+                ComboStrike strike = melee.Strikes[i];
 
                 if (strike == null)
                 {
-                    errors.Add("Оружие " + melee.Id + ": пустое действие " + i);
+                    errors.Add("Оружие " + melee.Id + ": пустой удар " + i);
 
                     continue;
                 }
@@ -48,33 +48,35 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
+        /// <remarks>
+        /// Само боевое действие удара проверяется в списке действий каталога, как любое другое.
+        /// Здесь — только то, что делает его ударом связки: он обязан бить и оставлять окно внутри фиксации.
+        /// </remarks>
         private static void ValidateStrike(
-            CombatActionTiming strike,
+            ComboStrike strike,
             int index,
             ushort weaponId,
             CombatCatalogKnownIds knownIds,
             List<string> errors
         )
         {
-            bool hasInvalidPhases = strike.WindupTicks < 0
-                || strike.ActiveTicks <= 0
-                || strike.RecoveryTicks < 0
-                || strike.FinishTicks < 0;
+            string owner = "Оружие " + weaponId + ", удар " + index;
+            CombatActionDefinition action = strike.Action;
 
-            if (hasInvalidPhases)
-                errors.Add("Оружие " + weaponId + ": неверные фазы действия " + index);
+            CombatEffectsValidator.ValidateReference(action, "боевое действие", owner, knownIds.Actions, errors);
+
+            if (action == null)
+                return;
+
+            if (action.ActiveTicks <= 0)
+                errors.Add("Оружие " + weaponId + ": неверные фазы удара " + index);
 
             // Окно шире фиксации означало бы следующий удар раньше, чем персонаж пришёл
             // в финальную позу, — то есть невидимую фиксацию, ради которой её и завели.
-            bool isContinueWindowOutsideFinish = strike.ContinueWindowTicks < 0 || strike.ContinueWindowTicks > strike.FinishTicks;
+            bool isContinueWindowOutsideFinish = strike.ContinueWindowTicks < 0 || strike.ContinueWindowTicks > action.FinishTicks;
 
             if (isContinueWindowOutsideFinish)
-                errors.Add("Оружие " + weaponId + ": окно продолжения вне фиксации в действии " + index);
-
-            string owner = "Оружие " + weaponId + ", действие " + index;
-
-            CombatHitShapeValidator.ValidateStrike(strike.HitShape, strike.Effects, owner, errors);
-            CombatEffectsValidator.ValidateRequired(strike.Effects, owner, knownIds, errors);
+                errors.Add("Оружие " + weaponId + ": окно продолжения вне фиксации в ударе " + index);
         }
 
         private static void ValidateBow(BowWeaponDefinition bow, CombatCatalogKnownIds knownIds, List<string> errors)

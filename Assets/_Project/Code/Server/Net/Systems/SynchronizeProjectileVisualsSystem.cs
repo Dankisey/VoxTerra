@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Net;
 
@@ -84,7 +83,7 @@ namespace _Project.Code.Server.Net.Systems
 
         /// <remarks>
         /// Владелец уже показал снаряды своего действия в тик команды: стрелу на выпуске,
-        /// снаряды способности в начале её активной фазы. Если сервер на этом тике действие
+        /// снаряды боевого действия в тик, когда срабатывает их инструкция. Если сервер на этом тике действие
         /// принял, а снаряда под каким-то из этих ключей не создал, показанный надо убрать.
         /// Тик сравнивается с заявленным: локальный <c>Tick</c> клиента из другой оси.
         /// </remarks>
@@ -100,8 +99,8 @@ namespace _Project.Code.Server.Net.Systems
                 return;
             }
 
-            AbilityDefinition ability = StartedAbilityOf(shooter, commandTick);
-            int projectileCount = AbilityProjectiles.CountOf(ability);
+            CombatActionDefinition combatAction = _catalog.Definitions.ActionById(action.DefinitionId);
+            int projectileCount = ActionProjectiles.CountFiringAt(combatAction, action.ActionStartedAtTick, commandTick);
 
             for (int ordinal = 0; ordinal < projectileCount; ordinal++)
                 CancelIfMissing(shooter, ProjectilePredictionKey.OfAction(action.ActionInstanceId, ordinal));
@@ -114,23 +113,6 @@ namespace _Project.Code.Server.Net.Systems
             bool releasedThisTick = action.PhaseStartedAtTick == commandTick;
 
             return isBow && isRelease && releasedThisTick;
-        }
-
-        /// <returns>Способность, чья активная фаза началась командой этого тика, иначе <c>null</c>.</returns>
-        private AbilityDefinition StartedAbilityOf(GameEntity shooter, uint commandTick)
-        {
-            CombatActionState action = shooter.combatActionState.Value;
-            bool isAbility = action.ActionId == (ushort)CombatActionId.Ability;
-
-            if (isAbility == false || shooter.hasAbilityLoadout == false)
-                return null;
-
-            AbilityLoadoutComponent loadout = shooter.abilityLoadout;
-            AbilitySlots slots = AbilitySlots.FromCatalog(_catalog.Definitions, loadout.AbilityOneId, loadout.AbilityTwoId, loadout.AbilityThreeId);
-            AbilityDefinition ability = slots.At(action.ComboIndex);
-            bool hasStartedThisTick = ability != null && AbilityRules.ActiveStartTickOf(action.ActionStartedAtTick, ability) == commandTick;
-
-            return hasStartedThisTick ? ability : null;
         }
 
         private void CancelIfMissing(GameEntity shooter, uint predictionKey)

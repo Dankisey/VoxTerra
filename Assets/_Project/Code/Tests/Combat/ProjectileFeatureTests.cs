@@ -601,9 +601,9 @@ namespace _Project.Code.Tests.Combat
             int invisibleTicks = 0;
             ZoneDefinition cloud = null;
 
-            for (int index = 0; index < smokeScreen.Effects.Count; index++)
+            for (int index = 0; index < smokeScreen.Instructions[0].Effects.Count; index++)
             {
-                if (smokeScreen.Effects[index] is ApplyStatusCombatEffectData applyStatus)
+                if (smokeScreen.Instructions[0].Effects[index] is ApplyStatusCombatEffectData applyStatus)
                 {
                     StatusDefinition status = applyStatus.Status;
 
@@ -614,7 +614,7 @@ namespace _Project.Code.Tests.Combat
                         invisibleTicks = status.DurationTicks;
                 }
 
-                if (smokeScreen.Effects[index] is SpawnZoneCombatEffectData zone)
+                if (smokeScreen.Instructions[0].Effects[index] is SpawnZoneCombatEffectData zone)
                     cloud = zone.Zone;
             }
 

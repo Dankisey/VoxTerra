@@ -13,15 +13,19 @@ MonoBehaviour:
   m_Name: Trap
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
   _id: 8
-  _cooldownTicks: 300
-  _maxCharges: 2
   _windupTicks: 6
   _activeTicks: 1
   _recoveryTicks: 12
-  _targeting:
-    rid: 4283932111408201855
-  _effects:
-  - rid: 4283932111408201856
+  _finishTicks: 0
+  _instructions:
+  - _trigger:
+      rid: 4283932186107969691
+    _targeting:
+      rid: 4283932186107969692
+    _effects:
+    - rid: 4283932186107969693
+  _cooldownTicks: 300
+  _maxCharges: 2
   _selfImpulse:
     _speed: 0
     _liftShare: 0
@@ -29,11 +33,16 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932111408201855
+    - rid: 4283932186107969691
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 4283932186107969692
       type: {class: DirectionCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _distance: 10
-    - rid: 4283932111408201856
+    - rid: 4283932186107969693
       type: {class: SpawnProjectileCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _projectile: {fileID: 11400000, guid: 73a0ae4d4d910ec4bba4c09b0ad5ef24, type: 2}

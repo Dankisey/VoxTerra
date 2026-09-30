@@ -13,15 +13,19 @@ MonoBehaviour:
   m_Name: KnifeThrow
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
   _id: 2
-  _cooldownTicks: 60
-  _maxCharges: 2
   _windupTicks: 6
   _activeTicks: 1
   _recoveryTicks: 10
-  _targeting:
-    rid: 4283932111408201839
-  _effects:
-  - rid: 4283932111408201840
+  _finishTicks: 0
+  _instructions:
+  - _trigger:
+      rid: 4283932186107969670
+    _targeting:
+      rid: 4283932186107969671
+    _effects:
+    - rid: 4283932186107969672
+  _cooldownTicks: 60
+  _maxCharges: 2
   _selfImpulse:
     _speed: 0
     _liftShare: 0
@@ -29,11 +33,16 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932111408201839
+    - rid: 4283932186107969670
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 4283932186107969671
       type: {class: DirectionCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _distance: 25
-    - rid: 4283932111408201840
+    - rid: 4283932186107969672
       type: {class: SpawnProjectileCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _projectile: {fileID: 11400000, guid: 865d15873d0949efa9a72c7bfe855d97, type: 2}

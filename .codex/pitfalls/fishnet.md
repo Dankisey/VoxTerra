@@ -157,7 +157,7 @@ Tick is returned, otherwise LocalTick is returned. This value resets upon discon
 **Причина.** Осей времени было три, и сравнивались они напрямую. `simulationTick` вёл свой
 счётчик от нуля с момента старта сервера; `InputCommand.Tick` и `ClaimedTick` приходили
 в **локальной оси владельца**, а у клиента `LocalTick` стартует почти с нуля при подключении.
-`RecordCombatHistorySystem` писал историю поз по `simulationTick`, а `CreateKatanaDamageRequestsSystem`
+`RecordCombatHistorySystem` писал историю поз по `simulationTick`, а `CreateKatanaDamageRequestsSystem` (теперь `FireActionInstructionsSystem`)
 искал в ней по `ClaimedTick`: разрыв в тысячи тиков давал `TooOld` в `CombatHistory.ValidateTick`,
 и урон не создавался. У лука оси сравнивались в пяти местах подряд, и выпуск клиента
 отвергался до создания авторитетной стрелы — отсюда «видит только он».

@@ -82,14 +82,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return From(position, aimPoint, aimDirection, speed, arrow.Gravity);
         }
 
-        /// <summary>Снаряд способности так, как его выпустит сервер по запросу этой команды.</summary>
+        /// <summary>Снаряд инструкции боевого действия так, как его выпустит сервер по этой команде.</summary>
         /// <returns><c>false</c>, если точку прицела знает только сервер (<see cref="AbilityAimPointFinder.TryAimOf"/>).</returns>
-        /// <param name="casterFeet">Ступни исполнителя сразу после шага команды, начавшей активную фазу.</param>
+        /// <param name="targeting">Выбор целей той инструкции, эффектом которой вылетает снаряд.</param>
+        /// <param name="casterFeet">Ступни исполнителя сразу после шага команды, в которой сработала инструкция.</param>
         /// <param name="lockedYaw">Курс, запомненный действием на старте.</param>
-        public static bool TryOfAbility(
+        public static bool TryOfAction(
             IWorld world,
             CombatAimParams aim,
-            AbilityDefinition ability,
+            CombatTargetingData targeting,
             ProjectileDefinition projectile,
             float3 casterFeet,
             float casterHeight,
@@ -100,7 +101,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         {
             launch = default(ProjectileLaunch);
 
-            bool hasAim = AbilityAimPointFinder.TryAimOf(world, aim, ability.Targeting, casterFeet, lockedYaw, command, out AbilityAim abilityAim);
+            bool hasAim = AbilityAimPointFinder.TryAimOf(world, aim, targeting, casterFeet, lockedYaw, command, out AbilityAim abilityAim);
 
             if (hasAim == false)
                 return false;

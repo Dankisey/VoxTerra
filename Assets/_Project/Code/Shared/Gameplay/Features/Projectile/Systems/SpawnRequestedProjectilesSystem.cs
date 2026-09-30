@@ -8,9 +8,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
-    /// <summary>Создаёт снаряд по эффекту <c>SpawnProjectile</c> любой способности.</summary>
+    /// <summary>Создаёт снаряд по эффекту <c>SpawnProjectile</c> любого источника.</summary>
     /// <remarks>
-    /// Снаряд, выпущенный способностью игрока, живёт по тем же правилам, что стрела: рождается
+    /// Снаряд, выпущенный боевым действием игрока, живёт по тем же правилам, что стрела: рождается
     /// в заявленном тике команды и догоняется до текущего по историческим позам целей, а ключ
     /// берёт от номера запуска действия. Владелец в тот же тик уже показал его у себя той же
     /// формулой (<see cref="ProjectileLaunch"/>), и серверный снаряд его только подтверждает.
@@ -21,6 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
         private const uint NO_SOURCE = 0u;
+        private const ushort NO_ACTION_DEFINITION = 0;
 
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
@@ -45,7 +46,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         }
 
         /// <remarks>
-        /// Запросы идут в порядке создания: эмиттер создаёт их в порядке эффектов способности,
+        /// Запросы идут в порядке создания: эмиттер создаёт их в порядке инструкций и их эффектов,
         /// и по этому порядку снаряд получает свой номер в действии — тот же, что у владельца.
         /// </remarks>
         public void Execute()
@@ -103,10 +104,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             _flight.CatchUp(projectile, definition, targets, _history, spawnTick, tick);
         }
 
-        /// <summary>Выпустила ли снаряд способность, которую начала команда этого тика.</summary>
+        /// <summary>Выпустила ли снаряд инструкция боевого действия, сработавшая по команде этого тика.</summary>
         /// <remarks>
         /// Только такой снаряд владелец показал у себя сам, и только ему нужен ключ, который
-        /// владелец сможет посчитать. Способность выпускает эффекты ровно в тик своей команды.
+        /// владелец сможет посчитать. Инструкция выпускает эффекты ровно в тик своей команды.
+        /// Лук и рывок боевыми действиями ещё не стали: номера действия у них нет.
         /// </remarks>
         private static bool IsLaunchedByCommandOf(GameEntity source, ProjectileSpawnRequestComponent request)
         {
@@ -115,10 +117,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             if (hasCommand == false)
                 return false;
 
-            bool isAbility = source.combatActionState.Value.ActionId == (ushort)CombatActionId.Ability;
+            bool isCombatAction = source.combatActionState.Value.DefinitionId != NO_ACTION_DEFINITION;
             bool isThisCommand = source.input.Value.ClaimedTick == request.Tick;
 
-            return isAbility && isThisCommand;
+            return isCombatAction && isThisCommand;
         }
 
         private int NextOrdinalOf(uint sourceNetworkId)

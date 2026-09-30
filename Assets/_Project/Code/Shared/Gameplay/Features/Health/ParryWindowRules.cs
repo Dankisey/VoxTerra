@@ -1,5 +1,5 @@
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.Melee;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
@@ -61,7 +61,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         {
             bool isStrike = request.SourceKind == CombatSourceKind.Action && attacker != null;
 
-            return isStrike ? KatanaStrikeTiming.JudgedTickOf(attacker, currentTick) : currentTick;
+            return isStrike ? ActionStepTiming.JudgedTickOf(attacker, currentTick) : currentTick;
         }
     }
 }

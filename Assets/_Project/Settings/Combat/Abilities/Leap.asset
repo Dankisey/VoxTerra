@@ -13,15 +13,19 @@ MonoBehaviour:
   m_Name: Leap
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
   _id: 6
-  _cooldownTicks: 240
-  _maxCharges: 1
   _windupTicks: 4
   _activeTicks: 1
   _recoveryTicks: 12
-  _targeting:
-    rid: 4283932162211184806
-  _effects:
-  - rid: 4283932162211184807
+  _finishTicks: 0
+  _instructions:
+  - _trigger:
+      rid: 4283932186107969683
+    _targeting:
+      rid: 4283932186107969684
+    _effects:
+    - rid: 4283932186107969685
+  _cooldownTicks: 240
+  _maxCharges: 1
   _selfImpulse:
     _speed: 14
     _liftShare: 0.75
@@ -29,10 +33,15 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932162211184806
+    - rid: 4283932186107969683
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 4283932186107969684
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932162211184807
+    - rid: 4283932186107969685
       type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _status: {fileID: 11400000, guid: 52f0eb1dc4be051479d667a617fe84b5, type: 2}

@@ -235,10 +235,12 @@ namespace _Project.Code.Tests.Combat
 
             // Ноль активных тиков — неверные фазы; окно продолжения 9 при фиксации 7 —
             // следующий удар начался бы раньше, чем персонаж пришёл в финальную позу.
-            MeleeWeaponDefinition weapon = MeleeWeaponDefinition.Create(
-                1,
-                new CombatActionTiming(4, 0, 6, 7, 9, null)
-            );
+            CombatActionDefinition strike = CombatActionDefinition.Create(101)
+                .WithWindupTicks(4)
+                .WithActiveTicks(0)
+                .WithRecoveryTicks(6)
+                .WithFinishTicks(7);
+            MeleeWeaponDefinition weapon = MeleeWeaponDefinition.Create(1, new ComboStrike(strike, 9));
 
             CombatCatalogData data = fixture.Build(
                 new[] { fixture.Ability(1, 10f) },
@@ -545,6 +547,8 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Минимальный связный каталог, вокруг которого фикстуры ломают что-то одно.</summary>
         private sealed class Fixture
         {
+            private const int STRIKE_CONTINUE_WINDOW_TICKS = 4;
+
             public readonly DamageTypeDefinition Physical = DamageTypeDefinition.Create(1);
             public readonly StatDefinition FirstStat = StatDefinition.Create(1, CombatStatKind.None, 100f);
             public readonly StatDefinition SecondStat = StatDefinition.Create(2, CombatStatKind.None, 10f);
@@ -585,31 +589,72 @@ namespace _Project.Code.Tests.Combat
                 if (extraProjectiles != null)
                     projectiles.AddRange(extraProjectiles);
 
+                IReadOnlyList<WeaponDefinition> catalogWeapons = weapons ?? DefaultWeapons();
+
                 return new CombatCatalogData(
                     abilities,
                     statuses,
                     new[] { FirstStat, SecondStat },
                     new[] { Physical },
-                    weapons ?? DefaultWeapons(),
+                    catalogWeapons,
                     projectiles,
                     zones,
                     dodge
-                );
+                )
+                    .WithActions(StrikesOf(catalogWeapons));
+            }
+
+            /// <remarks>Удары связок — боевые действия, и для игры они существуют только из списка каталога.</remarks>
+            private static CombatActionDefinition[] StrikesOf(IReadOnlyList<WeaponDefinition> weapons)
+            {
+                List<CombatActionDefinition> strikes = new List<CombatActionDefinition>();
+
+                foreach (WeaponDefinition weapon in weapons)
+                {
+                    MeleeWeaponDefinition melee = weapon as MeleeWeaponDefinition;
+
+                    if (melee == null)
+                        continue;
+
+                    foreach (ComboStrike strike in melee.Strikes)
+                        strikes.Add(strike.Action);
+                }
+
+                return strikes.ToArray();
             }
 
             private IReadOnlyList<WeaponDefinition> DefaultWeapons()
             {
                 return new WeaponDefinition[]
                 {
-                    MeleeWeaponDefinition.Create(
-                        1,
-                        new CombatActionTiming(4, 2, 6, 4, new DamageCombatEffectData(10f, Physical))
-                    ),
-                    MeleeWeaponDefinition.Create(
-                        2,
-                        new CombatActionTiming(6, 2, 6, 4, new DamageCombatEffectData(5f, Physical))
-                    )
+                    MeleeWeaponDefinition.Create(1, new ComboStrike(Strike(101, 4, 10f), STRIKE_CONTINUE_WINDOW_TICKS)),
+                    MeleeWeaponDefinition.Create(2, new ComboStrike(Strike(102, 6, 5f), STRIKE_CONTINUE_WINDOW_TICKS))
                 };
+            }
+
+            private CombatActionDefinition Strike(ushort id, int windupTicks, float damage)
+            {
+                CombatHitShapeDefinition blade = new CombatHitShapeDefinition(
+                    CombatHitShapeType.YawSector,
+                    Vector3.zero,
+                    2f,
+                    1.5f,
+                    60f,
+                    0,
+                    1f
+                );
+
+                ActionInstructionData cut = new ActionInstructionData(
+                    new WholePhaseActionTriggerData(ActionTriggerPhase.Active),
+                    new StrikeVolumeCombatTargetingData(blade),
+                    new DamageCombatEffectData(damage, Physical)
+                );
+
+                return CombatActionDefinition.Create(id, cut)
+                    .WithWindupTicks(windupTicks)
+                    .WithActiveTicks(2)
+                    .WithRecoveryTicks(6)
+                    .WithFinishTicks(4);
             }
         }
     }

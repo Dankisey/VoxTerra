@@ -13,15 +13,19 @@ MonoBehaviour:
   m_Name: BattleCry
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
   _id: 3
-  _cooldownTicks: 450
-  _maxCharges: 1
   _windupTicks: 8
   _activeTicks: 1
   _recoveryTicks: 14
-  _targeting:
-    rid: 4283932162211184799
-  _effects:
-  - rid: 4283932162211184800
+  _finishTicks: 0
+  _instructions:
+  - _trigger:
+      rid: 4283932186107969673
+    _targeting:
+      rid: 4283932186107969674
+    _effects:
+    - rid: 4283932186107969675
+  _cooldownTicks: 450
+  _maxCharges: 1
   _selfImpulse:
     _speed: 0
     _liftShare: 0
@@ -29,14 +33,19 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932162211184799
+    - rid: 4283932186107969673
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 4283932186107969674
       type: {class: RadialAroundSelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _radius: 8
         _maxTargets: 16
         _side: 1
         _includesSelf: 1
-    - rid: 4283932162211184800
+    - rid: 4283932186107969675
       type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _status: {fileID: 11400000, guid: 19737f40f5525eb40aa4ae3a779944c6, type: 2}

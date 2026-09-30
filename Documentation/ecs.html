@@ -39,9 +39,11 @@
     </div>
     <pre><code>SimulationTickFeature
 MovementFeature
+DodgeFeature
 AbilityFeature
-MeleeFeature
+CombatActionFeature
 ProjectileFeature
+ZoneFeature
 StatusFeature
 StatsFeature
 CombatEffectsFeature
@@ -92,13 +94,10 @@ NetworkSyncFeature</code></pre>
       <tr><td>9</td><td><code>CleanupJumpRequestSystem</code></td><td>JumpRequest</td><td>снимает JumpRequest в Cleanup</td></tr>
     </tbody></table></div>
 
-    <h3>AbilityFeature</h3>
-    <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
-      <tr><td>1</td><td><code>CreateAbilityUsageRequestsSystem</code></td><td>ActionState=Ability, Input, AbilityLoadout, тайминги definition: запрос заводится на тике <code>ActionStartedAtTick + max(1, WindupTicks)</code></td><td>AbilityUsageRequest-entity</td></tr>
-      <tr><td>2</td><td><code>ValidateAbilityUsageSystem</code></td><td>definition, живой источник, принадлежность loadout</td><td>ставит AbilityUsageValidated</td></tr>
-      <tr><td>3</td><td><code>ResolveAbilityTargetsSystem</code></td><td>targeting definition, цели с Health, IWorld</td><td>AbilityTargets: точка, направление и NetworkId целей</td></tr>
-      <tr><td>4</td><td><code>EmitAbilityEffectsSystem</code></td><td>эффекты definition и посчитанные цели</td><td>запросы урона, лечения, статусов, статов, толчка, снарядов</td></tr>
-      <tr><td>5</td><td><code>CleanupAbilityUsageRequestsSystem</code></td><td>все AbilityUsageRequest</td><td>уничтожает request-entities в Cleanup</td></tr>
+    <h3>DodgeFeature и AbilityFeature</h3>
+    <div class="table-wrap"><table><thead><tr><th>Фича</th><th>Система</th><th>Что делает</th></tr></thead><tbody>
+      <tr><td>Dodge</td><td><code>ApplyDodgeIframesSystem</code></td><td>Вешает статус кадров рывка на тике <code>ActionStartedAtTick + IframeStartTick</code>, до записи истории того же тика.</td></tr>
+      <tr><td>Ability</td><td><code>EmitParryRepliesSystem</code></td><td>Выпускает отложенный на тик ответ парирования — набор эффектов атакующему.</td></tr>
     </tbody></table></div>
 
     <h3>StatusFeature и StatsFeature</h3>
@@ -106,8 +105,7 @@ NetworkSyncFeature</code></pre>
       <tr><td>Status</td><td><code>ApplyStatusRequestsSystem</code></td><td>Кладёт статус по его области и политике стеков; переполнение пишет ошибку.</td></tr>
       <tr><td>Status</td><td><code>EmitPeriodicStatusEffectsSystem</code></td><td>Выпускает периодические эффекты силой «сила × стеки» в порядке NetworkId.</td></tr>
       <tr><td>Status</td><td><code>ExpireStatusesSystem</code>, <code>DispelStatusesSystem</code>, <code>CleanseStatusesSystem</code>, <code>RemoveStatusesOnDeathSystem</code></td><td>Снятие по сроку, по явному запросу и по смерти, если так велит definition.</td></tr>
-      <tr><td>Stats</td><td><code>ApplyStatModifierRequestsSystem</code>, <code>CleanseStatModifiersSystem</code></td><td>Обновляет слот по ключу «источник + definition + индекс эффекта» и помечает набор грязным.</td></tr>
-      <tr><td>Stats</td><td><code>ExpireStatModifiersSystem</code>, <code>RemoveStatModifiersOnDeathSystem</code></td><td>Снимают истёкшие и не переживающие смерть модификаторы.</td></tr>
+      <tr><td>Stats</td><td><code>RebuildStatModifiersSystem</code></td><td>Пересобирает модификаторы из длящихся эффектов висящих статусов, когда набор статусов поменялся.</td></tr>
       <tr><td>Stats</td><td><code>ResolveCombatStatsSystem</code></td><td>Пересчитывает только грязные наборы и кладёт resolved MoveSpeed в компонент.</td></tr>
     </tbody></table></div>
 
@@ -115,21 +113,21 @@ NetworkSyncFeature</code></pre>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Результат</th></tr></thead><tbody>
       <tr><td>1</td><td><code>ApplyKnockbackRequestsSystem</code></td><td>Копит толчок в <code>PendingImpulse</code>, не трогая скорость предсказываемого игрока.</td></tr>
       <tr><td>2</td><td><code>ApplyStaggerRequestsSystem</code></td><td>Переводит действие цели в фазу Stagger до нужного тика.</td></tr>
-      <tr><td>3</td><td><code>ApplyResourceChangeRequestsSystem</code></td><td>Меняет общий ресурс способностей в границах.</td></tr>
-      <tr><td>4</td><td><code>ApplyPendingImpulsesSystem</code></td><td>Добавляет импульс к скорости обычных сущностей; игрока считает его же чистый шаг.</td></tr>
+      <tr><td>3</td><td><code>ApplyPendingImpulsesSystem</code></td><td>Добавляет импульс к скорости обычных сущностей; игрока считает его же чистый шаг.</td></tr>
     </tbody></table></div>
 
-    <h3>MeleeFeature</h3>
+    <h3>CombatActionFeature</h3>
+    <p>Удар катаны и способность — одно и то же боевое действие (<code>CombatActionDefinition</code>): фазы и инструкции «триггер + выбор целей + эффекты». Выпускает их одна система для всех.</p>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
-      <tr><td>1</td><td><code>RecordCombatHistorySystem</code></td><td>NetworkId, Position, Rotation, CapsuleShape, Health, Dead, i-frames</td><td><code>CombatHistory</code> текущего тика</td></tr>
-      <tr><td>2</td><td><code>CreateKatanaDamageRequestsSystem</code></td><td>ActionState атакующих, исторические poses, hit shapes, IWorld</td><td>эффекты удара через общий эмиттер, MeleeHitRecord</td></tr>
-      <tr><td>3</td><td><code>DestroyExpiredMeleeHitRecordsSystem</code></td><td>MeleeHitRecord, актуальный action source</td><td>уничтожает устаревшие record-entities</td></tr>
+      <tr><td>1</td><td><code>RecordCombatHistorySystem</code></td><td>NetworkId, Position, Rotation, CapsuleShape, Health, Dead, неуязвимость из статусов</td><td><code>CombatHistory</code> текущего тика</td></tr>
+      <tr><td>2</td><td><code>FireActionInstructionsSystem</code></td><td>состояние действия (номер боевого действия), тик шага, триггеры инструкций, история поз, IWorld</td><td>эффекты через общий эмиттер; объём удара судит <code>StrikeVolumeJudge</code> с лаг-компенсацией, прочие выборы — <code>ActionTargetResolver</code>; <code>ActionHitRecord</code> для триггера «вся фаза»</td></tr>
+      <tr><td>3</td><td><code>DestroyExpiredActionHitRecordsSystem</code></td><td>ActionHitRecord, текущий запуск действия источника</td><td>уничтожает устаревшие записи</td></tr>
     </tbody></table></div>
 
     <h3>ProjectileFeature</h3>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
       <tr><td>1</td><td><code>SpawnReleasedBowProjectilesSystem</code></td><td>ActionState Release, Input, history, catalog, IWorld</td><td>Projectile-entity; при fast-forward — эффекты попадания</td></tr>
-      <tr><td>2</td><td><code>SpawnRequestedProjectilesSystem</code></td><td>ProjectileSpawnRequest от эффекта способности</td><td>Projectile-entity из текущего тика</td></tr>
+      <tr><td>2</td><td><code>SpawnRequestedProjectilesSystem</code></td><td>ProjectileSpawnRequest от эффекта боевого действия</td><td>Projectile-entity из текущего тика</td></tr>
       <tr><td>3</td><td><code>AdvanceProjectilesSystem</code></td><td>Projectile, Position, Velocity, цели, IWorld</td><td>Position/Velocity, эффекты попадания; уничтожает стрелу</td></tr>
     </tbody></table></div>
 

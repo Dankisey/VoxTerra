@@ -29,7 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
     /// на расстояние до камеры и потом обрезается.
     ///
     /// Считает это одна функция <see cref="AimOf(IWorld, CombatAimParams, float3, InputCommand, float)"/>:
-    /// её зовёт и сервер по запросу способности, и владелец, показывающий снаряд сразу.
+    /// её зовёт и сервер, выпуская инструкцию боевого действия, и владелец, показывающий снаряд сразу.
     /// </remarks>
     public sealed class AbilityAimPointFinder
     {
@@ -42,11 +42,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         {
             _world = world;
             _catalog = catalog;
-        }
-
-        public static float3 AimDirectionOf(AbilityUsageRequestComponent usage)
-        {
-            return LookDirection.Of(usage.Yaw, usage.Pitch);
         }
 
         /// <summary>Точка под перекрестием команды, не дальше <paramref name="maxDistance"/> от ступней.</summary>
@@ -130,9 +125,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             }
         }
 
-        public void Find(AbilityUsageRequestComponent usage, float3 origin, float maxDistance, ref AbilityTargetBuffer targets)
+        /// <remarks>Команда — та, что лежит в сущности на шаге срабатывания: курс в ней — взгляда этого тика.</remarks>
+        public void Find(InputCommand command, float3 origin, float maxDistance, ref AbilityTargetBuffer targets)
         {
-            AbilityAim result = AimOf(_world, _catalog.Aim, origin, CommandOf(usage), maxDistance);
+            AbilityAim result = AimOf(_world, _catalog.Aim, origin, command, maxDistance);
 
             targets.Point = result.Point;
             targets.Direction = result.Direction;
@@ -144,28 +140,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             float3 rayDirection = LookDirection.Of(command.Yaw, command.Pitch);
 
             return new CombatAimRay(rayOrigin, rayDirection);
-        }
-
-        /// <remarks>
-        /// Команды у запроса уже нет — собрать её обратно проще, чем заводить второй способ считать
-        /// прицел. Курс в ней — взгляда в тик применения, а не запомненный на нажатии.
-        /// </remarks>
-        private static InputCommand CommandOf(AbilityUsageRequestComponent usage)
-        {
-            return new InputCommand(
-                usage.Tick,
-                float2.zero,
-                usage.AimYaw,
-                usage.Pitch,
-                false,
-                PlayerInputButtons.None,
-                PlayerInputButtons.None,
-                usage.CombatZoom,
-                usage.RequestId,
-                usage.Tick,
-                usage.CameraPosition,
-                usage.AimPoint
-            );
         }
     }
 }

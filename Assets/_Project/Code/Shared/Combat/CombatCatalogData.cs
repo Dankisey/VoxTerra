@@ -24,6 +24,9 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Every ability that exists this session. An asset missing from the list does not exist for the game.")]
         [SerializeField] private List<AbilityDefinition> _abilities = new List<AbilityDefinition>();
 
+        [Tooltip("Every combat action that is not an ability: strikes of melee weapons, and later attacks of creatures. Numbers are shared with abilities and never repeat.")]
+        [SerializeField] private List<CombatActionDefinition> _actions = new List<CombatActionDefinition>();
+
         [Tooltip("Every status that exists this session.")]
         [SerializeField] private List<StatusDefinition> _statuses = new List<StatusDefinition>();
 
@@ -87,6 +90,9 @@ namespace _Project.Code.Shared.Combat
         }
 
         public IReadOnlyList<AbilityDefinition> Abilities => _abilities;
+
+        /// <summary>Боевые действия, которые не способности: удары оружия, позже атаки существ.</summary>
+        public IReadOnlyList<CombatActionDefinition> Actions => _actions;
         public IReadOnlyList<StatusDefinition> Statuses => _statuses;
         public IReadOnlyList<StatDefinition> Stats => _stats;
         public IReadOnlyList<DamageTypeDefinition> DamageTypes => _damageTypes;
@@ -137,6 +143,18 @@ namespace _Project.Code.Shared.Combat
             return FindById(_abilities, id);
         }
 
+        /// <summary>Любое боевое действие под этим номером — удар оружия или способность.</summary>
+        /// <remarks>
+        /// Номер берётся из состояния действия, и по нему определение находится одним поиском,
+        /// кто бы ни действовал. Номера ударов и способностей не пересекаются, это стережёт валидатор.
+        /// </remarks>
+        public CombatActionDefinition ActionById(ushort id)
+        {
+            CombatActionDefinition action = FindById(_actions, id);
+
+            return action != null ? action : FindById(_abilities, id);
+        }
+
         public StatusDefinition StatusById(ushort id)
         {
             return FindById(_statuses, id);
@@ -145,6 +163,13 @@ namespace _Project.Code.Shared.Combat
         public CombatCatalogData WithEffectSets(params EffectSetDefinition[] effectSets)
         {
             _effectSets = ListOrEmpty(effectSets);
+
+            return this;
+        }
+
+        public CombatCatalogData WithActions(params CombatActionDefinition[] actions)
+        {
+            _actions = ListOrEmpty(actions);
 
             return this;
         }

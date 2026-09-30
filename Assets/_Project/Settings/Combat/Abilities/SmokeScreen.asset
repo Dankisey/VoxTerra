@@ -13,17 +13,21 @@ MonoBehaviour:
   m_Name: SmokeScreen
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
   _id: 7
-  _cooldownTicks: 360
-  _maxCharges: 1
   _windupTicks: 4
   _activeTicks: 1
   _recoveryTicks: 11
-  _targeting:
-    rid: 4283932162211184808
-  _effects:
-  - rid: 4283932162211184809
-  - rid: 4283932162211184810
-  - rid: 4283932162211184811
+  _finishTicks: 0
+  _instructions:
+  - _trigger:
+      rid: 4283932186107969686
+    _targeting:
+      rid: 4283932186107969687
+    _effects:
+    - rid: 4283932186107969688
+    - rid: 4283932186107969689
+    - rid: 4283932186107969690
+  _cooldownTicks: 360
+  _maxCharges: 1
   _selfImpulse:
     _speed: 0
     _liftShare: 0
@@ -31,20 +35,25 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932162211184808
+    - rid: 4283932186107969686
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 4283932186107969687
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932162211184809
+    - rid: 4283932186107969688
       type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _status: {fileID: 11400000, guid: ae0dddb86f3474d439a364a2833b5ce4, type: 2}
         _potency: 1
-    - rid: 4283932162211184810
+    - rid: 4283932186107969689
       type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _status: {fileID: 11400000, guid: b9abe4e970078b94fb309e3aab09e8f4, type: 2}
         _potency: 1
-    - rid: 4283932162211184811
+    - rid: 4283932186107969690
       type: {class: SpawnZoneCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _zone: {fileID: 11400000, guid: 8c75bb7dfb5eb3e49b402a4cdd8aebd2, type: 2}

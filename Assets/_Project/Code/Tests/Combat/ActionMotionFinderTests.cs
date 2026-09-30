@@ -25,6 +25,8 @@ namespace _Project.Code.Tests.Combat
         private const int WINDUP_TICKS = 4;
         private const int ACTIVE_TICKS = 2;
         private const int RECOVERY_TICKS = 6;
+        private const int NO_FINISH_TICKS = 0;
+        private const ushort STRIKE_ID = 101;
 
         private const ushort SECOND_ABILITY_ID = 20;
         private const ushort SECOND_ABILITY_ANIMATION_ID = 9;
@@ -199,10 +201,13 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Катана теста: одно оружие, на которое ссылаются оба каталога.</summary>
         private static MeleeWeaponDefinition Katana()
         {
-            return MeleeWeaponDefinition.Create(
-                KATANA_WEAPON_ID,
-                new CombatActionTiming(WINDUP_TICKS, ACTIVE_TICKS, RECOVERY_TICKS, 0)
-            );
+            CombatActionDefinition strike = CombatActionDefinition.Create(STRIKE_ID)
+                .WithWindupTicks(WINDUP_TICKS)
+                .WithActiveTicks(ACTIVE_TICKS)
+                .WithRecoveryTicks(RECOVERY_TICKS)
+                .WithFinishTicks(NO_FINISH_TICKS);
+
+            return MeleeWeaponDefinition.Create(KATANA_WEAPON_ID, new ComboStrike(strike, NO_FINISH_TICKS));
         }
 
         private static CombatCatalog CatalogWith(MeleeWeaponDefinition katana)

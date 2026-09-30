@@ -30,6 +30,21 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public uint Value;
     }
 
+    /// <summary>Эту цель эта инструкция этого запуска действия уже задела.</summary>
+    /// <remarks>
+    /// Отдельная сущность, а не буфер в действии: инструкция «вся фаза» срабатывает каждый тик фазы,
+    /// и без записи клинок бил бы одну цель столько раз, сколько тиков длится рез. Номер инструкции
+    /// в записи — чтобы две такие инструкции одного действия не делили одну память.
+    /// </remarks>
+    [Game]
+    public sealed class ActionHitRecordComponent : IComponent
+    {
+        public uint SourceNetworkId;
+        public uint ActionInstanceId;
+        public byte InstructionIndex;
+        public uint TargetNetworkId;
+    }
+
     /// <summary>Последнее боевое намерение, ожидающее разрешённого окна действия.</summary>
     [Game]
     public sealed class CombatInputBufferComponent : IComponent

@@ -1,8 +1,8 @@
 ﻿using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.Gameplay.Features.Dodge.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health;
-using _Project.Code.Shared.Gameplay.Features.Melee.Systems;
 using _Project.Code.Shared.Gameplay.Features.Status;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
@@ -18,7 +18,12 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class MeleeFeatureTests
     {
+        /// <summary>Когда начат удар у атакующего, выставленного прямо в активной фазе.</summary>
+        private const uint ATTACK_STARTED_AT_TICK = 10u;
         private const uint SWING_STARTED_AT_TICK = 3u;
+
+        /// <summary>На сколько тиков заявленный шаг удара опередил его приход на сервер.</summary>
+        private const uint TICKS_OF_DELAY = 2u;
         private const uint STRIKE_TICK = 9u;
         private const uint SWING_INSTANCE_ID = 4u;
         private const ushort SWING_REQUEST_ID = 7;
@@ -37,6 +42,9 @@ namespace _Project.Code.Tests.Combat
         private StatusDefinition _shortSmoke;
         private StatusDefinition _longSmoke;
 
+        /// <summary>Первый тик активной фазы удара, начатого на <see cref="ATTACK_STARTED_AT_TICK"/>.</summary>
+        private uint _attackTick;
+
         [SetUp]
         public void SetUp()
         {
@@ -44,9 +52,10 @@ namespace _Project.Code.Tests.Combat
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyM5BaselineForAuthoring();
             _catalog.ApplyDefinitionsForAuthoring(WithSmokeOfTestLengths(_catalog.Definitions));
+            _attackTick = ActiveStartOf(ATTACK_STARTED_AT_TICK);
             _systems = new Systems();
-            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog));
-            _systems.Add(new DestroyExpiredMeleeHitRecordsSystem(_contexts));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog));
+            _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
         }
 
@@ -64,7 +73,7 @@ namespace _Project.Code.Tests.Combat
             CreateTarget(3u, new float3(0f, 1f, 0.65f));
             CreateTarget(2u, new float3(0.2f, 1f, 0.7f));
 
-            Execute(5u);
+            Execute(_attackTick);
 
             GameEntity[] requests = _contexts.game.GetGroup(GameMatcher.DamageRequest).GetEntities();
 
@@ -72,10 +81,10 @@ namespace _Project.Code.Tests.Combat
             Assert.That(requests[0].damageRequest.TargetNetworkId, Is.EqualTo(2u));
             Assert.That(requests[1].damageRequest.TargetNetworkId, Is.EqualTo(3u));
 
-            Execute(6u);
+            Execute(_attackTick + 1u);
 
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(2));
-            Assert.That(_contexts.game.GetGroup(GameMatcher.MeleeHitRecord).count, Is.EqualTo(2));
+            Assert.That(_contexts.game.GetGroup(GameMatcher.ActionHitRecord).count, Is.EqualTo(2));
         }
 
         [Test]
@@ -83,14 +92,14 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
-            _systems.Add(new DestroyExpiredMeleeHitRecordsSystem(_contexts));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
+            _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
 
             CreateAttacker(10u, 3u);
             CreateTarget(2u, new float3(0f, 1f, 1.1f));
 
-            Execute(5u);
+            Execute(_attackTick);
 
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
@@ -105,15 +114,15 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
-            _systems.Add(new DestroyExpiredMeleeHitRecordsSystem(_contexts));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
+            _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
 
             GameEntity attacker = CreateAttacker(10u, 3u);
             attacker.ReplacePosition(new float3(0.5f, 1f, 0.9f));
             CreateTarget(2u, new float3(0.5f, 2f, 1.6f));
 
-            Execute(5u);
+            Execute(_attackTick);
 
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(1));
         }
@@ -121,19 +130,19 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Execute_HitsTheTargetWhereItStoodAtTheStrikeTick()
         {
-            const uint CLAIMED_TICK = 3u;
-            const uint SERVER_TICK = 5u;
+            uint claimedTick = _attackTick;
+            uint serverTick = _attackTick + TICKS_OF_DELAY;
 
             CombatHistory history = new CombatHistory();
-            history.BeginTick(CLAIMED_TICK);
+            history.BeginTick(claimedTick);
             history.Record(Pose(2u, new float3(0f, 1f, 0.7f), false));
             UseSystemsReadingHistory(history);
 
             GameEntity attacker = CreateAttacker(10u, 4u);
-            attacker.AddInput(CommandClaiming(CLAIMED_TICK));
+            attacker.AddInput(CommandClaiming(claimedTick));
             GameEntity target = CreateTarget(2u, new float3(12f, 1f, 0f));
 
-            Execute(SERVER_TICK);
+            Execute(serverTick);
 
             GameEntity[] requests = _contexts.game.GetGroup(GameMatcher.DamageRequest).GetEntities();
 
@@ -145,19 +154,19 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Execute_DoesNotHitTargetInvulnerableAtTheStrikeTick()
         {
-            const uint CLAIMED_TICK = 3u;
-            const uint SERVER_TICK = 5u;
+            uint claimedTick = _attackTick;
+            uint serverTick = _attackTick + TICKS_OF_DELAY;
 
             CombatHistory history = new CombatHistory();
-            history.BeginTick(CLAIMED_TICK);
+            history.BeginTick(claimedTick);
             history.Record(Pose(2u, new float3(0f, 1f, 0.7f), true));
             UseSystemsReadingHistory(history);
 
             GameEntity attacker = CreateAttacker(10u, 4u);
-            attacker.AddInput(CommandClaiming(CLAIMED_TICK));
+            attacker.AddInput(CommandClaiming(claimedTick));
             CreateTarget(2u, new float3(0f, 1f, 0.7f));
 
-            Execute(SERVER_TICK);
+            Execute(serverTick);
 
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
@@ -247,10 +256,11 @@ namespace _Project.Code.Tests.Combat
                 new CombatActionState
                 {
                     ActionId = (ushort)CombatActionId.Katana,
+                    DefinitionId = FirstStrike().Id,
                     PhaseIndex = (byte)CombatActionPhase.Active,
                     PhaseStartedAtTick = STRIKE_CLAIMED_TICK,
                     PhaseEndsAtTick = STRIKE_CLAIMED_TICK + 1u,
-                    ActionStartedAtTick = STRIKE_CLAIMED_TICK,
+                    ActionStartedAtTick = StartedAtTickFor(STRIKE_CLAIMED_TICK),
                     ActionInstanceId = SWING_INSTANCE_ID,
                     ClaimedTick = STRIKE_CLAIMED_TICK,
                     RequestId = SWING_REQUEST_ID
@@ -305,7 +315,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void SmokeInvulnerability_BlocksKatanaHit()
         {
-            const uint TICK = 5u;
+            const uint TICK = 15u;
 
             CombatHistory history = new CombatHistory();
             UseSystemsRecordingHistory(history);
@@ -318,10 +328,11 @@ namespace _Project.Code.Tests.Combat
                 new CombatActionState
                 {
                     ActionId = (ushort)CombatActionId.Katana,
+                    DefinitionId = FirstStrike().Id,
                     PhaseIndex = (byte)CombatActionPhase.Active,
                     PhaseStartedAtTick = TICK,
-                    PhaseEndsAtTick = 7u,
-                    ActionStartedAtTick = TICK,
+                    PhaseEndsAtTick = TICK + 2u,
+                    ActionStartedAtTick = StartedAtTickFor(TICK),
                     ActionInstanceId = 4u,
                     ClaimedTick = TICK,
                     RequestId = 7
@@ -347,10 +358,11 @@ namespace _Project.Code.Tests.Combat
                 new CombatActionState
                 {
                     ActionId = (ushort)CombatActionId.Katana,
+                    DefinitionId = FirstStrike().Id,
                     PhaseIndex = (byte)CombatActionPhase.Active,
-                    PhaseStartedAtTick = 5u,
-                    PhaseEndsAtTick = 7u,
-                    ActionStartedAtTick = 1u,
+                    PhaseStartedAtTick = _attackTick,
+                    PhaseEndsAtTick = _attackTick + 2u,
+                    ActionStartedAtTick = ATTACK_STARTED_AT_TICK,
                     ActionInstanceId = actionInstanceId
                 }
             );
@@ -401,6 +413,7 @@ namespace _Project.Code.Tests.Combat
                 new CombatActionState
                 {
                     ActionId = (ushort)CombatActionId.Katana,
+                    DefinitionId = FirstStrike().Id,
                     PhaseIndex = (byte)phase,
                     PhaseStartedAtTick = tick,
                     PhaseEndsAtTick = tick + 1u,
@@ -465,7 +478,8 @@ namespace _Project.Code.Tests.Combat
                 baseline.Dodge,
                 baseline.Health
             )
-                .WithEffectSets(effectSets);
+                .WithEffectSets(effectSets)
+                .WithActions(new List<CombatActionDefinition>(baseline.Actions).ToArray());
         }
 
         private static StatusDefinition SmokeLasting(ushort id, int durationTicks)
@@ -478,9 +492,8 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Та же проверка, что делает клиентская косметика: обе фигуры там, где стоят сейчас.</summary>
         private bool IsHitFromPresentPositions(GameEntity attacker, GameEntity target)
         {
-            MeleeWeaponDefinition katana = _catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
-            CombatActionTiming firstStrike = katana.Actions[0];
-            CombatHitShape attack = firstStrike.HitShape.ToWorld(attacker.position.Value, attacker.combatActionState.Value.LockedYaw);
+            CombatHitShapeDefinition firstStrikeVolume = StrikeVolumeFinder.Find(FirstStrike());
+            CombatHitShape attack = firstStrikeVolume.ToWorld(attacker.position.Value, attacker.combatActionState.Value.LockedYaw);
             List<CombatHitShape> targetZones = new List<CombatHitShape>
             {
                 CombatHitShape.Capsule(target.position.Value, BODY_RADIUS, BODY_HEIGHT, 0, 1f)
@@ -513,19 +526,36 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog, history));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog, history));
             _systems.Initialize();
         }
 
-        /// <remarks>Порядок как в <c>MeleeFeature</c>: кадр истории снимается до того, как его спросят.</remarks>
+        /// <remarks>Порядок как в <c>CombatActionFeature</c>: кадр истории снимается до того, как его спросят.</remarks>
         private void UseSystemsRecordingHistory(ICombatHistory history)
         {
             _systems.TearDown();
             _systems = new Systems();
             _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog));
             _systems.Add(new RecordCombatHistorySystem(_contexts, history, _catalog));
-            _systems.Add(new CreateKatanaDamageRequestsSystem(_contexts, new TestWorld(), _catalog, history));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog, history));
             _systems.Initialize();
+        }
+
+        private CombatActionDefinition FirstStrike()
+        {
+            return _catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana).StrikeActionAt(0);
+        }
+
+        /// <summary>Первый тик активной фазы первого удара, начатого на этом тике, — по definition, как у сервера.</summary>
+        private uint ActiveStartOf(uint startedAtTick)
+        {
+            return CombatActionTimeline.PhaseStartTickOf(FirstStrike(), startedAtTick, ActionTriggerPhase.Active);
+        }
+
+        /// <summary>Когда должен был начаться первый удар, чтобы его активная фаза пришлась на этот тик.</summary>
+        private uint StartedAtTickFor(uint activeTick)
+        {
+            return activeTick - ActiveStartOf(0u);
         }
 
         private void Execute(uint tick)

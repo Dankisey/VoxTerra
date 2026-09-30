@@ -14,7 +14,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public const int THIRD_SLOT = 2;
 
         private const uint IDLE_RECHARGE = 0u;
-        private const uint MIN_WINDUP_TICKS = 1u;
 
         public static int SlotOf(PlayerInputButtons button)
         {
@@ -141,25 +140,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return isRechargeIdle ? tick + (uint)definition.CooldownTicks : readyAtTick;
         }
 
-        /// <summary>Тик, с которого способность бьёт: конец замаха, но не раньше следующего тика.</summary>
-        /// <remarks>
-        /// Считается из definition, а не ловится по фазе: однотиковая активная фаза сменяется в том же
-        /// шаге, где завелась, и «сейчас Active» не бывает. Число читают и сервер, и шаг владельца.
-        /// </remarks>
-        public static uint ActiveStartTickOf(uint actionStartedAtTick, AbilityDefinition definition)
-        {
-            if (definition == null)
-                return 0u;
-
-            uint windup = definition.WindupTicks > 1 ? (uint)definition.WindupTicks : MIN_WINDUP_TICKS;
-
-            return actionStartedAtTick + windup;
-        }
-
         /// <summary>Кладёт собственный импульс способности в накопитель владельца.</summary>
         /// <remarks>
         /// В шаге, а не эффектом: эффект доехал бы до владельца через ping, и прыжок читался бы
         /// телепортом. Вертикаль задана долей, чтобы высота не зависела от наклона взгляда.
+        /// Момент — начало активной фазы по definition (<see cref="CombatActionTimeline"/>), тот же,
+        /// в который срабатывает инструкция «активная фаза + 0».
         /// </remarks>
         public static PlayerSimulationState WithSelfImpulse(PlayerSimulationState state, AbilitySlots slots, InputCommand input)
         {
@@ -172,7 +158,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             if (hasSelfImpulse == false)
                 return state;
 
-            bool isActiveStartTick = ActiveStartTickOf(state.Action.ActionStartedAtTick, definition) == input.ClaimedTick;
+            uint activeStartTick = CombatActionTimeline.PhaseStartTickOf(definition, state.Action.ActionStartedAtTick, ActionTriggerPhase.Active);
+            bool isActiveStartTick = activeStartTick == input.ClaimedTick;
 
             if (isActiveStartTick)
                 state.PendingImpulse += definition.SelfImpulse.Of(state.Action.LockedYaw, input.Pitch);

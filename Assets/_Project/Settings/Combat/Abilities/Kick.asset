@@ -13,17 +13,21 @@ MonoBehaviour:
   m_Name: Kick
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
   _id: 1
-  _cooldownTicks: 120
-  _maxCharges: 1
   _windupTicks: 5
   _activeTicks: 2
   _recoveryTicks: 12
-  _targeting:
-    rid: 4283932111408201835
-  _effects:
-  - rid: 4283932111408201836
-  - rid: 4283932111408201837
-  - rid: 4283932111408201838
+  _finishTicks: 0
+  _instructions:
+  - _trigger:
+      rid: 4283932186107969665
+    _targeting:
+      rid: 4283932186107969666
+    _effects:
+    - rid: 4283932186107969667
+    - rid: 4283932186107969668
+    - rid: 4283932186107969669
+  _cooldownTicks: 120
+  _maxCharges: 1
   _selfImpulse:
     _speed: 0
     _liftShare: 0
@@ -31,7 +35,12 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932111408201835
+    - rid: 4283932186107969665
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 4283932186107969666
       type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _volume:
@@ -45,19 +54,19 @@ MonoBehaviour:
         _maxTargets: 2
         _side: 0
         _includesSelf: 0
-    - rid: 4283932111408201836
+    - rid: 4283932186107969667
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 10
         _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
         _isIndirect: 0
-    - rid: 4283932111408201837
+    - rid: 4283932186107969668
       type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _force: 23
         _direction: 0
         _liftShare: 0
-    - rid: 4283932111408201838
+    - rid: 4283932186107969669
       type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _durationTicks: 12

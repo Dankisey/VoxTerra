@@ -55,29 +55,14 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// </remarks>
         private static CombatActionState AdvanceKatana(CombatActionState action, uint tick, MeleeWeaponDefinition katana)
         {
-            bool hasStrike = katana != null && action.ComboIndex < katana.Actions.Count;
+            CombatActionDefinition strike = katana == null ? null : katana.StrikeActionAt(action.ComboIndex);
 
-            if (hasStrike == false)
-                return CombatActionStateMachine.Ended(action);
-
-            CombatActionTiming strike = katana.Actions[action.ComboIndex];
-            bool isRecoveryOver = action.PhaseIndex == (byte)CombatActionPhase.Recovery
-                && CombatActionStateMachine.IsPhaseOver(action, tick);
-
-            if (isRecoveryOver)
-                return CombatActionStateMachine.WithPhase(action, CombatActionPhase.Finish, tick + 1u, strike.FinishTicks);
-
-            return CombatActionStateMachine.AdvanceStrike(action, tick, strike.ActiveTicks, strike.RecoveryTicks);
+            return CombatActionStateMachine.AdvanceAction(action, tick, strike);
         }
 
         private static CombatActionState AdvanceAbility(CombatActionState action, uint tick, AbilitySlots abilities)
         {
-            AbilityDefinition definition = abilities.At(action.ComboIndex);
-
-            if (definition == null)
-                return CombatActionStateMachine.Ended(action);
-
-            return CombatActionStateMachine.AdvanceStrike(action, tick, definition.ActiveTicks, definition.RecoveryTicks);
+            return CombatActionStateMachine.AdvanceAction(action, tick, abilities.At(action.ComboIndex));
         }
 
         /// <remarks>Удержание натягивает лук до предела; отпускание либо отменяет выстрел, либо выпускает стрелу.</remarks>

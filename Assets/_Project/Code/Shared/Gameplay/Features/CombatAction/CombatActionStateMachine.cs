@@ -10,6 +10,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
     /// </remarks>
     public static class CombatActionStateMachine
     {
+        private const ushort NO_DEFINITION = 0;
+
         public static CombatActionState Idle => default(CombatActionState);
 
         /// <summary>Можно ли начать новое действие с чистого листа, никого не отменяя.</summary>
@@ -55,6 +57,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 ActionInstanceId = action.ActionInstanceId + 1u,
                 ClaimedTick = tick
             };
+        }
+
+        /// <summary>Какое боевое действие идёт: по номеру его определение находит любой.</summary>
+        public static CombatActionState WithDefinitionId(this CombatActionState action, ushort definitionId)
+        {
+            action.DefinitionId = definitionId;
+
+            return action;
         }
 
         public static CombatActionState WithComboIndex(this CombatActionState action, byte comboIndex)
@@ -103,6 +113,22 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
                 _ => Ended(action)
             };
+        }
+
+        /// <summary>Фазы боевого действия по его definition: замах, активная фаза, отход, фиксация — и конец.</summary>
+        /// <remarks>Фиксации с нулём тиков нет: такое действие кончается отходом.</remarks>
+        public static CombatActionState AdvanceAction(CombatActionState action, uint tick, CombatActionDefinition definition)
+        {
+            if (definition == null)
+                return Ended(action);
+
+            bool isRecoveryOver = action.PhaseIndex == (byte)CombatActionPhase.Recovery && IsPhaseOver(action, tick);
+            bool hasFinish = CombatActionTimeline.HasPhase(definition, ActionTriggerPhase.Finish);
+
+            if (isRecoveryOver && hasFinish)
+                return WithPhase(action, CombatActionPhase.Finish, tick + 1u, definition.FinishTicks);
+
+            return AdvanceStrike(action, tick, definition.ActiveTicks, definition.RecoveryTicks);
         }
 
         /// <summary>Снимает прерывание, когда его срок вышел.</summary>
@@ -157,6 +183,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         private static CombatActionState Interrupted(CombatActionState action, CombatActionPhase phase, uint tick, uint endsAtTick)
         {
             action.ActionId = (ushort)CombatActionId.None;
+            action.DefinitionId = NO_DEFINITION;
             action.PhaseIndex = (byte)phase;
             action.PhaseStartedAtTick = tick;
             action.PhaseEndsAtTick = endsAtTick;

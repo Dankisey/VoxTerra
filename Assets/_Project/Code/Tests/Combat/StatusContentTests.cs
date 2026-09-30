@@ -48,7 +48,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void BattleCry_BoostsDamageAndSpeedForTenSeconds()
         {
-            StatusDefinition inspiration = AppliedStatusOf(_content.AbilityById(BATTLE_CRY_ABILITY_ID).Effects, 0);
+            StatusDefinition inspiration = AppliedStatusOf(_content.AbilityById(BATTLE_CRY_ABILITY_ID).Instructions[0].Effects, 0);
 
             Assert.That(inspiration.DurationTicks, Is.EqualTo(BATTLE_CRY_DURATION_TICKS));
             Assert.That(MultiplierOf(inspiration, CombatStatKind.DamageDealt), Is.EqualTo(BATTLE_CRY_DAMAGE_MULTIPLIER));
@@ -58,7 +58,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Mark_RaisesDamageTakenForItsDuration()
         {
-            StatusDefinition mark = AppliedStatusOf(_content.AbilityById(MARK_ABILITY_ID).Effects, 0);
+            StatusDefinition mark = AppliedStatusOf(_content.AbilityById(MARK_ABILITY_ID).Instructions[0].Effects, 0);
 
             Assert.That(mark.DurationTicks, Is.EqualTo(MARK_DURATION_TICKS));
             Assert.That(MultiplierOf(mark, CombatStatKind.DamageTaken), Is.EqualTo(MARK_DAMAGE_TAKEN_MULTIPLIER));
@@ -67,7 +67,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Leap_GivesInvulnerabilityThatAttackingBreaks()
         {
-            StatusDefinition leap = AppliedStatusOf(_content.AbilityById(LEAP_ABILITY_ID).Effects, 0);
+            StatusDefinition leap = AppliedStatusOf(_content.AbilityById(LEAP_ABILITY_ID).Instructions[0].Effects, 0);
 
             Assert.That(leap.DurationTicks, Is.EqualTo(LEAP_INVULNERABLE_TICKS));
             Assert.That(leap.TryGetLastingEffect(out InvulnerabilityLastingEffectData invulnerability), Is.True);
@@ -78,8 +78,8 @@ namespace _Project.Code.Tests.Combat
         public void SmokeScreen_GivesShortInvulnerabilityAndLongInvisibility()
         {
             AbilityDefinition smokeScreen = _content.AbilityById(SMOKE_SCREEN_ABILITY_ID);
-            StatusDefinition shield = AppliedStatusOf(smokeScreen.Effects, 0);
-            StatusDefinition hiding = AppliedStatusOf(smokeScreen.Effects, 1);
+            StatusDefinition shield = AppliedStatusOf(smokeScreen.Instructions[0].Effects, 0);
+            StatusDefinition hiding = AppliedStatusOf(smokeScreen.Instructions[0].Effects, 1);
 
             Assert.That(shield.DurationTicks, Is.EqualTo(SMOKE_INVULNERABLE_TICKS));
             Assert.That(shield.TryGetLastingEffect(out InvulnerabilityLastingEffectData invulnerability), Is.True);
@@ -91,7 +91,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Parry_OpensAWindowThatRepliesWithAStagger()
         {
-            StatusDefinition parry = AppliedStatusOf(_content.AbilityById(PARRY_ABILITY_ID).Effects, 0);
+            StatusDefinition parry = AppliedStatusOf(_content.AbilityById(PARRY_ABILITY_ID).Instructions[0].Effects, 0);
 
             Assert.That(parry.DurationTicks, Is.EqualTo(PARRY_WINDOW_TICKS));
             Assert.That(parry.TryGetLastingEffect(out ParryWindowLastingEffectData window), Is.True);

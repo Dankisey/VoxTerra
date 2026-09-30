@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -38,27 +39,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             _history = history;
         }
 
-        public void Find(
-            AbilityUsageRequestComponent usage,
-            GameEntity source,
-            AimedTargetCombatTargetingData targeting,
-            ref AbilityTargetBuffer targets
-        )
+        public void Find(in ActionFiring firing, AimedTargetCombatTargetingData targeting, ref AbilityTargetBuffer targets)
         {
-            GameEntity target = LivingEntityFinder.Find(_game, usage.TargetNetworkId);
+            GameEntity source = firing.Source;
+            GameEntity target = LivingEntityFinder.Find(_game, firing.ClaimedTargetNetworkId);
 
             if (IsEligible(source, target, targeting.Side) == false)
                 return;
 
-            CombatHistoryPose pose = PoseOf(target, usage.Tick);
-            float3 casterFeet = source.position.Value;
+            CombatHistoryPose pose = PoseOf(target, firing.Tick);
+            float3 casterFeet = firing.SourceFeet;
             float3 nearestBodyPoint = NearestBodyPoint(pose, casterFeet);
             float reach = targeting.MaxDistance + REACH_TOLERANCE;
 
             if (AimedTargetRules.IsWithinReach(casterFeet, nearestBodyPoint, reach) == false)
                 return;
 
-            float3 aimOrigin = CombatAimOrigin.Of(casterFeet, _catalog.Aim, InputOf(usage));
+            float3 aimOrigin = CombatAimOrigin.Of(casterFeet, _catalog.Aim, SeenFrom(firing));
 
             if (IsVisibleFrom(aimOrigin, pose) == false)
                 return;
@@ -132,24 +129,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         }
 
         /// <remarks>
-        /// Та же сборка команды, что в <see cref="AbilityAimPointFinder"/>: у запроса команды уже нет,
-        /// а точке прицела нужны курс и камера.
+        /// Камера из команды шага, а курс — запомненный на старте: без камеры прицел выходит из глаз,
+        /// и повёрнуты они туда, куда смотрело действие, а не куда игрок довернул мышь за замах.
         /// </remarks>
-        private static InputCommand InputOf(AbilityUsageRequestComponent usage)
+        private static InputCommand SeenFrom(in ActionFiring firing)
         {
-            return new InputCommand(
-                usage.Tick,
-                float2.zero,
-                usage.Yaw,
-                usage.Pitch,
-                false,
-                PlayerInputButtons.None,
-                PlayerInputButtons.None,
-                usage.CombatZoom,
-                usage.RequestId,
-                usage.Tick,
-                usage.CameraPosition
-            );
+            InputCommand command = firing.Command;
+            command.Yaw = firing.Action.LockedYaw;
+
+            return command;
         }
     }
 }

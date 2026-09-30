@@ -1,0 +1,45 @@
+namespace _Project.Code.Shared.Combat
+{
+    /// <summary>Цепочка <c>With…</c> для фаз и инструкций, общая для всех видов боевого действия.</summary>
+    /// <remarks>
+    /// Обобщённая, чтобы после неё способность оставалась способностью и цепочка продолжалась
+    /// её собственными <c>With…</c>: откатом, зарядами, толчком.
+    /// </remarks>
+    public static class CombatActionDefinitionExtensions
+    {
+        public static T WithWindupTicks<T>(this T definition, int windupTicks) where T : CombatActionDefinition
+        {
+            definition.SetWindupTicks(windupTicks);
+
+            return definition;
+        }
+
+        public static T WithActiveTicks<T>(this T definition, int activeTicks) where T : CombatActionDefinition
+        {
+            definition.SetActiveTicks(activeTicks);
+
+            return definition;
+        }
+
+        public static T WithRecoveryTicks<T>(this T definition, int recoveryTicks) where T : CombatActionDefinition
+        {
+            definition.SetRecoveryTicks(recoveryTicks);
+
+            return definition;
+        }
+
+        public static T WithFinishTicks<T>(this T definition, int finishTicks) where T : CombatActionDefinition
+        {
+            definition.SetFinishTicks(finishTicks);
+
+            return definition;
+        }
+
+        public static T WithInstructions<T>(this T definition, params ActionInstructionData[] instructions) where T : CombatActionDefinition
+        {
+            definition.SetInstructions(instructions);
+
+            return definition;
+        }
+    }
+}

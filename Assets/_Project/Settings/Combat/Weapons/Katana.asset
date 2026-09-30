@@ -13,70 +13,10 @@ MonoBehaviour:
   m_Name: Katana
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.MeleeWeaponDefinition
   _id: 1
-  _actions:
-  - _windupTicks: 6
-    _activeTicks: 2
-    _recoveryTicks: 4
-    _finishTicks: 18
+  _strikes:
+  - _action: {fileID: 11400000, guid: b31d145d53f137142a0f5a10dfe19b61, type: 2}
     _continueWindowTicks: 13
-    _hitShape:
-      _type: 2
-      _localPosition: {x: 0, y: 0, z: 0}
-      _radius: 1.98
-      _height: 1.7778
-      _halfAngleDegrees: 50
-      _zoneIndex: 0
-      _damageMultiplier: 1
-    _effects:
-    - rid: 4283932111408201859
-  - _windupTicks: 6
-    _activeTicks: 2
-    _recoveryTicks: 4
-    _finishTicks: 18
+  - _action: {fileID: 11400000, guid: 9e915e178f182ad499888adecab59569, type: 2}
     _continueWindowTicks: 13
-    _hitShape:
-      _type: 2
-      _localPosition: {x: 0, y: 0, z: 0}
-      _radius: 2.02
-      _height: 1.7778
-      _halfAngleDegrees: 57.5
-      _zoneIndex: 0
-      _damageMultiplier: 1
-    _effects:
-    - rid: 4283932111408201860
-  - _windupTicks: 8
-    _activeTicks: 3
-    _recoveryTicks: 5
-    _finishTicks: 15
+  - _action: {fileID: 11400000, guid: c1142ceecd872c34baa0bf7c4a0348b4, type: 2}
     _continueWindowTicks: 2
-    _hitShape:
-      _type: 2
-      _localPosition: {x: 0, y: 0, z: 0}
-      _radius: 2.11
-      _height: 1.7778
-      _halfAngleDegrees: 65
-      _zoneIndex: 0
-      _damageMultiplier: 1
-    _effects:
-    - rid: 4283932111408201861
-  references:
-    version: 2
-    RefIds:
-    - rid: 4283932111408201859
-      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 20
-        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
-        _isIndirect: 0
-    - rid: 4283932111408201860
-      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 25
-        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
-        _isIndirect: 0
-    - rid: 4283932111408201861
-      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
-      data:
-        _amount: 35
-        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
-        _isIndirect: 0

@@ -139,6 +139,7 @@ namespace _Project.Code.Shared.Net
         private static bool AreEqual(CombatActionState left, CombatActionState right)
         {
             return left.ActionId == right.ActionId
+                && left.DefinitionId == right.DefinitionId
                 && left.PhaseIndex == right.PhaseIndex
                 && left.PhaseStartedAtTick == right.PhaseStartedAtTick
                 && left.PhaseEndsAtTick == right.PhaseEndsAtTick
@@ -153,6 +154,7 @@ namespace _Project.Code.Shared.Net
         private static void WriteAction(Writer writer, CombatActionState action)
         {
             writer.WriteUInt16(action.ActionId);
+            writer.WriteUInt16(action.DefinitionId);
             writer.WriteUInt8Unpacked(action.PhaseIndex);
             writer.WriteUInt32(action.PhaseStartedAtTick);
             writer.WriteUInt32(action.PhaseEndsAtTick);
@@ -169,6 +171,7 @@ namespace _Project.Code.Shared.Net
             return new CombatActionState
             {
                 ActionId = reader.ReadUInt16(),
+                DefinitionId = reader.ReadUInt16(),
                 PhaseIndex = reader.ReadUInt8Unpacked(),
                 PhaseStartedAtTick = reader.ReadUInt32(),
                 PhaseEndsAtTick = reader.ReadUInt32(),
