@@ -58,28 +58,29 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return new ProjectileLaunch(position, velocity);
         }
 
+        /// <summary>Выстрел из заряда: скорость из заряда, точка — под перекрестием на дальности, которую он долетает.</summary>
+        /// <param name="charge">Сила заряда, с которым отпустили, от 0 до 1.</param>
         /// <param name="shooterFeet">Ступни стрелка сразу после шага команды выпуска.</param>
-        /// <param name="drawStartedAtTick">Тик, с которого тянули тетиву.</param>
-        /// <param name="releaseInput">Команда, которая отпустила тетиву.</param>
-        public static ProjectileLaunch OfArrow(
+        /// <param name="releaseInput">Команда, которая отпустила кнопку.</param>
+        public static ProjectileLaunch OfChargedShot(
             IWorld world,
             CombatAimParams aim,
-            BowWeaponDefinition bow,
-            ProjectileDefinition arrow,
+            ChargedShotCombatEffectData shot,
+            float charge,
             float3 shooterFeet,
             float shooterHeight,
-            uint drawStartedAtTick,
             InputCommand releaseInput
         )
         {
-            float speed = BowDraw.Speed(bow, drawStartedAtTick, releaseInput.ClaimedTick);
+            ProjectileDefinition projectile = shot.Projectile;
+            float speed = ChargedShots.SpeedOf(shot, charge);
             float3 position = ProjectileLaunchPoint.AtChestOf(shooterFeet, shooterHeight);
-            float lifetimeDistance = speed * arrow.LifetimeTicks * SimulationTime.TICK_DELTA;
-            float sightDistance = ProjectileAim.SightDistance(speed, arrow.Gravity, lifetimeDistance);
+            float lifetimeDistance = speed * projectile.LifetimeTicks * SimulationTime.TICK_DELTA;
+            float sightDistance = ProjectileAim.SightDistance(speed, projectile.Gravity, lifetimeDistance);
             float3 aimPoint = ProjectileAim.PointOf(world, aim, shooterFeet, releaseInput, sightDistance);
             float3 aimDirection = LookDirection.Of(releaseInput.Yaw, releaseInput.Pitch);
 
-            return From(position, aimPoint, aimDirection, speed, arrow.Gravity);
+            return From(position, aimPoint, aimDirection, speed, projectile.Gravity);
         }
 
         /// <summary>Снаряд инструкции боевого действия так, как его выпустит сервер по этой команде.</summary>

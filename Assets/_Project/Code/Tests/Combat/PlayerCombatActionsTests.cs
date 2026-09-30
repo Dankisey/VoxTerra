@@ -450,7 +450,7 @@ namespace _Project.Code.Tests.Combat
                 InputCommand held = Held(tick, PlayerInputButtons.PrimaryAttack);
 
                 state = PlayerCombatActions.Advance(state, tick, DodgeDefinition.Default, katana);
-                state = PlayerCombatActions.AcceptInput(state, held);
+                state = PlayerCombatActions.AcceptInput(state, held, PlayerCombatActions.INPUT_BUFFER_TICKS, katana);
                 state = PlayerCombatActions.TryStartBufferedAction(state, held, DodgeDefinition.Default, katana);
             }
 
@@ -472,7 +472,7 @@ namespace _Project.Code.Tests.Combat
             {
                 InputCommand held = Held(tick, PlayerInputButtons.PrimaryAttack);
 
-                state = PlayerCombatActions.AcceptInput(state, held);
+                state = PlayerCombatActions.AcceptInput(state, held, PlayerCombatActions.INPUT_BUFFER_TICKS, katana);
                 state = PlayerCombatActions.TryStartBufferedAction(state, held, DodgeDefinition.Default, katana);
             }
 
@@ -504,7 +504,7 @@ namespace _Project.Code.Tests.Combat
                     : Command(tick);
 
                 state = PlayerCombatActions.Advance(state, tick, DodgeDefinition.Default, katana);
-                state = PlayerCombatActions.AcceptInput(state, input);
+                state = PlayerCombatActions.AcceptInput(state, input, PlayerCombatActions.INPUT_BUFFER_TICKS, katana);
                 state = PlayerCombatActions.TryStartBufferedAction(state, input, DodgeDefinition.Default, katana);
             }
 

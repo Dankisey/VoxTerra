@@ -10,10 +10,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
     public static class PlayerActionStarter
     {
         private const byte FIRST_COMBO_INDEX = 0;
-        private const uint OPEN_ENDED_PHASE = 0u;
-
-        /// <summary>Лук и рывок боевыми действиями ещё не стали: номера определения у них нет.</summary>
-        private const ushort NO_DEFINITION = 0;
 
         public static PlayerSimulationState TryStart(
             PlayerSimulationState state,
@@ -93,7 +89,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             uint endsAtTick = input.ClaimedTick + (uint)dodge.DurationTicks;
             uint regenBlockedUntilTick = input.ClaimedTick + (uint)dodge.StaminaRegenBlockTicks;
 
-            state = WithStartedAction(state, input, CombatActionId.Dodge, CombatActionPhase.Dodge, endsAtTick, FIRST_COMBO_INDEX, NO_DEFINITION);
+            CombatActionState dodgeAction = CombatActionStateMachine.Started(state.Action, CombatActionId.Dodge, CombatActionPhase.Dodge, input.ClaimedTick, endsAtTick);
+            state = WithStartedAction(state, input, dodgeAction, FIRST_COMBO_INDEX);
             state.Stamina -= dodge.StaminaCost;
             state.StaminaRegenBlockedUntilTick = math.max(state.StaminaRegenBlockedUntilTick, regenBlockedUntilTick);
 
@@ -108,12 +105,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             int comboIndex = NextKatanaComboIndex(state, katana);
             CombatActionDefinition strike = katana.StrikeActionAt(comboIndex);
 
-            if (strike == null)
+            if (ActionInputRules.StartsOnPress(strike) == false)
                 return state;
 
-            uint endsAtTick = input.ClaimedTick + (uint)strike.WindupTicks;
-
-            return WithStartedAction(state, input, CombatActionId.Katana, CombatActionPhase.Windup, endsAtTick, (byte)comboIndex, strike.Id);
+            return WithStartedCombatAction(state, input, CombatActionId.Katana, strike, (byte)comboIndex);
         }
 
         /// <remarks>
@@ -138,39 +133,47 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             AbilityDefinition definition = abilities.At(slot);
 
+            if (ActionInputRules.StartsOnPress(definition) == false)
+                return PlayerInputBufferFiller.Clear(state);
+
             if (AimedTargetRules.CanStart(definition, state.Movement.Position, input, aimTargets) == false)
                 return PlayerInputBufferFiller.Clear(state);
 
-            uint endsAtTick = input.ClaimedTick + (uint)definition.WindupTicks;
             state = AbilityRules.Use(state, definition, slot, input.ClaimedTick);
-            state = WithStartedAction(state, input, CombatActionId.Ability, CombatActionPhase.Windup, endsAtTick, (byte)slot, definition.Id);
+            state = WithStartedCombatAction(state, input, CombatActionId.Ability, definition, (byte)slot);
             state.ActionTargetNetworkId = AimedTargetRules.TargetOf(definition, input);
 
             return state;
         }
 
+        /// <remarks>Выстрел лука — боевое действие с зарядом: он начинается натяжением и ждёт отпускания.</remarks>
         private static PlayerSimulationState TryStartBow(PlayerSimulationState state, InputCommand input, BowWeaponDefinition bow)
         {
-            bool canDraw = bow != null && CombatActionStateMachine.CanStartAction(state.Action);
+            CombatActionDefinition shot = bow == null ? null : bow.Shot;
+            bool canShoot = ActionInputRules.StartsOnPress(shot) && CombatActionStateMachine.CanStartAction(state.Action);
 
-            if (canDraw == false)
+            if (canShoot == false)
                 return state;
 
-            return WithStartedAction(state, input, CombatActionId.Bow, CombatActionPhase.Draw, OPEN_ENDED_PHASE, FIRST_COMBO_INDEX, NO_DEFINITION);
+            return WithStartedCombatAction(state, input, CombatActionId.Bow, shot, FIRST_COMBO_INDEX);
         }
 
-        private static PlayerSimulationState WithStartedAction(
+        private static PlayerSimulationState WithStartedCombatAction(
             PlayerSimulationState state,
             InputCommand input,
             CombatActionId actionId,
-            CombatActionPhase phase,
-            uint phaseEndsAtTick,
-            byte comboIndex,
-            ushort definitionId
+            CombatActionDefinition definition,
+            byte comboIndex
         )
         {
-            state.Action = CombatActionStateMachine.Started(state.Action, actionId, phase, input.ClaimedTick, phaseEndsAtTick)
-                .WithDefinitionId(definitionId)
+            CombatActionState started = CombatActionStateMachine.StartedAction(state.Action, actionId, definition, input.ClaimedTick);
+
+            return WithStartedAction(state, input, started, comboIndex);
+        }
+
+        private static PlayerSimulationState WithStartedAction(PlayerSimulationState state, InputCommand input, CombatActionState started, byte comboIndex)
+        {
+            state.Action = started
                 .WithComboIndex(comboIndex)
                 .WithLockedYaw(state.BufferedActionYaw)
                 .WithRequestId(input.RequestId);

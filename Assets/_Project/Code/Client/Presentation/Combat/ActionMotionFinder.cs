@@ -188,21 +188,32 @@ namespace _Project.Code.Client.Presentation.Combat
             }
         }
 
+        /// <remarks>
+        /// Числа — из боевого действия выстрела: натяжение длится до полного заряда, выпуск — его
+        /// активная фаза, отход — свой. Своей длительности у удержания нет, это цикл дыхания.
+        /// </remarks>
         private static int BowPhaseTicksOf(BowWeaponDefinition bow, CombatActionPhase phase)
         {
+            CombatActionDefinition shot = bow.Shot;
+
+            if (shot == null)
+                return NO_TICKS;
+
             switch (phase)
             {
                 case CombatActionPhase.Draw:
-                    return bow.MaxDrawTicks;
+                    ChargeHoldRuleData charge = ActionInputRules.ChargeOf(shot);
+
+                    return charge == null ? NO_TICKS : charge.MaxChargeTicks;
 
                 case CombatActionPhase.Hold:
                     return BOW_HOLD_CYCLE_TICKS;
 
                 case CombatActionPhase.Release:
-                    return bow.ReleaseTicks;
+                    return shot.ActiveTicks;
 
                 case CombatActionPhase.Recovery:
-                    return bow.RecoveryTicks;
+                    return shot.RecoveryTicks;
 
                 default:
                     return NO_TICKS;

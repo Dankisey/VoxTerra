@@ -18,12 +18,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         private const uint UNPREDICTED_FLAG = 1u << 31;
         private const uint PREDICTED_MASK = ~UNPREDICTED_FLAG;
         private const uint ORDINAL_MASK = MAX_PROJECTILES_PER_ACTION - 1;
-        private const int FIRST_ORDINAL = 0;
-
-        public static uint OfBowArrow(uint actionInstanceId)
-        {
-            return OfAction(actionInstanceId, FIRST_ORDINAL);
-        }
 
         /// <param name="ordinal">Который по счёту снаряд этого действия, от нуля, в порядке эффектов.</param>
         public static uint OfAction(uint actionInstanceId, int ordinal)

@@ -117,7 +117,7 @@
   <p>История не откатывает Unity Physics: симуляционные формы — данные, поэтому сервер может проверить прошлую capsule-позу аналитически. Это одна из причин собственного collision layer.</p>
 
   <h2>Снаряд</h2>
-  <p><code>SpawnReleasedBowProjectilesSystem</code> создаёт серверную projectile entity по release-команде лука. Её тик FishNet используется и для phase transition, и для одноразового спавна: отдельный счётчик ECS не подменяет это условие. <code>AdvanceProjectilesSystem</code> продвигает стрелу по тикам, проверяет мир и targets, создаёт DamageRequest и уничтожает projectile по результату/сроку.</p>
+  <p><code>LaunchChargedShotsSystem</code> создаёт серверную projectile entity в тик выпуска заряжаемого действия (лук — действие <code>BowShot</code>, заряд — от начала натяжения до отпускания). Её тик FishNet используется и для phase transition, и для одноразового спавна: отдельный счётчик ECS не подменяет это условие. <code>AdvanceProjectilesSystem</code> продвигает стрелу по тикам, проверяет мир и targets, создаёт DamageRequest и уничтожает projectile по результату/сроку.</p>
   <p>Визуальный снаряд — отдельная клиентская сущность отображения без collider и авторитета. <code>SynchronizeProjectileVisualsSystem</code> просит bridge разослать spawn/cancel; владелец мог показать предсказанную копию раньше и дедуплицирует подтверждение.</p>
 
   <h2>Health pipeline</h2>

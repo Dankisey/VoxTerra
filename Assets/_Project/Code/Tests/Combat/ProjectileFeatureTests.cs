@@ -1,4 +1,5 @@
-﻿using _Project.Code.Shared.Combat;
+﻿using System.Collections.Generic;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
@@ -34,6 +35,7 @@ namespace _Project.Code.Tests.Combat
         private CombatCatalog _catalog;
         private ProjectileDefinition _arrow;
         private BowWeaponDefinition _bow;
+        private ChargedShotCombatEffectData _arrowShot;
 
         [SetUp]
         public void SetUp()
@@ -43,6 +45,7 @@ namespace _Project.Code.Tests.Combat
             _catalog.ApplyM5BaselineForAuthoring();
             _arrow = _catalog.Definitions.ProjectileById(1);
             _bow = _catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
+            _arrowShot = ArrowShotOf(_bow.Shot);
         }
 
         [TearDown]
@@ -116,7 +119,7 @@ namespace _Project.Code.Tests.Combat
         public void SpawnRelease_FastForwardMatchesSteppingFromTheClaimedTick_WhenSimulationTickDiffers()
         {
             Systems systems = new Systems();
-            systems.Add(new SpawnReleasedBowProjectilesSystem(_contexts, new TestWorld(), _catalog, null));
+            systems.Add(new LaunchChargedShotsSystem(_contexts, new TestWorld(), _catalog, null));
             systems.Initialize();
 
             GameEntity source = _contexts.game.CreateEntity();
@@ -139,9 +142,11 @@ namespace _Project.Code.Tests.Combat
                 new CombatActionState
                 {
                     ActionId = (ushort)CombatActionId.Bow,
+                    DefinitionId = _bow.Shot.Id,
                     PhaseIndex = (byte)CombatActionPhase.Release,
                     PhaseStartedAtTick = 6u,
                     PhaseEndsAtTick = 9u,
+                    ReleasedAtTick = 6u,
                     ActionInstanceId = 1u,
                     RequestId = 1
                 }
@@ -154,9 +159,9 @@ namespace _Project.Code.Tests.Combat
             float3 expectedPosition = new float3(0f, TARGET_HEIGHT * 0.65f, 0f);
             InputCommand input = source.input.Value;
             float maximumDistance = ProjectileAim.SightDistance(
-                _bow.MinSpeed,
+                _arrowShot.MinSpeed,
                 _arrow.Gravity,
-                _bow.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA
+                _arrowShot.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA
             );
             float3 aimPoint = ProjectileAim.PointOf(
                 new TestWorld(),
@@ -168,7 +173,7 @@ namespace _Project.Code.Tests.Combat
             float3 expectedVelocity = ProjectileAim.VelocityToward(
                 expectedPosition,
                 aimPoint,
-                _bow.MinSpeed,
+                _arrowShot.MinSpeed,
                 _arrow.Gravity
             );
 
@@ -204,7 +209,7 @@ namespace _Project.Code.Tests.Combat
 
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
             float3 launch = ProjectileLaunchPoint.AtChestOf(float3.zero, TARGET_HEIGHT);
-            float3 expected = ProjectileAim.VelocityToward(launch, seenTarget, _bow.MinSpeed, _arrow.Gravity);
+            float3 expected = ProjectileAim.VelocityToward(launch, seenTarget, _arrowShot.MinSpeed, _arrow.Gravity);
 
             AssertClose(arrow.velocity.Value, expected, VELOCITY_TOLERANCE);
             systems.TearDown();
@@ -227,14 +232,15 @@ namespace _Project.Code.Tests.Combat
             systems.Execute();
 
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
-            ProjectileLaunch owner = ProjectileLaunch.OfArrow(
+            GameEntity shooter = _contexts.game.GetEntityWithNetworkId(SHOOTER_ID);
+            float charge = ChargedShots.ChargeAtRelease(_bow.Shot, shooter.combatActionState.Value);
+            ProjectileLaunch owner = ProjectileLaunch.OfChargedShot(
                 new TestWorld(),
                 _catalog.Aim,
-                _bow,
-                _arrow,
+                _arrowShot,
+                charge,
                 float3.zero,
                 TARGET_HEIGHT,
-                0u,
                 command
             );
 
@@ -411,9 +417,9 @@ namespace _Project.Code.Tests.Combat
                 _catalog.Aim,
                 float3.zero,
                 input,
-                _bow.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA
+                _arrowShot.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA
             );
-            float3 velocity = ProjectileAim.VelocityToward(launchPosition, aimPoint, _bow.MinSpeed, _arrow.Gravity);
+            float3 velocity = ProjectileAim.VelocityToward(launchPosition, aimPoint, _arrowShot.MinSpeed, _arrow.Gravity);
 
             Assert.That(velocity.x, Is.GreaterThan(0f));
             Assert.That(velocity.z, Is.GreaterThan(0f));
@@ -677,7 +683,7 @@ namespace _Project.Code.Tests.Combat
         private Systems BowReleaseSystems(CombatCatalog catalog, IWorld world, ICombatHistory history)
         {
             Systems systems = new Systems();
-            systems.Add(new SpawnReleasedBowProjectilesSystem(_contexts, world, catalog, history));
+            systems.Add(new LaunchChargedShotsSystem(_contexts, world, catalog, history));
             systems.Initialize();
 
             return systems;
@@ -693,21 +699,31 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <summary>Каталог, где лук стреляет заданным снарядом: догон проверяется на любом снаряде.</summary>
+        /// <remarks>Выстрел — копия настоящего: те же фазы, правила ввода и числа заряда, другой снаряд.</remarks>
         private CombatCatalog CatalogWithBowShooting(ProjectileDefinition projectile)
         {
-            BowWeaponDefinition bow = BowWeaponDefinition.Create(
-                _bow.Id,
-                projectile,
-                _bow.MinDrawTicks,
-                _bow.MaxDrawTicks,
-                _bow.MovementMultiplier,
-                _bow.MinSpeed,
-                _bow.MaxSpeed,
-                _bow.MinDamageMultiplier,
-                _bow.MaxDamageMultiplier,
-                _bow.ReleaseTicks,
-                _bow.RecoveryTicks
-            );
+            CombatActionDefinition realShot = _bow.Shot;
+            ActionInstructionData arrowInstruction = realShot.Instructions[0];
+            CombatActionDefinition shot = CombatActionDefinition.Create(
+                realShot.Id,
+                new ActionInstructionData(
+                    arrowInstruction.Trigger,
+                    arrowInstruction.Targeting,
+                    new ChargedShotCombatEffectData(
+                        projectile,
+                        _arrowShot.MinSpeed,
+                        _arrowShot.MaxSpeed,
+                        _arrowShot.MinDamageMultiplier,
+                        _arrowShot.MaxDamageMultiplier
+                    )
+                )
+            )
+                .WithWindupTicks(realShot.WindupTicks)
+                .WithActiveTicks(realShot.ActiveTicks)
+                .WithRecoveryTicks(realShot.RecoveryTicks)
+                .WithHoldRules(ActionInputRules.ChargeOf(realShot))
+                .WithReleaseRules(new List<ActionReleaseRuleData>(realShot.ReleaseRules).ToArray());
+            BowWeaponDefinition bow = BowWeaponDefinition.Create(_bow.Id, shot);
             CombatCatalogData definitions = new CombatCatalogData(
                 new AbilityDefinition[0],
                 new StatusDefinition[0],
@@ -717,11 +733,26 @@ namespace _Project.Code.Tests.Combat
                 new[] { projectile },
                 _catalog.Definitions.Zones,
                 _catalog.Definitions.Dodge
-            );
+            )
+                .WithActions(shot);
             CombatCatalog catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             catalog.ApplyDefinitionsForAuthoring(definitions);
 
             return catalog;
+        }
+
+        private static ChargedShotCombatEffectData ArrowShotOf(CombatActionDefinition shot)
+        {
+            foreach (ActionInstructionData instruction in shot.Instructions)
+            {
+                foreach (CombatEffectData effect in instruction.Effects)
+                {
+                    if (effect is ChargedShotCombatEffectData arrowShot)
+                        return arrowShot;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Стрелок, чья команда в этом тике отпустила тетиву после минимального натяжения.</summary>
@@ -736,9 +767,11 @@ namespace _Project.Code.Tests.Combat
                 new CombatActionState
                 {
                     ActionId = (ushort)CombatActionId.Bow,
+                    DefinitionId = _bow.Shot.Id,
                     PhaseIndex = (byte)CombatActionPhase.Release,
                     PhaseStartedAtTick = RELEASE_TICK,
                     PhaseEndsAtTick = RELEASE_TICK + 1u,
+                    ReleasedAtTick = RELEASE_TICK,
                     ActionInstanceId = 1u,
                     RequestId = 1
                 }

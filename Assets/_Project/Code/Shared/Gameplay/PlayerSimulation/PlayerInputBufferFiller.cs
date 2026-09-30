@@ -24,7 +24,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         private const PlayerInputButtons ANY_ABILITY =
             PlayerInputButtons.AbilityOne | PlayerInputButtons.AbilityTwo | PlayerInputButtons.AbilityThree;
 
-        public static PlayerSimulationState Fill(PlayerSimulationState state, InputCommand input, uint bufferTicks)
+        /// <param name="playingAction">Боевое действие, которое идёт сейчас; его правила удержания решают, продолжает ли удержание связку.</param>
+        public static PlayerSimulationState Fill(PlayerSimulationState state, InputCommand input, uint bufferTicks, CombatActionDefinition playingAction)
         {
             bool hasExpired = input.ClaimedTick >= state.BufferedInputUntilTick;
 
@@ -35,10 +36,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             }
 
             PlayerInputButtons pressed = HighestPriorityButton(input.PressedButtons);
-            bool isHoldRepeat = pressed == PlayerInputButtons.None && IsEmpty(state) && IsHoldingTheCombo(state, input);
+            bool isHoldRepeat = pressed == PlayerInputButtons.None && IsEmpty(state) && IsHoldingTheCombo(state, input, playingAction);
 
             if (isHoldRepeat)
-                pressed = PlayerInputButtons.PrimaryAttack;
+                pressed = PlayerPlayingAction.ButtonOf(state.Action);
 
             if (pressed == PlayerInputButtons.None)
                 return state;
@@ -76,15 +77,15 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// <remarks>
         /// Удержание наполняет только пустой буфер и только на тик: кнопка физически зажата ещё
         /// несколько тиков после клика, и иначе одиночный клик давал два удара. Начать связку
-        /// удержанием нельзя — у лука то же удержание означает натяжение.
+        /// удержанием нельзя: правило «продолжать связку» живёт в идущем действии, а у лука
+        /// то же удержание по его правилам копит заряд.
         /// </remarks>
-        private static bool IsHoldingTheCombo(PlayerSimulationState state, InputCommand input)
+        private static bool IsHoldingTheCombo(PlayerSimulationState state, InputCommand input, CombatActionDefinition playingAction)
         {
-            bool isAttackHeld = (input.HeldButtons & PlayerInputButtons.PrimaryAttack) != PlayerInputButtons.None;
-            bool hasBow = state.EquippedWeaponId == (ushort)CombatActionId.Bow;
-            bool isKatanaStrikeGoing = state.Action.ActionId == (ushort)CombatActionId.Katana;
+            bool continuesOnHold = ActionInputRules.ContinuesComboOnHold(playingAction);
+            bool isButtonHeld = PlayerPlayingAction.IsButtonHeld(input, state.Action);
 
-            return isAttackHeld && hasBow == false && isKatanaStrikeGoing;
+            return continuesOnHold && isButtonHeld;
         }
 
         private static PlayerInputButtons HighestPriorityButton(PlayerInputButtons buttons)

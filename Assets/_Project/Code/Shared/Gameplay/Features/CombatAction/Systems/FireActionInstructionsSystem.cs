@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
 using Entitas;
 
@@ -19,6 +20,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
     /// строгой лаг-компенсацией (<see cref="StrikeVolumeJudge"/>), остальные выборы берут цели в окне
     /// отката, а вне его — нынешние (<see cref="ActionTargetResolver"/>), и отбрасывают только шаг из будущего.
     /// Исполнители идут по <c>NetworkId</c>, цели тоже: от порядка зависит порядок запросов.
+    ///
+    /// Инструкцию с выстрелом из заряда (стрела лука) исполняет не она, а <c>LaunchChargedShotsSystem</c>
+    /// в фиче снарядов: скорость и сила стрелы берутся из заряда, и выпускается она там же, где всегда.
     /// </remarks>
     public sealed class FireActionInstructionsSystem : IExecuteSystem
     {
@@ -89,7 +93,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             {
                 ActionInstructionData instruction = definition.Instructions[index];
                 bool firesNow = instruction != null
-                    && ActionTriggerClock.FiresAt(instruction.Trigger, definition, action.ActionStartedAtTick, tick);
+                    && ChargedShots.AreIn(instruction) == false
+                    && ActionTriggerClock.FiresAt(instruction.Trigger, definition, action, tick);
 
                 if (firesNow)
                     Fire(ActionFiring.Of(source, definition, index, tick), targets);

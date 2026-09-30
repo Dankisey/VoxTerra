@@ -2,11 +2,9 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Проверяет оружие по его виду: связку ударов у ближнего боя, натяжение и стрелу у лука.</summary>
+    /// <summary>Проверяет оружие по его виду: связку ударов у ближнего боя, выстрел у лука.</summary>
     public static class CombatWeaponValidator
     {
-        private const float MAX_MOVEMENT_MULTIPLIER = 1f;
-
         public static void Validate(WeaponDefinition weapon, CombatCatalogKnownIds knownIds, List<string> errors)
         {
             if (weapon == null)
@@ -79,29 +77,10 @@ namespace _Project.Code.Shared.Combat
                 errors.Add("Оружие " + weaponId + ": окно продолжения вне фиксации в ударе " + index);
         }
 
+        /// <remarks>Само боевое действие выстрела проверяется в списке действий каталога, как любое другое.</remarks>
         private static void ValidateBow(BowWeaponDefinition bow, CombatCatalogKnownIds knownIds, List<string> errors)
         {
-            string owner = "Оружие " + bow.Id;
-
-            bool hasInvalidTicks = bow.MinDrawTicks < 0
-                || bow.MaxDrawTicks < bow.MinDrawTicks
-                || bow.ReleaseTicks < 0
-                || bow.RecoveryTicks < 0;
-
-            if (hasInvalidTicks)
-                errors.Add(owner + ": неверные тики натяжения или выпуска");
-
-            bool hasInvalidCurves = bow.MovementMultiplier < 0f
-                || bow.MovementMultiplier > MAX_MOVEMENT_MULTIPLIER
-                || bow.MinSpeed < 0f
-                || bow.MaxSpeed < bow.MinSpeed
-                || bow.MinDamageMultiplier < 0f
-                || bow.MaxDamageMultiplier < bow.MinDamageMultiplier;
-
-            if (hasInvalidCurves)
-                errors.Add(owner + ": неверные кривые скорости или урона лука");
-
-            CombatEffectsValidator.ValidateReference(bow.Projectile, "снаряд", owner, knownIds.Projectiles, errors);
+            CombatEffectsValidator.ValidateReference(bow.Shot, "боевое действие выстрела", "Оружие " + bow.Id, knownIds.Actions, errors);
         }
     }
 }

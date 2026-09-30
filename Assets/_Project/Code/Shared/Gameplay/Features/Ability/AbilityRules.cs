@@ -158,8 +158,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             if (hasSelfImpulse == false)
                 return state;
 
-            uint activeStartTick = CombatActionTimeline.PhaseStartTickOf(definition, state.Action.ActionStartedAtTick, ActionTriggerPhase.Active);
-            bool isActiveStartTick = activeStartTick == input.ClaimedTick;
+            bool hasActivePhase = CombatActionTimeline.TryGetPhaseStartTick(definition, state.Action, ActionTriggerPhase.Active, out uint activeStartTick);
+            bool isActiveStartTick = hasActivePhase && activeStartTick == input.ClaimedTick;
 
             if (isActiveStartTick)
                 state.PendingImpulse += definition.SelfImpulse.Of(state.Action.LockedYaw, input.Pitch);

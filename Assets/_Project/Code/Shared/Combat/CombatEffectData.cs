@@ -106,6 +106,61 @@ namespace _Project.Code.Shared.Combat
         public ProjectileDefinition Projectile => _projectile;
     }
 
+    /// <summary>Выстрел, чья скорость и сила растут с зарядом действия: так стреляет лук.</summary>
+    /// <remarks>
+    /// Отдельный вид, а не <see cref="SpawnProjectileCombatEffectData"/>: скорость и сила берутся
+    /// из заряда, а целится выстрел сам — в точку под перекрестием на ту дальность, которую
+    /// снаряд с этой скоростью долетает. Выбор целей инструкции ему не нужен. Живёт только
+    /// в инструкции действия с зарядом, и выпускает его <c>LaunchChargedShotsSystem</c>
+    /// на месте, где стрела выпускалась всегда.
+    /// </remarks>
+    [Serializable]
+    public sealed class ChargedShotCombatEffectData : CombatEffectData
+    {
+        private const float DEFAULT_MIN_DAMAGE_MULTIPLIER = 0.5f;
+        private const float DEFAULT_MAX_DAMAGE_MULTIPLIER = 1f;
+
+        [Tooltip("Projectile to shoot. Its own speed is not used: the charge decides it.")]
+        [SerializeField] private ProjectileDefinition _projectile;
+
+        [Tooltip("Projectile speed at the weakest charge, in meters per second.")]
+        [Min(0f)] [SerializeField] private float _minSpeed;
+
+        [Tooltip("Projectile speed at a full charge, in meters per second.")]
+        [Min(0f)] [SerializeField] private float _maxSpeed;
+
+        [Tooltip("Damage multiplier at the weakest charge.")]
+        [Min(0f)] [SerializeField] private float _minDamageMultiplier = DEFAULT_MIN_DAMAGE_MULTIPLIER;
+
+        [Tooltip("Damage multiplier at a full charge.")]
+        [Min(0f)] [SerializeField] private float _maxDamageMultiplier = DEFAULT_MAX_DAMAGE_MULTIPLIER;
+
+        public ChargedShotCombatEffectData()
+        {
+        }
+
+        public ChargedShotCombatEffectData(
+            ProjectileDefinition projectile,
+            float minSpeed,
+            float maxSpeed,
+            float minDamageMultiplier,
+            float maxDamageMultiplier
+        )
+        {
+            _projectile = projectile;
+            _minSpeed = minSpeed;
+            _maxSpeed = maxSpeed;
+            _minDamageMultiplier = minDamageMultiplier;
+            _maxDamageMultiplier = maxDamageMultiplier;
+        }
+
+        public ProjectileDefinition Projectile => _projectile;
+        public float MinSpeed => _minSpeed;
+        public float MaxSpeed => _maxSpeed;
+        public float MinDamageMultiplier => _minDamageMultiplier;
+        public float MaxDamageMultiplier => _maxDamageMultiplier;
+    }
+
     /// <summary>Откуда берётся направление толчка.</summary>
     /// <remarks>
     /// <see cref="AwayFromSource"/> — обычное отбрасывание, от ударившего к ударенному.

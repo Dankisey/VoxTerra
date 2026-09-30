@@ -27,15 +27,12 @@ namespace _Project.Code.Shared.Net
             _health = catalog.Definitions.Health;
             Katana = catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
             Bow = catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
-            Projectile = Bow == null ? null : Bow.Projectile;
             Aim = catalog.Aim;
         }
 
         public MeleeWeaponDefinition Katana { get; }
 
         public BowWeaponDefinition Bow { get; }
-
-        public ProjectileDefinition Projectile { get; }
 
         public CombatAimParams Aim { get; }
 

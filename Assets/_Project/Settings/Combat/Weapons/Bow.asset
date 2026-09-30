@@ -13,13 +13,4 @@ MonoBehaviour:
   m_Name: Bow
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.BowWeaponDefinition
   _id: 2
-  _projectile: {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
-  _minDrawTicks: 6
-  _maxDrawTicks: 30
-  _movementMultiplier: 0.5
-  _minSpeed: 16
-  _maxSpeed: 30
-  _minDamageMultiplier: 0.5
-  _maxDamageMultiplier: 1
-  _releaseTicks: 1
-  _recoveryTicks: 8
+  _shot: {fileID: 11400000, guid: 99894cd2feb9a0a4d9f02773a8c647fb, type: 2}

@@ -38,6 +38,14 @@ namespace _Project.Code.Shared.Combat
         private const byte SPAWN_ZONE_EFFECT = 11;
         private const byte DISPEL_STATUS_EFFECT = 14;
         private const byte CLEANSE_EFFECT = 15;
+        private const byte CHARGED_SHOT_EFFECT = 16;
+
+        private const byte UNKNOWN_INPUT_RULE = 0;
+        private const byte START_ACTION_PRESS_RULE = 1;
+        private const byte CHARGE_HOLD_RULE = 2;
+        private const byte CONTINUE_COMBO_HOLD_RULE = 3;
+        private const byte GO_TO_PHASE_RELEASE_RULE = 4;
+        private const byte CANCEL_BELOW_CHARGE_RELEASE_RULE = 5;
 
         private const byte UNKNOWN_LASTING_EFFECT = 0;
         private const byte MODIFY_STAT_LASTING_EFFECT = 1;
@@ -107,17 +115,80 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
-        /// <summary>Фазы и инструкции — общая часть удара оружия и способности.</summary>
+        /// <summary>Фазы, правила ввода и инструкции — общая часть удара оружия, выстрела и способности.</summary>
         private static void AddActionBody(CombatContentHashWriter writer, CombatActionDefinition action)
         {
             writer.AddInt(action.WindupTicks);
             writer.AddInt(action.ActiveTicks);
             writer.AddInt(action.RecoveryTicks);
             writer.AddInt(action.FinishTicks);
+            AddPressRules(writer, action.PressRules);
+            AddHoldRules(writer, action.HoldRules);
+            AddReleaseRules(writer, action.ReleaseRules);
             writer.AddInt(action.Instructions.Count);
 
             foreach (ActionInstructionData instruction in action.Instructions)
                 AddInstruction(writer, instruction);
+        }
+
+        /// <remarks>Метки правил ввода — одно пространство на все три списка: так их не спутать между списками.</remarks>
+        private static void AddPressRules(CombatContentHashWriter writer, IReadOnlyList<ActionPressRuleData> rules)
+        {
+            writer.AddInt(rules.Count);
+
+            foreach (ActionPressRuleData rule in rules)
+                writer.AddByte(rule is StartActionPressRuleData ? START_ACTION_PRESS_RULE : UNKNOWN_INPUT_RULE);
+        }
+
+        private static void AddHoldRules(CombatContentHashWriter writer, IReadOnlyList<ActionHoldRuleData> rules)
+        {
+            writer.AddInt(rules.Count);
+
+            foreach (ActionHoldRuleData rule in rules)
+            {
+                switch (rule)
+                {
+                    case ChargeHoldRuleData charge:
+                        writer.AddByte(CHARGE_HOLD_RULE);
+                        writer.AddInt(charge.MinChargeTicks);
+                        writer.AddInt(charge.MaxChargeTicks);
+                        writer.AddFloat(charge.MovementMultiplier);
+                        break;
+
+                    case ContinueComboHoldRuleData _:
+                        writer.AddByte(CONTINUE_COMBO_HOLD_RULE);
+                        break;
+
+                    default:
+                        writer.AddByte(UNKNOWN_INPUT_RULE);
+                        break;
+                }
+            }
+        }
+
+        private static void AddReleaseRules(CombatContentHashWriter writer, IReadOnlyList<ActionReleaseRuleData> rules)
+        {
+            writer.AddInt(rules.Count);
+
+            foreach (ActionReleaseRuleData rule in rules)
+            {
+                switch (rule)
+                {
+                    case GoToPhaseReleaseRuleData goToPhase:
+                        writer.AddByte(GO_TO_PHASE_RELEASE_RULE);
+                        writer.AddByte((byte)goToPhase.Phase);
+                        break;
+
+                    case CancelBelowChargeReleaseRuleData cancel:
+                        writer.AddByte(CANCEL_BELOW_CHARGE_RELEASE_RULE);
+                        writer.AddInt(cancel.MinChargeTicks);
+                        break;
+
+                    default:
+                        writer.AddByte(UNKNOWN_INPUT_RULE);
+                        break;
+                }
+            }
         }
 
         private static void AddInstruction(CombatContentHashWriter writer, ActionInstructionData instruction)
@@ -200,8 +271,8 @@ namespace _Project.Code.Shared.Combat
 
         /// <remarks>
         /// У каждого оружия лежат обе части — лук и связка ударов, — и у чужого вида каждая
-        /// пишется пустой: метка отсутствия лука и ноль ударов. Числа самих ударов лежат в их
-        /// боевых действиях и пишутся списком действий; связка добавляет только ссылку и окно.
+        /// пишется пустой: метка отсутствия лука и ноль ударов. Числа самих ударов и выстрела лежат
+        /// в их боевых действиях и пишутся списком действий; оружие добавляет только ссылки и окна.
         /// </remarks>
         private static void AddWeapons(CombatContentHashWriter writer, IReadOnlyList<WeaponDefinition> definitions)
         {
@@ -226,16 +297,7 @@ namespace _Project.Code.Shared.Combat
             }
 
             writer.AddByte(PRESENT);
-            writer.AddInt(bow.MinDrawTicks);
-            writer.AddInt(bow.MaxDrawTicks);
-            writer.AddFloat(bow.MovementMultiplier);
-            writer.AddFloat(bow.MinSpeed);
-            writer.AddFloat(bow.MaxSpeed);
-            writer.AddFloat(bow.MinDamageMultiplier);
-            writer.AddFloat(bow.MaxDamageMultiplier);
-            writer.AddInt(bow.ReleaseTicks);
-            writer.AddInt(bow.RecoveryTicks);
-            writer.AddDefinition(bow.Projectile);
+            writer.AddDefinition(bow.Shot);
         }
 
         private static void AddMeleeStrikes(CombatContentHashWriter writer, MeleeWeaponDefinition melee)
@@ -476,6 +538,15 @@ namespace _Project.Code.Shared.Combat
 
                 case CleanseCombatEffectData _:
                     writer.AddByte(CLEANSE_EFFECT);
+                    break;
+
+                case ChargedShotCombatEffectData chargedShot:
+                    writer.AddByte(CHARGED_SHOT_EFFECT);
+                    writer.AddDefinition(chargedShot.Projectile);
+                    writer.AddFloat(chargedShot.MinSpeed);
+                    writer.AddFloat(chargedShot.MaxSpeed);
+                    writer.AddFloat(chargedShot.MinDamageMultiplier);
+                    writer.AddFloat(chargedShot.MaxDamageMultiplier);
                     break;
 
                 default:

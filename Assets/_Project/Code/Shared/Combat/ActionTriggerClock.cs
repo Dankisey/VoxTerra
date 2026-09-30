@@ -6,6 +6,7 @@ namespace _Project.Code.Shared.Combat
     /// двигаются в конце шага владельца и начинаются со следующего тика, поэтому однотиковая
     /// фаза сменяется в том же шаге, в котором завелась, и по фазе её не поймать. Этот же ответ
     /// спрашивают сервер, выпуская эффекты, и владелец, показывая свои снаряды и попадания.
+    /// У действия с зарядом фазы идут не от старта, а от отпускания (<see cref="CombatActionTimeline"/>).
     /// </remarks>
     public static class ActionTriggerClock
     {
@@ -13,17 +14,45 @@ namespace _Project.Code.Shared.Combat
         private const int NEVER = 0;
         private const int ONCE = 1;
 
+        /// <summary>Срабатывает ли триггер в этот тик действия, фазы которого идут от его старта.</summary>
+        /// <remarks>Для действия, которое копит заряд, этого мало: его фазы идут от отпускания — см. перегрузку с состоянием.</remarks>
         public static bool FiresAt(ActionTriggerData trigger, CombatActionDefinition definition, uint actionStartedAtTick, uint tick)
+        {
+            if (TryGetPhaseOf(trigger, out ActionTriggerPhase phase) == false)
+                return false;
+
+            uint phaseStartTick = CombatActionTimeline.PhaseStartTickOf(definition, actionStartedAtTick, phase);
+
+            return FiresInPhaseAt(trigger, definition, phaseStartTick, tick);
+        }
+
+        /// <summary>Срабатывает ли триггер в этот тик этого запуска действия — с зарядом или без.</summary>
+        public static bool FiresAt(ActionTriggerData trigger, CombatActionDefinition definition, CombatActionState action, uint tick)
+        {
+            if (TryGetPhaseOf(trigger, out ActionTriggerPhase phase) == false)
+                return false;
+
+            if (CombatActionTimeline.TryGetPhaseStartTick(definition, action, phase, out uint phaseStartTick) == false)
+                return false;
+
+            return FiresInPhaseAt(trigger, definition, phaseStartTick, tick);
+        }
+
+        /// <summary>Фаза, к которой привязан триггер.</summary>
+        public static bool TryGetPhaseOf(ActionTriggerData trigger, out ActionTriggerPhase phase)
         {
             switch (trigger)
             {
                 case PhaseDelayActionTriggerData atDelay:
-                    return FiresAtDelay(atDelay, definition, actionStartedAtTick, tick);
+                    phase = atDelay.Phase;
+                    return true;
 
                 case WholePhaseActionTriggerData wholePhase:
-                    return IsWithinPhase(wholePhase.Phase, definition, actionStartedAtTick, tick);
+                    phase = wholePhase.Phase;
+                    return true;
 
                 default:
+                    phase = ActionTriggerPhase.Active;
                     return false;
             }
         }
@@ -72,22 +101,28 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
-        private static bool FiresAtDelay(PhaseDelayActionTriggerData trigger, CombatActionDefinition definition, uint actionStartedAtTick, uint tick)
+        private static bool FiresInPhaseAt(ActionTriggerData trigger, CombatActionDefinition definition, uint phaseStartTick, uint tick)
         {
-            if (IsInsideItsPhase(trigger, definition) == false)
-                return false;
+            switch (trigger)
+            {
+                case PhaseDelayActionTriggerData atDelay:
+                    bool isInsideItsPhase = IsInsideItsPhase(atDelay, definition);
 
-            uint phaseStartTick = CombatActionTimeline.PhaseStartTickOf(definition, actionStartedAtTick, trigger.Phase);
+                    return isInsideItsPhase && phaseStartTick + (uint)atDelay.DelayTicks == tick;
 
-            return phaseStartTick + (uint)trigger.DelayTicks == tick;
+                case WholePhaseActionTriggerData wholePhase:
+                    return IsWithinPhase(wholePhase.Phase, definition, phaseStartTick, tick);
+
+                default:
+                    return false;
+            }
         }
 
-        private static bool IsWithinPhase(ActionTriggerPhase phase, CombatActionDefinition definition, uint actionStartedAtTick, uint tick)
+        private static bool IsWithinPhase(ActionTriggerPhase phase, CombatActionDefinition definition, uint phaseStartTick, uint tick)
         {
             if (CombatActionTimeline.HasPhase(definition, phase) == false)
                 return false;
 
-            uint phaseStartTick = CombatActionTimeline.PhaseStartTickOf(definition, actionStartedAtTick, phase);
             uint phaseEndTick = phaseStartTick + (uint)CombatActionTimeline.LengthOf(definition, phase);
 
             return tick >= phaseStartTick && tick < phaseEndTick;

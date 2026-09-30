@@ -17,21 +17,32 @@ MonoBehaviour:
   _activeTicks: 2
   _recoveryTicks: 4
   _finishTicks: 18
+  _pressRules:
+  - rid: 4283932186107969793
+  _holdRules:
+  - rid: 4283932186107969794
+  _releaseRules: []
   _instructions:
   - _trigger:
-      rid: 4283932186107969700
+      rid: 4283932186107969795
     _targeting:
-      rid: 4283932186107969701
+      rid: 4283932186107969796
     _effects:
-    - rid: 4283932186107969702
+    - rid: 4283932186107969797
   references:
     version: 2
     RefIds:
-    - rid: 4283932186107969700
+    - rid: 4283932186107969793
+      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data: 
+    - rid: 4283932186107969794
+      type: {class: ContinueComboHoldRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data: 
+    - rid: 4283932186107969795
       type: {class: WholePhaseActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _phase: 2
-    - rid: 4283932186107969701
+    - rid: 4283932186107969796
       type: {class: StrikeVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _volume:
@@ -42,7 +53,7 @@ MonoBehaviour:
           _halfAngleDegrees: 57.5
           _zoneIndex: 0
           _damageMultiplier: 1
-    - rid: 4283932186107969702
+    - rid: 4283932186107969797
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 25

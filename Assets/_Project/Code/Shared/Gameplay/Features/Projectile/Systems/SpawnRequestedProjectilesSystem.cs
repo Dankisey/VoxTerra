@@ -108,7 +108,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         /// <remarks>
         /// Только такой снаряд владелец показал у себя сам, и только ему нужен ключ, который
         /// владелец сможет посчитать. Инструкция выпускает эффекты ровно в тик своей команды.
-        /// Лук и рывок боевыми действиями ещё не стали: номера действия у них нет.
+        /// Рывок боевым действием ещё не стал: номера действия у него нет.
         /// </remarks>
         private static bool IsLaunchedByCommandOf(GameEntity source, ProjectileSpawnRequestComponent request)
         {

@@ -144,6 +144,7 @@ namespace _Project.Code.Shared.Net
                 && left.PhaseStartedAtTick == right.PhaseStartedAtTick
                 && left.PhaseEndsAtTick == right.PhaseEndsAtTick
                 && left.ActionStartedAtTick == right.ActionStartedAtTick
+                && left.ReleasedAtTick == right.ReleasedAtTick
                 && left.ActionInstanceId == right.ActionInstanceId
                 && left.ComboIndex == right.ComboIndex
                 && left.LockedYaw == right.LockedYaw
@@ -159,6 +160,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteUInt32(action.PhaseStartedAtTick);
             writer.WriteUInt32(action.PhaseEndsAtTick);
             writer.WriteUInt32(action.ActionStartedAtTick);
+            writer.WriteUInt32(action.ReleasedAtTick);
             writer.WriteUInt32(action.ActionInstanceId);
             writer.WriteUInt8Unpacked(action.ComboIndex);
             writer.WriteSingle(action.LockedYaw);
@@ -176,6 +178,7 @@ namespace _Project.Code.Shared.Net
                 PhaseStartedAtTick = reader.ReadUInt32(),
                 PhaseEndsAtTick = reader.ReadUInt32(),
                 ActionStartedAtTick = reader.ReadUInt32(),
+                ReleasedAtTick = reader.ReadUInt32(),
                 ActionInstanceId = reader.ReadUInt32(),
                 ComboIndex = reader.ReadUInt8Unpacked(),
                 LockedYaw = reader.ReadSingle(),

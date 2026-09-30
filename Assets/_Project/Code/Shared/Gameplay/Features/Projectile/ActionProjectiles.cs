@@ -26,17 +26,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         }
 
         /// <summary>Сколько снарядов выпускают инструкции действия, срабатывающие в этот тик.</summary>
-        public static int CountFiringAt(CombatActionDefinition action, uint actionStartedAtTick, uint tick)
+        public static int CountFiringAt(CombatActionDefinition definition, CombatActionState action, uint tick)
         {
-            if (action == null)
+            if (definition == null)
                 return 0;
 
             int count = 0;
 
-            foreach (ActionInstructionData instruction in action.Instructions)
+            foreach (ActionInstructionData instruction in definition.Instructions)
             {
                 bool firesNow = instruction != null
-                    && ActionTriggerClock.FiresAt(instruction.Trigger, action, actionStartedAtTick, tick);
+                    && ActionTriggerClock.FiresAt(instruction.Trigger, definition, action, tick);
 
                 if (firesNow)
                     count += CountIn(instruction);
@@ -45,10 +45,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return count;
         }
 
-        /// <remarks>Эффект без снаряда сервер пропускает, не заводя под него номера, — владелец тоже.</remarks>
+        /// <remarks>
+        /// Эффект без снаряда сервер пропускает, не заводя под него номера, — владелец тоже.
+        /// Выстрел из заряда — тоже снаряд действия и нумеруется в том же ряду.
+        /// </remarks>
         public static bool IsProjectileLaunch(CombatEffectData effect)
         {
-            return effect is SpawnProjectileCombatEffectData spawn && spawn.Projectile != null;
+            bool isSpawn = effect is SpawnProjectileCombatEffectData spawn && spawn.Projectile != null;
+
+            return isSpawn || ChargedShots.IsLaunch(effect);
         }
     }
 }

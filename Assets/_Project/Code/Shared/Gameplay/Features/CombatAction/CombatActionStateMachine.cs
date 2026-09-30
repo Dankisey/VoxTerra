@@ -12,6 +12,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
     {
         private const ushort NO_DEFINITION = 0;
 
+        /// <summary>Фаза натяжения не кончается сама: из неё выводит отпускание.</summary>
+        private const uint OPEN_ENDED_PHASE = 0u;
+
         public static CombatActionState Idle => default(CombatActionState);
 
         /// <summary>Можно ли начать новое действие с чистого листа, никого не отменяя.</summary>
@@ -59,6 +62,23 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
+        /// <summary>Новое боевое действие по его definition: с замаха, а если оно копит заряд — с натяжения.</summary>
+        /// <remarks>Натяжение заменяет замах и срока не имеет: его кончает отпускание (<see cref="AdvanceCharge"/>).</remarks>
+        public static CombatActionState StartedAction(
+            CombatActionState action,
+            CombatActionId actionId,
+            CombatActionDefinition definition,
+            uint tick
+        )
+        {
+            bool isCharged = ActionInputRules.IsCharged(definition);
+            CombatActionState started = isCharged
+                ? Started(action, actionId, CombatActionPhase.Draw, tick, OPEN_ENDED_PHASE)
+                : Started(action, actionId, CombatActionPhase.Windup, tick, tick + (uint)definition.WindupTicks);
+
+            return started.WithDefinitionId(definition.Id);
+        }
+
         /// <summary>Какое боевое действие идёт: по номеру его определение находит любой.</summary>
         public static CombatActionState WithDefinitionId(this CombatActionState action, ushort definitionId)
         {
@@ -98,6 +118,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         }
 
         /// <summary>Замах, активная фаза, отход — и конец действия.</summary>
+        /// <remarks>Выпуск — активная фаза действия с зарядом и идёт так же.</remarks>
         public static CombatActionState AdvanceStrike(CombatActionState action, uint tick, int activeTicks, int recoveryTicks)
         {
             if (IsPhaseOver(action, tick) == false)
@@ -110,6 +131,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 CombatActionPhase.Windup => WithPhase(action, CombatActionPhase.Active, nextTick, activeTicks),
 
                 CombatActionPhase.Active => WithPhase(action, CombatActionPhase.Recovery, nextTick, recoveryTicks),
+
+                CombatActionPhase.Release => WithPhase(action, CombatActionPhase.Recovery, nextTick, recoveryTicks),
 
                 _ => Ended(action)
             };
@@ -129,6 +152,32 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 return WithPhase(action, CombatActionPhase.Finish, tick + 1u, definition.FinishTicks);
 
             return AdvanceStrike(action, tick, definition.ActiveTicks, definition.RecoveryTicks);
+        }
+
+        /// <summary>Заряд действия: пока кнопку держат — натяжение, на полном заряде удержание; отпустили — правила отпускания.</summary>
+        /// <remarks>
+        /// Отпускание решается в тике, когда кнопку отпустили, и фаза, в которую оно переводит,
+        /// начинается в этом же тике: слабый заряд отменяет действие целиком, иначе действие идёт
+        /// дальше по definition. Отпускание, которое никуда не переводит, кончает действие.
+        /// </remarks>
+        public static CombatActionState AdvanceCharge(CombatActionState action, uint tick, CombatActionDefinition definition, bool isHeld)
+        {
+            ChargeHoldRuleData charge = ActionInputRules.ChargeOf(definition);
+
+            if (charge == null)
+                return Ended(action);
+
+            uint chargeTicks = ActionCharge.TicksAt(charge, action.ActionStartedAtTick, tick);
+
+            if (isHeld)
+            {
+                if (ActionCharge.IsFull(charge, chargeTicks))
+                    action.PhaseIndex = (byte)CombatActionPhase.Hold;
+
+                return action;
+            }
+
+            return Released(action, tick, definition, chargeTicks);
         }
 
         /// <summary>Снимает прерывание, когда его срок вышел.</summary>
@@ -178,6 +227,21 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 PhaseStartedAtTick = tick,
                 ActionInstanceId = action.ActionInstanceId
             };
+        }
+
+        private static CombatActionState Released(CombatActionState action, uint tick, CombatActionDefinition definition, uint chargeTicks)
+        {
+            if (ActionInputRules.IsCancelledOnRelease(definition, chargeTicks))
+                return Ended(action);
+
+            if (ActionInputRules.TryGetReleasePhase(definition, out ActionTriggerPhase phase) == false)
+                return Ended(action);
+
+            CombatActionPhase releasedPhase = ActionCharge.PhaseEnteredOnRelease(phase);
+            action = WithPhase(action, releasedPhase, tick, CombatActionTimeline.LengthOf(definition, phase));
+            action.ReleasedAtTick = tick;
+
+            return action;
         }
 
         private static CombatActionState Interrupted(CombatActionState action, CombatActionPhase phase, uint tick, uint endsAtTick)

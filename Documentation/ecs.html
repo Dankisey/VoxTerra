@@ -126,7 +126,7 @@ NetworkSyncFeature</code></pre>
 
     <h3>ProjectileFeature</h3>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
-      <tr><td>1</td><td><code>SpawnReleasedBowProjectilesSystem</code></td><td>ActionState Release, Input, history, catalog, IWorld</td><td>Projectile-entity; при fast-forward — эффекты попадания</td></tr>
+      <tr><td>1</td><td><code>LaunchChargedShotsSystem</code></td><td>ActionState с ReleasedAtTick, инструкция с эффектом заряженного выстрела, Input, catalog, IWorld</td><td>Projectile-entity; при fast-forward — эффекты попадания</td></tr>
       <tr><td>2</td><td><code>SpawnRequestedProjectilesSystem</code></td><td>ProjectileSpawnRequest от эффекта боевого действия</td><td>Projectile-entity из текущего тика</td></tr>
       <tr><td>3</td><td><code>AdvanceProjectilesSystem</code></td><td>Projectile, Position, Velocity, цели, IWorld</td><td>Position/Velocity, эффекты попадания; уничтожает стрелу</td></tr>
     </tbody></table></div>

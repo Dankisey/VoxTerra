@@ -14,8 +14,8 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Номер боевого действия (<see cref="CombatActionDefinition"/>); ноль — у действия его нет.</summary>
         /// <remarks>
         /// По нему определение находится одним поиском в каталоге — у игрока, у моба и в отображении
-        /// одинаково, без знания, чей это слот или чьё оружие. Лук и рывок боевыми действиями ещё
-        /// не стали и несут ноль.
+        /// одинаково, без знания, чей это слот или чьё оружие. Рывок боевым действием ещё
+        /// не стал и несёт ноль.
         /// </remarks>
         public ushort DefinitionId;
 
@@ -26,6 +26,13 @@ namespace _Project.Code.Shared.Combat
         public uint PhaseEndsAtTick;
 
         public uint ActionStartedAtTick;
+
+        /// <summary>Тик, в который отпустили кнопку заряжаемого действия; пока заряд копится, не читается.</summary>
+        /// <remarks>
+        /// С него идут фазы definition после заряда, и по нему же считается заряд, с которым
+        /// отпустили. Фаза этого не заменит: к отходу тик выпуска из неё уже стёрт.
+        /// </remarks>
+        public uint ReleasedAtTick;
 
         /// <summary>Номер запуска: растёт с каждым действием и не сбрасывается, чтобы одно действие не ударило дважды.</summary>
         public uint ActionInstanceId;

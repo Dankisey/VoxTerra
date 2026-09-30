@@ -17,13 +17,17 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 14
   _finishTicks: 0
+  _pressRules:
+  - rid: 4283932186107969757
+  _holdRules: []
+  _releaseRules: []
   _instructions:
   - _trigger:
-      rid: 4283932186107969673
+      rid: 4283932186107969758
     _targeting:
-      rid: 4283932186107969674
+      rid: 4283932186107969759
     _effects:
-    - rid: 4283932186107969675
+    - rid: 4283932186107969760
   _cooldownTicks: 450
   _maxCharges: 1
   _selfImpulse:
@@ -33,19 +37,22 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932186107969673
+    - rid: 4283932186107969757
+      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data: 
+    - rid: 4283932186107969758
       type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _phase: 2
         _delayTicks: 0
-    - rid: 4283932186107969674
+    - rid: 4283932186107969759
       type: {class: RadialAroundSelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _radius: 8
         _maxTargets: 16
         _side: 1
         _includesSelf: 1
-    - rid: 4283932186107969675
+    - rid: 4283932186107969760
       type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _status: {fileID: 11400000, guid: 19737f40f5525eb40aa4ae3a779944c6, type: 2}

@@ -1,6 +1,6 @@
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Цепочка <c>With…</c> для фаз и инструкций, общая для всех видов боевого действия.</summary>
+    /// <summary>Цепочка <c>With…</c> для фаз, правил ввода и инструкций, общая для всех видов боевого действия.</summary>
     /// <remarks>
     /// Обобщённая, чтобы после неё способность оставалась способностью и цепочка продолжалась
     /// её собственными <c>With…</c>: откатом, зарядами, толчком.
@@ -31,6 +31,27 @@ namespace _Project.Code.Shared.Combat
         public static T WithFinishTicks<T>(this T definition, int finishTicks) where T : CombatActionDefinition
         {
             definition.SetFinishTicks(finishTicks);
+
+            return definition;
+        }
+
+        public static T WithPressRules<T>(this T definition, params ActionPressRuleData[] rules) where T : CombatActionDefinition
+        {
+            definition.SetPressRules(rules);
+
+            return definition;
+        }
+
+        public static T WithHoldRules<T>(this T definition, params ActionHoldRuleData[] rules) where T : CombatActionDefinition
+        {
+            definition.SetHoldRules(rules);
+
+            return definition;
+        }
+
+        public static T WithReleaseRules<T>(this T definition, params ActionReleaseRuleData[] rules) where T : CombatActionDefinition
+        {
+            definition.SetReleaseRules(rules);
 
             return definition;
         }

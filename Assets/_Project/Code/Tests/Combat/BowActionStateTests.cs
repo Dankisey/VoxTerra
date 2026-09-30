@@ -20,7 +20,8 @@ namespace _Project.Code.Tests.Combat
         private MovementTestWorld _world;
         private MeleeWeaponDefinition _katana;
         private BowWeaponDefinition _bowWeapon;
-        private BowWeaponDefinition _bow;
+        private ChargeHoldRuleData _draw;
+        private ChargedShotCombatEffectData _arrowShot;
 
         [SetUp]
         public void SetUp()
@@ -29,7 +30,8 @@ namespace _Project.Code.Tests.Combat
             CombatCatalogData catalog = CombatCatalogDefaults.CreateM5Baseline();
             _katana = catalog.MeleeWeaponById((ushort)CombatActionId.Katana);
             _bowWeapon = catalog.BowWeaponById((ushort)CombatActionId.Bow);
-            _bow = _bowWeapon;
+            _draw = ActionInputRules.ChargeOf(_bowWeapon.Shot);
+            _arrowShot = ArrowShotOf(_bowWeapon.Shot);
         }
 
         [TearDown]
@@ -44,7 +46,7 @@ namespace _Project.Code.Tests.Combat
             PlayerSimulationState state = BowState();
 
             state = Execute(state, Command(0u, true, PlayerInputButtons.PrimaryAttack));
-            state = Execute(state, Command((uint)_bow.MinDrawTicks - 1u, false));
+            state = Execute(state, Command((uint)_draw.MinChargeTicks - 1u, false));
 
             Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
@@ -59,26 +61,26 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
             Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Draw));
-            Assert.That(state.Movement.Velocity.z, Is.EqualTo(SPEED * _bow.MovementMultiplier).Within(0.0001f));
+            Assert.That(state.Movement.Velocity.z, Is.EqualTo(SPEED * _draw.MovementMultiplier).Within(0.0001f));
 
-            state = Execute(state, Command((uint)_bow.MinDrawTicks, false));
+            state = Execute(state, Command((uint)_draw.MinChargeTicks, false));
 
             Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Release));
-            Assert.That(state.Action.PhaseStartedAtTick, Is.EqualTo((uint)_bow.MinDrawTicks));
+            Assert.That(state.Action.PhaseStartedAtTick, Is.EqualTo((uint)_draw.MinChargeTicks));
         }
 
         [Test]
         public void Charge_ClampsAtTheConfiguredMaximum()
         {
-            float atMinimum = BowDraw.Charge01(_bow, 10u, 10u + (uint)_bow.MinDrawTicks);
-            float atMaximum = BowDraw.Charge01(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks);
-            float afterMaximum = BowDraw.Charge01(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks + 100u);
+            float atMinimum = ChargeFractionAt(10u, 10u + (uint)_draw.MinChargeTicks);
+            float atMaximum = ChargeFractionAt(10u, 10u + (uint)_draw.MaxChargeTicks);
+            float afterMaximum = ChargeFractionAt(10u, 10u + (uint)_draw.MaxChargeTicks + 100u);
 
             Assert.That(atMinimum, Is.EqualTo(0f));
             Assert.That(atMaximum, Is.EqualTo(1f));
             Assert.That(afterMaximum, Is.EqualTo(1f));
-            Assert.That(BowDraw.Speed(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks), Is.EqualTo(_bow.MaxSpeed));
-            Assert.That(BowDraw.DamageMultiplier(_bow, 10u, 10u + (uint)_bow.MaxDrawTicks), Is.EqualTo(_bow.MaxDamageMultiplier));
+            Assert.That(ChargedShots.SpeedOf(_arrowShot, atMaximum), Is.EqualTo(_arrowShot.MaxSpeed));
+            Assert.That(ChargedShots.DamageMultiplierOf(_arrowShot, atMaximum), Is.EqualTo(_arrowShot.MaxDamageMultiplier));
         }
 
         [Test]
@@ -97,6 +99,27 @@ namespace _Project.Code.Tests.Combat
                 state.CombatModeUntilTick,
                 Is.EqualTo(CombatModeRules.ACTION_DURATION_TICKS * 2u)
             );
+        }
+
+        private float ChargeFractionAt(uint startedAtTick, uint tick)
+        {
+            uint chargeTicks = ActionCharge.TicksAt(_draw, startedAtTick, tick);
+
+            return ActionCharge.Fraction(_draw, chargeTicks);
+        }
+
+        private static ChargedShotCombatEffectData ArrowShotOf(CombatActionDefinition shot)
+        {
+            foreach (ActionInstructionData instruction in shot.Instructions)
+            {
+                foreach (CombatEffectData effect in instruction.Effects)
+                {
+                    if (effect is ChargedShotCombatEffectData arrowShot)
+                        return arrowShot;
+                }
+            }
+
+            return null;
         }
 
         private PlayerSimulationState Execute(PlayerSimulationState state, InputCommand input)

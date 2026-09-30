@@ -84,7 +84,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             state.Movement = movement;
 
             state = StartCombatAction(state, input, dodge, katana, bow, abilities, (uint)inputBufferTicks, aimTargets);
-            state = MoveBody(state, input, body, world, settings, dodge, bow);
+
+            CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Action, katana, bow, abilities);
+            state = MoveBody(state, input, body, world, settings, dodge, playingAction);
             state = PlayerCombatActions.Advance(state, input, input.ClaimedTick, dodge, katana, bow, abilities);
 
             return state;
@@ -119,7 +121,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         )
         {
             state = PlayerCombatActions.TrySwitchWeapon(state, input);
-            state = PlayerCombatActions.AcceptInput(state, input, inputBufferTicks);
+            state = PlayerCombatActions.AcceptInput(state, input, inputBufferTicks, katana, bow, abilities);
             state = AbilityRules.Recharge(state, abilities, input.ClaimedTick);
 
             uint actionInstanceBeforeStart = state.Action.ActionInstanceId;
@@ -150,7 +152,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IWorld world,
             MovementSettings settings,
             DodgeDefinition dodge,
-            BowWeaponDefinition bow
+            CombatActionDefinition playingAction
         )
         {
             MovementState movement = state.Movement;
@@ -159,7 +161,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (isDodging == false)
                 movement.IsJumpRequested |= input.IsJumpHeld;
 
-            float movementSpeed = MovementSpeedOf(state, body, bow);
+            float movementSpeed = MovementSpeedOf(state, body, playingAction);
             movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);
             movement.Velocity = PlayerCombatActions.HorizontalVelocity(state, movement.Velocity, input.ClaimedTick, dodge);
             movement.Velocity += state.PendingImpulse;
@@ -200,21 +202,20 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// </remarks>
         private static bool IsHoldingCombatMode(PlayerSimulationState state)
         {
-            if (PlayerCombatActions.IsDrawingBow(state))
-                return true;
-
             bool hasAction = state.Action.ActionId != (ushort)CombatActionId.None;
             bool isDodge = state.Action.ActionId == (ushort)CombatActionId.Dodge;
 
             return hasAction && isDodge == false;
         }
 
-        private static float MovementSpeedOf(PlayerSimulationState state, MovementBody body, BowWeaponDefinition bow)
+        /// <remarks>Пока действие копит заряд, от бега остаётся доля из правила заряда: лучник натягивает тетиву на ходу медленнее.</remarks>
+        private static float MovementSpeedOf(PlayerSimulationState state, MovementBody body, CombatActionDefinition playingAction)
         {
             float baseSpeed = BaseSpeedOf(state, body);
-            bool isSlowedByBow = PlayerCombatActions.IsDrawingBow(state) && bow != null;
+            ChargeHoldRuleData charge = ActionInputRules.ChargeOf(playingAction);
+            bool isSlowedByCharge = charge != null && ActionCharge.IsCharging(state.Action);
 
-            return isSlowedByBow ? baseSpeed * bow.MovementMultiplier : baseSpeed;
+            return isSlowedByCharge ? baseSpeed * charge.MovementMultiplier : baseSpeed;
         }
 
         /// <remarks>Скорость принадлежит статам; габариты — запасной вариант до первого пересчёта статов.</remarks>

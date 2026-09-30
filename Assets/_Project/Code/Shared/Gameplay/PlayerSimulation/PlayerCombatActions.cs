@@ -22,9 +22,25 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return AcceptInput(state, input, INPUT_BUFFER_TICKS);
         }
 
+        /// <remarks>Без оружия не знает, какое действие идёт, поэтому удержание здесь связку не продолжает.</remarks>
         public static PlayerSimulationState AcceptInput(PlayerSimulationState state, InputCommand input, uint bufferTicks)
         {
-            return PlayerInputBufferFiller.Fill(state, input, bufferTicks);
+            return PlayerInputBufferFiller.Fill(state, input, bufferTicks, null);
+        }
+
+        /// <remarks>Правила удержания читаются у действия, которое идёт сейчас: его находят по оружию и слотам.</remarks>
+        public static PlayerSimulationState AcceptInput(
+            PlayerSimulationState state,
+            InputCommand input,
+            uint bufferTicks,
+            MeleeWeaponDefinition katana,
+            BowWeaponDefinition bow = null,
+            AbilitySlots abilities = default(AbilitySlots)
+        )
+        {
+            CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Action, katana, bow, abilities);
+
+            return PlayerInputBufferFiller.Fill(state, input, bufferTicks, playingAction);
         }
 
         /// <summary>Меняет два стартовых оружия только в нейтральном состоянии.</summary>
@@ -104,15 +120,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             float3 forward = math.mul(quaternion.RotateY(state.Action.LockedYaw), new float3(0f, 0f, 1f));
 
             return new float3(forward.x * dodge.Speed, velocity.y, forward.z * dodge.Speed);
-        }
-
-        public static bool IsDrawingBow(PlayerSimulationState state)
-        {
-            bool isBow = state.Action.ActionId == (ushort)CombatActionId.Bow;
-            bool isDrawingOrHolding = state.Action.PhaseIndex == (byte)CombatActionPhase.Draw
-                || state.Action.PhaseIndex == (byte)CombatActionPhase.Hold;
-
-            return isBow && isDrawingOrHolding;
         }
     }
 }

@@ -40,9 +40,9 @@ namespace _Project.Code.Shared.Net
             if (isAlreadyBuilt)
                 return;
 
-            if (IsBowRelease(result, content))
-                messages.Add(ArrowOf(result, input, world, content, body, sourceNetworkId));
-            else if (TryGetCombatAction(result, content, abilities, out CombatActionDefinition action))
+            CombatActionDefinition action = PlayerPlayingAction.Of(result.Action, content.Katana, content.Bow, abilities);
+
+            if (action != null)
                 AddFiringProjectiles(action, result, input, world, content, body, sourceNetworkId, messages);
 
             if (messages.Count == 0)
@@ -52,70 +52,10 @@ namespace _Project.Code.Shared.Net
             _hasBuiltAny = true;
         }
 
-        private static bool IsBowRelease(PlayerSimulationState result, BridgeCombatContent content)
-        {
-            bool isRelease = result.Action.ActionId == (ushort)CombatActionId.Bow
-                && result.Action.PhaseIndex == (byte)CombatActionPhase.Release;
-            bool hasBowContent = content.Projectile != null && content.Bow != null;
-
-            return isRelease && hasBowContent;
-        }
-
-        /// <summary>Боевое действие, которое сейчас играет владелец: удар связки или способность из слота.</summary>
-        /// <remarks>Шаг владельца видит своё оружие и свои слоты, а не каталог, — по ним и ищется.</remarks>
-        private static bool TryGetCombatAction(
-            PlayerSimulationState result,
-            BridgeCombatContent content,
-            AbilitySlots abilities,
-            out CombatActionDefinition action
-        )
-        {
-            switch ((CombatActionId)result.Action.ActionId)
-            {
-                case CombatActionId.Ability:
-                    action = abilities.At(result.Action.ComboIndex);
-                    break;
-
-                case CombatActionId.Katana:
-                    action = content.Katana == null ? null : content.Katana.StrikeActionAt(result.Action.ComboIndex);
-                    break;
-
-                default:
-                    action = null;
-                    break;
-            }
-
-            return action != null;
-        }
-
-        private static ProjectileVisualMessage ArrowOf(
-            PlayerSimulationState result,
-            InputCommand input,
-            IWorld world,
-            BridgeCombatContent content,
-            MovementBody body,
-            uint sourceNetworkId
-        )
-        {
-            ProjectileLaunch launch = ProjectileLaunch.OfArrow(
-                world,
-                content.Aim,
-                content.Bow,
-                content.Projectile,
-                result.Movement.Position,
-                body.Height,
-                result.Action.ClaimedTick,
-                input
-            );
-            uint predictionKey = ProjectilePredictionKey.OfBowArrow(result.Action.ActionInstanceId);
-
-            return MessageOf(sourceNetworkId, predictionKey, content.Projectile, launch);
-        }
-
         /// <remarks>
         /// Снаряды тех инструкций, что срабатывают в тик этой команды — тот же момент, в который
-        /// сервер их выпускает (<see cref="ActionTriggerClock"/>). Номер снаряда в действии — его место
-        /// среди снарядов этих инструкций в порядке их эффектов, как у сервера.
+        /// сервер их выпускает (<see cref="ActionTriggerClock"/>); у лука это тик отпускания. Номер
+        /// снаряда в действии — его место среди снарядов этих инструкций в порядке их эффектов, как у сервера.
         /// </remarks>
         private static void AddFiringProjectiles(
             CombatActionDefinition action,
@@ -133,7 +73,7 @@ namespace _Project.Code.Shared.Net
             foreach (ActionInstructionData instruction in action.Instructions)
             {
                 bool firesNow = instruction != null
-                    && ActionTriggerClock.FiresAt(instruction.Trigger, action, result.Action.ActionStartedAtTick, input.ClaimedTick);
+                    && ActionTriggerClock.FiresAt(instruction.Trigger, action, result.Action, input.ClaimedTick);
 
                 if (firesNow == false)
                     continue;
@@ -143,12 +83,48 @@ namespace _Project.Code.Shared.Net
                     if (ActionProjectiles.IsProjectileLaunch(effect) == false)
                         continue;
 
-                    ProjectileDefinition projectile = ((SpawnProjectileCombatEffectData)effect).Projectile;
-                    ProjectileShot shot = new ProjectileShot(instruction.Targeting, projectile, ordinal);
-                    TryAddActionProjectile(shot, result, input, world, content, body, sourceNetworkId, messages);
+                    if (effect is ChargedShotCombatEffectData chargedShot)
+                    {
+                        messages.Add(ChargedShotOf(chargedShot, ordinal, action, result, input, world, content, body, sourceNetworkId));
+                    }
+                    else
+                    {
+                        ProjectileDefinition projectile = ((SpawnProjectileCombatEffectData)effect).Projectile;
+                        ProjectileShot shot = new ProjectileShot(instruction.Targeting, projectile, ordinal);
+                        TryAddActionProjectile(shot, result, input, world, content, body, sourceNetworkId, messages);
+                    }
+
                     ordinal++;
                 }
             }
+        }
+
+        /// <remarks>Скорость и сила — из заряда, с которым отпустили: та же формула, что у сервера.</remarks>
+        private static ProjectileVisualMessage ChargedShotOf(
+            ChargedShotCombatEffectData shot,
+            int ordinal,
+            CombatActionDefinition action,
+            PlayerSimulationState result,
+            InputCommand input,
+            IWorld world,
+            BridgeCombatContent content,
+            MovementBody body,
+            uint sourceNetworkId
+        )
+        {
+            float charge = ChargedShots.ChargeAtRelease(action, result.Action);
+            ProjectileLaunch launch = ProjectileLaunch.OfChargedShot(
+                world,
+                content.Aim,
+                shot,
+                charge,
+                result.Movement.Position,
+                body.Height,
+                input
+            );
+            uint predictionKey = ProjectilePredictionKey.OfAction(result.Action.ActionInstanceId, ordinal);
+
+            return MessageOf(sourceNetworkId, predictionKey, shot.Projectile, launch);
         }
 
         private static void TryAddActionProjectile(

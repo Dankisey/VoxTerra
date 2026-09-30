@@ -82,8 +82,8 @@ namespace _Project.Code.Server.Net.Systems
         }
 
         /// <remarks>
-        /// Владелец уже показал снаряды своего действия в тик команды: стрелу на выпуске,
-        /// снаряды боевого действия в тик, когда срабатывает их инструкция. Если сервер на этом тике действие
+        /// Владелец уже показал снаряды своего действия в тик команды — в тик, когда срабатывает
+        /// их инструкция; у лука это тик выпуска. Если сервер на этом тике действие
         /// принял, а снаряда под каким-то из этих ключей не создал, показанный надо убрать.
         /// Тик сравнивается с заявленным: локальный <c>Tick</c> клиента из другой оси.
         /// </remarks>
@@ -91,28 +91,11 @@ namespace _Project.Code.Server.Net.Systems
         {
             CombatActionState action = shooter.combatActionState.Value;
             uint commandTick = shooter.input.Value.ClaimedTick;
-
-            if (IsBowReleasedAt(action, commandTick))
-            {
-                CancelIfMissing(shooter, ProjectilePredictionKey.OfBowArrow(action.ActionInstanceId));
-
-                return;
-            }
-
             CombatActionDefinition combatAction = _catalog.Definitions.ActionById(action.DefinitionId);
-            int projectileCount = ActionProjectiles.CountFiringAt(combatAction, action.ActionStartedAtTick, commandTick);
+            int projectileCount = ActionProjectiles.CountFiringAt(combatAction, action, commandTick);
 
             for (int ordinal = 0; ordinal < projectileCount; ordinal++)
                 CancelIfMissing(shooter, ProjectilePredictionKey.OfAction(action.ActionInstanceId, ordinal));
-        }
-
-        private static bool IsBowReleasedAt(CombatActionState action, uint commandTick)
-        {
-            bool isBow = action.ActionId == (ushort)CombatActionId.Bow;
-            bool isRelease = action.PhaseIndex == (byte)CombatActionPhase.Release;
-            bool releasedThisTick = action.PhaseStartedAtTick == commandTick;
-
-            return isBow && isRelease && releasedThisTick;
         }
 
         private void CancelIfMissing(GameEntity shooter, uint predictionKey)

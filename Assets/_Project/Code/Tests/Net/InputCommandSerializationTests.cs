@@ -22,7 +22,8 @@ namespace _Project.Code.Tests.Net
         // Упакованный номер цели таргетной способности на этих данных — ноль и один байт.
         // Кадры рывка и защита появления ушли в статусы и из снимка — минус их упакованные 1 и 2 байта.
         // Номер боевого действия в состоянии — плюс два неупакованных байта.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 100;
+        // Тик отпускания заряжаемого действия — плюс упакованный байт на этих данных.
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 101;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -79,6 +80,7 @@ namespace _Project.Code.Tests.Net
                     PhaseStartedAtTick = 98u,
                     PhaseEndsAtTick = 105u,
                     ActionStartedAtTick = 94u,
+                    ReleasedAtTick = 99u,
                     ActionInstanceId = 17u,
                     ComboIndex = 3,
                     LockedYaw = -0.75f,

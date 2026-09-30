@@ -17,14 +17,18 @@ MonoBehaviour:
   _activeTicks: 1
   _recoveryTicks: 14
   _finishTicks: 0
+  _pressRules:
+  - rid: 4283932186107969761
+  _holdRules: []
+  _releaseRules: []
   _instructions:
   - _trigger:
-      rid: 4283932186107969676
+      rid: 4283932186107969762
     _targeting:
-      rid: 4283932186107969677
+      rid: 4283932186107969763
     _effects:
-    - rid: 4283932186107969678
-    - rid: 4283932186107969679
+    - rid: 4283932186107969764
+    - rid: 4283932186107969765
   _cooldownTicks: 600
   _maxCharges: 1
   _selfImpulse:
@@ -34,18 +38,21 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932186107969676
+    - rid: 4283932186107969761
+      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data: 
+    - rid: 4283932186107969762
       type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _phase: 2
         _delayTicks: 0
-    - rid: 4283932186107969677
+    - rid: 4283932186107969763
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932186107969678
+    - rid: 4283932186107969764
       type: {class: HealCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 35
-    - rid: 4283932186107969679
+    - rid: 4283932186107969765
       type: {class: CleanseCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 

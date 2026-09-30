@@ -73,6 +73,9 @@ namespace _Project.Code.Shared.Combat
         private const ushort KATANA_SECOND_STRIKE_ID = 102;
         private const ushort KATANA_THIRD_STRIKE_ID = 103;
 
+        /// <summary>Выстрел лука — боевое действие в своей сотне, по тому же правилу, что удары катаны.</summary>
+        private const ushort BOW_SHOT_ID = 201;
+
         private const float HEALTH_BASE_VALUE = 100f;
         private const float STAMINA_BASE_VALUE = 100f;
         private const float MOVE_SPEED = 6f;
@@ -143,9 +146,21 @@ namespace _Project.Code.Shared.Combat
         /// </remarks>
         private const float KATANA_HIT_HEIGHT = 1.7778f;
 
+        /// <remarks>
+        /// Одно число в двух правилах: заряд слабее него отпускание отменяет, и с него же сила
+        /// выстрела начинает расти. Правила разные и могут разойтись, у лука они совпадают.
+        /// </remarks>
         private const int BOW_MIN_DRAW_TICKS = 6;
         private const int BOW_MAX_DRAW_TICKS = 30;
+
+        /// <summary>Замаха у выстрела нет: его заменяет натяжение.</summary>
+        private const int BOW_WINDUP_TICKS = 0;
+
+        /// <summary>Выпуск — активная фаза выстрела.</summary>
         private const int BOW_RELEASE_TICKS = 1;
+
+        /// <summary>Стрела уходит в самый тик отпускания — в начале выпуска.</summary>
+        private const int BOW_ARROW_DELAY_TICKS = 0;
         private const int BOW_RECOVERY_TICKS = 8;
         private const float BOW_MOVEMENT_MULTIPLIER = 0.5f;
         private const float BOW_MIN_SPEED = 16f;
@@ -440,7 +455,8 @@ namespace _Project.Code.Shared.Combat
             CombatActionDefinition secondStrike = CreateSecondKatanaStrike(physical);
             CombatActionDefinition thirdStrike = CreateThirdKatanaStrike(physical);
             MeleeWeaponDefinition katana = CreateKatana(firstStrike, secondStrike, thirdStrike);
-            BowWeaponDefinition bow = CreateBow(arrow);
+            CombatActionDefinition bowShot = CreateBowShot(arrow);
+            BowWeaponDefinition bow = CreateBow(bowShot);
 
             StatusDefinition[] statuses =
             {
@@ -468,7 +484,7 @@ namespace _Project.Code.Shared.Combat
                 new HealthDefinition().WithSpawnProtectionStatus(spawnProtection)
             )
                 .WithEffectSets(parryStagger)
-                .WithActions(firstStrike, secondStrike, thirdStrike);
+                .WithActions(firstStrike, secondStrike, thirdStrike, bowShot);
         }
 
         private static StatDefinition CreateStat(ushort id, CombatStatKind kind, float baseValue, string name)
@@ -809,7 +825,8 @@ namespace _Project.Code.Shared.Combat
                 .WithWindupTicks(FIRST_WINDUP_TICKS)
                 .WithActiveTicks(FIRST_ACTIVE_TICKS)
                 .WithRecoveryTicks(FIRST_RECOVERY_TICKS)
-                .WithFinishTicks(FIRST_FINISH_TICKS);
+                .WithFinishTicks(FIRST_FINISH_TICKS)
+                .WithHoldRules(new ContinueComboHoldRuleData());
 
             return Named(strike, "KatanaStrike1");
         }
@@ -823,7 +840,8 @@ namespace _Project.Code.Shared.Combat
                 .WithWindupTicks(SECOND_WINDUP_TICKS)
                 .WithActiveTicks(SECOND_ACTIVE_TICKS)
                 .WithRecoveryTicks(SECOND_RECOVERY_TICKS)
-                .WithFinishTicks(SECOND_FINISH_TICKS);
+                .WithFinishTicks(SECOND_FINISH_TICKS)
+                .WithHoldRules(new ContinueComboHoldRuleData());
 
             return Named(strike, "KatanaStrike2");
         }
@@ -837,7 +855,8 @@ namespace _Project.Code.Shared.Combat
                 .WithWindupTicks(THIRD_WINDUP_TICKS)
                 .WithActiveTicks(THIRD_ACTIVE_TICKS)
                 .WithRecoveryTicks(THIRD_RECOVERY_TICKS)
-                .WithFinishTicks(THIRD_FINISH_TICKS);
+                .WithFinishTicks(THIRD_FINISH_TICKS)
+                .WithHoldRules(new ContinueComboHoldRuleData());
 
             return Named(strike, "KatanaStrike3");
         }
@@ -868,21 +887,38 @@ namespace _Project.Code.Shared.Combat
             return Named(katana, "Katana");
         }
 
-        private static BowWeaponDefinition CreateBow(ProjectileDefinition arrow)
+        /// <summary>Выстрел лука: нажатие натягивает, удержание копит заряд, отпускание отменяет слабый выстрел или выпускает стрелу.</summary>
+        private static CombatActionDefinition CreateBowShot(ProjectileDefinition arrow)
         {
-            BowWeaponDefinition bow = BowWeaponDefinition.Create(
-                BOW_ID,
-                arrow,
-                BOW_MIN_DRAW_TICKS,
-                BOW_MAX_DRAW_TICKS,
-                BOW_MOVEMENT_MULTIPLIER,
-                BOW_MIN_SPEED,
-                BOW_MAX_SPEED,
-                BOW_MIN_DAMAGE_MULTIPLIER,
-                BOW_MAX_DAMAGE_MULTIPLIER,
-                BOW_RELEASE_TICKS,
-                BOW_RECOVERY_TICKS
-            );
+            CombatActionDefinition shot = CombatActionDefinition.Create(
+                BOW_SHOT_ID,
+                new ActionInstructionData(
+                    new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, BOW_ARROW_DELAY_TICKS),
+                    new SelfCombatTargetingData(),
+                    new ChargedShotCombatEffectData(
+                        arrow,
+                        BOW_MIN_SPEED,
+                        BOW_MAX_SPEED,
+                        BOW_MIN_DAMAGE_MULTIPLIER,
+                        BOW_MAX_DAMAGE_MULTIPLIER
+                    )
+                )
+            )
+                .WithWindupTicks(BOW_WINDUP_TICKS)
+                .WithActiveTicks(BOW_RELEASE_TICKS)
+                .WithRecoveryTicks(BOW_RECOVERY_TICKS)
+                .WithHoldRules(new ChargeHoldRuleData(BOW_MIN_DRAW_TICKS, BOW_MAX_DRAW_TICKS, BOW_MOVEMENT_MULTIPLIER))
+                .WithReleaseRules(
+                    new CancelBelowChargeReleaseRuleData(BOW_MIN_DRAW_TICKS),
+                    new GoToPhaseReleaseRuleData(ActionTriggerPhase.Active)
+                );
+
+            return Named(shot, "BowShot");
+        }
+
+        private static BowWeaponDefinition CreateBow(CombatActionDefinition shot)
+        {
+            BowWeaponDefinition bow = BowWeaponDefinition.Create(BOW_ID, shot);
 
             return Named(bow, "Bow");
         }

@@ -120,6 +120,12 @@ namespace _Project.Code.Shared.Combat
                     ValidateReference(dispel.Status, "статус", owner, knownIds.Statuses, errors);
                     break;
 
+                // Выстрел из заряда выпускает только инструкция действия с зарядом, и проверяет его
+                // проверка действия. Здесь — статус, зона, снаряд или набор, где он не сработал бы никогда.
+                case ChargedShotCombatEffectData _:
+                    errors.Add(owner + ": выстрел из заряда " + index + " живёт только в инструкции действия с зарядом");
+                    break;
+
                 // Проверять нечего: у очистки нет ни ссылок, ни чисел. Ветка нужна,
                 // потому что «эффект неизвестного типа» — это ошибка, а не пропуск.
                 case CleanseCombatEffectData _:
@@ -129,6 +135,20 @@ namespace _Project.Code.Shared.Combat
                     errors.Add(owner + ": эффект " + index + " неизвестного типа");
                     break;
             }
+        }
+
+        /// <summary>Числа и снаряд выстрела из заряда: скорость и сила растут от слабейшего заряда к полному.</summary>
+        public static void ValidateChargedShot(ChargedShotCombatEffectData shot, int index, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
+        {
+            bool hasInvalidCurves = shot.MinSpeed < 0f
+                || shot.MaxSpeed < shot.MinSpeed
+                || shot.MinDamageMultiplier < 0f
+                || shot.MaxDamageMultiplier < shot.MinDamageMultiplier;
+
+            if (hasInvalidCurves)
+                errors.Add(owner + ": неверные кривые скорости или урона выстрела из заряда " + index);
+
+            ValidateReference(shot.Projectile, "снаряд", owner, knownIds.Projectiles, errors);
         }
 
         private static void ValidateKnockback(KnockbackCombatEffectData knockback, int index, string owner, List<string> errors)
