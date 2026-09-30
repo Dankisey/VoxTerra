@@ -70,4 +70,38 @@ namespace _Project.Code.Shared.Combat
 
         public ActionTriggerPhase Phase => _phase;
     }
+
+    /// <summary>Что должно случиться за запуск действия, чтобы сработала инструкция на событие.</summary>
+    /// <remarks>
+    /// Список закрытый и растёт по нужде: у каждого события своя проверка в коде
+    /// (<c>ActionEventRules</c>). Номера явные — они входят в хэш контента.
+    /// </remarks>
+    public enum ActionEvent : byte
+    {
+        [InspectorName("Landed")] Landed = 0,
+        [InspectorName("Hit a target")] HitTarget = 1
+    }
+
+    /// <summary>Один раз за запуск действия: в тик, когда случилось событие, и только пока действие идёт.</summary>
+    /// <remarks>
+    /// Момент не выводится из фаз — его решает то, что произошло, поэтому <see cref="ActionTriggerClock"/>
+    /// про такой триггер не знает. Решает событие сервер, и владелец его не предсказывает.
+    /// </remarks>
+    [Serializable]
+    public sealed class EventActionTriggerData : ActionTriggerData
+    {
+        [Tooltip("What has to happen for the instruction to fire. Landed: the character touches the ground after being in the air during this action. Hit a target: an instruction of this action took at least one target other than the character itself. Fires at most once per use of the action, and only while the action goes on.")]
+        [SerializeField] private ActionEvent _event = ActionEvent.Landed;
+
+        public EventActionTriggerData()
+        {
+        }
+
+        public EventActionTriggerData(ActionEvent actionEvent)
+        {
+            _event = actionEvent;
+        }
+
+        public ActionEvent Event => _event;
+    }
 }

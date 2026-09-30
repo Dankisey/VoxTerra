@@ -45,6 +45,18 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public uint TargetNetworkId;
     }
 
+    /// <summary>Что случилось с исполнителем за идущий запуск действия: на это отвечают инструкции на событие.</summary>
+    /// <remarks>
+    /// Серверное состояние, а не часть снимка reconcile: шаг владельца его не читает и не пишет,
+    /// события решает только сервер. Память от прошлого запуска читается как пустая
+    /// (<see cref="ActionEventRecorder.MemoryOf"/>), поэтому снимать её в конце действия не нужно.
+    /// </remarks>
+    [Game]
+    public sealed class ActionEventMemoryComponent : IComponent
+    {
+        public ActionEventMemory Value;
+    }
+
     /// <summary>Последнее боевое намерение, ожидающее разрешённого окна действия.</summary>
     [Game]
     public sealed class CombatInputBufferComponent : IComponent

@@ -23,12 +23,23 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
     ///
     /// Инструкцию с выстрелом из заряда (стрела лука) исполняет не она, а <c>LaunchChargedShotsSystem</c>
     /// в фиче снарядов: скорость и сила стрелы берутся из заряда, и выпускается она там же, где всегда.
+    ///
+    /// Инструкции на событие идут после инструкций по фазам: событие «попал» отвечает на то, что они
+    /// задели в этом же тике. Что случилось, помнит <see cref="ActionEventRecorder"/>; ответ на событие
+    /// даётся один раз за запуск действия.
     /// </remarks>
     public sealed class FireActionInstructionsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
         private const float FULL_POTENCY = 1f;
         private const ushort NO_DEFINITION = 0;
+
+        /// <summary>Порядок ответа на события: «попал» последним — он отвечает и на то, что задели инструкции других событий.</summary>
+        private static readonly ActionEvent[] EventsInAnswerOrder =
+        {
+            ActionEvent.Landed,
+            ActionEvent.HitTarget
+        };
 
         private readonly List<GameEntity> _sourceBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _targetBuffer = new(INITIAL_BUFFER_CAPACITY);
@@ -89,6 +100,18 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 
             uint tick = ActionStepTiming.JudgedTickOf(source, CurrentTick);
 
+            FirePhaseInstructions(source, definition, action, tick, targets);
+            FireEventInstructions(source, definition, tick, targets);
+        }
+
+        private void FirePhaseInstructions(
+            GameEntity source,
+            CombatActionDefinition definition,
+            CombatActionState action,
+            uint tick,
+            List<GameEntity> targets
+        )
+        {
             for (int index = 0; index < definition.Instructions.Count; index++)
             {
                 ActionInstructionData instruction = definition.Instructions[index];
@@ -97,6 +120,40 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
                     && ActionTriggerClock.FiresAt(instruction.Trigger, definition, action, tick);
 
                 if (firesNow)
+                    Fire(ActionFiring.Of(source, definition, index, tick), targets);
+            }
+        }
+
+        private void FireEventInstructions(GameEntity source, CombatActionDefinition definition, uint tick, List<GameEntity> targets)
+        {
+            foreach (ActionEvent actionEvent in EventsInAnswerOrder)
+            {
+                bool isDue = ActionEventRules.IsDue(actionEvent, ActionEventRecorder.MemoryOf(source));
+
+                if (isDue == false)
+                    continue;
+
+                FireInstructionsOn(actionEvent, source, definition, tick, targets);
+                ActionEventRecorder.MarkAnswered(source, actionEvent);
+            }
+        }
+
+        private void FireInstructionsOn(
+            ActionEvent actionEvent,
+            GameEntity source,
+            CombatActionDefinition definition,
+            uint tick,
+            List<GameEntity> targets
+        )
+        {
+            for (int index = 0; index < definition.Instructions.Count; index++)
+            {
+                ActionInstructionData instruction = definition.Instructions[index];
+                bool isOnThisEvent = instruction != null
+                    && instruction.Trigger is EventActionTriggerData onEvent
+                    && onEvent.Event == actionEvent;
+
+                if (isOnThisEvent)
                     Fire(ActionFiring.Of(source, definition, index, tick), targets);
             }
         }
@@ -126,7 +183,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
         {
             if (firing.Instruction.Targeting is StrikeVolumeCombatTargetingData strike)
             {
-                _strikes.Strike(firing, strike.Volume, targets, _records);
+                AbilityTargetBuffer struck = _strikes.Strike(firing, strike.Volume, targets, _records);
+                ActionEventRecorder.RememberHitTarget(firing.Source, struck);
 
                 return;
             }
@@ -140,6 +198,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             AbilityTargetBuffer affected = firing.IsRepeating ? WithoutAlreadyHit(firing, picked) : picked;
 
             Emit(firing, affected);
+            ActionEventRecorder.RememberHitTarget(firing.Source, affected);
 
             if (firing.IsRepeating)
                 RecordHits(firing, affected);

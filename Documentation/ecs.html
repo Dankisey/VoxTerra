@@ -120,8 +120,9 @@ NetworkSyncFeature</code></pre>
     <p>Удар катаны и способность — одно и то же боевое действие (<code>CombatActionDefinition</code>): фазы и инструкции «триггер + выбор целей + эффекты». Выпускает их одна система для всех.</p>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
       <tr><td>1</td><td><code>RecordCombatHistorySystem</code></td><td>NetworkId, Position, Rotation, CapsuleShape, Health, Dead, неуязвимость из статусов</td><td><code>CombatHistory</code> текущего тика</td></tr>
-      <tr><td>2</td><td><code>FireActionInstructionsSystem</code></td><td>состояние действия (номер боевого действия), тик шага, триггеры инструкций, история поз, IWorld</td><td>эффекты через общий эмиттер; объём удара судит <code>StrikeVolumeJudge</code> с лаг-компенсацией, прочие выборы — <code>ActionTargetResolver</code>; <code>ActionHitRecord</code> для триггера «вся фаза»</td></tr>
-      <tr><td>3</td><td><code>DestroyExpiredActionHitRecordsSystem</code></td><td>ActionHitRecord, текущий запуск действия источника</td><td>уничтожает устаревшие записи</td></tr>
+      <tr><td>2</td><td><code>TrackActionGroundContactSystem</code></td><td>Grounded, текущий запуск действия</td><td><code>ActionEventMemory</code>: отрыв и событие «приземлился»</td></tr>
+      <tr><td>3</td><td><code>FireActionInstructionsSystem</code></td><td>состояние действия (номер боевого действия), тик шага, триггеры инструкций, история поз, IWorld</td><td>эффекты через общий эмиттер; объём удара судит <code>StrikeVolumeJudge</code> с лаг-компенсацией, прочие выборы — <code>ActionTargetResolver</code>; <code>ActionHitRecord</code> для триггера «вся фаза»; событийные инструкции — после фазовых, «приземлился», затем «попал»</td></tr>
+      <tr><td>4</td><td><code>DestroyExpiredActionHitRecordsSystem</code></td><td>ActionHitRecord, текущий запуск действия источника</td><td>уничтожает устаревшие записи</td></tr>
     </tbody></table></div>
 
     <h3>ProjectileFeature</h3>

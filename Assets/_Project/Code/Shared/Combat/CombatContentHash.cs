@@ -27,6 +27,7 @@ namespace _Project.Code.Shared.Combat
         private const byte UNKNOWN_TRIGGER = 0;
         private const byte PHASE_DELAY_TRIGGER = 1;
         private const byte WHOLE_PHASE_TRIGGER = 2;
+        private const byte EVENT_TRIGGER = 3;
 
         private const byte UNKNOWN_EFFECT = 0;
         private const byte DAMAGE_EFFECT = 1;
@@ -219,6 +220,11 @@ namespace _Project.Code.Shared.Combat
                 case WholePhaseActionTriggerData wholePhase:
                     writer.AddByte(WHOLE_PHASE_TRIGGER);
                     writer.AddByte((byte)wholePhase.Phase);
+                    break;
+
+                case EventActionTriggerData onEvent:
+                    writer.AddByte(EVENT_TRIGGER);
+                    writer.AddByte((byte)onEvent.Event);
                     break;
 
                 default:

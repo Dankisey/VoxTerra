@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 
@@ -46,6 +47,7 @@ namespace _Project.Code.Shared.Combat
             }
 
             ValidateTrigger(action, instruction.Trigger, owner, errors);
+            ValidateEventInstruction(instruction, owner, errors);
 
             if (instruction.Targeting == null)
                 errors.Add(owner + ": targeting не задан или потерян");
@@ -111,12 +113,31 @@ namespace _Project.Code.Shared.Combat
 
                     break;
 
+                case EventActionTriggerData onEvent:
+                    if (Enum.IsDefined(typeof(ActionEvent), onEvent.Event) == false)
+                        errors.Add(owner + ": событие " + onEvent.Event + " неизвестного вида");
+
+                    break;
+
                 default:
                     errors.Add(owner + ": триггер неизвестного вида");
                     break;
             }
 
             ValidateTriggerAfterRelease(action, trigger, owner, errors);
+        }
+
+        /// <remarks>
+        /// Свои снаряды владелец показывает сразу, по моменту из definition. Когда случится событие,
+        /// он не знает, поэтому снаряд по событию остался бы без предсказания — вторым путём снарядов.
+        /// </remarks>
+        private static void ValidateEventInstruction(ActionInstructionData instruction, string owner, List<string> errors)
+        {
+            bool isOnEvent = instruction.Trigger is EventActionTriggerData;
+            bool launchesProjectiles = ActionProjectiles.CountIn(instruction) > 0;
+
+            if (isOnEvent && launchesProjectiles)
+                errors.Add(owner + ": снаряд по событию владелец не предскажет — он не знает, в какой тик событие случится");
         }
 
         /// <remarks>

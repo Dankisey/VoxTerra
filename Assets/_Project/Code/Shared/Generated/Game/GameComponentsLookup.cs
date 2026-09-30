@@ -28,53 +28,54 @@ public static class GameComponentsLookup {
     public const int AbilityCharges = 17;
     public const int AbilityCooldowns = 18;
     public const int AbilityLoadout = 19;
-    public const int ActionHitRecord = 20;
-    public const int CombatActionState = 21;
-    public const int CombatActionTarget = 22;
-    public const int CombatInputBuffer = 23;
-    public const int EquippedWeaponId = 24;
-    public const int CleanseRequest = 25;
-    public const int KnockbackRequest = 26;
-    public const int NextEffectBatchId = 27;
-    public const int PendingImpulse = 28;
-    public const int ProjectileSpawnRequest = 29;
-    public const int StaggerRequest = 30;
-    public const int CombatModeUntilTick = 31;
-    public const int Stamina = 32;
-    public const int StaminaRegenBlockedUntilTick = 33;
-    public const int DamageAllowed = 34;
-    public const int DamageApplied = 35;
-    public const int DamageHistoricalStateValidated = 36;
-    public const int DamageParried = 37;
-    public const int DamagePvPAccepted = 38;
-    public const int DamageRequest = 39;
-    public const int DamageValidated = 40;
-    public const int Dead = 41;
-    public const int DeathTick = 42;
-    public const int HealRequest = 43;
-    public const int Health = 44;
-    public const int LastDamagedTick = 45;
-    public const int ParryCaughtAtTick = 46;
-    public const int ParryReplyRequest = 47;
-    public const int PvPEnabled = 48;
-    public const int RespawnAtTick = 49;
-    public const int SpawnPosition = 50;
-    public const int SyncedDamageMultipliers = 51;
-    public const int TeamId = 52;
-    public const int CapsuleShape = 53;
-    public const int Projectile = 54;
-    public const int SimulationTick = 55;
-    public const int CombatStatModifiers = 56;
-    public const int CombatStats = 57;
-    public const int CombatStatsDirty = 58;
-    public const int MoveSpeed = 59;
-    public const int CombatStatuses = 60;
-    public const int StatusApplyRequest = 61;
-    public const int StatusDispelRequest = 62;
-    public const int Zone = 63;
-    public const int ZoneSpawnRequest = 64;
+    public const int ActionEventMemory = 20;
+    public const int ActionHitRecord = 21;
+    public const int CombatActionState = 22;
+    public const int CombatActionTarget = 23;
+    public const int CombatInputBuffer = 24;
+    public const int EquippedWeaponId = 25;
+    public const int CleanseRequest = 26;
+    public const int KnockbackRequest = 27;
+    public const int NextEffectBatchId = 28;
+    public const int PendingImpulse = 29;
+    public const int ProjectileSpawnRequest = 30;
+    public const int StaggerRequest = 31;
+    public const int CombatModeUntilTick = 32;
+    public const int Stamina = 33;
+    public const int StaminaRegenBlockedUntilTick = 34;
+    public const int DamageAllowed = 35;
+    public const int DamageApplied = 36;
+    public const int DamageHistoricalStateValidated = 37;
+    public const int DamageParried = 38;
+    public const int DamagePvPAccepted = 39;
+    public const int DamageRequest = 40;
+    public const int DamageValidated = 41;
+    public const int Dead = 42;
+    public const int DeathTick = 43;
+    public const int HealRequest = 44;
+    public const int Health = 45;
+    public const int LastDamagedTick = 46;
+    public const int ParryCaughtAtTick = 47;
+    public const int ParryReplyRequest = 48;
+    public const int PvPEnabled = 49;
+    public const int RespawnAtTick = 50;
+    public const int SpawnPosition = 51;
+    public const int SyncedDamageMultipliers = 52;
+    public const int TeamId = 53;
+    public const int CapsuleShape = 54;
+    public const int Projectile = 55;
+    public const int SimulationTick = 56;
+    public const int CombatStatModifiers = 57;
+    public const int CombatStats = 58;
+    public const int CombatStatsDirty = 59;
+    public const int MoveSpeed = 60;
+    public const int CombatStatuses = 61;
+    public const int StatusApplyRequest = 62;
+    public const int StatusDispelRequest = 63;
+    public const int Zone = 64;
+    public const int ZoneSpawnRequest = 65;
 
-    public const int TotalComponents = 65;
+    public const int TotalComponents = 66;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -97,6 +98,7 @@ public static class GameComponentsLookup {
         "AbilityCharges",
         "AbilityCooldowns",
         "AbilityLoadout",
+        "ActionEventMemory",
         "ActionHitRecord",
         "CombatActionState",
         "CombatActionTarget",
@@ -165,6 +167,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityChargesComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityCooldownsComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityLoadoutComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.ActionEventMemoryComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.ActionHitRecordComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionStateComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionTargetComponent),

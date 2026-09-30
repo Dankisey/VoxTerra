@@ -38,10 +38,13 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         private uint CurrentTick => (uint)_game.simulationTick.Value;
 
-        public void Strike(in ActionFiring firing, CombatHitShapeDefinition volume, List<GameEntity> targets, ActionHitRecords records)
+        /// <returns>Кого шаг удара задел: по этому инструкции узнают событие «попал».</returns>
+        public AbilityTargetBuffer Strike(in ActionFiring firing, CombatHitShapeDefinition volume, List<GameEntity> targets, ActionHitRecords records)
         {
+            AbilityTargetBuffer struck = default;
+
             if (volume == null || CanJudgeStepAt(firing) == false)
-                return;
+                return struck;
 
             CombatHitShape attackShape = volume.ToWorld(firing.SourceFeet, firing.Action.LockedYaw);
 
@@ -54,10 +57,13 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                     continue;
 
                 EmitHitEffects(firing, targetNetworkId, hit);
+                struck.TryAdd(targetNetworkId);
 
                 if (firing.IsRepeating)
                     records.Record(firing, targetNetworkId);
             }
+
+            return struck;
         }
 
         /// <remarks>
