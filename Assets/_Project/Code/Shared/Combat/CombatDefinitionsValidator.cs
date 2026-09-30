@@ -110,9 +110,9 @@ namespace _Project.Code.Shared.Combat
         /// Ноль в периоде опаснее прочих опечаток: зона срабатывала бы каждый тик, в тридцать
         /// раз чаще задуманного.
         ///
-        /// <b>Пустой список эффектов у зоны законен</b>, в отличие от способности и снаряда:
+        /// <b>Пустые списки эффектов у зоны законны</b>, в отличие от способности и снаряда:
         /// облако дыма ничего не делает, оно показывает окно неуязвимости, которое выдал себе
-        /// сам исполнитель.
+        /// сам исполнитель. Пустым бывает и каждый список по отдельности: у ловушки нет входа.
         /// </remarks>
         public static void ValidateZone(ZoneDefinition zone, CombatCatalogKnownIds knownIds, List<string> errors)
         {
@@ -136,7 +136,8 @@ namespace _Project.Code.Shared.Combat
             if (CombatTargetingValidator.IsTargetLimitOutOfRange(zone.MaxTargets))
                 errors.Add(owner + ": max targets вне предела");
 
-            CombatEffectsValidator.Validate(zone.Effects, owner, knownIds, errors);
+            CombatEffectsValidator.Validate(zone.EnterEffects, owner + ", вход", knownIds, errors);
+            CombatEffectsValidator.Validate(zone.StayEffects, owner + ", пребывание", knownIds, errors);
         }
 
         /// <remarks>Пустой набор законен: ответ парирования без эффектов просто ничего не добавляет к погашенному удару.</remarks>

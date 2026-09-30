@@ -21,7 +21,8 @@ MonoBehaviour:
   _side: 0
   _affectsOwner: 0
   _maxTargets: 16
-  _effects: []
+  _enterEffects: []
+  _stayEffects: []
   references:
     version: 2
     RefIds: []

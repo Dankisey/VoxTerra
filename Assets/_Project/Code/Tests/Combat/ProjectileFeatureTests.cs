@@ -620,7 +620,8 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(invulnerableTicks, Is.GreaterThan(0));
             Assert.That(cloud, Is.Not.Null, "дымовая завеса не ставит облако");
-            Assert.That(cloud.Effects.Count, Is.EqualTo(0), "облако ничего не делает, оно показывает");
+            Assert.That(cloud.EnterEffects.Count, Is.EqualTo(0), "облако ничего не делает, оно показывает");
+            Assert.That(cloud.StayEffects.Count, Is.EqualTo(0), "облако ничего не делает, оно показывает");
             Assert.That(cloud.LifetimeTicks, Is.EqualTo(invulnerableTicks));
             Assert.That(invisibleTicks, Is.GreaterThan(invulnerableTicks), "прятать дым обязан дольше, чем прикрывать");
         }

@@ -501,10 +501,12 @@ namespace _Project.Code.Shared.Combat
                 TRAP_RADIUS,
                 TRAP_HEIGHT,
                 TRAP_LIFETIME_TICKS,
-                TRAP_PERIOD_TICKS,
-                new DamageCombatEffectData(TRAP_DAMAGE, physical, TRAP_DAMAGE_IS_INDIRECT),
-                new ApplyStatusCombatEffectData(slow)
-            );
+                TRAP_PERIOD_TICKS
+            )
+                .WithStayEffects(
+                    new DamageCombatEffectData(TRAP_DAMAGE, physical, TRAP_DAMAGE_IS_INDIRECT),
+                    new ApplyStatusCombatEffectData(slow)
+                );
 
             return Named(trapZone, "Trap");
         }

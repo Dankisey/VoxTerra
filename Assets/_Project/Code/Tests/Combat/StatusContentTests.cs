@@ -31,6 +31,8 @@ namespace _Project.Code.Tests.Combat
         private const int PARRY_STAGGER_TICKS = 30;
         private const int TRAP_SLOW_TICKS = 18;
         private const float TRAP_SLOW_MULTIPLIER = 0.5f;
+        private const float TRAP_DAMAGE = 6f;
+        private const int TRAP_STAY_EFFECT_COUNT = 2;
         private const int DODGE_IFRAME_START_TICK = 1;
         private const int DODGE_IFRAME_END_TICK = 8;
         private const int SPAWN_PROTECTION_TICKS = 60;
@@ -102,10 +104,27 @@ namespace _Project.Code.Tests.Combat
         public void Trap_SlowsForItsShortWhile()
         {
             ZoneDefinition trap = _content.ZoneById(TRAP_ZONE_ID);
-            StatusDefinition slow = AppliedStatusOf(trap.Effects, 1);
+            StatusDefinition slow = AppliedStatusOf(trap.StayEffects, 1);
 
             Assert.That(slow.DurationTicks, Is.EqualTo(TRAP_SLOW_TICKS));
             Assert.That(MultiplierOf(slow, CombatStatKind.MoveSpeed), Is.EqualTo(TRAP_SLOW_MULTIPLIER));
+        }
+
+        /// <remarks>
+        /// Зона разделила эффекты на вход и пребывание (план 12, шаг 2). Ловушка обязана бить
+        /// и замедлять по периоду, как раньше, и ничего не делать отдельно при входе.
+        /// </remarks>
+        [Test]
+        public void Trap_HitsAndSlowsWhileInsideAndDoesNothingOnEntry()
+        {
+            ZoneDefinition trap = _content.ZoneById(TRAP_ZONE_ID);
+            DamageCombatEffectData damage = trap.StayEffects[0] as DamageCombatEffectData;
+
+            Assert.That(trap.EnterEffects.Count, Is.EqualTo(0));
+            Assert.That(trap.StayEffects.Count, Is.EqualTo(TRAP_STAY_EFFECT_COUNT));
+            Assert.That(damage, Is.Not.Null, "первый эффект пребывания ловушки не урон");
+            Assert.That(damage.Amount, Is.EqualTo(TRAP_DAMAGE));
+            Assert.That(damage.IsIndirect, Is.True, "урон ловушки перестал быть непрямым");
         }
 
         [Test]

@@ -252,7 +252,8 @@ namespace _Project.Code.Shared.Combat
                 writer.AddByte((byte)zone.Side);
                 writer.AddBool(zone.AffectsOwner);
                 writer.AddInt(zone.MaxTargets);
-                AddEffects(writer, zone.Effects);
+                AddEffects(writer, zone.EnterEffects);
+                AddEffects(writer, zone.StayEffects);
             }
         }
 

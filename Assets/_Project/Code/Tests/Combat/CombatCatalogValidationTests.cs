@@ -419,6 +419,24 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
+        /// <remarks>Тот же эффект на входе и на пребывании — разный контент: клиент с другим списком не должен сойтись с сервером.</remarks>
+        [Test]
+        public void Hash_ZoneEffectMovedFromStayToEnterChangesHash()
+        {
+            Fixture fixture = new Fixture();
+            ZoneDefinition onStay = ZoneDefinition.Create(7, 2f, 1f, 30, 10)
+                .WithStayEffects(new DamageCombatEffectData(5f, fixture.Physical));
+            ZoneDefinition onEnter = ZoneDefinition.Create(7, 2f, 1f, 30, 10)
+                .WithEnterEffects(new DamageCombatEffectData(5f, fixture.Physical));
+            CombatCatalogData withStay = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0], zones: new[] { onStay });
+            CombatCatalogData withEnter = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0], zones: new[] { onEnter });
+
+            Assert.That(
+                CombatContentHash.Compute(withStay, CombatAimParams.Default),
+                Is.Not.EqualTo(CombatContentHash.Compute(withEnter, CombatAimParams.Default))
+            );
+        }
+
         [Test]
         public void Hash_ListOrderDoesNotChangeHash()
         {

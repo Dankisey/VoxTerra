@@ -920,7 +920,8 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new CleanupAbilityUsageRequestsSystem(_contexts));
             systems.Add(new SpawnRequestedProjectilesSystem(_contexts, _world, _catalog, null));
             systems.Add(new SpawnRequestedZonesSystem(_contexts, _catalog));
-            systems.Add(new EmitZoneEffectsSystem(_contexts, _world, _catalog));
+            systems.Add(new EmitZoneEnterEffectsSystem(_contexts, _world, _catalog));
+            systems.Add(new EmitZoneStayEffectsSystem(_contexts, _world, _catalog));
             systems.Add(new DestroyExpiredZonesSystem(_contexts));
             systems.Add(new CleanupZoneSpawnRequestsSystem(_contexts));
             systems.Add(new AdvanceProjectilesSystem(_contexts, _world, _catalog));
@@ -1086,10 +1087,12 @@ namespace _Project.Code.Tests.Combat
                 2f,
                 2f,
                 TRAP_LIFETIME_TICKS,
-                TRAP_PERIOD_TICKS,
-                new DamageCombatEffectData(TRAP_DAMAGE, physical),
-                new ApplyStatusCombatEffectData(slow)
-            );
+                TRAP_PERIOD_TICKS
+            )
+                .WithStayEffects(
+                    new DamageCombatEffectData(TRAP_DAMAGE, physical),
+                    new ApplyStatusCombatEffectData(slow)
+                );
 
             AbilityDefinition trap = AbilityDefinition.Create(
                 TRAP_ID,

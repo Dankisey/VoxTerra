@@ -11,23 +11,25 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Zone.ZoneComponent zone { get { return (_Project.Code.Shared.Gameplay.Features.Zone.ZoneComponent)GetComponent(GameComponentsLookup.Zone); } }
     public bool hasZone { get { return HasComponent(GameComponentsLookup.Zone); } }
 
-    public void AddZone(ushort newDefinitionId, uint newOwnerNetworkId, uint newExpiresAtTick, uint newNextTickAt) {
+    public void AddZone(ushort newDefinitionId, uint newOwnerNetworkId, uint newExpiresAtTick, uint newNextTickAt, _Project.Code.Shared.Gameplay.Features.Zone.ZoneOccupantBuffer newOccupants) {
         var index = GameComponentsLookup.Zone;
         var component = (_Project.Code.Shared.Gameplay.Features.Zone.ZoneComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Zone.ZoneComponent));
         component.DefinitionId = newDefinitionId;
         component.OwnerNetworkId = newOwnerNetworkId;
         component.ExpiresAtTick = newExpiresAtTick;
         component.NextTickAt = newNextTickAt;
+        component.Occupants = newOccupants;
         AddComponent(index, component);
     }
 
-    public void ReplaceZone(ushort newDefinitionId, uint newOwnerNetworkId, uint newExpiresAtTick, uint newNextTickAt) {
+    public void ReplaceZone(ushort newDefinitionId, uint newOwnerNetworkId, uint newExpiresAtTick, uint newNextTickAt, _Project.Code.Shared.Gameplay.Features.Zone.ZoneOccupantBuffer newOccupants) {
         var index = GameComponentsLookup.Zone;
         var component = (_Project.Code.Shared.Gameplay.Features.Zone.ZoneComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Zone.ZoneComponent));
         component.DefinitionId = newDefinitionId;
         component.OwnerNetworkId = newOwnerNetworkId;
         component.ExpiresAtTick = newExpiresAtTick;
         component.NextTickAt = newNextTickAt;
+        component.Occupants = newOccupants;
         ReplaceComponent(index, component);
     }
 

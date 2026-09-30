@@ -164,6 +164,11 @@ Client/Presentation/Combat/
 
 ## Шаг 2. Зона: вход и пребывание
 
+> **Сделан 2026-09-30.** Вход проверяется каждый тик системой `EmitZoneEnterEffectsSystem`,
+> пребывание — по периоду `EmitZoneStayEffectsSystem`; кто внутри, помнит `ZoneOccupantBuffer`
+> в `ZoneComponent`, выборку делает общий `ZoneTargetFinder`. Вход не зависит от `FiresOnSpawn`
+> и подчиняется тому же лимиту целей, что и пребывание.
+
 1. `ZoneDefinition`: вместо `_effects` — `_enterEffects` (один раз, когда цель вошла) и
    `_stayEffects` (каждый период, как сейчас). Выхода нет — решение пользователя: «пока внутри»
    делается статусом, который зона обновляет на каждом периоде.

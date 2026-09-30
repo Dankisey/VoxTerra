@@ -33,7 +33,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 
             GameEntity zone = _game.CreateEntity();
             zone.AddPosition(request.Position);
-            zone.AddZone(definition.Id, request.OwnerNetworkId, expiresAtTick, firstFiringTick);
+            zone.AddZone(definition.Id, request.OwnerNetworkId, expiresAtTick, firstFiringTick, default(ZoneOccupantBuffer));
         }
     }
 }
