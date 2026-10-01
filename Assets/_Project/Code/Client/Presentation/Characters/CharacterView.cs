@@ -28,7 +28,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly CharacterAssembler _assembler;
         private readonly WeaponAssembler _weaponAssembler;
         private readonly CombatCatalog _combatCatalog;
-        private readonly CombatAnimationCatalog _presentationCatalog;
+        private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly CharacterAnimationSettings _settings;
         private readonly FootPlacement _feet = new FootPlacement();
         private readonly BodyMotion _body = new BodyMotion();
@@ -51,7 +51,7 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAssembler assembler,
             WeaponAssembler weaponAssembler,
             CombatCatalog combatCatalog,
-            CombatAnimationCatalog presentationCatalog,
+            ActionPresentationCatalog presentationCatalog,
             CharacterAnimationSettings settings
         )
         {
@@ -148,6 +148,41 @@ namespace _Project.Code.Client.Presentation.Characters
             lockedYaw = 0f;
 
             return false;
+        }
+
+        /// <summary>Какое боевое действие сейчас видно на персонаже, вместе с его definition.</summary>
+        public bool TryGetVisibleActionDefinition(out VisibleCombatAction action, out CombatActionDefinition definition)
+        {
+            action = default(VisibleCombatAction);
+            definition = null;
+
+            bool hasAction = IsAlive && _bridge.TryGetVisibleAction(out action);
+
+            return hasAction && VisibleActionDefinitionFinder.TryFind(
+                _combatCatalog,
+                _bridge.EquippedWeaponId,
+                _bridge.Abilities,
+                action,
+                out definition
+            );
+        }
+
+        /// <summary>Точка рядом с костью в позе этого кадра: смещение задано в осях персонажа.</summary>
+        /// <returns><c>false</c>, если у арматуры нет такой кости.</returns>
+        public bool TryGetPointNearBone(CreatureBone bone, Vector3 offset, out Vector3 position, out Quaternion rotation)
+        {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+
+            Transform boneTransform = IsAlive ? _rig.BoneOf(bone) : null;
+
+            if (boneTransform == null)
+                return false;
+
+            rotation = _rig.transform.rotation;
+            position = boneTransform.position + rotation * offset;
+
+            return true;
         }
 
         /// <summary>Предсказываемое состояние — есть только у своего игрока.</summary>

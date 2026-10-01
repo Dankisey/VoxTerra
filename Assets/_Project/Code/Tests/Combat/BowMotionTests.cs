@@ -19,7 +19,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class BowMotionTests
     {
-        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatAnimationCatalog.asset";
+        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
         private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
 
         private const ushort BOW_WEAPON_ID = 2;
@@ -317,10 +317,10 @@ namespace _Project.Code.Tests.Combat
             return combat.Definitions.BowWeaponById(BOW_WEAPON_ID);
         }
 
-        private static CombatAnimationCatalog LoadPresentation()
+        private static ActionPresentationCatalog LoadPresentation()
         {
-            CombatAnimationCatalog presentation =
-                AssetDatabase.LoadAssetAtPath<CombatAnimationCatalog>(PRESENTATION_CATALOG_PATH);
+            ActionPresentationCatalog presentation =
+                AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
 
             Assert.That(presentation, Is.Not.Null, "каталог отображения не найден");
 

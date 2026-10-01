@@ -18,7 +18,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private readonly PlayerNetworkBridge _bridge;
         private readonly CombatCatalog _combatCatalog;
-        private readonly CombatAnimationCatalog _presentationCatalog;
+        private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly CharacterAnimationSettings _settings;
         private readonly StrikePlayback _strike = new StrikePlayback();
         private readonly StrikePlayback _bow = new StrikePlayback();
@@ -30,7 +30,7 @@ namespace _Project.Code.Client.Presentation.Characters
         public ActionPoseSampler(
             PlayerNetworkBridge bridge,
             CombatCatalog combatCatalog,
-            CombatAnimationCatalog presentationCatalog,
+            ActionPresentationCatalog presentationCatalog,
             CharacterAnimationSettings settings
         )
         {

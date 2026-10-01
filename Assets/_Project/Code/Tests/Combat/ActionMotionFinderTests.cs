@@ -50,7 +50,7 @@ namespace _Project.Code.Tests.Combat
         {
             AbilityDefinition ability = SecondAbility();
             CombatCatalog combat = CatalogWith(Katana());
-            CombatAnimationCatalog presentation = PresentationWithAbilityMotion(ability);
+            ActionPresentationCatalog presentation = PresentationWithAbilityMotion(ability);
 
             bool resolved = ActionMotionFinder.TryFindMotion(
                 combat,
@@ -79,7 +79,7 @@ namespace _Project.Code.Tests.Combat
         {
             AbilityDefinition ability = SecondAbility();
             CombatCatalog combat = CatalogWith(Katana());
-            CombatAnimationCatalog presentation = PresentationWithAbilityMotion(ability);
+            ActionPresentationCatalog presentation = PresentationWithAbilityMotion(ability);
             AbilitySlots swapped = new AbilitySlots(ability, FirstAbility(), null);
 
             bool resolved = ActionMotionFinder.TryFindMotion(
@@ -123,7 +123,7 @@ namespace _Project.Code.Tests.Combat
         {
             AbilityDefinition ability = SecondAbility();
             CombatCatalog combat = CatalogWith(Katana());
-            CombatAnimationCatalog presentation = PresentationWithAbilityMotion(ability);
+            ActionPresentationCatalog presentation = PresentationWithAbilityMotion(ability);
 
             Assert.That(
                 ActionMotionFinder.TryFindMotion(
@@ -177,18 +177,18 @@ namespace _Project.Code.Tests.Combat
                 .WithRecoveryTicks(ABILITY_RECOVERY_TICKS);
         }
 
-        private static CombatAnimationCatalog PresentationWithAbilityMotion(AbilityDefinition ability)
+        private static ActionPresentationCatalog PresentationWithAbilityMotion(AbilityDefinition ability)
         {
             StrikePose from = new StrikePose(new Vector3(-0.35f, 0.82f, 0.52f), Vector3.down);
             StrikePose to = new StrikePose(new Vector3(0.3f, 1.1f, 0.6f), Vector3.forward);
             StrikePhaseMotion phase = new StrikePhaseMotion(from, to, Vector3.zero, Vector3.zero);
 
-            CombatAnimationCatalog catalog = ScriptableObject.CreateInstance<CombatAnimationCatalog>();
+            ActionPresentationCatalog catalog = ScriptableObject.CreateInstance<ActionPresentationCatalog>();
 
-            catalog.ApplyForAuthoring(
-                null,
-                null,
-                new[] { new AbilityAnimation(ability, StrikeAnimation.Create(new StrikeMotionData(phase, phase, phase))) });
+            catalog.ApplyForAuthoring(new[]
+            {
+                ActionPresentation.Create(ability, StrikeAnimation.Create(new StrikeMotionData(phase, phase, phase)))
+            });
 
             return catalog;
         }

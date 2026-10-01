@@ -19,24 +19,14 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <summary>Анимация действия — для тех, кому нужны её признаки: вынимает ли удар клинок, двуручный ли хват.</summary>
         public static bool TryFindStrike(
             CombatCatalog combat,
-            CombatAnimationCatalog presentation,
+            ActionPresentationCatalog presentation,
             ushort weaponId,
             in AbilitySlots abilities,
             in VisibleCombatAction action,
             out StrikeAnimation strike
         )
         {
-            strike = null;
-
-            if (presentation == null)
-                return false;
-
-            if (TryFindAbility(abilities, action, out AbilityDefinition ability))
-                return presentation.TryGetAbility(ability, out strike);
-
-            MeleeWeaponDefinition weapon = MeleeWeaponOf(combat, weaponId, action);
-
-            return weapon != null && presentation.TryGetStrike(weapon, action.ComboIndex, out strike);
+            return TryFindStrikeOf(combat, presentation, weaponId, abilities, action, out CombatActionDefinition _, out strike);
         }
 
         /// <summary>Фаза, в которой действие держит финальную позу: у ударов фиксация, у способностей отход.</summary>
@@ -51,7 +41,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <remarks>Способности ведутся тем же движением, что и удары; отличается только то, откуда берутся тики.</remarks>
         public static bool TryFindMotion(
             CombatCatalog combat,
-            CombatAnimationCatalog presentation,
+            ActionPresentationCatalog presentation,
             ushort weaponId,
             in AbilitySlots abilities,
             in VisibleCombatAction action,
@@ -62,12 +52,20 @@ namespace _Project.Code.Client.Presentation.Combat
             motion = null;
             phaseDurationTicks = NO_TICKS;
 
-            bool hasStrike = TryFindStrike(combat, presentation, weaponId, abilities, action, out StrikeAnimation strike);
+            bool hasStrike = TryFindStrikeOf(
+                combat,
+                presentation,
+                weaponId,
+                abilities,
+                action,
+                out CombatActionDefinition definition,
+                out StrikeAnimation strike
+            );
 
             if (hasStrike == false || strike.HasMotion == false)
                 return false;
 
-            int ticks = StrikePhaseTicksOf(combat, weaponId, abilities, action);
+            int ticks = PhaseTicksOf(definition, (CombatActionPhase)action.PhaseIndex);
 
             if (ticks <= NO_TICKS)
                 return false;
@@ -80,7 +78,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public static bool TryFindBowMotion(
             CombatCatalog combat,
-            CombatAnimationCatalog presentation,
+            ActionPresentationCatalog presentation,
             ushort weaponId,
             in VisibleCombatAction action,
             out BowMotionData motion,
@@ -114,64 +112,37 @@ namespace _Project.Code.Client.Presentation.Combat
             return true;
         }
 
-        /// <remarks>Способность и удар — одинаковые боевые действия; у способности просто нет фиксации.</remarks>
-        private static int StrikePhaseTicksOf(
+        /// <remarks>Ответ есть только у ударов оружия и способностей: у выстрела из лука поза другого вида.</remarks>
+        private static bool TryFindStrikeOf(
             CombatCatalog combat,
+            ActionPresentationCatalog presentation,
             ushort weaponId,
             in AbilitySlots abilities,
-            in VisibleCombatAction action
+            in VisibleCombatAction action,
+            out CombatActionDefinition definition,
+            out StrikeAnimation strike
         )
         {
-            CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
+            definition = null;
+            strike = null;
 
-            if (TryFindAbility(abilities, action, out AbilityDefinition ability))
-                return PhaseTicksOf(ability, phase);
+            bool isStrikeOrAbility = action.ActionId == (ushort)CombatActionId.Katana
+                || action.ActionId == (ushort)CombatActionId.Ability;
 
-            if (TryFindStrikeAction(combat, weaponId, action, out CombatActionDefinition strike))
-                return PhaseTicksOf(strike, phase);
-
-            return NO_TICKS;
-        }
-
-        /// <summary>Способность, которую играет действие, по номеру слота из набора этого игрока.</summary>
-        /// <remarks>
-        /// Набор — выбор игрока, и выводить его из порядка каталога нельзя: на чужом персонаже
-        /// нарисовалась бы своя способность вместо применённой.
-        /// </remarks>
-        private static bool TryFindAbility(in AbilitySlots abilities, in VisibleCombatAction action, out AbilityDefinition ability)
-        {
-            ability = null;
-
-            if (action.ActionId != (ushort)CombatActionId.Ability)
+            if (presentation == null || isStrikeOrAbility == false)
                 return false;
 
-            ability = abilities.At(action.ComboIndex);
+            bool hasDefinition = VisibleActionDefinitionFinder.TryFind(combat, weaponId, abilities, action, out definition);
 
-            return ability != null;
+            return hasDefinition && presentation.TryGetPose(definition, out strike);
         }
 
-        private static MeleeWeaponDefinition MeleeWeaponOf(CombatCatalog combat, ushort weaponId, in VisibleCombatAction action)
-        {
-            bool isStrike = combat != null && action.ActionId == (ushort)CombatActionId.Katana;
-
-            return isStrike ? combat.Definitions.MeleeWeaponById(weaponId) : null;
-        }
-
-        private static bool TryFindStrikeAction(
-            CombatCatalog combat,
-            ushort weaponId,
-            in VisibleCombatAction action,
-            out CombatActionDefinition strike
-        )
-        {
-            MeleeWeaponDefinition weapon = MeleeWeaponOf(combat, weaponId, action);
-            strike = weapon == null ? null : weapon.StrikeActionAt(action.ComboIndex);
-
-            return strike != null;
-        }
-
+        /// <remarks>Способность и удар — одинаковые боевые действия; у способности просто нет фиксации.</remarks>
         private static int PhaseTicksOf(CombatActionDefinition combatAction, CombatActionPhase phase)
         {
+            if (combatAction == null)
+                return NO_TICKS;
+
             switch (phase)
             {
                 case CombatActionPhase.Windup:

@@ -23,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly NetworkManager _network;
         private readonly CombatVisualCatalog _catalog;
         private readonly CharacterViewRegistry _characters;
-        private readonly CombatAnimationCatalog _presentationCatalog;
+        private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly Material _material;
         private readonly List<SparkBurst> _bursts = new List<SparkBurst>();
         private readonly ParryDeduplicator _deduplicator = new ParryDeduplicator();
@@ -34,7 +34,7 @@ namespace _Project.Code.Client.Presentation.Combat
             NetworkManager network,
             CombatVisualCatalog catalog,
             CharacterViewRegistry characters,
-            CombatAnimationCatalog presentationCatalog,
+            ActionPresentationCatalog presentationCatalog,
             Material material
         )
         {

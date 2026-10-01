@@ -23,7 +23,7 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class StrikeMotionTests
     {
-        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatAnimationCatalog.asset";
+        private const string PRESENTATION_CATALOG_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
         private const string COMBAT_CATALOG_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
 
         private const ushort KATANA_WEAPON_ID = 1;
@@ -144,7 +144,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_BladeNeverEntersBodyAlongWholeStrike()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
             HashSet<StrikeAnimation> armed = ArmedStrikes(LoadCombat(), presentation);
 
             foreach (StrikeAnimation animation in AllStrikes(presentation))
@@ -176,7 +176,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_DrivenFootStaysWithinTheLeg()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
 
             foreach (StrikeAnimation animation in AllStrikes(presentation))
             {
@@ -210,7 +210,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_PhasesChainWithoutJumps()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
             StrikePose previous = null;
@@ -251,7 +251,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_OnlyTheLastStrikeSheathesTheBlade()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
             int last = katana.Strikes.Count - 1;
@@ -272,7 +272,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_EveryStrikeFinishesInItsOwnPose()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
             float3[] blades = new float3[katana.Strikes.Count];
@@ -309,7 +309,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_FinishHoldsThePoseBeforeAnythingMoves()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
 
             foreach (StrikeAnimation animation in AllStrikes(presentation))
             {
@@ -347,7 +347,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_SheathingStrikeHoldsItsPoseLongEnough()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
 
@@ -374,7 +374,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_FirstStrikeEndsHighWithTheBladeUp()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
 
             StrikeAnimation animation = FirstKatanaStrike(presentation);
 
@@ -394,7 +394,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_EveryAbilityHasItsOwnMotion()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             IReadOnlyList<AbilityDefinition> abilities = combat.Definitions.Abilities;
 
@@ -422,7 +422,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_AbilityStartsAndEndsInTheGuardPose()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
 
             StrikeAnimation first = FirstKatanaStrike(presentation);
@@ -460,7 +460,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_ParryHoldsTheBladeAcrossTheFrontWithBothHands()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
             AbilityDefinition parry = LoadCombat().Definitions.AbilityById(PARRY_ABILITY_ID);
 
             StrikeAnimation animation = StrikeOf(presentation, parry);
@@ -512,7 +512,7 @@ namespace _Project.Code.Tests.Combat
         /// </remarks>
         private static Dictionary<StrikeAnimation, float> DirectedStrikes(
             CombatCatalog combat,
-            CombatAnimationCatalog presentation
+            ActionPresentationCatalog presentation
         )
         {
             Dictionary<StrikeAnimation, float> strikes = new Dictionary<StrikeAnimation, float>();
@@ -545,7 +545,7 @@ namespace _Project.Code.Tests.Combat
         /// в ножнах. Проверять траекторию невынутого клинка значит проверять то, чего на
         /// экране нет, — и запрещать телесной позе совершенно законные точки кисти.
         /// </remarks>
-        private static HashSet<StrikeAnimation> ArmedStrikes(CombatCatalog combat, CombatAnimationCatalog presentation)
+        private static HashSet<StrikeAnimation> ArmedStrikes(CombatCatalog combat, ActionPresentationCatalog presentation)
         {
             HashSet<StrikeAnimation> armed = new HashSet<StrikeAnimation>();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
@@ -592,7 +592,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_ActivePhasePointsForward()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
             Dictionary<StrikeAnimation, float> directed = DirectedStrikes(LoadCombat(), presentation);
 
             foreach (KeyValuePair<StrikeAnimation, float> pair in directed)
@@ -654,7 +654,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_HitConeMatchesBladeReach()
         {
-            CombatAnimationCatalog presentation = LoadPresentation();
+            ActionPresentationCatalog presentation = LoadPresentation();
             CombatCatalog combat = LoadCombat();
             MeleeWeaponDefinition katana = combat.Definitions.MeleeWeaponById(KATANA_WEAPON_ID);
 
@@ -697,27 +697,16 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <summary>Все позы ударов каталога: удары оружия плюс способности.</summary>
-        private static IEnumerable<StrikeAnimation> AllStrikes(CombatAnimationCatalog presentation)
+        private static IEnumerable<StrikeAnimation> AllStrikes(ActionPresentationCatalog presentation)
         {
-            for (int index = 0; index < presentation.Weapons.Count; index++)
+            for (int index = 0; index < presentation.Actions.Count; index++)
             {
-                IReadOnlyList<StrikeAnimation> strikes = presentation.Weapons[index].Strikes;
-
-                for (int strike = 0; strike < strikes.Count; strike++)
-                {
-                    if (strikes[strike] != null)
-                        yield return strikes[strike];
-                }
-            }
-
-            for (int index = 0; index < presentation.Abilities.Count; index++)
-            {
-                if (presentation.Abilities[index].Animation != null)
-                    yield return presentation.Abilities[index].Animation;
+                if (presentation.Actions[index]?.Pose is StrikeAnimation strike)
+                    yield return strike;
             }
         }
 
-        private static StrikeAnimation StrikeOf(CombatAnimationCatalog presentation, MeleeWeaponDefinition weapon, int comboIndex)
+        private static StrikeAnimation StrikeOf(ActionPresentationCatalog presentation, MeleeWeaponDefinition weapon, int comboIndex)
         {
             Assert.That(
                 presentation.TryGetStrike(weapon, comboIndex, out StrikeAnimation strike),
@@ -728,7 +717,7 @@ namespace _Project.Code.Tests.Combat
             return strike;
         }
 
-        private static StrikeAnimation StrikeOf(CombatAnimationCatalog presentation, AbilityDefinition ability)
+        private static StrikeAnimation StrikeOf(ActionPresentationCatalog presentation, AbilityDefinition ability)
         {
             Assert.That(
                 presentation.TryGetAbility(ability, out StrikeAnimation strike),
@@ -739,7 +728,7 @@ namespace _Project.Code.Tests.Combat
             return strike;
         }
 
-        private static StrikeAnimation FirstKatanaStrike(CombatAnimationCatalog presentation)
+        private static StrikeAnimation FirstKatanaStrike(ActionPresentationCatalog presentation)
         {
             return StrikeOf(presentation, LoadCombat().Definitions.MeleeWeaponById(KATANA_WEAPON_ID), 0);
         }
@@ -772,10 +761,10 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static CombatAnimationCatalog LoadPresentation()
+        private static ActionPresentationCatalog LoadPresentation()
         {
-            CombatAnimationCatalog catalog =
-                AssetDatabase.LoadAssetAtPath<CombatAnimationCatalog>(PRESENTATION_CATALOG_PATH);
+            ActionPresentationCatalog catalog =
+                AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
 
             Assert.That(catalog, Is.Not.Null, PRESENTATION_CATALOG_PATH);
 

@@ -24,7 +24,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private readonly NetworkManager _network;
         private readonly CharacterViewRegistry _characters;
-        private readonly CombatAnimationCatalog _presentationCatalog;
+        private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly ParrySparkPresentationService _sparks;
         private readonly FollowCamera _camera;
         private readonly KatanaHitPredictor _katanaHits;
@@ -38,7 +38,7 @@ namespace _Project.Code.Client.Presentation.Combat
             Contexts contexts,
             CharacterViewRegistry characters,
             CombatCatalog combatCatalog,
-            CombatAnimationCatalog presentationCatalog,
+            ActionPresentationCatalog presentationCatalog,
             IWorld world,
             FollowCamera camera,
             ParrySparkPresentationService sparks

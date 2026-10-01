@@ -43,6 +43,7 @@ namespace _Project.Code.EntryPoint.Installers
         private const int CHARACTER_RIG_ORDER = 40;
         private const int CHARACTER_VIEWS_ORDER = 50;
         private const int CREATURES_ORDER = 60;
+        private const int ACTION_VISUALS_ORDER = 70;
         private const int CAMERA_ORDER = 100;
         private const int WORLD_OVERLAY_ORDER = 1000;
         private const int COMBAT_OVERLAY_ORDER = 1001;
@@ -55,7 +56,7 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private CombatCatalog _combatCatalog;
         [SerializeField] private CharacterPartCatalog _characterCatalog;
         [SerializeField] private WeaponVisualCatalog _weaponVisualCatalog;
-        [SerializeField] private CombatAnimationCatalog _combatAnimationCatalog;
+        [SerializeField] private ActionPresentationCatalog _actionPresentationCatalog;
         [SerializeField] private CombatVisualCatalog _combatVisualCatalog;
         [SerializeField] private Material _characterMaterial;
         [SerializeField] private Material _areaMaterial;
@@ -208,10 +209,11 @@ namespace _Project.Code.EntryPoint.Installers
         /// <remarks>
         /// Каталоги отображения боя — косметика и в хэш контента не входят. Области и искры
         /// рисуются unlit-материалом: подсветка не должна уходить в тень вместе с миром.
+        /// Визуальные инструкции действий показываются после того, как кости уже стоят в позе кадра.
         /// </remarks>
         private void BindCombatPresentation()
         {
-            Container.Bind<CombatAnimationCatalog>().FromInstance(_combatAnimationCatalog).AsSingle();
+            Container.Bind<ActionPresentationCatalog>().FromInstance(_actionPresentationCatalog).AsSingle();
             Container.Bind<CombatVisualCatalog>().FromInstance(_combatVisualCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<ProjectilePresentationService>()
                 .AsSingle()
@@ -222,7 +224,11 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<CombatFeedbackPresentationService>().AsSingle();
             Container.BindInterfacesAndSelfTo<ParrySparkPresentationService>()
                 .AsSingle()
-                .WithArguments(_combatVisualCatalog, _combatAnimationCatalog, _areaMaterial);
+                .WithArguments(_combatVisualCatalog, _actionPresentationCatalog, _areaMaterial);
+            Container.BindInterfacesAndSelfTo<ActionVisualPresentationService>()
+                .AsSingle()
+                .WithArguments(_areaMaterial);
+            Container.BindExecutionOrder<ActionVisualPresentationService>(ACTION_VISUALS_ORDER);
         }
 
         /// <remarks>Существа M6 живут только у клиента, и гоняет их отладочный водитель до ИИ в M7.</remarks>

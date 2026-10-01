@@ -496,7 +496,7 @@ MonoBehaviour:
   _combatCatalog: {fileID: 11400000, guid: 547178e6a66afd249b4c566803028bad, type: 2}
   _characterCatalog: {fileID: 11400000, guid: 3c9268f19efafb04bb01c2c0208464af, type: 2}
   _weaponVisualCatalog: {fileID: 11400000, guid: 714924ffcf0b4f65aae0c3ba43ce4b76, type: 2}
-  _combatAnimationCatalog: {fileID: 11400000, guid: 4b0f1c6d2e8a4d3fb1c7a95d6e3f2a10, type: 2}
+  _actionPresentationCatalog: {fileID: 11400000, guid: 4b0f1c6d2e8a4d3fb1c7a95d6e3f2a10, type: 2}
   _combatVisualCatalog: {fileID: 11400000, guid: cef24bd10515e3d4694b386ff539eaca, type: 2}
   _characterMaterial: {fileID: 2100000, guid: cd1b213033cf70f44beb35df6b8b1325, type: 2}
   _areaMaterial: {fileID: 2100000, guid: 25a459410d5ba5541bbeb923418fddd5, type: 2}

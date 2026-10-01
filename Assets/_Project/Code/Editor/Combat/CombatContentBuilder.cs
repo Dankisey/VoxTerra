@@ -10,7 +10,7 @@ namespace _Project.Code.Editor.Combat
     /// <remarks>
     /// Подобрал число в инспекторе — перенеси его в код той же задачей, иначе пересборка вернёт прежнее.
     /// Файлы переписываются, а не создаются заново: на их GUID ссылаются <c>PlayerSettings</c>
-    /// и <c>CombatAnimationCatalog</c>, и пересоздание молча обрывало эти ссылки.
+    /// и <c>ActionPresentationCatalog</c>, и пересоздание молча обрывало эти ссылки.
     /// </remarks>
     public static class CombatContentBuilder
     {

@@ -5,7 +5,8 @@ namespace _Project.Code.Shared.Combat
     /// Ответ считается из фаз definition и тика старта действия, а не из текущей фазы: фазы
     /// двигаются в конце шага владельца и начинаются со следующего тика, поэтому однотиковая
     /// фаза сменяется в том же шаге, в котором завелась, и по фазе её не поймать. Этот же ответ
-    /// спрашивают сервер, выпуская эффекты, и владелец, показывая свои снаряды и попадания.
+    /// спрашивают сервер, выпуская эффекты, владелец, показывая свои снаряды и попадания,
+    /// и визуальная дорожка клиента, показывая визуал действия.
     /// У действия с зарядом фазы идут не от старта, а от отпускания (<see cref="CombatActionTimeline"/>).
     /// Триггер на событие здесь не срабатывает никогда: его момент решает случившееся, а не фазы.
     /// </remarks>
@@ -24,7 +25,7 @@ namespace _Project.Code.Shared.Combat
 
             uint phaseStartTick = CombatActionTimeline.PhaseStartTickOf(definition, actionStartedAtTick, phase);
 
-            return FiresInPhaseAt(trigger, definition, phaseStartTick, tick);
+            return FiresInPhaseStartedAt(trigger, definition, phaseStartTick, tick);
         }
 
         /// <summary>Срабатывает ли триггер в этот тик этого запуска действия — с зарядом или без.</summary>
@@ -36,7 +37,7 @@ namespace _Project.Code.Shared.Combat
             if (CombatActionTimeline.TryGetPhaseStartTick(definition, action, phase, out uint phaseStartTick) == false)
                 return false;
 
-            return FiresInPhaseAt(trigger, definition, phaseStartTick, tick);
+            return FiresInPhaseStartedAt(trigger, definition, phaseStartTick, tick);
         }
 
         /// <summary>Фаза, к которой привязан триггер.</summary>
@@ -102,7 +103,12 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
-        private static bool FiresInPhaseAt(ActionTriggerData trigger, CombatActionDefinition definition, uint phaseStartTick, uint tick)
+        /// <summary>Срабатывает ли триггер в этот тик, если его фаза началась на <paramref name="phaseStartTick"/>.</summary>
+        /// <remarks>
+        /// Нужен тому, кто знает начало фазы, но не старт действия: зритель видит смену фазы,
+        /// а тик старта чужого действия ему не приходит. Правило то же, что у перегрузок выше.
+        /// </remarks>
+        public static bool FiresInPhaseStartedAt(ActionTriggerData trigger, CombatActionDefinition definition, uint phaseStartTick, uint tick)
         {
             switch (trigger)
             {

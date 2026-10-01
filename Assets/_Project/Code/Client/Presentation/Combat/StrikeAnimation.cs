@@ -8,7 +8,7 @@ namespace _Project.Code.Client.Presentation.Combat
     /// рисуются способности — у них те же кисть, клинок и корпус, а фаз даже меньше.
     /// </remarks>
     [CreateAssetMenu(fileName = "StrikeAnimation", menuName = "CubePG/Combat/Animation/Strike")]
-    public sealed class StrikeAnimation : ScriptableObject
+    public sealed class StrikeAnimation : ActionAnimation
     {
         [Tooltip("Movement of the hand and the blade, phase by phase.")]
         [SerializeField] private StrikeMotionData _motion = new StrikeMotionData();
@@ -23,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Combat
         [SerializeField] private bool _sheathesOnFinish;
 
         public StrikeMotionData Motion => _motion;
-        public bool HasMotion => _motion != null && _motion.IsFilled;
+        public override bool HasMotion => _motion != null && _motion.IsFilled;
         public bool DrawsFromSheath => _drawsFromSheath;
         public bool IsTwoHandedGrip => _isTwoHandedGrip;
         public bool SheathesOnFinish => _sheathesOnFinish;
