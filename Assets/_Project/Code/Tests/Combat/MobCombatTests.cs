@@ -1,0 +1,365 @@
+using System.Collections.Generic;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Health.Systems;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Mob.Systems;
+using _Project.Code.Shared.World;
+using Entitas;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace _Project.Code.Tests.Combat
+{
+    /// <summary>Существо в бою — тот же конвейер, что у игрока: урон, смерть, своя атака и стороны.</summary>
+    /// <remarks>
+    /// Укус берётся из настоящего стартового каталога, а существо собирает та же фабрика сущностей,
+    /// что у сервера: проверяется то, что пойдёт в игру, а не копия под тест.
+    /// </remarks>
+    [TestFixture]
+    public sealed class MobCombatTests
+    {
+        private const string WOLF_BITE_NAME = "WolfBite";
+        private const ushort SPECIES_ID = 1;
+        private const ushort OTHER_ATTACK_ID = 999;
+        private const uint NO_PACK = 0u;
+        private const uint START_TICK = 100u;
+        private const float FACING_FORWARD = 0f;
+        private const float PLAYER_HEALTH = 100f;
+        private const float PLAYER_RADIUS = 0.4f;
+        private const float PLAYER_HEIGHT = 1.9375f;
+        private const byte PLAYER_TEAM = 0;
+        private const float WITHIN_BITE = 1.2f;
+        private const float HIT_ON_MOB = 40f;
+        private const int STAGGER_TICKS = 10;
+        private const int TICKS_AFTER_ACTION = 3;
+
+        private Contexts _contexts;
+        private CombatCatalog _catalog;
+        private CombatActionDefinition _bite;
+        private MobSpeciesDefinition _species;
+        private NetworkIdAllocator _networkIds;
+        private MobEntityFactory _mobs;
+        private Systems _systems;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _contexts = new Contexts();
+            _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _bite = FindBaselineAction(WOLF_BITE_NAME);
+            _species = MobSpeciesDefinition.Create(SPECIES_ID, _bite);
+            _networkIds = new NetworkIdAllocator(_contexts);
+            _mobs = new MobEntityFactory(_contexts, _networkIds, _catalog);
+
+            _systems = new Systems();
+            _systems.Add(new AdvanceMobActionsSystem(_contexts, _catalog));
+            _systems.Add(new FireActionInstructionsSystem(_contexts, new EmptyWorld(), _catalog));
+            _systems.Add(new ValidateDamageRequestsSystem(_contexts));
+            _systems.Add(new FilterDamageByPvPSystem(_contexts));
+            _systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
+            _systems.Add(new ApplyDamageSystem(_contexts, _catalog));
+            _systems.Add(new MarkDeadSystem(_contexts, _catalog));
+            _systems.Add(new CleanupDamageRequestsSystem(_contexts));
+            _systems.Initialize();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _systems.TearDown();
+            Object.DestroyImmediate(_species);
+            Object.DestroyImmediate(_catalog);
+        }
+
+        [Test]
+        public void Mob_TakesDamageThroughTheCommonPipelineAndDies()
+        {
+            GameEntity player = CreatePlayer(new float3(0f, 0f, -WITHIN_BITE));
+            GameEntity mob = CreateMob(float3.zero);
+            float maxHealth = mob.health.Max;
+
+            RequestDamage(mob, player, HIT_ON_MOB);
+            Tick(START_TICK);
+
+            Assert.That(mob.health.Current, Is.EqualTo(maxHealth - HIT_ON_MOB));
+            Assert.That(mob.isDead, Is.False);
+
+            RequestDamage(mob, player, maxHealth);
+            Tick(START_TICK + 1u);
+
+            Assert.That(mob.health.Current, Is.EqualTo(0f));
+            Assert.That(mob.isDead, Is.True);
+            Assert.That(mob.deathTick.Value, Is.EqualTo(START_TICK + 1u));
+            Assert.That(mob.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Dead));
+        }
+
+        [Test]
+        public void HitOnADeadMob_DoesNotLand()
+        {
+            GameEntity player = CreatePlayer(new float3(0f, 0f, -WITHIN_BITE));
+            GameEntity mob = CreateMob(float3.zero);
+
+            RequestDamage(mob, player, mob.health.Max);
+            Tick(START_TICK);
+            uint killingHitTick = mob.lastDamagedTick.Value;
+
+            RequestDamage(mob, player, HIT_ON_MOB);
+            SetTick(START_TICK + 1u);
+            _systems.Execute();
+
+            Assert.That(_contexts.game.GetGroup(GameMatcher.DamageApplied).count, Is.EqualTo(0));
+            Assert.That(mob.lastDamagedTick.Value, Is.EqualTo(killingHitTick));
+            Assert.That(mob.health.Current, Is.EqualTo(0f));
+
+            _systems.Cleanup();
+        }
+
+        [Test]
+        public void MobNetworkId_DoesNotCollideWithPlayers()
+        {
+            GameEntity player = CreatePlayer(float3.zero);
+            GameEntity first = CreateMob(new float3(3f, 0f, 0f));
+            GameEntity second = CreateMob(new float3(-3f, 0f, 0f));
+            HashSet<uint> ids = new HashSet<uint> { player.networkId.Value };
+
+            Assert.That(ids.Add(first.networkId.Value), Is.True, "первый моб получил номер игрока");
+            Assert.That(ids.Add(second.networkId.Value), Is.True, "второй моб повторил чужой номер");
+            Assert.That(_contexts.game.GetEntityWithNetworkId(first.networkId.Value), Is.SameAs(first));
+            Assert.That(_contexts.game.GetEntityWithNetworkId(player.networkId.Value), Is.SameAs(player));
+        }
+
+        [Test]
+        public void MobBite_ReachesAnEnemyPlayer()
+        {
+            GameEntity mob = CreateMob(float3.zero);
+            GameEntity player = CreatePlayer(new float3(0f, 0f, WITHIN_BITE));
+
+            bool isStarted = MobAttackStarter.TryStart(mob, _bite, START_TICK, FACING_FORWARD);
+            RunWholeBite();
+
+            Assert.That(isStarted, Is.True);
+            Assert.That(player.health.Current, Is.LessThan(PLAYER_HEALTH), "укус не дошёл до игрока");
+        }
+
+        [Test]
+        public void Mob_IsNotAnAllyOfAPlayerWithPvPOff()
+        {
+            GameEntity mob = CreateMob(float3.zero);
+            GameEntity player = CreatePlayer(new float3(0f, 0f, WITHIN_BITE));
+            CombatParty playerParty = CombatParty.Player(PLAYER_TEAM, false);
+            CombatParty mobParty = CombatParty.Creature(CombatTeams.CREATURES);
+
+            Assert.That(TeamRelation.AreAllies(mob, player), Is.False);
+            Assert.That(PlayerInteraction.CanDamage(player, mob), Is.True);
+            Assert.That(PlayerInteraction.CanDamage(mob, player), Is.True);
+            Assert.That(PlayerInteraction.CanAffect(player, mob), Is.True);
+            Assert.That(PlayerInteraction.CanDamage(playerParty, mobParty), Is.True, "косметика по полям моста решает иначе, чем сервер");
+            Assert.That(PlayerInteraction.CanAffect(playerParty, mobParty), Is.True);
+        }
+
+        [Test]
+        public void MobsOfTheWild_AreAlliesAndTheBiteSkipsThem()
+        {
+            GameEntity biter = CreateMob(float3.zero);
+            GameEntity packmate = CreateMob(new float3(0f, 0f, WITHIN_BITE));
+            float packmateHealth = packmate.health.Current;
+
+            MobAttackStarter.TryStart(biter, _bite, START_TICK, FACING_FORWARD);
+            RunWholeBite();
+
+            Assert.That(TeamRelation.AreAllies(biter, packmate), Is.True);
+            Assert.That(packmate.health.Current, Is.EqualTo(packmateHealth));
+        }
+
+        [Test]
+        public void StaggeredMob_CannotStartABite()
+        {
+            GameEntity mob = CreateMob(float3.zero);
+            CombatActionState staggered = CombatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS);
+            mob.ReplaceCombatActionState(staggered);
+
+            bool isStarted = MobAttackStarter.TryStart(mob, _bite, START_TICK + 1u, FACING_FORWARD);
+
+            Assert.That(isStarted, Is.False);
+        }
+
+        [Test]
+        public void MobBite_EndsAfterItsPhasesAndLeavesTheMobFreeToBiteAgain()
+        {
+            GameEntity mob = CreateMob(float3.zero);
+
+            MobAttackStarter.TryStart(mob, _bite, START_TICK, FACING_FORWARD);
+            RunWholeBite();
+
+            Assert.That(mob.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(CombatActionStateMachine.CanStartAction(mob.combatActionState.Value), Is.True);
+        }
+
+        /// <remarks>Без капсулы и вращения моб выпал бы из истории, и катана, которая судится по ней, его не задела бы.</remarks>
+        [Test]
+        public void CombatHistory_RecordsMobs()
+        {
+            GameEntity mob = CreateMob(float3.zero);
+            CombatHistory history = new CombatHistory();
+            RecordCombatHistorySystem record = new RecordCombatHistorySystem(_contexts, history, _catalog);
+
+            SetTick(START_TICK);
+            record.Execute();
+
+            Assert.That(history.TryGetPose(START_TICK, mob.networkId.Value, out CombatHistoryPose pose), Is.True);
+            Assert.That(pose.IsAlive, Is.True);
+        }
+
+        [Test]
+        public void PlayerTeamPicker_NeverGivesAPlayerTheCreatureTeam()
+        {
+            PlayerTeamPicker teams = new PlayerTeamPicker(_contexts);
+
+            for (int team = 0; team < CombatTeams.CREATURES; team++)
+                CreateTeamOnlyPlayer((byte)team);
+
+            Assert.That(teams.FreeTeam(), Is.Not.EqualTo(CombatTeams.CREATURES));
+        }
+
+        [Test]
+        public void MobSettingsValidator_RejectsAnAttackMissingFromTheCatalog()
+        {
+            CombatActionDefinition stranger = CombatActionDefinition.Create(OTHER_ATTACK_ID);
+            MobSpeciesDefinition species = MobSpeciesDefinition.Create(SPECIES_ID, stranger);
+            MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
+            settings.AddSpeciesForAuthoring(species);
+            List<string> errors = new List<string>();
+
+            bool isValid = MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+
+            Object.DestroyImmediate(settings);
+            Object.DestroyImmediate(species);
+            Object.DestroyImmediate(stranger);
+
+            Assert.That(isValid, Is.False);
+        }
+
+        [Test]
+        public void MobSettingsValidator_AcceptsTheBaselineBite()
+        {
+            MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
+            settings.AddSpeciesForAuthoring(_species);
+            List<string> errors = new List<string>();
+
+            bool isValid = MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+
+            Object.DestroyImmediate(settings);
+
+            Assert.That(isValid, Is.True, string.Join("\n", errors));
+        }
+
+        private CombatActionDefinition FindBaselineAction(string actionName)
+        {
+            foreach (CombatActionDefinition action in _catalog.Definitions.Actions)
+            {
+                if (action != null && action.name == actionName)
+                    return action;
+            }
+
+            Assert.Fail("в стартовом каталоге нет действия " + actionName);
+
+            return null;
+        }
+
+        private GameEntity CreateMob(float3 feet)
+        {
+            return _mobs.Create(_species, feet, FACING_FORWARD, NO_PACK);
+        }
+
+        private GameEntity CreatePlayer(float3 feet)
+        {
+            GameEntity entity = _contexts.game.CreateEntity();
+
+            entity.AddNetworkId(_networkIds.Allocate());
+            entity.isPlayer = true;
+            entity.AddPosition(feet);
+            entity.AddRotation(quaternion.identity);
+            entity.AddCapsuleShape(PLAYER_RADIUS, PLAYER_HEIGHT);
+            entity.AddHealth(PLAYER_HEALTH, PLAYER_HEALTH);
+            entity.AddLastDamagedTick(0u);
+            entity.AddDeathTick(0u);
+            entity.AddTeamId(PLAYER_TEAM);
+            entity.AddPvPEnabled(false);
+            entity.AddCombatActionState(CombatActionStateMachine.Idle);
+            entity.AddCombatStatuses(default(CombatStatusBuffer));
+
+            return entity;
+        }
+
+        private void CreateTeamOnlyPlayer(byte teamId)
+        {
+            GameEntity entity = _contexts.game.CreateEntity();
+            entity.isPlayer = true;
+            entity.AddTeamId(teamId);
+        }
+
+        private void RequestDamage(GameEntity target, GameEntity source, float amount)
+        {
+            _contexts.game.CreateEntity().AddDamageRequest(
+                target.networkId.Value,
+                source.networkId.Value,
+                amount,
+                CombatSourceKind.Action,
+                (ushort)CombatActionId.Katana,
+                0,
+                0,
+                START_TICK,
+                0u,
+                false
+            );
+        }
+
+        /// <summary>Гоняет тики от старта укуса до его конца с запасом, как их гонял бы сервер.</summary>
+        private void RunWholeBite()
+        {
+            int length = _bite.WindupTicks + _bite.ActiveTicks + _bite.RecoveryTicks + _bite.FinishTicks + TICKS_AFTER_ACTION;
+
+            for (uint tick = START_TICK; tick <= START_TICK + (uint)length; tick++)
+                Tick(tick);
+        }
+
+        private void Tick(uint tick)
+        {
+            SetTick(tick);
+            _systems.Execute();
+            _systems.Cleanup();
+        }
+
+        private void SetTick(uint tick)
+        {
+            if (_contexts.game.hasSimulationTick)
+                _contexts.game.ReplaceSimulationTick((int)tick);
+            else
+                _contexts.game.SetSimulationTick((int)tick);
+        }
+
+        private sealed class EmptyWorld : IWorld
+        {
+            public BlockType GetBlock(int3 worldPosition)
+            {
+                return BlockType.Air;
+            }
+
+            public bool IsSolid(int3 worldPosition)
+            {
+                return false;
+            }
+
+            public bool IsResident(int3 chunkCoordinate)
+            {
+                return true;
+            }
+        }
+    }
+}

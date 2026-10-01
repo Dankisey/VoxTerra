@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ab732f1d2aa6064696b59f8b8be10c9, type: 3}
+  m_Name: MobVisualCatalog
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Mobs.MobVisualCatalog
+  _visuals:
+  - _species: {fileID: 11400000, guid: be00056c6556fb047b74012b0aa68226, type: 2}
+    _body: {fileID: 11400000, guid: 5034d1a073653e440b4fe75807702f22, type: 2}
+  _healthBar:
+    _shownTicks: 90
+    _width: 0.9
+    _height: 0.1
+    _gapAboveBody: 0.35
+    _backgroundColor: {r: 0.05, g: 0.05, b: 0.05, a: 0.8}
+    _fillColor: {r: 0.85, g: 0.12, b: 0.08, a: 1}
+  _lunge:
+    _windupPullBack: 0.15
+    _strikeLunge: 0.45
+    _timeConstant: 0.06
+  _death:
+    _rollDegrees: 90
+    _rollSeconds: 0.35

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 114b16170a7ee3b4eadea4c8587bfa81, type: 3}
+  m_Name: Wolf
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Mob.MobSpeciesDefinition
+  _id: 1
+  _speciesName: Wolf
+  _radius: 0.45
+  _height: 1.1
+  _moveSpeed: 5
+  _maxHealth: 60
+  _attack: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
+  _attackStartDistance: 1.8

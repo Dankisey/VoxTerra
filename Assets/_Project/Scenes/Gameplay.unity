@@ -504,6 +504,8 @@ MonoBehaviour:
   _characterAnimation: {fileID: 11400000, guid: 3cbf68dc8db980246849b73af10c4a91, type: 2}
   _cameraSettings: {fileID: 11400000, guid: 9d27d6a58b3a23c4c8e66c16b6c3bf66, type: 2}
   _creatureDebugSettings: {fileID: 11400000, guid: 2e4f46c586f959243861a55b212f2901, type: 2}
+  _mobSettings: {fileID: 11400000, guid: 2ccae6572bc27604a851164fb915c753, type: 2}
+  _mobVisualCatalog: {fileID: 11400000, guid: 8640dceda31c8ee46a72554af6c2e985, type: 2}
 --- !u!114 &1010886990
 MonoBehaviour:
   m_ObjectHideFlags: 0

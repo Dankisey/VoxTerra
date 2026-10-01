@@ -11,7 +11,7 @@ using Zenject;
 namespace _Project.Code.Client.Net
 {
     /// <summary>
-    /// Заводит на клиенте сущность-зеркало на каждый сетевой объект игрока.
+    /// Заводит на клиенте сущность-зеркало на каждый сетевой объект игрока и существа.
     /// </summary>
     /// <remarks>
     /// Зеркало только читается: симуляцию шагает сервер, а своего персонажа переигрывает мост.
@@ -66,14 +66,33 @@ namespace _Project.Code.Client.Net
             bool isHost = _network.IsServerStarted;
             bool isAlreadyMirrored = _registry.TryGet(objectId, out GameEntity _);
 
-            if (isHost || isAlreadyMirrored || TryGetBridge(networkObject, out PlayerNetworkBridge bridge) == false)
+            if (isHost || isAlreadyMirrored || networkObject == null)
                 return;
 
+            if (networkObject.TryGetComponent(out PlayerNetworkBridge player))
+                MirrorPlayer(objectId, player);
+            else if (networkObject.TryGetComponent(out MobNetworkBridge mob))
+                MirrorMob(objectId, mob);
+        }
+
+        private void MirrorPlayer(int objectId, PlayerNetworkBridge bridge)
+        {
             GameEntity entity = CreateMirror();
+            entity.isPlayer = true;
             _registry.Register(objectId, entity);
 
             // Объекты FishNet контейнер не обрабатывает, поэтому мир и настройки мост получает здесь.
             bridge.LinkEntity(entity, _world, _movement, _combatCatalog);
+        }
+
+        /// <remarks>Существу зеркало нужно ради номера и множителей урона: по ним цифра попадания совпадает с серверной.</remarks>
+        private void MirrorMob(int objectId, MobNetworkBridge bridge)
+        {
+            GameEntity entity = CreateMirror();
+            entity.isMob = true;
+            _registry.Register(objectId, entity);
+
+            bridge.LinkEntity(entity);
         }
 
         private void OnSpawnedRemove(int objectId, NetworkObject networkObject)
@@ -88,13 +107,6 @@ namespace _Project.Code.Client.Net
             DestroyAll();
         }
 
-        private static bool TryGetBridge(NetworkObject networkObject, out PlayerNetworkBridge bridge)
-        {
-            bridge = null;
-
-            return networkObject != null && networkObject.TryGetComponent(out bridge);
-        }
-
         /// <remarks>
         /// <c>NetworkId</c> здесь нет: его выдаёт только сервер, и мост проставит его, когда приедет поле.
         /// Других компонентов тоже нет — компонент с нулями выглядел бы как данные.
@@ -102,7 +114,6 @@ namespace _Project.Code.Client.Net
         private GameEntity CreateMirror()
         {
             GameEntity entity = _game.CreateEntity();
-            entity.isPlayer = true;
             entity.isClientMirror = true;
 
             return entity;

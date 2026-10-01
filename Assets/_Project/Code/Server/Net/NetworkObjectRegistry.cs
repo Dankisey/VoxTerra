@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using _Project.Code.Shared.Net;
+using FishNet.Object;
 using UnityEngine;
 
 namespace _Project.Code.Server.Net
@@ -7,14 +7,16 @@ namespace _Project.Code.Server.Net
     /// <summary>Связь «сущность — сетевой объект сцены» по <c>NetworkId</c>.</summary>
     /// <remarks>
     /// Ссылка на объект Unity не кладётся в компонент — она не переживёт снапшот. Мост хранится
-    /// рядом с трансформом, чтобы не искать компонент на каждом тике.
+    /// рядом с трансформом, чтобы не искать компонент на каждом тике. Мосты у игрока и существа
+    /// разные, а номер у них из одного пространства, поэтому реестр один: спрашивающий называет
+    /// тип моста, и чужой тип отвечает «нет».
     /// </remarks>
     public sealed class NetworkObjectRegistry
     {
         private readonly Dictionary<uint, Transform> _transformsByNetworkId = new();
-        private readonly Dictionary<uint, PlayerNetworkBridge> _bridgesByNetworkId = new();
+        private readonly Dictionary<uint, NetworkBehaviour> _bridgesByNetworkId = new();
 
-        public void Register(uint networkId, Transform objectTransform, PlayerNetworkBridge bridge)
+        public void Register(uint networkId, Transform objectTransform, NetworkBehaviour bridge)
         {
             _transformsByNetworkId[networkId] = objectTransform;
             _bridgesByNetworkId[networkId] = bridge;
@@ -31,9 +33,12 @@ namespace _Project.Code.Server.Net
             return _transformsByNetworkId.TryGetValue(networkId, out objectTransform);
         }
 
-        public bool TryGetBridge(uint networkId, out PlayerNetworkBridge bridge)
+        public bool TryGetBridge<TBridge>(uint networkId, out TBridge bridge) where TBridge : NetworkBehaviour
         {
-            return _bridgesByNetworkId.TryGetValue(networkId, out bridge);
+            bool isRegistered = _bridgesByNetworkId.TryGetValue(networkId, out NetworkBehaviour registered);
+            bridge = isRegistered ? registered as TBridge : null;
+
+            return bridge != null;
         }
     }
 }

@@ -1,7 +1,7 @@
 using _Project.Code.Shared.Net;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation.Camera;
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
@@ -30,14 +30,14 @@ namespace _Project.Code.Client.Features.Input
             CameraSettings cameraSettings,
             MouseLook look,
             IWorld world,
-            CharacterViewRegistry characterViews
+            CombatantViews combatants
         )
         {
             _combatCamera = combatCamera;
             _combatContent = combatContent;
             _cameraSettings = cameraSettings;
             _look = look;
-            _crosshair = new CrosshairProbe(world, characterViews);
+            _crosshair = new CrosshairProbe(world, combatants);
         }
 
         public void Tick()

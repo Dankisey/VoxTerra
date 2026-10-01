@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
@@ -22,11 +22,12 @@ namespace _Project.Code.Client.Presentation.Camera
         private const float MIN_DISTANCE = 0.0001f;
 
         private readonly List<VisibleCharacter> _characters = new(INITIAL_CAPACITY);
+        private readonly List<ICombatantView> _combatants = new(INITIAL_CAPACITY);
         private readonly Comparison<VisibleCharacter> _byNetworkId = (left, right) => left.NetworkId.CompareTo(right.NetworkId);
         private readonly IWorld _world;
-        private readonly CharacterViewRegistry _views;
+        private readonly CombatantViews _views;
 
-        public CrosshairProbe(IWorld world, CharacterViewRegistry views)
+        public CrosshairProbe(IWorld world, CombatantViews views)
         {
             _world = world;
             _views = views;
@@ -47,28 +48,30 @@ namespace _Project.Code.Client.Presentation.Camera
         }
 
         /// <remarks>
-        /// Позиция — у арматуры, а не у сетевого корня: сглаживание FishNet двигает именно её,
-        /// и игрок видит персонажа там. Отсортированы по номеру, чтобы равные расстояния
-        /// разводились одинаково.
+        /// Позиция — там, где тело нарисовано, а не у сетевого корня: у персонажа арматуру двигает
+        /// сглаживание FishNet, и игрок видит его там. Существа под перекрестием те же цели, что
+        /// и персонажи: по ним стреляют и на них вешают метку. Отсортированы по номеру, чтобы равные
+        /// расстояния разводились одинаково.
         /// </remarks>
         private void CollectVisibleCharacters()
         {
             _characters.Clear();
+            _views.CollectInto(_combatants);
 
-            foreach (CharacterView view in _views.Views)
+            foreach (ICombatantView view in _combatants)
             {
                 if (IsOtherLivingCharacter(view) == false)
                     continue;
 
                 MovementBody shape = view.Shape;
-                float3 feet = view.Rig.transform.position;
+                float3 feet = view.VisibleFeetPosition;
                 _characters.Add(new VisibleCharacter(view.NetworkId, feet, shape.Radius, shape.Height));
             }
 
             _characters.Sort(_byNetworkId);
         }
 
-        private static bool IsOtherLivingCharacter(CharacterView view)
+        private static bool IsOtherLivingCharacter(ICombatantView view)
         {
             bool isShown = view.IsAlive && view.IsOwner == false && view.IsDead == false;
             bool hasIdentity = view.NetworkId != CrosshairAim.NO_TARGET;

@@ -15,7 +15,8 @@ namespace _Project.Code.Client.Presentation.Combat
     /// <remarks>
     /// Владелец видит свой удар катаны сразу; подтверждение с тем же ключом подавляется или правит
     /// только цифру. Зрители предсказания не имеют и показывают лишь подтверждённое. Цифра всюду —
-    /// полная сила удара с множителями обеих сторон, без обрезки по здоровью цели.
+    /// полная сила удара с множителями обеих сторон, без обрезки по здоровью цели. Жертвой может быть
+    /// и персонаж, и существо: цифра и вспышка спрашивают у неё одно и то же (<see cref="ICombatantView"/>).
     /// </remarks>
     public sealed class CombatFeedbackPresentationService : IInitializable, IDisposable, ITickable
     {
@@ -24,6 +25,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private readonly NetworkManager _network;
         private readonly CharacterViewRegistry _characters;
+        private readonly CombatantViews _combatants;
         private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly ParrySparkPresentationService _sparks;
         private readonly FollowCamera _camera;
@@ -37,6 +39,7 @@ namespace _Project.Code.Client.Presentation.Combat
             NetworkManager network,
             Contexts contexts,
             CharacterViewRegistry characters,
+            CombatantViews combatants,
             CombatCatalog combatCatalog,
             ActionPresentationCatalog presentationCatalog,
             IWorld world,
@@ -46,10 +49,11 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             _network = network;
             _characters = characters;
+            _combatants = combatants;
             _presentationCatalog = presentationCatalog;
             _camera = camera;
             _sparks = sparks;
-            _katanaHits = new KatanaHitPredictor(network, contexts.game, characters, combatCatalog, world);
+            _katanaHits = new KatanaHitPredictor(network, contexts.game, characters, combatants, combatCatalog, world);
         }
 
         public void Initialize()
@@ -123,7 +127,7 @@ namespace _Project.Code.Client.Presentation.Combat
             Vector3 numberPosition = message.Position + Vector3.up * DAMAGE_NUMBER_HEIGHT_GAP;
             float now = Time.unscaledTime;
 
-            if (_characters.TryGetByNetworkId(message.TargetNetworkId, out CharacterView victim))
+            if (_combatants.TryGetByNetworkId(message.TargetNetworkId, out ICombatantView victim))
             {
                 numberPosition = AboveHead(victim);
                 ShakeVictim(victim, message.Direction, now, settings);
@@ -143,12 +147,12 @@ namespace _Project.Code.Client.Presentation.Combat
                 source.ApplyHitStop(now, settings.HitStopSeconds);
         }
 
-        private static Vector3 AboveHead(CharacterView character)
+        private static Vector3 AboveHead(ICombatantView character)
         {
             return (Vector3)character.FeetPosition + Vector3.up * (character.Shape.Height + DAMAGE_NUMBER_HEIGHT_GAP);
         }
 
-        private void ShakeVictim(CharacterView victim, Vector3 direction, float now, CombatFeedbackSettings settings)
+        private void ShakeVictim(ICombatantView victim, Vector3 direction, float now, CombatFeedbackSettings settings)
         {
             victim.ApplyDamageReaction(direction, now, settings);
 

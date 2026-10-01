@@ -33,13 +33,15 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly NetworkManager _network;
         private readonly GameContext _game;
         private readonly CharacterViewRegistry _characters;
+        private readonly CombatantViews _combatants;
         private readonly CombatCatalog _combatCatalog;
         private readonly IWorld _world;
-        private readonly List<CharacterView> _targets = new List<CharacterView>(INITIAL_TARGET_CAPACITY);
+        private readonly List<ICombatantView> _combatantBuffer = new List<ICombatantView>(INITIAL_TARGET_CAPACITY);
+        private readonly List<ICombatantView> _targets = new List<ICombatantView>(INITIAL_TARGET_CAPACITY);
         private readonly List<CombatHitShape> _targetBody = new List<CombatHitShape>(1);
         private readonly HashSet<ulong> _alreadyHitTargets = new HashSet<ulong>();
 
-        private readonly Comparison<CharacterView> _byNetworkId =
+        private readonly Comparison<ICombatantView> _byNetworkId =
             (left, right) => left.NetworkId.CompareTo(right.NetworkId);
 
         private uint _actionInstanceId;
@@ -49,6 +51,7 @@ namespace _Project.Code.Client.Presentation.Combat
             NetworkManager network,
             GameContext game,
             CharacterViewRegistry characters,
+            CombatantViews combatants,
             CombatCatalog combatCatalog,
             IWorld world
         )
@@ -56,6 +59,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _network = network;
             _game = game;
             _characters = characters;
+            _combatants = combatants;
             _combatCatalog = combatCatalog;
             _world = world;
         }
@@ -99,7 +103,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 CombatHitShape attack = cutVolume.ToWorld(owner.FeetPosition, state.Action.LockedYaw);
                 StrikeContext context = new StrikeContext(owner, ownerEntity, state, instruction, index, attack, tick);
 
-                foreach (CharacterView target in _targets)
+                foreach (ICombatantView target in _targets)
                     PredictHit(context, target, hits, parries);
             }
         }
@@ -140,7 +144,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private void PredictHit(
             StrikeContext strike,
-            CharacterView target,
+            ICombatantView target,
             List<CombatFeedbackMessage> hits,
             List<CombatParryMessage> parries
         )
@@ -177,25 +181,26 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <remarks>
         /// Проверки обязаны совпадать с серверными, иначе цифра рисуется там, где урона не было.
         /// Неуязвимость едет от сервера номером тика: у зрителя нет ни защиты появления, ни кадров
-        /// рывка чужой сущности. Парирование не отказ, а другое событие, поэтому оно ниже.
+        /// рывка чужой сущности. Стороны — из полей мостов, и правило то же, что у фильтра урона:
+        /// существо PvP не касается. Парирование не отказ, а другое событие, поэтому оно ниже.
         /// </remarks>
-        private static bool CanDamage(CharacterView source, CharacterView target, uint tick)
+        private static bool CanDamage(ICombatantView source, ICombatantView target, uint tick)
         {
             bool areBothStanding = source.IsDead == false && target.IsDead == false;
 
             if (areBothStanding == false || target.IsInvulnerable(tick))
                 return false;
 
-            bool hasSourceTeam = source.TryGetTeam(out byte sourceTeam, out bool isSourcePvPEnabled);
-            bool hasTargetTeam = target.TryGetTeam(out byte targetTeam, out bool isTargetPvPEnabled);
+            bool hasSourceParty = source.TryGetParty(out CombatParty sourceParty);
+            bool hasTargetParty = target.TryGetParty(out CombatParty targetParty);
 
-            return hasSourceTeam
-                && hasTargetTeam
-                && PlayerInteraction.CanPlayerDamagePlayer(sourceTeam, isSourcePvPEnabled, targetTeam, isTargetPvPEnabled);
+            return hasSourceParty
+                && hasTargetParty
+                && PlayerInteraction.CanDamage(sourceParty, targetParty);
         }
 
         /// <remarks>Видимость — от глаз, той же функцией, что у сервера: иначе косметика разойдётся с уроном у уступа.</remarks>
-        private bool TryHit(in StrikeContext strike, CharacterView target, out CombatHitResult hit)
+        private bool TryHit(in StrikeContext strike, ICombatantView target, out CombatHitResult hit)
         {
             _targetBody.Clear();
             _targetBody.Add(CombatHitShape.Capsule(
@@ -220,7 +225,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// Множители урона — статы обеих сторон. На хосте они в сущностях, у клиента приезжают
         /// полями моста в зеркала; спрашивает их одна функция.
         /// </remarks>
-        private void AddDamageHits(StrikeContext strike, CharacterView target, CombatHitResult hit, List<CombatFeedbackMessage> hits)
+        private void AddDamageHits(StrikeContext strike, ICombatantView target, CombatHitResult hit, List<CombatFeedbackMessage> hits)
         {
             Vector3 direction = HorizontalDirection(strike.Owner.FeetPosition, target.FeetPosition);
             GameEntity targetEntity = _game.GetEntityWithNetworkId(target.NetworkId);
@@ -270,8 +275,9 @@ namespace _Project.Code.Client.Presentation.Combat
         private void CollectTargets(uint ownerNetworkId)
         {
             _targets.Clear();
+            _combatants.CollectInto(_combatantBuffer);
 
-            foreach (CharacterView view in _characters.Views)
+            foreach (ICombatantView view in _combatantBuffer)
             {
                 bool isOther = view.IsAlive && view.NetworkId != NO_NETWORK_ID && view.NetworkId != ownerNetworkId;
                 bool hasBody = view.Shape.Radius > 0f && view.Shape.Height > 0f;

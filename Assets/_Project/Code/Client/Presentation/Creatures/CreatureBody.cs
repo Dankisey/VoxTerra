@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
@@ -18,7 +19,8 @@ namespace _Project.Code.Client.Presentation.Creatures
             FootPlacement feet,
             LegPairLayout[] pairs,
             CreatureBone[] footBones,
-            Vector3 rearJointRest
+            Vector3 rearJointRest,
+            IReadOnlyList<MeshRenderer> renderers
         )
         {
             Species = species;
@@ -28,6 +30,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             Pairs = pairs;
             FootBones = footBones;
             RearJointRest = rearJointRest;
+            Renderers = renderers;
         }
 
         public CreatureSpecies Species { get; }
@@ -46,6 +49,9 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         /// <summary>Сустав заднего пояса в позе покоя, в осях корня: вокруг него наклоняется корпус.</summary>
         public Vector3 RearJointRest { get; }
+
+        /// <summary>Отрисовщики частей тела: по ним идёт вспышка урона.</summary>
+        public IReadOnlyList<MeshRenderer> Renderers { get; }
 
         /// <summary>Насколько включена волна корпуса, от нуля до единицы. Гаснет, пока пояс перепрыгивает перепад.</summary>
         public float WaveWeight { get; set; } = 1f;

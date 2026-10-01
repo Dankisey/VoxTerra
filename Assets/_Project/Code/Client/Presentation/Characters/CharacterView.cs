@@ -1,6 +1,7 @@
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
@@ -15,7 +16,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// внешность и оружие проверяются каждый кадр: они приезжают полями и в момент спавна могут ещё
     /// не прийти, а сравнение с прошлым значением почти бесплатно.
     /// </remarks>
-    public sealed class CharacterView
+    public sealed class CharacterView : ICombatantView
     {
         private const float NO_WEIGHT = 0f;
         private const float AIMING = 1f;
@@ -87,6 +88,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Логическая точка ступней из сетевого корня, без смещения арматуры.</summary>
         public float3 FeetPosition => IsAlive ? (float3)_bridge.transform.position : float3.zero;
+
+        /// <summary>Ступни там, где персонаж нарисован: арматуру двигает сглаживание FishNet, а не корень.</summary>
+        public float3 VisibleFeetPosition => IsAlive ? (float3)_rig.transform.position : float3.zero;
 
         public ushort EquippedWeaponId => IsAlive ? _bridge.EquippedWeaponId : (ushort)0;
 
@@ -200,6 +204,15 @@ namespace _Project.Code.Client.Presentation.Characters
             isPvPEnabled = false;
 
             return IsAlive && _bridge.TryGetTeam(out teamId, out isPvPEnabled);
+        }
+
+        /// <summary>Сторона в бою из полей моста — для косметики владельца.</summary>
+        public bool TryGetParty(out CombatParty party)
+        {
+            bool hasTeam = TryGetTeam(out byte teamId, out bool isPvPEnabled);
+            party = CombatParty.Player(teamId, isPvPEnabled);
+
+            return hasTeam;
         }
 
         /// <summary>Точка хвата второй руки на вынутом двуручном оружии. Её знает каталог оружия, а не шагатель.</summary>

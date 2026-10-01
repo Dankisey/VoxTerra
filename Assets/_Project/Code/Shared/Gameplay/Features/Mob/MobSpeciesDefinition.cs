@@ -1,0 +1,79 @@
+using _Project.Code.Shared.Combat;
+using UnityEngine;
+
+namespace _Project.Code.Shared.Gameplay.Features.Mob
+{
+    /// <summary>Вид существа глазами симуляции: тело, здоровье и атака.</summary>
+    /// <remarks>
+    /// Картинка вида живёт отдельно, в клиентском каталоге отображения мобов: выделенный сервер
+    /// не тащит ни мешей, ни походок. Номер нужен сети — по нему клиент узнаёт, какое тело надеть.
+    /// Атака — обычное боевое действие из боевого каталога: урон, прерывание и всё остальное
+    /// выпускает тот же конвейер, что у ударов игрока.
+    /// </remarks>
+    [CreateAssetMenu(fileName = "MobSpecies", menuName = "CubePG/Mobs/Mob Species")]
+    public sealed class MobSpeciesDefinition : ScriptableObject
+    {
+        private const ushort NO_ID = 0;
+
+        [Tooltip("Stable number this kind of creature is known by on the wire. Set once when the asset is created and never changed.")]
+        [SerializeField] private ushort _id;
+
+        [Tooltip("Name for the inspector and for debug output. Does not affect the game.")]
+        [SerializeField] private string _speciesName;
+
+        [Header("Body")]
+        [Tooltip("Radius of the body, in meters. It is also half the width of the box that collides with blocks: keep it under 0.5 for the creature to fit through a gap one block wide.")]
+        [Min(0.05f)] [SerializeField] private float _radius = 0.45f;
+
+        [Tooltip("Height of the body from the feet, in meters.")]
+        [Min(0.1f)] [SerializeField] private float _height = 1.1f;
+
+        [Tooltip("Running speed, in m/s. Unused until the creature can walk on its own.")]
+        [Min(0f)] [SerializeField] private float _moveSpeed = 5f;
+
+        [Header("Combat")]
+        [Tooltip("Health of a freshly spawned creature.")]
+        [Min(1f)] [SerializeField] private float _maxHealth = 60f;
+
+        [Tooltip("The combat action this creature attacks with. It must be listed in the combat catalog.")]
+        [SerializeField] private CombatActionDefinition _attack;
+
+        [Tooltip("How close an enemy has to stand for the creature to start its attack, in meters between the feet.")]
+        [Min(0.1f)] [SerializeField] private float _attackStartDistance = 1.8f;
+
+        public ushort Id => _id;
+        public string SpeciesName => _speciesName;
+        public float Radius => _radius;
+        public float Height => _height;
+        public float MoveSpeed => _moveSpeed;
+        public float MaxHealth => _maxHealth;
+        public CombatActionDefinition Attack => _attack;
+
+        /// <summary>С какого расстояния существо начинает атаку.</summary>
+        /// <remarks>Читает его временный отладочный водитель; на шаге 7 вехи это станет условием поведения.</remarks>
+        public float AttackStartDistance => _attackStartDistance;
+
+        /// <summary>Номер ссылки; пустая ссылка даёт ноль, и ноль значит «вида нет».</summary>
+        public static ushort IdOf(MobSpeciesDefinition species)
+        {
+            return species == null ? NO_ID : species.Id;
+        }
+
+        /// <summary>Собирает вид в памяти. Для тестов.</summary>
+        public static MobSpeciesDefinition Create(ushort id, CombatActionDefinition attack)
+        {
+            MobSpeciesDefinition species = CreateInstance<MobSpeciesDefinition>();
+            species.ApplyForAuthoring(id, string.Empty, attack);
+
+            return species;
+        }
+
+        /// <summary>Задаёт номер, имя и атаку. Только для авторинга и тестов: числа тела правятся в инспекторе.</summary>
+        public void ApplyForAuthoring(ushort id, string speciesName, CombatActionDefinition attack)
+        {
+            _id = id;
+            _speciesName = speciesName;
+            _attack = attack;
+        }
+    }
+}

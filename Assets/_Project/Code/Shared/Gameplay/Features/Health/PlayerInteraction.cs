@@ -39,6 +39,29 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             );
         }
 
+        /// <summary>Та же проверка, что <see cref="CanAffect(GameEntity, GameEntity)"/>, по сторонам из полей мостов.</summary>
+        public static bool CanAffect(in CombatParty source, in CombatParty target)
+        {
+            bool isBetweenPlayers = source.IsPlayer && target.IsPlayer;
+
+            if (isBetweenPlayers == false || TeamRelation.AreAllies(source.TeamId, target.TeamId))
+                return true;
+
+            return IsMutualPvP(source.IsPvPEnabled, target.IsPvPEnabled);
+        }
+
+        /// <summary>Та же проверка, что <see cref="CanDamage(GameEntity, GameEntity)"/>, по сторонам из полей мостов.</summary>
+        /// <remarks>Существо PvP не касается: игрок бьёт его и оно бьёт игрока при любом флаге.</remarks>
+        public static bool CanDamage(in CombatParty source, in CombatParty target)
+        {
+            bool isBetweenPlayers = source.IsPlayer && target.IsPlayer;
+
+            if (isBetweenPlayers == false)
+                return true;
+
+            return CanPlayerDamagePlayer(source.TeamId, source.IsPvPEnabled, target.TeamId, target.IsPvPEnabled);
+        }
+
         /// <remarks>Та же проверка для тех, кто знает команды из полей моста, а не из сущностей.</remarks>
         public static bool CanPlayerDamagePlayer(byte sourceTeam, bool isSourcePvPEnabled, byte targetTeam, bool isTargetPvPEnabled)
         {

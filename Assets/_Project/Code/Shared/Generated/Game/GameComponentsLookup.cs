@@ -62,20 +62,24 @@ public static class GameComponentsLookup {
     public const int SpawnPosition = 51;
     public const int SyncedDamageMultipliers = 52;
     public const int TeamId = 53;
-    public const int CapsuleShape = 54;
-    public const int Projectile = 55;
-    public const int SimulationTick = 56;
-    public const int CombatStatModifiers = 57;
-    public const int CombatStats = 58;
-    public const int CombatStatsDirty = 59;
-    public const int MoveSpeed = 60;
-    public const int CombatStatuses = 61;
-    public const int StatusApplyRequest = 62;
-    public const int StatusDispelRequest = 63;
-    public const int Zone = 64;
-    public const int ZoneSpawnRequest = 65;
+    public const int Mob = 54;
+    public const int MobHome = 55;
+    public const int MobPackId = 56;
+    public const int MobSpeciesId = 57;
+    public const int CapsuleShape = 58;
+    public const int Projectile = 59;
+    public const int SimulationTick = 60;
+    public const int CombatStatModifiers = 61;
+    public const int CombatStats = 62;
+    public const int CombatStatsDirty = 63;
+    public const int MoveSpeed = 64;
+    public const int CombatStatuses = 65;
+    public const int StatusApplyRequest = 66;
+    public const int StatusDispelRequest = 67;
+    public const int Zone = 68;
+    public const int ZoneSpawnRequest = 69;
 
-    public const int TotalComponents = 66;
+    public const int TotalComponents = 70;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -132,6 +136,10 @@ public static class GameComponentsLookup {
         "SpawnPosition",
         "SyncedDamageMultipliers",
         "TeamId",
+        "Mob",
+        "MobHome",
+        "MobPackId",
+        "MobSpeciesId",
         "CapsuleShape",
         "Projectile",
         "SimulationTick",
@@ -201,6 +209,10 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Health.SpawnPositionComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.SyncedDamageMultipliersComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.TeamIdComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobHomeComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobPackIdComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobSpeciesIdComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.CapsuleShapeComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.SimulationTick.SimulationTickComponent),

@@ -1,0 +1,209 @@
+using System;
+using System.Reflection;
+using _Project.Code.Client.Presentation.Creatures;
+using _Project.Code.Client.Presentation.Mobs;
+using _Project.Code.Editor.Combat;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Net;
+using FishNet.Component.Transforming;
+using FishNet.Managing.Object;
+using FishNet.Object;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace _Project.Code.Editor.Mobs
+{
+    /// <summary>Создаёт всё, без чего существо не появится: вид, настройки, каталог отображения и сетевой префаб.</summary>
+    /// <remarks>
+    /// Одной командой, чтобы ассеты, префаб, коллекция сетевых префабов и поля инсталлера сцены
+    /// не разъехались. Повторный запуск безопасен: существующие ассеты не пересоздаются, числа,
+    /// подобранные в инспекторе, остаются, переписываются только номер, имя и ссылки.
+    /// Укус берётся из боевого каталога, поэтому сначала нужна <c>CubePG > Combat > Rebuild Combat Content</c>.
+    ///
+    /// Префаб, собранный скриптом, FishNet не ресериализует сам — служебные поля сетевого объекта
+    /// проставляются здесь же, из кода (см. граблю в <c>.claude/pitfalls/unity-editor.md</c>).
+    /// </remarks>
+    public static class MobContentMenu
+    {
+        private const string MOBS_FOLDER = "Mobs";
+        private const string SETTINGS_ROOT = "Assets/_Project/Settings";
+        private const string SPECIES_FOLDER = SETTINGS_ROOT + "/" + MOBS_FOLDER + "/Species";
+        private const string WOLF_PATH = SPECIES_FOLDER + "/Wolf.asset";
+        private const string WOLF_BITE_PATH = SETTINGS_ROOT + "/Combat/Actions/WolfBite.asset";
+        private const string QUADRUPED_BODY_PATH = SETTINGS_ROOT + "/Creatures/Quadruped/Quadruped.asset";
+        private const string MOB_SETTINGS_FILE = "MobSettings.asset";
+        private const string MOB_VISUAL_CATALOG_FILE = "MobVisualCatalog.asset";
+        private const string PREFAB_PATH = "Assets/_Project/Prefabs/Mob.prefab";
+        private const string NETWORK_PREFABS_PATH = "Assets/DefaultPrefabObjects.asset";
+        private const string SETTINGS_INSTALLER_FIELD = "_mobSettings";
+        private const string VISUAL_CATALOG_INSTALLER_FIELD = "_mobVisualCatalog";
+        private const string WOLF_NAME = "Wolf";
+        private const ushort WOLF_SPECIES_ID = 1;
+        private const bool CHECK_FOR_DUPLICATES = true;
+        private const bool NOT_INITIALIZED_HERE = false;
+        private const int NOT_FOUND = -1;
+
+        private const BindingFlags INTERNAL_INSTANCE = BindingFlags.Instance | BindingFlags.NonPublic;
+
+        [MenuItem("CubePG/Mobs/Create Mob Content")]
+        public static void Create()
+        {
+            InstallerFieldAssigner.RequireCleanScene();
+
+            CombatActionDefinition bite = LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
+            CreatureSpecies quadruped = LoadRequired<CreatureSpecies>(QUADRUPED_BODY_PATH, "тело четвероногого из вехи M6");
+
+            MobSettings settings = SettingsAssetCreator.LoadOrCreate<MobSettings>(MOBS_FOLDER, MOB_SETTINGS_FILE);
+            MobVisualCatalog visuals = SettingsAssetCreator.LoadOrCreate<MobVisualCatalog>(MOBS_FOLDER, MOB_VISUAL_CATALOG_FILE);
+            MobSpeciesDefinition wolf = LoadOrCreateWolf(bite);
+
+            settings.AddSpeciesForAuthoring(wolf);
+            visuals.ApplyVisualForAuthoring(wolf, quadruped);
+            EditorUtility.SetDirty(settings);
+            EditorUtility.SetDirty(visuals);
+
+            NetworkObject prefab = LoadOrCreatePrefab();
+            Reserialize(prefab);
+            AddToNetworkPrefabs(prefab);
+            AssetDatabase.SaveAssets();
+
+            InstallerFieldAssigner.Assign(SETTINGS_INSTALLER_FIELD, settings);
+            InstallerFieldAssigner.Assign(VISUAL_CATALOG_INSTALLER_FIELD, visuals);
+
+            Selection.activeObject = settings;
+            Debug.Log("Mob content created: " + WOLF_PATH + ", " + PREFAB_PATH + ", installer fields assigned.");
+        }
+
+        private static T LoadRequired<T>(string path, string hint) where T : Object
+        {
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+
+            if (asset == null)
+                throw new InvalidOperationException("Нет ассета " + path + ": " + hint + ".");
+
+            return asset;
+        }
+
+        private static MobSpeciesDefinition LoadOrCreateWolf(CombatActionDefinition bite)
+        {
+            EnsureFolder(SPECIES_FOLDER);
+
+            MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
+
+            if (wolf == null)
+            {
+                wolf = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
+                AssetDatabase.CreateAsset(wolf, WOLF_PATH);
+            }
+
+            wolf.ApplyForAuthoring(WOLF_SPECIES_ID, WOLF_NAME, bite);
+            EditorUtility.SetDirty(wolf);
+
+            return wolf;
+        }
+
+        /// <remarks>
+        /// Корень префаба — ступни существа, как у игрока: тело клиент собирает под ним в рантайме.
+        /// Позицию возит <c>NetworkTransform</c> с серверным авторитетом; предсказания у существа нет.
+        /// </remarks>
+        private static NetworkObject LoadOrCreatePrefab()
+        {
+            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
+
+            if (existing != null)
+                return existing.GetComponent<NetworkObject>();
+
+            GameObject root = new GameObject("Mob");
+            NetworkObject networkObject = root.AddComponent<NetworkObject>();
+            NetworkTransform networkTransform = root.AddComponent<NetworkTransform>();
+            root.AddComponent<MobNetworkBridge>();
+
+            SetField(networkObject, "_enablePrediction", false);
+            SetField(networkTransform, "_clientAuthoritative", false);
+
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PREFAB_PATH);
+            Object.DestroyImmediate(root);
+
+            return prefab.GetComponent<NetworkObject>();
+        }
+
+        private static void SetField(Object component, string fieldName, bool value)
+        {
+            SerializedObject serialized = new SerializedObject(component);
+            SerializedProperty field = serialized.FindProperty(fieldName);
+
+            if (field == null)
+                throw new InvalidOperationException(component.GetType().Name + " не содержит поле " + fieldName + ": FishNet обновился?");
+
+            field.boolValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <remarks>
+        /// То же, что делает кнопка <c>Run Task</c> окна FishNet «Reserialize NetworkObjects» для префабов:
+        /// методы внутренние, поэтому через отражение. Пункт меню сам по себе работы не делает.
+        /// </remarks>
+        private static void Reserialize(NetworkObject prefab)
+        {
+            Invoke(prefab, "RemoveDuplicateNetworkObjects");
+            Invoke(prefab, "ReserializeEditorSetValues", true, false);
+            EditorUtility.SetDirty(prefab);
+            EditorUtility.SetDirty(prefab.gameObject);
+        }
+
+        /// <remarks>
+        /// Сетевые префабы берутся из коллекции FishNet, а не через Addressables. Генератор FishNet
+        /// обычно добавляет новый префаб сам; здесь это делается явно, без дубля.
+        /// </remarks>
+        private static void AddToNetworkPrefabs(NetworkObject prefab)
+        {
+            DefaultPrefabObjects collection = LoadRequired<DefaultPrefabObjects>(NETWORK_PREFABS_PATH, "коллекция сетевых префабов FishNet");
+
+            collection.AddObject(prefab, CHECK_FOR_DUPLICATES, NOT_INITIALIZED_HERE);
+
+            int index = IndexOf(collection, prefab);
+            MethodInfo setHashes = typeof(DefaultPrefabObjects).GetMethod("SetAssetPathHashes", INTERNAL_INSTANCE);
+
+            if (setHashes != null && index != NOT_FOUND)
+                setHashes.Invoke(collection, new object[] { index });
+
+            EditorUtility.SetDirty(collection);
+        }
+
+        private static int IndexOf(DefaultPrefabObjects collection, NetworkObject prefab)
+        {
+            for (int index = 0; index < collection.Prefabs.Count; index++)
+            {
+                if (collection.Prefabs[index] == prefab)
+                    return index;
+            }
+
+            return NOT_FOUND;
+        }
+
+        private static void Invoke(NetworkObject networkObject, string methodName, params object[] arguments)
+        {
+            MethodInfo method = typeof(NetworkObject).GetMethod(methodName, INTERNAL_INSTANCE);
+
+            if (method == null)
+                throw new InvalidOperationException("У NetworkObject нет метода " + methodName + ": FishNet обновился?");
+
+            method.Invoke(networkObject, arguments);
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path))
+                return;
+
+            int lastSlash = path.LastIndexOf('/');
+            string parent = path.Substring(0, lastSlash);
+            string name = path.Substring(lastSlash + 1);
+
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, name);
+        }
+    }
+}

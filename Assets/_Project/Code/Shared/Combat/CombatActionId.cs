@@ -7,6 +7,9 @@ namespace _Project.Code.Shared.Combat
         Katana = 1,
         Bow = 2,
         Dodge = 3,
-        Ability = 4
+        Ability = 4,
+
+        /// <summary>Атака существа: боевое действие из его вида, без связки, слотов и предсказания.</summary>
+        CreatureAttack = 5
     }
 }

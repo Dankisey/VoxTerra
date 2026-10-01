@@ -76,6 +76,29 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Выстрел лука — боевое действие в своей сотне, по тому же правилу, что удары катаны.</summary>
         private const ushort BOW_SHOT_ID = 201;
 
+        /// <summary>Атаки существ — боевые действия в своей сотне, по тому же правилу.</summary>
+        private const ushort WOLF_BITE_ID = 301;
+
+        /// <remarks>
+        /// <b>Укус рядового зверя — «приятная зачистка», а не дуэль</b> (решение по телеграфам, план 11).
+        /// Замах в 12 тиков — две пятых секунды — читается намерением без поправки на пинг; длинная
+        /// фиксация даёт паузу между укусами, пока у зверя нет поведения: без неё отладочный водитель
+        /// кусал бы раз в секунду. Досягаемость считается от ступней зверя: морда у четвероногого
+        /// выдаётся на метр вперёд корня, и конус накрывает чуть дальше неё.
+        /// </remarks>
+        private const int WOLF_BITE_WINDUP_TICKS = 12;
+        private const int WOLF_BITE_ACTIVE_TICKS = 2;
+        private const int WOLF_BITE_RECOVERY_TICKS = 12;
+        private const int WOLF_BITE_FINISH_TICKS = 18;
+        private const float WOLF_BITE_REACH = 1.9f;
+        private const float WOLF_BITE_ANGLE_DEGREES = 90f;
+        private const float WOLF_BITE_HEIGHT = 1.4f;
+        private const float WOLF_BITE_DAMAGE = 12f;
+        private const int WOLF_BITE_MAX_TARGETS = 1;
+
+        /// <summary>Укус берёт цель в самый первый тик активной фазы.</summary>
+        private const int WOLF_BITE_DELAY_TICKS = 0;
+
         private const float HEALTH_BASE_VALUE = 100f;
         private const float STAMINA_BASE_VALUE = 100f;
         private const float MOVE_SPEED = 6f;
@@ -457,6 +480,7 @@ namespace _Project.Code.Shared.Combat
             MeleeWeaponDefinition katana = CreateKatana(firstStrike, secondStrike, thirdStrike);
             CombatActionDefinition bowShot = CreateBowShot(arrow);
             BowWeaponDefinition bow = CreateBow(bowShot);
+            CombatActionDefinition wolfBite = CreateWolfBite(physical);
 
             StatusDefinition[] statuses =
             {
@@ -484,7 +508,7 @@ namespace _Project.Code.Shared.Combat
                 new HealthDefinition().WithSpawnProtectionStatus(spawnProtection)
             )
                 .WithEffectSets(parryStagger)
-                .WithActions(firstStrike, secondStrike, thirdStrike, bowShot);
+                .WithActions(firstStrike, secondStrike, thirdStrike, bowShot, wolfBite);
         }
 
         private static StatDefinition CreateStat(ushort id, CombatStatKind kind, float baseValue, string name)
@@ -914,6 +938,31 @@ namespace _Project.Code.Shared.Combat
                 );
 
             return Named(shot, "BowShot");
+        }
+
+        /// <summary>Укус зверя: один раз в начале активной фазы берёт ближайшего врага перед мордой.</summary>
+        /// <remarks>
+        /// Выбор целей по стороне, а не объём удара, как у катаны: у объёма удара стороны нет, и укус
+        /// задел бы зверя из своей стаи. Ловит его парирование так же, как удар игрока.
+        /// </remarks>
+        private static CombatActionDefinition CreateWolfBite(DamageTypeDefinition physical)
+        {
+            CombatHitShapeDefinition jaws = ForwardSector(WOLF_BITE_REACH, WOLF_BITE_ANGLE_DEGREES, WOLF_BITE_HEIGHT);
+
+            CombatActionDefinition bite = CombatActionDefinition.Create(
+                WOLF_BITE_ID,
+                new ActionInstructionData(
+                    new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, WOLF_BITE_DELAY_TICKS),
+                    new TargetsInVolumeCombatTargetingData(jaws, WOLF_BITE_MAX_TARGETS, CombatTargetSide.Enemies),
+                    new DamageCombatEffectData(WOLF_BITE_DAMAGE, physical)
+                )
+            )
+                .WithWindupTicks(WOLF_BITE_WINDUP_TICKS)
+                .WithActiveTicks(WOLF_BITE_ACTIVE_TICKS)
+                .WithRecoveryTicks(WOLF_BITE_RECOVERY_TICKS)
+                .WithFinishTicks(WOLF_BITE_FINISH_TICKS);
+
+            return Named(bite, "WolfBite");
         }
 
         private static BowWeaponDefinition CreateBow(CombatActionDefinition shot)

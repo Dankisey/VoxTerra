@@ -31,14 +31,23 @@ namespace _Project.Code.Server.Features.Players
             for (int step = 0; step < _settings.SearchSteps; step++)
             {
                 float2 column = origin + SpiralOffsetOf(step) * _settings.SearchStepDistance;
-                int surfaceHeight = TerrainShape.SurfaceHeight(column, _seed.Value, _seed.Terrain);
-                bool isLand = surfaceHeight > seaLevel;
+                float3 feet = FeetOnSurfaceAt(column);
+                bool isLand = feet.y > seaLevel + FEET_ABOVE_SURFACE;
 
                 if (isLand)
-                    return new float3(column.x, surfaceHeight + FEET_ABOVE_SURFACE, column.y);
+                    return feet;
             }
 
             return new float3(origin.x, seaLevel + FEET_ABOVE_SURFACE, origin.y);
+        }
+
+        /// <summary>Ступни на поверхности рельефа в этой колонке, на суше или на дне.</summary>
+        /// <remarks>Правок блоков ещё нет, поэтому поверхность — чистая функция координаты и сида.</remarks>
+        public float3 FeetOnSurfaceAt(float2 column)
+        {
+            int surfaceHeight = TerrainShape.SurfaceHeight(column, _seed.Value, _seed.Terrain);
+
+            return new float3(column.x, surfaceHeight + FEET_ABOVE_SURFACE, column.y);
         }
 
         /// <summary>Шаг 0 — центр, дальше квадратными кольцами наружу.</summary>

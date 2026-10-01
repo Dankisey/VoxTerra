@@ -6,12 +6,13 @@ using FishNet.Object;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Отвечает шагу владельца, годится ли игрок под перекрестием в цель способности.</summary>
+    /// <summary>Отвечает шагу владельца, годится ли тот, кто под перекрестием, — игрок или существо, — в цель способности.</summary>
     /// <remarks>
-    /// Команды берутся из полей мостов, а не из <c>TeamId</c> сущностей: у зеркал клиента
+    /// Стороны берутся из полей мостов, а не из <c>TeamId</c> сущностей: у зеркал клиента
     /// <c>TeamId</c> не синхронизируется, и клиент с сервером разошлись бы в том, стартовала ли
     /// метка. Поля моста одни на обе стороны: их пишет сервер, а зритель читает. Союзник — та же
-    /// команда, и это то же правило, что <c>TeamRelation</c> считает по сущностям на сервере.
+    /// команда, и это то же правило, что <c>TeamRelation</c> считает по сущностям на сервере;
+    /// ляжет ли эффект на чужого, решает то же <c>PlayerInteraction</c>, что у эмиттера эффектов.
     /// </remarks>
     public sealed class BridgeAimTargetFilter : IAimTargetFilter
     {
@@ -24,10 +25,13 @@ namespace _Project.Code.Shared.Net
 
         public bool Accepts(uint targetNetworkId, CombatTargetSide side)
         {
-            if (TryFindLivingOther(targetNetworkId, out PlayerNetworkBridge target) == false)
+            bool hasOwnTeam = _owner.TryGetTeam(out byte ownTeam, out bool isOwnPvPEnabled);
+
+            if (hasOwnTeam == false || TryFindLivingOther(targetNetworkId, out CombatParty target) == false)
                 return false;
 
-            bool areAllies = AreAllies(target);
+            CombatParty own = CombatParty.Player(ownTeam, isOwnPvPEnabled);
+            bool areAllies = TeamRelation.AreAllies(own.TeamId, target.TeamId);
 
             if (areAllies)
                 return side != CombatTargetSide.Enemies;
@@ -35,57 +39,46 @@ namespace _Project.Code.Shared.Net
             if (side == CombatTargetSide.Allies)
                 return false;
 
-            return IsMutualPvP(target);
-        }
-
-        /// <remarks>Чужой игрок без взаимного PvP целью не считается — то же правило, что <c>PlayerInteraction</c>.</remarks>
-        private bool IsMutualPvP(PlayerNetworkBridge target)
-        {
-            bool hasOwnTeam = _owner.TryGetTeam(out _, out bool isOwnPvPEnabled);
-            bool hasTargetTeam = target.TryGetTeam(out _, out bool isTargetPvPEnabled);
-
-            return hasOwnTeam && hasTargetTeam && PlayerInteraction.IsMutualPvP(isOwnPvPEnabled, isTargetPvPEnabled);
-        }
-
-        private bool AreAllies(PlayerNetworkBridge target)
-        {
-            bool hasOwnTeam = _owner.TryGetTeam(out byte ownTeam, out _);
-            bool hasTargetTeam = target.TryGetTeam(out byte targetTeam, out _);
-
-            return hasOwnTeam && hasTargetTeam && TeamRelation.AreAllies(ownTeam, targetTeam);
+            return PlayerInteraction.CanAffect(own, target);
         }
 
         /// <remarks>
         /// Перебор всех заспавненных объектов, а не словарь по номеру: спрашивают это только
-        /// на старте таргетной способности, а игроков в сессии единицы и десятки.
+        /// на старте таргетной способности, а объектов в сессии единицы и десятки.
         /// </remarks>
-        private bool TryFindLivingOther(uint networkId, out PlayerNetworkBridge found)
+        private bool TryFindLivingOther(uint networkId, out CombatParty party)
         {
-            found = null;
+            party = default(CombatParty);
 
             foreach (NetworkObject networkObject in SpawnedObjects().Spawned.Values)
             {
-                PlayerNetworkBridge bridge = BridgeOf(networkObject);
-                bool isWanted = bridge != null && bridge.NetworkId == networkId;
-
-                if (isWanted == false)
+                if (networkObject == null)
                     continue;
 
-                bool isLivingOther = bridge != _owner && bridge.IsDead == false;
-                found = isLivingOther ? bridge : null;
+                if (networkObject.TryGetComponent(out PlayerNetworkBridge player) && player.NetworkId == networkId)
+                    return TryGetLivingOtherPlayer(player, out party);
 
-                return isLivingOther;
+                if (networkObject.TryGetComponent(out MobNetworkBridge mob) && mob.NetworkId == networkId)
+                    return TryGetLivingMob(mob, out party);
             }
 
             return false;
         }
 
-        private static PlayerNetworkBridge BridgeOf(NetworkObject networkObject)
+        private bool TryGetLivingOtherPlayer(PlayerNetworkBridge player, out CombatParty party)
         {
-            if (networkObject == null)
-                return null;
+            bool hasTeam = player.TryGetTeam(out byte teamId, out bool isPvPEnabled);
+            bool isLivingOther = player != _owner && player.IsDead == false && hasTeam;
+            party = CombatParty.Player(teamId, isPvPEnabled);
 
-            return networkObject.TryGetComponent(out PlayerNetworkBridge bridge) ? bridge : null;
+            return isLivingOther;
+        }
+
+        private static bool TryGetLivingMob(MobNetworkBridge mob, out CombatParty party)
+        {
+            party = mob.Party;
+
+            return mob.IsDead == false;
         }
 
         /// <remarks>На хосте объекты сервера и клиента одни и те же, а шаг сервера обязан смотреть в свои.</remarks>

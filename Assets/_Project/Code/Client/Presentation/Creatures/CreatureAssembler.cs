@@ -35,8 +35,15 @@ namespace _Project.Code.Client.Presentation.Creatures
             Object.Instantiate(species.Model, root.transform, false);
             rig.Bind(species.Rig);
 
+            List<MeshRenderer> renderers = new List<MeshRenderer>();
+
             foreach (CreaturePart part in species.Parts)
-                CreatePart(rig, part);
+            {
+                MeshRenderer renderer = CreatePart(rig, part);
+
+                if (renderer != null)
+                    renderers.Add(renderer);
+            }
 
             LegPairLayout[] pairs = CreatureLegLayout.PairsOf(
                 rig,
@@ -51,7 +58,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             FootPlacement feet = new FootPlacement(species.Gaits);
             int rearPair = pairs.Length - 1;
             Vector3 rearJoint = CreatureLegLayout.JointRestOf(rig, rearPair);
-            CreatureBody body = new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint);
+            CreatureBody body = new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint, renderers);
             List<CreatureLimb> wings = WingsOf(species.Rig);
 
             if (wings.Count == 0 || species.Wings == null)
@@ -89,12 +96,12 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <remarks>Цвет — через <see cref="MaterialPropertyBlock"/>: тонировка у материала персонажа instanced.</remarks>
-        private void CreatePart(CreatureRigView rig, CreaturePart part)
+        private MeshRenderer CreatePart(CreatureRigView rig, CreaturePart part)
         {
             Transform bone = rig.BoneOf(part.Bone);
 
             if (bone == null)
-                return;
+                return null;
 
             GameObject partObject = new GameObject(part.Name);
             MeshRenderer renderer = partObject.AddComponent<MeshRenderer>();
@@ -107,6 +114,8 @@ namespace _Project.Code.Client.Presentation.Creatures
             renderer.SetPropertyBlock(_properties);
 
             BonePlacement.Apply(partObject.transform, bone, rig.RestRotationOf(part.Bone), part.Offset, part.Rotation);
+
+            return renderer;
         }
     }
 }

@@ -7,12 +7,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     /// <remarks>
     /// Союзник — это совпадающий номер команды, поэтому общая команда по умолчанию делала
     /// союзниками всех. Новый игрок получает наименьший номер, не занятый другими: ушедший
-    /// освобождает свой, и байта хватает на любой состав сессии. Зовёт только сервер.
+    /// освобождает свой, и байта хватает на любой состав сессии. Команду существ
+    /// (<see cref="CombatTeams.CREATURES"/>) игрок не получает никогда. Зовёт только сервер.
     /// </remarks>
     public sealed class PlayerTeamPicker
     {
         private const int TEAM_NUMBER_COUNT = byte.MaxValue + 1;
-        private const byte SHARED_TEAM_WHEN_ALL_TAKEN = byte.MaxValue;
+        private const byte SHARED_TEAM_WHEN_ALL_TAKEN = CombatTeams.CREATURES - 1;
 
         private readonly IGroup<GameEntity> _players;
         private readonly List<GameEntity> _buffer = new List<GameEntity>();
@@ -71,12 +72,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             }
         }
 
-        /// <remarks>Все номера заняты только при 256 игроках разом; тогда лишние делят последнюю команду.</remarks>
+        /// <remarks>Все номера заняты только при 255 игроках разом; тогда лишние делят последнюю команду.</remarks>
         private byte FirstFreeTeam()
         {
             for (int team = 0; team < TEAM_NUMBER_COUNT; team++)
             {
-                if (_isTaken[team] == false)
+                bool isFree = _isTaken[team] == false && team != CombatTeams.CREATURES;
+
+                if (isFree)
                     return (byte)team;
             }
 

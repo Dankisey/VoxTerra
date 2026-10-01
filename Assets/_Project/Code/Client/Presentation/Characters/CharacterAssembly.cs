@@ -16,8 +16,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float HALF = 0.5f;
         private const float UNSTRETCHED = 1f;
 
-        private static readonly int DamageFlashId = Shader.PropertyToID("_DamageFlash");
-        private static readonly int DamageFlashColorId = Shader.PropertyToID("_DamageFlashColor");
         private static readonly int GhostId = Shader.PropertyToID("_Ghost");
         private static readonly int OutlineWidthId = Shader.PropertyToID("_OutlineWidth");
         private static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
@@ -88,18 +86,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Добавляет к тонировке краткую вспышку, не создавая материалов.</summary>
         public void SetDamageFlash(Color color, float weight)
         {
-            float value = Mathf.Clamp01(weight);
-
-            foreach (MeshRenderer renderer in _renderers)
-            {
-                if (renderer == null)
-                    continue;
-
-                renderer.GetPropertyBlock(_properties);
-                _properties.SetColor(DamageFlashColorId, color);
-                _properties.SetFloat(DamageFlashId, value);
-                renderer.SetPropertyBlock(_properties);
-            }
+            DamageFlashPainter.Paint(_renderers, _properties, color, weight);
         }
 
         /// <summary>Делает персонажа призраком: серым и дырявым. Одно число на оба — вместе они и читаются призраком.</summary>

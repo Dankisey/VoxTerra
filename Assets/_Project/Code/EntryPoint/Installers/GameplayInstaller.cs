@@ -5,17 +5,20 @@ using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
+using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Client.UI.Crosshair;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.World;
 using _Project.Code.Server.Features.Combat;
+using _Project.Code.Server.Features.Mobs;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Server.Net;
 using _Project.Code.Server.World;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
@@ -43,6 +46,7 @@ namespace _Project.Code.EntryPoint.Installers
         private const int CHARACTER_RIG_ORDER = 40;
         private const int CHARACTER_VIEWS_ORDER = 50;
         private const int CREATURES_ORDER = 60;
+        private const int MOBS_ORDER = 65;
         private const int ACTION_VISUALS_ORDER = 70;
         private const int CAMERA_ORDER = 100;
         private const int WORLD_OVERLAY_ORDER = 1000;
@@ -64,6 +68,8 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private CharacterAnimationSettings _characterAnimation;
         [SerializeField] private CameraSettings _cameraSettings;
         [SerializeField] private CreatureDebugSettings _creatureDebugSettings;
+        [SerializeField] private MobSettings _mobSettings;
+        [SerializeField] private MobVisualCatalog _mobVisualCatalog;
 
         public override void InstallBindings()
         {
@@ -79,6 +85,7 @@ namespace _Project.Code.EntryPoint.Installers
             BindCharacters();
             BindCombatPresentation();
             BindCreatures();
+            BindMobs();
             BindDebugUI();
 #endif
 
@@ -150,6 +157,16 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<WorldSeedBroadcaster>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatContentBroadcaster>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatDebugAuthority>().AsSingle();
+            BindServerMobs();
+        }
+
+        /// <remarks>Отладочный спавн по F2 — временный, до лагерей шага 9 вехи M7.</remarks>
+        private void BindServerMobs()
+        {
+            Container.Bind<MobSettings>().FromInstance(_mobSettings).AsSingle();
+            Container.Bind<MobEntityFactory>().AsSingle();
+            Container.Bind<MobFactory>().AsSingle();
+            Container.BindInterfacesAndSelfTo<MobDebugSpawner>().AsSingle();
         }
 
         private void BindInput()
@@ -185,6 +202,7 @@ namespace _Project.Code.EntryPoint.Installers
         {
             Container.BindInterfacesAndSelfTo<AppearanceDebugKey>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatDebugKeys>().AsSingle();
+            Container.BindInterfacesAndSelfTo<MobDebugKeys>().AsSingle();
         }
 
         /// <remarks>
@@ -240,6 +258,21 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<CreatureDebugSettings>().FromInstance(_creatureDebugSettings).AsSingle();
             Container.BindInterfacesAndSelfTo<CreatureDebugDriver>().AsSingle();
             Container.BindExecutionOrder<CreatureDebugDriver>(CREATURES_ORDER);
+        }
+
+        /// <remarks>
+        /// Тела существ ставятся после персонажей и их отладочного водителя, на том же сборщике тел.
+        /// Полоска здоровья рисуется unlit-материалом областей: она не уходит в тень вместе с миром.
+        /// Персонажи и существа сведены в один список целей для косметики попадания и прицела.
+        /// </remarks>
+        private void BindMobs()
+        {
+            Container.Bind<MobVisualCatalog>().FromInstance(_mobVisualCatalog).AsSingle();
+            Container.BindInterfacesAndSelfTo<MobViewRegistry>()
+                .AsSingle()
+                .WithArguments(_areaMaterial);
+            Container.BindExecutionOrder<MobViewRegistry>(MOBS_ORDER);
+            Container.Bind<CombatantViews>().AsSingle();
         }
 
         /// <remarks>Оверлей мира идёт последним в кадре, иначе показывал бы состояние до работы конвейера чанков.</remarks>

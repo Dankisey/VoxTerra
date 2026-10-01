@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 041c7038abbf4bd43b4f4d3d2a958bc6, type: 3}
+  m_Name: MobSettings
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Mob.MobSettings
+  _species:
+  - {fileID: 11400000, guid: be00056c6556fb047b74012b0aa68226, type: 2}
+  _corpseTicks: 60
+  _debugSpawnDistance: 6

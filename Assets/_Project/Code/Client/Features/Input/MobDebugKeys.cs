@@ -1,0 +1,33 @@
+using _Project.Code.Shared.Net;
+using FishNet.Managing;
+using UnityEngine.InputSystem;
+using Zenject;
+
+namespace _Project.Code.Client.Features.Input
+{
+    /// <summary>F2 просит сервер поставить существо в нескольких метрах перед игроком.</summary>
+    /// <remarks>
+    /// Временная, до спавна лагерями на шаге 9 вехи M7. Клиент только просит: сущность создаёт
+    /// сервер, и до всех она доезжает обычным спавном сетевого объекта.
+    /// </remarks>
+    public sealed class MobDebugKeys : ITickable
+    {
+        private readonly NetworkManager _network;
+
+        public MobDebugKeys(NetworkManager network)
+        {
+            _network = network;
+        }
+
+        public void Tick()
+        {
+            Keyboard keyboard = Keyboard.current;
+
+            if (keyboard == null || _network.ClientManager.Started == false)
+                return;
+
+            if (keyboard.f2Key.wasPressedThisFrame)
+                _network.ClientManager.Broadcast(new MobDebugRequestMessage(MobDebugRequest.SpawnInFront));
+        }
+    }
+}
