@@ -72,5 +72,8 @@
     <tr><td><code>Server/World/PlayerResidencySource.cs</code></td><td>Какие чанки должны быть в памяти ради серверной симуляции.</td></tr>
     <tr><td><code>EntryPoint/NetworkSimulationClock.cs</code></td><td>Включает ECS-тик только в серверной роли.</td></tr>
   </tbody></table></div>
-  <footer class="footer">Связанные разделы: <a href="networking.html">FishNet</a> · <a href="ecs.html">ECS</a> · <a href="world.html">генерация мира</a>.</footer>
+  <h2>Мобы</h2>
+<p>Моб — сетевой объект того же устройства, что игрок: префаб <code>Prefabs/Mob.prefab</code> лежит в <code>DefaultPrefabObjects</code>, на корне <code>NetworkObject</code> без предсказания, <code>NetworkTransform</code> с серверным авторитетом и <code>MobNetworkBridge</code>. <code>MobFactory</code> собирает сущность через общий <code>MobEntityFactory</code>, выдаёт <code>NetworkId</code> тем же <code>NetworkIdAllocator</code> и пишет его в мост <strong>до</strong> спавна, а <code>NetworkObjectRegistry</code> хранит мосты любых видов (<code>TryGetBridge&lt;TBridge&gt;</code>). Состояние в мост переносит <code>WriteMobStateToBridgeSystem</code>, мёртвого моба через <code>CorpseTicks</code> убирает <code>DespawnDeadMobsSystem</code>.</p>
+<p>До поведения шага 7 мобом правят две временные вещи: <code>MobDebugSpawner</code> ставит его по клавише <code>F2</code>, а <code>StartMobAttackOnNearbyPlayerSystem</code> кусает врага в досягаемости, если тот не невидим.</p>
+<footer class="footer">Связанные разделы: <a href="networking.html">FishNet</a> · <a href="ecs.html">ECS</a> · <a href="world.html">генерация мира</a>.</footer>
 </article></main></div></body></html>
