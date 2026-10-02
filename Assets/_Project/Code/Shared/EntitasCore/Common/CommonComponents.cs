@@ -87,9 +87,9 @@ namespace _Project.Code.Shared.EntitasCore.Common
     {
     }
 
-    /// <summary>Однотиковый: снимается системой очистки.</summary>
+    /// <summary>Запрос прыжка на самом исполнителе; снимается после попытки исполнения.</summary>
     [Game]
-    public sealed class JumpRequestComponent : IComponent
+    public sealed class JumpSelfRequestComponent : IComponent
     {
     }
 

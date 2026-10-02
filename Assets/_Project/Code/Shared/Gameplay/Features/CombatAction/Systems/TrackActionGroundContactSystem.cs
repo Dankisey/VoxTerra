@@ -14,8 +14,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
         private const ushort NO_DEFINITION = 0;
 
         public TrackActionGroundContactSystem(Contexts contexts)
-            : base(contexts.game, GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.CombatActionState)
-                .NoneOf(GameMatcher.Dead)
+            : base(contexts.game, GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.CombatActionState, GameMatcher.CanPerformCombatActions)
             )
         {
         }

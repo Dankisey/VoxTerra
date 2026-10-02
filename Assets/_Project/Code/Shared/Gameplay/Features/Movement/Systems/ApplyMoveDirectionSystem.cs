@@ -14,7 +14,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         protected override void Execute(GameEntity entity)
         {
-            float3 velocity = MovementStep.WithHorizontalSpeed(entity.velocity.Value, entity.direction.Value, entity.moveSpeed.Value);
+            float3 direction = entity.isCanMove ? entity.direction.Value : float3.zero;
+            float3 velocity = entity.isAlive
+                ? MovementStep.WithHorizontalSpeed(entity.velocity.Value, direction, entity.moveSpeed.Value)
+                : float3.zero;
 
             entity.ReplaceVelocity(velocity);
         }

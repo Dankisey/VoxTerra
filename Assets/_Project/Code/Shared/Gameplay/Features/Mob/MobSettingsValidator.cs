@@ -47,6 +47,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             else if (ids.Add(species.Id) == false)
                 errors.Add(owner + ": номер повторяется");
 
+            ValidateFlight(species, owner, errors);
+
             if (species.Attack == null)
             {
                 errors.Add(owner + ": атака не задана");
@@ -58,6 +60,31 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             if (isAttackKnown == false)
                 errors.Add(owner + ": атаки " + species.Attack.Id + " нет в боевом каталоге");
+        }
+
+        private static void ValidateFlight(MobSpeciesDefinition species, string owner, List<string> errors)
+        {
+            bool isKnownLocomotion = species.Locomotion == MobLocomotion.Ground || species.Locomotion == MobLocomotion.Flying;
+
+            if (isKnownLocomotion == false)
+                errors.Add(owner + ": неизвестный способ передвижения");
+
+            if (species.IsFlying == false)
+                return;
+
+            if (IsPositiveFinite(species.HoverHeight) == false)
+                errors.Add(owner + ": высота появления в полёте должна быть положительным конечным числом");
+
+            if (IsPositiveFinite(species.VerticalSpeed) == false)
+                errors.Add(owner + ": вертикальная скорость полёта должна быть положительным конечным числом");
+
+            if (IsPositiveFinite(species.VerticalAcceleration) == false)
+                errors.Add(owner + ": вертикальное ускорение полёта должно быть положительным конечным числом");
+        }
+
+        private static bool IsPositiveFinite(float value)
+        {
+            return value > 0f && value < float.PositiveInfinity;
         }
     }
 }

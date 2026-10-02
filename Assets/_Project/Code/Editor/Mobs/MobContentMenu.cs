@@ -32,8 +32,10 @@ namespace _Project.Code.Editor.Mobs
         private const string SETTINGS_ROOT = "Assets/_Project/Settings";
         private const string SPECIES_FOLDER = SETTINGS_ROOT + "/" + MOBS_FOLDER + "/Species";
         private const string WOLF_PATH = SPECIES_FOLDER + "/Wolf.asset";
+        private const string BAT_PATH = SPECIES_FOLDER + "/Bat.asset";
         private const string WOLF_BITE_PATH = SETTINGS_ROOT + "/Combat/Actions/WolfBite.asset";
         private const string WEREWOLF_BODY_PATH = SETTINGS_ROOT + "/Creatures/Werewolf/Werewolf.asset";
+        private const string BAT_BODY_PATH = SETTINGS_ROOT + "/Creatures/Winged/Winged.asset";
         private const string MOB_SETTINGS_FILE = "MobSettings.asset";
         private const string MOB_VISUAL_CATALOG_FILE = "MobVisualCatalog.asset";
         private const string PREFAB_PATH = "Assets/_Project/Prefabs/Mob.prefab";
@@ -41,7 +43,14 @@ namespace _Project.Code.Editor.Mobs
         private const string SETTINGS_INSTALLER_FIELD = "_mobSettings";
         private const string VISUAL_CATALOG_INSTALLER_FIELD = "_mobVisualCatalog";
         private const string WOLF_NAME = "Wolf";
+        private const string BAT_NAME = "Bat";
         private const ushort WOLF_SPECIES_ID = 1;
+        private const ushort BAT_SPECIES_ID = 2;
+        private const float BAT_RADIUS = 0.35f;
+        private const float BAT_HEIGHT = 0.75f;
+        private const float BAT_HOVER_HEIGHT = 1.5f;
+        private const float BAT_VERTICAL_SPEED = 3f;
+        private const float BAT_VERTICAL_ACCELERATION = 12f;
         private const bool CHECK_FOR_DUPLICATES = true;
         private const bool NOT_INITIALIZED_HERE = false;
         private const int NOT_FOUND = -1;
@@ -55,13 +64,17 @@ namespace _Project.Code.Editor.Mobs
 
             CombatActionDefinition bite = LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
             CreatureSpecies werewolf = LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "сначала CubePG > Creatures > Build Werewolf Content");
+            CreatureSpecies batBody = LoadRequired<CreatureSpecies>(BAT_BODY_PATH, "нужен собранный крылатый вид");
 
             MobSettings settings = SettingsAssetCreator.LoadOrCreate<MobSettings>(MOBS_FOLDER, MOB_SETTINGS_FILE);
             MobVisualCatalog visuals = SettingsAssetCreator.LoadOrCreate<MobVisualCatalog>(MOBS_FOLDER, MOB_VISUAL_CATALOG_FILE);
             MobSpeciesDefinition wolf = LoadOrCreateWolf(bite);
+            MobSpeciesDefinition bat = LoadOrCreateBat(bite);
 
             settings.AddSpeciesForAuthoring(wolf);
+            settings.AddSpeciesForAuthoring(bat);
             visuals.ApplyVisualForAuthoring(wolf, werewolf);
+            visuals.ApplyVisualForAuthoring(bat, batBody);
             EditorUtility.SetDirty(settings);
             EditorUtility.SetDirty(visuals);
 
@@ -74,7 +87,7 @@ namespace _Project.Code.Editor.Mobs
             InstallerFieldAssigner.Assign(VISUAL_CATALOG_INSTALLER_FIELD, visuals);
 
             Selection.activeObject = settings;
-            Debug.Log("Mob content created: " + WOLF_PATH + ", " + PREFAB_PATH + ", installer fields assigned.");
+            Debug.Log("Mob content created: " + WOLF_PATH + ", " + BAT_PATH + ", " + PREFAB_PATH + ", installer fields assigned.");
         }
 
         private static T LoadRequired<T>(string path, string hint) where T : Object
@@ -103,6 +116,26 @@ namespace _Project.Code.Editor.Mobs
             EditorUtility.SetDirty(wolf);
 
             return wolf;
+        }
+
+        private static MobSpeciesDefinition LoadOrCreateBat(CombatActionDefinition bite)
+        {
+            EnsureFolder(SPECIES_FOLDER);
+            MobSpeciesDefinition bat = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(BAT_PATH);
+
+            if (bat == null)
+            {
+                bat = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
+                bat.ApplyBodyForAuthoring(BAT_RADIUS, BAT_HEIGHT);
+                bat.ApplyFlightForAuthoring(BAT_HOVER_HEIGHT, BAT_VERTICAL_SPEED, BAT_VERTICAL_ACCELERATION);
+                AssetDatabase.CreateAsset(bat, BAT_PATH);
+            }
+
+            // До собственного боевого контента мышь использует существующее действие укуса.
+            bat.ApplyForAuthoring(BAT_SPECIES_ID, BAT_NAME, bite);
+            EditorUtility.SetDirty(bat);
+
+            return bat;
         }
 
         /// <remarks>

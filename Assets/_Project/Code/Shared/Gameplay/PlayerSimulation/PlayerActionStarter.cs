@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
@@ -32,6 +33,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
             }
 
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action);
+
+            if (capabilities.CanPerformCombatActions == false)
+                return state;
+
             if (state.BufferedButtons == PlayerInputButtons.Dodge)
                 return TryStartDodge(state, input, dodge);
 
@@ -53,10 +59,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         public static bool CanStartDodge(PlayerSimulationState state)
         {
             CombatActionState action = state.Action;
-            bool isStaggered = CombatActionStateMachine.IsStaggered(action);
-            bool isDead = CombatActionStateMachine.IsDead(action);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, action);
 
-            if (isStaggered || isDead)
+            if (capabilities.CanPerformCombatActions == false)
                 return false;
 
             bool isRecovering = action.PhaseIndex == (byte)CombatActionPhase.Recovery;

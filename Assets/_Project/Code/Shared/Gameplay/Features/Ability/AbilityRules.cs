@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
@@ -110,8 +111,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public static bool CanUse(PlayerSimulationState state, AbilitySlots slots, int slot)
         {
             bool hasAbility = slots.At(slot) != null;
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action);
 
-            return hasAbility && state.IsDead == false && Charges(state, slot) > 0;
+            return hasAbility && capabilities.CanPerformCombatActions && Charges(state, slot) > 0;
         }
 
         /// <summary>Тратит заряд и, если откат ещё не идёт, заводит его от текущего тика.</summary>

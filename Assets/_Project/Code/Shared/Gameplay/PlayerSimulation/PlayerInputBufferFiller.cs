@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
@@ -52,9 +53,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             bool isCombatMode = CombatModeRules.IsActive(state.CombatModeUntilTick, input.ClaimedTick);
             uint lifetimeTicks = isHoldRepeat ? HOLD_REPEAT_BUFFER_TICKS : bufferTicks;
 
+            float3 inputDirection = MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw);
+
             state.BufferedButtons = pressed;
             state.BufferedInputUntilTick = input.ClaimedTick + lifetimeTicks;
-            state.BufferedActionYaw = ActionYaw(pressed, state.Movement.Direction, state.Movement.Yaw, input.Yaw, isCombatMode);
+            state.BufferedActionYaw = ActionYaw(pressed, inputDirection, state.Movement.Yaw, input.Yaw, isCombatMode);
 
             return state;
         }

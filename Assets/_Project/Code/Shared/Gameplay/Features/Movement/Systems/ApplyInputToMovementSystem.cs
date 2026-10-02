@@ -17,12 +17,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         protected override void Execute(GameEntity entity)
         {
             InputCommand command = entity.input.Value;
-            float3 direction = MovementStep.WorldDirectionOf(command.MoveAxis, command.Yaw);
+            float3 direction = entity.isCanMove ? MovementStep.WorldDirectionOf(command.MoveAxis, command.Yaw) : float3.zero;
 
             entity.ReplaceDirection(direction);
 
-            if (command.IsJumpRequested)
-                entity.isJumpRequest = true;
+            bool wantsJump = command.IsJumpHeld && entity.isCanJump;
+
+            if (wantsJump)
+                entity.isJumpSelfRequest = true;
         }
     }
 }

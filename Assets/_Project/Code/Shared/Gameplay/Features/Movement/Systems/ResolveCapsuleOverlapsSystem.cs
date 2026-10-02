@@ -24,7 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         public ResolveCapsuleOverlapsSystem(Contexts contexts, MovementSettings settings)
         {
             _settings = settings;
-            _capsules = contexts.game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape));
+            _capsules = contexts.game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Alive));
         }
 
         public void Execute()

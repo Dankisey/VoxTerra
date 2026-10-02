@@ -31,8 +31,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Dodge.Systems
         {
             _game = contexts.game;
             _dodge = catalog.Definitions.Dodge;
-            _dodgers = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Input, GameMatcher.CombatActionState, GameMatcher.CombatStatuses)
-                .NoneOf(GameMatcher.Dead)
+            _dodgers = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Input, GameMatcher.CombatActionState, GameMatcher.CombatStatuses, GameMatcher.CanPerformCombatActions)
             );
         }
 

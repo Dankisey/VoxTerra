@@ -1,6 +1,7 @@
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -76,11 +77,13 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IAimTargetFilter aimTargets = null
         )
         {
-            if (state.IsDead)
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action);
+
+            if (capabilities.IsAlive == false)
                 return StoppedDead(state);
 
             MovementState movement = state.Movement;
-            movement.Direction = MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw);
+            movement.Direction = capabilities.CanMove ? MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw) : float3.zero;
             state.Movement = movement;
 
             state = StartCombatAction(state, input, dodge, katana, bow, abilities, (uint)inputBufferTicks, aimTargets);
@@ -156,10 +159,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         )
         {
             MovementState movement = state.Movement;
-            bool isDodging = state.Action.ActionId == (ushort)CombatActionId.Dodge;
-
-            if (isDodging == false)
-                movement.IsJumpRequested |= input.IsJumpHeld;
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action);
+            movement.IsJumpRequested = capabilities.CanJump && (movement.IsJumpRequested || input.IsJumpHeld);
 
             float movementSpeed = MovementSpeedOf(state, body, playingAction);
             movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);

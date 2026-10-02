@@ -28,7 +28,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         {
             DamageRequestComponent request = entity.damageRequest;
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-            bool canBeDamaged = target != null && target.isEnabled && target.hasHealth && target.isDead == false;
+            bool canBeDamaged = LivingEntityFinder.IsLiving(target) && target.hasHealth;
 
             if (canBeDamaged == false)
                 return;

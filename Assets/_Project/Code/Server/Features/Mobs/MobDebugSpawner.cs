@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Gameplay.Features.Health;
 using System;
 using System.Collections.Generic;
 using _Project.Code.Server.Features.Players;
@@ -16,13 +17,12 @@ namespace _Project.Code.Server.Features.Mobs
     /// <summary>Ставит существо в нескольких метрах перед игроком по его отладочному запросу.</summary>
     /// <remarks>
     /// <b>Временный</b>: существует, чтобы проверить моба до спавна лагерями на шаге 9 вехи M7.
-    /// Ставит первый вид из настроек, на поверхность рельефа, мордой к игроку. Номер стаи — ноль:
+    /// Ставит первый подходящий вид из настроек, на поверхность рельефа, мордой к игроку. Номер стаи — ноль:
     /// стай ещё нет.
     /// </remarks>
     public sealed class MobDebugSpawner : IInitializable, IDisposable
     {
         private const uint NO_PACK = 0u;
-        private const int FIRST_SPECIES = 0;
         private const float LEVEL_PITCH = 0f;
 
         private readonly NetworkManager _network;
@@ -61,12 +61,29 @@ namespace _Project.Code.Server.Features.Mobs
         {
             GameEntity player = _game.GetEntityWithOwnerConnectionId(connection.ClientId);
             IReadOnlyList<MobSpeciesDefinition> species = _settings.Species;
-            bool canSpawn = player != null && player.isDead == false && player.hasPosition && species.Count > 0;
+            bool canSpawn = LivingEntityFinder.IsLiving(player) && player.hasPosition && species.Count > 0;
 
-            if (canSpawn == false || message.Request != MobDebugRequest.SpawnInFront)
+            if (canSpawn == false)
                 return;
 
-            SpawnInFrontOf(player, species[FIRST_SPECIES]);
+            bool isKnownRequest = message.Request == MobDebugRequest.SpawnInFront || message.Request == MobDebugRequest.SpawnFlyingInFront;
+
+            if (isKnownRequest == false)
+                return;
+
+            bool needsFlight = message.Request == MobDebugRequest.SpawnFlyingInFront;
+
+            foreach (MobSpeciesDefinition candidate in species)
+            {
+                bool isWantedSpecies = candidate != null && candidate.IsFlying == needsFlight;
+
+                if (isWantedSpecies == false)
+                    continue;
+
+                SpawnInFrontOf(player, candidate);
+
+                return;
+            }
         }
 
         /// <remarks>Перед игроком — по курсу взгляда: туда он смотрит и там ждёт существо.</remarks>

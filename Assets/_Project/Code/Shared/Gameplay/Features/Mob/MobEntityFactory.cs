@@ -27,19 +27,25 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _catalog = catalog;
         }
 
+        /// <param name="feet">Ступни на поверхности появления; полёт добавляет высоту вида.</param>
         /// <param name="yaw">Курс корпуса в радианах.</param>
         /// <param name="packId">Номер стаи; ноль — существо само по себе.</param>
         public GameEntity Create(MobSpeciesDefinition species, float3 feet, float yaw, uint packId)
         {
+            float3 spawnFeet = feet;
+
+            if (species.IsFlying)
+                spawnFeet.y += species.HoverHeight;
+
             GameEntity entity = _game.CreateEntity();
 
             entity.AddNetworkId(_networkIds.Allocate());
             entity.isMob = true;
             entity.AddMobSpeciesId(species.Id);
-            entity.AddMobHome(feet);
+            entity.AddMobHome(spawnFeet);
             entity.AddMobPackId(packId);
 
-            AddBody(entity, species, feet, yaw);
+            AddBody(entity, species, spawnFeet, yaw);
             AddCombat(entity, species);
             AddStats(entity, species);
 
@@ -55,6 +61,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddDirection(float3.zero);
             entity.AddCapsuleShape(species.Radius, species.Height);
             entity.isGrounded = false;
+
+            if (species.IsFlying)
+                entity.AddFlight(feet.y, species.VerticalSpeed, species.VerticalAcceleration);
         }
 
         /// <remarks>Все существа в одной команде: союзники друг другу и враги каждому игроку.</remarks>

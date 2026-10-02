@@ -42,7 +42,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             _catalog = catalog;
             _history = history;
             _flight = new ProjectileFlight(_game, world, catalog);
-            _sources = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Input, GameMatcher.CombatActionState).NoneOf(GameMatcher.Dead));
+            _sources = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Input, GameMatcher.CombatActionState, GameMatcher.CanPerformCombatActions));
             _targets = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health).NoneOf(GameMatcher.Dead));
         }
 

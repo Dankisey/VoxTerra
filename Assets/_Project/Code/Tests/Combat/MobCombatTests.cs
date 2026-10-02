@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Health.Systems;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Mob.Systems;
+using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.World;
 using Entitas;
 using NUnit.Framework;
@@ -44,12 +46,14 @@ namespace _Project.Code.Tests.Combat
         private MobSpeciesDefinition _species;
         private NetworkIdAllocator _networkIds;
         private MobEntityFactory _mobs;
+        private ResolveCharacterCapabilitiesSystem _capabilities;
         private Systems _systems;
 
         [SetUp]
         public void SetUp()
         {
             _contexts = new Contexts();
+            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
             _bite = FindBaselineAction(WOLF_BITE_NAME);
@@ -58,13 +62,16 @@ namespace _Project.Code.Tests.Combat
             _mobs = new MobEntityFactory(_contexts, _networkIds, _catalog);
 
             _systems = new Systems();
+            _systems.Add(_capabilities);
             _systems.Add(new AdvanceMobActionsSystem(_contexts, _catalog));
+            _systems.Add(_capabilities);
             _systems.Add(new FireActionInstructionsSystem(_contexts, new EmptyWorld(), _catalog));
             _systems.Add(new ValidateDamageRequestsSystem(_contexts));
             _systems.Add(new FilterDamageByPvPSystem(_contexts));
             _systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
             _systems.Add(new ApplyDamageSystem(_contexts, _catalog));
             _systems.Add(new MarkDeadSystem(_contexts, _catalog));
+            _systems.Add(_capabilities);
             _systems.Add(new CleanupDamageRequestsSystem(_contexts));
             _systems.Initialize();
         }
@@ -95,6 +102,10 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(mob.health.Current, Is.EqualTo(0f));
             Assert.That(mob.isDead, Is.True);
+            Assert.That(mob.isCanMove, Is.False);
+            Assert.That(mob.isCanPerformCombatActions, Is.False);
+            Assert.That(mob.isCanJump, Is.False);
+            Assert.That(mob.isAlive, Is.False);
             Assert.That(mob.deathTick.Value, Is.EqualTo(START_TICK + 1u));
             Assert.That(mob.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Dead));
         }
@@ -140,7 +151,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity mob = CreateMob(float3.zero);
             GameEntity player = CreatePlayer(new float3(0f, 0f, WITHIN_BITE));
 
-            bool isStarted = MobAttackStarter.TryStart(mob, _bite, START_TICK, FACING_FORWARD);
+            bool isStarted = TryStartBite(mob, START_TICK);
             RunWholeBite();
 
             Assert.That(isStarted, Is.True);
@@ -170,7 +181,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity packmate = CreateMob(new float3(0f, 0f, WITHIN_BITE));
             float packmateHealth = packmate.health.Current;
 
-            MobAttackStarter.TryStart(biter, _bite, START_TICK, FACING_FORWARD);
+            TryStartBite(biter, START_TICK);
             RunWholeBite();
 
             Assert.That(TeamRelation.AreAllies(biter, packmate), Is.True);
@@ -184,7 +195,7 @@ namespace _Project.Code.Tests.Combat
             CombatActionState staggered = CombatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS);
             mob.ReplaceCombatActionState(staggered);
 
-            bool isStarted = MobAttackStarter.TryStart(mob, _bite, START_TICK + 1u, FACING_FORWARD);
+            bool isStarted = TryStartBite(mob, START_TICK + 1u);
 
             Assert.That(isStarted, Is.False);
         }
@@ -194,7 +205,7 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity mob = CreateMob(float3.zero);
 
-            MobAttackStarter.TryStart(mob, _bite, START_TICK, FACING_FORWARD);
+            TryStartBite(mob, START_TICK);
             RunWholeBite();
 
             Assert.That(mob.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.None));
@@ -259,6 +270,70 @@ namespace _Project.Code.Tests.Combat
             Assert.That(isValid, Is.True, string.Join("\n", errors));
         }
 
+        [Test]
+        public void StaggeredMob_ReopensItsAttackExactlyAtPhaseEndsAtTick()
+        {
+            GameEntity mob = CreateMob(float3.zero);
+            uint endsAtTick = START_TICK + STAGGER_TICKS;
+            mob.ReplaceCombatActionState(
+                CombatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS)
+            );
+
+            for (uint tick = START_TICK; tick < endsAtTick; tick++)
+            {
+                Tick(tick);
+
+                Assert.That(mob.isCanPerformCombatActions, Is.False, "тик " + tick);
+                Assert.That(TryStartBite(mob, tick), Is.False, "укус начался до конца прерывания");
+            }
+
+            Tick(endsAtTick);
+
+            Assert.That(mob.isCanPerformCombatActions, Is.True);
+            Assert.That(TryStartBite(mob, endsAtTick), Is.True);
+            Assert.That(mob.combatActionState.Value.ActionStartedAtTick, Is.EqualTo(endsAtTick));
+        }
+
+        [Test]
+        public void StaggeredMob_ResumesMovementAndJumpExactlyAtPhaseEndsAtTick()
+        {
+            const float JUMP_SPEED = 9f;
+
+            GameEntity mob = CreateMob(float3.zero);
+            uint endsAtTick = START_TICK + STAGGER_TICKS;
+            mob.ReplaceCombatActionState(
+                CombatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS)
+            );
+            mob.ReplaceDirection(new float3(0f, 0f, 1f));
+            mob.AddJumpSpeed(JUMP_SPEED);
+            mob.isGrounded = true;
+            mob.isJumpSelfRequest = true;
+            Systems movement = new Systems();
+            movement.Add(_capabilities);
+            movement.Add(new AdvanceMobActionsSystem(_contexts, _catalog));
+            movement.Add(_capabilities);
+            movement.Add(new ApplyMoveDirectionSystem(_contexts));
+            movement.Add(new ApplyJumpSystem(_contexts));
+            movement.Initialize();
+
+            SetTick(endsAtTick - 1u);
+            movement.Execute();
+
+            Assert.That(mob.velocity.Value, Is.EqualTo(float3.zero));
+            Assert.That(mob.isGrounded, Is.True);
+            Assert.That(mob.isJumpSelfRequest, Is.False);
+
+            mob.isJumpSelfRequest = true;
+            SetTick(endsAtTick);
+            movement.Execute();
+
+            Assert.That(mob.velocity.Value.z, Is.EqualTo(mob.moveSpeed.Value));
+            Assert.That(mob.velocity.Value.y, Is.EqualTo(JUMP_SPEED));
+            Assert.That(mob.isGrounded, Is.False);
+            Assert.That(mob.isJumpSelfRequest, Is.False);
+            movement.TearDown();
+        }
+
         private CombatActionDefinition FindBaselineAction(string actionName)
         {
             foreach (CombatActionDefinition action in _catalog.Definitions.Actions)
@@ -270,6 +345,13 @@ namespace _Project.Code.Tests.Combat
             Assert.Fail("в стартовом каталоге нет действия " + actionName);
 
             return null;
+        }
+
+        private bool TryStartBite(GameEntity mob, uint tick)
+        {
+            _capabilities.Execute();
+
+            return MobAttackStarter.TryStart(mob, _bite, tick, FACING_FORWARD);
         }
 
         private GameEntity CreateMob(float3 feet)

@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 
@@ -48,8 +49,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         {
             bool wantsSwitch = (input.PressedButtons & PlayerInputButtons.SwitchWeapon) != PlayerInputButtons.None;
             bool isNeutral = state.Action.ActionId == (ushort)CombatActionId.None;
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action);
 
-            if (wantsSwitch == false || isNeutral == false)
+            bool canSwitch = wantsSwitch && isNeutral && capabilities.CanPerformCombatActions;
+
+            if (canSwitch == false)
                 return state;
 
             bool holdsKatana = state.EquippedWeaponId == (ushort)CombatActionId.Katana;

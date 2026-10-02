@@ -116,7 +116,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 Rotation = target.hasRotation ? target.rotation.Value : quaternion.identity,
                 Radius = target.capsuleShape.Radius,
                 Height = target.capsuleShape.Height,
-                IsAlive = target.isDead == false,
+                IsAlive = LivingEntityFinder.IsLiving(target),
                 IsInvulnerable = isInvulnerable
             };
         }

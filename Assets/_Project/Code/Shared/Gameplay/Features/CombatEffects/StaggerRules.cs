@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 
@@ -14,7 +15,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
     {
         public static void Apply(GameEntity target, int durationTicks, uint tick)
         {
-            bool isAliveTarget = target != null && target.isEnabled && target.isDead == false;
+            bool isAliveTarget = LivingEntityFinder.IsLiving(target);
 
             if (durationTicks <= 0 || isAliveTarget == false || target.hasCombatActionState == false)
                 return;

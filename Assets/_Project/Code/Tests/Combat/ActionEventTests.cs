@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
@@ -356,6 +357,7 @@ namespace _Project.Code.Tests.Combat
         private void CreateSystems(IWorld world)
         {
             _systems = new Systems();
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             _systems.Add(new TrackActionGroundContactSystem(_contexts));
             _systems.Add(new FireActionInstructionsSystem(_contexts, world, _catalog));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));

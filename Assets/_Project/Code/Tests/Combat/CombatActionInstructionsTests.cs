@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.World;
 using Entitas;
@@ -126,6 +127,7 @@ namespace _Project.Code.Tests.Combat
             );
 
             _systems = new Systems();
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             _systems.Add(new FireActionInstructionsSystem(_contexts, new EmptyWorld(), _catalog));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();

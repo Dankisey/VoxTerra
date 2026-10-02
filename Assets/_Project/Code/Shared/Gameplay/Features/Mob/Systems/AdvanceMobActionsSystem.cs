@@ -16,7 +16,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
         private readonly CombatCatalogData _definitions;
 
         public AdvanceMobActionsSystem(Contexts contexts, CombatCatalog catalog)
-            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Mob, GameMatcher.CombatActionState).NoneOf(GameMatcher.Dead))
+            : base(contexts.game, GameMatcher.AllOf(GameMatcher.Mob, GameMatcher.CombatActionState, GameMatcher.Alive))
         {
             _game = contexts.game;
             _definitions = catalog.Definitions;
@@ -29,7 +29,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 
             if (CombatActionStateMachine.IsStaggered(action))
             {
-                entity.ReplaceCombatActionState(CombatActionStateMachine.AdvanceStagger(action, tick));
+                // Поздний ИИ стартует в этом же тике; шаг игрока начинает следующее действие только в следующем.
+                if (tick >= action.PhaseEndsAtTick)
+                    entity.ReplaceCombatActionState(CombatActionStateMachine.AdvanceStagger(action, tick));
 
                 return;
             }

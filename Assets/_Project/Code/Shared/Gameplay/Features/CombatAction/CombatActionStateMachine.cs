@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
@@ -21,8 +22,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public static bool CanStartAction(CombatActionState action)
         {
             bool hasNoAction = action.ActionId == (ushort)CombatActionId.None;
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action);
 
-            return hasNoAction && IsStaggered(action) == false && IsDead(action) == false;
+            return hasNoAction && capabilities.CanPerformCombatActions;
         }
 
         public static bool IsStaggered(CombatActionState action)

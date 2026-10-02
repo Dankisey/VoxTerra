@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Combat;
 using UnityEngine;
 
@@ -24,7 +25,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
         {
             bool canReceiveStatus = definition != null
                 && LastingEffectFinder.CanCarryStatuses(carrier)
-                && carrier.isDead == false;
+                && LivingEntityFinder.IsLiving(carrier);
 
             if (canReceiveStatus == false)
                 return CombatStatusApplyResult.NoCarrier;

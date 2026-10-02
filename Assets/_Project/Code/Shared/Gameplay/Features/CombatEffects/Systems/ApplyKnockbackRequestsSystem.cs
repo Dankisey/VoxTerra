@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.EntitasCore;
 using Unity.Mathematics;
 
@@ -23,7 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
                 return;
 
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-            bool isAliveTarget = target != null && target.isEnabled && target.isDead == false;
+            bool isAliveTarget = LivingEntityFinder.IsLiving(target);
 
             if (isAliveTarget == false)
                 return;

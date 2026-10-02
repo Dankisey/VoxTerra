@@ -56,8 +56,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
         {
             _game = contexts.game;
             _catalog = catalog;
-            _sources = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CombatActionState)
-                .NoneOf(GameMatcher.Dead)
+            _sources = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CombatActionState, GameMatcher.CanPerformCombatActions)
             );
             _targets = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.Position, GameMatcher.CapsuleShape, GameMatcher.Health)
                 .NoneOf(GameMatcher.Dead)

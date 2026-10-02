@@ -47,7 +47,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
                 Rotation = entity.rotation.Value,
                 Radius = entity.capsuleShape.Radius,
                 Height = entity.capsuleShape.Height,
-                IsAlive = entity.isDead == false,
+                IsAlive = LivingEntityFinder.IsLiving(entity),
                 IsInvulnerable = CombatInvulnerability.IsInvulnerable(entity, _definitions, tick)
             });
         }

@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.Dodge.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Status.Systems;
@@ -35,6 +36,7 @@ namespace _Project.Code.Tests.Combat
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyM5BaselineForAuthoring();
             _systems = new Systems();
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog));
             _systems.Add(new ExpireStatusesSystem(_contexts));
             _systems.Initialize();

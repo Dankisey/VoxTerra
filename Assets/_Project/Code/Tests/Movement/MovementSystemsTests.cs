@@ -1,3 +1,7 @@
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
@@ -156,15 +160,105 @@ namespace _Project.Code.Tests.Movement
             Assert.That(character.position.Value.x, Is.EqualTo(0f).Within(TOLERANCE));
         }
 
+        [TestCase(false, CombatActionPhase.Neutral)]
+        [TestCase(true, CombatActionPhase.Stagger)]
+        public void BlockedJumpSelfRequest_IsConsumedAndCannotFireAfterTheGateReopens(
+            bool isGrounded,
+            CombatActionPhase phase
+        )
+        {
+            const uint STAGGER_START_TICK = 10u;
+            const int STAGGER_TICKS = 10;
+
+            GameEntity character = _world.CreateCharacter(
+                MovementTestWorld.GroundPosition(0f, 0f),
+                SPEED,
+                JUMP_SPEED,
+                isGrounded
+            );
+            CombatActionState action = phase == CombatActionPhase.Stagger
+                ? CombatActionStateMachine.Staggered(CombatActionStateMachine.Idle, STAGGER_START_TICK, STAGGER_TICKS)
+                : CombatActionStateMachine.Idle;
+            character.AddCombatActionState(action);
+            character.isJumpSelfRequest = true;
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts);
+            ApplyJumpSystem jump = new ApplyJumpSystem(_world.Contexts);
+
+            capabilities.Execute();
+            jump.Execute();
+
+            Assert.That(character.isJumpSelfRequest, Is.False);
+            Assert.That(character.velocity.Value.y, Is.EqualTo(0f));
+
+            character.ReplaceCombatActionState(CombatActionStateMachine.Idle);
+            character.isGrounded = true;
+            capabilities.Execute();
+            jump.Execute();
+
+            Assert.That(character.isGrounded, Is.True);
+            Assert.That(character.velocity.Value.y, Is.EqualTo(0f), "старый запрос сработал после снятия запрета");
+        }
+
         [Test]
-        public void JumpRequest_IsClearedAtTheEndOfTheTick()
+        public void Stagger_StopsVoluntaryMovementAndJumpInTheEcsPipeline()
+        {
+            const uint STAGGER_START_TICK = 10u;
+            const int STAGGER_TICKS = 10;
+
+            GameEntity character = _world.CreateCharacter(
+                MovementTestWorld.GroundPosition(0f, 0f),
+                SPEED,
+                JUMP_SPEED,
+                isGrounded: true
+            );
+            character.AddCombatActionState(
+                CombatActionStateMachine.Staggered(CombatActionStateMachine.Idle, STAGGER_START_TICK, STAGGER_TICKS)
+            );
+            character.ReplaceVelocity(new float3(SPEED, 0f, SPEED));
+            float3 positionBefore = character.position.Value;
+            _world.SetInput(character, new float2(1f, 1f), isJumpRequested: true);
+
+            _world.RunTicks(1);
+
+            Assert.That(character.position.Value, Is.EqualTo(positionBefore));
+            Assert.That(character.velocity.Value, Is.EqualTo(float3.zero));
+            Assert.That(character.isGrounded, Is.True);
+            Assert.That(character.isJumpSelfRequest, Is.False);
+        }
+
+        [Test]
+        public void DeadMob_FreezesItsAirborneBodyDespiteVelocityAndInput()
+        {
+            GameEntity mob = _world.CreateCharacter(
+                MovementTestWorld.GroundPosition(0f, 0f) + AIRBORNE_HEIGHT,
+                SPEED,
+                JUMP_SPEED,
+                isGrounded: false
+            );
+            mob.isMob = true;
+            mob.isDead = true;
+            mob.ReplaceVelocity(new float3(SPEED, -JUMP_SPEED, SPEED));
+            float3 positionBefore = mob.position.Value;
+            _world.SetInput(mob, new float2(1f, 1f), isJumpRequested: true);
+
+            _world.RunTicks(3);
+
+            Assert.That(mob.position.Value, Is.EqualTo(positionBefore));
+            Assert.That(mob.isAlive, Is.False);
+            Assert.That(mob.isCanMove, Is.False);
+            Assert.That(mob.isCanJump, Is.False);
+            Assert.That(mob.isJumpSelfRequest, Is.False);
+        }
+
+        [Test]
+        public void JumpSelfRequest_IsConsumedByApplyJump()
         {
             GameEntity character = _world.CreateCharacter(MovementTestWorld.GroundPosition(0f, 0f), SPEED, JUMP_SPEED, isGrounded: true);
             _world.SetInput(character, float2.zero, isJumpRequested: true);
 
             _world.RunTicks(1);
 
-            Assert.That(character.isJumpRequest, Is.False);
+            Assert.That(character.isJumpSelfRequest, Is.False);
         }
 
         [Test]

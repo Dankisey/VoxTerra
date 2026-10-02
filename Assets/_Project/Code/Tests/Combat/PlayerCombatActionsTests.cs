@@ -166,9 +166,9 @@ namespace _Project.Code.Tests.Combat
         public void StrikeFromFreeMode_AimsWhereTheCameraLooksNotWhereTheBodyRuns()
         {
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
-            state.Movement.Direction = new float3(1f, 0f, 0f);
+            InputCommand input = Command(0u, PlayerInputButtons.PrimaryAttack, new float2(1f, 0f));
 
-            state = PlayerCombatActions.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), BUFFER_TICKS);
+            state = PlayerCombatActions.AcceptInput(state, input, BUFFER_TICKS);
             PlayerSimulationState started = PlayerCombatActions.TryStartBufferedAction(state, Command(0u), DodgeDefinition.Default, Katana());
 
             Assert.That(started.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
@@ -538,6 +538,57 @@ namespace _Project.Code.Tests.Combat
             uint firstDrawTick = FirstActionTick(state, katana, PlayerInputButtons.PrimaryAttack);
 
             Assert.That(firstDrawTick, Is.EqualTo(STAGGER_ENDS_AT_TICK), "лук натянут посреди прерывания");
+        }
+
+        [Test]
+        public void StaggeredPlayer_CannotSwitchWeaponAfterTheActionWasCleared()
+        {
+            const uint STAGGER_ENDS_AT_TICK = 20u;
+            const uint SWITCH_TICK = 10u;
+
+            PlayerSimulationState source = Staggered(STAGGER_ENDS_AT_TICK);
+            source.EquippedWeaponId = (ushort)CombatActionId.Katana;
+
+            PlayerSimulationState result = PlayerCombatActions.TrySwitchWeapon(
+                source,
+                Command(SWITCH_TICK, PlayerInputButtons.SwitchWeapon)
+            );
+
+            Assert.That(result.EquippedWeaponId, Is.EqualTo(source.EquippedWeaponId));
+            Assert.That(result.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Stagger));
+        }
+
+        [Test]
+        public void DeadPlayer_CannotSwitchWeaponFromNeutralAction()
+        {
+            const uint SWITCH_TICK = 10u;
+
+            PlayerSimulationState source = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            source.IsDead = true;
+            source.EquippedWeaponId = (ushort)CombatActionId.Katana;
+
+            PlayerSimulationState result = PlayerCombatActions.TrySwitchWeapon(
+                source,
+                Command(SWITCH_TICK, PlayerInputButtons.SwitchWeapon)
+            );
+
+            Assert.That(result.EquippedWeaponId, Is.EqualTo(source.EquippedWeaponId));
+        }
+
+        [Test]
+        public void NeutralPlayer_CanSwitchWeapon()
+        {
+            const uint SWITCH_TICK = 10u;
+
+            PlayerSimulationState source = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            source.EquippedWeaponId = (ushort)CombatActionId.Katana;
+
+            PlayerSimulationState result = PlayerCombatActions.TrySwitchWeapon(
+                source,
+                Command(SWITCH_TICK, PlayerInputButtons.SwitchWeapon)
+            );
+
+            Assert.That(result.EquippedWeaponId, Is.EqualTo((ushort)CombatActionId.Bow));
         }
 
         /// <summary>Жмёт кнопку каждый тик с десятого и возвращает тик, в котором действие началось.</summary>

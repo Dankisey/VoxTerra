@@ -24,7 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
-            bool canBeHealed = target != null && target.isEnabled && target.hasHealth && target.isDead == false && target.health.Current > 0f;
+            bool canBeHealed = LivingEntityFinder.IsLiving(target) && target.hasHealth && target.health.Current > 0f;
 
             if (canBeHealed == false)
                 return;

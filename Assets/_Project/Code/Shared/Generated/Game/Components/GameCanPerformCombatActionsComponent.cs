@@ -8,18 +8,18 @@
 //------------------------------------------------------------------------------
 public partial class GameEntity {
 
-    static readonly _Project.Code.Shared.EntitasCore.Common.JumpRequestComponent jumpRequestComponent = new _Project.Code.Shared.EntitasCore.Common.JumpRequestComponent();
+    static readonly _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.CanPerformCombatActionsComponent canPerformCombatActionsComponent = new _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.CanPerformCombatActionsComponent();
 
-    public bool isJumpRequest {
-        get { return HasComponent(GameComponentsLookup.JumpRequest); }
+    public bool isCanPerformCombatActions {
+        get { return HasComponent(GameComponentsLookup.CanPerformCombatActions); }
         set {
-            if (value != isJumpRequest) {
-                var index = GameComponentsLookup.JumpRequest;
+            if (value != isCanPerformCombatActions) {
+                var index = GameComponentsLookup.CanPerformCombatActions;
                 if (value) {
                     var componentPool = GetComponentPool(index);
                     var component = componentPool.Count > 0
                             ? componentPool.Pop()
-                            : jumpRequestComponent;
+                            : canPerformCombatActionsComponent;
 
                     AddComponent(index, component);
                 } else {
@@ -40,17 +40,17 @@ public partial class GameEntity {
 //------------------------------------------------------------------------------
 public sealed partial class GameMatcher {
 
-    static Entitas.IMatcher<GameEntity> _matcherJumpRequest;
+    static Entitas.IMatcher<GameEntity> _matcherCanPerformCombatActions;
 
-    public static Entitas.IMatcher<GameEntity> JumpRequest {
+    public static Entitas.IMatcher<GameEntity> CanPerformCombatActions {
         get {
-            if (_matcherJumpRequest == null) {
-                var matcher = (Entitas.Matcher<GameEntity>)Entitas.Matcher<GameEntity>.AllOf(GameComponentsLookup.JumpRequest);
+            if (_matcherCanPerformCombatActions == null) {
+                var matcher = (Entitas.Matcher<GameEntity>)Entitas.Matcher<GameEntity>.AllOf(GameComponentsLookup.CanPerformCombatActions);
                 matcher.componentNames = GameComponentsLookup.componentNames;
-                _matcherJumpRequest = matcher;
+                _matcherCanPerformCombatActions = matcher;
             }
 
-            return _matcherJumpRequest;
+            return _matcherCanPerformCombatActions;
         }
     }
 }

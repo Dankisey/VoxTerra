@@ -11,4 +11,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float Radius;
         public float Height;
     }
+
+    /// <summary>Высота, которую живое тело держит полётом, и пределы его вертикального движения.</summary>
+    /// <remarks>При запрете движения подъём выключен; цель остаётся для возврата после прерывания.</remarks>
+    [Game]
+    public sealed class FlightComponent : IComponent
+    {
+        public float TargetHeight;
+        public float VerticalSpeed;
+        public float VerticalAcceleration;
+    }
 }

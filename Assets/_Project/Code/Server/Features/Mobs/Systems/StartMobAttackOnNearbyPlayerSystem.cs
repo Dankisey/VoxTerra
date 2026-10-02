@@ -41,9 +41,9 @@ namespace _Project.Code.Server.Features.Mobs.Systems
                     GameMatcher.NetworkId,
                     GameMatcher.Position,
                     GameMatcher.MobSpeciesId,
-                    GameMatcher.CombatActionState
+                    GameMatcher.CombatActionState,
+                    GameMatcher.CanPerformCombatActions
                 )
-                .NoneOf(GameMatcher.Dead)
             );
             _players = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Player, GameMatcher.NetworkId, GameMatcher.Position)
                 .NoneOf(GameMatcher.Dead)

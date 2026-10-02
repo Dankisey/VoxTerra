@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Stats;
 using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
@@ -63,6 +64,7 @@ namespace _Project.Code.Tests.Movement
             BuildGround();
 
             _systems = new Systems();
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(Contexts));
             _systems.Add(new ApplyInputToMovementSystem(Contexts));
             _systems.Add(new ApplyMoveDirectionSystem(Contexts));
             _systems.Add(new ApplyJumpSystem(Contexts));
@@ -71,7 +73,6 @@ namespace _Project.Code.Tests.Movement
             _systems.Add(new ResolveCapsuleOverlapsSystem(Contexts, MovementSettings));
             _systems.Add(new MarkGroundedSystem(Contexts, this));
             _systems.Add(new RotateTowardsMoveDirectionSystem(Contexts, MovementSettings));
-            _systems.Add(new CleanupJumpRequestSystem(Contexts));
             _systems.Initialize();
         }
 

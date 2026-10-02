@@ -14,9 +14,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
     {
         public static bool TryStart(GameEntity mob, CombatActionDefinition attack, uint tick, float yaw)
         {
-            bool canAct = attack != null && mob.hasCombatActionState && mob.isDead == false;
+            bool canPerformCombatActions = attack != null && mob.hasCombatActionState && mob.isCanPerformCombatActions;
 
-            if (canAct == false || CombatActionStateMachine.CanStartAction(mob.combatActionState.Value) == false)
+            if (canPerformCombatActions == false || CombatActionStateMachine.CanStartAction(mob.combatActionState.Value) == false)
                 return false;
 
             CombatActionState started = CombatActionStateMachine.StartedAction(

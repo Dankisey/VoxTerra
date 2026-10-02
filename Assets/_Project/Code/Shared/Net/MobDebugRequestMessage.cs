@@ -5,7 +5,8 @@ namespace _Project.Code.Shared.Net
     /// <summary>Что именно просит отладочная клавиша существ.</summary>
     public enum MobDebugRequest : byte
     {
-        SpawnInFront = 0
+        SpawnInFront = 0,
+        SpawnFlyingInFront = 1
     }
 
     /// <summary>Отладочный запрос «поставь существо передо мной». Едет от клиента серверу.</summary>

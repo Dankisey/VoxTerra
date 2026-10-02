@@ -1,5 +1,6 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
@@ -913,6 +914,7 @@ namespace _Project.Code.Tests.Combat
             _movementSettings = ScriptableObject.CreateInstance<MovementSettings>();
 
             Systems systems = new Systems();
+            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             systems.Add(new EmitParryRepliesSystem(_contexts, _catalog));
             systems.Add(new FireActionInstructionsSystem(_contexts, _world, _catalog, _history));
             systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));

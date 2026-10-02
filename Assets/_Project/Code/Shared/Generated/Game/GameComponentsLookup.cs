@@ -14,7 +14,7 @@ public static class GameComponentsLookup {
     public const int Direction = 3;
     public const int Grounded = 4;
     public const int Input = 5;
-    public const int JumpRequest = 6;
+    public const int JumpSelfRequest = 6;
     public const int JumpSpeed = 7;
     public const int LocalPlayer = 8;
     public const int NetworkId = 9;
@@ -28,57 +28,62 @@ public static class GameComponentsLookup {
     public const int AbilityCharges = 17;
     public const int AbilityCooldowns = 18;
     public const int AbilityLoadout = 19;
-    public const int ActionEventMemory = 20;
-    public const int ActionHitRecord = 21;
-    public const int CombatActionState = 22;
-    public const int CombatActionTarget = 23;
-    public const int CombatInputBuffer = 24;
-    public const int EquippedWeaponId = 25;
-    public const int CleanseRequest = 26;
-    public const int KnockbackRequest = 27;
-    public const int NextEffectBatchId = 28;
-    public const int PendingImpulse = 29;
-    public const int ProjectileSpawnRequest = 30;
-    public const int StaggerRequest = 31;
-    public const int CombatModeUntilTick = 32;
-    public const int Stamina = 33;
-    public const int StaminaRegenBlockedUntilTick = 34;
-    public const int DamageAllowed = 35;
-    public const int DamageApplied = 36;
-    public const int DamageHistoricalStateValidated = 37;
-    public const int DamageParried = 38;
-    public const int DamagePvPAccepted = 39;
-    public const int DamageRequest = 40;
-    public const int DamageValidated = 41;
-    public const int Dead = 42;
-    public const int DeathTick = 43;
-    public const int HealRequest = 44;
-    public const int Health = 45;
-    public const int LastDamagedTick = 46;
-    public const int ParryCaughtAtTick = 47;
-    public const int ParryReplyRequest = 48;
-    public const int PvPEnabled = 49;
-    public const int RespawnAtTick = 50;
-    public const int SpawnPosition = 51;
-    public const int TeamId = 52;
-    public const int Mob = 53;
-    public const int MobHome = 54;
-    public const int MobPackId = 55;
-    public const int MobSpeciesId = 56;
-    public const int CapsuleShape = 57;
-    public const int Projectile = 58;
-    public const int SimulationTick = 59;
-    public const int CombatStatModifiers = 60;
-    public const int CombatStats = 61;
-    public const int CombatStatsDirty = 62;
-    public const int MoveSpeed = 63;
-    public const int CombatStatuses = 64;
-    public const int StatusApplyRequest = 65;
-    public const int StatusDispelRequest = 66;
-    public const int Zone = 67;
-    public const int ZoneSpawnRequest = 68;
+    public const int Alive = 20;
+    public const int CanJump = 21;
+    public const int CanMove = 22;
+    public const int CanPerformCombatActions = 23;
+    public const int ActionEventMemory = 24;
+    public const int ActionHitRecord = 25;
+    public const int CombatActionState = 26;
+    public const int CombatActionTarget = 27;
+    public const int CombatInputBuffer = 28;
+    public const int EquippedWeaponId = 29;
+    public const int CleanseRequest = 30;
+    public const int KnockbackRequest = 31;
+    public const int NextEffectBatchId = 32;
+    public const int PendingImpulse = 33;
+    public const int ProjectileSpawnRequest = 34;
+    public const int StaggerRequest = 35;
+    public const int CombatModeUntilTick = 36;
+    public const int Stamina = 37;
+    public const int StaminaRegenBlockedUntilTick = 38;
+    public const int DamageAllowed = 39;
+    public const int DamageApplied = 40;
+    public const int DamageHistoricalStateValidated = 41;
+    public const int DamageParried = 42;
+    public const int DamagePvPAccepted = 43;
+    public const int DamageRequest = 44;
+    public const int DamageValidated = 45;
+    public const int Dead = 46;
+    public const int DeathTick = 47;
+    public const int HealRequest = 48;
+    public const int Health = 49;
+    public const int LastDamagedTick = 50;
+    public const int ParryCaughtAtTick = 51;
+    public const int ParryReplyRequest = 52;
+    public const int PvPEnabled = 53;
+    public const int RespawnAtTick = 54;
+    public const int SpawnPosition = 55;
+    public const int TeamId = 56;
+    public const int Mob = 57;
+    public const int MobHome = 58;
+    public const int MobPackId = 59;
+    public const int MobSpeciesId = 60;
+    public const int CapsuleShape = 61;
+    public const int Flight = 62;
+    public const int Projectile = 63;
+    public const int SimulationTick = 64;
+    public const int CombatStatModifiers = 65;
+    public const int CombatStats = 66;
+    public const int CombatStatsDirty = 67;
+    public const int MoveSpeed = 68;
+    public const int CombatStatuses = 69;
+    public const int StatusApplyRequest = 70;
+    public const int StatusDispelRequest = 71;
+    public const int Zone = 72;
+    public const int ZoneSpawnRequest = 73;
 
-    public const int TotalComponents = 69;
+    public const int TotalComponents = 74;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -87,7 +92,7 @@ public static class GameComponentsLookup {
         "Direction",
         "Grounded",
         "Input",
-        "JumpRequest",
+        "JumpSelfRequest",
         "JumpSpeed",
         "LocalPlayer",
         "NetworkId",
@@ -101,6 +106,10 @@ public static class GameComponentsLookup {
         "AbilityCharges",
         "AbilityCooldowns",
         "AbilityLoadout",
+        "Alive",
+        "CanJump",
+        "CanMove",
+        "CanPerformCombatActions",
         "ActionEventMemory",
         "ActionHitRecord",
         "CombatActionState",
@@ -139,6 +148,7 @@ public static class GameComponentsLookup {
         "MobPackId",
         "MobSpeciesId",
         "CapsuleShape",
+        "Flight",
         "Projectile",
         "SimulationTick",
         "CombatStatModifiers",
@@ -159,7 +169,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.EntitasCore.Common.DirectionComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.GroundedComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.InputComponent),
-        typeof(_Project.Code.Shared.EntitasCore.Common.JumpRequestComponent),
+        typeof(_Project.Code.Shared.EntitasCore.Common.JumpSelfRequestComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.JumpSpeedComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.LocalPlayerComponent),
         typeof(_Project.Code.Shared.EntitasCore.Common.NetworkIdComponent),
@@ -173,6 +183,10 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityChargesComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityCooldownsComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Ability.AbilityLoadoutComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.CharacterCapabilities.AliveComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.CharacterCapabilities.CanJumpComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.CharacterCapabilities.CanMoveComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.CharacterCapabilities.CanPerformCombatActionsComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.ActionEventMemoryComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.ActionHitRecordComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.CombatActionStateComponent),
@@ -211,6 +225,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobPackIdComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobSpeciesIdComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.CapsuleShapeComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Movement.FlightComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.SimulationTick.SimulationTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatModifiersComponent),

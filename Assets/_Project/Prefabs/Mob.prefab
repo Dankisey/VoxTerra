@@ -65,22 +65,25 @@ MonoBehaviour:
   _spectatorInterpolation: 2
   _enableTeleport: 0
   _teleportThreshold: 1
-  <PrefabId>k__BackingField: 65535
+  <PrefabId>k__BackingField: 1
   <SpawnableCollectionId>k__BackingField: 0
   <AssetPathHash>k__BackingField: 16869698628053407940
   SceneId: 0
   SerializedTransformProperties:
     Position: {x: 0, y: 0, z: 0}
-    Rotation: {x: 0, y: 0, z: 0, w: 0}
-    Scale: {x: 0, y: 0, z: 0}
-    IsValid: 0
+    Rotation: {x: 0, y: 0, z: 0, w: 1}
+    Scale: {x: 1, y: 1, z: 1}
+    IsValid: 1
   <IsNested>k__BackingField: 0
   WasActiveDuringEdit: 0
   WasActiveDuringEdit_Set1: 1
   <ComponentIndex>k__BackingField: 0
   <PredictedSpawn>k__BackingField: {fileID: 0}
   <PredictedOwner>k__BackingField: {fileID: 0}
-  NetworkBehaviours: []
+  NetworkBehaviours:
+  - {fileID: 8189000352171914480}
+  - {fileID: 3437624898083066349}
+  - {fileID: 2746156588561996212}
   InitializedParentNetworkBehaviour: {fileID: 0}
   InitializedNestedNetworkObjects: []
   RuntimeParentNetworkBehaviour: {fileID: 0}
@@ -91,7 +94,7 @@ MonoBehaviour:
   _initializeOrder: 0
   _preventDespawnOnDisconnect: 0
   _defaultDespawnType: 0
-  _initializedTimestamp: 0
+  _initializedTimestamp: -8584106556609788882
 --- !u!114 &8189000352171914480
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -104,9 +107,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2836e36774ca1c4bbbee976e17b649c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Component.Transforming.NetworkTransform
-  _componentIndexCache: 255
+  _componentIndexCache: 0
   _addedNetworkObject: {fileID: 4720273228471268542}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 4720273228471268542}
   _componentConfiguration: 0
   _synchronizeParent: 0
   _packing:
@@ -150,9 +153,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba8b59b11aba21b468948acc79834258, type: 3}
   m_Name: 
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Net.MobNetworkBridge
-  _componentIndexCache: 255
+  _componentIndexCache: 1
   _addedNetworkObject: {fileID: 4720273228471268542}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 4720273228471268542}
 --- !u!114 &2746156588561996212
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -165,6 +168,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a8c6205aaa8c1d141ae273b000cbd266, type: 3}
   m_Name: 
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Net.EntityReplicator
-  _componentIndexCache: 255
+  _componentIndexCache: 2
   _addedNetworkObject: {fileID: 4720273228471268542}
-  _networkObjectCache: {fileID: 0}
+  _networkObjectCache: {fileID: 4720273228471268542}

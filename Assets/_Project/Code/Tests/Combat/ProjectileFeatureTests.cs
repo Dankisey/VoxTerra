@@ -1,5 +1,6 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
@@ -119,6 +120,7 @@ namespace _Project.Code.Tests.Combat
         public void SpawnRelease_FastForwardMatchesSteppingFromTheClaimedTick_WhenSimulationTickDiffers()
         {
             Systems systems = new Systems();
+            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             systems.Add(new LaunchChargedShotsSystem(_contexts, new TestWorld(), _catalog, null));
             systems.Initialize();
 
@@ -683,6 +685,7 @@ namespace _Project.Code.Tests.Combat
         private Systems BowReleaseSystems(CombatCatalog catalog, IWorld world, ICombatHistory history)
         {
             Systems systems = new Systems();
+            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             systems.Add(new LaunchChargedShotsSystem(_contexts, world, catalog, history));
             systems.Initialize();
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.Features.Projectile.Systems;
@@ -153,6 +154,7 @@ namespace _Project.Code.Tests.Combat
         private Systems AbilityProjectileSystems()
         {
             Systems systems = new Systems();
+            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             systems.Add(new FireActionInstructionsSystem(_contexts, _world, _catalog));
             systems.Add(new SpawnRequestedProjectilesSystem(_contexts, _world, _catalog, null));
             systems.Add(new CleanupProjectileSpawnRequestsSystem(_contexts));

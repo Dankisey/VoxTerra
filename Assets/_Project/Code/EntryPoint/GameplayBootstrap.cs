@@ -4,6 +4,7 @@ using _Project.Code.Server.Features.Mobs;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.Dodge;
@@ -23,7 +24,7 @@ namespace _Project.Code.EntryPoint
     /// <remarks>
     /// Порядок — часть поведения: источники эффектов, затем статусы, затем статы, затем процессоры
     /// эффектов и последним здоровье. Незарегистрированная фича молча не запустится.
-    /// Cleanup Entitas исполняет после всех <c>Execute</c>, поэтому однотиковый запрос виден
+    /// Cleanup Entitas исполняет после всех <c>Execute</c>, поэтому событие видно
     /// и слою синхронизации в конце.
     /// </remarks>
     public sealed class GameplayBootstrap : IInitializable, IDisposable
@@ -49,12 +50,16 @@ namespace _Project.Code.EntryPoint
 
         private IEnumerable<Feature> CreateFeatures()
         {
+            Feature capabilities = _systems.Get<CharacterCapabilitiesFeature>();
+
             return new Feature[]
             {
                 _systems.Get<SimulationTickFeature>(),
+                capabilities,
+                _systems.Get<MobFeature>(),
+                capabilities,
                 _systems.Get<MovementFeature>(),
                 _systems.Get<DodgeFeature>(),
-                _systems.Get<MobFeature>(),
                 _systems.Get<AbilityFeature>(),
                 _systems.Get<CombatActionFeature>(),
                 _systems.Get<ProjectileFeature>(),
@@ -63,6 +68,7 @@ namespace _Project.Code.EntryPoint
                 _systems.Get<StatsFeature>(),
                 _systems.Get<CombatEffectsFeature>(),
                 _systems.Get<HealthFeature>(),
+                capabilities,
                 _systems.Get<MobServerFeature>(),
                 _systems.Get<NetworkSyncFeature>()
             };

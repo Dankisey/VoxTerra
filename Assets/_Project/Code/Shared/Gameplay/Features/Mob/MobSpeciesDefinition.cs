@@ -37,6 +37,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Running speed, in m/s. Unused until the creature can walk on its own.")]
         [Min(0f)] [SerializeField] private float _moveSpeed = 5f;
 
+        [Header("Locomotion")]
+        [Tooltip("Whether the creature walks or holds a flight height above its spawn surface.")]
+        [SerializeField] private MobLocomotion _locomotion = MobLocomotion.Ground;
+
+        [Tooltip("How far above the spawn surface a flying creature starts, in meters.")]
+        [Min(0.05f)] [SerializeField] private float _hoverHeight = 1.5f;
+
+        [Tooltip("Maximum vertical flight speed, in m/s. Does not limit falling while staggered.")]
+        [Min(0.05f)] [SerializeField] private float _verticalSpeed = 3f;
+
+        [Tooltip("Vertical flight acceleration and braking, in m/s².")]
+        [Min(0.05f)] [SerializeField] private float _verticalAcceleration = 12f;
+
         [Header("Combat")]
         [Tooltip("Health of a freshly spawned creature.")]
         [Min(1f)] [SerializeField] private float _maxHealth = 60f;
@@ -52,6 +65,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float Radius => _radius;
         public float Height => _height;
         public float MoveSpeed => _moveSpeed;
+        public MobLocomotion Locomotion => _locomotion;
+        public bool IsFlying => _locomotion == MobLocomotion.Flying;
+        public float HoverHeight => _hoverHeight;
+        public float VerticalSpeed => _verticalSpeed;
+        public float VerticalAcceleration => _verticalAcceleration;
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;
 
@@ -87,6 +105,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         {
             _radius = radius;
             _height = height;
+        }
+
+        /// <summary>Включает полёт и задаёт высоту появления, скорость и ускорение. Только для авторинга.</summary>
+        public void ApplyFlightForAuthoring(float hoverHeight, float verticalSpeed, float verticalAcceleration)
+        {
+            _locomotion = MobLocomotion.Flying;
+            _hoverHeight = hoverHeight;
+            _verticalSpeed = verticalSpeed;
+            _verticalAcceleration = verticalAcceleration;
         }
     }
 }

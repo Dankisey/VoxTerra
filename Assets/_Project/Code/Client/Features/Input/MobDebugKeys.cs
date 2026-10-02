@@ -5,7 +5,7 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>F2 просит сервер поставить существо в нескольких метрах перед игроком.</summary>
+    /// <summary>F2 просит волколака перед игроком, Shift+F2 — летучую мышь.</summary>
     /// <remarks>
     /// Временная, до спавна лагерями на шаге 9 вехи M7. Клиент только просит: сущность создаёт
     /// сервер, и до всех она доезжает обычным спавном сетевого объекта.
@@ -26,8 +26,12 @@ namespace _Project.Code.Client.Features.Input
             if (keyboard == null || _network.ClientManager.Started == false)
                 return;
 
-            if (keyboard.f2Key.wasPressedThisFrame)
-                _network.ClientManager.Broadcast(new MobDebugRequestMessage(MobDebugRequest.SpawnInFront));
+            if (keyboard.f2Key.wasPressedThisFrame == false)
+                return;
+
+            bool isShiftHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
+            MobDebugRequest request = isShiftHeld ? MobDebugRequest.SpawnFlyingInFront : MobDebugRequest.SpawnInFront;
+            _network.ClientManager.Broadcast(new MobDebugRequestMessage(request));
         }
     }
 }
