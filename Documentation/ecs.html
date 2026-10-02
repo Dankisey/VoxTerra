@@ -11,7 +11,7 @@
   <main class="content"><article class="page">
     <p class="eyebrow">Уровень 2 → данные и выполнение</p>
     <h1>Entitas ECS</h1>
-    <p class="lead">Как из набора простых данных получается игра: кто создаёт контекст, как фичи задают порядок, какие системы что читают и пишут, и как сервер создаёт полноценную сущность игрока.</p>
+    <p class="lead">Как из данных получается игра: контекст хранит сущности, фичи задают порядок систем, фабрики собирают игроков и мобов. Сервер меняет состояние, репликатор переносит его в клиентские зеркала, а вью отображают компоненты.</p>
 
     <nav class="toc"><strong>На странице</strong><ul>
       <li><a href="#mental-model">Модель ECS</a></li><li><a href="#initialization">Инициализация</a></li>
@@ -38,6 +38,9 @@
       <div class="flow-step"><strong>Tick</strong><small><code>Execute</code> всех систем, затем общий <code>Cleanup</code>.</small></div>
     </div>
     <pre><code>SimulationTickFeature
+CharacterCapabilitiesFeature
+MobFeature
+CharacterCapabilitiesFeature
 MovementFeature
 DodgeFeature
 AbilityFeature
@@ -48,28 +51,33 @@ StatusFeature
 StatsFeature
 CombatEffectsFeature
 HealthFeature
+CharacterCapabilitiesFeature
+MobServerFeature
 NetworkSyncFeature</code></pre>
     <p>Список живёт в <code>Assets/_Project/Code/EntryPoint/GameplayBootstrap.cs</code>, потому что только EntryPoint видит одновременно Shared и Server. Фича, которой нет в этом списке, не работает — молча.</p>
-    <p>Порядок боевой части не декоративный. Сначала идут источники эффектов — способности, оружие, снаряды. За ними статусы: они добавляют к тем же эффектам свои периодические. Потом статы, которым нужны все модификаторы этого тика. Дальше процессоры толчка, прерывания и ресурса, и только последним — здоровье, которое применяет накопленный урон. Запрос эффекта живёт один тик, поэтому система, стоящая выше своего источника, увидит его лишь следующим тиком.</p>
+    <p>Фазы мобов продвигаются до движения; следующий проход разрешений сразу снимает запрет от истёкшего <code>Stagger</code>, поэтому тело начинает двигаться без лишнего тика ожидания. Источники эффектов — инструкции действий, снаряды и зоны — исполняются после движения и читают его результат. За ними статусы и статы, затем толчок и прерывание, затем здоровье. После здоровья тот же экземпляр фичи разрешений выполняется повторно; серверная фича мобов принимает решения уже с учётом прерывания, смерти и возрождения этого тика и убирает истёкшие тела. Синхронизация видит итог тика; Cleanup выполняется после всех Execute. Для запроса от источника, стоящего ниже обработчика, нужен явный отложенный путь.</p>
 
-    <h2 id="components">Компоненты: полный текущий набор по смыслу</h2>
+    <h2 id="components">Основные компоненты по смыслу</h2>
     <p>Все классы компонентов объявляются только в <code>_Project.Shared</code>. Внутри — публичные поля простых value-типов, без методов, логических свойств, GameObject и ссылочных коллекций.</p>
     <div class="table-wrap"><table>
       <thead><tr><th>Группа</th><th>Компоненты</th><th>Зачем</th></tr></thead>
       <tbody>
         <tr><td>Идентичность</td><td><code>NetworkId</code>, <code>OwnerConnectionId</code>, <code>NextNetworkId [Unique]</code></td><td>Поиск между слоями, владение соединением, стабильная сортировка и серверная выдача ID.</td></tr>
         <tr><td>Трансформ и движение</td><td><code>Position</code>, <code>Rotation</code>, <code>BodyYaw</code>, <code>Velocity</code>, <code>Direction</code>, <code>MoveSpeed</code>, <code>JumpSpeed</code>, <code>CapsuleShape</code></td><td>Полное откатываемое состояние кинематики. Position — ступни, <code>MoveSpeed</code> — кэш resolved стата.</td></tr>
-        <tr><td>Ввод и контакт</td><td><code>Input</code>, <code>Grounded</code>, <code>JumpRequest</code></td><td>Команда конкретного тика, устойчивый флаг опоры, однотиковый запрос.</td></tr>
-        <tr><td>Роли/теги</td><td><code>Player</code>, <code>LocalPlayer</code>, <code>PredictedMovement</code>, <code>ClientMirror</code></td><td>Отбор сущностей без наследования. PredictedMovement исключает двойное движение системами.</td></tr>
+        <tr><td>Ввод и контакт</td><td><code>Input</code>, <code>Grounded</code>, <code>JumpSelfRequest</code></td><td>Команда конкретного тика, устойчивый флаг опоры, self-запрос, который сразу снимает исполнитель.</td></tr>
+        <tr><td>Живость и разрешения</td><td><code>CanMove</code>, <code>CanPerformCombatActions</code>, <code>CanJump</code>, <code>Alive</code></td><td>Производные локальные флаги одного резолвера; не реплицируются и не добавляют поля reconcile.</td></tr>
+        <tr><td>Роли/теги</td><td><code>Player</code>, <code>Mob</code>, <code>LocalPlayer</code>, <code>PredictedMovement</code>, <code>ClientMirror</code></td><td>Отбор сущностей без наследования. PredictedMovement исключает двойное движение системами.</td></tr>
+        <tr><td>Моб</td><td><code>MobSpeciesId</code>, <code>MobHome</code>, <code>MobPackId</code></td><td>Вид для отображения, дом и числовая принадлежность стае.</td></tr>
         <tr><td>Персонаж</td><td><code>Appearance</code></td><td>Авторитетный серверный набор частей и цветов.</td></tr>
         <tr><td>Время</td><td><code>SimulationTick [Unique]</code></td><td>Общая абсолютная ось игрового времени.</td></tr>
         <tr><td>Боевой режим</td><td><code>CombatModeUntilTick</code></td><td>Первая граница тика свободного режима.</td></tr>
         <tr><td>Action state</td><td><code>EquippedWeaponId</code>, <code>CombatActionState</code>, <code>CombatInputBuffer</code></td><td>Оружие, действие/фаза/instance/claimed tick и отложенная кнопка.</td></tr>
-        <tr><td>Рывок</td><td><code>Stamina</code>, <code>StaminaRegenBlockedUntilTick</code>, <code>DodgeIFramesUntilTick</code></td><td>Ресурс, задержка регена и историческая граница неуязвимости.</td></tr>
-        <tr><td>Здоровье</td><td><code>Health</code>, <code>LastDamagedTick</code>, <code>Dead</code>, <code>DeathTick</code>, <code>RespawnAtTick</code>, <code>SpawnProtectionUntilTick</code>, <code>SpawnPosition</code></td><td>Урон, смерть, регенерация и временный respawn.</td></tr>
+        <tr><td>Рывок</td><td><code>Stamina</code>, <code>StaminaRegenBlockedUntilTick</code></td><td>Ресурс и задержка восстановления; кадры неуязвимости — статус.</td></tr>
+        <tr><td>Здоровье</td><td><code>Health</code>, <code>LastDamagedTick</code>, <code>Dead</code>, <code>DeathTick</code>, <code>RespawnAtTick</code>, <code>SpawnPosition</code></td><td>Урон, смерть, регенерация и временный respawn; защита появления — статус.</td></tr>
         <tr><td>PvP</td><td><code>TeamId</code>, <code>PvPEnabled</code></td><td>Добровольный PvP и запрет friendly fire.</td></tr>
         <tr><td>Damage request</td><td><code>DamageRequest</code> + теги <code>Validated</code>, <code>PvPAccepted</code>, <code>HistoricalStateValidated</code>, <code>Allowed</code>, <code>Applied</code></td><td>Однотиковая request-entity проходит явный pipeline фильтров.</td></tr>
-        <tr><td>Melee</td><td><code>MeleeHitRecord</code></td><td>Не даёт одной active-фазе ударить ту же цель повторно.</td></tr>
+        <tr><td>Инструкции действия</td><td><code>CombatActionTarget</code>, <code>ActionHitRecord</code>, <code>ActionEventMemory</code></td><td>Выбранная цель, защита от повторного попадания и память событий запуска.</td></tr>
+        <tr><td>Статусы и статы</td><td><code>CombatStatuses</code>, <code>CombatStats</code>, <code>CombatStatModifiers</code>, <code>CombatStatsDirty</code></td><td>Все длящиеся эффекты, их производные модификаторы и пересчёт значений.</td></tr>
         <tr><td>Projectile</td><td><code>Projectile</code> + <code>Position</code> + <code>Velocity</code></td><td>Авторитетная стрела без отдельного NetworkObject.</td></tr>
       </tbody>
     </table></div>
@@ -77,22 +85,34 @@ NetworkSyncFeature</code></pre>
     <h2 id="features">Фичи → системы → данные</h2>
     <h3>SimulationTickFeature</h3>
     <div class="table-wrap"><table><thead><tr><th>Система</th><th>Читает</th><th>Пишет</th><th>Смысл</th></tr></thead><tbody>
-      <tr><td><code>AdvanceSimulationTickSystem</code></td><td><code>SimulationTick</code></td><td><code>SimulationTick</code></td><td>На Initialize ставит 0, каждый execute увеличивает до следующего тика.</td></tr>
+      <tr><td><code>AdvanceSimulationTickSystem</code></td><td><code>ISimulationClock.Tick</code></td><td><code>SimulationTick</code></td><td>В игре берёт синхронизированный тик сети; без часов в edit-mode тесте увеличивает собственный счётчик.</td></tr>
     </tbody></table></div>
 
-    <h3>MovementFeature</h3>
-    <p>Эти системы двигают непредсказываемых сущностей — прежде всего будущих мобов. Игроки имеют тег <code>PredictedMovement</code> и проходят теми же примитивами через чистый шаг ниже.</p>
-    <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
-      <tr><td>1</td><td><code>ApplyInputToMovementSystem</code></td><td>Input, Direction</td><td>Direction, JumpRequest</td></tr>
-      <tr><td>2</td><td><code>ApplyMoveDirectionSystem</code></td><td>Direction, MoveSpeed, Velocity</td><td>горизонталь Velocity</td></tr>
-      <tr><td>3</td><td><code>ApplyJumpSystem</code></td><td>JumpRequest, Grounded, JumpSpeed, Velocity</td><td>Velocity.y, снимает Grounded</td></tr>
-      <tr><td>4</td><td><code>ApplyGravitySystem</code></td><td>Velocity, отсутствие Grounded</td><td>Velocity.y</td></tr>
-      <tr><td>5</td><td><code>MoveWithVoxelCollisionSystem</code></td><td>Position, Velocity, CapsuleShape, IWorld</td><td>Position, Velocity</td></tr>
-      <tr><td>6</td><td><code>ResolveCapsuleOverlapsSystem</code></td><td>NetworkId, Position, CapsuleShape всех сущностей</td><td>Position обеих пар</td></tr>
-      <tr><td>7</td><td><code>MarkGroundedSystem</code></td><td>Position, CapsuleShape, IWorld</td><td>Grounded</td></tr>
-      <tr><td>8</td><td><code>RotateTowardsMoveDirectionSystem</code></td><td>Direction, Rotation, settings</td><td>Rotation мобов</td></tr>
-      <tr><td>9</td><td><code>CleanupJumpRequestSystem</code></td><td>JumpRequest</td><td>снимает JumpRequest в Cleanup</td></tr>
+    <h3 id="character-capabilities">CharacterCapabilitiesFeature</h3>
+    <p><code>ResolveCharacterCapabilitiesSystem</code> — единственный владелец четырёх флагов. Чистые <code>CharacterCapabilityRules.Resolve</code> выводят <code>CharacterCapabilityState</code> из <code>Dead</code> и <code>CombatActionState</code>: живому персонажу вне <code>Stagger</code> разрешены движение и действие; прыжок дополнительно запрещён во время рывка. <code>Alive</code> обозначает живого персонажа: гравитация, столкновения и продвижение фаз продолжаются при прерывании.</p>
+    <p><code>CanPerformCombatActions</code> разрешает попытку атаки, способности, рывка и смены оружия. Возможность начать конкретное действие определяют отдельно фазовые окна, отмены, стамина и заряды; опора отдельно ограничивает прыжок. Запрет управления останавливает добровольное движение и прыжок; гравитация, воксельные столкновения и расталкивание продолжаются. В общем шаге владельца продолжает считаться и внешний <code>PendingImpulse</code>; подключение импульса моба остаётся отдельной работой.</p>
+    <div class="table-wrap"><table><thead><tr><th>Система</th><th>Читает</th><th>Пишет</th><th>Момент</th></tr></thead><tbody>
+      <tr><td><code>ResolveCharacterCapabilitiesSystem</code></td><td>Dead, CombatActionState</td><td>CanMove, CanPerformCombatActions, CanJump, Alive</td><td>Трижды одним экземпляром фичи и системы: до Mob, после Mob перед Movement, после Health.</td></tr>
     </tbody></table></div>
+    <p>Разрешения подходят для выбора исполнителей. Живость цели проверяется непосредственно при поиске через <code>LivingEntityFinder</code>: существование, активная сущность и текущий <code>Dead</code>. Такая проверка не зависит от времени последнего прохода резолвера.</p>
+
+    <h3>MovementFeature</h3>
+    <p>Эти системы двигают непредсказываемые сущности, в том числе существующих мобов. Игроки имеют тег <code>PredictedMovement</code> и проходят теми же примитивами через чистый шаг ниже. Расталкивание капсул остаётся серверным расчётом по всем бойцам.</p>
+    <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
+      <tr><td>1</td><td><code>ApplyInputToMovementSystem</code></td><td>Input, Direction, CanMove, CanJump</td><td>Direction, JumpSelfRequest</td></tr>
+      <tr><td>2</td><td><code>ApplyMoveDirectionSystem</code></td><td>Direction, MoveSpeed, Velocity, CanMove, Alive</td><td>горизонталь Velocity, нулевая скорость мёртвого тела</td></tr>
+      <tr><td>3</td><td><code>ApplyJumpSystem</code></td><td>JumpSelfRequest, CanJump, Grounded, JumpSpeed, Velocity</td><td>сразу снимает JumpSelfRequest; при разрешённом прыжке пишет Velocity.y и снимает Grounded</td></tr>
+      <tr><td>4</td><td><code>ApplyGravitySystem</code></td><td>Position, Velocity, CapsuleShape, Alive; Flight, CanMove, Grounded</td><td>Velocity.y: управление полётом либо гравитация</td></tr>
+      <tr><td>5</td><td><code>MoveWithVoxelCollisionSystem</code></td><td>Position, Velocity, CapsuleShape, Alive, IWorld</td><td>Position, Velocity</td></tr>
+      <tr><td>6</td><td><code>ResolveCapsuleOverlapsSystem</code></td><td>NetworkId, Position, CapsuleShape, Alive</td><td>Position обеих пар</td></tr>
+      <tr><td>7</td><td><code>MarkGroundedSystem</code></td><td>Position, CapsuleShape, Alive, IWorld</td><td>Grounded</td></tr>
+      <tr><td>8</td><td><code>RotateTowardsMoveDirectionSystem</code></td><td>Direction, Rotation, CanMove, settings</td><td>Rotation мобов</td></tr>
+    </tbody></table></div>
+
+    <h3 id="flight">Полёт к постоянной высоте</h3>
+    <p><code>Flight</code> — серверный компонент обычной сущности моба: <code>TargetHeight</code>, <code>VerticalSpeed</code> и <code>VerticalAcceleration</code>. <code>MobSpeciesDefinition.Locomotion</code> выбирает Ground или Flying. При создании летающий моб поднимается на <code>HoverHeight</code> (у Bat 1.5 м); <code>FlyingSpawnPlacement</code> проверяет весь начальный путь воксельными столкновениями, включая потолок.</p>
+    <p>При <code>Flight &amp;&amp; CanMove</code> тот же <code>ApplyGravitySystem</code> вызывает <code>FlightStep.VerticalSpeedTowards</code>: скорость и ускорение ограничены, торможение ведёт к постоянной высоте. Во время Stagger или смерти подъёмная сила отсутствует; живое прерванное тело падает через обычную гравитацию, <code>MoveWithVoxelCollisionSystem</code> и <code>MarkGroundedSystem</code>. Урона от падения пока нет. На тике конца Stagger CanMove возвращает подъём; Grounded может ещё оставаться true первый тик из-за щупа 0.02 м.</p>
+    <p>Полёт моба не входит в предсказание игрока и не реплицирует Flight. Зритель получает Transform, Grounded и действие; <a href="client.html#stagger">поза падения и опоры</a> использует их. Высота относительно изменяемого рельефа, навигация и выбор высоты над препятствиями ещё впереди.</p>
 
     <h3>DodgeFeature и AbilityFeature</h3>
     <div class="table-wrap"><table><thead><tr><th>Фича</th><th>Система</th><th>Что делает</th></tr></thead><tbody>
@@ -128,15 +148,19 @@ NetworkSyncFeature</code></pre>
     <h3>ProjectileFeature</h3>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
       <tr><td>1</td><td><code>LaunchChargedShotsSystem</code></td><td>ActionState с ReleasedAtTick, инструкция с эффектом заряженного выстрела, Input, catalog, IWorld</td><td>Projectile-entity; при fast-forward — эффекты попадания</td></tr>
-      <tr><td>2</td><td><code>SpawnRequestedProjectilesSystem</code></td><td>ProjectileSpawnRequest от эффекта боевого действия</td><td>Projectile-entity из текущего тика</td></tr>
+      <tr><td>2</td><td><code>SpawnRequestedProjectilesSystem</code></td><td>ProjectileSpawnRequest от эффекта боевого действия</td><td>Projectile-entity; снаряд игрока рождается в заявленном тике и догоняет историю</td></tr>
       <tr><td>3</td><td><code>AdvanceProjectilesSystem</code></td><td>Projectile, Position, Velocity, цели, IWorld</td><td>Position/Velocity, эффекты попадания; уничтожает стрелу</td></tr>
     </tbody></table></div>
+
+    <h3>ZoneFeature</h3>
+    <p><code>SpawnRequestedZonesSystem</code> создаёт зону. <code>EmitZoneEnterEffectsSystem</code> проверяет вход каждый тик, затем <code>EmitZoneStayEffectsSystem</code> выпускает эффекты пребывания по периоду. <code>DestroyExpiredZonesSystem</code> убирает истёкшие зоны; запросы появления снимает Cleanup. Зона использует текущие позы, а не исторический откат.</p>
 
     <h3>HealthFeature</h3>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Условие/данные</th><th>Результат</th></tr></thead><tbody>
       <tr><td>1</td><td><code>ValidateDamageRequestsSystem</code></td><td>валидная величина, существующая живая цель, не будущий tick</td><td>ставит DamageValidated</td></tr>
       <tr><td>2</td><td><code>FilterDamageByPvPSystem</code></td><td>оба PvPEnabled, разные TeamId для player→player</td><td>ставит DamagePvPAccepted</td></tr>
-      <tr><td>3</td><td><code>FilterInvulnerableDamageSystem</code></td><td>spawn protection, dodge phase/i-frames или уже проверенная история</td><td>ставит DamageAllowed</td></tr>
+      <tr><td>2a</td><td><code>FilterParriedDamageSystem</code></td><td>окно парирования на тике удара</td><td>снимает пойманное окно, создаёт ответ, ставит DamageParried</td></tr>
+      <tr><td>3</td><td><code>FilterInvulnerableDamageSystem</code></td><td>неуязвимость из статусов или уже проверенная история</td><td>ставит DamageAllowed</td></tr>
       <tr><td>4</td><td><code>ApplyDamageSystem</code></td><td>DamageAllowed, Health цели</td><td>Health, LastDamagedTick, combat mode, DamageApplied</td></tr>
       <tr><td>4a</td><td><code>ApplyLifestealSystem</code></td><td>применённый урон и открытое окно вампиризма источника</td><td>возвращает источнику долю нанесённого урона</td></tr>
       <tr><td>4b</td><td><code>ApplyHealSystem</code></td><td>HealRequest и живая цель</td><td>Health, не поднимая мёртвых</td></tr>
@@ -154,10 +178,10 @@ NetworkSyncFeature</code></pre>
       <tr><td>4</td><td><code>SendZonesToNewPlayersSystem</code></td><td>живые зоны, новые игроки</td><td>зона с остаточным сроком подключившемуся</td></tr>
       <tr><td>5</td><td><code>SynchronizeCombatFeedbackSystem</code></td><td>подтверждённый урон и парирование</td><td>разовые сообщения косметики</td></tr>
     </tbody></table></div>
-    <p>Состояние сущностей для зрителей эта фича не пишет: его везёт <code>EntityReplicator</code> по компонентам с атрибутом <code>[Replicated]</code>, и систем для этого нет вовсе — см. <a href="networking.html#replicator">репликатор</a>.</p>
+    <p>Состояние сущностей для зрителей переносит отдельный <code>EntityReplicator</code> по компонентам с <code>[Replicated]</code>. После тика он отправляет изменившиеся значения и удаления, новому зрителю — полный набор. Системы и вью читают компоненты и не вызывают репликатор. Transform передаётся отдельно через NetworkTransform — см. <a href="replication.html">доставку состояния</a>.</p>
 
     <h2 id="prediction-step">Почему часть боя не выглядит как системы</h2>
-    <p><code>CombatAction</code>, <code>Dodge</code> и <code>CombatMode</code> имеют компоненты и чистые правила, но отдельных зарегистрированных Feature сейчас не имеют. Их состояние продвигает <code>PlayerSimulationStep</code> внутри FishNet prediction.</p>
+    <p>Предсказываемое состояние игрока продвигает <code>PlayerSimulationStep</code> внутри FishNet prediction: ввод, действие, стамину, движение и поворот. Зарегистрированные <code>DodgeFeature</code> и <code>CombatActionFeature</code> выполняют серверные обязанности — накладывают статус защиты, пишут историю и выпускают инструкции. У моба ту же машину фаз вызывает <code>AdvanceMobActionsSystem</code> из <code>MobFeature</code>, без клиентского replay.</p>
     <div class="callout"><p class="callout-title">Причина</p><p>FishNet откатывает компактное состояние одного владельца, а не весь Entitas-контекст. Действие, стамина, поворот и движение должны пройти одним чистым порядком, иначе обычное движение перезапишет рывок, а replay выполнится из другой боевой фазы.</p></div>
     <div class="flow">
       <div class="flow-step"><strong>Input</strong><small>mode, switch weapon, buffer</small></div>
@@ -166,6 +190,7 @@ NetworkSyncFeature</code></pre>
       <div class="flow-step"><strong>Pose state</strong><small>grounded, yaw, rotation</small></div>
       <div class="flow-step"><strong>Snapshot</strong><small>всё нужное следующему replay tick</small></div>
     </div>
+    <p>Шаг владельца повторно выводит разрешения через <code>CharacterCapabilityRules</code> из восстановленных <code>IsDead</code> и состояния действия. Производные флаги не входят в сетевой снимок. Правила совпадают с серверной ECS, даже когда корневой раннер на чистом клиенте не тикает.</p>
     <p>Многосущностные исходы — расталкивание капсул, melee target selection, damage, projectiles — остаются авторитетными серверными системами. Клиент их не решает.</p>
 
     <h2 id="entity-creation">Как создаётся сущность и получает компоненты</h2>
@@ -184,34 +209,36 @@ NetworkSyncFeature</code></pre>
       <tr><td>Движение</td><td>Position, Rotation, BodyYaw, Velocity, Direction, MoveSpeed, JumpSpeed, CapsuleShape, Input, Grounded=false</td><td>Полный state одного тика; Grounded вычислит мир.</td></tr>
       <tr><td>Статы и способности</td><td>CombatStats, CombatStatModifiers, CombatStatuses, MoveSpeed, PendingImpulse, AbilityLoadout, AbilityCooldowns, AbilityCharges</td><td>Базовая скорость приезжает из настроек игрока, loadout — ссылками из настроек игрока, а в компонент кладутся их номера.</td></tr>
       <tr><td>Внешность</td><td>Appearance</td><td>Уже проверенный authority набор.</td></tr>
-      <tr><td>Action/dodge</td><td>CombatModeUntilTick, EquippedWeaponId, ActionState Neutral, input buffer, stamina, regen block, i-frame boundary</td><td>Prediction snapshot не должен встречать отсутствующие поля.</td></tr>
-      <tr><td>Health/PvP</td><td>Health, last/death/respawn ticks, spawn protection, SpawnPosition, TeamId=0, PvP=false</td><td>HealthFeature и reconcile получают законное начальное состояние.</td></tr>
+      <tr><td>Action/dodge</td><td>CombatModeUntilTick, EquippedWeaponId, CombatActionState, input buffer, stamina, regen block</td><td>Prediction snapshot не должен встречать отсутствующие поля.</td></tr>
+      <tr><td>Health/PvP</td><td>Health, last/death/respawn ticks, SpawnPosition, своя свободная TeamId, PvP=false; статус защиты появления</td><td>HealthFeature и reconcile получают законное начальное состояние.</td></tr>
       <tr><td>Prediction tag</td><td>PredictedMovement=true</td><td>Обычные Movement systems пропускают игрока, чтобы шаг не применился дважды.</td></tr>
     </tbody></table></div>
-    <p>Затем фабрика берёт префаб строго из <code>NetworkManager.SpawnablePrefabs</code>, связывает мост с сущностью через <code>LinkEntity</code>, записывает server-owned body/appearance, регистрирует пару в <code>NetworkObjectRegistry</code> и вызывает <code>ServerManager.Spawn(instance, connection)</code>.</p>
+    <p>Фабрика берёт префаб из <code>NetworkManager.SpawnablePrefabs</code>, связывает мост через <code>LinkEntity</code>, записывает тело, внешность и набор способностей. <code>EntityReplicator.TrackServerEntity</code> получает сущность и серверный NetworkId до спавна. Затем пара регистрируется в <code>NetworkObjectRegistry</code>, и <code>ServerManager.Spawn(instance, connection)</code> назначает владельца.</p>
+
+    <h3>Серверный моб</h3>
+    <p><code>MobEntityFactory</code> в Shared собирает NetworkId, Mob, вид, дом, стаю, форму, здоровье, статы и то же <code>CombatActionState</code>. Серверный <code>MobFactory</code> добавляет сетевой объект с <code>MobNetworkBridge</code> и <code>EntityReplicator</code>. Все мобы имеют команду <code>CombatTeams.CREATURES</code> (255), собственного клиентского prediction нет.</p>
+    <p><code>MobFeature</code> продвигает фазы действия перед движением; повторный проход разрешений сразу открывает движение после истёкшего прерывания. Боевые инструкции исполняются после движения. Фаза <code>Stagger</code> у моба заканчивается при <code>tick >= PhaseEndsAtTick</code>: поздний серверный проход может начать новую атаку в том же тике. После здоровья повторно выводятся разрешения, затем <code>MobServerFeature</code> запускает временную атаку по близкому игроку и убирает тело по сроку. Полное поведение и навигация ещё не реализованы.</p>
 
     <h3>Клиентское зеркало</h3>
-    <p>На чистом клиенте <code>ClientEntityMirror</code> слушает список spawned objects. Для каждого <code>PlayerNetworkBridge</code> создаётся минимальная сущность: <code>NetworkId = FishNet ObjectId</code>, <code>Player</code>, <code>ClientMirror</code>. Компоненты скорости и земли появляются позже из SyncVar.</p>
+    <p>На отдельном клиенте <code>ClientEntityMirror</code> слушает spawned objects и создаёт сущность с <code>ClientMirror</code> для любого объекта с <code>EntityReplicator</code>. Репликатор записывает серверный NetworkId из своего синхронизированного поля и применяет пакеты компонентов. FishNet ObjectId служит ключом клиентского реестра, а игровой NetworkId не заменяет.</p>
     <p>Если объект принадлежит этому клиенту, <code>PlayerNetworkBridge.TryBecomePredicted</code> через <code>PredictedEntityCompleter</code> достраивает зеркало: Position/Rotation/Velocity/Direction/Input/BodyYaw, LocalPlayer, PredictedMovement, combat/dodge/health state и server body. На хосте зеркала не создаются вообще — там уже есть серверные сущности.</p>
 
     <h3>Короткоживущие сущности</h3>
     <div class="grid three">
       <div class="card"><h4>Damage request</h4><p><code>CreateEntity + AddDamageRequest</code>. Теги-фильтры добавляются по pipeline, затем cleanup уничтожает сущность.</p></div>
-      <div class="card"><h4>Melee hit record</h4><p>Ключ source/action/target. Живёт, пока источник остаётся в том же instance действия.</p></div>
+      <div class="card"><h4>Action hit record</h4><p>Ключ source/action/target. Живёт, пока источник остаётся в том же instance действия.</p></div>
       <div class="card"><h4>Projectile</h4><p>Position + Velocity + Projectile metadata. Сервер двигает её до стены, цели или lifetime.</p></div>
     </div>
 
     <h2 id="jenny">Jenny: от класса компонента к удобному API</h2>
     <p>Атрибут <code>[Game]</code> сам по себе не добавляет методы к сущности. Jenny сканирует уже скомпилированную <code>_Project.Shared</code> и генерирует <code>AddHealth</code>, <code>ReplaceHealth</code>, <code>GameMatcher.Health</code>, lookup и context API в <code>Shared/Generated</code>.</p>
-    <pre><code>1. Добавить или изменить *Component в Shared
-2. Дождаться компиляции Unity
-3. Запустить Jenny-Gen.bat gen из корня
-4. Дождаться повторной компиляции Unity
-5. Не править Generated руками</code></pre>
+    <pre><code>Компоненты Shared → свежая _Project.Shared.dll
+                  → Jenny-Gen.bat gen
+                  → Generated API → компиляция потребителей</code></pre>
     <p><code>IgnoreNamespaces = true</code>, поэтому имя компонента обязано быть уникально во всём проекте. Reflection provider требует сначала компиляцию; Roslyn provider сознательно не используется из-за конфликта версий SDK.</p>
 
-    <h2 id="rules">Проверка нового ECS-кода</h2>
-    <ul class="checklist">
+    <h2 id="rules">На чём держится выполнение</h2>
+    <ul>
       <li>Компонент лежит в Shared, содержит только данные и имеет уникальное имя.</li>
       <li>Время выражено абсолютными тиками, а не float-секундами.</li>
       <li>Система делает одно действие и получает зависимости конструктором.</li>
@@ -220,9 +247,9 @@ NetworkSyncFeature</code></pre>
       <li>Однотиковое состояние чистится в <code>ICleanupSystem</code>.</li>
       <li>Фича зарегистрирована в <code>GameplayBootstrap</code> в обоснованном месте.</li>
       <li>Prediction state входит в <code>PlayerSimulationState</code> и reconcile snapshot.</li>
-      <li>Сгенерирован Jenny API и добавлены edit-mode тесты.</li>
+      <li>Jenny создаёт API из свежей Shared.dll; Generated целиком производный.</li>
     </ul>
-    <p>Практический маршрут — <a href="adding-feature.html">«Как добавить новую фичу»</a>. Сетевой путь сущности — <a href="networking.html#spawn">«FishNet → Спавн»</a>.</p>
+    <p>Связи частей — <a href="adding-feature.html">«Из чего состоит фича»</a>. Сетевой путь сущности — <a href="replication.html#spawn">спавн и зеркало</a>.</p>
     <footer class="footer">Исходники: <code>Assets/_Project/Code/Shared/EntitasCore/</code>, <code>Shared/Gameplay/</code>, <code>EntryPoint/GameplayBootstrap.cs</code></footer>
   </article></main>
 </div></body></html>

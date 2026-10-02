@@ -1,59 +1,43 @@
 ---
-paths: ["**/*Components.cs", "**/CommonComponents.cs"]
+paths: ["**/*Components.cs", "**/*Component.cs", "**/ReplicatedAttribute.cs", "**/TypeDrawers/**", "**/Generated/**", "Jenny/**", "Jenny.properties", "Jenny-Gen.bat"]
 ---
 
-# Компоненты Entitas
+# Компоненты и Jenny
 
-> **Грабли этой области — `.claude/pitfalls/entitas-codegen.md`.** Прочитай их до того, как долго дебажить непонятное поведение: половина записей там про то, что в редакторе работает, а в билде нет.
+Грабли: `.claude/pitfalls/entitas-codegen.md`, `.claude/pitfalls/third-party.md`. Решения: `.claude/decisions/architecture.md`.
 
-## Где объявляются
+## Данные
 
-**Только в сборке `_Project.Shared`.** Jenny сканирует именно её (`Entitas.CodeGeneration.Plugins.Assemblies` в `Jenny.properties`) и генерирует один общий `Generated/` внутри неё. Компонент, объявленный в `_Project.Client` или `_Project.Server`, в генерацию не попадёт, и API для него не появится — молча, без ошибки.
-
-Место внутри `Shared`:
-
-- общие для нескольких фич — `EntitasCore/Common/CommonComponents.cs`;
-- принадлежащие одной фиче — `Gameplay/Features/<Name>/<Name>FeatureComponents.cs`.
-
-## Имена уникальны на весь проект
-
-В `Jenny.properties` стоит `IgnoreNamespaces = true`, поэтому namespace в имя сгенерированного API не входит: `PositionComponent` превращается в `entity.AddPosition(...)` независимо от того, где объявлен. **Два компонента с одинаковым именем класса в разных namespace дадут дубли в генерации и ошибку компиляции.** Поэтому имя компонента выбирается уникальным на весь проект: не `HealthComponent` в двух фичах, а `PlayerHealthComponent` и `StructureHealthComponent`. Обоснование выбора — в `.claude/decisions.md`.
-
-## Что внутри
-
-- **Только данные.** Ни методов, ни свойств с логикой, ни конструкторов.
-- **Никаких ссылок на объекты Unity.** Состояние симуляции обязано целиком сниматься снапшотом и восстанавливаться обратно; ссылка на сцену этого не переживёт, а `Shared` вдобавок не имеет права знать про рендер. Соответствие «сущность — объект сцены» держит сервис (`EntityViewRegistry`).
-- **Никаких словарей и коллекций со ссылками** внутри компонента по той же причине.
-- **Векторы — `Unity.Mathematics`** (`float3`, `float2`, `quaternion`), а не `Vector3`: то же представление в памяти, но векторизуется Burst.
-- **Длительности — целые тики**, не секунды: `ReadyAtTick`, `DurationTicks`. Перевод из секунд — `SimulationTime.SecondsToTicks` и только в момент авторинга.
-
-## Имя поля
-
-У компонента с одним значением поле называется `Value` — на нём завязан вид сгенерированного API (`entity.position.Value`). У компонента с несколькими полями имена обычные, по правилам `code-style.md`.
+- Компоненты объявляются только в `_Project.Shared`: Jenny сканирует эту сборку.
+- Общие компоненты — `EntitasCore/Common/CommonComponents.cs`; данные фичи — `Gameplay/Features/<Name>/<Name>FeatureComponents.cs`.
+- Имена классов-компонентов уникальны на весь проект: `IgnoreNamespaces = true` убирает namespace из сгенерированного API.
+- Только данные: без методов, конструкторов, свойств с логикой, ссылок на Unity-объекты, словарей и коллекций со ссылками. Состояние целиком снимается и восстанавливается.
+- Векторы и повороты — `Unity.Mathematics`: `float3`, `float2`, `quaternion`.
+- Игровые сроки — целые тики (`ReadyAtTick`, `DurationTicks`). `SimulationTime.SecondsToTicks` используется при авторинге.
+- Единственное значение называется `Value`; несколько полей — по `code-style.md`.
+- Игровое состояние хранится в компонентах, без статических полей и сервисных синглтонов. Исключение — нативный кэш вокселей `ChunkStore`; `NativeArray` в компонент не кладётся (`voxel-world.md`).
 
 ## Атрибуты
 
-- `[Game]` — контекст. Пока он один; список контекстов задаётся ключом `Entitas.CodeGeneration.Plugins.Contexts`.
-- `[Game, Unique]` — компонент в единственном экземпляре на контекст. Генерирует API на самом контексте: `_game.SetSimulationTick(n)`, `_game.simulationTick.Value`. Годится для оси времени и счётчиков, но **не** для «синглтона с игровым состоянием, которое на самом деле принадлежит сущности».
-- `[PrimaryEntityIndex]` на поле — генерирует поиск сущности по значению (`context.GetEntityWithNetworkId(id)`). Значение обязано быть уникальным, иначе индекс бросит исключение при добавлении второй сущности.
-- Компонент без полей — флаг: генерирует `entity.isGrounded = true`.
+| Атрибут / форма | Контракт |
+|---|---|
+| `[Game]` | Контекст `Game` |
+| `[Game, Unique]` | Один экземпляр на контекст; API контекста. Ось времени и счётчики, не состояние отдельной сущности |
+| `[PrimaryEntityIndex]` на поле | Поиск по значению; повтор значения вызывает исключение |
+| Без полей | Флаг, например `entity.isGrounded` |
+| `[Event(EventTarget.Self)]` | Уведомление вью об изменении; см. `mono-entity-bridge.md` |
+| `[Replicated]` | Данные для зрителей; см. `net-layer.md` |
 
-## После правки компонентов
+Для `[Replicated]` разрешены числа, bool, enum, структуры из них и фиксированные буферы примитивов (кроме bool) внутри структур. Ссылки, строки, массивы и `[Unique]` запрещены.
 
-Порядок обязателен, потому что Jenny читает **скомпилированную** сборку, а не исходники:
+Новый тип `Unity.Mathematics` в компоненте требует отрисовщик в `Code/Editor/TypeDrawers/` по существующему образцу: swizzle-свойства без него вызывают рекурсию инспектора Entitas.
 
-1. написал компонент;
-2. дождался, пока Unity скомпилирует (`recompile_status: completed`);
-3. `./Jenny-Gen.bat gen`;
-4. дождался компиляции ещё раз.
+## Генерация
 
-Пропуск шага 2 даёт генерацию без нового компонента и полчаса недоумения.
-
-## Новый тип из Unity.Mathematics в поле компонента
-
-Завёл компонент с типом, которого раньше в компонентах не было (`float4`, `int3`,
-`float3x3`), — **заведи рядом отрисовщик** в `Assets/_Project/Code/Editor/TypeDrawers/`
-по образцу уже лежащих там. Без него первое же выделение такой сущности в иерархии роняет
-редактор `StackOverflowException`: инспектор Entitas перебирает публичные члены рефлексией,
-а у типов `Unity.Mathematics` есть swizzle-свойства, и рекурсия не заканчивается.
-Подробности — в `.claude/pitfalls/third-party.md`.
+- Генератор — `Jenny/` в корне; конфиг — `Jenny.properties`. Команды из корня: `./Jenny-Gen.bat gen`, `doctor`, `dump`.
+- Вывод — `Assets/_Project/Code/Shared/Generated/`: вручную не править; перед генерацией каталог очищается.
+- Провайдеры рефлексионные: читают `Library/ScriptAssemblies/_Project.Shared`, не исходники.
+- Порядок: компиляция изменённых компонентов → проверить свежую `Library/ScriptAssemblies/_Project.Shared.dll` и наличие новых компонентов в ней → `gen` → повторная компиляция Unity. Один `recompile_status: completed` не доказывает обновление DLL; проверка — `pitfalls/unity-editor.md`.
+- Новый контекст добавляется в `Entitas.CodeGeneration.Plugins.Contexts`; сейчас только `Game`.
+- Roslyn-провайдер (.NET 6 / Roslyn 4.3) не включается с установленным .NET 10 SDK без установки .NET 6 SDK.
+- `Jenny/Jenny/Jenny.Generator.Cli.runtimeconfig.json` содержит `"rollForward": "LatestMajor"` для запуска на .NET 10; после обновления Jenny сохранить настройку.

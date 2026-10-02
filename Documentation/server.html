@@ -1,79 +1,86 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Сервер CubePG: жизненный цикл соединения, сущности, симуляция, бой, мир и синхронизация.">
+<meta name="description" content="Сервер CubePG: создание игроков и мобов, тик симуляции, боевой конвейер, мир и каналы синхронизации.">
 <title>Сервер — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
 <body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
 <main class="content"><article class="page">
-  <section class="hero"><p class="eyebrow">Источник истины</p><h1>Что происходит на сервере</h1><p class="lead">Сервер владеет игровым состоянием, создаёт и удаляет игроков, принимает только намерения, выполняет симуляцию на 30 Гц, проверяет результат и сообщает клиентам то, что им разрешено видеть.</p></section>
+  <section class="hero"><p class="eyebrow">Источник игрового состояния</p><h1>Что происходит на сервере</h1><p class="lead">Сервер создаёт игроков и мобов, выполняет симуляцию на 30 Гц и определяет результат движения и боя. Клиент присылает ввод и прицел; сервер проверяет их и отправляет состояние, с которым сверяется предсказание владельца.</p></section>
 
-  <nav class="toc"><strong>На странице</strong><ul><li><a href="#duties">Обязанности</a></li><li><a href="#boot">Запуск</a></li><li><a href="#player">Игрок</a></li><li><a href="#tick">Тик</a></li><li><a href="#combat">Бой</a></li><li><a href="#world">Мир</a></li><li><a href="#files">Файлы</a></li></ul></nav>
+  <nav class="toc"><strong>На странице</strong><ul><li><a href="#duties">Роль сервера</a></li><li><a href="#boot">Запуск</a></li><li><a href="#player">Игрок</a></li><li><a href="#mobs">Мобы</a></li><li><a href="#tick">Тик</a></li><li><a href="#combat">Бой</a></li><li><a href="#sync">Синхронизация</a></li><li><a href="#world">Мир</a></li><li><a href="#files">Файлы</a></li></ul></nav>
 
-  <h2 id="duties">Что сервер делает — и чего не делает</h2>
-  <div class="split">
-    <div class="card side server"><h3>Делает</h3><ul><li>назначает seed мира и стабильные <code>NetworkId</code>;</li><li>создаёт полные Entitas-сущности игроков;</li><li>исполняет все корневые ECS-фичи;</li><li>проверяет движение, препятствия, атаки, PvP, урон, смерть и respawn;</li><li>решает, какие чанки нужны симуляции;</li><li>спавнит FishNet-объекты и синхронизирует результат.</li></ul></div>
-    <div class="card side client"><h3>Не делает</h3><ul><li>не читает клавиатуру или мышь;</li><li>не доверяет клиентской позиции и попаданию;</li><li>не хранит gameplay state в MonoBehaviour или сервисе;</li><li>не строит меши и mesh colliders чанков;</li><li>не принимает клиентскую косметику за игровой факт;</li><li>не передаёт базовый ландшафт по сети.</li></ul></div>
-  </div>
+  <h2 id="duties">Роль сервера</h2>
+  <p>Состояние игроков, мобов, снарядов и зон хранится в Entitas-компонентах. Сервер выдаёт стабильные <code>NetworkId</code>, ведёт игровые таймеры в тиках, проверяет столкновения, стороны боя, урон, смерть и возрождение. Сетевые объекты представляют эти сущности в FishNet; их MonoBehaviour не заменяют симуляцию.</p>
+  <p>В listen-server сервер и локальный клиент работают в одном процессе: у них общий контекст и мир, но ввод, камера и эффекты относятся к клиенту. В выделенном билде <code>UNITY_SERVER</code> исключает клиентское отображение. Серверная часть не строит меши чанков; в хосте их строит клиентская часть общего процесса.</p>
 
-  <h2 id="boot">Запуск серверной части</h2>
+  <h2 id="boot">Запуск и подключение</h2>
   <div class="flow">
-    <div class="flow-step"><strong>GameplayInstaller</strong><small>Биндит общий контекст, конфиги, world services и server services.</small></div>
-    <div class="flow-step"><strong>NetworkLauncher</strong><small>Запускает <code>ServerManager</code>; host затем запускает и client.</small></div>
-    <div class="flow-step"><strong>Broadcasters</strong><small>Назначают seed, регистрируют сетевые сообщения, считают hash контента.</small></div>
-    <div class="flow-step"><strong>Clock</strong><small><code>TimeManager</code> задаёт 30 тиков/с, <code>NetworkSimulationClock</code> ведёт ECS.</small></div>
+    <div class="flow-step"><strong>Композиция</strong><small><code>GameplayInstaller</code> связывает контекст, настройки и сервисы. <code>GameplayBootstrap</code> собирает корневые ECS-фичи.</small></div>
+    <div class="flow-step"><strong>Соединение</strong><small><code>NetworkLauncher</code> запускает сервер; в режиме host также запускается клиент.</small></div>
+    <div class="flow-step"><strong>Мир</strong><small><code>WorldSeedBroadcaster</code> назначает сид и параметры рельефа при старте сервера.</small></div>
+    <div class="flow-step"><strong>Клиент</strong><small>После загрузки стартовых сцен клиент получает игрока, сид, версию генератора и hash боевого контента с <code>CombatAimParams</code>.</small></div>
   </div>
-  <p>В listen-server клиентская и серверная половины живут рядом, но авторитет не меняется. Проверка выполняется через состояние FishNet managers, а compile-time <code>UNITY_SERVER</code> лишь убирает клиентскую презентацию из выделенного билда.</p>
+  <p>Рукопожатие боевого контента сверяет общие определения до предсказания боя. Данные внешности и визуальные каталоги идут своим путём и не входят в этот hash.</p>
 
-  <h2 id="player">Жизнь игрока на сервере</h2>
-  <div class="table-wrap"><table><thead><tr><th>Момент</th><th>Класс</th><th>Действие</th></tr></thead><tbody>
-    <tr><td>Клиент загрузил стартовые сцены</td><td><code>PlayerSpawner</code></td><td>Просит фабрику создать игрока для connection.</td></tr>
-    <tr><td>Создание</td><td><code>PlayerFactory</code></td><td>Находит поверхность, создаёт полную GameEntity, Unity-префаб, link и server spawn.</td></tr>
-    <tr><td>Работа</td><td><code>PlayerNetworkBridge</code></td><td>Доставляет input, выполняет тот же single-player step и отдаёт reconcile.</td></tr>
-    <tr><td>Общий тик</td><td><code>GameplayBootstrap</code></td><td>Обрабатывает мультисущностные столкновения, melee, projectiles, health и network sync.</td></tr>
-    <tr><td>Отключение</td><td><code>PlayerSpawner</code></td><td>Удаляет Entitas-сущность и соответствующий NetworkObject.</td></tr>
+  <h2 id="player">Жизнь игрока</h2>
+  <div class="table-wrap"><table><thead><tr><th>Событие</th><th>Обработка</th></tr></thead><tbody>
+    <tr><td>Загружены стартовые сцены</td><td><code>PlayerSpawner</code> вызывает <code>PlayerFactory</code> для соединения.</td></tr>
+    <tr><td>Создание</td><td>Фабрика выдаёт <code>NetworkId</code>, выбирает поверхность и команду, создаёт компоненты движения, боя, здоровья, статов и способностей.</td></tr>
+    <tr><td>Сетевой spawn</td><td>Фабрика связывает <code>PlayerNetworkBridge</code> с сущностью, задаёт форму, внешность и loadout, передаёт сущность <code>EntityReplicator</code> и спавнит объект с владельцем.</td></tr>
+    <tr><td>Игра</td><td>Мост выполняет <code>PlayerSimulationStep</code> по командам владельца; общие ECS-системы обрабатывают взаимодействия и авторитетные последствия.</td></tr>
+    <tr><td>Отключение</td><td><code>PlayerFactory</code> удаляет сетевой объект, запись <code>NetworkObjectRegistry</code> и Entitas-сущность.</td></tr>
   </tbody></table></div>
-  <p>Полный стартовый набор компонентов игрока перечислен в <a href="ecs.html#entity-creation">ECS → Создание сущности</a>. Позиция — координата ступней. Внешность проверяет <code>AppearanceAuthority</code>; клиент может просить набор, но сервер валидирует каталог и только затем публикует его.</p>
+  <p><code>Position</code> задаёт координату ступней. <code>AppearanceAuthority</code> проверяет запрошенную внешность по каталогу перед публикацией. Сетевой префаб берётся из коллекции <code>Assets/DefaultPrefabObjects.asset</code>. Состав сущности разобран в <a href="ecs.html#entity-creation">ECS</a>.</p>
 
-  <h2 id="tick">Что происходит каждый серверный тик</h2>
+  <h2 id="mobs">Мобы</h2>
+  <p><code>MobEntityFactory</code> создаёт обычную сущность симуляции: вид, дом, стая, капсула, здоровье, команда и <code>CombatActionState</code>. Серверная <code>MobFactory</code> связывает её с <code>Prefabs/Mob.prefab</code>: <code>NetworkObject</code> без предсказания владельца, серверный <code>NetworkTransform</code>, метка <code>MobNetworkBridge</code> и <code>EntityReplicator</code>. Сущность передаётся репликатору до spawn.</p>
+  <p>Все мобы относятся к <code>CombatTeams.CREATURES</code> (255): они враги игроков независимо от PvP и союзники друг другу. Сейчас <code>MobDebugSpawner</code> создаёт наземного волколака по F2 и летающую мышь по Shift+F2. Клиент отправляет тип намерения, сервер выбирает первый подходящий вид из каталога. Мышь — вид 2, <code>Bat.asset</code> с телом Winged; пока она использует тот же <code>WolfBite</code>. Временный <code>StartMobAttackOnNearbyPlayerSystem</code> запускает укус по ближайшему живому врагу в досягаемости, пропуская невидимых. Полноценного ИИ и лагерей ещё нет. <code>DespawnDeadMobsSystem</code> убирает труп после <code>CorpseTicks</code>.</p>
+
+  <p>Для Flying-вида фабрика добавляет <code>Flight</code> и проверяет начальный подъём через воксели. <code>ApplyGravitySystem</code> держит постоянную высоту от создания, ограничивая вертикальную скорость и ускорение; при Stagger возвращается гравитация и обычные столкновения. После фазы моб поднимается обратно. Это серверная симуляция при 30 Гц, без владельца и PhysX; высота над рельефом ещё не реализована. Подробности — <a href="ecs.html#flight">полёт в MovementFeature</a>.</p>
+
+  <h2 id="tick">Серверный тик</h2>
   <ol>
-    <li>FishNet собирает replicate-команды игроков для текущего тика.</li>
-    <li>Каждый <code>PlayerNetworkBridge</code> применяет команду через <code>PlayerSimulationStep</code>: движение, dodge, action state, локальную коллизию с миром.</li>
-    <li><code>NetworkSimulationClock</code> вызывает корневой <code>ECSRunner</code>.</li>
-    <li><code>SimulationTickFeature</code> продвигает номер тика. Затем идут Movement, Melee, Projectile, Health и NetworkSync в порядке <code>GameplayBootstrap</code>.</li>
-    <li>Системы боя могут создать краткоживущие <code>DamageRequest</code>-сущности. Health pipeline последовательно валидирует их, применяет урон и очищает.</li>
-    <li>NetworkSync переносит итог из Entitas в bridge/Transform и рассылает косметические projectile events.</li>
-    <li>На post-tick каждый owned bridge создаёт reconcile snapshot для владельца.</li>
+    <li>На <code>TimeManager.OnTick</code> FishNet вызывает replicate игрока. <code>PlayerNetworkBridge</code> читает компоненты, выполняет <code>PlayerSimulationStep</code> и записывает результат.</li>
+    <li>На <code>OnPostTick</code> <code>NetworkSimulationClock</code> вызывает <code>ECSRunner.Tick</code> только в серверной роли.</li>
+    <li>Корневая фича обрабатывает общие взаимодействия, боевые инструкции, статусы, статы, эффекты и здоровье.</li>
+    <li>Последний <code>NetworkSyncFeature</code> пишет итоговые position/rotation в сетевые Transform и отправляет разовые события снарядов, зон и боя.</li>
+    <li>После симуляции <code>EntityReplicator</code> отправляет изменения компонентов зрителям; мост игрока снимает <code>PlayerReconcileSnapshot</code> для владельца.</li>
   </ol>
-  <div class="callout"><p class="callout-title">Почему две ступени симуляции</p><p><code>PlayerSimulationStep</code> нужен для prediction одного владельца. Корневые ECS-системы нужны для взаимодействия множества сущностей: стабильной сортировки, лаг-компенсации, общего урона и серверного результата. Нельзя просто запустить весь серверный мир на клиенте.</p></div>
+  <p>Порядок <code>GameplayBootstrap</code>: <code>SimulationTick → CharacterCapabilities → Mob → CharacterCapabilities → Movement → Dodge → Ability → CombatAction → Projectile → Zone → Status → Stats → CombatEffects → Health → CharacterCapabilities → MobServer → NetworkSync</code>.</p>
+  <p>Единый шаг игрока нужен для повторения его команд при откате на клиенте. Корневой проход нужен всему серверному миру: например, для расталкивания сущностей, истории hitbox и применения урона. Предсказываемые игроки не получают второе перемещение от обычных систем движения. Один <a href="ecs.html#character-capabilities">резолвер разрешений</a> выполняется трижды: до фаз мобов, после них перед движением и после здоровья. Истёкшее прерывание сразу разрешает движение; поздние решения мобов видят прерывание, смерть и возрождение текущего тика.</p>
 
-  <h2 id="combat">Как сервер подтверждает бой</h2>
+  <h2 id="combat">Боевой конвейер</h2>
   <div class="flow">
-    <div class="flow-step"><strong>Intent</strong><small>Клиент сообщает кнопку, aim и claimed tick.</small></div>
-    <div class="flow-step"><strong>Action state</strong><small>Сервер проверяет оружие, фазу, буфер, стамину и cooldown в тиках.</small></div>
-    <div class="flow-step"><strong>History</strong><small><code>CombatHistory</code> хранит прошлые позы целей.</small></div>
-    <div class="flow-step"><strong>Hit query</strong><small>Аналитическая фигура проверяется против исторических hitbox и вокселей.</small></div>
-    <div class="flow-step"><strong>Damage pipeline</strong><small>Запрос проходит validity → PvP → invulnerability → apply.</small></div>
-    <div class="flow-step"><strong>Result</strong><small>Health/death становятся серверным состоянием; клиент получает отображение.</small></div>
+    <div class="flow-step"><strong>Намерение</strong><small>Кнопки, взгляд, прицел и <code>ClaimedTick</code> команды.</small></div>
+    <div class="flow-step"><strong>Действие</strong><small>Проверка фазы, буфера, стамины, зарядов и откатов. Фазы ведёт общая <code>CombatActionStateMachine</code>.</small></div>
+    <div class="flow-step"><strong>Инструкции</strong><small>Боевые действия, снаряды и зоны выпускают эффекты по своим триггерам.</small></div>
+    <div class="flow-step"><strong>Цели</strong><small>История <code>CombatHistory</code>, аналитические hitbox и воксели; проверка допустимого окна заявленного тика.</small></div>
+    <div class="flow-step"><strong>Результат</strong><small>Статусы и статы, затем толчок/прерывание/ресурс, затем здоровье и смерть.</small></div>
   </div>
-  <p>Клиентский claimed tick ограничивается допустимым окном. Это лаг-компенсация, а не право клиента выбрать прошлое. Сервер сам определяет цель и величину урона. Подробнее — <a href="combat.html">«Бой»</a>.</p>
+  <p>В <code>HealthFeature</code> запрос урона проходит валидацию, проверку сторон/PvP, парирование и неуязвимость; затем применяются урон, вампиризм и лечение, смерть, регенерация и возрождение. Подтверждение урона создаётся по фактически применённому результату. Парирование отправляется отдельным событием. Подробности — в <a href="combat.html">«Бое»</a>.</p>
+
+  <h2 id="sync">Четыре потока синхронизации</h2>
+  <div class="table-wrap"><table><thead><tr><th>Поток</th><th>Назначение</th></tr></thead><tbody>
+    <tr><td><code>PlayerNetworkBridge</code></td><td>Ввод и prediction/reconcile владельца. Отдельные SyncVar остаются для формы игрока, взгляда, внешности и трёх номеров способностей.</td></tr>
+    <tr><td><code>EntityReplicator</code></td><td>Состояние игроков и мобов для зрителей: компоненты с <code>[Replicated]</code>. Новому зрителю — полный набор, дальше — изменения и удаления после тика.</td></tr>
+    <tr><td><code>NetworkTransform</code></td><td>Серверное положение сетевого объекта. <code>WriteEntityStateToTransformSystem</code> переносит position/rotation из ECS в его Transform.</td></tr>
+    <tr><td>События</td><td>Spawn/cancel снаряда и появление/удаление зоны — через RPC мостов игроков; подтверждённый урон и парирование — broadcast клиентам сессии.</td></tr>
+  </tbody></table></div>
+  <p>Зоны не имеют собственных сетевых объектов. <code>SendZonesToNewPlayersSystem</code> отправляет уже живые зоны подключившемуся игроку с оставшимся сроком. Постоянное состояние бойцов читает отображение из компонентов, а не из боевых SyncVar моста. Отдельная страница объясняет <a href="replication.html">репликацию компонентов</a>; ввод, ownership и откат — <a href="networking.html">FishNet</a>.</p>
 
   <h2 id="world">Серверный мир</h2>
-  <p><code>PlayerResidencySource</code> отдаёт центры вокруг серверных позиций игроков. Радиус симуляции сейчас 2 чанка плюс гистерезис 2; меши не нужны. <code>WorldService</code> генерирует те же базовые блоки по seed, что клиент, потому что движение и попадания проверяются прямо по <code>IWorld</code>.</p>
-  <p>Выделенный сервер получает <code>NullChunkMeshSink</code>. Он держит воксельные данные, но не тратится на Unity Mesh. Базовый terrain не сохраняется и не отправляется: в будущем сохраняться будут только дельты правок.</p>
+  <p><code>PlayerResidencySource</code> задаёт центры вокруг серверных позиций игроков: радиус симуляции 2 чанка, гистерезис выгрузки ещё 2. <code>WorldService</code> генерирует блоки по тому же сиду и параметрам, что клиент. Сервер проверяет движение и попадания по данным <code>IWorld</code>, а не по MeshCollider.</p>
+  <p>У выделенного сервера <code>NullChunkMeshSink</code>: в памяти есть блоки, Unity Mesh не создаются. На хосте один WorldService обслуживает и серверную резидентность, и камеру клиента. Базовый рельеф по сети не отправляется. Правки блоков, хранение дельт и сверка хэша чанка с полным fallback ещё не реализованы.</p>
 
   <h2 id="files">Карта серверных скриптов</h2>
-  <div class="table-wrap"><table><thead><tr><th>Папка / файл</th><th>Назначение</th></tr></thead><tbody>
-    <tr><td><code>Server/Features/Players/</code></td><td>Фабрика, spawn/despawn, настройки игрока, авторитет внешности.</td></tr>
-    <tr><td><code>Server/Net/WorldSeedBroadcaster.cs</code></td><td>Seed, версия генератора и параметры terrain.</td></tr>
-    <tr><td><code>Server/Net/CombatContentBroadcaster.cs</code></td><td>Проверка каталога и handshake его hash/aim params.</td></tr>
-    <tr><td><code>Server/Net/NetworkObjectRegistry.cs</code></td><td>Связь игрового <code>NetworkId</code> с Unity/FishNet-объектом.</td></tr>
-    <tr><td><code>Server/Net/NetworkSyncFeature.cs</code></td><td>Последний этап ECS: entity → bridge/Transform/visual RPC.</td></tr>
-    <tr><td><code>Server/Net/Systems/SynchronizeZoneVisualsSystem.cs</code></td><td>Появление и исчезновение зоны: у неё нет своего сетевого объекта, и без этого сообщения клиент про неё не знает ничего.</td></tr>
-    <tr><td><code>Server/Net/Systems/SendZonesToNewPlayersSystem.cs</code></td><td>Досылает уже стоящие зоны игрокам, подключившимся после их появления, с остаточным сроком.</td></tr>
-    <tr><td><code>Server/World/PlayerResidencySource.cs</code></td><td>Какие чанки должны быть в памяти ради серверной симуляции.</td></tr>
-    <tr><td><code>EntryPoint/NetworkSimulationClock.cs</code></td><td>Включает ECS-тик только в серверной роли.</td></tr>
+  <div class="table-wrap"><table><thead><tr><th>Путь от Assets/_Project/Code/</th><th>Назначение</th></tr></thead><tbody>
+    <tr><td><code>Server/Features/Players/</code></td><td>Создание и удаление игроков, внешний вид, выбор команды и точки появления.</td></tr>
+    <tr><td><code>Server/Features/Mobs/</code></td><td>Сетевые объекты мобов, временный spawn/укус и удаление трупов.</td></tr>
+    <tr><td><code>Server/Net/WorldSeedBroadcaster.cs</code>, <code>CombatContentBroadcaster.cs</code></td><td>Исходные данные мира и рукопожатие боевого контента.</td></tr>
+    <tr><td><code>Server/Net/NetworkObjectRegistry.cs</code></td><td>Связь игрового NetworkId с Transform и мостом любого вида объекта.</td></tr>
+    <tr><td><code>Server/Net/NetworkSyncFeature.cs</code>, <code>Systems/</code></td><td>Transform и разовые визуальные события после симуляции.</td></tr>
+    <tr><td><code>Shared/Net/EntityReplicator.cs</code>, <code>Replication/</code></td><td>Отдельный транспорт компонентов серверной сущности в клиентские зеркала.</td></tr>
+    <tr><td><code>Server/World/PlayerResidencySource.cs</code></td><td>Нужные серверу чанки.</td></tr>
+    <tr><td><code>EntryPoint/GameplayBootstrap.cs</code>, <code>NetworkSimulationClock.cs</code></td><td>Состав фич и запуск фиксированного тика.</td></tr>
   </tbody></table></div>
-  <h2>Мобы</h2>
-<p>Моб — сетевой объект того же устройства, что игрок: префаб <code>Prefabs/Mob.prefab</code> лежит в <code>DefaultPrefabObjects</code>, на корне <code>NetworkObject</code> без предсказания, <code>NetworkTransform</code> с серверным авторитетом, <code>MobNetworkBridge</code> (пустая метка вида объекта) и <code>EntityReplicator</code>. <code>MobFactory</code> собирает сущность через общий <code>MobEntityFactory</code>, выдаёт <code>NetworkId</code> тем же <code>NetworkIdAllocator</code> и передаёт сущность репликатору <strong>до</strong> спавна (<code>EntityReplicator.TrackServerEntity</code>), а <code>NetworkObjectRegistry</code> хранит мосты любых видов (<code>TryGetBridge&lt;TBridge&gt;</code>). Отдельной системы, переносящей состояние моба в мост, нет — зрителям его везёт репликатор; мёртвого моба через <code>CorpseTicks</code> убирает <code>DespawnDeadMobsSystem</code>.</p>
-<p>До поведения шага 7 мобом правят две временные вещи: <code>MobDebugSpawner</code> ставит его по клавише <code>F2</code>, а <code>StartMobAttackOnNearbyPlayerSystem</code> кусает врага в досягаемости, если тот не невидим.</p>
-<footer class="footer">Связанные разделы: <a href="networking.html">FishNet</a> · <a href="ecs.html">ECS</a> · <a href="world.html">генерация мира</a>.</footer>
+  <footer class="footer"><a href="client.html">Клиент</a> · <a href="replication.html">репликация</a> · <a href="networking.html">FishNet</a> · <a href="ecs.html">ECS</a> · <a href="world.html">мир</a>.</footer>
 </article></main></div></body></html>

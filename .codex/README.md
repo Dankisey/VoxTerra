@@ -1,9 +1,33 @@
-# Codex project context
+# Документация проекта для Codex
 
-This directory mirrors the project knowledge kept for Claude Code under `.claude/`, adapted to Codex conventions.
+Вход — [AGENTS.md](../AGENTS.md). Codex читает тематические rules явно по таблице областей; frontmatter paths не обеспечивает автозагрузку.
 
-- `AGENTS.md` is the Codex entry point.
-- `rules/`, `pitfalls/`, `docs/`, and `decisions.md` are semantic mirrors of their `.claude/` counterparts. Shared project changes must update both sides.
-- `hooks.json` and `hooks/` are Codex-native lifecycle hooks; they are not copied back to Claude literally.
-- `config.toml` raises the project-instruction byte limit so the full root `AGENTS.md` fits in Codex context.
-- `environments/` is managed by the Codex app and is not part of the Claude mirror.
+## Где хранить факт
+
+| Файл / каталог | Содержание |
+|---|---|
+| AGENTS.md / CLAUDE.md | Общие ограничения, карта проекта и маршрут чтения |
+| rules/ | Требования по области; frontmatter paths охватывает код, ассеты и инструменты |
+| decisions.md / decisions/ | Индекс и тематические решения: выбор, причина, ограничения, пересмотр |
+| pitfalls/ | Симптом → причина → исправление → проверка |
+| docs/debts.md | Открытые работы, проверки и решения по темам |
+| docs/concept.md | Замысел игры |
+| docs/roadmap-to-mvp.md / plan-*.md | Порядок работ, статус и критерии приёмки |
+| docs/milestones-done.md | Принятые результаты; закрытые планы доступны в git |
+| docs/locomotion-debug-log.md | Регрессии локомоции и количественные замеры |
+| docs/code-style-rewrite.md | Результаты и остаток стилевого переписывания |
+
+Каждый факт подробно описывается в одном месте; в остальных — краткая граница и ссылка. Новый исторический рассказ в root не добавлять. Исправленный долг удалять, не накапливать отметки «сделано». Полезные регрессии сохранять в журнале или pitfalls.
+
+## Зеркала и проверка
+
+Общие Markdown-файлы зеркалятся в .claude; пути и инструкции клиента адаптируются. Настройки и хуки принадлежат своему агенту. Codex environments управляется приложением и не зеркалится.
+
+После правки запусти из корня:
+
+    powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Documentation/check-agent-docs.ps1
+    git diff --check
+
+[Проверка](../Tools/Documentation/check-agent-docs.ps1) сравнивает зеркала, наличие paths, индексы правил и локальные Markdown-ссылки. Из сравнения исключены только пути, имена главных файлов и явные различия загрузки/памяток клиента; смысл проверяется отдельно. Хуки и настройки в это сравнение не входят. Наличие paths не доказывает фактическую загрузку в клиенте.
+
+HTML-сайт объясняет код человеку; порядок поддержки — [documentation.md](rules/documentation.md). Проверки сайта и зеркал выполняются отдельно от проверки фактической реализации.

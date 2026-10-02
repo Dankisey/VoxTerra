@@ -2,20 +2,12 @@
 paths: ["**/.gitattributes", "**/.gitignore"]
 ---
 
-# Грабли: git
+# Git
 
-## Git предупреждает `LF will be replaced by CRLF`
+## LF will be replaced by CRLF
 
-**Симптом.** `git add` печатает по строке на каждый файл: `warning: in the working copy of ..., LF will be replaced by CRLF the next time Git touches it`.
+core.autocrlf=true и text-правила выкладывают CRLF в рабочее дерево, в git нормализуют LF. Предупреждение не означает дифф всего файла. Проверка: `git ls-files --eol`, текстовые блобы i/lf. Почему нет text=auto — [architecture.md](../decisions/architecture.md).
 
-**Причина.** Файл записан с LF, а правило выкладки для него — CRLF (`core.autocrlf = true` плюс `*.cs text` в `.gitattributes`). Предупреждение относится к копии на диске, а не к содержимому коммита: в репозиторий файл уходит нормализованным в LF, то есть ровно таким, каким и должен быть.
+## Редактор добавил незапрошенные изменения
 
-**Что делать.** Ничего. Диффов «весь файл переписан» это не вызывает — нормализация происходит на входе. Проверить факт можно командой `git ls-files --eol`: у всех текстовых файлов должно быть `i/lf`. Почему при этом не добавлен `* text=auto` — в `.claude/decisions.md`.
-
-## Правки редактора попадают в коммит незаметно
-
-**Симптом.** В диффе оказывается `ProjectSettings/ProjectSettings.asset` или `.unity`-сцена, которых никто сознательно не трогал.
-
-**Причина.** Редактор пересобирает свои файлы сам: при перезапуске, при импорте, при выходе из play mode. Один раз так тихо пропала ссылка на `Assets/InputSystem_Actions.inputactions` из `preloadedAssets` (подробности — в `unity-cli.md`).
-
-**Что делать.** Перед коммитом смотреть `git status` целиком, а не только на файлы, которые правил сам. Особое внимание — `ProjectSettings/` и сценам: потери там тихие и вылезают только в билде.
+После импорта/перезапуска/play mode Unity может переписать ProjectSettings и сцены. Перед коммитом читай полный git status и дифф этих файлов. Случай потери InputSystem_Actions из preloadedAssets — [unity-editor.md](unity-editor.md).

@@ -45,7 +45,8 @@
 <tr><td><strong>Reconcile</strong></td><td>Авторитетный серверный snapshot, исправляющий predicted state.</td></tr>
 <tr><td><strong>Replay</strong></td><td>Повтор локально сохранённых input commands после reconcile.</td></tr>
 <tr><td><strong>Rollback</strong></td><td>Возврат к прошлому snapshot для пересчёта; не равен визуальному smoothing.</td></tr>
-<tr><td><strong>SyncVar</strong></td><td>Поле NetworkBehaviour, последнее значение которого FishNet синхронизирует observers.</td></tr>
+<tr><td><strong>SyncVar</strong></td><td>Поле NetworkBehaviour, которое FishNet синхронизирует зрителям. У EntityReplicator переносит NetworkId; у PlayerNetworkBridge остаются специализированные данные тела, взгляда, внешности и слотов. Основное игровое состояние передаётся компонентами.</td></tr>
+<tr><td><strong>NetworkTransform</strong></td><td>Отдельный канал позиции и поворота Unity-объекта с интерполяцией. Не переносит здоровье, статусы или фазу действия.</td></tr>
 <tr><td><strong>RPC</strong></td><td>Удалённый вызов метода. В проекте чаще служит косметическому событию, не игровой истине.</td></tr>
 <tr><td><strong>Entity</strong></td><td>Идентичность Entitas без поведения; её смысл задаёт набор компонентов.</td></tr>
 <tr><td><strong>Component</strong></td><td>Чистые данные одного аспекта entity: Position, Health, Input.</td></tr>
@@ -68,11 +69,12 @@
 <tr><td><strong>DDA</strong></td><td>Пошаговое прохождение луча по voxel grid без mesh collider.</td></tr>
 <tr><td><strong>DI / Extenject</strong></td><td>Сборка объектов и их зависимостей в ProjectContext/SceneContext.</td></tr>
 <tr><td><strong>asmdef</strong></td><td>Unity assembly definition, компиляторно задающая границы ссылок между слоями.</td></tr>
-<tr><td><strong>Репликатор</strong></td><td>Общий <code>EntityReplicator</code> на сетевом префабе: раз в тик шлёт зрителям изменившиеся компоненты с <code>[Replicated]</code>, новому зрителю — полный набор. Системы и вью о нём не знают.</td></tr>
-<tr><td><strong>Реплицируемый компонент</strong></td><td>Компонент с атрибутом <code>[Replicated]</code>: его значение у зрителей совпадает с серверным. Например <code>Health</code>, <code>TeamId</code>, <code>CombatStatuses</code>.</td></tr>
-<tr><td><strong>Зеркало</strong></td><td>Клиентская сущность, повторяющая серверную по реплицированным компонентам. На хосте зеркало — сама серверная сущность.</td></tr>
+<tr><td><strong>Репликатор</strong></td><td>Общий <code>EntityReplicator</code> на префабе игрока или моба: после тика отправляет изменения и удаления компонентов с <code>[Replicated]</code>, новому зрителю — полный набор. Системы и вью его не вызывают. <a href="replication.html">Как он работает</a>.</td></tr>
+<tr><td><strong>Реплицируемый компонент</strong></td><td>Компонент с <code>[Replicated]</code>, серверные изменения которого приходят в клиентскую сущность с задержкой сети. Например <code>Health</code>, <code>TeamId</code>, <code>CombatStatuses</code>. Предсказываемые компоненты владельца пропускаются: их исправляет reconcile.</td></tr>
+<tr><td><strong>Зеркало</strong></td><td>Клиентская сущность с серверным NetworkId и пришедшими компонентами. ClientEntityMirror создаёт её для объекта с EntityReplicator. На хосте клиент читает серверную сущность, отдельной копии нет.</td></tr>
+<tr><td><strong>Моб</strong></td><td>Серверная сущность с Mob, видом, домом и номером стаи; здоровье, форма, статы и действие общие с игроком. Передаётся зрителям через EntityReplicator, собственного prediction не имеет.</td></tr>
 <tr><td><strong>Компонент-запрос</strong></td><td>Просьба к конкретной системе: она его исполняет и удаляет, живёт меньше тика (<code>DamageRequest</code>).</td></tr>
-<tr><td><strong>Селф-запрос</strong></td><td>Запрос на самой сущности о действии над собой, без полей «кто» и «кому»: прыжок (<code>JumpRequest</code>, переименуется в <code>JumpSelfRequest</code>).</td></tr>
+<tr><td><strong>Селф-запрос</strong></td><td>Запрос на самой сущности о действии над собой, без полей «кто» и «кому»: прыжок (<code>JumpSelfRequest</code>), который исполнитель снимает сразу при попытке, включая отказ.</td></tr>
 <tr><td><strong>Компонент-событие</strong></td><td>Факт «это случилось»: читают все желающие, живёт один круг систем и снимается очисткой.</td></tr>
 <tr><td><strong>View</strong></td><td>Client MonoBehaviour/объект, который отображает состояние, но не владеет симуляцией.</td></tr>
 </tbody></table></div>

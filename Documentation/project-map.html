@@ -4,7 +4,7 @@
 <title>Карта проекта — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
 <body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
 <main class="content"><article class="page">
-  <section class="hero"><p class="eyebrow">Проверенный снимок репозитория</p><h1>Карта проекта</h1><p class="lead">Ориентиры для первого дня: чем собран проект, где стартует runtime, какие сборки видят друг друга и куда идти за конкретным поведением.</p><div class="meta-row"><span class="tag">Commit 7bb66e0</span><span class="tag">Снимок: <span data-updated></span></span><span class="tag good">Confidence: high</span></div></section>
+  <section class="hero"><p class="eyebrow">Код, сцена и ассеты</p><h1>Карта проекта</h1><p class="lead">Стек, точки входа, сборки и маршруты к конкретному поведению. Состояние сверено с кодом и ассетами на 2026-10-02.</p><div class="meta-row"><span class="tag">Unity 6000.3.22f1</span><span class="tag warn">M7 открыта</span><span class="tag">Сайт: <span data-updated></span></span></div></section>
 
   <h2>Технологии</h2>
   <div class="table-wrap"><table><thead><tr><th>Область</th><th>Решение</th><th>Версия / роль</th></tr></thead><tbody>
@@ -35,45 +35,71 @@
 ├── Resources/       только обязательное синхронное startup-содержимое
 ├── Settings/        ScriptableObject-конфиги
 ├── Scenes/Gameplay.unity
-├── Prefabs/Player.prefab
-└── Art/             materials, shaders, animation assets</code></pre>
+├── Prefabs/         Player.prefab, Mob.prefab
+└── Art/             materials, shaders, voxel parts, creature rigs</code></pre>
 
   <h2>Стартовая сцена</h2>
   <p>Фактическая игровая сцена — <code>Assets/_Project/Scenes/Gameplay.unity</code>, первая в Build Settings. В ней есть <code>SceneContext</code> с <code>GameplayInstaller</code>, <code>NetworkManager</code>, камера с <code>FollowCamera</code> и свет.</p>
-  <div class="callout warn"><p class="callout-title">Замеченный остаток шаблона</p><p><code>Assets/Scenes/SampleScene.unity</code> сейчас тоже включена второй в Build Settings. Она не является описанной стартовой сценой. Перед релизной сборкой нужно решить, нужна ли она, но эта документационная задача её не меняет.</p></div>
+  <p><code>Assets/Scenes/SampleScene.unity</code> также включена второй в Build Settings; рабочая стартовая сцена — Gameplay.</p>
   <p><code>ProjectContext.prefab</code> из <code>Resources</code> создаёт сквозной контекст и <code>AssetProvider</code>. SceneContext собирает session-scoped мир, ECS, network roles и presentation.</p>
 
-  <h2>NetworkManager и player prefab</h2>
+  <h2>NetworkManager и сетевые префабы</h2>
   <p>NetworkManager содержит FishNet managers, <code>TimeManager</code> на 30 Гц и Tugboat 7770. Код получает его через <code>InstanceFinder</code>: FishNet переносит объект в DontDestroyOnLoad раньше, чем SceneContext успевает обычным образом найти его.</p>
-  <p><code>Player.prefab</code>: на корне <code>NetworkObject</code>, server-authoritative <code>NetworkTransform</code> и <code>PlayerNetworkBridge</code>; внутри <code>Rig</code> как graphical object prediction. Сетевой префаб зарегистрирован в <code>DefaultPrefabObjects.asset</code>, а не Addressables.</p>
+  <div class="table-wrap"><table><thead><tr><th>Префаб</th><th>Сетевой слой</th><th>Отображение</th></tr></thead><tbody>
+    <tr><td><code>Prefabs/Player.prefab</code></td><td><code>NetworkObject</code> с prediction, server-authoritative <code>NetworkTransform</code>, <code>PlayerNetworkBridge</code>, <code>EntityReplicator</code>.</td><td><code>Rig</code> — graphical object сглаживания владельца; тело собирает <code>CharacterAssembler</code>.</td></tr>
+    <tr><td><code>Prefabs/Mob.prefab</code></td><td><code>NetworkObject</code> без владельца и prediction, <code>NetworkTransform</code>, метка <code>MobNetworkBridge</code>, <code>EntityReplicator</code>.</td><td><code>MobView</code> выбирает тело по виду; укус и хвост рассчитываются процедурно.</td></tr>
+  </tbody></table></div>
+  <p>Оба префаба зарегистрированы в <code>Assets/DefaultPrefabObjects.asset</code>. Сервер создаёт сущность и связывает её с репликатором до FishNet Spawn. На отдельном клиенте <code>ClientEntityMirror</code> создаёт зеркало для любого объекта с репликатором; хост использует серверную сущность. Сетевые каналы разделены на <a href="architecture.html#startup">предсказание, Transform, компоненты и события</a>; механизм компонентов разобран в <a href="replication.html">репликации</a>.</p>
 
   <h2>Главные конфиги</h2>
   <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Содержимое</th></tr></thead><tbody>
     <tr><td><code>Settings/World/WorldSettings.asset</code></td><td>Радиусы, budgets, capacity, материалы чанков.</td></tr>
     <tr><td><code>Settings/World/TerrainSettings.asset</code></td><td>Авторитетные параметры генерации.</td></tr>
     <tr><td><code>Settings/Movement/MovementSettings.asset</code></td><td>Скорости и movement tuning.</td></tr>
-    <tr><td><code>Settings/Players/PlayerSettings.asset</code></td><td>Prefab, spawn и форма игрока.</td></tr>
+    <tr><td><code>Settings/Players/PlayerSettings.asset</code></td><td>Скорость, прыжок, форма и стартовые способности игрока.</td></tr>
     <tr><td><code>Settings/Camera/CameraSettings.asset</code></td><td>Free/combat camera, collision и smoothing.</td></tr>
-    <tr><td><code>Settings/Combat/CombatCatalog.asset</code></td><td>Оружие, actions, phases и hit definitions.</td></tr>
+    <tr><td><code>Settings/Combat/CombatCatalog.asset</code></td><td>Определения оружия, действий, эффектов, статусов, статов и снарядов; параметры прицеливания и настройки общего боя.</td></tr>
     <tr><td><code>Settings/Characters/CharacterPartCatalog.asset</code></td><td>Части и presets внешности.</td></tr>
     <tr><td><code>Settings/Combat/WeaponModels/WeaponVisualCatalog.asset</code></td><td>Клиентские модели оружия, их кости и смещения. Авторится руками и пересборкой контента не трогается.</td></tr>
     <tr><td><code>Settings/Combat/Weapons/</code></td><td>По ассету на оружие: <code>Katana.asset</code> и <code>Bow.asset</code>.</td></tr>
-    <tr><td><code>Settings/Combat/{Abilities,DamageTypes,Projectiles,Stats,Statuses}/</code></td><td>По ассету на определение. Пересобираются из кода командой <code>CubePG &gt; Combat &gt; Rebuild Combat Content</code>.</td></tr>
+    <tr><td><code>Settings/Combat/{Abilities,Actions,DamageTypes,EffectSets,Projectiles,Stats,Statuses}/</code></td><td>По ассету на определение. Числа заданы в <code>CombatCatalogDefaults</code>; ассеты пересобирает меню <code>CubePG &gt; Combat &gt; Rebuild Combat Content</code>.</td></tr>
+    <tr><td><code>Settings/Combat/ActionPresentationCatalog.asset</code></td><td>Клиентская поза и визуальные инструкции каждого действия; в хэш боевого контента не входят.</td></tr>
+    <tr><td><code>Settings/Combat/CombatVisualCatalog.asset</code></td><td>Внешний вид снарядов, зон, искр парирования и звёзд прерывания; <code>StaggerStars</code> задаёт вращение и след.</td></tr>
     <tr><td><code>Settings/Combat/Animations/</code></td><td>Позы ударов и выстрела, посчитанные кодом. Клиентские: симуляция про них не знает.</td></tr>
-    <tr><td><code>Settings/Characters/Animation/</code></td><td>Настройки процедурной анимации по частям тела: ноги, руки, корпус, боевые позы.</td></tr>
+    <tr><td><code>Settings/Characters/Animation/</code></td><td>Настройки процедурной анимации по частям тела: ноги, руки, корпус; BodyAnimationSettings содержит HeadStagger и посадку StaggerPose.</td></tr>
     <tr><td><code>Settings/Players/SpawnSettings.asset</code></td><td>Поиск точки появления игрока.</td></tr>
+    <tr><td><code>Settings/Mobs/MobSettings.asset</code></td><td>Виды мобов, срок трупа <code>60</code> тиков и отладочная дистанция спавна <code>6</code> м.</td></tr>
+    <tr><td><code>Settings/Mobs/MobVisualCatalog.asset</code></td><td>Тела видов мобов: Werewolf для волколака, Winged для Bat.</td></tr>
+    <tr><td><code>Settings/Creatures/Werewolf/Werewolf.asset</code></td><td>Видовое тело и процедурные настройки волколака; <code>Idle</code> включает спокойное дыхание, перенос веса, голову и хвост.</td></tr>
+    <tr><td><code>Settings/Mobs/Species/Bat.asset</code></td><td>Вид 2: Flying, зависание 1.5 м, вертикальная скорость 3 м/с и ускорение 12 м/с²; пока действие WolfBite.</td></tr>
+    <tr><td><code>Settings/Creatures/Winged/Winged.asset</code></td><td>Тело мыши, крылья и FlyingStagger: низкая поза с опорой кистями крыльев и задними стопами.</td></tr>
+    <tr><td><code>Settings/Characters/Rigs/</code></td><td><code>CreatureRigDefinition</code>: слоты костей и конечности. Animator, Humanoid и клипов нет.</td></tr>
+  </tbody></table></div>
+
+  <h2>От поведения к скрипту</h2>
+  <div class="table-wrap"><table><thead><tr><th>Вопрос</th><th>Точка входа</th><th>Разбор</th></tr></thead><tbody>
+    <tr><td>Порядок симуляции</td><td><code>EntryPoint/GameplayBootstrap.cs</code>, <code>NetworkSimulationClock.cs</code></td><td><a href="architecture.html#lifecycles">Жизненные циклы</a></td></tr>
+    <tr><td>Шаг владельца и откат</td><td><code>Shared/Net/PlayerNetworkBridge.cs</code>, <code>Shared/Gameplay/PlayerSimulation/PlayerSimulationStep.cs</code></td><td><a href="networking.html#prediction">Предсказание</a></td></tr>
+    <tr><td>Состояние у зрителей</td><td><code>Shared/Net/EntityReplicator.cs</code>, <code>Shared/Net/Replication/</code>, <code>Client/Net/ClientEntityMirror.cs</code></td><td><a href="replication.html#scripts">Репликация</a></td></tr>
+    <tr><td>Создание моба</td><td><code>Shared/Gameplay/Features/Mob/MobEntityFactory.cs</code>, <code>Server/Features/Mobs/MobFactory.cs</code></td><td><a href="flows.html#mob">Поток спавна моба</a></td></tr>
+    <tr><td>Прерывание на экране</td><td><code>Client/Presentation/Combat/StaggerStarsPresentationService.cs</code>, <code>StaggerHeadMotion.cs</code>, <code>CharacterStaggerPose.cs</code></td><td><a href="client.html#stagger">Кубики, голова и посадка</a></td></tr>
+    <tr><td>Спокойная поза волколака</td><td><code>Client/Presentation/Creatures/CreatureIdleMotion.cs</code>, <code>CreaturePoser.cs</code></td><td><a href="client.html#mobs">Тело моба</a></td></tr>
+    <tr><td>Полёт и падение моба</td><td><code>Shared/Gameplay/Features/Movement/FlightStep.cs</code>, <code>Systems/ApplyGravitySystem.cs</code></td><td><a href="ecs.html#flight">Серверная высота и гравитация</a></td></tr>
+    <tr><td>Мышь на земле при Stagger</td><td><code>Client/Presentation/Creatures/FlyingCreatureStaggerPose.cs</code>, <code>GroundWingSupportPose.cs</code></td><td><a href="client.html#stagger">Кисти крыльев и задние стопы</a></td></tr>
+    <tr><td>Моб на экране</td><td><code>Client/Presentation/Mobs/MobView.cs</code>, <code>MobViewRegistry.cs</code></td><td><a href="client.html">Клиент</a></td></tr>
   </tbody></table></div>
 
   <h2>Проверки и инструменты</h2>
-  <div class="status-line"><strong>Тесты</strong><span>Почти все edit-mode; последний полный результат после M5 step 8 — 273/273.</span></div>
+  <div class="status-line"><strong>Тесты</strong><span>Последний зафиксированный полный прогон — 818/818 edit-mode, 17.16 с, 2026-10-02; failed/skipped/inconclusive = 0.</span></div>
+  <div class="status-line"><strong>Windows-сборка</strong><span>Windows Development x64: <code>Builds/CubePG.exe</code> успешно собрана 2026-10-02, <strong>190212443 байт</strong>, ошибок сборки 0. Два предупреждения: пустой id профиля Addressables (ProfileValueReference) и отсутствие RuntimePipelineConfig у моста Pipeline. Вид двух Stagger-поз принят; второй клиент и сложный рельеф ещё не проверены.</span></div>
   <div class="status-line"><strong>Jenny</strong><span><code>./Jenny-Gen.bat doctor</code> и <code>./Jenny-Gen.bat gen</code> после первой Unity-компиляции компонентов.</span></div>
-  <div class="status-line"><strong>Editor control</strong><span>Unity CLI 1.0.0-beta.6 и CoplayDev Unity MCP 10.0.0 через stdio bridge.</span></div>
-  <div class="status-line"><strong>Current work</strong><span>M5 combat закрыта 2026-09-25, M6 тела существ — 2026-09-29; следующая веха — M7, мобы и ИИ.</span></div>
+  <div class="status-line"><strong>Editor control</strong><span>Unity CLI 1.0.0-beta.8, пакет <code>com.unity.pipeline</code> 0.8.0-exp.1; CoplayDev Unity MCP 10.0.0 через stdio.</span></div>
+  <div class="status-line"><strong>Текущая веха</strong><span>M7 открыта: шаги 1–4 сделаны, КП2 принята 2026-10-02. Волколак и Bat в симуляции и сети; F2 ставит наземного, Shift+F2 — летающего моба перед игроком; временная система кусает ближайшего живого врага в досягаемости, пропуская невидимых. Навигация, поведение, стаи и лагеря запланированы.</span></div>
 
   <h2>Что пока не решено</h2>
-  <p>Полный набор классов/оружия/способностей, точные числа прогрессии, POI generation across chunks, источник строительных блоков острова, teleport restrictions, map region size, дальний LOD, окончательные server budgets, доставка билдов, NAT/matchmaking и storage backend мира. Не закрепляй такие решения в коде молча.</p>
+  <p>Открыты полный набор классов и контента, числа прогрессии, структуры POI на границах чанков, источник строительных блоков острова, ограничения телепорта, размер региона и карта, дальний LOD, серверные бюджеты, доставка билдов, NAT/matchmaking и хранение мира. Текущая частота — 30 Гц; возможный пересмотр зависит от нагрузки. Состав MVP расходится с порядком POI/чекпойнта в M15 и островов в M17; развилки ещё не согласованы.</p>
 
   <h2>Источники этой карты</h2>
-  <p>Проверены <code>ProjectVersion.txt</code>, <code>Packages/manifest.json</code>, asmdef, Build Settings, Gameplay scene, Player prefab, installers/bootstrap, сетевые bridge/broadcasters/receivers, server factory, ECS features/systems, world pipeline, tests, <code>AGENTS.md</code>, <code>CLAUDE.md</code>, rules, decisions, pitfalls, concept и roadmap.</p>
-  <footer class="footer">Следом: <a href="architecture.html">как всё связано</a> · <a href="maintenance.html">как держать карту актуальной</a>.</footer>
+  <p>Версии и сцены: <code>ProjectSettings/ProjectVersion.txt</code>, <code>Packages/manifest.json</code>, <code>EditorBuildSettings.asset</code>. Runtime: <code>GameplayInstaller</code>, <code>GameplayBootstrap</code>, фабрики, bridge/replicator/mirror, sync-системы, префабы и настройки мобов. Даты приёмки и полный прогон приведены выше как записанные результаты.</p>
+  <footer class="footer">Следом: <a href="architecture.html">как всё связано</a> · <a href="maintenance.html">О справочнике</a>.</footer>
 </article></main></div></body></html>

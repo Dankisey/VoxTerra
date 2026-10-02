@@ -5,20 +5,21 @@
       ["architecture.html", "Архитектура"],
       ["project-map.html", "Карта проекта"]
     ]],
-    ["Runtime", [
+    ["Как работает игра", [
       ["ecs.html", "ECS и сущности"],
       ["networking.html", "FishNet и синхронизация"],
+      ["replication.html", "Репликация компонентов"],
       ["server.html", "Сервер"],
       ["client.html", "Клиент и отображение"],
       ["world.html", "Воксельный мир"],
       ["combat.html", "Бой"]
     ]],
-    ["Практика", [
+    ["Связи и справка", [
       ["flows.html", "Сквозные процессы"],
-      ["adding-feature.html", "Как добавить фичу"],
+      ["adding-feature.html", "Устройство фичи"],
       ["decisions.html", "Принятые решения"],
       ["glossary.html", "Словарь"],
-      ["maintenance.html", "Поддержка документации"]
+      ["maintenance.html", "О справочнике"]
     ]]
   ];
 
@@ -36,6 +37,6 @@
   }
 
   document.querySelectorAll("[data-updated]").forEach(node => {
-    node.textContent = "29 сентября 2026";
+    node.textContent = "2 октября 2026";
   });
 })();

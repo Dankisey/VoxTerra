@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Ключевые архитектурные и продуктовые решения CubePG с причинами и последствиями."><title>Принятые решения — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
 <body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside><main class="content"><article class="page">
-<section class="hero"><p class="eyebrow">Не только «что», но и «почему»</p><h1>Ключевые решения</h1><p class="lead">Краткая человеческая версия действующих решений. Нормативный первоисточник — зеркальные <code>.codex/decisions.md</code> и <code>.claude/decisions.md</code>; при расхождении правы они и правила проекта.</p></section>
+<section class="hero"><p class="eyebrow">Выбор и его причины</p><h1>Ключевые решения</h1><p class="lead">Почему симуляция, сеть, мир и отображение устроены так. Принятый выбор и работающая реализация различаются: будущие части отмечены явно.</p></section>
 
 <h2>Архитектура</h2>
 <details open><summary>Симуляция только на сервере</summary><p>Иначе два клиента могут получить разные результаты или подделать состояние. Клиент предсказывает только собственного игрока ради отзывчивости, а серверный reconcile всегда побеждает.</p></details>
-<details><summary>Entitas и сеть разделены</summary><p>Gameplay model должна тестироваться и переигрываться без транспорта, а FishNet должен меняться без переписывания компонентов. Цена — явные bridge и sync systems; это осознанная плата за границу.</p></details>
+<details><summary>Entitas и сеть разделены</summary><p>Симуляция тестируется и переигрывается без транспорта. Сетевой слой переносит данные через мосты и отдельный <code>EntityReplicator</code>; системы и вью не вызывают его. Цена — явные контракты на границах.</p></details>
 <details><summary>Один чистый PlayerSimulationStep</summary><p>Если сервер и prediction имеют две формулы движения/действия, они неизбежно расходятся. Одна функция выполняется на обоих путях и принимает полный snapshot state.</p></details>
 <details><summary>Стабильный NetworkId и сортировка</summary><p>Порядок создания Entitas entities различается на машинах. Любой результат, зависящий от обхода, сначала сортирует по серверному id.</p></details>
 
@@ -14,6 +14,7 @@
 <details><summary>Клиент отправляет намерение</summary><p>«Нажал атаку в тик T в направлении D» можно проверить. «Попал в X на N» уже содержит результат и позволяет читеру обойти правила.</p></details>
 <details><summary>Network prefab не через Addressables</summary><p>FishNet идентифицирует prefab из своей коллекции. Addressables может дать вторую копию ассета, которую runtime не узнает как зарегистрированный сетевой prefab.</p></details>
 <details><summary>Косметическое prediction разрешено</summary><p>Мгновенные VFX/цифры/projectile улучшают ощущение. Они получают dedupe/cancel и не меняют авторитетный Health или мир.</p></details>
+<details><summary>Состояние зрителей передаёт общий репликатор</summary><p>Компонент с <code>[Replicated]</code> попадает в общий канал состояния игрока или моба: после тика изменения, при появлении нового зрителя полный набор. Отдельные поля моста для каждого здоровья, статуса или действия больше не нужны. Prediction владельца, передача Transform через NetworkTransform и разовые косметические события сохраняют свои каналы. У владельца предсказываемые компоненты восстанавливает reconcile, поэтому репликатор пропускает их. Подробности — <a href="replication.html">доставка компонентов</a>.</p></details>
 
 <h2>Время, физика и бой</h2>
 <details open><summary>30 Гц и всё gameplay-время в тиках</summary><p>Целые тики точно восстанавливаются в snapshot/replay и не накапливают float drift. Seconds остаются только отображением и authoring-конвертацией.</p></details>
@@ -22,14 +23,14 @@
 <details><summary>Data-driven actions и atomic effects</summary><p>Каталог отделяет combat content от state machine. Один эффект имеет одного исполнителя, чтобы prediction/server не применили его дважды.</p></details>
 
 <h2>Воксельный мир</h2>
-<details open><summary>Seed локально, по сети только delta</summary><p>Передавать бесконечный terrain невозможно и бессмысленно. Клиент получает seed/params/version, строит базу сам; сеть и persistence платят только за редкие изменения.</p></details>
+<details open><summary>Базовый мир строится из сида</summary><p>Клиент получает сид, параметры и версию, затем генерирует базовые блоки сам. Принято передавать и сохранять только дельты правок; их реализация относится к M13. Обязательный сетевой fallback по несовпадению хэша базового чанка ещё не реализован. Полные чанки на диск не сохраняются.</p></details>
 <details><summary>Побитовый детерминизм генератора</summary><p>В отличие от обычного prediction, здесь сервер не присылает коррекцию каждого блока. Поэтому strict float, запрет трансцендентных функций/rsqrt/fast math и golden hash являются условием корректности.</p></details>
 <details><summary>ChunkStore — сервисное исключение из ECS</summary><p>Native voxel arrays слишком велики и не подходят component pool. База выводится из seed, значит store — cache; будущие deltas являются настоящим состоянием и должны сохраняться отдельно.</p></details>
 <details><summary>Mesh не участвует в collision</summary><p>Правка блока иначе перестраивала бы дорогой mesh collider. Все проверки идут напрямую по voxel data; Mesh существует только для картинки.</p></details>
 
 <h2>Presentation и контент</h2>
 <details open><summary>Арматура описана данными + voxel parts + процедурная поза</summary><p>С вехи M6 гуманоидного аватара и <code>Animator</code> нет: аватар бывает только у двуногих. Какие кости в каких слотах и какие конечности у вида, говорит ассет <code>CreatureRigDefinition</code>; игрок и существа идут одним путём. Составные voxel parts сохраняют кастомизацию, а стопы, тело, руки, удары и крылья считает код — клипов у боевых действий нет.</p></details>
-<details><summary>Полёт — режим позы, а не вид</summary><p>Крыло — конечность в том же описании арматуры, что и ноги, а «в воздухе или на земле» приходит в <code>CreaturePoser.Pose</code> входом. Так одно существо может и летать, и ходить — это условие пользователя под будущих маунтов. Летучая мышь M6 просто всегда в воздухе.</p></details>
+<details><summary>Отображение полёта — режим позы</summary><p>Крыло — конечность в том же описании арматуры, что и ноги, а опора и запрос полёта приходят в <code>CreaturePoser</code> входом. Одно существо может летать и ходить. Клиентский пробник M6 отдельно показывает обычный полёт; сетевой Bat M7 имеет серверный <a href="ecs.html#flight">Flight к постоянной высоте</a>, теряет подъёмную силу при Stagger и использует существующий Grounded для <a href="client.html#stagger">опоры крыльев на земле</a>. Следование высоте над рельефом и навигация ещё открыты.</p></details>
 <details><summary>Два режима камеры без lock-on</summary><p>Free camera удобна исследованию; combat shoulder делает направление атаки ясным. Тело следует движению в free и look yaw в combat.</p></details>
 <details><summary>Addressables для контента с первого дня</summary><p>Асинхронная загрузка по адресам/labels нужна растущему миру. <code>Resources</code> ограничен тем, что обязательно доступно синхронно на старте.</p></details>
 <details><summary>R3 не входит в gameplay ECS</summary><p>Entitas systems/events уже задают реакцию в симуляции и лучше подходят snapshot/replay. R3 остаётся для UI, meta и services.</p></details>
@@ -41,9 +42,10 @@
 <tr><td>Не загруженная область</td><td>Ниже/сбоку отвечает Stone, выше потолка — Air.</td><td>Симуляция не выпускает entity в пустоту; небо остаётся открытым.</td></tr>
 <tr><td>Streaming</td><td><code>WorldService</code> в frame loop, не ECS; client camera и server players — разные residency sources.</td><td>Jobs и uploads имеют кадровые budgets, а серверу не нужны Mesh.</td></tr>
 <tr><td>Множество миров</td><td>Архитектурно нужны main world + instances; сейчас session содержит один <code>WorldService</code>.</td><td>Инстансы обязательны, но преждевременный multi-world container усложнил бы текущую веху.</td></tr>
-<tr><td>Meshing</td><td>Собственный Shared job, face culling/AO/water submesh; без greedy/LOD до замеров.</td><td>Тестируемость и отсутствие зависимости от GameObject; оптимизация только по профилю.</td></tr>
+<tr><td>Meshing</td><td>Собственный Shared job, отсечение граней, AO и отдельный сабмеш воды; без greedy/LOD.</td><td>Замер M3 не потребовал этих оптимизаций. Рост радиуса или появление структур — повод повторить замер.</td></tr>
 <tr><td>Шум</td><td><code>Unity.Mathematics.noise.snoise</code> + свои октавы.</td><td>Burst-native и совместим с детерминистскими ограничениями; FastNoiseLite не подошёл по типу/API/asmdef.</td></tr>
-<tr><td>Навигация</td><td>Собственный A* по voxel grid.</td><td>Граф уже задан блоками, сразу реагирует на правки и детерминирован на сервере.</td></tr>
+<tr><td>Навигация</td><td>Принят собственный A* по вокселям и граф связности по подчанкам; реализация впереди в M7.</td><td>Граф задан блоками и должен реагировать на разрушение; размер агента входит в проверку проходимости.</td></tr>
+<tr><td>Поведение моба</td><td>Принят ООП-граф без изменяемых полей, данные текущего состояния в компоненте; полное ИИ ещё не реализовано.</td><td>Решение тестируется как функция входа, готовых результатов навигации и детерминированной случайности; намерение уходит запросом.</td></tr>
 <tr><td>DI</td><td>Extenject вместо VContainer.</td><td>Согласованная composition модель и scene installers; gameplay state всё равно не хранится в container.</td></tr>
 <tr><td>Serialization</td><td>FishNet serializer для сети, MemoryPack для диска.</td><td>У транспорта и persistence разные контракты и требования к совместимости.</td></tr>
 <tr><td>Input</td><td>Устройства в Client, перевод camera axes в world direction — в Shared.</td><td>Server/replay не зависят от hardware, формула направления остаётся единой.</td></tr>
@@ -72,5 +74,5 @@
 
 <h2>Игровая рамка</h2>
 <p>Мир бесконечный и бесшовный, но личные острова — отдельные pocket worlds. В общем мире блоки ломают, строят на острове. Прогресс ведут уровни, очки способностей, одна class branch, location tiers и bosses-gates. Бой коротко-коммитный: moveset задаёт оружие, способности — класс; stamina расходует только dodge. PvP opt-in.</p>
-<footer class="footer">Полные аргументы и отклонённые альтернативы: <code>.codex/decisions.md</code>. Реализация: <a href="architecture.html">архитектура</a>.</footer>
+<footer class="footer">Как решения связаны с кодом: <a href="architecture.html">архитектура</a> · <a href="replication.html">репликация</a> · <a href="world.html">воксельный мир</a>.</footer>
 </article></main></div></body></html>

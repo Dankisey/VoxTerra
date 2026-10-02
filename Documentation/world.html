@@ -1,86 +1,85 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Воксельный мир CubePG: seed, детерминированная генерация, ChunkStore, streaming, meshing и collision.">
+<meta name="description" content="Воксельный мир CubePG: сид, генерация, память чанков, загрузка, построение меша и столкновения.">
 <title>Воксельный мир — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
 <body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
 <main class="content"><article class="page">
-  <section class="hero"><p class="eyebrow">От seed до Mesh</p><h1>Воксельный мир</h1><p class="lead">Бесконечный базовый мир одинаково выводится на сервере и клиенте из seed. По сети он не едет. Shared-код хранит, генерирует и мешит чанки; клиент загружает Mesh, сервер использует блоки для симуляции.</p></section>
+  <section class="hero"><p class="eyebrow">От сида до меша</p><h1>Воксельный мир</h1><p class="lead">Сервер и клиент строят один и тот же базовый ландшафт из сида и параметров рельефа. По сети передаются исходные данные генерации. Общий код хранит блоки и строит геометрию; клиент показывает меши, сервер проверяет движение и бой по самим блокам.</p></section>
 
-  <nav class="toc"><strong>На странице</strong><ul><li><a href="#model">Модель</a></li><li><a href="#seed">Seed</a></li><li><a href="#generation">Генерация</a></li><li><a href="#storage">Хранение</a></li><li><a href="#streaming">Streaming</a></li><li><a href="#meshing">Meshing</a></li><li><a href="#collision">Коллизии</a></li><li><a href="#files">Файлы</a></li></ul></nav>
+  <nav class="toc"><strong>На странице</strong><ul><li><a href="#model">Координаты</a></li><li><a href="#seed">Сид и сеть</a></li><li><a href="#generation">Генерация</a></li><li><a href="#storage">Память</a></li><li><a href="#streaming">Загрузка</a></li><li><a href="#meshing">Меш</a></li><li><a href="#collision">Столкновения</a></li><li><a href="#future">Что ещё не реализовано</a></li><li><a href="#files">Файлы</a></li></ul></nav>
 
   <h2 id="model">Геометрия и координаты</h2>
   <div class="grid four">
-    <div class="card"><h3>Блок</h3><p>1 unit = 1 метр. Целочисленная voxel coordinate называет блок.</p></div>
-    <div class="card"><h3>Чанк</h3><p><code>32 × 32 × 32</code> блоков, 32 768 voxels.</p></div>
-    <div class="card"><h3>Высота</h3><p>256 блоков, то есть 8 вертикальных слоёв; потолок расширяем.</p></div>
-    <div class="card"><h3>Дальность</h3><p>Клиент 8 чанков, сервер 2; сверху добавлен unload hysteresis 2.</p></div>
+    <div class="card"><h3>Блок</h3><p>1 юнит Unity = 1 метр. Блок задаётся целочисленной координатой.</p></div>
+    <div class="card"><h3>Чанк</h3><p><code>32 × 32 × 32</code> блока, всего 32 768.</p></div>
+    <div class="card"><h3>Высота</h3><p>256 блоков, 8 слоёв чанков. Параметры рельефа не зависят от высоты потолка.</p></div>
+    <div class="card"><h3>Дальность</h3><p>Вокруг камеры — 8 чанков, вокруг серверного игрока — 2. Данные блоков сохраняются до выхода ещё на 2 чанка дальше.</p></div>
   </div>
-  <p>Преобразования world ↔ chunk ↔ local index централизованы в <code>ChunkCoordinates</code>. Особенно важен floor division для отрицательных координат: обычное усечение к нулю ломает чанк слева от origin.</p>
+  <p><code>ChunkCoordinates</code> переводит мировую координату блока в чанк и локальную координату. Сдвиг на 5 бит даёт нужное округление вниз и при отрицательных значениях: блок <code>x = −1</code> лежит в чанке <code>x = −1</code>, а не в нулевом. Маска выделяет координату внутри чанка.</p>
 
-  <h2 id="seed">Почему мир не передаётся</h2>
+  <h2 id="seed">Почему базовый мир не передаётся</h2>
   <div class="flow">
-    <div class="flow-step"><strong>Server settings</strong><small><code>TerrainSettings.asset</code> задаёт числа рельефа.</small></div>
-    <div class="flow-step"><strong>Session seed</strong><small><code>WorldSeedBroadcaster</code> назначает seed и generator version.</small></div>
-    <div class="flow-step"><strong>Handshake</strong><small><code>WorldSeedMessage</code> отправляет seed + <code>TerrainParams</code>.</small></div>
-    <div class="flow-step"><strong>Client validate</strong><small>Receiver проверяет версию и параметры.</small></div>
-    <div class="flow-step"><strong>Local generation</strong><small>Обе стороны получают те же базовые voxels.</small></div>
+    <div class="flow-step"><strong>Настройки</strong><small>Сервер читает параметры рельефа из <code>TerrainSettings.asset</code>.</small></div>
+    <div class="flow-step"><strong>Сессия</strong><small><code>WorldSeedBroadcaster</code> назначает сид при запуске. В <code>WorldSettings.asset</code> сейчас 12345; ноль означает случайный сид.</small></div>
+    <div class="flow-step"><strong>Сообщение</strong><small><code>WorldSeedMessage</code> передаёт сид, версию генератора и <code>TerrainParams</code>.</small></div>
+    <div class="flow-step"><strong>Приём</strong><small><code>WorldSeedReceiver</code> сверяет версию. При несовпадении соединение разрывается.</small></div>
+    <div class="flow-step"><strong>Генерация</strong><small>Клиент начинает строить чанки после получения этих данных; сервер строит их тем же кодом.</small></div>
   </div>
-  <p>Сеть в будущем несёт только delta: изменённые блоки относительно генератора. Сервер также должен отправлять hash чанка; несовпавший клиент запросит полный чанк как аварийную коррекцию. Базовые чанки на диск не пишутся.</p>
+  <p>Сетевого потока базовых блоков сейчас нет. Дельты правок и сверка хэшей чанков относятся к будущему расширению, описанному <a href="#future">ниже</a>.</p>
 
-  <h2 id="generation">Детерминированная генерация</h2>
-  <p><code>TerrainShape</code> версии 2 вычисляет высоту поверхности, слои материала, воду до sea level и пещеры по трёхмерному шуму. Октавы строятся поверх <code>Unity.Mathematics.noise.snoise</code>. <code>TerrainGenerationJob</code> работает Burst-native.</p>
-  <div class="split">
-    <div class="card side shared"><h3>Разрешено</h3><ul><li>целочисленный hash;</li><li><code>+ - * /</code>;</li><li><code>sqrt</code> и <code>lerp</code>;</li><li>Burst <code>FloatMode.Strict</code>;</li><li>явная нормализация через <code>sqrt</code>;</li><li>золотой hash test генератора.</li></ul></div>
-    <div class="card side server"><h3>Запрещено</h3><ul><li><code>sin</code>, <code>cos</code>, <code>pow</code>, <code>exp</code>;</li><li><code>rsqrt</code>;</li><li><code>math.normalize</code> в генераторе;</li><li>fast-math и неявный FMA;</li><li><code>UnityEngine.Random</code>;</li><li>платформозависимая библиотека шума.</li></ul></div>
-  </div>
-  <p>Причина жёсткости: здесь сервер не присылает положение каждого блока. Один отличающийся бит способен дать клиенту проход там, где сервер видит камень.</p>
+  <h2 id="generation">Как строится рельеф</h2>
+  <p><code>TerrainShape</code> версии 2 вычисляет высоту поверхности по слоям шума <code>Unity.Mathematics.noise.snoise</code>. Под поверхностью лежат почва и камень, на берегу — песок; над низкой поверхностью вода заполняет пространство до уровня моря. Пещеры вырезаются трёхмерным шумом ниже поверхности и остаются сухими под морем.</p>
+  <p><code>TerrainGenerationJob</code> выполняется в Burst с <code>FloatMode.Strict</code> и <code>FloatPrecision.High</code>. Сид смешивается целочисленным <code>IntegerHash</code>; расчёт избегает платформенных трансцендентных функций и приближённой нормализации. Это сохраняет одинаковые блоки на обеих сторонах: расхождение генерации означало бы, например, проход у клиента и камень у сервера.</p>
+  <p>Тест <code>Terrain_MatchesGoldenHash</code> сравнивает результат с эталонным хэшем. Это проверка изменения генератора в тестах, а не сетевая сверка чанков между машинами.</p>
 
-  <h2 id="storage">ChunkStore</h2>
-  <p><code>ChunkStore</code> — сознательное исключение из «всё состояние в Entitas». 32 768 блоков в компонент не помещаются разумно, а <code>NativeArray</code> несовместим с component pool. Базовый terrain однозначно выводится из seed, поэтому хранилище — кэш вычисления; gameplay-состоянием станут только будущие дельты.</p>
-  <div class="table-wrap"><table><thead><tr><th>Приём</th><th>Зачем</th></tr></thead><tbody>
-    <tr><td>Uniform chunk одним байтом</td><td>Полностью air/stone-чанк не занимает voxel slot.</td></tr>
-    <tr><td>Палитра 4 бита</td><td>Два voxel index в байте; до 16 block types на чанк.</td></tr>
-    <tr><td>Пул фиксированных slots</td><td>Native memory предсказуема и подходит Jobs/Burst.</td></tr>
-    <tr><td><code>ChunkStoreView</code></td><td>Read-only форма данных, которую безопасно получает job.</td></tr>
-    <tr><td>Неresident/below = Stone</td><td>Симуляция не выпускает игрока в ещё не загруженную пустоту.</td></tr>
-    <tr><td>Above world = Air</td><td>Небо не превращается в твёрдую крышку.</td></tr>
+  <h2 id="storage">Память чанков</h2>
+  <p><code>ChunkStore</code> держит блоки в нативной памяти вне Entitas-компонентов. Базовый ландшафт восстанавливается из сида, поэтому это кэш генерации. Сущности симуляции обращаются к нему через <code>IWorld</code>; задания получают <code>ChunkStoreView</code> для чтения тех же данных.</p>
+  <div class="table-wrap"><table><thead><tr><th>Представление</th><th>Устройство</th></tr></thead><tbody>
+    <tr><td>Однородный чанк</td><td>Хранится тип блока одним байтом в таблице чанков; слот под массив блоков не занимает.</td></tr>
+    <tr><td>Неоднородный чанк</td><td>Палитра до 16 типов, индекс блока — 4 бита. Два индекса в байте, 16 КиБ упакованных данных на чанк.</td></tr>
+    <tr><td>Пул памяти</td><td>В текущем ассете 3072 слота: 48 МиБ под упакованные блоки плюс палитры и служебные таблицы. Память резервируется при создании хранилища.</td></tr>
+    <tr><td>Незагруженный чанк и область ниже мира</td><td><code>GetBlock</code> возвращает камень: симуляция не проваливается в ещё не созданные данные.</td></tr>
+    <tr><td>Область выше мира</td><td><code>GetBlock</code> возвращает воздух, не создавая твёрдую крышку неба.</td></tr>
   </tbody></table></div>
 
-  <h2 id="streaming">WorldService и streaming</h2>
-  <p><code>WorldService</code> — не ECS-система, а Zenject <code>ITickable</code> с порядком <code>-100</code>. Streaming привязан к кадровому бюджету и Jobs, а не к результату 30-Гц gameplay tick.</p>
+  <h2 id="streaming">Загрузка и задания</h2>
+  <p><code>WorldService</code> обновляется раз в кадр как Zenject <code>ITickable</code> с порядком <code>−100</code>. Он собирает центры загрузки, поддерживает очереди генерации и мешей и распределяет работу по бюджету кадра. Этот проход отделён от игровой симуляции на 30 Гц.</p>
   <div class="flow">
-    <div class="flow-step"><strong>Centers</strong><small>Камера/игроки сообщают позицию и нужные радиусы.</small></div>
-    <div class="flow-step"><strong>Residency</strong><small><code>ChunkResidencyPolicy</code> строит требуемый набор только после смены center chunk.</small></div>
-    <div class="flow-step"><strong>Generate</strong><small>До 8 новых generation jobs за кадр.</small></div>
-    <div class="flow-step"><strong>Mesh</strong><small>До 4 mesh jobs; нужны все 26 соседей для AO.</small></div>
-    <div class="flow-step"><strong>Upload</strong><small>До 2 мешей за кадр через sink.</small></div>
-    <div class="flow-step"><strong>Unload</strong><small>View и voxels освобождаются с гистерезисом.</small></div>
+    <div class="flow-step"><strong>Центры</strong><small>Камера и серверные игроки сообщают позиции и радиусы.</small></div>
+    <div class="flow-step"><strong>Набор чанков</strong><small><code>ChunkResidencyPolicy</code> пересчитывает нужную область при смене чанка или состава центров.</small></div>
+    <div class="flow-step"><strong>Генерация</strong><small>До 8 новых заданий за кадр; готовые блоки поступают в хранилище.</small></div>
+    <div class="flow-step"><strong>Геометрия</strong><small>До 4 новых заданий построения меша за кадр. Для затенения углов нужны данные 26 соседей в пределах высоты мира.</small></div>
+    <div class="flow-step"><strong>Показ</strong><small>До 2 готовых мешей за кадр передаются клиентскому приёмнику.</small></div>
+    <div class="flow-step"><strong>Выгрузка</strong><small>Ненужные меши скрываются; данные блоков остаются до выхода за радиус центра плюс 2 чанка.</small></div>
   </div>
-  <div class="callout danger"><p class="callout-title">Два правила безопасности jobs</p><p><code>Complete()</code> вызывается только после <code>IsCompleted</code>. <code>ChunkStore</code> не меняется в кадре, где хоть один mesh job читает его через view.</p></div>
-  <div class="table-wrap"><table><thead><tr><th>Источник</th><th>Радиус</th><th>Нужен Mesh</th><th>Зачем</th></tr></thead><tbody>
-    <tr><td><code>CameraResidencySource</code></td><td>8, underground mesh 3</td><td>Да</td><td>Видимая клиентская область</td></tr>
-    <tr><td><code>PlayerResidencySource</code></td><td>2</td><td>Нет</td><td>Серверное движение, бой и проверки мира</td></tr>
+  <p>В рабочем кадре конвейер забирает только завершившиеся задания: сначала проверяет <code>IsCompleted</code>, затем вызывает <code>Complete()</code>. Запись и выгрузка данных из <code>ChunkStore</code> откладываются, пока его читает хотя бы одно задание построения меша. При закрытии мира служба дожидается всех заданий перед освобождением памяти.</p>
+  <div class="table-wrap"><table><thead><tr><th>Источник</th><th>Радиус</th><th>Меш</th><th>Назначение</th></tr></thead><tbody>
+    <tr><td><code>CameraResidencySource</code></td><td>8; подземные меши — в радиусе 3</td><td>Да</td><td>Область вокруг камеры клиента</td></tr>
+    <tr><td><code>PlayerResidencySource</code></td><td>2</td><td>Нет</td><td>Серверное движение и бой</td></tr>
   </tbody></table></div>
+  <p>На хосте оба источника обслуживает один <code>WorldService</code>. Выделенный сервер держит только данные блоков и использует <code>NullChunkMeshSink</code>.</p>
 
   <h2 id="meshing">От блоков к картинке</h2>
-  <p><code>ChunkMeshJob</code> скрывает грани рядом с непрозрачными блоками, рассчитывает corner AO, выбирает диагональ quad и ведёт отдельные indices воды. Код лежит в Shared, чтобы не зависеть от GameObject и тестироваться edit-mode.</p>
-  <p>На клиенте <code>ChunkMeshBuilder</code> переносит результат в Unity Mesh с 32-битными индексами и двумя submesh. <code>ChunkViewPool</code> переиспользует GameObject и Mesh. Материалы <code>Chunk.mat</code> и <code>Water.mat</code> читают vertex color через собственные URP shaders.</p>
-  <p>Greedy meshing и дальний LOD пока сознательно отсутствуют: их цена и выигрыш должны быть подтверждены профилированием, а не предположением.</p>
+  <p><code>ChunkMeshJob</code> отбрасывает грани рядом с непрозрачными блоками, затеняет углы по соседним блокам и выбирает диагональ каждого четырёхугольника. Вода получает отдельный набор индексов. Задание находится в Shared и выдаёт вершины и индексы без создания GameObject.</p>
+  <p><code>ChunkMeshBuilder</code> переносит результат в Unity Mesh с 32-битными индексами и двумя сабмешами. <code>ChunkViewPool</code> переиспользует объекты и меши. Материалы <code>Chunk.mat</code> и <code>Water.mat</code> берут цвет из вершины через собственные шейдеры URP.</p>
 
-  <h2 id="collision">Мир как collision data</h2>
-  <p>Персонаж сталкивается AABB с voxel grid; ширина 0.8 м позволяет проходить в метровый проём. <code>Position</code> — ступни, высота берётся из <code>CapsuleShape</code>. Перемещение дробится на подшаги не длиннее 0.9 блока, чтобы при быстром падении не проскочить стену или пол.</p>
-  <p>Mesh colliders не создаются: правка одного блока иначе потребовала бы дорогой перестройки collider. Ground support, camera collision, aim DDA и симуляция читают <code>IWorld.GetBlock</code> напрямую. Между персонажами используется capsule-vs-capsule и стабильная сортировка по <code>NetworkId</code>.</p>
+  <h2 id="collision">Столкновения и лучи</h2>
+  <p>С миром тело сталкивается как коробка (AABB) против воксельной сетки. Ширина штатного игрока 0.8 м даёт зазор в метровом проёме; высота формы — 1.9375 м. <code>Position</code> задаёт ступни, размеры берутся из <code>CapsuleShape</code>. Перемещение делится на подшаги не длиннее 0.9 м, чтобы при быстром падении не перескочить стену или пол.</p>
+  <p>MeshCollider чанков не создаются. Проверка опоры, камера и луч прицела читают блоки напрямую; правка блока в будущем не потребует перестройки физического меша. Между сущностями рассчитываются столкновения капсул со стабильным порядком по <code>NetworkId</code>.</p>
+
+  <h2 id="future">Что ещё не реализовано</h2>
+  <ul><li>Разрушение блоков, сохранение и передача дельт относительно базового ландшафта. Базовые чанки на диск сейчас не пишутся.</li><li>Сетевая сверка хэша сгенерированного чанка и запрос полного чанка при расхождении. Сейчас проверяется версия генератора.</li><li>Объединение соседних граней (greedy meshing) и упрощённая геометрия дальних чанков (LOD). Решение об их внедрении отложено до замеров.</li></ul>
 
   <h2 id="files">Где это живёт</h2>
-  <div class="table-wrap"><table><thead><tr><th>Путь</th><th>Слой</th></tr></thead><tbody>
-    <tr><td><code>Shared/World/Generation/</code></td><td>Seed params, terrain shape и Burst jobs генерации.</td></tr>
-    <tr><td><code>Shared/World/Chunks/</code></td><td>Координаты, packed voxels, store и job view.</td></tr>
-    <tr><td><code>Shared/World/Streaming/</code></td><td>Residency centers, requests, stages и policy.</td></tr>
-    <tr><td><code>Shared/World/Meshing/</code></td><td>Чистый mesh job и boundary <code>IChunkMeshSink</code>.</td></tr>
-    <tr><td><code>Shared/World/WorldService.cs</code></td><td>Весь pipeline и бюджеты кадра.</td></tr>
-    <tr><td><code>Client/World/</code></td><td>Camera center, Unity Mesh upload и view pool.</td></tr>
-    <tr><td><code>Server/World/</code></td><td>Player centers без мешей.</td></tr>
-    <tr><td><code>Settings/World/</code></td><td><code>TerrainSettings.asset</code> и <code>WorldSettings.asset</code>.</td></tr>
+  <div class="table-wrap"><table><thead><tr><th>Путь от Assets/_Project/Code/</th><th>Назначение</th></tr></thead><tbody>
+    <tr><td><code>Shared/World/Generation/</code></td><td>Параметры рельефа, функции генерации и задания Burst.</td></tr>
+    <tr><td><code>Shared/World/Chunks/</code></td><td>Координаты, упакованные блоки, хранилище и представление для заданий.</td></tr>
+    <tr><td><code>Shared/World/Streaming/</code></td><td>Центры загрузки, нужные чанки, очереди и стадии заданий.</td></tr>
+    <tr><td><code>Shared/World/Meshing/</code></td><td>Построение геометрии и интерфейс <code>IChunkMeshSink</code>.</td></tr>
+    <tr><td><code>Shared/World/WorldService.cs</code></td><td>Общий конвейер и бюджеты кадра.</td></tr>
+    <tr><td><code>Client/World/</code></td><td>Центр камеры, загрузка Unity Mesh и пул объектов.</td></tr>
+    <tr><td><code>Server/World/</code></td><td>Центры серверных игроков без мешей.</td></tr>
   </tbody></table></div>
-  <footer class="footer">Связи: <a href="networking.html#connect">seed handshake</a> · <a href="client.html#chunks">клиентское отображение</a> · <a href="decisions.html">почему так</a>.</footer>
+  <p>Ассеты <code>TerrainSettings.asset</code> и <code>WorldSettings.asset</code> лежат в <code>Assets/_Project/Settings/World/</code>; параметры подшагов — в <code>Settings/Movement/MovementSettings.asset</code>.</p>
+  <footer class="footer">Связи: <a href="networking.html#connect">получение сида</a> · <a href="client.html#chunks">клиентское отображение</a> · <a href="decisions.html">принятые решения</a>.</footer>
 </article></main></div></body></html>

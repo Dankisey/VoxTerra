@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Как EntityReplicator переносит компоненты Entitas с сервера в клиентские зеркала CubePG.">
+<title>Репликация компонентов — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
+<body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
+<main class="content"><article class="page">
+<section class="hero"><p class="eyebrow">Состояние сущности для зрителя</p><h1>Репликация компонентов</h1><p class="lead">Игрок и моб хранят здоровье, действие и статусы в компонентах Entitas. Общая обёртка EntityReplicator переносит эти данные с сервера в клиентское зеркало. Игровым системам и отображению достаточно работать с сущностью.</p></section>
+<nav class="toc"><strong>На странице</strong><ul><li><a href="#flow">Путь изменения</a></li><li><a href="#components">Что передаётся</a></li><li><a href="#spawn">Первое появление</a></li><li><a href="#owner">Владелец и хост</a></li><li><a href="#limits">Цена и ограничения</a></li><li><a href="#scripts">Код</a></li></ul></nav>
+
+<h2 id="flow">От серверной системы до клиентского отображения</h2>
+<div class="flow"><div class="flow-step"><strong>Система</strong><small>Меняет компонент серверной сущности.</small></div><div class="flow-step"><strong>Tracker</strong><small>Событие Entitas отмечает компонент изменённым.</small></div><div class="flow-step"><strong>После тика</strong><small>Репликатор собирает отличия в один пакет.</small></div><div class="flow-step"><strong>FishNet</strong><small>Reliable ObserversRpc доставляет пакет зрителям объекта.</small></div><div class="flow-step"><strong>Зеркало</strong><small>Applier добавляет, заменяет или удаляет компонент.</small></div><div class="flow-step"><strong>Отображение</strong><small>Читает пришедшее состояние сущности.</small></div></div>
+<p>Tracker сравнивает сериализованное значение с последним отправленным. Повторная запись того же значения не создаёт трафик. Изменение передаёт весь компонент; удаление имеет отдельную операцию. Если отличий нет, пакет не отправляется.</p>
+<p>Например, сервер уменьшает <code>Health</code>. Репликатор переносит число в зеркало игрока или моба, а общий сервис полосок здоровья читает компонент. Он не выбирает вид сетевого моста и не подписывается на его SyncVar.</p>
+
+<h2 id="components">Состав передаваемого состояния</h2>
+<p>Каталог находит компоненты с <code>[Replicated]</code> и один раз собирает способы чтения и записи их полей. Этот атрибут описывает перенос данных; компонент не наследует FishNet-тип.</p>
+<div class="table-wrap"><table><thead><tr><th>Группа</th><th>Примеры</th><th>Для чего зрителю</th></tr></thead><tbody>
+<tr><td>Боец</td><td>Health, Dead, TeamId, PvPEnabled, Player, Mob</td><td>Полоска здоровья, смерть, отношение к цели, вид сущности.</td></tr>
+<tr><td>Действие</td><td>CombatActionState, EquippedWeaponId, CombatModeUntilTick</td><td>Поза действия и состояние оружия.</td></tr>
+<tr><td>Эффекты и движение</td><td>CombatStatuses, CombatStats, Velocity, Grounded</td><td>Защита, невидимость, параметры, походка и опора Stagger-позы.</td></tr>
+<tr><td>Моб</td><td>MobSpeciesId, CapsuleShape</td><td>Выбор тела и его размер.</td></tr>
+</tbody></table></div>
+<p>Положение и поворот идут через NetworkTransform. Ввод и полный снимок владельца, данные сессии и разовые эффекты используют <a href="networking.html#channels">свои потоки</a>. Внешность, взгляд и набор способностей игрока пока остаются в SyncVar его моста.</p>
+
+<p><code>Flight</code> не имеет <code>[Replicated]</code>: постоянную целевую высоту и подъёмную силу использует только серверный MovementFeature. Летучая мышь приходит зрителю тем же путём Transform и существующих компонентов; Grounded и CombatActionState дают <a href="client.html#stagger">падение, опору крыльев, покачивание головы и кубики</a>. Дополнительного косметического сообщения для этих слоёв нет.</p>
+
+<h2 id="spawn">Первое появление и новый наблюдатель</h2>
+<ol><li>Серверная фабрика создаёт сущность и связывает её с EntityReplicator до спавна префаба. NetworkId передаётся SyncVar самого репликатора.</li><li>На удалённом клиенте ClientEntityMirror создаёт пустую сущность с флагом ClientMirror и связывает её с репликатором.</li><li>При показе объекта новому наблюдателю сервер отправляет полный набор последних разосланных компонентов через TargetRpc. Следующий пакет изменений продолжает тот же набор.</li></ol>
+<p>Пакеты, пришедшие до создания зеркала, сохраняются и применяются после связи. При удалении сетевого объекта или разрыве соединения ClientEntityMirror уничтожает соответствующие зеркала.</p>
+
+<h2 id="owner">Почему владелец и хост отличаются</h2>
+<div class="table-wrap"><table><thead><tr><th>Кому показывается сущность</th><th>Как обновляются компоненты</th></tr></thead><tbody>
+<tr><td>Удалённому зрителю</td><td>Репликатор применяет все полученные компоненты.</td></tr>
+<tr><td>Владельцу игрока</td><td>Предсказываемые компоненты пропускаются: их ведут общий шаг и reconcile. Остальные полученные компоненты применяются.</td></tr>
+<tr><td>Локальному клиенту хоста</td><td>Отображение читает серверную сущность. Копии зеркала и применения RPC к ней нет.</td></tr>
+</tbody></table></div>
+<p>Список исключений владельца <code>OwnerPredictedComponents</code> выводится из записи <code>PlayerEntityStateCopier</code>. Запоздалый пакет зрителя поэтому не кладёт старую скорость или действие поверх предсказанного состояния.</p>
+
+<h2 id="limits">Цена и ограничения</h2>
+<ul><li>Меняющийся компонент, например Velocity, отправляется надёжным RPC каждый тик. Объём трафика зависит от числа сущностей и частоты изменений.</li><li>Поддерживаются числа, bool, enum, структуры из них и фиксированные буферы примитивов, кроме bool. Ссылки, строки, массивы и компоненты Unique отклоняются при сборке каталога.</li><li>Номер компонента в пакете — индекс GameComponentsLookup. Сервер и клиент должны иметь одинаковую схему компонентов; миграции протокола здесь нет.</li><li>Фиксированные буферы копируются блоком памяти. Реализация рассчитана на одинаковый код и little-endian; проверка IL2CPP ещё открыта.</li></ul>
+
+<h2 id="scripts">Где находится код</h2>
+<div class="table-wrap"><table><thead><tr><th>Класс</th><th>Роль</th></tr></thead><tbody>
+<tr><td><code>Shared/Net/EntityReplicator</code></td><td>Связь с префабом, отправка после тика и применение пакета.</td></tr>
+<tr><td><code>ReplicatedComponentCatalog</code>, <code>ReplicatedCodecBuilder</code></td><td>Схема компонентов и способы сериализации полей.</td></tr>
+<tr><td><code>ReplicatedEntityTracker</code></td><td>Изменения и последняя отправленная версия.</td></tr>
+<tr><td><code>ReplicationWriter</code>, <code>ReplicationReader</code>, <code>ReplicatedChangeApplier</code></td><td>Пакет и применение операций к сущности.</td></tr>
+<tr><td><code>Client/Net/ClientEntityMirror</code></td><td>Жизненный цикл клиентских зеркал.</td></tr>
+<tr><td><code>Shared/Net/OwnerPredictedComponents</code></td><td>Исключения владельца.</td></tr>
+</tbody></table></div>
+<p>Внутренние классы репликации находятся в <code>Shared/Net/Replication/</code>. Одна обёртка обслуживает разные виды сущностей; MobNetworkBridge остаётся меткой, а PlayerNetworkBridge выполняет отдельную задачу предсказания.</p>
+<footer class="footer">Рядом: <a href="networking.html">потоки FishNet</a> · <a href="ecs.html">сущности и системы</a> · <a href="client.html#mirror">клиентское зеркало</a>.</footer>
+</article></main></div></body></html>

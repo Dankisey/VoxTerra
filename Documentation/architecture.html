@@ -11,7 +11,7 @@
   <main class="content"><article class="page">
     <p class="eyebrow">Уровень 1 → устройство приложения</p>
     <h1>Архитектура</h1>
-    <p class="lead">Карта сверху вниз: какую игру строим, какие процессы могут работать, что разрешено каждой сборке и как сцена превращается в запущенную симуляцию.</p>
+    <p class="lead">Роли процесса, границы сборок и путь от игровой сцены до симуляции и отображения.</p>
 
     <nav class="toc"><strong>На странице</strong><ul>
       <li><a href="#purpose">Цель и ограничения</a></li><li><a href="#roles">Роли процесса</a></li>
@@ -22,7 +22,7 @@
     <h2 id="purpose">Что строится</h2>
     <p>CubePG — кооперативная action-RPG в бесконечном изменяемом воксельном мире. Игровой ориентир — «Terraria в 3D»: исследование ведёт к точкам интереса, луту, росту силы и боссам, которые открывают следующий тир мест. Личный остров для строительства будет отдельным карманным миром.</p>
     <div class="grid three">
-      <div class="card"><h3>Серверный авторитет</h3><p>До сотни игроков суммарно и потенциально незнакомые участники. Клиенту нельзя доверять результаты действий.</p></div>
+      <div class="card"><h3>Серверный авторитет</h3><p>До ~100 игроков суммарно, единицы/десятки в сессии. Клиент передаёт намерение, результат определяет сервер.</p></div>
       <div class="card"><h3>Предсказуемый экшен</h3><p>Коммитные атаки, рывок, стрельба и лаг-компенсация требуют фиксированного тика и воспроизводимого шага владельца.</p></div>
       <div class="card"><h3>Локально генерируемый мир</h3><p>Ландшафт не должен съедать сеть. Одинаковый код строит базовый мир на обеих сторонах из сида.</p></div>
     </div>
@@ -69,34 +69,54 @@
       <div class="flow-step"><strong>6. Launcher</strong><small><kbd>H</kbd> стартует server+client; <kbd>J</kbd> — только client.</small></div>
     </div>
 
-    <h3>Что именно биндует GameplayInstaller</h3>
+    <h3>Что создаёт GameplayInstaller</h3>
     <div class="grid two">
       <div class="card"><h4>Simulation</h4><p><code>Contexts</code>, <code>SystemsFactory</code>, <code>ECSRunner</code>, <code>NetworkIdAllocator</code>, настройки движения, <code>NetworkManager</code>, сетевые часы и launcher.</p></div>
       <div class="card"><h4>World</h4><p><code>WorldSeed</code>, <code>ChunkStore</code>, таблицы блоков, генератор, источники резидентности, sink мешей и <code>WorldService</code>.</p></div>
-      <div class="card"><h4>Server + Net</h4><p>Каталоги, история боя, фабрика и spawner игроков, authority внешности, seed/content broadcasters, реестры и клиентские receivers/mirror.</p></div>
-      <div class="card"><h4>Input + Presentation</h4><p>История ввода, desktop source, camera state, sender, FollowCamera, character registry/driver, projectile presentation и debug overlay.</p></div>
+      <div class="card"><h4>Server + Net</h4><p>Каталоги, история боя, фабрики игроков и мобов, спавн, проверка внешности, передача сида и хэша контента, реестры объектов и клиентские приёмники.</p></div>
+      <div class="card"><h4>Input + Presentation</h4><p>Ввод, камера, зеркала, вью игроков и мобов, процедурные кости, общая косметика бойцов, снаряды, зоны и HUD.</p></div>
     </div>
-    <p><code>GameplayBootstrap</code> получает фичи через <code>SystemsFactory</code> в порядке: <code>SimulationTick → Movement → Melee → Projectile → Health → NetworkSync</code>. Подробнее — <a href="ecs.html#initialization">в разделе ECS</a>.</p>
+    <p><code>GameplayBootstrap</code> собирает фичи через <code>SystemsFactory</code>. Текущий порядок:</p>
+    <pre><code>SimulationTick → CharacterCapabilities → Mob → CharacterCapabilities
+→ Movement → Dodge → Ability → CombatAction → Projectile → Zone
+→ Status → Stats → CombatEffects → Health → CharacterCapabilities
+→ MobServer → NetworkSync</code></pre>
+    <p>Источники эффектов идут перед статусами и статами, процессоры эффектов — перед здоровьем. <code>Mob</code> двигает фазы уже начатого действия до движения тела; инструкции исполняются после него. <code>CharacterCapabilities</code> выводит разрешения трижды одним экземпляром системы: до фаз мобов, после них перед движением и после здоровья. Это позволяет двигаться сразу после истёкшего прерывания. <code>MobServer</code> принимает позднее решение о новом действии по обновлённым разрешениям и убирает истёкшие трупы. <code>NetworkSync</code> завершает проход: записывает Transform и отправляет косметические события. Репликация компонентов выполняется отдельной обёрткой после симуляции. Состав систем — <a href="ecs.html#features">на странице ECS</a>.</p>
+
+    <p>Серверный <a href="ecs.html#flight">Flight моба</a> — часть движения при фиксированном тике: постоянная высота, ограниченное ускорение, гравитация при Stagger. Клиентское <a href="client.html#stagger">прерывание</a> — слои костей, кубики и следы по существующим действию, смерти и Grounded. Посадка персонажа и опоры мыши меняют модель; серверные корень и форма от позы не меняются. Headless не создаёт эти сервисы отображения.</p>
+
+    <h3>Пять сетевых путей</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Данные</th><th>Путь</th><th>Кому нужны</th></tr></thead>
+      <tbody>
+        <tr><td>Ввод и предсказываемый шаг</td><td><code>PlayerNetworkBridge.[Replicate]</code> → <code>PlayerSimulationStep</code></td><td>Владелец и сервер; чужой ввод клиент не переигрывает.</td></tr>
+        <tr><td>Снимок для исправления</td><td><code>PlayerReconcileSnapshot</code> → <code>[Reconcile]</code> → replay</td><td>Владелец своего игрока.</td></tr>
+        <tr><td>Положение сетевого объекта</td><td><code>WriteEntityStateToTransformSystem</code> → <code>NetworkTransform</code></td><td>Зрители; интерполяция Transform отделена от состояния ECS.</td></tr>
+        <tr><td>Состояние сущности</td><td><code>EntityReplicator</code> → компоненты с <code>[Replicated]</code> → зеркало</td><td>Зрители игроков и мобов; новый зритель получает полный набор. У владельца компоненты, которые пишет предсказание, исправляет reconcile.</td></tr>
+        <tr><td>Разовая косметика</td><td>RPC снарядов/зон, broadcast урона/парирования</td><td>Клиентские presentation services; сообщения не заменяют компоненты здоровья и действия.</td></tr>
+      </tbody>
+    </table></div>
+    <p>В <code>PlayerNetworkBridge</code> остаются SyncVar тела (<code>_body</code>), взгляда (<code>_look</code>), внешности (<code>_appearance</code>) и трёх номеров способностей. Здоровье, сторона, статусы, действие, оружие, скорость, grounded и боевой режим приходят из компонентов. <code>EntityReplicator</code> отдельно доставляет серверный <code>NetworkId</code> вместе со спавном; FishNet <code>ObjectId</code> — номер из другого пространства. Детали — <a href="replication.html">в описании репликации</a>.</p>
 
     <h2 id="lifecycles">Четыре разных жизненных цикла</h2>
     <div class="table-wrap"><table>
-      <thead><tr><th>Цикл</th><th>Кто ведёт</th><th>Частота</th><th>Что там разрешено</th></tr></thead>
+      <thead><tr><th>Цикл</th><th>Кто ведёт</th><th>Частота</th><th>Что выполняется</th></tr></thead>
       <tbody>
-        <tr><td>Симуляционный тик</td><td>FishNet <code>TimeManager</code> → <code>NetworkSimulationClock</code></td><td>30 Гц, только сервер</td><td>Entitas-фичи, абсолютные номера тиков, никакого <code>deltaTime</code>.</td></tr>
-        <tr><td>Prediction tick</td><td><code>PlayerNetworkBridge.[Replicate]</code></td><td>по сетевому тику, сервер + владелец</td><td>Только компактный шаг одного игрока через <code>PlayerSimulationStep</code>.</td></tr>
+        <tr><td>Симуляционный тик</td><td>FishNet <code>TimeManager.OnPostTick</code> → <code>NetworkSimulationClock</code></td><td>30 Гц, только сервер</td><td>Корневые Entitas-фичи после шага игроков.</td></tr>
+        <tr><td>Prediction tick</td><td><code>PlayerNetworkBridge.[Replicate]</code></td><td>по сетевому тику, сервер + владелец</td><td>Шаг одного игрока через <code>PlayerSimulationStep</code>; прошлые команды могут переигрываться.</td></tr>
         <tr><td>Кадровый Tick</td><td>Zenject <code>ITickable</code></td><td>каждый render frame</td><td>Ввод кадра, стриминг чанков, presentation services, HUD.</td></tr>
-        <tr><td>LateTick</td><td>Zenject <code>ILateTickable</code></td><td>в конце кадра</td><td>Кости, сборка вью, камера; порядок задан через <code>BindExecutionOrder</code>.</td></tr>
+        <tr><td>LateTick</td><td>Zenject <code>ILateTickable</code></td><td>в конце кадра</td><td>Кости и Stagger-позы тел (65/67), камера (100), кубики и следы прерывания (110); порядок задан через <code>BindExecutionOrder</code>.</td></tr>
       </tbody>
     </table></div>
-    <div class="callout warn"><p class="callout-title">Почему мир не ECS-фича</p><p><code>WorldService</code> — job-конвейер с кадровыми бюджетами и нативной памятью. Он готовит данные асинхронно, а симуляция только читает их через <code>IWorld</code>. Втискивать streaming в 30-герцовый ECS-тик означало бы реагировать рывками и смешать два разных вида состояния.</p></div>
+    <div class="callout"><p class="callout-title">Почему мир не ECS-фича</p><p><code>WorldService</code> готовит воксельный кэш заданиями с кадровыми бюджетами; симуляция читает его через <code>IWorld</code>. Стриминг работает по кадрам, игровой шаг — по сетевым тикам. Нативные задания завершаются до освобождения хранилища при выходе из сцены.</p></div>
 
     <h2 id="invariants">Инварианты архитектуры</h2>
     <ol>
       <li>Истина живёт на сервере; клиент меняет только временное предсказанное состояние своего игрока.</li>
       <li>Симуляция фиксирована на 30 Гц, игровое время — целые тики.</li>
-      <li>Ландшафт не пересылается: сид + детерминированная генерация + будущие дельты.</li>
-      <li>Сеть и Entitas встречаются только в мостах и sync-слое.</li>
-      <li>Ссылки Unity не хранятся в ECS-компонентах.</li>
+      <li>Базовый ландшафт строится из сида и параметров. Дельты и сверка хэша чанка ещё не реализованы; полный чанк предусмотрен только как сетевой fallback.</li>
+      <li>Симуляция не знает FishNet; мосты, sync-системы и репликатор соединяют эти слои.</li>
+      <li>Состояние симуляции состоит из данных компонентов; воксельный кэш отдельно хранится в <code>ChunkStore</code>.</li>
       <li>Движение, voxel collision и hit detection не полагаются на PhysX.</li>
       <li>Порядок, влияющий на результат, стабилизируется сортировкой по <code>NetworkId</code>.</li>
       <li>Клиент отправляет намерение, никогда не отправляет «я попал» или «моя позиция такая».</li>

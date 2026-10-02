@@ -2,66 +2,39 @@
 paths: ["Packages/manifest.json", "**/packages.config", "**/*.asmdef"]
 ---
 
-# Грабли: пакеты и зависимости
+# Пакеты и зависимости
 
-Пакетный менеджер, NuGetForUnity и плагины. Читать до того, как ставить или обновлять зависимость.
+## Tri Inspector сломал сборку Localization
 
-Формат записи: симптом — причина — что делать. Наступил на новые — допиши сюда, это дешевле, чем разбираться повторно.
+`ISet<string>.RemoveWhere` в com.unity.localization: Tri Inspector подтянул Localization 1.5.8, несовместимую с Addressables 4.x. Перед установкой читай package.json/dependencies; источник транзитивной зависимости — depth/dependencies в packages-lock.json. В проекте выбран SaintsField без зависимостей.
 
-## Пакет тянет за собой чужую зависимость и ломает сборку
+## Ошибка в пакете, который не ставили
 
-**Симптом.** Поставили безобидную библиотеку атрибутов Tri Inspector — проект перестал компилироваться с ошибкой внутри пакета `com.unity.localization`: `'ISet<string>' does not contain a definition for 'RemoveWhere'`.
+Ошибка из Library/PackageCache может принадлежать транзитивной зависимости. Ищи пакет и его потребителей в lock: `rg -n -B 2 -A 6 '"<имя-пакета>"' Packages/packages-lock.json`.
 
-**Причина.** В `package.json` Tri Inspector объявлена зависимость `com.unity.localization`. UPM подтянул Localization 1.5.8, а тот несовместим с установленным у нас Addressables 4.x.
+## Restore не разрешает NuGet-зависимости
 
-**Что делать.** Перед установкой UPM-пакета из git смотреть его `package.json` на предмет `dependencies`. Пустой `dependencies` — хороший знак (так у SaintsField, который в итоге и взяли). Если зависимость уже подтянулась и ломает сборку — искать источник через `Packages/packages-lock.json`: там у каждого пакета видно `depth` и его собственные зависимости.
-
-## Ошибка компиляции внутри пакета, который мы не ставили
-
-**Симптом.** В консоли ошибка в файле из `Library/PackageCache/<чужой-пакет>`.
-
-**Причина.** Это транзитивная зависимость. Мы её не выбирали, её притащил другой пакет.
-
-**Что делать.** `grep -B2 -A6 '"<имя-пакета>"' Packages/packages-lock.json` покажет, кто именно её просит.
-
-## NuGetForUnity: `Restore Packages` не ставит зависимости
-
-**Симптом.** Прописали в `Assets/packages.config` пакет R3, сделали `NuGet/Restore Packages` — DLL появилась, но проект не компилируется: `The type or namespace name 'TimeProvider' could not be found`.
-
-**Причина.** `Restore` восстанавливает ровно то, что перечислено в `packages.config`, и не разрешает зависимости. Разрешение делает установка через окно `Manage NuGet Packages` или API.
-
-**Что делать.** Ставить через API, он и зависимости подтянет, и `packages.config` перепишет правильно:
+R3 DLL появилась, но TimeProvider не найден: Restore восстанавливает только перечисленное в packages.config. Установка через Manage NuGet Packages/API разрешает зависимости и обновляет список:
 
 ```csharp
 var p = new NugetForUnity.Models.NugetPackageIdentifier("R3", "1.3.1");
 NugetForUnity.NugetPackageInstaller.InstallIdentifier(p, refreshAssets: true, isSlimRestoreInstall: false, allowUpdateForExplicitlyInstalled: true);
 ```
 
-Вызвать это можно прямо из живого редактора: `unity command eval --code '...'`. Проверить нужные версии зависимостей заранее можно в nuspec: `https://api.nuget.org/v3-flatcontainer/<id>/<version>/<id>.nuspec` — смотреть группу `.NETStandard2.1`.
+Проверка версий — группа .NETStandard2.1 в `https://api.nuget.org/v3-flatcontainer/<id>/<version>/<id>.nuspec`.
 
-## Плагин, лежащий исходниками, не виден из наших сборок
+## Исходники плагина не видны из asmdef
 
-**Симптом.** Библиотека лежит в `Assets/Plugins/`, но сборка `_Project.Shared` её не видит.
+Без asmdef плагин попадает в Assembly-CSharp, недоступную нашим сборкам. Дай ему собственный asmdef. Precompiled DLL подключаются автоматически, если overrideReferences не включён.
 
-**Причина.** Исходники без `asmdef` попадают в `Assembly-CSharp`, а сборки с asmdef на неё не ссылаются.
+## После обновления CLI редактор собирается, игрок не линкуется
 
-**Что делать.** Дать плагину свой `asmdef`. У Zenject и FishNet он свой уже есть. На DLL это не распространяется: precompiled-сборки (Entitas, NuGet-пакеты) подключаются автоматически, пока в asmdef не выставлен `overrideReferences`.
+2026-09-28: pipeline 0.5→0.8, `IL1010: Assembly 'R3.Unity' cannot be loaded ... 'R3' reference`. Старый пакет приносил System.Runtime.CompilerServices.Unsafe и System.Collections.Immutable, новый переименовал их с UnityPipeline. NuGetForUnity считал зависимости уже доступными в Unity и не включал в билд.
 
----
+Обе установлены явно, **6.0.0**. Slim-флаг обходит проверку «уже в Unity»:
 
-## Билд держался на системных сборках, которые подкладывал пакет CLI
+```csharp
+NugetPackageInstaller.InstallIdentifier(new NugetPackageIdentifier(id, "6.0.0"), true, true, true);
+```
 
-**Симптом.** После обновления `com.unity.pipeline` с 0.5 до 0.8 (2026-09-28) сборка игрока падает
-в линкере: `IL1010: Assembly 'R3.Unity' cannot be loaded due to failure in processing 'R3'
-reference`. В редакторе всё компилируется, тесты зелёные.
-
-**Причина.** `R3`, `ObservableCollections` и `MemoryPack.Core` ссылаются на
-`System.Runtime.CompilerServices.Unsafe`, а MemoryPack ещё и на `System.Collections.Immutable`.
-NuGetForUnity эти зависимости не ставит — считает, что они уже есть в Unity, и в редакторе
-они правда есть. В билд их до сих пор приносил старый `com.unity.pipeline`, а 0.8 переименовал
-свои копии с префиксом `UnityPipeline.`.
-
-**Что сделано.** Обе поставлены явно через NuGetForUnity, версии 6.0.0 из `.nuspec` самих
-пакетов, с флагом `isSlimRestoreInstall` — он пропускает проверку «уже есть в Unity»:
-`NugetPackageInstaller.InstallIdentifier(new NugetPackageIdentifier(id, "6.0.0"), true, true, true)`.
-Если NuGetForUnity при восстановлении снова решит их выкинуть — смотреть сюда.
+Если restore удалит DLL, повтори проверку. Компиляция/тесты редактора не заменяют проверку линковки игрока.
