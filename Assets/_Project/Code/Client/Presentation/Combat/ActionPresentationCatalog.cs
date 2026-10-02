@@ -90,5 +90,24 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             _actions = actions == null ? new List<ActionPresentation>() : new List<ActionPresentation>(actions);
         }
+
+        /// <summary>Ставит действию позу. Визуальные инструкции прежней записи остаются. Только для авторинга.</summary>
+        public void ApplyPoseForAuthoring(CombatActionDefinition action, ActionAnimation pose)
+        {
+            ActionPresentation entry = ActionPresentation.Create(action, pose);
+
+            if (TryGetPresentation(action, out ActionPresentation previous))
+            {
+                ActionVisualInstructionData[] visuals = new ActionVisualInstructionData[previous.Visuals.Count];
+
+                for (int index = 0; index < visuals.Length; index++)
+                    visuals[index] = previous.Visuals[index];
+
+                entry.WithVisuals(visuals);
+                _actions.Remove(previous);
+            }
+
+            _actions.Add(entry);
+        }
     }
 }

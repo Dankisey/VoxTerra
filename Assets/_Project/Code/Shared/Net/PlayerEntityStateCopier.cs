@@ -85,6 +85,28 @@ namespace _Project.Code.Shared.Net
             entity.ReplacePendingImpulse(state.PendingImpulse);
         }
 
+        /// <summary>Номера компонентов, которые пишет <see cref="Write"/>: у своего персонажа их ведёт предсказание.</summary>
+        /// <remarks>
+        /// Выводится прогоном записи на пустой сущности, а не списком рядом: список разошёлся бы
+        /// с записью молча. Флаги ставятся «включёнными» — выключенный флаг компонента не заводит.
+        /// </remarks>
+        public static int[] WrittenComponentIndices()
+        {
+            GameContext scratch = new GameContext();
+            GameEntity entity = scratch.CreateEntity();
+            PlayerSimulationState everythingSet = new PlayerSimulationState
+            {
+                Movement = new MovementState { IsGrounded = true },
+                IsDead = true
+            };
+
+            Write(entity, everythingSet);
+            int[] indices = entity.GetComponentIndices();
+            entity.Destroy();
+
+            return indices;
+        }
+
         /// <remarks>Компонент появляется с первой записью шага: до неё способность ещё никого не выбирала.</remarks>
         private static uint ActionTargetOf(GameEntity entity)
         {

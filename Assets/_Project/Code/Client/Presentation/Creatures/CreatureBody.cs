@@ -56,6 +56,16 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// <summary>Насколько включена волна корпуса, от нуля до единицы. Гаснет, пока пояс перепрыгивает перепад.</summary>
         public float WaveWeight { get; set; } = 1f;
 
+        /// <summary>Поза боевого действия, которую тело показывает в этом кадре. Стойка, пока действия нет.</summary>
+        /// <remarks>Её догоняет <c>MobAttackPoser</c>, а кости по ней ставит <see cref="CreaturePoser"/>.</remarks>
+        public CreatureActionPose ActionPose { get; set; } = CreatureActionPose.Stance;
+
+        /// <summary>Сколько секунд тело дышит: от этого числа считается холостое движение пасти.</summary>
+        public float BreathSeconds { get; set; }
+
+        /// <summary>Есть ли у существа пасть: голову с челюстью ведёт процедурный слой, остальные головы он не трогает.</summary>
+        public bool HasJaw => Rig.BoneOf(CreatureBone.Jaw) != null;
+
         /// <summary>Взмахи крыльев. <c>null</c> у существа без крыльев.</summary>
         public WingMotion Wings { get; private set; }
 

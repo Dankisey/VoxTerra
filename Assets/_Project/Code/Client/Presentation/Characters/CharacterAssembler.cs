@@ -16,14 +16,12 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private readonly CharacterPartCatalog _catalog;
         private readonly Material _material;
-        private readonly Material _outlineMaterial;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
 
-        public CharacterAssembler(CharacterPartCatalog catalog, Material material, Material outlineMaterial)
+        public CharacterAssembler(CharacterPartCatalog catalog, Material material)
         {
             _catalog = catalog;
             _material = material;
-            _outlineMaterial = outlineMaterial;
         }
 
         /// <summary>Строит персонажа по набору внешности. Сборку надо уничтожить при смене.</summary>
@@ -58,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 CreateOnBone(view, part, Color.white, objects, renderers);
             }
 
-            CharacterAssembly assembly = new CharacterAssembly(view, objects, renderers, torso, _outlineMaterial);
+            CharacterAssembly assembly = new CharacterAssembly(view, objects, renderers, torso);
             assembly.FitTorso();
 
             return assembly;

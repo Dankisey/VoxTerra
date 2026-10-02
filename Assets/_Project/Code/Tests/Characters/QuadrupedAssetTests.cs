@@ -20,13 +20,21 @@ namespace _Project.Code.Tests.Characters
     /// правку ассета или скрипта Blender, которая разъехалась с кодом. Сцена при этом
     /// не нужна — существо собирается кодом так же, как его собирает отладочный водитель,
     /// а мир тот же тестовый, что у тестов движения.
+    ///
+    /// Гоняется на двух видах. Волколак стоит на ногах четвероногого число в число и берёт
+    /// у него настройки ног и походки, поэтому правила ног обязаны держаться и у него, а тело
+    /// у волколака своё — крупнее, с длинной мордой, — и ступенька проверяет и его.
     /// </remarks>
-    [TestFixture]
+    [TestFixture(QUADRUPED_RIG_MODEL_PATH, QUADRUPED_RIG_PATH, QUADRUPED_SPECIES_PATH)]
+    [TestFixture(WEREWOLF_RIG_MODEL_PATH, WEREWOLF_RIG_PATH, WEREWOLF_SPECIES_PATH)]
     public sealed class QuadrupedAssetTests
     {
-        private const string RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/QuadrupedRig.fbx";
-        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/QuadrupedRig.asset";
-        private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Quadruped/Quadruped.asset";
+        private const string QUADRUPED_RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/QuadrupedRig.fbx";
+        private const string QUADRUPED_RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/QuadrupedRig.asset";
+        private const string QUADRUPED_SPECIES_PATH = "Assets/_Project/Settings/Creatures/Quadruped/Quadruped.asset";
+        private const string WEREWOLF_RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/WerewolfRig.fbx";
+        private const string WEREWOLF_RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/WerewolfRig.asset";
+        private const string WEREWOLF_SPECIES_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
         private const float FRAME = 1f / 60f;
         private const float POSITION_TOLERANCE = 0.0001f;
 
@@ -42,16 +50,27 @@ namespace _Project.Code.Tests.Characters
         private const float PAST_THE_STEP_Z = 12f;
 
         private readonly List<GameObject> _created = new List<GameObject>();
+        private readonly string _rigModelPath;
+        private readonly string _rigPath;
+        private readonly string _speciesPath;
+
         private MovementTestWorld _world;
         private CreatureSpecies _species;
+
+        public QuadrupedAssetTests(string rigModelPath, string rigPath, string speciesPath)
+        {
+            _rigModelPath = rigModelPath;
+            _rigPath = rigPath;
+            _speciesPath = speciesPath;
+        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+            _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(_speciesPath);
 
-            Assert.IsNotNull(_species, SPECIES_PATH);
+            Assert.IsNotNull(_species, _speciesPath);
         }
 
         [TearDown]
@@ -67,9 +86,9 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Rig_ImportsWithoutAnAnimator()
         {
-            ModelImporter importer = AssetImporter.GetAtPath(RIG_MODEL_PATH) as ModelImporter;
+            ModelImporter importer = AssetImporter.GetAtPath(_rigModelPath) as ModelImporter;
 
-            Assert.IsNotNull(importer, RIG_MODEL_PATH);
+            Assert.IsNotNull(importer, _rigModelPath);
             Assert.AreEqual(ModelImporterAnimationType.None, importer.animationType);
         }
 
@@ -81,8 +100,8 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Rig_MatchesItsConstants()
         {
-            CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
-            GameObject model = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RIG_MODEL_PATH));
+            CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(_rigPath);
+            GameObject model = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(_rigModelPath));
             Transform[] bones = CreatureRigBinder.Bind(model.transform, rig);
 
             foreach (CreatureRigSlot slot in rig.Slots)

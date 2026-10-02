@@ -18,31 +18,25 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return amount * DealtMultiplierOf(source) * TakenMultiplierOf(target);
         }
 
-        /// <remarks>Источник мог умереть или уйти, а у зеркала без присланных полей множителя нет — тогда единица.</remarks>
+        /// <remarks>
+        /// Статы есть и у серверной сущности, и у зеркала клиента — туда их кладёт репликатор. Источник
+        /// мог умереть или уйти, а у зеркала статы могли ещё не приехать — тогда единица.
+        /// </remarks>
         public static float DealtMultiplierOf(GameEntity source)
         {
-            bool isPresent = source != null && source.isEnabled;
-
-            if (isPresent == false)
-                return NEUTRAL_MULTIPLIER;
-
-            if (source.hasCombatStats)
-                return source.combatStats.Value.MultiplierOf(CombatStatKind.DamageDealt);
-
-            return source.hasSyncedDamageMultipliers ? source.syncedDamageMultipliers.Dealt : NEUTRAL_MULTIPLIER;
+            return MultiplierOf(source, CombatStatKind.DamageDealt);
         }
 
         public static float TakenMultiplierOf(GameEntity target)
         {
-            bool isPresent = target != null && target.isEnabled;
+            return MultiplierOf(target, CombatStatKind.DamageTaken);
+        }
 
-            if (isPresent == false)
-                return NEUTRAL_MULTIPLIER;
+        private static float MultiplierOf(GameEntity entity, CombatStatKind kind)
+        {
+            bool hasStats = entity != null && entity.isEnabled && entity.hasCombatStats;
 
-            if (target.hasCombatStats)
-                return target.combatStats.Value.MultiplierOf(CombatStatKind.DamageTaken);
-
-            return target.hasSyncedDamageMultipliers ? target.syncedDamageMultipliers.Taken : NEUTRAL_MULTIPLIER;
+            return hasStats ? entity.combatStats.Value.MultiplierOf(kind) : NEUTRAL_MULTIPLIER;
         }
     }
 }

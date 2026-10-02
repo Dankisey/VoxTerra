@@ -9,8 +9,6 @@ namespace _Project.Code.Server.Net
         public NetworkSyncFeature(SystemsFactory systems) : base(nameof(NetworkSyncFeature))
         {
             Add(systems.Get<WriteEntityStateToTransformSystem>());
-            Add(systems.Get<WriteEntityStateToBridgeSystem>());
-            Add(systems.Get<WriteMobStateToBridgeSystem>());
             Add(systems.Get<SynchronizeProjectileVisualsSystem>());
             Add(systems.Get<SynchronizeZoneVisualsSystem>());
             Add(systems.Get<SendZonesToNewPlayersSystem>());

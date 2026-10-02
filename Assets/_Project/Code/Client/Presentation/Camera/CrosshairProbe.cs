@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
@@ -26,11 +27,13 @@ namespace _Project.Code.Client.Presentation.Camera
         private readonly Comparison<VisibleCharacter> _byNetworkId = (left, right) => left.NetworkId.CompareTo(right.NetworkId);
         private readonly IWorld _world;
         private readonly CombatantViews _views;
+        private readonly GameContext _game;
 
-        public CrosshairProbe(IWorld world, CombatantViews views)
+        public CrosshairProbe(IWorld world, CombatantViews views, GameContext game)
         {
             _world = world;
             _views = views;
+            _game = game;
         }
 
         /// <param name="cameraPosition">Ноль — камеры ещё нет, и точки тогда нет тоже.</param>
@@ -71,9 +74,10 @@ namespace _Project.Code.Client.Presentation.Camera
             _characters.Sort(_byNetworkId);
         }
 
-        private static bool IsOtherLivingCharacter(ICombatantView view)
+        /// <remarks>Жив ли — по компонентам сущности: у клиента смерть в зеркало кладёт репликатор.</remarks>
+        private bool IsOtherLivingCharacter(ICombatantView view)
         {
-            bool isShown = view.IsAlive && view.IsOwner == false && view.IsDead == false;
+            bool isShown = view.IsAlive && view.IsOwner == false && LivingEntityFinder.Find(_game, view.NetworkId) != null;
             bool hasIdentity = view.NetworkId != CrosshairAim.NO_TARGET;
             bool hasShape = view.Shape.Height > MIN_DISTANCE;
 

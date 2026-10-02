@@ -15,6 +15,7 @@ MonoBehaviour:
   _species:
   - {fileID: 11400000, guid: 5034d1a073653e440b4fe75807702f22, type: 2}
   - {fileID: 11400000, guid: 2e9437bf66efbd04e9fd9a50b636a4dd, type: 2}
+  - {fileID: 11400000, guid: e72b15d6870df3a4388d5cb361a22a2a, type: 2}
   _speeds:
   - 1.2
   - 2
@@ -25,6 +26,9 @@ MonoBehaviour:
   _circleRadius: 6
   _lineLength: 16
   _stopDistance: 2.5
+  _restartMargin: 0.75
+  _arrivalDistance: 2
+  _acceleration: 8
   _spawnDistance: 4
   _maxStepUp: 1.05
   _maxStepDown: 3.05

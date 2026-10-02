@@ -1,6 +1,7 @@
 using Entitas;
 using Entitas.CodeGeneration.Attributes;
 using Unity.Mathematics;
+using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
@@ -9,13 +10,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
     /// Здоровье, команда, габариты и состояние действия у моба — те же компоненты, что у игрока:
     /// бой отвечает на свои вопросы одной функцией для всех, а не отдельной веткой для мобов.
     /// </remarks>
-    [Game]
+    [Game, Replicated]
     public sealed class MobComponent : IComponent
     {
     }
 
     /// <summary>Номер вида существа (<c>MobSpeciesDefinition</c>); по нему клиент выбирает тело.</summary>
-    [Game]
+    [Game, Replicated]
     public sealed class MobSpeciesIdComponent : IComponent
     {
         public ushort Value;

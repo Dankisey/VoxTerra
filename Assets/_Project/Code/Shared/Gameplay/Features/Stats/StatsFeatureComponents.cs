@@ -1,9 +1,10 @@
 using _Project.Code.Shared.Combat;
 using Entitas;
+using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats
 {
-    [Game]
+    [Game, Replicated]
     public sealed class CombatStatsComponent : IComponent
     {
         public CombatStatBuffer Value;

@@ -11,9 +11,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
                 return null;
 
             GameEntity entity = game.GetEntityWithNetworkId(networkId);
-            bool isLiving = entity != null && entity.isEnabled && entity.isDead == false;
 
-            return isLiving ? entity : null;
+            return IsLiving(entity) ? entity : null;
+        }
+
+        /// <remarks>Смерть у зеркала клиента — тот же флаг, что у серверной сущности: его привозит репликатор.</remarks>
+        public static bool IsLiving(GameEntity entity)
+        {
+            return entity != null && entity.isEnabled && entity.isDead == false;
         }
     }
 }

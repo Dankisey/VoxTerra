@@ -105,5 +105,12 @@ namespace _Project.Code.Client.Presentation.Creatures
         public float MinClearance => _minClearance;
         public float FlightLookAhead => _flightLookAhead;
         public float ClimbTimeConstant => _climbTimeConstant;
+
+        /// <summary>Добавляет вид в перебор отладочной клавиши, если его там ещё нет. Только для авторинга.</summary>
+        public void AddSpeciesForAuthoring(CreatureSpecies species)
+        {
+            if (species != null && _species.Contains(species) == false)
+                _species.Add(species);
+        }
     }
 }

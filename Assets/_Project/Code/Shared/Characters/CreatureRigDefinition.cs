@@ -67,5 +67,21 @@ namespace _Project.Code.Shared.Characters
         {
             return TryGetBoneName(slot, out string _);
         }
+
+        /// <summary>Задаёт описание целиком. Только для авторинга: командой меню и тестами.</summary>
+        public void ApplyForAuthoring(
+            byte id,
+            string rigName,
+            CreatureBone rootBone,
+            IEnumerable<CreatureRigSlot> slots,
+            IEnumerable<CreatureLimb> limbs
+        )
+        {
+            _id = id;
+            _rigName = rigName;
+            _rootBone = rootBone;
+            _slots = new List<CreatureRigSlot>(slots);
+            _limbs = new List<CreatureLimb>(limbs);
+        }
     }
 }

@@ -112,6 +112,32 @@ namespace _Project.Code.Client.Presentation.Combat
             return true;
         }
 
+        /// <summary>Длина фазы боевого действия в тиках. Неизвестная фаза считается фиксацией.</summary>
+        /// <remarks>
+        /// Способность и удар — одинаковые боевые действия; у способности просто нет фиксации.
+        /// Тем же ответом пользуется укус существа: длины фаз принадлежат бою, а не рисунку.
+        /// </remarks>
+        public static int PhaseTicksOf(CombatActionDefinition combatAction, CombatActionPhase phase)
+        {
+            if (combatAction == null)
+                return NO_TICKS;
+
+            switch (phase)
+            {
+                case CombatActionPhase.Windup:
+                    return combatAction.WindupTicks;
+
+                case CombatActionPhase.Active:
+                    return combatAction.ActiveTicks;
+
+                case CombatActionPhase.Recovery:
+                    return combatAction.RecoveryTicks;
+
+                default:
+                    return combatAction.FinishTicks;
+            }
+        }
+
         /// <remarks>Ответ есть только у ударов оружия и способностей: у выстрела из лука поза другого вида.</remarks>
         private static bool TryFindStrikeOf(
             CombatCatalog combat,
@@ -135,28 +161,6 @@ namespace _Project.Code.Client.Presentation.Combat
             bool hasDefinition = VisibleActionDefinitionFinder.TryFind(combat, weaponId, abilities, action, out definition);
 
             return hasDefinition && presentation.TryGetPose(definition, out strike);
-        }
-
-        /// <remarks>Способность и удар — одинаковые боевые действия; у способности просто нет фиксации.</remarks>
-        private static int PhaseTicksOf(CombatActionDefinition combatAction, CombatActionPhase phase)
-        {
-            if (combatAction == null)
-                return NO_TICKS;
-
-            switch (phase)
-            {
-                case CombatActionPhase.Windup:
-                    return combatAction.WindupTicks;
-
-                case CombatActionPhase.Active:
-                    return combatAction.ActiveTicks;
-
-                case CombatActionPhase.Recovery:
-                    return combatAction.RecoveryTicks;
-
-                default:
-                    return combatAction.FinishTicks;
-            }
         }
 
         /// <remarks>

@@ -1,0 +1,60 @@
+{
+  "_parts": [
+    {
+      "_name": "WerewolfTorso",
+      "_pivot": {
+        "x": 5,
+        "y": 2,
+        "z": 11
+      }
+    },
+    {
+      "_name": "WerewolfNeck",
+      "_pivot": {
+        "x": 5,
+        "y": 2,
+        "z": 2
+      }
+    },
+    {
+      "_name": "WerewolfHead",
+      "_pivot": {
+        "x": 5,
+        "y": 3,
+        "z": 1
+      }
+    },
+    {
+      "_name": "WerewolfEyes",
+      "_pivot": {
+        "x": 4,
+        "y": 0,
+        "z": -3
+      }
+    },
+    {
+      "_name": "WerewolfJaw",
+      "_pivot": {
+        "x": 2,
+        "y": 3,
+        "z": 0
+      }
+    },
+    {
+      "_name": "WerewolfTail",
+      "_pivot": {
+        "x": 2,
+        "y": -4,
+        "z": 5
+      }
+    },
+    {
+      "_name": "WerewolfFoot",
+      "_pivot": {
+        "x": 2,
+        "y": 2,
+        "z": 2
+      }
+    }
+  ]
+}

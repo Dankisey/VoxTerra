@@ -15,7 +15,7 @@ MonoBehaviour:
   _id: 1
   _speciesName: Wolf
   _radius: 0.45
-  _height: 1.1
+  _height: 1.25
   _moveSpeed: 5
   _maxHealth: 60
   _attack: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}

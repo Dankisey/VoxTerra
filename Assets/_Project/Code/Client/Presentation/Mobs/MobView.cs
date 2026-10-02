@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
-using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -11,27 +12,29 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Одно существо на экране: тело на арматуре M6, выпад атаки, вспышка, полоска здоровья и падение.</summary>
+    /// <summary>Одно существо на экране: тело на арматуре M6, поза атаки, вспышка и падение.</summary>
     /// <remarks>
     /// Тело собирается тем же <see cref="CreatureAssembler"/>, что у отладочного водителя, и ложится
     /// под сетевой корень: его возит <c>NetworkTransform</c>, а ноги ставит тот же шагатель.
-    /// Вид приезжает полем моста и в момент спавна может ещё не прийти, поэтому тело собирается
-    /// в первом кадре, где он известен. Всё, что здесь рисуется, — из полей моста.
+    /// Вид, форма, смерть и действие — компоненты сущности по номеру: у клиента их кладёт в зеркало
+    /// репликатор, у хоста это серверная сущность. Вид может прийти не в первый кадр, поэтому тело
+    /// собирается в первом кадре, где он известен. Обводку, призрак и полоску здоровья рисует общий
+    /// для всех бойцов код, а не вью существа.
     /// </remarks>
     public sealed class MobView : ICombatantView
     {
         private const float NO_FLASH = 0f;
         private const float NOT_ROLLED = 0f;
         private const ushort NO_SPECIES = 0;
-        private const uint NEVER_DAMAGED = 0u;
+        private const uint NO_NETWORK_ID = 0u;
 
-        private readonly MobNetworkBridge _bridge;
+        private readonly EntityReplicator _replicator;
+        private readonly GameContext _game;
         private readonly MobVisualCatalog _catalog;
         private readonly CreatureAssembler _assembler;
+        private readonly MobAttackPoser _attackPoser;
         private readonly IWorld _world;
-        private readonly MobHealthBar _healthBar;
         private readonly CharacterHitReaction _hitReaction = new CharacterHitReaction();
-        private readonly MobAttackLunge _lunge = new MobAttackLunge();
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
         private readonly List<string> _errors = new List<string>();
 
@@ -41,51 +44,62 @@ namespace _Project.Code.Client.Presentation.Mobs
         private float _deathRoll;
 
         public MobView(
-            MobNetworkBridge bridge,
+            EntityReplicator replicator,
+            GameContext game,
             MobVisualCatalog catalog,
             CreatureAssembler assembler,
-            IWorld world,
-            Mesh barCube,
-            Material barMaterial
+            MobAttackPoser attackPoser,
+            IWorld world
         )
         {
-            _bridge = bridge;
+            _replicator = replicator;
+            _game = game;
             _catalog = catalog;
             _assembler = assembler;
+            _attackPoser = attackPoser;
             _world = world;
-            _healthBar = new MobHealthBar(barCube, barMaterial, catalog.HealthBar);
         }
 
-        public bool IsAlive => _bridge != null;
-        public uint NetworkId => IsAlive ? _bridge.NetworkId : 0u;
+        public bool IsAlive => _replicator != null;
+        public uint NetworkId => IsAlive ? _replicator.NetworkId : NO_NETWORK_ID;
 
         /// <remarks>Существом не владеет никто: им правит сервер.</remarks>
         public bool IsOwner => false;
 
-        public bool IsDead => IsAlive && _bridge.IsDead;
-        public float3 FeetPosition => IsAlive ? (float3)_bridge.transform.position : float3.zero;
+        public float3 FeetPosition => IsAlive ? (float3)_replicator.transform.position : float3.zero;
 
-        /// <remarks>Выпад атаки — косметика тела: целится перекрестие в сетевой корень, туда же бьёт сервер.</remarks>
+        /// <remarks>Поза атаки — косметика тела: целится перекрестие в сетевой корень, туда же бьёт сервер.</remarks>
         public float3 VisibleFeetPosition => FeetPosition;
 
-        public MovementBody Shape => IsAlive ? _bridge.Body : default(MovementBody);
-
-        public bool IsInvulnerable(uint tick)
+        public MovementBody Shape
         {
-            return IsAlive && _bridge.IsInvulnerable(tick);
+            get
+            {
+                GameEntity mob = Entity;
+                bool hasShape = mob != null && mob.hasCapsuleShape;
+
+                if (hasShape == false)
+                    return default(MovementBody);
+
+                return new MovementBody
+                {
+                    Radius = mob.capsuleShape.Radius,
+                    Height = mob.capsuleShape.Height
+                };
+            }
         }
 
-        /// <remarks>Окна парирования у существа нет: этот приём только у игрока.</remarks>
-        public bool IsStrikeParriedAt(uint strikeTick)
+        /// <summary>Сущность существа: серверная у хоста, зеркало у клиента. <c>null</c>, пока номер не приехал.</summary>
+        private GameEntity Entity
         {
-            return false;
-        }
+            get
+            {
+                uint networkId = NetworkId;
+                GameEntity entity = networkId == NO_NETWORK_ID ? null : _game.GetEntityWithNetworkId(networkId);
+                bool isLive = entity != null && entity.isEnabled;
 
-        public bool TryGetParty(out CombatParty party)
-        {
-            party = IsAlive ? _bridge.Party : default(CombatParty);
-
-            return IsAlive && _bridge.IsSpawned;
+                return isLive ? entity : null;
+            }
         }
 
         public void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
@@ -93,35 +107,35 @@ namespace _Project.Code.Client.Presentation.Mobs
             _hitReaction.StartWithFlash(direction, now, settings);
         }
 
-        public void Update(uint tick, float deltaTime, Transform camera)
+        public void Update(float deltaTime)
         {
-            if (IsAlive == false)
+            GameEntity mob = IsAlive ? Entity : null;
+
+            if (mob == null)
                 return;
 
-            TryAssemble();
+            TryAssemble(mob);
 
             if (_body == null)
                 return;
 
-            if (_bridge.IsDead)
+            if (mob.isDead)
                 FallOnSide(deltaTime);
             else
-                Animate(deltaTime);
+                Animate(mob, deltaTime);
 
             ApplyFlash(Time.unscaledTime);
-            UpdateHealthBar(tick, camera);
         }
 
         public void Destroy()
         {
             _body?.Destroy();
             _body = null;
-            _healthBar.Destroy();
         }
 
-        private void TryAssemble()
+        private void TryAssemble(GameEntity mob)
         {
-            ushort speciesId = _bridge.SpeciesId;
+            ushort speciesId = mob.hasMobSpeciesId ? mob.mobSpeciesId.Value : NO_SPECIES;
             bool canAssemble = _body == null && _hasFailedToAssemble == false && speciesId != NO_SPECIES;
 
             if (canAssemble == false)
@@ -135,7 +149,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 return;
             }
 
-            Transform root = _bridge.transform;
+            Transform root = _replicator.transform;
             _body = _assembler.Assemble(species, root.position, root.rotation);
             _body.Root.transform.SetParent(root, false);
             _body.Root.transform.localPosition = Vector3.zero;
@@ -150,14 +164,18 @@ namespace _Project.Code.Client.Presentation.Mobs
         }
 
         /// <remarks>
-        /// Выпад — сдвиг тела под корнем вдоль курса: шагатель берёт скорость по смещению корня
-        /// тела и переставит лапы, как при настоящем рывке. Ходячее существо всегда на земле:
-        /// прыжков у него пока нет.
+        /// Поза атаки ставится до шагателя: её выпад сдвигает тело под корнем, и лапы переставляются
+        /// по этому смещению, как при настоящем рывке. Ходячее существо всегда на земле: прыжков
+        /// у него пока нет.
         /// </remarks>
-        private void Animate(float deltaTime)
+        private void Animate(GameEntity mob, float deltaTime)
         {
-            float lunge = _lunge.Advance(_bridge.ActionPhase, deltaTime, _catalog.Lunge);
-            _body.Root.transform.localPosition = Vector3.forward * lunge;
+            CombatActionState action = mob.hasCombatActionState
+                ? mob.combatActionState.Value
+                : CombatActionStateMachine.Idle;
+            CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
+
+            _attackPoser.Advance(_body, action.DefinitionId, phase, action.PhaseStartedAtTick, deltaTime);
 
             bool isGrounded = _body.HasWings == false;
             CreaturePoser.Pose(_body, isGrounded, deltaTime, _world);
@@ -191,30 +209,6 @@ namespace _Project.Code.Client.Presentation.Mobs
 
             DamageFlashPainter.Paint(_body.Renderers, _properties, _hitReaction.FlashColor, NO_FLASH);
             _hasAppliedFlash = false;
-        }
-
-        /// <remarks>
-        /// Полоска — у недавно ударенного (решение плана 11): в зачистке видно, кого добивать, а экран
-        /// не заставлен полосками всего лагеря. Тик удара в общей оси сети, как и тик зрителя.
-        /// </remarks>
-        private void UpdateHealthBar(uint tick, Transform camera)
-        {
-            uint lastDamagedTick = _bridge.LastDamagedTick;
-            bool wasEverHit = lastDamagedTick != NEVER_DAMAGED;
-            bool isRecentlyHit = wasEverHit && tick < lastDamagedTick + (uint)_catalog.HealthBar.ShownTicks;
-            bool hasHealth = _bridge.MaxHealth > 0f;
-
-            if (_bridge.IsDead || isRecentlyHit == false || hasHealth == false)
-            {
-                _healthBar.Hide();
-
-                return;
-            }
-
-            Vector3 topOfBody = (Vector3)FeetPosition + Vector3.up * Shape.Height;
-            float healthShare = _bridge.Health / _bridge.MaxHealth;
-
-            _healthBar.Show(topOfBody, healthShare, camera);
         }
     }
 }

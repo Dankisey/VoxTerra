@@ -28,8 +28,21 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Tooltip("Rotation relative to the bone in the creature's own axes, in degrees.")]
         [SerializeField] private Vector3 _rotation;
 
-        [Tooltip("Colour the white voxels of the mesh are painted with.")]
+        [Tooltip("Colour the white voxels of the mesh are painted with. Brighter than white makes the part glow, like the eyes of the werewolf.")]
+        [ColorUsage(false, true)]
         [SerializeField] private Color _tint = Color.white;
+
+        public CreaturePart()
+        {
+        }
+
+        public CreaturePart(string name, CreatureBone bone, Mesh mesh, Color tint)
+        {
+            _name = name;
+            _bone = bone;
+            _mesh = mesh;
+            _tint = tint;
+        }
 
         public string Name => _name;
         public CreatureBone Bone => _bone;

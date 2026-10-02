@@ -2,48 +2,49 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
 using FishNet.Object;
 using UnityEngine;
 using Zenject;
-using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
     /// <summary>Ведёт существ на экране: собирает тело на каждый заспавненный объект существа и убирает вместе с ним.</summary>
     /// <remarks>
-    /// Как и реестр персонажей, работает и на хосте: тело нужно везде, где есть экран. Кубик полоски
-    /// здоровья один на всех и живёт, пока живёт реестр.
+    /// Как и реестр персонажей, работает и на хосте: тело нужно везде, где есть экран. Существо
+    /// узнаётся по метке <see cref="MobNetworkBridge"/>, а его данные вью берёт из компонентов сущности.
     /// </remarks>
     public sealed class MobViewRegistry : IInitializable, IDisposable, ILateTickable
     {
-        private const float BAR_CUBE_SIZE = 1f;
-        private const int BAR_CUBE_COUNT = 1;
-
         private readonly NetworkManager _network;
         private readonly MobVisualCatalog _catalog;
         private readonly CreatureAssembler _assembler;
         private readonly IWorld _world;
-        private readonly Material _barMaterial;
+        private readonly GameContext _game;
+        private readonly MobAttackPoser _attackPoser;
         private readonly Dictionary<int, MobView> _views = new Dictionary<int, MobView>();
-
-        private Mesh _barCube;
 
         public MobViewRegistry(
             NetworkManager network,
             MobVisualCatalog catalog,
             CreatureAssembler assembler,
             IWorld world,
-            Material barMaterial
+            Contexts contexts,
+            CombatCatalog combat,
+            ActionPresentationCatalog presentation,
+            ISimulationClock clock
         )
         {
             _network = network;
             _catalog = catalog;
             _assembler = assembler;
             _world = world;
-            _barMaterial = barMaterial;
+            _game = contexts.game;
+            _attackPoser = new MobAttackPoser(combat, presentation, clock, catalog.AttackPose);
         }
 
         public Dictionary<int, MobView>.ValueCollection Views => _views.Values;
@@ -67,10 +68,6 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         public void Initialize()
         {
-            CubeMeshBuilder cube = new CubeMeshBuilder(BAR_CUBE_COUNT);
-            cube.AddCube(Vector3.zero, BAR_CUBE_SIZE, Color.white);
-            _barCube = cube.Build("MobHealthBarCube");
-
             _network.ClientManager.Objects.OnSpawnedAdd += OnSpawnedAdd;
             _network.ClientManager.Objects.OnSpawnedRemove += OnSpawnedRemove;
             _network.ClientManager.Objects.OnSpawnedClear += OnSpawnedClear;
@@ -83,20 +80,14 @@ namespace _Project.Code.Client.Presentation.Mobs
             _network.ClientManager.Objects.OnSpawnedClear -= OnSpawnedClear;
 
             DestroyAll();
-
-            if (_barCube != null)
-                Object.Destroy(_barCube);
         }
 
         public void LateTick()
         {
-            uint tick = _network.TimeManager.Tick;
             float deltaTime = Time.deltaTime;
-            UnityEngine.Camera camera = UnityEngine.Camera.main;
-            Transform cameraTransform = camera == null ? null : camera.transform;
 
             foreach (KeyValuePair<int, MobView> pair in _views)
-                pair.Value.Update(tick, deltaTime, cameraTransform);
+                pair.Value.Update(deltaTime);
         }
 
         private void OnSpawnedAdd(int objectId, NetworkObject networkObject)
@@ -104,10 +95,12 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (networkObject == null || _views.ContainsKey(objectId))
                 return;
 
-            if (networkObject.TryGetComponent(out MobNetworkBridge bridge) == false)
+            bool isCreature = networkObject.TryGetComponent(out MobNetworkBridge _);
+
+            if (isCreature == false || networkObject.TryGetComponent(out EntityReplicator replicator) == false)
                 return;
 
-            _views.Add(objectId, new MobView(bridge, _catalog, _assembler, _world, _barCube, _barMaterial));
+            _views.Add(objectId, new MobView(replicator, _game, _catalog, _assembler, _attackPoser, _world));
         }
 
         private void OnSpawnedRemove(int objectId, NetworkObject networkObject)

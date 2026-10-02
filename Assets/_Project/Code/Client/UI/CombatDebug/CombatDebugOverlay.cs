@@ -16,28 +16,33 @@ namespace _Project.Code.Client.UI.CombatDebug
     /// <summary>F8: боевое состояние своего игрока — ответ на вопрос «почему удар не прошёл».</summary>
     /// <remarks>
     /// Числа берутся из того же снимка, что едет в reconcile: второй сборщик разъехался бы с первым.
-    /// Множители урона видны везде — клиенту они приезжают полями моста. Модификаторы статов и причина
-    /// отказа лаг-компенсации есть только там, где в процессе крутится сервер; у чистого клиента там прочерк.
+    /// Сторона, статусы и статы — компоненты сущности: у чистого клиента их привозит репликатор.
+    /// Модификаторы статов и причина отказа лаг-компенсации есть только там, где в процессе крутится
+    /// сервер; у чистого клиента там прочерк.
     /// </remarks>
     public sealed class CombatDebugOverlay : IInitializable, ITickable, IDisposable
     {
         private const string OBJECT_NAME = "CombatDebugOverlay";
         private const int WIDTH = 700;
         private const float REFRESH_INTERVAL_SECONDS = 0.1f;
+        private const uint NO_TICK = 0u;
+        private const byte NO_TEAM = 0;
 
         private readonly NetworkManager _network;
         private readonly ICombatHistory _history;
         private readonly GameContext _game;
+        private readonly CombatCatalogData _definitions;
 
         private DebugOverlayView _view;
         private PlayerNetworkBridge _bridge;
         private float _refreshCountdown;
 
-        public CombatDebugOverlay(NetworkManager network, ICombatHistory history, Contexts contexts)
+        public CombatDebugOverlay(NetworkManager network, ICombatHistory history, Contexts contexts, CombatCatalog catalog)
         {
             _network = network;
             _history = history;
             _game = contexts.game;
+            _definitions = catalog.Definitions;
         }
 
         public void Initialize()
@@ -93,19 +98,23 @@ namespace _Project.Code.Client.UI.CombatDebug
         }
 
         /// <remarks>
-        /// Окна неуязвимости, парирования и невидимости берутся с моста, а не с сущности:
-        /// у чистого клиента эффекты на сущности не живут, а мост везёт их всем.
+        /// Окна неуязвимости, парирования и невидимости выводятся из статусов сущности теми же
+        /// функциями, что у сервера: у хоста это серверная сущность, у клиента — зеркало.
         /// </remarks>
         private CombatDebugContext CollectContext()
         {
             uint networkId = _bridge.NetworkId;
-            bool hasTeam = _bridge.TryGetTeam(out byte teamId, out bool isPvPEnabled);
             GameEntity entity = networkId == 0u ? null : _game.GetEntityWithNetworkId(networkId);
-
-            // У хоста статы лежат в сущности, у чистого клиента множители приезжают полями моста в зеркало.
-            bool hasStats = entity != null && (entity.hasCombatStats || entity.hasSyncedDamageMultipliers);
+            bool hasEntity = entity != null && entity.isEnabled;
+            bool hasTeam = hasEntity && entity.hasTeamId;
+            byte teamId = hasTeam ? entity.teamId.Value : NO_TEAM;
+            bool isPvPEnabled = hasEntity && entity.hasPvPEnabled && entity.pvPEnabled.Value;
+            bool hasStats = hasEntity && entity.hasCombatStats;
             bool hasModifiers = entity != null && entity.hasCombatStatModifiers;
             int? modifierCount = hasModifiers ? entity.combatStatModifiers.Value.Count : (int?)null;
+            uint invulnerableUntilTick = hasEntity ? CombatInvulnerability.UntilTick(entity, _definitions) : NO_TICK;
+            uint parryUntilTick = hasEntity ? ParryWindowRules.UntilTick(entity, _definitions) : NO_TICK;
+            uint invisibleUntilTick = hasEntity ? CombatInvisibility.UntilTick(entity, _definitions) : NO_TICK;
             long pingMilliseconds = (long)_network.TimeManager.RoundTripTime;
             CombatLagCompensationRejectReason rejectReason = _history.LastRejectReason(networkId);
 
@@ -122,9 +131,9 @@ namespace _Project.Code.Client.UI.CombatDebug
                 CombatDamage.DealtMultiplierOf(entity),
                 CombatDamage.TakenMultiplierOf(entity),
                 modifierCount,
-                _bridge.InvulnerableUntilTick,
-                _bridge.ParryUntilTick,
-                _bridge.InvisibleUntilTick
+                invulnerableUntilTick,
+                parryUntilTick,
+                invisibleUntilTick
             );
         }
     }

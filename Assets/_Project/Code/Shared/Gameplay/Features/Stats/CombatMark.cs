@@ -15,6 +15,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats
         private const uint NOT_MARKED = 0u;
         private const uint NO_NETWORK_ID = 0u;
 
+        /// <remarks>Статусы есть и у серверной сущности, и у зеркала клиента, поэтому вопрос один для обоих.</remarks>
+        public static bool IsMarked(GameEntity entity, CombatCatalogData definitions, uint tick)
+        {
+            return tick < UntilTick(entity, definitions);
+        }
+
         /// <summary>До какого тика цель помечена. Ноль означает «не помечена».</summary>
         public static uint UntilTick(GameEntity entity, CombatCatalogData definitions)
         {

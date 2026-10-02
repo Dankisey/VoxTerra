@@ -154,7 +154,9 @@ namespace _Project.Code.Client.Presentation.Combat
             if (_alreadyHitTargets.Contains(hitKey))
                 return;
 
-            if (CanDamage(strike.Owner, target, strike.Tick) == false)
+            GameEntity targetEntity = _game.GetEntityWithNetworkId(target.NetworkId);
+
+            if (CanDamage(strike.OwnerEntity, targetEntity, strike.Tick) == false)
                 return;
 
             if (TryHit(strike, target, out CombatHitResult hit) == false)
@@ -162,8 +164,8 @@ namespace _Project.Code.Client.Presentation.Combat
 
             _alreadyHitTargets.Add(hitKey);
 
-            // Окно парирования едет полем моста: отбитый удар владелец показывает сам, без цифры.
-            if (target.IsStrikeParriedAt(strike.Tick))
+            // Статусы и тик поимки цели привозит репликатор: отбитый удар владелец показывает сам, без цифры.
+            if (ParryWindowRules.IsStrikeParried(targetEntity, _combatCatalog.Definitions, strike.Tick))
             {
                 parries.Add(new CombatParryMessage(
                     target.NetworkId,
@@ -175,28 +177,22 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
             }
 
-            AddDamageHits(strike, target, hit, hits);
+            AddDamageHits(strike, target, targetEntity, hit, hits);
         }
 
         /// <remarks>
-        /// Проверки обязаны совпадать с серверными, иначе цифра рисуется там, где урона не было.
-        /// Неуязвимость едет от сервера номером тика: у зрителя нет ни защиты появления, ни кадров
-        /// рывка чужой сущности. Стороны — из полей мостов, и правило то же, что у фильтра урона:
-        /// существо PvP не касается. Парирование не отказ, а другое событие, поэтому оно ниже.
+        /// Проверки — те же функции, что режут урон на сервере, по компонентам цели: у клиента их
+        /// кладёт в зеркало репликатор, у хоста это серверная сущность. Существо PvP не касается.
+        /// Парирование не отказ, а другое событие, поэтому оно ниже.
         /// </remarks>
-        private static bool CanDamage(ICombatantView source, ICombatantView target, uint tick)
+        private bool CanDamage(GameEntity source, GameEntity target, uint tick)
         {
-            bool areBothStanding = source.IsDead == false && target.IsDead == false;
+            bool areBothStanding = LivingEntityFinder.IsLiving(source) && LivingEntityFinder.IsLiving(target);
 
-            if (areBothStanding == false || target.IsInvulnerable(tick))
+            if (areBothStanding == false || CombatInvulnerability.IsInvulnerable(target, _combatCatalog.Definitions, tick))
                 return false;
 
-            bool hasSourceParty = source.TryGetParty(out CombatParty sourceParty);
-            bool hasTargetParty = target.TryGetParty(out CombatParty targetParty);
-
-            return hasSourceParty
-                && hasTargetParty
-                && PlayerInteraction.CanDamage(sourceParty, targetParty);
+            return PlayerInteraction.CanDamage(source, target);
         }
 
         /// <remarks>Видимость — от глаз, той же функцией, что у сервера: иначе косметика разойдётся с уроном у уступа.</remarks>
@@ -222,13 +218,18 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         /// <remarks>
-        /// Множители урона — статы обеих сторон. На хосте они в сущностях, у клиента приезжают
-        /// полями моста в зеркала; спрашивает их одна функция.
+        /// Множители урона — статы обеих сторон. На хосте они в серверных сущностях, у клиента
+        /// их привозит в зеркала репликатор; спрашивает их одна функция.
         /// </remarks>
-        private void AddDamageHits(StrikeContext strike, ICombatantView target, CombatHitResult hit, List<CombatFeedbackMessage> hits)
+        private void AddDamageHits(
+            StrikeContext strike,
+            ICombatantView target,
+            GameEntity targetEntity,
+            CombatHitResult hit,
+            List<CombatFeedbackMessage> hits
+        )
         {
             Vector3 direction = HorizontalDirection(strike.Owner.FeetPosition, target.FeetPosition);
-            GameEntity targetEntity = _game.GetEntityWithNetworkId(target.NetworkId);
 
             IReadOnlyList<CombatEffectData> effects = strike.Instruction.Effects;
 

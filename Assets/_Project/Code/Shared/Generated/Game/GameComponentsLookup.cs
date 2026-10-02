@@ -60,26 +60,25 @@ public static class GameComponentsLookup {
     public const int PvPEnabled = 49;
     public const int RespawnAtTick = 50;
     public const int SpawnPosition = 51;
-    public const int SyncedDamageMultipliers = 52;
-    public const int TeamId = 53;
-    public const int Mob = 54;
-    public const int MobHome = 55;
-    public const int MobPackId = 56;
-    public const int MobSpeciesId = 57;
-    public const int CapsuleShape = 58;
-    public const int Projectile = 59;
-    public const int SimulationTick = 60;
-    public const int CombatStatModifiers = 61;
-    public const int CombatStats = 62;
-    public const int CombatStatsDirty = 63;
-    public const int MoveSpeed = 64;
-    public const int CombatStatuses = 65;
-    public const int StatusApplyRequest = 66;
-    public const int StatusDispelRequest = 67;
-    public const int Zone = 68;
-    public const int ZoneSpawnRequest = 69;
+    public const int TeamId = 52;
+    public const int Mob = 53;
+    public const int MobHome = 54;
+    public const int MobPackId = 55;
+    public const int MobSpeciesId = 56;
+    public const int CapsuleShape = 57;
+    public const int Projectile = 58;
+    public const int SimulationTick = 59;
+    public const int CombatStatModifiers = 60;
+    public const int CombatStats = 61;
+    public const int CombatStatsDirty = 62;
+    public const int MoveSpeed = 63;
+    public const int CombatStatuses = 64;
+    public const int StatusApplyRequest = 65;
+    public const int StatusDispelRequest = 66;
+    public const int Zone = 67;
+    public const int ZoneSpawnRequest = 68;
 
-    public const int TotalComponents = 70;
+    public const int TotalComponents = 69;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -134,7 +133,6 @@ public static class GameComponentsLookup {
         "PvPEnabled",
         "RespawnAtTick",
         "SpawnPosition",
-        "SyncedDamageMultipliers",
         "TeamId",
         "Mob",
         "MobHome",
@@ -207,7 +205,6 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Health.PvPEnabledComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.RespawnAtTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.SpawnPositionComponent),
-        typeof(_Project.Code.Shared.Gameplay.Features.Health.SyncedDamageMultipliersComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Health.TeamIdComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobHomeComponent),

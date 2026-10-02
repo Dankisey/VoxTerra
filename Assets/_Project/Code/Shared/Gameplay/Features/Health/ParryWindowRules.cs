@@ -57,6 +57,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return IsOpenAt(untilTick, strikeTick) || wasCaughtOnStrikeTick;
         }
 
+        /// <summary>Отбит ли удар этого тика по тому, что известно о цели, — вопрос предсказанной косметики.</summary>
+        /// <remarks>У зеркала клиента статусы и тик поимки приезжают от сервера, и спрашивается то же правило.</remarks>
+        public static bool IsStrikeParried(GameEntity target, CombatCatalogData definitions, uint strikeTick)
+        {
+            return IsStrikeParriedAt(UntilTick(target, definitions), CaughtAtTick(target), strikeTick);
+        }
+
         public static uint JudgedTickOf(DamageRequestComponent request, GameEntity attacker, uint currentTick)
         {
             bool isStrike = request.SourceKind == CombatSourceKind.Action && attacker != null;

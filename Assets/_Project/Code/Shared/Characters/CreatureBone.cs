@@ -54,6 +54,10 @@ namespace _Project.Code.Shared.Characters
         LeftWingTip = 31,
         RightWingUpper = 32,
         RightWingLower = 33,
-        RightWingTip = 34
+        RightWingTip = 34,
+
+        // Нижняя челюсть: ребёнок головы, шарнир у основания черепа. Пасть открывается
+        // поворотом этой кости, и меш челюсти — своя часть на ней, а не кусок головы.
+        Jaw = 35
     }
 }

@@ -1,7 +1,6 @@
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
@@ -21,8 +20,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float NO_WEIGHT = 0f;
         private const float AIMING = 1f;
         private const float NOT_AIMING = 0f;
-        private const float NO_OUTLINE = 0f;
-        private const float NOT_GHOST = 0f;
 
         private readonly CreatureRigView _rig;
         private readonly PlayerNetworkBridge _bridge;
@@ -83,9 +80,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public bool IsOwner => IsAlive && _bridge.IsOwner;
         public uint NetworkId => IsAlive ? _bridge.NetworkId : 0u;
 
-        /// <summary>Авторитетная или предсказанная смерть: состояния объекта сцены тут недостаточно.</summary>
-        public bool IsDead => IsAlive && _bridge.IsDead;
-
         /// <summary>Логическая точка ступней из сетевого корня, без смещения арматуры.</summary>
         public float3 FeetPosition => IsAlive ? (float3)_bridge.transform.position : float3.zero;
 
@@ -117,17 +111,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Держит ли идущая способность оружие в ведущей кисти — как парирование, которое вынимает клинок.</summary>
         /// <remarks>Ножны спрашиваются отдельно: лук в руке всегда, и иначе любая способность лучника уехала бы в кисть с луком.</remarks>
         private bool IsAbilityArmed => _weapon != null && _weapon.StowsInGuard && IsHoldingWeapon;
-
-        /// <summary>Отбит ли удар, сделанный на этом тике; отбитый удар цифры не рисует.</summary>
-        public bool IsStrikeParriedAt(uint strikeTick)
-        {
-            return IsAlive && _bridge.IsStrikeParriedAt(strikeTick);
-        }
-
-        public bool IsInvulnerable(uint tick)
-        {
-            return IsAlive && _bridge.IsInvulnerable(tick);
-        }
 
         /// <summary>Боевой режим в этом тике. Ответ целиком у моста: граница режима чужого — в его счётчике тиков.</summary>
         public bool IsCombatMode(uint tick)
@@ -195,24 +178,6 @@ namespace _Project.Code.Client.Presentation.Characters
             state = default(PlayerSimulationState);
 
             return IsAlive && _bridge.TryGetSimulationState(out state);
-        }
-
-        /// <summary>Команда и добровольный PvP из полей моста — для косметики владельца.</summary>
-        public bool TryGetTeam(out byte teamId, out bool isPvPEnabled)
-        {
-            teamId = 0;
-            isPvPEnabled = false;
-
-            return IsAlive && _bridge.TryGetTeam(out teamId, out isPvPEnabled);
-        }
-
-        /// <summary>Сторона в бою из полей моста — для косметики владельца.</summary>
-        public bool TryGetParty(out CombatParty party)
-        {
-            bool hasTeam = TryGetTeam(out byte teamId, out bool isPvPEnabled);
-            party = CombatParty.Player(teamId, isPvPEnabled);
-
-            return hasTeam;
         }
 
         /// <summary>Точка хвата второй руки на вынутом двуручном оружии. Её знает каталог оружия, а не шагатель.</summary>
@@ -379,7 +344,6 @@ namespace _Project.Code.Client.Presentation.Characters
             ApplyAppearance();
             ApplyWeapon(tick);
             ApplyDamageFlash(Time.unscaledTime);
-            ApplyBodyState(tick);
 
             _assembly?.FitTorso();
         }
@@ -471,52 +435,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
             _assembly.SetDamageFlash(_hitReaction.FlashColor, 0f);
             _hasAppliedDamageFlash = false;
-        }
-
-        /// <summary>Обводка состояния и призрак невидимости. Сроки — поля моста, одинаковые у всех зрителей.</summary>
-        private void ApplyBodyState(uint tick)
-        {
-            if (_assembly == null)
-                return;
-
-            CombatFeedbackSettings feedback = _presentationCatalog.Feedback;
-            bool hasOutline = TryGetOutlineColor(tick, feedback, out Color outlineColor);
-            float outlineWidth = hasOutline ? feedback.StateOutlineWidth : NO_OUTLINE;
-            float ghost = _bridge.IsInvisible(tick) ? feedback.InvisibleGhost : NOT_GHOST;
-
-            _assembly.SetOutline(outlineWidth, outlineColor);
-            _assembly.SetGhost(ghost);
-            _weapon?.SetGhost(ghost);
-        }
-
-        /// <summary>Цвет обводки по важности для смотрящего: неуязвим, затем парирует, затем помечен.</summary>
-        /// <remarks>Обводка одна: показать два состояния сразу можно было бы только миганием.</remarks>
-        private bool TryGetOutlineColor(uint tick, CombatFeedbackSettings feedback, out Color color)
-        {
-            if (_bridge.IsInvulnerable(tick))
-            {
-                color = feedback.InvulnerableOutlineColor;
-
-                return true;
-            }
-
-            if (_bridge.IsParrying(tick))
-            {
-                color = feedback.ParryOutlineColor;
-
-                return true;
-            }
-
-            if (_bridge.IsMarked(tick))
-            {
-                color = feedback.MarkedOutlineColor;
-
-                return true;
-            }
-
-            color = Color.clear;
-
-            return false;
         }
 
         /// <summary>Лежит ли клинок ещё в ножнах.</summary>

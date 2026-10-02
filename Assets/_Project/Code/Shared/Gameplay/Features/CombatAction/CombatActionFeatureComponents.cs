@@ -2,18 +2,19 @@ using Entitas;
 using Entitas.CodeGeneration.Attributes;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
     /// <summary>Временно выбранное оружие до появления настоящего loadout.</summary>
-    [Game]
+    [Game, Replicated]
     public sealed class EquippedWeaponIdComponent : IComponent
     {
         public ushort Value;
     }
 
     /// <summary>Текущее действие и абсолютная граница его фазы.</summary>
-    [Game]
+    [Game, Replicated]
     public sealed class CombatActionStateComponent : IComponent
     {
         public CombatActionState Value;

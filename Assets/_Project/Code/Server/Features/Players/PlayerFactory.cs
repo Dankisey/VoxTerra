@@ -82,12 +82,11 @@ namespace _Project.Code.Server.Features.Players
             NetworkObject instance = Object.Instantiate(_prefabs.Prefab, spawnPosition, Quaternion.identity);
             PlayerNetworkBridge bridge = instance.GetComponent<PlayerNetworkBridge>();
 
-            bridge.LinkEntity(entity, _world, _movement, _combatCatalog);
-            bridge.WriteNetworkId(networkId);
-            bridge.WriteTeam(teamId, PVP_ENABLED_ON_SPAWN);
+            bridge.LinkEntity(entity, _game, _world, _movement, _combatCatalog);
             bridge.WriteAbilityLoadout(_settings.StartingAbilities);
             bridge.WriteBody(CreateBody());
             bridge.WriteAppearance(appearance);
+            instance.GetComponent<EntityReplicator>().TrackServerEntity(entity);
             _objects.Register(networkId, instance.transform, bridge);
             _network.ServerManager.Spawn(instance, connection);
         }

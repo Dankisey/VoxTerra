@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Клиентские длительности и амплитуды отклика на попадание и видимых состояний тела.</summary>
+    /// <summary>Клиентские длительности и амплитуды отклика на попадание, видимых состояний тела и полоски здоровья.</summary>
     [Serializable]
     public sealed class CombatFeedbackSettings
     {
@@ -50,6 +50,10 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("How ghostly an unseen character looks: grey and see-through. One is the full ghost.")]
         [Range(0f, 1f)] [SerializeField] private float _invisibleGhost = 1f;
 
+        [Header("Health bar over anybody hit a moment ago")]
+        [Tooltip("The same bar over players and creatures, the own character included.")]
+        [SerializeField] private HealthBarSettings _healthBar = new HealthBarSettings();
+
         public float HitStopSeconds => _hitStopSeconds;
         public float CameraKickDegrees => _cameraKickDegrees;
         public float CameraKickSeconds => _cameraKickSeconds;
@@ -72,5 +76,6 @@ namespace _Project.Code.Client.Presentation.Combat
         public Color ParryOutlineColor => _parryOutlineColor;
         public Color MarkedOutlineColor => _markedOutlineColor;
         public float InvisibleGhost => _invisibleGhost;
+        public HealthBarSettings HealthBar => _healthBar;
     }
 }

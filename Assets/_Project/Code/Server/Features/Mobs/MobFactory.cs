@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Mob;
-using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using FishNet.Managing;
 using FishNet.Object;
@@ -15,8 +14,9 @@ namespace _Project.Code.Server.Features.Mobs
 {
     /// <summary>Создаёт и убирает существо на сервере: сущность симуляции и её сетевой объект.</summary>
     /// <remarks>
-    /// Тот же путь, что у игрока: номер выдаёт <c>NetworkIdAllocator</c> и мост получает его
-    /// <b>до</b> спавна, вместе с видом и телом, — клиент своих номеров не выводит ни из чего.
+    /// Тот же путь, что у игрока: номер выдаёт <c>NetworkIdAllocator</c>, и репликатор берёт его
+    /// <b>до</b> спавна вместе со всеми помеченными компонентами — вид, тело, здоровье, сторона
+    /// уезжают сами. Клиент своих номеров не выводит ни из чего.
     /// Владельца у объекта нет: существом правит сервер. Сервер с испорченными видами не поднимается,
     /// как и с невалидным боевым каталогом.
     /// </remarks>
@@ -55,11 +55,7 @@ namespace _Project.Code.Server.Features.Mobs
             NetworkObject instance = Object.Instantiate(Prefab, position, rotation);
             MobNetworkBridge bridge = instance.GetComponent<MobNetworkBridge>();
 
-            bridge.LinkEntity(entity);
-            bridge.WriteNetworkId(networkId);
-            bridge.WriteIdentity(species.Id, BodyOf(species), entity.teamId.Value);
-            bridge.WriteHealth(entity.health.Current, entity.health.Max, entity.isDead, entity.lastDamagedTick.Value);
-            bridge.WriteAction(entity.combatActionState.Value);
+            instance.GetComponent<EntityReplicator>().TrackServerEntity(entity);
             _objects.Register(networkId, instance.transform, bridge);
             _network.ServerManager.Spawn(instance);
 
@@ -75,16 +71,6 @@ namespace _Project.Code.Server.Features.Mobs
 
             _objects.Unregister(networkId);
             entity.Destroy();
-        }
-
-        private static MovementBody BodyOf(MobSpeciesDefinition species)
-        {
-            return new MovementBody
-            {
-                Radius = species.Radius,
-                Height = species.Height,
-                Speed = species.MoveSpeed
-            };
         }
 
         private static void RequireValid(MobSettings settings, CombatCatalog catalog)

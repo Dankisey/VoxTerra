@@ -55,7 +55,7 @@ namespace _Project.Code.Shared.EntitasCore.Common
     }
 
     /// <summary>Метры в секунду.</summary>
-    [Game]
+    [Game, Replicated]
     public sealed class VelocityComponent : IComponent
     {
         public float3 Value;
@@ -82,7 +82,7 @@ namespace _Project.Code.Shared.EntitasCore.Common
         public InputCommand Value;
     }
 
-    [Game]
+    [Game, Replicated]
     public sealed class GroundedComponent : IComponent
     {
     }
@@ -93,7 +93,7 @@ namespace _Project.Code.Shared.EntitasCore.Common
     {
     }
 
-    [Game]
+    [Game, Replicated]
     public sealed class PlayerComponent : IComponent
     {
     }

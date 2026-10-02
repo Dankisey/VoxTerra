@@ -83,9 +83,6 @@ namespace _Project.Code.Server.Features.Combat
 
             entity.ReplaceTeamId(teamId);
             entity.ReplacePvPEnabled(isPvPEnabled);
-
-            if (_objects.TryGetBridge(entity.networkId.Value, out PlayerNetworkBridge bridge))
-                bridge.WriteTeam(teamId, isPvPEnabled);
         }
 
         /// <remarks>

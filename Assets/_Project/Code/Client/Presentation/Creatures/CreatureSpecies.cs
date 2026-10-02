@@ -46,6 +46,15 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Min(0f)]
         [SerializeField] private float _bodyHalfWidth = 0.25f;
 
+        [Header("Mouth")]
+        [Tooltip("How far the lower jaw opens with every breath at rest, in degrees. Only a creature with a jaw bone breathes. Keep it small: the mouth reads shut.")]
+        [Range(0f, 10f)]
+        [SerializeField] private float _jawBreathDegrees = 2f;
+
+        [Tooltip("Length of one breath, in seconds.")]
+        [Min(0.1f)]
+        [SerializeField] private float _breathSeconds = 2.4f;
+
         public string SpeciesName => _speciesName;
         public CreatureRigDefinition Rig => _rig;
         public GameObject Model => _model;
@@ -61,5 +70,37 @@ namespace _Project.Code.Client.Presentation.Creatures
         public float BodyBack => _bodyBack;
 
         public float BodyHalfWidth => _bodyHalfWidth;
+
+        /// <summary>На сколько градусов пасть приоткрывается на вдохе в покое.</summary>
+        public float JawBreathDegrees => _jawBreathDegrees;
+
+        public float BreathSeconds => _breathSeconds;
+
+        /// <summary>Задаёт то, что выводится из модели: арматуру, части и габарит тела. Только для авторинга.</summary>
+        public void ApplyBodyForAuthoring(
+            string speciesName,
+            CreatureRigDefinition rig,
+            GameObject model,
+            IEnumerable<CreaturePart> parts,
+            float bodyFront,
+            float bodyBack,
+            float bodyHalfWidth
+        )
+        {
+            _speciesName = speciesName;
+            _rig = rig;
+            _model = model;
+            _parts = new List<CreaturePart>(parts);
+            _bodyFront = bodyFront;
+            _bodyBack = bodyBack;
+            _bodyHalfWidth = bodyHalfWidth;
+        }
+
+        /// <summary>Задаёт настройки ног и походки — то, что подбирается в инспекторе. Только для авторинга нового вида.</summary>
+        public void ApplyMotionForAuthoring(CharacterAnimationSettings animation, GaitSet gaits)
+        {
+            _animation = animation;
+            _gaits = gaits;
+        }
     }
 }

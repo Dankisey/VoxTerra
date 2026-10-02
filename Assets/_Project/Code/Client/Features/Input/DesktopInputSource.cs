@@ -30,14 +30,15 @@ namespace _Project.Code.Client.Features.Input
             CameraSettings cameraSettings,
             MouseLook look,
             IWorld world,
-            CombatantViews combatants
+            CombatantViews combatants,
+            Contexts contexts
         )
         {
             _combatCamera = combatCamera;
             _combatContent = combatContent;
             _cameraSettings = cameraSettings;
             _look = look;
-            _crosshair = new CrosshairProbe(world, combatants);
+            _crosshair = new CrosshairProbe(world, combatants, contexts.game);
         }
 
         public void Tick()

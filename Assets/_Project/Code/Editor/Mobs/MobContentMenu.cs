@@ -20,7 +20,8 @@ namespace _Project.Code.Editor.Mobs
     /// Одной командой, чтобы ассеты, префаб, коллекция сетевых префабов и поля инсталлера сцены
     /// не разъехались. Повторный запуск безопасен: существующие ассеты не пересоздаются, числа,
     /// подобранные в инспекторе, остаются, переписываются только номер, имя и ссылки.
-    /// Укус берётся из боевого каталога, поэтому сначала нужна <c>CubePG > Combat > Rebuild Combat Content</c>.
+    /// Укус берётся из боевого каталога, поэтому сначала нужна <c>CubePG > Combat > Rebuild Combat Content</c>,
+    /// а тело — волколак, его собирает <c>CubePG > Creatures > Build Werewolf Content</c>.
     ///
     /// Префаб, собранный скриптом, FishNet не ресериализует сам — служебные поля сетевого объекта
     /// проставляются здесь же, из кода (см. граблю в <c>.claude/pitfalls/unity-editor.md</c>).
@@ -32,7 +33,7 @@ namespace _Project.Code.Editor.Mobs
         private const string SPECIES_FOLDER = SETTINGS_ROOT + "/" + MOBS_FOLDER + "/Species";
         private const string WOLF_PATH = SPECIES_FOLDER + "/Wolf.asset";
         private const string WOLF_BITE_PATH = SETTINGS_ROOT + "/Combat/Actions/WolfBite.asset";
-        private const string QUADRUPED_BODY_PATH = SETTINGS_ROOT + "/Creatures/Quadruped/Quadruped.asset";
+        private const string WEREWOLF_BODY_PATH = SETTINGS_ROOT + "/Creatures/Werewolf/Werewolf.asset";
         private const string MOB_SETTINGS_FILE = "MobSettings.asset";
         private const string MOB_VISUAL_CATALOG_FILE = "MobVisualCatalog.asset";
         private const string PREFAB_PATH = "Assets/_Project/Prefabs/Mob.prefab";
@@ -53,14 +54,14 @@ namespace _Project.Code.Editor.Mobs
             InstallerFieldAssigner.RequireCleanScene();
 
             CombatActionDefinition bite = LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
-            CreatureSpecies quadruped = LoadRequired<CreatureSpecies>(QUADRUPED_BODY_PATH, "тело четвероногого из вехи M6");
+            CreatureSpecies werewolf = LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "сначала CubePG > Creatures > Build Werewolf Content");
 
             MobSettings settings = SettingsAssetCreator.LoadOrCreate<MobSettings>(MOBS_FOLDER, MOB_SETTINGS_FILE);
             MobVisualCatalog visuals = SettingsAssetCreator.LoadOrCreate<MobVisualCatalog>(MOBS_FOLDER, MOB_VISUAL_CATALOG_FILE);
             MobSpeciesDefinition wolf = LoadOrCreateWolf(bite);
 
             settings.AddSpeciesForAuthoring(wolf);
-            visuals.ApplyVisualForAuthoring(wolf, quadruped);
+            visuals.ApplyVisualForAuthoring(wolf, werewolf);
             EditorUtility.SetDirty(settings);
             EditorUtility.SetDirty(visuals);
 

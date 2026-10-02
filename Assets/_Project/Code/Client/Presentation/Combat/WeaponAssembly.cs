@@ -15,8 +15,6 @@ namespace _Project.Code.Client.Presentation.Combat
     /// </remarks>
     public sealed class WeaponAssembly
     {
-        private static readonly int GhostId = Shader.PropertyToID("_Ghost");
-
         private static readonly Func<WeaponVisualPiece, bool> IsTwoHanded = piece => piece.IsTwoHanded;
         private static readonly Func<WeaponVisualPiece, bool> IsPosed = piece => piece.IsPosed;
         private static readonly Func<WeaponVisualPiece, bool> HasGuard = piece => piece.HasGuard;
@@ -25,13 +23,11 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly List<WeaponPieceObject> _pieces;
         private readonly bool _stowsInGuard;
         private readonly BowStringVisual _bowString;
-        private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
 
         private bool _isDrawn;
         private bool _isStowed;
         private CombatActionPhase _phase;
         private bool _hasApplied;
-        private float _ghost;
 
         public WeaponAssembly(
             CreatureRigView view,
@@ -56,32 +52,6 @@ namespace _Project.Code.Client.Presentation.Combat
         public bool IsStowed => _isStowed;
 
         public CombatActionPhase Phase => _phase;
-
-        /// <summary>Делает оружие таким же призрачным, как хозяин: куски — отдельные объекты от тела.</summary>
-        public void SetGhost(float weight)
-        {
-            float value = Mathf.Clamp01(weight);
-
-            if (Mathf.Approximately(value, _ghost))
-                return;
-
-            _ghost = value;
-
-            foreach (WeaponPieceObject piece in _pieces)
-            {
-                if (piece.Instance == null)
-                    continue;
-
-                MeshRenderer renderer = piece.Instance.GetComponent<MeshRenderer>();
-
-                if (renderer == null)
-                    continue;
-
-                renderer.GetPropertyBlock(_properties);
-                _properties.SetFloat(GhostId, value);
-                renderer.SetPropertyBlock(_properties);
-            }
-        }
 
         /// <summary>Ставит куски по состоянию оружия и фазе действия. Повтор того же состояния ничего не делает.</summary>
         /// <remarks>

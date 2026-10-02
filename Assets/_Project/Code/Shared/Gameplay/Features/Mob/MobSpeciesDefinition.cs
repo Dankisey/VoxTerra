@@ -13,6 +13,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
     [CreateAssetMenu(fileName = "MobSpecies", menuName = "CubePG/Mobs/Mob Species")]
     public sealed class MobSpeciesDefinition : ScriptableObject
     {
+        /// <summary>Радиус тела волколака: меньше половины блока, иначе он не пройдёт в проём шириной в блок.</summary>
+        public const float DEFAULT_RADIUS = 0.45f;
+
+        /// <summary>Рост тела волколака по холке с гривой — модель <c>Tools/Vox/build_werewolf_parts.py</c>.</summary>
+        public const float DEFAULT_HEIGHT = 1.25f;
+
         private const ushort NO_ID = 0;
 
         [Tooltip("Stable number this kind of creature is known by on the wire. Set once when the asset is created and never changed.")]
@@ -23,10 +29,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         [Header("Body")]
         [Tooltip("Radius of the body, in meters. It is also half the width of the box that collides with blocks: keep it under 0.5 for the creature to fit through a gap one block wide.")]
-        [Min(0.05f)] [SerializeField] private float _radius = 0.45f;
+        [Min(0.05f)] [SerializeField] private float _radius = DEFAULT_RADIUS;
 
-        [Tooltip("Height of the body from the feet, in meters.")]
-        [Min(0.1f)] [SerializeField] private float _height = 1.1f;
+        [Tooltip("Height of the body from the feet, in meters. The werewolf body stands 1.25 m at the withers with its mane.")]
+        [Min(0.1f)] [SerializeField] private float _height = DEFAULT_HEIGHT;
 
         [Tooltip("Running speed, in m/s. Unused until the creature can walk on its own.")]
         [Min(0f)] [SerializeField] private float _moveSpeed = 5f;
@@ -74,6 +80,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _id = id;
             _speciesName = speciesName;
             _attack = attack;
+        }
+
+        /// <summary>Задаёт габарит тела. Только для авторинга: им команда контента подгоняет вид под модель.</summary>
+        public void ApplyBodyForAuthoring(float radius, float height)
+        {
+            _radius = radius;
+            _height = height;
         }
     }
 }

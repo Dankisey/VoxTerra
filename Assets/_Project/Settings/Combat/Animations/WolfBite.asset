@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 248b7460598efe344a422bd96af2c92a, type: 3}
+  m_Name: WolfBite
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Creatures.CreatureBiteAnimation
+  _windup:
+    _to:
+      _bodyForward: -0.15
+      _chestPitchDegrees: 12
+      _neckPitchDegrees: -5
+      _headPitchDegrees: -8
+      _jawOpenDegrees: 38
+    _ease: 0.6
+    _holdShare: 0
+  _active:
+    _to:
+      _bodyForward: 0.4
+      _chestPitchDegrees: 4
+      _neckPitchDegrees: 25
+      _headPitchDegrees: -20
+      _jawOpenDegrees: 0
+    _ease: 0.5
+    _holdShare: 0
+  _recovery:
+    _to:
+      _bodyForward: 0.2
+      _chestPitchDegrees: 2
+      _neckPitchDegrees: 10
+      _headPitchDegrees: -8
+      _jawOpenDegrees: 4
+    _ease: 0.8
+    _holdShare: 0
+  _finishEase: 1
+  _finishHoldShare: 0.35

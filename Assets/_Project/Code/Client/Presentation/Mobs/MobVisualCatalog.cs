@@ -6,10 +6,11 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Как существа выглядят: какое тело носит вид, полоска здоровья, выпад атаки и смерть.</summary>
+    /// <summary>Как существа выглядят: какое тело носит вид, поза атаки и смерть.</summary>
     /// <remarks>
     /// Клиентский: в хэш боевого контента не входит, и выделенный сервер его не тащит. Вид назван
     /// ссылкой на свой ассет, а тело — ассетом из вехи M6: одно и то же тело могут носить разные виды.
+    /// Полоски здоровья здесь нет: она у любого бойца одна и живёт в настройках отклика на попадание.
     /// </remarks>
     [CreateAssetMenu(fileName = "MobVisualCatalog", menuName = "CubePG/Mobs/Mob Visual Catalog")]
     public sealed class MobVisualCatalog : ScriptableObject
@@ -17,17 +18,13 @@ namespace _Project.Code.Client.Presentation.Mobs
         [Tooltip("Which body each kind of creature wears.")]
         [SerializeField] private List<MobVisual> _visuals = new List<MobVisual>();
 
-        [Tooltip("Health bar over a creature that was hit a moment ago.")]
-        [SerializeField] private MobHealthBarSettings _healthBar = new MobHealthBarSettings();
-
-        [Tooltip("How the body shows an attack: a short pull back on the wind up and a lunge on the strike.")]
-        [SerializeField] private MobLungeSettings _lunge = new MobLungeSettings();
+        [Tooltip("How the body follows the pose of its attack. The pose itself is an asset of the action, listed in the action presentation catalog.")]
+        [SerializeField] private MobAttackPoseSettings _attackPose = new MobAttackPoseSettings();
 
         [Tooltip("How a dead creature falls on its side before it disappears.")]
         [SerializeField] private MobDeathSettings _death = new MobDeathSettings();
 
-        public MobHealthBarSettings HealthBar => _healthBar;
-        public MobLungeSettings Lunge => _lunge;
+        public MobAttackPoseSettings AttackPose => _attackPose;
         public MobDeathSettings Death => _death;
 
         public bool TryGetBody(ushort speciesId, out CreatureSpecies body)
@@ -80,49 +77,17 @@ namespace _Project.Code.Client.Presentation.Mobs
         public CreatureSpecies Body => _body;
     }
 
+    /// <remarks>
+    /// Поза атаки — функция от тика, и догонять её незачем, пока фаза идёт. Сглаживание нужно на
+    /// стыках, которых поза не рисует: прерывание посреди замаха, фаза, увиденная с опозданием.
+    /// Поэтому оно короткое — иначе съело бы захлопывание пасти за два активных тика.
+    /// </remarks>
     [Serializable]
-    public sealed class MobHealthBarSettings
+    public sealed class MobAttackPoseSettings
     {
-        [Tooltip("How long the bar stays after the last hit, in ticks. 30 ticks are one second.")]
-        [Min(1)] [SerializeField] private int _shownTicks = 90;
+        [Tooltip("How quickly the body catches up with its attack pose, in seconds. Keep it well under the two ticks of a bite, or the snap of the jaws turns soft.")]
+        [Min(0.005f)] [SerializeField] private float _timeConstant = 0.025f;
 
-        [Tooltip("Width of a full bar, in meters.")]
-        [Min(0.05f)] [SerializeField] private float _width = 0.9f;
-
-        [Tooltip("Height of the bar, in meters.")]
-        [Min(0.01f)] [SerializeField] private float _height = 0.1f;
-
-        [Tooltip("Gap between the top of the body and the bar, in meters.")]
-        [Min(0f)] [SerializeField] private float _gapAboveBody = 0.35f;
-
-        [Tooltip("Colour of the empty part of the bar.")]
-        [SerializeField] private Color _backgroundColor = new Color(0.05f, 0.05f, 0.05f, 0.8f);
-
-        [Tooltip("Colour of the health left.")]
-        [SerializeField] private Color _fillColor = new Color(0.85f, 0.12f, 0.08f, 1f);
-
-        public int ShownTicks => _shownTicks;
-        public float Width => _width;
-        public float Height => _height;
-        public float GapAboveBody => _gapAboveBody;
-        public Color BackgroundColor => _backgroundColor;
-        public Color FillColor => _fillColor;
-    }
-
-    [Serializable]
-    public sealed class MobLungeSettings
-    {
-        [Tooltip("How far the body pulls back during the wind up, in meters.")]
-        [Min(0f)] [SerializeField] private float _windupPullBack = 0.15f;
-
-        [Tooltip("How far the body lunges forward on the strike, in meters.")]
-        [Min(0f)] [SerializeField] private float _strikeLunge = 0.45f;
-
-        [Tooltip("How quickly the body follows to its pose, in seconds. Smaller is snappier.")]
-        [Min(0.01f)] [SerializeField] private float _timeConstant = 0.06f;
-
-        public float WindupPullBack => _windupPullBack;
-        public float StrikeLunge => _strikeLunge;
         public float TimeConstant => _timeConstant;
     }
 

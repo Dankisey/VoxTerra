@@ -52,6 +52,9 @@ MonoBehaviour:
   - _action: {fileID: 11400000, guid: 1c626e476635422d808d45e82da1214c, type: 2}
     _pose: {fileID: 11400000, guid: c2c8287fe65b4c9ba4ba6eece68b8c10, type: 2}
     _visuals: []
+  - _action: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
+    _pose: {fileID: 11400000, guid: 41eeeb459c541bf419fa42e0fcd29516, type: 2}
+    _visuals: []
   _feedback:
     _hitStopSeconds: 0.05
     _cameraKickDegrees: 1.75
@@ -67,6 +70,13 @@ MonoBehaviour:
     _parryOutlineColor: {r: 0.35, g: 0.8, b: 1, a: 1}
     _markedOutlineColor: {r: 1, g: 0.35, b: 0.05, a: 1}
     _invisibleGhost: 1
+    _healthBar:
+      _shownTicks: 90
+      _width: 0.9
+      _height: 0.1
+      _gapAboveBody: 0.35
+      _backgroundColor: {r: 0.05, g: 0.05, b: 0.05, a: 0.8}
+      _fillColor: {r: 0.85, g: 0.12, b: 0.08, a: 1}
   references:
     version: 2
     RefIds: []

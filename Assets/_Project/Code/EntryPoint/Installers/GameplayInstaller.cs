@@ -47,6 +47,7 @@ namespace _Project.Code.EntryPoint.Installers
         private const int CHARACTER_VIEWS_ORDER = 50;
         private const int CREATURES_ORDER = 60;
         private const int MOBS_ORDER = 65;
+        private const int COMBATANT_STATE_ORDER = 67;
         private const int ACTION_VISUALS_ORDER = 70;
         private const int CAMERA_ORDER = 100;
         private const int WORLD_OVERLAY_ORDER = 1000;
@@ -86,6 +87,7 @@ namespace _Project.Code.EntryPoint.Installers
             BindCombatPresentation();
             BindCreatures();
             BindMobs();
+            BindCombatants();
             BindDebugUI();
 #endif
 
@@ -212,7 +214,7 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindCharacters()
         {
             Container.Bind<CharacterAssembler>()
-                .FromMethod(_ => new CharacterAssembler(_characterCatalog, _characterMaterial, _outlineMaterial))
+                .FromMethod(_ => new CharacterAssembler(_characterCatalog, _characterMaterial))
                 .AsSingle();
             Container.Bind<WeaponAssembler>()
                 .FromMethod(_ => new WeaponAssembler(_weaponVisualCatalog, _characterMaterial))
@@ -260,19 +262,31 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindExecutionOrder<CreatureDebugDriver>(CREATURES_ORDER);
         }
 
-        /// <remarks>
-        /// Тела существ ставятся после персонажей и их отладочного водителя, на том же сборщике тел.
-        /// Полоска здоровья рисуется unlit-материалом областей: она не уходит в тень вместе с миром.
-        /// Персонажи и существа сведены в один список целей для косметики попадания и прицела.
-        /// </remarks>
+        /// <remarks>Тела существ ставятся после персонажей и их отладочного водителя, на том же сборщике тел.</remarks>
         private void BindMobs()
         {
             Container.Bind<MobVisualCatalog>().FromInstance(_mobVisualCatalog).AsSingle();
-            Container.BindInterfacesAndSelfTo<MobViewRegistry>()
+            Container.BindInterfacesAndSelfTo<MobViewRegistry>().AsSingle();
+            Container.BindExecutionOrder<MobViewRegistry>(MOBS_ORDER);
+        }
+
+        /// <remarks>
+        /// Персонажи и существа сведены в один список целей для косметики попадания и прицела.
+        /// Обводка, призрак и полоска здоровья — общие для любого бойца и ставятся после того, как
+        /// тела собраны и стоят в кадре. Полоска рисуется unlit-материалом областей: она не уходит
+        /// в тень вместе с миром.
+        /// </remarks>
+        private void BindCombatants()
+        {
+            Container.Bind<CombatantViews>().AsSingle();
+            Container.BindInterfacesAndSelfTo<CombatantBodyStatePresentationService>()
+                .AsSingle()
+                .WithArguments(_outlineMaterial);
+            Container.BindExecutionOrder<CombatantBodyStatePresentationService>(COMBATANT_STATE_ORDER);
+            Container.BindInterfacesAndSelfTo<CombatantHealthBarPresentationService>()
                 .AsSingle()
                 .WithArguments(_areaMaterial);
-            Container.BindExecutionOrder<MobViewRegistry>(MOBS_ORDER);
-            Container.Bind<CombatantViews>().AsSingle();
+            Container.BindExecutionOrder<CombatantHealthBarPresentationService>(COMBATANT_STATE_ORDER);
         }
 
         /// <remarks>Оверлей мира идёт последним в кадре, иначе показывал бы состояние до работы конвейера чанков.</remarks>

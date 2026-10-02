@@ -11,12 +11,12 @@ using Zenject;
 namespace _Project.Code.Client.Net
 {
     /// <summary>
-    /// Заводит на клиенте сущность-зеркало на каждый сетевой объект игрока и существа.
+    /// Заводит на клиенте сущность-зеркало на каждый сетевой объект с <see cref="EntityReplicator"/> — игрока, существо, кого угодно.
     /// </summary>
     /// <remarks>
-    /// Зеркало только читается: симуляцию шагает сервер, а своего персонажа переигрывает мост.
-    /// На хосте зеркал нет вовсе — серверные сущности уже лежат в том же контексте, и копия
-    /// с тем же <c>NetworkId</c> уронила бы первичный индекс.
+    /// Зеркало только читается: симуляцию шагает сервер, компоненты кладёт репликатор, а своего
+    /// персонажа переигрывает мост. На хосте зеркал нет вовсе — серверные сущности уже лежат
+    /// в том же контексте, и копия с тем же <c>NetworkId</c> уронила бы первичный индекс.
     /// </remarks>
     public sealed class ClientEntityMirror : IInitializable, IDisposable
     {
@@ -69,30 +69,24 @@ namespace _Project.Code.Client.Net
             if (isHost || isAlreadyMirrored || networkObject == null)
                 return;
 
+            if (networkObject.TryGetComponent(out EntityReplicator replicator) == false)
+                return;
+
+            GameEntity entity = CreateMirror();
+            _registry.Register(objectId, entity);
+            replicator.LinkMirror(entity);
+            LinkPlayerBridge(networkObject, entity);
+        }
+
+        /// <remarks>
+        /// После репликатора: к этому моменту в зеркале уже номер и всё, что пришло раньше него.
+        /// Мост нужен только игроку — ему поднимать предсказание; объекты FishNet контейнер не
+        /// обрабатывает, поэтому мир и настройки мост получает здесь.
+        /// </remarks>
+        private void LinkPlayerBridge(NetworkObject networkObject, GameEntity entity)
+        {
             if (networkObject.TryGetComponent(out PlayerNetworkBridge player))
-                MirrorPlayer(objectId, player);
-            else if (networkObject.TryGetComponent(out MobNetworkBridge mob))
-                MirrorMob(objectId, mob);
-        }
-
-        private void MirrorPlayer(int objectId, PlayerNetworkBridge bridge)
-        {
-            GameEntity entity = CreateMirror();
-            entity.isPlayer = true;
-            _registry.Register(objectId, entity);
-
-            // Объекты FishNet контейнер не обрабатывает, поэтому мир и настройки мост получает здесь.
-            bridge.LinkEntity(entity, _world, _movement, _combatCatalog);
-        }
-
-        /// <remarks>Существу зеркало нужно ради номера и множителей урона: по ним цифра попадания совпадает с серверной.</remarks>
-        private void MirrorMob(int objectId, MobNetworkBridge bridge)
-        {
-            GameEntity entity = CreateMirror();
-            entity.isMob = true;
-            _registry.Register(objectId, entity);
-
-            bridge.LinkEntity(entity);
+                player.LinkEntity(entity, _game, _world, _movement, _combatCatalog);
         }
 
         private void OnSpawnedRemove(int objectId, NetworkObject networkObject)
@@ -108,8 +102,8 @@ namespace _Project.Code.Client.Net
         }
 
         /// <remarks>
-        /// <c>NetworkId</c> здесь нет: его выдаёт только сервер, и мост проставит его, когда приедет поле.
-        /// Других компонентов тоже нет — компонент с нулями выглядел бы как данные.
+        /// <c>NetworkId</c> здесь нет: его выдаёт только сервер, и репликатор проставит его, когда приедет поле.
+        /// Других компонентов тоже нет — компонент с нулями выглядел бы как данные; их привезёт репликатор.
         /// </remarks>
         private GameEntity CreateMirror()
         {

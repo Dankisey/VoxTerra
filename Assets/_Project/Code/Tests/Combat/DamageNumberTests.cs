@@ -6,6 +6,7 @@ using _Project.Code.Shared.Gameplay.Features.Health.Systems;
 using _Project.Code.Shared.Gameplay.Features.Stats.Systems;
 using _Project.Code.Shared.Gameplay.Features.Status.Systems;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Replication;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -92,14 +93,21 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// У чистого клиента статов нет ни у своего персонажа, ни у чужого: множители приезжают
-        /// полями моста и лежат в зеркале. Предсказание обязано брать их оттуда.
+        /// У чистого клиента статы обеих сторон лежат в зеркалах — их кладёт туда репликатор.
+        /// Предсказание обязано брать их оттуда и получать то же число, что сервер.
         /// </remarks>
         [Test]
-        public void PredictedKatanaDamage_OnClientMirrors_UsesMultipliersSentByServer()
+        public void PredictedKatanaDamage_OnClientMirrors_UsesStatsSentByServer()
         {
-            GameEntity attacker = CreateMirror(ATTACKER_ID, BATTLE_CRY_MULTIPLIER, 1f);
-            GameEntity target = CreateMirror(TARGET_ID, 1f, MARK_MULTIPLIER);
+            GameEntity serverAttacker = CreateCombatant(ATTACKER_ID, FULL_HEALTH, ATTACKER_TEAM);
+            GameEntity serverTarget = CreateCombatant(TARGET_ID, FULL_HEALTH, TARGET_TEAM);
+            RequestStatus(ATTACKER_ID, INSPIRATION_STATUS_ID);
+            RequestStatus(TARGET_ID, MARK_STATUS_ID);
+            ExecuteAndClean(1u);
+
+            GameContext client = new Contexts().game;
+            GameEntity attacker = MirrorOf(serverAttacker, client);
+            GameEntity target = MirrorOf(serverTarget, client);
 
             float predicted = PredictedHitDamage.Of(FIRST_KATANA_STRIKE, WHOLE_BODY_ZONE, attacker, target);
 
@@ -173,16 +181,21 @@ namespace _Project.Code.Tests.Combat
             return entity;
         }
 
-        /// <summary>Зеркало чистого клиента: номер и присланные множители, статов нет.</summary>
-        private GameEntity CreateMirror(uint networkId, float dealtMultiplier, float takenMultiplier)
+        /// <summary>Зеркало чистого клиента, получившее всё, что знает о сущности сервер.</summary>
+        private static GameEntity MirrorOf(GameEntity server, GameContext client)
         {
-            GameEntity entity = _contexts.game.CreateEntity();
-            entity.isPlayer = true;
-            entity.isClientMirror = true;
-            entity.AddNetworkId(networkId);
-            entity.AddSyncedDamageMultipliers(dealtMultiplier, takenMultiplier);
+            ReplicatedComponentCatalog replicated = ReplicatedComponentCatalog.Game;
+            ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(replicated);
+            ReplicationWriter packet = new ReplicationWriter();
+            GameEntity mirror = client.CreateEntity();
+            mirror.isClientMirror = true;
 
-            return entity;
+            tracker.Track(server);
+            tracker.WriteEverything(packet);
+            tracker.Stop();
+            ReplicatedChangeApplier.Apply(packet.Written, mirror, replicated, ReplicatedChangeApplier.NothingSkipped);
+
+            return mirror;
         }
 
         /// <remarks>Оба статуса ставит атакующий: клич на себя, метку на цель.</remarks>

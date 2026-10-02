@@ -23,6 +23,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         private const float HALF = 0.5f;
         private const float WHOLE_TORSO = 1f;
         private const int FRONT_PAIR = 0;
+        private const float SHUT_JAW_DEGREES = 0f;
 
         public static void Pose(CreatureBody body, bool isGrounded, float deltaTime, IWorld world)
         {
@@ -49,6 +50,10 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             if (body.HasWings)
                 FlapWings(body, isGrounded, deltaTime);
+
+            // Грудь ставится до стоп по той же причине, что таз: передние ноги растут из неё.
+            if (body.HasJaw)
+                PoseHead(body, deltaTime);
 
             // В полёте лапами крылатого правит полёт: они тянутся назад за перепонкой, а не поджимаются под таз.
             bool areLegsFlown = body.HasWings && isGrounded == false;
@@ -137,6 +142,43 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             float spineBendDegrees = amplitude * SPINE_WAVE_SHARE * math.sin(cycle - QUARTER_TURN);
             spine.rotation = Quaternion.AngleAxis(spineBendDegrees, right) * spine.rotation;
+        }
+
+        /// <summary>Ставит грудь, шею, голову и челюсть по позе действия и дышит пастью в покое.</summary>
+        /// <remarks>
+        /// Только у существа с пастью: прочие головы держит их хозяин — полёт крылатого, — и поза
+        /// покоя, записанная поверх, его бы перебила. Повороты кладутся от покоя каждой кости, а не
+        /// от прошлого кадра, поэтому не копятся. Челюсть не уходит внутрь черепа, что бы ни
+        /// написали в позе.
+        /// </remarks>
+        private static void PoseHead(CreatureBody body, float deltaTime)
+        {
+            CreatureRigView rig = body.Rig;
+            CreatureActionPose pose = body.ActionPose;
+            float jawOpenDegrees = math.max(pose.JawOpenDegrees, SHUT_JAW_DEGREES) + BreathingJawDegrees(body, deltaTime);
+
+            rig.TurnFromRest(CreatureBone.Chest, NoseDown(pose.ChestPitchDegrees));
+            rig.TurnFromRest(CreatureBone.Neck, NoseDown(pose.NeckPitchDegrees));
+            rig.TurnFromRest(CreatureBone.Head, NoseDown(pose.HeadPitchDegrees));
+            rig.TurnFromRest(CreatureBone.Jaw, NoseDown(jawOpenDegrees));
+        }
+
+        /// <summary>Холостое дыхание пастью: приоткрыта на вдохе, закрыта на выдохе, без отрицательных углов.</summary>
+        private static float BreathingJawDegrees(CreatureBody body, float deltaTime)
+        {
+            CreatureSpecies species = body.Species;
+            body.BreathSeconds = (body.BreathSeconds + deltaTime) % species.BreathSeconds;
+
+            float cycle = FULL_TURN * body.BreathSeconds / species.BreathSeconds;
+            float inhaleShare = HALF - HALF * math.cos(cycle);
+
+            return species.JawBreathDegrees * inhaleShare;
+        }
+
+        /// <summary>Поворот вокруг оси вправо в осях существа: плюс опускает нос, у челюсти — открывает пасть.</summary>
+        private static Quaternion NoseDown(float degrees)
+        {
+            return Quaternion.AngleAxis(degrees, Vector3.right);
         }
 
         private static void PlaceFeet(CreatureBody body)

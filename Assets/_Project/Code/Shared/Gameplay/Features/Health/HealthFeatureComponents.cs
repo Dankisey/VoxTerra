@@ -1,17 +1,18 @@
 using _Project.Code.Shared.Combat;
 using Entitas;
 using Entitas.CodeGeneration.Attributes;
+using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    [Game]
+    [Game, Replicated]
     public sealed class HealthComponent : IComponent
     {
         public float Current;
         public float Max;
     }
 
-    [Game]
+    [Game, Replicated]
     public sealed class LastDamagedTickComponent : IComponent
     {
         public uint Value;
@@ -35,14 +36,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public Unity.Mathematics.float3 Value;
     }
 
-    [Game]
+    [Game, Replicated]
     public sealed class TeamIdComponent : IComponent
     {
         public byte Value;
     }
 
     /// <summary>Владелец добровольно включил PvP.</summary>
-    [Game]
+    [Game, Replicated]
     public sealed class PvPEnabledComponent : IComponent
     {
         public bool Value;
@@ -66,7 +67,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     /// Пойманный удар снимает окно, и срок в мосту обнуляется тем же тиком. Предсказание, которое
     /// судит этот удар позже в кадре, — на хосте так всегда — узнаёт его по этому тику.
     /// </remarks>
-    [Game]
+    [Game, Replicated]
     public sealed class ParryCaughtAtTickComponent : IComponent
     {
         public uint Value;
@@ -78,7 +79,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     {
     }
 
-    [Game]
+    [Game, Replicated]
     public sealed class DeadComponent : IComponent
     {
     }
@@ -133,18 +134,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
 
         /// <summary>Полная сила удара с множителями обеих сторон — её показывает цифра над целью.</summary>
         public float FullAmount;
-    }
-
-    /// <summary>Итоговые множители урона, как их прислал сервер.</summary>
-    /// <remarks>
-    /// Только у зеркал чистого клиента: статов там нет, а предсказанная цифра попадания обязана
-    /// совпасть с серверной. Где статы есть, их спрашивает <see cref="CombatDamage"/> напрямую.
-    /// </remarks>
-    [Game]
-    public sealed class SyncedDamageMultipliersComponent : IComponent
-    {
-        public float Dealt;
-        public float Taken;
     }
 
     [Game]
