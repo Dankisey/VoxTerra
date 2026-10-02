@@ -11,8 +11,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Highest ledge the player pulls up onto, in meters above the feet. A jump alone reaches about 1.6 m.")]
         [SerializeField, Min(0f)] private float _mantleMaxHeight = 2f;
 
+        [Tooltip("Highest the ledge may be above the feet for a climber to pull up onto it, in meters. Lower than a pull up from a jump: the climber keeps climbing until the edge is at the hands.")]
+        [SerializeField, Min(0f)] private float _climbTopMantleHeight = 1.25f;
+
         [Tooltip("Ticks the pull up takes from grabbing the edge to standing on it.")]
-        [SerializeField, Min(1)] private int _mantleTicks = 10;
+        [SerializeField, Min(1)] private int _mantleTicks = 12;
 
         [Tooltip("Share of the pull up spent rising; the rest moves the body forward onto the ledge.")]
         [SerializeField, Range(0.1f, 0.9f)] private float _mantleRiseShare = 0.6f;
@@ -27,8 +30,30 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Stamina spent per tick while moving on the wall.")]
         [SerializeField, Min(0f)] private float _staminaPerMovingTick = 0.75f;
 
-        [Tooltip("Stamina spent per tick while hanging still on the wall.")]
-        [SerializeField, Min(0f)] private float _staminaPerHoldingTick = 0.25f;
+        [Tooltip("Stamina spent per tick while hanging still on the wall. Zero: hanging is free.")]
+        [SerializeField, Min(0f)] private float _staminaPerHoldingTick;
+
+        [Header("Corners and overhangs")]
+        [Tooltip("Ticks a turn around an outer or inner corner takes.")]
+        [SerializeField, Min(1)] private int _shiftTicks = 6;
+
+        [Tooltip("Ticks climbing past a one block overhang takes. Slower than climbing: the body hangs back under the lip.")]
+        [SerializeField, Min(1)] private int _overhangTicks = 18;
+
+        [Tooltip("How far above the bottom of a one block overhang the body is placed in front of it, in meters.")]
+        [SerializeField, Min(0.05f)] private float _overhangLift = 0.5f;
+
+        [Tooltip("Share of the move past an overhang spent going out from the wall; the rest goes up.")]
+        [SerializeField, Range(0.1f, 0.9f)] private float _overhangOutShare = 0.6f;
+
+        [Tooltip("Ticks the body hangs flat under an overhang deeper than a block before it falls.")]
+        [SerializeField, Min(1)] private int _slipTicks = 20;
+
+        [Tooltip("How far out from the wall the body swings under a deep overhang before it falls, in meters.")]
+        [SerializeField, Min(0f)] private float _slipDistance = 0.6f;
+
+        [Tooltip("Ticks after slipping off during which the player cannot grab a wall again.")]
+        [SerializeField, Min(0)] private int _slipGrabBlockTicks = 15;
 
         [Header("Leap off the wall")]
         [Tooltip("Stamina a leap off the wall costs.")]
@@ -44,12 +69,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [SerializeField, Min(0)] private int _leapGrabBlockTicks = 10;
 
         public float MantleMaxHeight => _mantleMaxHeight;
+        public float ClimbTopMantleHeight => _climbTopMantleHeight;
         public int MantleTicks => _mantleTicks;
         public float MantleRiseShare => _mantleRiseShare;
         public float ClimbUpSpeed => _climbUpSpeed;
         public float ClimbSideSpeed => _climbSideSpeed;
         public float StaminaPerMovingTick => _staminaPerMovingTick;
         public float StaminaPerHoldingTick => _staminaPerHoldingTick;
+        public int ShiftTicks => _shiftTicks;
+        public int OverhangTicks => _overhangTicks;
+        public float OverhangLift => _overhangLift;
+        public float OverhangOutShare => _overhangOutShare;
+        public int SlipTicks => _slipTicks;
+        public float SlipDistance => _slipDistance;
+        public int SlipGrabBlockTicks => _slipGrabBlockTicks;
         public float LeapStaminaCost => _leapStaminaCost;
         public float LeapAwaySpeed => _leapAwaySpeed;
         public float LeapUpSpeed => _leapUpSpeed;

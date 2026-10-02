@@ -23,8 +23,8 @@ namespace _Project.Code.Tests.Net
         // Кадры рывка и защита появления ушли в статусы и из снимка — минус их упакованные 1 и 2 байта.
         // Номер боевого действия в состоянии — плюс два неупакованных байта.
         // Тик отпускания заряжаемого действия — плюс упакованный байт на этих данных.
-        // Лазание: режим, сторона, отпускание пробела, два упакованных тика и две точки подтягивания — плюс 29 байт.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 130;
+        // Лазание: режим, сторона, отпускание пробела, два упакованных тика и две точки подтягивания — плюс 29 байт; сторона начала перехода — ещё байт.
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 131;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -112,11 +112,12 @@ namespace _Project.Code.Tests.Net
                 {
                     Mode = ClimbMode.Mantling,
                     Wall = ClimbWallSide.NegativeZ,
+                    FromWall = ClimbWallSide.PositiveX,
                     HasReleasedJump = true,
                     GrabBlockedUntilTick = 103u,
-                    MantleStartedAtTick = 97u,
-                    MantleFrom = new float3(0.5f, 11.5f, 1.6f),
-                    MantleTo = new float3(0.5f, 13f, 2.45f)
+                    TransitionStartedAtTick = 97u,
+                    TransitionFrom = new float3(0.5f, 11.5f, 1.6f),
+                    TransitionTo = new float3(0.5f, 13f, 2.45f)
                 }
             };
             PlayerReconcileSnapshot source = new PlayerReconcileSnapshot(99u, state);
@@ -130,7 +131,8 @@ namespace _Project.Code.Tests.Net
 
             Assert.That(PlayerReconcileSnapshotSerializer.ComparePlayerReconcileSnapshot(source, received), Is.True);
             Assert.That(received.ToState().Movement.Rotation, Is.EqualTo(quaternion.RotateY(state.Movement.Yaw)));
-            Assert.That(received.ToState().Climb.MantleTo, Is.EqualTo(state.Climb.MantleTo));
+            Assert.That(received.ToState().Climb.TransitionTo, Is.EqualTo(state.Climb.TransitionTo));
+            Assert.That(received.ToState().Climb.FromWall, Is.EqualTo(state.Climb.FromWall));
             Assert.That(received.ToState().Climb.Wall, Is.EqualTo(state.Climb.Wall));
             Assert.That(bytes.Count, Is.EqualTo(PLAYER_RECONCILE_SNAPSHOT_BYTES));
         }

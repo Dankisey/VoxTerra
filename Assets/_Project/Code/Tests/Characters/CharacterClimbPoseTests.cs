@@ -27,6 +27,14 @@ namespace _Project.Code.Tests.Characters
         private const float JUST_BEFORE_WRAP = 0.00001f;
         private const float WRAP_TOLERANCE = 0.001f;
 
+        private const float CLIMB_SPEED = 2f;
+        private const int CYCLE_FRAMES = 90;
+
+        /// <summary>Сколько от кости головы до стены нужно, чтобы лицо в неё не уходило: полголовы и запас.</summary>
+        private const float HEAD_CLEARANCE = 0.2f;
+
+        private static readonly CreatureBone[] _hands = { CreatureBone.LeftHand, CreatureBone.RightHand };
+
         private static readonly CreatureBone[] _limbs =
         {
             CreatureBone.LeftHand, CreatureBone.RightHand, CreatureBone.LeftFoot, CreatureBone.RightFoot
@@ -104,6 +112,32 @@ namespace _Project.Code.Tests.Characters
 
             float leftHandHeight = _rig.BoneOf(CreatureBone.LeftHand).position.y;
             Assert.That(leftHandHeight, Is.GreaterThan(_body.ShoulderHeight), "кисти тянутся вверх по стене");
+        }
+
+        [Test]
+        public void WholeClimbCycle_KeepsHandsOnTheWallAndTheHeadOffIt()
+        {
+            ClimbState climb = new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ };
+            SettlePose(climb);
+            float wallZ = _root.transform.position.z + WALL_DISTANCE;
+            float climbStep = CLIMB_SPEED * FRAME;
+
+            for (int frame = 0; frame < CYCLE_FRAMES; frame++)
+            {
+                _root.transform.position += Vector3.up * climbStep;
+                _pose.RestorePose(_rig);
+                _pose.Advance(climb, _root.transform.position, FRAME, _settings);
+                _pose.Apply(_rig, _body, WALL_DISTANCE, _settings);
+
+                foreach (CreatureBone hand in _hands)
+                {
+                    float handGap = wallZ - _rig.BoneOf(hand).position.z;
+                    Assert.That(handGap, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), $"кадр {frame}: {hand} отлип от стены");
+                }
+
+                float headGap = wallZ - _rig.BoneOf(CreatureBone.Head).position.z;
+                Assert.That(headGap, Is.GreaterThan(HEAD_CLEARANCE), $"кадр {frame}: голова в стене");
+            }
         }
 
         [Test]

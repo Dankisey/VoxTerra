@@ -7,16 +7,18 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
-    /// <summary>Лазание и подтягивание игрока внутри общего шага: хват, движение по стене, отскок и отпускание.</summary>
+    /// <summary>Лазание и подтягивание игрока внутри общего шага: хват, движение по стене, переходы, отскок и отпускание.</summary>
     /// <remarks>
     /// Хват срабатывает сам: тело в воздухе, уже не поднимается и упирается движением в стену. Уступ
     /// в пределах подтягивания подтягивает без пробела; стена выше — лазание, если пробел держат.
-    /// На стене нет гравитации, ударов и рывка; стамина общая с рывком и на стене не восстанавливается.
+    /// На стене нет гравитации, ударов и рывка; стамина общая с рывком, тратится движением по стене
+    /// и на стене не восстанавливается. Углы и карниз в блок проходятся переходами (<see cref="ClimbCorners"/>).
     /// </remarks>
     public static class PlayerClimbing
     {
         private const float NO_STAMINA = 0f;
         private const float FULL_TURN = 2f * math.PI;
+        private const float STOPPED_SPEED = 0.0001f;
 
         public static bool IsOnWall(ClimbState climb)
         {
@@ -64,9 +66,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 state.PendingImpulse = float3.zero;
             }
 
-            if (state.Climb.Mode == ClimbMode.Mantling)
+            if (ClimbTransition.IsGoing(state.Climb))
             {
-                result = Mantle(state, body, world, climbSettings, tick);
+                result = Transit(state, body, world, climbSettings, dodge, tick);
 
                 return true;
             }
@@ -118,7 +120,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (hasWall == false)
                 return false;
 
-            if (LedgeMantle.TryStart(world, movement.Position, side, body.Radius, body.Height, settings, tick, ref grabbed))
+            if (LedgeMantle.TryStart(world, movement.Position, side, body.Radius, body.Height, settings.MantleMaxHeight, tick, ref grabbed))
                 return true;
 
             bool canClimb = input.IsJumpHeld && state.Stamina > NO_STAMINA;
@@ -128,32 +130,57 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             grabbed.Mode = ClimbMode.Climbing;
             grabbed.Wall = side;
+            grabbed.FromWall = side;
             grabbed.HasReleasedJump = false;
 
             return true;
         }
 
-        private static PlayerSimulationState Mantle(
+        /// <remarks>
+        /// Подтягивание кончается на уступе и стамину не тратит. Поворот у угла и перелезание через
+        /// карниз — движение по стене: тратят её каждый тик и кончаются снова лазанием. Срыв кончается
+        /// падением, и новый хват на время запрещён: иначе удержанные пробел и W тут же ловили бы стену ниже.
+        /// </remarks>
+        private static PlayerSimulationState Transit(
             PlayerSimulationState state,
             MovementBody body,
             IWorld world,
             ClimbSettings settings,
+            DodgeDefinition dodge,
             uint tick
         )
         {
             ClimbState climb = state.Climb;
-            float3 feet = LedgeMantle.FeetAt(climb, tick, settings, out bool isFinished);
+            float3 feet = ClimbTransition.FeetAt(climb, tick, settings, out bool isFinished);
+            float yaw = ClimbTransition.YawAt(climb, tick, settings);
+            bool isMantle = climb.Mode == ClimbMode.Mantling;
+            bool isSlip = climb.Mode == ClimbMode.Slipping;
             MovementState movement = state.Movement;
 
             movement.Position = feet;
             movement.Velocity = float3.zero;
-            movement.IsGrounded = isFinished && VoxelBox.IsSupported(world, feet, body.Radius);
-            state.Movement = Facing(movement, climb.Wall);
+            movement.IsGrounded = isMantle && isFinished && VoxelBox.IsSupported(world, feet, body.Radius);
+            state.Movement = Facing(movement, yaw);
+
+            if (isMantle == false)
+                state = WithClimbingStamina(state, settings, dodge, tick, true);
+
+            if (isFinished && isSlip)
+            {
+                state.Climb = climb;
+                state = LetGo(state, tick);
+                ClimbState released = state.Climb;
+                released.GrabBlockedUntilTick = tick + (uint)settings.SlipGrabBlockTicks;
+                state.Climb = released;
+
+                return state;
+            }
 
             if (isFinished)
             {
-                climb.Mode = ClimbMode.None;
-                climb.Wall = ClimbWallSide.None;
+                climb.Mode = isMantle ? ClimbMode.None : ClimbMode.Climbing;
+                climb.Wall = isMantle ? ClimbWallSide.None : climb.Wall;
+                climb.FromWall = climb.Wall;
             }
 
             state.Climb = climb;
@@ -162,8 +189,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         }
 
         /// <remarks>
-        /// Край стены держит тело: шаг, после которого оно больше не касается стены, отменяется. Наверх
-        /// игрок уходит подтягиванием, как только верх стены оказывается в его пределах.
+        /// Наверх игрок уходит подтягиванием, как только верх стены оказывается у рук. Шаг вбок,
+        /// упёршийся в стену, поворачивает к ней; шаг за край — за угол; подъём под карниз — от стены
+        /// на его переднюю грань. Шаг, после которого тело не касается стены и перейти некуда, отменяется.
         /// </remarks>
         private static bool TryClimb(
             PlayerSimulationState state,
@@ -193,27 +221,35 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return false;
             }
 
-            if (state.Stamina <= NO_STAMINA)
+            MovementState movement = state.Movement;
+            float2 axis = math.clamp(input.MoveAxis, -1f, 1f);
+            bool isMoving = math.lengthsq(axis) > 0f;
+
+            if (isMoving && state.Stamina <= NO_STAMINA)
             {
                 result = LetGo(state, tick);
 
                 return false;
             }
 
-            MovementState movement = state.Movement;
-            float2 axis = math.clamp(input.MoveAxis, -1f, 1f);
+            float3 feet = movement.Position;
             bool isClimbingUp = axis.y > 0f;
+            bool hasReachedTheTop = isClimbingUp && LedgeMantle.TryStart(
+                world,
+                feet,
+                climb.Wall,
+                body.Radius,
+                body.Height,
+                climbSettings.ClimbTopMantleHeight,
+                tick,
+                ref climb
+            );
 
-            if (isClimbingUp && LedgeMantle.TryStart(world, movement.Position, climb.Wall, body.Radius, body.Height, climbSettings, tick, ref climb))
-            {
-                state.Climb = climb;
-                result = Mantle(state, body, world, climbSettings, tick);
-
-                return true;
-            }
+            if (hasReachedTheTop)
+                return Transited(state, climb, body, world, climbSettings, dodge, tick, out result);
 
             bool isClimbingDown = axis.y < 0f;
-            bool isOnGround = VoxelBox.IsSupported(world, movement.Position, body.Radius);
+            bool isOnGround = VoxelBox.IsSupported(world, feet, body.Radius);
 
             if (isClimbingDown && isOnGround)
             {
@@ -224,26 +260,76 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             float3 toWall = WallFinder.DirectionOf(climb.Wall);
             float3 alongWall = math.cross(math.up(), toWall);
+            float3 sideways = alongWall * math.sign(axis.x);
             float3 velocity = math.up() * (axis.y * climbSettings.ClimbUpSpeed) + alongWall * (axis.x * climbSettings.ClimbSideSpeed);
-            float3 feet = movement.Position;
+            float3 movedFeet = feet;
 
-            MovementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref feet, ref velocity);
+            MovementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref movedFeet, ref velocity);
 
-            bool isStillOnWall = WallFinder.IsTouching(world, feet, climb.Wall, body.Radius, body.Height);
-            movement.Position = isStillOnWall ? feet : movement.Position;
+            bool isGoingSideways = axis.x != 0f;
+            bool isSidewaysBlocked = isGoingSideways && math.abs(math.dot(velocity, alongWall)) < STOPPED_SPEED;
+            bool isUpBlocked = isClimbingUp && math.abs(velocity.y) < STOPPED_SPEED;
+            bool isStillOnWall = WallFinder.IsTouching(world, movedFeet, climb.Wall, body.Radius, body.Height);
+
+            bool hasTurned = isSidewaysBlocked
+                && ClimbCorners.TryTurnInto(world, movedFeet, climb.Wall, sideways, body.Radius, body.Height, tick, ref climb);
+            hasTurned = hasTurned || (isStillOnWall == false && isGoingSideways
+                && ClimbCorners.TryWrapAround(world, movedFeet, climb.Wall, sideways, body.Radius, body.Height, tick, ref climb));
+            hasTurned = hasTurned || (isUpBlocked
+                && ClimbCorners.TryClimbPastOverhang(world, movedFeet, climb.Wall, body.Radius, body.Height, climbSettings, tick, ref climb));
+            hasTurned = hasTurned || (isUpBlocked
+                && ClimbCorners.TryStartSlip(world, movedFeet, climb.Wall, body.Radius, body.Height, climbSettings, tick, ref climb));
+
+            if (hasTurned)
+            {
+                state.Movement = WithPosition(movement, movedFeet);
+
+                return Transited(state, climb, body, world, climbSettings, dodge, tick, out result);
+            }
+
+            movement.Position = isStillOnWall ? movedFeet : feet;
             movement.Velocity = float3.zero;
             movement.IsGrounded = false;
-            state.Movement = Facing(movement, climb.Wall);
+            state.Movement = Facing(movement, WallFinder.YawFacing(climb.Wall));
+            state.Climb = climb;
+            state = WithClimbingStamina(state, climbSettings, dodge, tick, isMoving);
+            result = state;
 
-            bool isMoving = math.lengthsq(axis) > 0f;
-            float staminaCost = isMoving ? climbSettings.StaminaPerMovingTick : climbSettings.StaminaPerHoldingTick;
+            return true;
+        }
+
+        /// <summary>Переход начался в этом тике: тело сразу делает его первый шаг.</summary>
+        private static bool Transited(
+            PlayerSimulationState state,
+            ClimbState climb,
+            MovementBody body,
+            IWorld world,
+            ClimbSettings settings,
+            DodgeDefinition dodge,
+            uint tick,
+            out PlayerSimulationState result
+        )
+        {
+            state.Climb = climb;
+            result = Transit(state, body, world, settings, dodge, tick);
+
+            return true;
+        }
+
+        private static PlayerSimulationState WithClimbingStamina(
+            PlayerSimulationState state,
+            ClimbSettings settings,
+            DodgeDefinition dodge,
+            uint tick,
+            bool isMoving
+        )
+        {
+            float staminaCost = isMoving ? settings.StaminaPerMovingTick : settings.StaminaPerHoldingTick;
             uint regenBlockedUntilTick = tick + (uint)dodge.StaminaRegenBlockTicks;
             state.Stamina = math.max(NO_STAMINA, state.Stamina - staminaCost);
             state.StaminaRegenBlockedUntilTick = math.max(state.StaminaRegenBlockedUntilTick, regenBlockedUntilTick);
 
-            result = state;
-
-            return true;
+            return state;
         }
 
         /// <remarks>
@@ -276,16 +362,24 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             ClimbState climb = state.Climb;
             climb.Mode = ClimbMode.None;
             climb.Wall = ClimbWallSide.None;
+            climb.FromWall = ClimbWallSide.None;
             climb.GrabBlockedUntilTick = tick;
             state.Climb = climb;
 
             return state;
         }
 
-        /// <remarks>Курс тела не свёрнут в один оборот: к стене поворачивает ближайший к нынешнему, а не скачок на полный круг.</remarks>
-        private static MovementState Facing(MovementState movement, ClimbWallSide wall)
+        private static MovementState WithPosition(MovementState movement, float3 feet)
         {
-            float difference = WallFinder.YawFacing(wall) - movement.Yaw;
+            movement.Position = feet;
+
+            return movement;
+        }
+
+        /// <remarks>Курс тела не свёрнут в один оборот: к нужному поворачивает ближайший к нынешнему, а не скачок на полный круг.</remarks>
+        private static MovementState Facing(MovementState movement, float yaw)
+        {
+            float difference = yaw - movement.Yaw;
             float shortestTurn = difference - FULL_TURN * math.round(difference / FULL_TURN);
 
             movement.Yaw += shortestTurn;

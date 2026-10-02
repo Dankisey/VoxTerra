@@ -17,6 +17,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Какая доля движения должна идти в стену, чтобы тело в неё упиралось.</summary>
         private const float MIN_PUSH_SHARE = 0.35f;
 
+        /// <summary>Допуск, с которым передняя грань тела считается прижатой к стене.</summary>
+        private const float FACE_TOLERANCE = 0.01f;
+
         /// <summary>Сторона стены, в которую тело упирается движением; сильнейшая ось проверяется первой.</summary>
         public static bool TryFindPushedWall(
             IWorld world,
@@ -83,12 +86,65 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             }
         }
 
+        /// <summary>Сторона, в которую смотрит горизонтальный вектор вдоль одной из осей.</summary>
+        public static ClimbWallSide SideOf(float3 direction)
+        {
+            bool isAlongX = math.abs(direction.x) >= math.abs(direction.z);
+
+            if (isAlongX)
+                return direction.x > 0f ? ClimbWallSide.PositiveX : ClimbWallSide.NegativeX;
+
+            return direction.z > 0f ? ClimbWallSide.PositiveZ : ClimbWallSide.NegativeZ;
+        }
+
+        /// <summary>+1 или −1: в какую сторону своей оси смотрит сторона.</summary>
+        public static float SignOf(ClimbWallSide side)
+        {
+            return side == ClimbWallSide.PositiveX || side == ClimbWallSide.PositiveZ ? 1f : -1f;
+        }
+
+        /// <summary>Координата точки по оси этой стороны.</summary>
+        public static float CoordinateAlong(float3 point, ClimbWallSide side)
+        {
+            return IsAlongX(side) ? point.x : point.z;
+        }
+
+        public static float3 WithCoordinateAlong(float3 point, ClimbWallSide side, float coordinate)
+        {
+            if (IsAlongX(side))
+                point.x = coordinate;
+            else
+                point.z = coordinate;
+
+            return point;
+        }
+
+        /// <summary>Координата грани стены перед телом по оси стороны.</summary>
+        /// <remarks>
+        /// Ближайшая целая координата перед передней гранью тела: прижатое тело стоит гранью точно
+        /// на ней, а щуп допускает зазор в несколько сантиметров.
+        /// </remarks>
+        public static float FaceCoordinate(float3 feet, ClimbWallSide side, float halfWidth)
+        {
+            float sign = SignOf(side);
+            float bodyFront = CoordinateAlong(feet, side) + sign * halfWidth;
+
+            return sign > 0f
+                ? math.ceil(bodyFront - FACE_TOLERANCE)
+                : math.floor(bodyFront + FACE_TOLERANCE);
+        }
+
         /// <summary>Курс тела лицом к стене, в радианах.</summary>
         public static float YawFacing(ClimbWallSide side)
         {
             float3 toWall = DirectionOf(side);
 
             return math.atan2(toWall.x, toWall.z);
+        }
+
+        private static bool IsAlongX(ClimbWallSide side)
+        {
+            return side == ClimbWallSide.PositiveX || side == ClimbWallSide.NegativeX;
         }
     }
 }

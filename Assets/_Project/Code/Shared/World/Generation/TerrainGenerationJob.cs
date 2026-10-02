@@ -31,6 +31,7 @@ namespace _Project.Code.Shared.World.Generation
         public void Execute()
         {
             int3 origin = ChunkCoordinates.ToWorldOrigin(ChunkCoordinate);
+            int padHeight = TerrainShape.TestCoursePadHeight(Seed, Terrain);
 
             for (int z = 0; z < WorldConstants.CHUNK_SIZE; z++)
             {
@@ -40,13 +41,19 @@ namespace _Project.Code.Shared.World.Generation
                     int surfaceHeight = TerrainShape.SurfaceHeight(column, Seed, Terrain);
 
                     for (int y = 0; y < WorldConstants.CHUNK_SIZE; y++)
-                        Blocks[PackedVoxels.IndexOf(x, y, z)] = (byte)BlockAt(origin + new int3(x, y, z), surfaceHeight);
+                        Blocks[PackedVoxels.IndexOf(x, y, z)] = (byte)BlockAt(origin + new int3(x, y, z), surfaceHeight, padHeight);
                 }
             }
         }
 
-        private BlockType BlockAt(int3 worldPosition, int surfaceHeight)
+        /// <remarks>Карниз полигона — висящий блок над площадкой: высотой колонны его не задать.</remarks>
+        private BlockType BlockAt(int3 worldPosition, int surfaceHeight, int padHeight)
         {
+            bool isOverhang = TestCourse.IsOn(Terrain) && TestCourse.IsOverhangBlock(worldPosition, padHeight);
+
+            if (isOverhang)
+                return BlockType.Stone;
+
             BlockType block = TerrainShape.BlockAt(worldPosition.y, surfaceHeight, Terrain);
 
             if (block == BlockType.Air || block == BlockType.Water)

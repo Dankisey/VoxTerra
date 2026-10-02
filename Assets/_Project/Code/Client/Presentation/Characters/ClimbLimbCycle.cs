@@ -2,15 +2,20 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Где по высоте конечность лазающего относительно тела: стоит на опоре и быстро тянется к следующей.</summary>
+    /// <summary>Где по высоте конечность лазающего относительно тела и как тело тянется за руками.</summary>
     /// <remarks>
     /// Шаг от пути, а не от времени: висящий на месте не перебирает руками. Пока конечность стоит,
     /// она опускается относительно тела ровно на пройденный путь, то есть неподвижна на стене; затем
-    /// за остаток цикла плавно уходит вверх к следующей опоре.
+    /// за остаток цикла быстро уходит вверх к следующей опоре. Тело между перехватами идёт рывком:
+    /// отстаёт, пока рука тянется, и обгоняет ровный ход, когда она взялась.
     /// </remarks>
     public static class ClimbLimbCycle
     {
         private const float HALF = 0.5f;
+        private const float HALF_CYCLES_PER_CYCLE = 2f;
+
+        /// <summary>Наибольшее отклонение smoothstep(s) − s от нуля: им рывок приводится к заданной высоте.</summary>
+        private const float SURGE_PEAK = 0.0962f;
 
         /// <param name="pathMeters">Путь по стене с начала лазания.</param>
         /// <param name="phaseShift">Сдвиг цикла этой конечности в долях: противоположные конечности сдвинуты на половину.</param>
@@ -28,6 +33,20 @@ namespace _Project.Code.Client.Presentation.Characters
             float reach = (share - plantShare) / (1f - plantShare);
 
             return plantedTravel * (math.smoothstep(0f, 1f, reach) - HALF);
+        }
+
+        /// <summary>Насколько тело отстаёт от ровного подъёма (минус) или обгоняет его (плюс), в метрах.</summary>
+        /// <remarks>
+        /// Каждая рука тянется раз за цикл, поэтому рывков два на цикл. Полуцикл начинается с броска
+        /// руки: тело в нём сначала отстаёт, потом подтягивается за взявшейся рукой.
+        /// </remarks>
+        public static float SurgeOffset(float pathMeters, float stride, float plantShare, float surgeHeight)
+        {
+            float halfCycle = HALF_CYCLES_PER_CYCLE * (pathMeters / stride - plantShare);
+            float share = halfCycle - math.floor(halfCycle);
+            float lead = math.smoothstep(0f, 1f, share) - share;
+
+            return surgeHeight * lead / SURGE_PEAK;
         }
     }
 }

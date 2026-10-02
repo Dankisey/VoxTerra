@@ -37,7 +37,7 @@ namespace _Project.Code.Shared.World.Generation
         /// часть сообщения о сиде, и обе стороны считают по одним и тем же. Версия отвечает
         /// за смену самого алгоритма.
         /// </remarks>
-        public const int GENERATOR_VERSION = 3;
+        public const int GENERATOR_VERSION = 4;
 
         /// <summary>Размах смещения, которое даёт сид. Целое, чтобы перевод в float был точным.</summary>
         private const uint SEED_OFFSET_SPAN = 8192u;
@@ -119,12 +119,18 @@ namespace _Project.Code.Shared.World.Generation
             if (TestCourse.IsOn(terrain) == false)
                 return naturalHeight;
 
-            int padHeight = NaturalSurfaceHeight(float2.zero, seed, terrain);
+            int padHeight = TestCoursePadHeight(seed, terrain);
             int column = (int)math.floor(worldXZ.x);
             int row = (int)math.floor(worldXZ.y);
             int courseHeight = TestCourse.SurfaceHeight(column, row, naturalHeight, padHeight);
 
             return math.clamp(courseHeight, terrain.BedrockHeight, MAX_SURFACE_HEIGHT);
+        }
+
+        /// <summary>Высота площадки отладочного полигона: поверхность в начале координат без полигона.</summary>
+        public static int TestCoursePadHeight(int seed, TerrainParams terrain)
+        {
+            return NaturalSurfaceHeight(float2.zero, seed, terrain);
         }
 
         private static int NaturalSurfaceHeight(float2 worldXZ, int seed, TerrainParams terrain)

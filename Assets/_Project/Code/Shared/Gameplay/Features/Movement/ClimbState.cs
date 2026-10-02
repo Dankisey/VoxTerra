@@ -7,7 +7,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     {
         None = 0,
         Climbing = 1,
-        Mantling = 2
+
+        /// <summary>Подтягивание на уступ: вверх до края, потом вперёд на него.</summary>
+        Mantling = 2,
+
+        /// <summary>Поворот у выгнутого или вогнутого угла. Потом снова лазание.</summary>
+        Shifting = 3,
+
+        /// <summary>Перелезание через карниз в блок: шаг от стены и подъём на его переднюю грань. Потом снова лазание.</summary>
+        PassingOverhang = 4,
+
+        /// <summary>Срыв под карнизом глубже блока: тело уходит в горизонталь и падает.</summary>
+        Slipping = 5
     }
 
     /// <summary>С какой стороны от игрока стена: грань вокселя всегда смотрит вдоль одной из осей.</summary>
@@ -20,16 +31,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         NegativeZ = 4
     }
 
-    /// <summary>Лазание и подтягивание на границе тика.</summary>
+    /// <summary>Лазание и переходы у стены на границе тика.</summary>
     /// <remarks>
-    /// Подтягивание — заранее посчитанный путь от <see cref="MantleFrom"/> к <see cref="MantleTo"/>
-    /// по тикам с <see cref="MantleStartedAtTick"/>: позиция выводится из тика, а не копится, поэтому
-    /// переигрывание и зритель ставят тело в ту же точку.
+    /// Переход — заранее проверенный путь от <see cref="TransitionFrom"/> к <see cref="TransitionTo"/>
+    /// по тикам с <see cref="TransitionStartedAtTick"/>: позиция выводится из тика, а не копится, поэтому
+    /// переигрывание и зритель ставят тело в ту же точку. Корпус за переход поворачивается от
+    /// <see cref="FromWall"/> к <see cref="Wall"/>.
     /// </remarks>
     public struct ClimbState
     {
         public ClimbMode Mode;
         public ClimbWallSide Wall;
+
+        /// <summary>Стена, у которой начался переход; у подтягивания и лазания совпадает с <see cref="Wall"/>.</summary>
+        public ClimbWallSide FromWall;
 
         /// <summary>Отпускал ли игрок пробел с тех пор, как схватился: отскок — новое нажатие, а не то, которым он полез.</summary>
         public bool HasReleasedJump;
@@ -37,8 +52,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Раньше этого тика схватиться нельзя: отскок иначе тут же цеплялся бы обратно.</summary>
         public uint GrabBlockedUntilTick;
 
-        public uint MantleStartedAtTick;
-        public float3 MantleFrom;
-        public float3 MantleTo;
+        public uint TransitionStartedAtTick;
+        public float3 TransitionFrom;
+        public float3 TransitionTo;
     }
 }

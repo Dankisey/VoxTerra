@@ -328,6 +328,37 @@ namespace _Project.Code.Tests.World
             }
         }
 
+        [Test]
+        public void TestCourse_HangsAShallowAndADeepOverhangBeforeItsLastWall()
+        {
+            TerrainParams course = Terrain;
+            course.TestCourse = TestCourse.ON;
+            int pad = TerrainShape.TestCoursePadHeight(GOLDEN_SEED, Terrain);
+            int overhangY = pad + 4;
+
+            Assert.That(IsSolidInCourse(new int3(53, overhangY, -3), course), Is.True, "карниз в блок");
+            Assert.That(IsSolidInCourse(new int3(52, overhangY, -3), course), Is.False, "карниз в блок не глубже");
+            Assert.That(IsSolidInCourse(new int3(52, overhangY, 3), course), Is.True, "карниз в два блока");
+            Assert.That(IsSolidInCourse(new int3(53, overhangY - 1, -3), course), Is.False, "под карнизом пусто");
+        }
+
+        private static bool IsSolidInCourse(int3 worldPosition, TerrainParams course)
+        {
+            int3 chunk = ChunkCoordinates.ToChunk(worldPosition);
+            NativeArray<byte> blocks = GenerateChunk(chunk, GOLDEN_SEED, course);
+
+            try
+            {
+                BlockType block = (BlockType)blocks[PackedVoxels.IndexOf(ChunkCoordinates.ToLocal(worldPosition))];
+
+                return BlockProperties.IsSolid[(int)block];
+            }
+            finally
+            {
+                blocks.Dispose();
+            }
+        }
+
         private static NativeArray<byte> GenerateChunk(int3 chunkCoordinate, int seed)
         {
             return GenerateChunk(chunkCoordinate, seed, Terrain);

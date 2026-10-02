@@ -29,7 +29,12 @@ namespace _Project.Code.Tests.Movement
         private const int ENDLESS_WALL_HEIGHT = 25;
         private const float START_Z = 0.5f;
 
+        private const int SIDE_WALL_X = 2;
+        private const int SIDEWAYS_TICKS = 60;
+        private const int OVERHANG_HEIGHT = 4;
+
         private static readonly float2 Forward = new float2(0f, 1f);
+        private static readonly float2 Sideways = new float2(1f, 0f);
 
         private MovementTestWorld _world;
         private ClimbSettings _climb;
@@ -223,6 +228,122 @@ namespace _Project.Code.Tests.Movement
             Assert.That(first.Movement.Position, Is.EqualTo(replay.Movement.Position));
             Assert.That(first.Stamina, Is.EqualTo(replay.Stamina));
             Assert.That(first.Climb.Mode, Is.EqualTo(replay.Climb.Mode));
+        }
+
+        [Test]
+        public void HangingStill_SpendsNoStamina()
+        {
+            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
+            float staminaBeforeHanging = state.Stamina;
+
+            state = StepMany(state, float2.zero, true, LONG_RUN_TICKS);
+
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
+            Assert.That(state.Stamina, Is.EqualTo(staminaBeforeHanging));
+        }
+
+        [Test]
+        public void SidewaysIntoAPerpendicularWall_TurnsToFaceIt()
+        {
+            PlaceWall(ENDLESS_WALL_HEIGHT);
+            int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+            _world.PlaceWall(new int3(SIDE_WALL_X, bottom, -WALL_HALF_WIDTH), new int3(SIDE_WALL_X + 3, bottom + ENDLESS_WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
+            PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
+
+            state = StepMany(state, Sideways, true, SIDEWAYS_TICKS);
+
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
+            Assert.That(state.Climb.Wall, Is.EqualTo(ClimbWallSide.PositiveX));
+            AssertOutsideBlocks(state);
+        }
+
+        [Test]
+        public void SidewaysPastTheWallEnd_WrapsAroundTheOuterCorner()
+        {
+            int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + ENDLESS_WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
+            PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
+            bool hasTurned = false;
+
+            for (int index = 0; index < SIDEWAYS_TICKS; index++)
+            {
+                state = Step(state, Sideways, true);
+                hasTurned |= state.Climb.Mode == ClimbMode.Shifting;
+                AssertOutsideBlocks(state);
+            }
+
+            Assert.That(hasTurned, Is.True);
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
+            Assert.That(state.Climb.Wall, Is.EqualTo(ClimbWallSide.NegativeX));
+            Assert.That(state.Movement.Position.x, Is.GreaterThan(SIDE_WALL_X));
+        }
+
+        [Test]
+        public void OneBlockOverhang_IsClimbedPastSlowerThanTheWall()
+        {
+            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceOverhang(1);
+            PlayerSimulationState state = Standing();
+            int overhangTicks = 0;
+            float highestFeet = state.Movement.Position.y;
+
+            for (int index = 0; index < LONG_RUN_TICKS; index++)
+            {
+                state = Step(state, Forward, true);
+                overhangTicks += state.Climb.Mode == ClimbMode.PassingOverhang ? 1 : 0;
+                highestFeet = math.max(highestFeet, state.Movement.Position.y);
+                AssertOutsideBlocks(state);
+            }
+
+            Assert.That(overhangTicks, Is.EqualTo(_climb.OverhangTicks - 1), "перелезание идёт своим медленным ходом");
+            Assert.That(highestFeet, Is.GreaterThanOrEqualTo(OverhangTop() - TOLERANCE), "персонаж выбрался на карниз");
+        }
+
+        [Test]
+        public void DeepOverhang_GoesFlatAndFallsOff()
+        {
+            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceOverhang(2);
+            PlayerSimulationState state = Standing();
+            bool hasSlipped = false;
+            bool hasFallenOff = false;
+
+            for (int index = 0; index < LONG_RUN_TICKS && hasFallenOff == false; index++)
+            {
+                state = Step(state, Forward, true);
+                hasSlipped |= state.Climb.Mode == ClimbMode.Slipping;
+                hasFallenOff = hasSlipped && state.Climb.Mode == ClimbMode.None;
+                AssertOutsideBlocks(state);
+            }
+
+            Assert.That(hasSlipped, Is.True);
+            Assert.That(hasFallenOff, Is.True);
+            Assert.That(state.Movement.Position.y, Is.LessThan(OverhangTop() - 2f), "под глубоким карнизом наверх не выбраться");
+
+            state = StepMany(state, float2.zero, false, SHORT_RUN_TICKS);
+
+            Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
+        }
+
+        private void AssertOutsideBlocks(PlayerSimulationState state)
+        {
+            bool isInsideBlocks = VoxelBox.IsBlocked(_world, state.Movement.Position, _body.Radius, _body.Height, out _, out _);
+
+            Assert.That(isInsideBlocks, Is.False, $"тело в блоках на {state.Movement.Position}");
+        }
+
+        /// <summary>Слой карниза перед стеной на высоте <see cref="OVERHANG_HEIGHT"/> над полом, заданной глубины.</summary>
+        private void PlaceOverhang(int depth)
+        {
+            int layer = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1 + OVERHANG_HEIGHT;
+            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, layer, WALL_Z - depth), new int3(WALL_HALF_WIDTH, layer, WALL_Z - 1), BlockType.Stone);
+        }
+
+        private static float OverhangTop()
+        {
+            return MovementTestWorld.GROUND_HEIGHT + OVERHANG_HEIGHT + 1f;
         }
 
         private PlayerSimulationState Standing()

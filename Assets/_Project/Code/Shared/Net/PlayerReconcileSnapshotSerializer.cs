@@ -160,22 +160,24 @@ namespace _Project.Code.Shared.Net
         {
             return left.Mode == right.Mode
                 && left.Wall == right.Wall
+                && left.FromWall == right.FromWall
                 && left.HasReleasedJump == right.HasReleasedJump
                 && left.GrabBlockedUntilTick == right.GrabBlockedUntilTick
-                && left.MantleStartedAtTick == right.MantleStartedAtTick
-                && left.MantleFrom.Equals(right.MantleFrom)
-                && left.MantleTo.Equals(right.MantleTo);
+                && left.TransitionStartedAtTick == right.TransitionStartedAtTick
+                && left.TransitionFrom.Equals(right.TransitionFrom)
+                && left.TransitionTo.Equals(right.TransitionTo);
         }
 
         private static void WriteClimb(Writer writer, ClimbState climb)
         {
             writer.WriteUInt8Unpacked((byte)climb.Mode);
             writer.WriteUInt8Unpacked((byte)climb.Wall);
+            writer.WriteUInt8Unpacked((byte)climb.FromWall);
             writer.WriteBoolean(climb.HasReleasedJump);
             writer.WriteUInt32(climb.GrabBlockedUntilTick);
-            writer.WriteUInt32(climb.MantleStartedAtTick);
-            WriteFloat3(writer, climb.MantleFrom);
-            WriteFloat3(writer, climb.MantleTo);
+            writer.WriteUInt32(climb.TransitionStartedAtTick);
+            WriteFloat3(writer, climb.TransitionFrom);
+            WriteFloat3(writer, climb.TransitionTo);
         }
 
         private static ClimbState ReadClimb(Reader reader)
@@ -184,11 +186,12 @@ namespace _Project.Code.Shared.Net
             {
                 Mode = (ClimbMode)reader.ReadUInt8Unpacked(),
                 Wall = (ClimbWallSide)reader.ReadUInt8Unpacked(),
+                FromWall = (ClimbWallSide)reader.ReadUInt8Unpacked(),
                 HasReleasedJump = reader.ReadBoolean(),
                 GrabBlockedUntilTick = reader.ReadUInt32(),
-                MantleStartedAtTick = reader.ReadUInt32(),
-                MantleFrom = ReadFloat3(reader),
-                MantleTo = ReadFloat3(reader)
+                TransitionStartedAtTick = reader.ReadUInt32(),
+                TransitionFrom = ReadFloat3(reader),
+                TransitionTo = ReadFloat3(reader)
             };
         }
 
