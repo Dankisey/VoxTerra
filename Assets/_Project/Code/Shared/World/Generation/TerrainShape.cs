@@ -37,7 +37,7 @@ namespace _Project.Code.Shared.World.Generation
         /// часть сообщения о сиде, и обе стороны считают по одним и тем же. Версия отвечает
         /// за смену самого алгоритма.
         /// </remarks>
-        public const int GENERATOR_VERSION = 2;
+        public const int GENERATOR_VERSION = 3;
 
         /// <summary>Размах смещения, которое даёт сид. Целое, чтобы перевод в float был точным.</summary>
         private const uint SEED_OFFSET_SPAN = 8192u;
@@ -113,6 +113,21 @@ namespace _Project.Code.Shared.World.Generation
 
         /// <summary>Высота верхнего непрозрачного блока в колонне.</summary>
         public static int SurfaceHeight(float2 worldXZ, int seed, TerrainParams terrain)
+        {
+            int naturalHeight = NaturalSurfaceHeight(worldXZ, seed, terrain);
+
+            if (TestCourse.IsOn(terrain) == false)
+                return naturalHeight;
+
+            int padHeight = NaturalSurfaceHeight(float2.zero, seed, terrain);
+            int column = (int)math.floor(worldXZ.x);
+            int row = (int)math.floor(worldXZ.y);
+            int courseHeight = TestCourse.SurfaceHeight(column, row, naturalHeight, padHeight);
+
+            return math.clamp(courseHeight, terrain.BedrockHeight, MAX_SURFACE_HEIGHT);
+        }
+
+        private static int NaturalSurfaceHeight(float2 worldXZ, int seed, TerrainParams terrain)
         {
             float2 samplePosition = (worldXZ + SeedOffset(seed)) * terrain.TerrainScale;
             float shaped = Fbm(samplePosition, terrain.Octaves, terrain.Lacunarity, terrain.Gain);

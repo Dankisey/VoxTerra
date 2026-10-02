@@ -28,3 +28,4 @@ MonoBehaviour:
     CaveThreshold: 0.55
     CaveMinY: 4
     CaveSurfaceMargin: 4
+    TestCourse: 1

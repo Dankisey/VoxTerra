@@ -285,7 +285,55 @@ namespace _Project.Code.Tests.World
             return (BlockType)blocks[PackedVoxels.IndexOf(localPosition)];
         }
 
+        [Test]
+        public void TestCourse_RaisesWallsOfKnownHeightAboveAFlatPad()
+        {
+            TerrainParams course = Terrain;
+            course.TestCourse = TestCourse.ON;
+            int pad = TerrainShape.SurfaceHeight(float2.zero, GOLDEN_SEED, Terrain);
+
+            Assert.That(TerrainShape.SurfaceHeight(new float2(5f, 0f), GOLDEN_SEED, course), Is.EqualTo(pad), "площадка");
+            Assert.That(TerrainShape.SurfaceHeight(new float2(17f, 0f), GOLDEN_SEED, course), Is.EqualTo(pad + 2), "уступ для подтягивания");
+            Assert.That(TerrainShape.SurfaceHeight(new float2(33f, -5f), GOLDEN_SEED, course), Is.EqualTo(pad + 6), "стена для лазания");
+            Assert.That(TerrainShape.SurfaceHeight(new float2(17f, 9f), GOLDEN_SEED, course), Is.EqualTo(pad), "обход стены сбоку");
+
+            float2 outside = new float2(80f, 0f);
+            Assert.That(
+                TerrainShape.SurfaceHeight(outside, GOLDEN_SEED, course),
+                Is.EqualTo(TerrainShape.SurfaceHeight(outside, GOLDEN_SEED, Terrain)),
+                "за полигоном рельеф прежний"
+            );
+        }
+
+        [Test]
+        public void TestCourse_IsBuiltByTheGenerationJob()
+        {
+            TerrainParams course = Terrain;
+            course.TestCourse = TestCourse.ON;
+            int pad = TerrainShape.SurfaceHeight(float2.zero, GOLDEN_SEED, Terrain);
+            int3 wallTop = new int3(17, pad + 1, 0);
+            int3 chunk = ChunkCoordinates.ToChunk(wallTop);
+            NativeArray<byte> blocks = GenerateChunk(chunk, GOLDEN_SEED, course);
+
+            try
+            {
+                int3 local = wallTop - ChunkCoordinates.ToWorldOrigin(chunk);
+                BlockType block = (BlockType)blocks[PackedVoxels.IndexOf(local.x, local.y, local.z)];
+
+                Assert.That(BlockProperties.IsSolid[(int)block], Is.True);
+            }
+            finally
+            {
+                blocks.Dispose();
+            }
+        }
+
         private static NativeArray<byte> GenerateChunk(int3 chunkCoordinate, int seed)
+        {
+            return GenerateChunk(chunkCoordinate, seed, Terrain);
+        }
+
+        private static NativeArray<byte> GenerateChunk(int3 chunkCoordinate, int seed, TerrainParams terrain)
         {
             NativeArray<byte> blocks = new NativeArray<byte>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);
 
@@ -293,7 +341,7 @@ namespace _Project.Code.Tests.World
             {
                 ChunkCoordinate = chunkCoordinate,
                 Seed = seed,
-                Terrain = Terrain,
+                Terrain = terrain,
                 Blocks = blocks
             };
 

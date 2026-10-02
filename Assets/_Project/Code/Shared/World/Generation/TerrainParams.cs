@@ -70,6 +70,10 @@ namespace _Project.Code.Shared.World.Generation
         /// <summary>Запас под поверхностью, в который пещеры не заходят, чтобы не вскрывать склоны дырами.</summary>
         public int CaveSurfaceMargin;
 
+        /// <summary>Отладочный полигон у точки появления: <see cref="Generation.TestCourse.ON"/> или <see cref="Generation.TestCourse.OFF"/>.</summary>
+        /// <remarks>Число, а не bool: структура едет по сети и в задание генерации без особых правил для bool.</remarks>
+        public int TestCourse;
+
         /// <summary>
         /// Значения, с которых начинали. Ими же заполняется новый ассет настроек, и ровно
         /// их задают тесты — читать ассет тест не имеет права, иначе он проверял бы файл
@@ -91,7 +95,8 @@ namespace _Project.Code.Shared.World.Generation
             CaveVerticalSquash = 2f,
             CaveThreshold = 0.55f,
             CaveMinY = 4,
-            CaveSurfaceMargin = 4
+            CaveSurfaceMargin = 4,
+            TestCourse = Generation.TestCourse.OFF
         };
     }
 }

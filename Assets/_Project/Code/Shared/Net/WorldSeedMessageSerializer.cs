@@ -52,6 +52,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.CaveThreshold);
             writer.WriteInt32(value.CaveMinY);
             writer.WriteInt32(value.CaveSurfaceMargin);
+            writer.WriteInt32(value.TestCourse);
         }
 
         public static TerrainParams ReadTerrainParams(this Reader reader)
@@ -72,7 +73,8 @@ namespace _Project.Code.Shared.Net
                 CaveVerticalSquash = reader.ReadSingle(),
                 CaveThreshold = reader.ReadSingle(),
                 CaveMinY = reader.ReadInt32(),
-                CaveSurfaceMargin = reader.ReadInt32()
+                CaveSurfaceMargin = reader.ReadInt32(),
+                TestCourse = reader.ReadInt32()
             };
         }
     }

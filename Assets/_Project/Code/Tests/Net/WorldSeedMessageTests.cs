@@ -63,7 +63,8 @@ namespace _Project.Code.Tests.Net
                 CaveVerticalSquash = 3.5f,
                 CaveThreshold = 0.625f,
                 CaveMinY = 8,
-                CaveSurfaceMargin = 9
+                CaveSurfaceMargin = 9,
+                TestCourse = TestCourse.ON
             };
         }
 
@@ -95,6 +96,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(actual.CaveThreshold, Is.EqualTo(expected.CaveThreshold), nameof(expected.CaveThreshold));
             Assert.That(actual.CaveMinY, Is.EqualTo(expected.CaveMinY), nameof(expected.CaveMinY));
             Assert.That(actual.CaveSurfaceMargin, Is.EqualTo(expected.CaveSurfaceMargin), nameof(expected.CaveSurfaceMargin));
+            Assert.That(actual.TestCourse, Is.EqualTo(expected.TestCourse), nameof(expected.TestCourse));
         }
     }
 }
