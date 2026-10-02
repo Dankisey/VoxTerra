@@ -149,9 +149,12 @@ NetworkSyncFeature</code></pre>
     <h3>NetworkSyncFeature</h3>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Из ECS</th><th>Во внешний мир</th></tr></thead><tbody>
       <tr><td>1</td><td><code>WriteEntityStateToTransformSystem</code></td><td>NetworkId, Position, Rotation</td><td>Transform сетевого объекта для NetworkTransform</td></tr>
-      <tr><td>2</td><td><code>WriteEntityStateToBridgeSystem</code></td><td>Velocity, Grounded, Input/BodyYaw</td><td>SyncVar скорости, земли и взгляда</td></tr>
-      <tr><td>3</td><td><code>SynchronizeProjectileVisualsSystem</code></td><td>Projectile-entities и bow release</td><td>ObserversRpc spawn/cancel косметической стрелы</td></tr>
+      <tr><td>2</td><td><code>SynchronizeProjectileVisualsSystem</code></td><td>Projectile-entities и bow release</td><td>ObserversRpc spawn/cancel косметической стрелы</td></tr>
+      <tr><td>3</td><td><code>SynchronizeZoneVisualsSystem</code></td><td>Zone-entities</td><td>появление и исчезновение зоны</td></tr>
+      <tr><td>4</td><td><code>SendZonesToNewPlayersSystem</code></td><td>живые зоны, новые игроки</td><td>зона с остаточным сроком подключившемуся</td></tr>
+      <tr><td>5</td><td><code>SynchronizeCombatFeedbackSystem</code></td><td>подтверждённый урон и парирование</td><td>разовые сообщения косметики</td></tr>
     </tbody></table></div>
+    <p>Состояние сущностей для зрителей эта фича не пишет: его везёт <code>EntityReplicator</code> по компонентам с атрибутом <code>[Replicated]</code>, и систем для этого нет вовсе — см. <a href="networking.html#replicator">репликатор</a>.</p>
 
     <h2 id="prediction-step">Почему часть боя не выглядит как системы</h2>
     <p><code>CombatAction</code>, <code>Dodge</code> и <code>CombatMode</code> имеют компоненты и чистые правила, но отдельных зарегистрированных Feature сейчас не имеют. Их состояние продвигает <code>PlayerSimulationStep</code> внутри FishNet prediction.</p>

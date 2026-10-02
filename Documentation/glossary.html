@@ -68,6 +68,12 @@
 <tr><td><strong>DDA</strong></td><td>Пошаговое прохождение луча по voxel grid без mesh collider.</td></tr>
 <tr><td><strong>DI / Extenject</strong></td><td>Сборка объектов и их зависимостей в ProjectContext/SceneContext.</td></tr>
 <tr><td><strong>asmdef</strong></td><td>Unity assembly definition, компиляторно задающая границы ссылок между слоями.</td></tr>
+<tr><td><strong>Репликатор</strong></td><td>Общий <code>EntityReplicator</code> на сетевом префабе: раз в тик шлёт зрителям изменившиеся компоненты с <code>[Replicated]</code>, новому зрителю — полный набор. Системы и вью о нём не знают.</td></tr>
+<tr><td><strong>Реплицируемый компонент</strong></td><td>Компонент с атрибутом <code>[Replicated]</code>: его значение у зрителей совпадает с серверным. Например <code>Health</code>, <code>TeamId</code>, <code>CombatStatuses</code>.</td></tr>
+<tr><td><strong>Зеркало</strong></td><td>Клиентская сущность, повторяющая серверную по реплицированным компонентам. На хосте зеркало — сама серверная сущность.</td></tr>
+<tr><td><strong>Компонент-запрос</strong></td><td>Просьба к конкретной системе: она его исполняет и удаляет, живёт меньше тика (<code>DamageRequest</code>).</td></tr>
+<tr><td><strong>Селф-запрос</strong></td><td>Запрос на самой сущности о действии над собой, без полей «кто» и «кому»: прыжок (<code>JumpRequest</code>, переименуется в <code>JumpSelfRequest</code>).</td></tr>
+<tr><td><strong>Компонент-событие</strong></td><td>Факт «это случилось»: читают все желающие, живёт один круг систем и снимается очисткой.</td></tr>
 <tr><td><strong>View</strong></td><td>Client MonoBehaviour/объект, который отображает состояние, но не владеет симуляцией.</td></tr>
 </tbody></table></div>
 <footer class="footer">Начать с картины целиком: <a href="architecture.html">архитектура</a>. Применить термины: <a href="flows.html">сквозные процессы</a>.</footer>
