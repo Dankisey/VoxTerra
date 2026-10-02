@@ -74,6 +74,12 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Вторичное движение: кисти, качание и наклон корпуса, присед, голова.</summary>
         public BodyMotion Body => _body;
 
+        /// <summary>Добавочное покачивание головы на время ошеломления.</summary>
+        public StaggerHeadMotion HeadStagger { get; } = new StaggerHeadMotion();
+
+        /// <summary>Сидячая поза при ошеломлении; освобождает обе кисти для опоры о землю.</summary>
+        public CharacterStaggerPose StaggerPose { get; } = new CharacterStaggerPose();
+
         /// <summary>Куда смотрит игрок: курс и наклон в радианах.</summary>
         public float2 Look => IsAlive ? _bridge.Look : float2.zero;
 
@@ -86,13 +92,36 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Ступни там, где персонаж нарисован: арматуру двигает сглаживание FishNet, а не корень.</summary>
         public float3 VisibleFeetPosition => IsAlive ? (float3)_rig.transform.position : float3.zero;
 
+        public Vector3 VisibleHeadTop
+        {
+            get
+            {
+                Vector3 fallback = (Vector3)VisibleFeetPosition + Vector3.up * Shape.Height;
+                Transform head = IsAlive ? _rig.BoneOf(CreatureBone.Head) : null;
+
+                return CombatantHeadTop.Of(head, _assembly?.Renderers, fallback);
+            }
+        }
+
         public ushort EquippedWeaponId => IsAlive ? _bridge.EquippedWeaponId : (ushort)0;
 
         /// <summary>Курс, зафиксированный симуляцией на старте текущего рывка.</summary>
         public float DodgeYaw => IsAlive ? _bridge.DodgeYaw : 0f;
 
         /// <summary>Стоит ли персонаж на опоре по мнению симуляции: щуп объявлял землю за метр до касания.</summary>
-        public bool IsGrounded => IsAlive && _bridge.IsGrounded;
+        public bool IsGrounded
+        {
+            get
+            {
+                if (IsAlive == false)
+                    return false;
+
+                PlayerSimulationState state = default(PlayerSimulationState);
+                bool hasOwnState = IsOwner && TryGetSimulationState(out state);
+
+                return hasOwnState ? state.Movement.IsGrounded : _bridge.IsGrounded;
+            }
+        }
 
         /// <summary>Форма столкновений от сервера. С габаритом модели совпадать не обязана — её показывает гизмо.</summary>
         public MovementBody Shape => IsAlive ? _bridge.Body : default(MovementBody);
@@ -308,6 +337,13 @@ namespace _Project.Code.Client.Presentation.Characters
                 _weapon?.ResetBowPose();
         }
 
+        /// <summary>Освобождает руки до постановки позы и возвращает оружие перед новой атакой.</summary>
+        public void RefreshWeaponForPose(uint tick)
+        {
+            if (IsAlive)
+                ApplyWeapon(tick);
+        }
+
         public void ApplyHitStop(float now, float durationSeconds)
         {
             _hitReaction.ApplyHitStop(now, durationSeconds);
@@ -411,7 +447,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (_weapon == null)
                 return;
 
-            bool isArmed = IsCombatMode(tick);
+            bool isArmed = IsCombatMode(tick) && StaggerPose.IsSupportingGround == false;
             bool isStowed = isArmed && IsBladeStowed();
 
             _weapon.SetState(isArmed, isStowed, _bridge.VisibleActionPhase);

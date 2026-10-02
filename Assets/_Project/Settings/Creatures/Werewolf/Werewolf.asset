@@ -113,3 +113,18 @@ MonoBehaviour:
     _fullSwingTurnSpeed: 180
     _strideBobDegrees: 6
     _timeConstant: 0.15
+  _idle:
+    _isEnabled: 1
+    _fadeOutSpeed: 0.7
+    _fadeInSeconds: 0.45
+    _fadeOutSeconds: 0.16
+    _breathHeight: 0.02
+    _chestBreathDegrees: 1.2
+    _weightShiftDistance: 0.035
+    _weightShiftRollDegrees: 1.5
+    _weightShiftSeconds: 5.5
+    _headYawDegrees: 7
+    _headPitchDegrees: 1.5
+    _headLookSeconds: 8
+    _tailYawDegrees: 6
+    _tailSwingSeconds: 3.8

@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Combat;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
@@ -55,6 +56,12 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How quickly the head follows the look direction, in seconds.")]
         [SerializeField, Min(0.01f)] private float _headTimeConstant = 0.12f;
 
+        [Tooltip("Head sway while the character or creature is staggered.")]
+        [SerializeField] private StaggerHeadSettings _headStagger = new StaggerHeadSettings();
+
+        [Tooltip("Grounded character stagger pose: sitting with both hands supporting the body behind it.")]
+        [SerializeField] private CharacterStaggerPoseSettings _staggerPose = new CharacterStaggerPoseSettings();
+
         [Tooltip("How far the hips may drop below the rest pose, in meters.")]
         [SerializeField, Min(0f)] private float _maxCrouch = 0.1422f;
 
@@ -95,6 +102,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public float MaxHeadPitchDegrees => _maxHeadPitchDegrees;
         public float HeadTimeConstant => _headTimeConstant;
+        public StaggerHeadSettings HeadStagger => _headStagger;
+        public CharacterStaggerPoseSettings StaggerPose => _staggerPose;
 
         /// <summary>Предельная глубина любого приседа относительно позы покоя.</summary>
         public float MaxCrouch => _maxCrouch;

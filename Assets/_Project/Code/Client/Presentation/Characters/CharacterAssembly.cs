@@ -42,6 +42,7 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         public CreatureRigView View => _view;
+        public IReadOnlyList<MeshRenderer> Renderers => _renderers;
 
         /// <summary>Ставит торс на отрезок между тазом и верхом груди и тянет его по длине отрезка.</summary>
         public void FitTorso()

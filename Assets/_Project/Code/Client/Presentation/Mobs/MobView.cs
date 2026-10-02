@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
@@ -71,6 +72,17 @@ namespace _Project.Code.Client.Presentation.Mobs
         /// <remarks>Поза атаки — косметика тела: целится перекрестие в сетевой корень, туда же бьёт сервер.</remarks>
         public float3 VisibleFeetPosition => FeetPosition;
 
+        public Vector3 VisibleHeadTop
+        {
+            get
+            {
+                Vector3 fallback = (Vector3)VisibleFeetPosition + Vector3.up * Shape.Height;
+                Transform head = _body?.Rig.BoneOf(CreatureBone.Head);
+
+                return CombatantHeadTop.Of(head, _body?.Renderers, fallback);
+            }
+        }
+
         public MovementBody Shape
         {
             get
@@ -120,7 +132,10 @@ namespace _Project.Code.Client.Presentation.Mobs
                 return;
 
             if (mob.isDead)
+            {
+                _body.ResetStaggerPose();
                 FallOnSide(deltaTime);
+            }
             else
                 Animate(mob, deltaTime);
 
@@ -174,11 +189,14 @@ namespace _Project.Code.Client.Presentation.Mobs
                 ? mob.combatActionState.Value
                 : CombatActionStateMachine.Idle;
             CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
+            _body.IsPerformingAction = action.ActionId != (ushort)CombatActionId.None && phase != CombatActionPhase.Neutral;
 
             _attackPoser.Advance(_body, action.DefinitionId, phase, action.PhaseStartedAtTick, deltaTime);
 
-            bool isGrounded = _body.HasWings == false;
-            CreaturePoser.Pose(_body, isGrounded, deltaTime, _world);
+            bool isGrounded = _body.HasWings == false || mob.isGrounded;
+            bool isStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
+            _body.IsFlightRequested = _body.HasWings && isStaggered == false;
+            CreaturePoser.Pose(_body, isGrounded, deltaTime, _world, isStaggered, _body.Species.Animation.Body.HeadStagger);
         }
 
         /// <remarks>Поза на смерти застывает, а тело валится на бок: так смерть видна, пока оно не исчезло.</remarks>

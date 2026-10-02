@@ -9,7 +9,8 @@
 // меняется каждый кадр через MaterialPropertyBlock, а меш при этом не пересобирается.
 // Вершинный цвет остаётся вариацией яркости отдельных кубиков — из него и получается объём.
 //
-// Грани отсекаются с обеих сторон (Cull Off): внутрь облака камера заходит постоянно.
+// По умолчанию материал двусторонний (Cull Off): внутрь облака камера заходит постоянно.
+// Копия материала для замкнутых кубиков включает Cull Back, чтобы видеть только внешние грани.
 // В глубину область не пишет (ZWrite Off) — две области, наложенные друг на друга, не должны
 // вырезать друг в друге дырки.
 Shader "CubePG/Area Vertex Color"
@@ -17,6 +18,7 @@ Shader "CubePG/Area Vertex Color"
     Properties
     {
         _Tint ("Tint", Color) = (1, 1, 1, 1)
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull Mode", Float) = 0
     }
 
     SubShader
@@ -35,7 +37,7 @@ Shader "CubePG/Area Vertex Color"
 
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
-            Cull Off
+            Cull [_Cull]
 
             HLSLPROGRAM
             #pragma vertex Vertex

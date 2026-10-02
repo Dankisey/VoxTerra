@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 
@@ -63,7 +64,16 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// <summary>Сколько секунд тело дышит: от этого числа считается холостое движение пасти.</summary>
         public float BreathSeconds { get; set; }
 
-        /// <summary>Есть ли у существа пасть: голову с челюстью ведёт процедурный слой, остальные головы он не трогает.</summary>
+        /// <summary>Идёт ли боевое действие в этом кадре. Вью читает его фазу; стоячая поза при этом плавно гаснет.</summary>
+        public bool IsPerformingAction { get; set; }
+
+        /// <summary>Косметическое дыхание, перенос веса и спокойный взгляд. Не меняет положение сетевого корня.</summary>
+        public CreatureIdleMotion Idle { get; } = new CreatureIdleMotion();
+
+        /// <summary>Косметическое качание головы; гаснет после ошеломления и сбрасывается при смерти.</summary>
+        public StaggerHeadMotion HeadStagger { get; } = new StaggerHeadMotion();
+
+        /// <summary>Есть ли у существа пасть: её боевую позу и дыхание ведёт процедурный слой.</summary>
         public bool HasJaw => Rig.BoneOf(CreatureBone.Jaw) != null;
 
         /// <summary>Взмахи крыльев. <c>null</c> у существа без крыльев.</summary>
@@ -73,6 +83,15 @@ namespace _Project.Code.Client.Presentation.Creatures
         public FlightAttitude Flight { get; private set; }
 
         public bool HasWings => Wings != null;
+
+        /// <summary>Падение и низкая поза крылатого при ошеломлении. Только косметика.</summary>
+        public FlyingCreatureStaggerPose FlyingStagger { get; } = new FlyingCreatureStaggerPose();
+
+        /// <summary>Сетевой летун раскрывает крылья перед отрывом, пока Grounded ещё не сменился.</summary>
+        public bool IsFlightRequested { get; set; }
+
+        /// <summary>Опора на кисти крыльев и восстановление задних лап перед возвращением в полёт.</summary>
+        public GroundWingSupportPose GroundWings { get; } = new GroundWingSupportPose();
 
         /// <summary>Хвост на своей кости. <c>null</c> у существа без хвоста.</summary>
         public TailMotion Tail { get; private set; }
@@ -92,6 +111,19 @@ namespace _Project.Code.Client.Presentation.Creatures
             Tail = tail;
 
             return this;
+        }
+
+        /// <summary>Снимает живое ошеломление целиком до существующего падения на смерти.</summary>
+        public void ResetStaggerPose()
+        {
+            HeadStagger.Reset(Rig);
+            FlyingStagger.Reset(Rig);
+
+            if (HasWings)
+            {
+                GroundWings.RestoreFeet(this);
+                Wings.Apply(Rig);
+            }
         }
 
         public void Destroy()

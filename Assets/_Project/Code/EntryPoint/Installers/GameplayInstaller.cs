@@ -50,6 +50,7 @@ namespace _Project.Code.EntryPoint.Installers
         private const int COMBATANT_STATE_ORDER = 67;
         private const int ACTION_VISUALS_ORDER = 70;
         private const int CAMERA_ORDER = 100;
+        private const int STAGGER_STARS_ORDER = 110;
         private const int WORLD_OVERLAY_ORDER = 1000;
         private const int COMBAT_OVERLAY_ORDER = 1001;
 
@@ -287,6 +288,10 @@ namespace _Project.Code.EntryPoint.Installers
                 .AsSingle()
                 .WithArguments(_areaMaterial);
             Container.BindExecutionOrder<CombatantHealthBarPresentationService>(COMBATANT_STATE_ORDER);
+            Container.BindInterfacesAndSelfTo<StaggerStarsPresentationService>()
+                .AsSingle()
+                .WithArguments(_areaMaterial);
+            Container.BindExecutionOrder<StaggerStarsPresentationService>(STAGGER_STARS_ORDER);
         }
 
         /// <remarks>Оверлей мира идёт последним в кадре, иначе показывал бы состояние до работы конвейера чанков.</remarks>

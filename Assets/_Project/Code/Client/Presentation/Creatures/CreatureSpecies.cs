@@ -59,12 +59,21 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Tooltip("How the tail moves. Only a creature with a tail bone reads it.")]
         [SerializeField] private TailAnimationSettings _tail = new TailAnimationSettings();
 
+        [Header("Idle motion")]
+        [Tooltip("Breathing, slow weight shifts and head and tail motion while standing. Disabled until enabled for this species.")]
+        [SerializeField] private CreatureIdleAnimationSettings _idle = new CreatureIdleAnimationSettings();
+
+        [Header("Flying stagger")]
+        [Tooltip("Folded wings, falling tilt and a low grounded pose. Only winged creatures read it.")]
+        [SerializeField] private FlyingCreatureStaggerSettings _flyingStagger = new FlyingCreatureStaggerSettings();
+
         public string SpeciesName => _speciesName;
         public CreatureRigDefinition Rig => _rig;
         public GameObject Model => _model;
         public CharacterAnimationSettings Animation => _animation;
         public GaitSet Gaits => _gaits;
         public WingAnimationSettings Wings => _wings;
+        public FlyingCreatureStaggerSettings FlyingStagger => _flyingStagger;
         public IReadOnlyList<CreaturePart> Parts => _parts;
 
         /// <summary>Край тела спереди: под ним передний пояс ищет опору, чтобы голова не въезжала в уступ.</summary>
@@ -82,6 +91,9 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         /// <summary>Как ходит хвост. Читает только существо с костью хвоста.</summary>
         public TailAnimationSettings Tail => _tail;
+
+        /// <summary>Спокойное движение стоящего существа. Другие виды включают его явно.</summary>
+        public CreatureIdleAnimationSettings Idle => _idle;
 
         /// <summary>Задаёт то, что выводится из модели: арматуру, части и габарит тела. Только для авторинга.</summary>
         public void ApplyBodyForAuthoring(

@@ -21,11 +21,17 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("Sparks that fly when a parry catches a strike.")]
         [SerializeField] private SparkVisual _parrySparks = new SparkVisual();
 
+        [Tooltip("Orbiting gold cubes and their trails above a staggered combatant.")]
+        [SerializeField] private StaggerStarsVisual _staggerStars = new StaggerStarsVisual();
+
         public IReadOnlyList<ProjectileVisual> Projectiles => _projectiles;
         public IReadOnlyList<ZoneVisual> Zones => _zones;
 
         /// <summary>Искры удавшегося парирования. Одни на всех: своего номера у парирования нет.</summary>
         public SparkVisual ParrySparks => _parrySparks;
+
+        /// <summary>Общий вид звёзд и следов ошеломления у игроков и существ.</summary>
+        public StaggerStarsVisual StaggerStars => _staggerStars;
 
         public bool TryGetProjectile(ushort id, out ProjectileVisual visual)
         {

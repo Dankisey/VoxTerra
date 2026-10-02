@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
@@ -6,9 +7,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Правит кости существа за кадр: ведёт шагатель, наклоняет и качает корпус, машет крыльями и хвостом, ставит стопы.</summary>
+    /// <summary>Правит кости существа за кадр: ведёт шагатель, наклоняет и качает корпус, ведёт спокойную позу, крылья и хвост, ставит стопы.</summary>
     /// <remarks>
-    /// Тот же процедурный слой, что у игрока, без кистей, боевых поз и взгляда. Колена нет: кость
+    /// Тот же процедурный слой, что у игрока: поза действия и спокойное движение накладываются на корпус и голову. Колена нет: кость
     /// стопы ставится прямо в точку, досягаемость держит шагатель. Считается всё в осях корня,
     /// который двигает водитель, — по его же смещению шагатель берёт скорость тела.
     /// </remarks>
@@ -25,9 +26,23 @@ namespace _Project.Code.Client.Presentation.Creatures
         private const int FRONT_PAIR = 0;
         private const float SHUT_JAW_DEGREES = 0f;
 
-        public static void Pose(CreatureBody body, bool isGrounded, float deltaTime, IWorld world)
+        public static void Pose(
+            CreatureBody body,
+            bool isGrounded,
+            float deltaTime,
+            IWorld world,
+            bool isStaggered = false,
+            StaggerHeadSettings headSettings = null
+        )
         {
             Transform root = body.Rig.transform;
+
+            body.HeadStagger.RestoreHead(body.Rig);
+            body.Idle.RestorePose(body.Rig);
+            body.FlyingStagger.RestorePose(body.Rig);
+
+            if (body.HasWings)
+                body.GroundWings.RestoreFeet(body);
 
             body.Feet.Update(
                 root.position,
@@ -39,6 +54,8 @@ namespace _Project.Code.Client.Presentation.Creatures
                 body.Species.Animation
             );
 
+            AdvanceIdle(body, isGrounded, isStaggered, deltaTime);
+
             // Корпус ставится до стоп: кости стоп — дети таза, и таз, сдвинутый после, унёс бы их.
             bool hasSeveralPairs = body.Feet.PairCount > 1;
 
@@ -49,20 +66,58 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
 
             if (body.HasWings)
-                FlapWings(body, isGrounded, deltaTime);
+                FlapWings(body, isGrounded, isStaggered, deltaTime);
 
             if (body.HasTail)
                 body.Tail.Apply(body, deltaTime);
 
             // Грудь ставится до стоп по той же причине, что таз: передние ноги растут из неё.
             if (body.HasJaw)
-                PoseHead(body, deltaTime);
+                PoseHead(body);
+
+            body.Idle.Apply(body);
+            PoseStaggeredHead(body, isStaggered, deltaTime, headSettings);
 
             // В полёте лапами крылатого правит полёт: они тянутся назад за перепонкой, а не поджимаются под таз.
-            bool areLegsFlown = body.HasWings && isGrounded == false;
+            bool areLegsFlown = body.HasWings && (isGrounded == false || body.IsFlightRequested);
+
+            if (body.HasWings)
+                body.FlyingStagger.KeepAboveGround(body);
 
             if (areLegsFlown == false)
                 PlaceFeet(body);
+
+            // Полная опора идёт после корпуса; смешанную позу ещё проверяем целиком против уровня блока.
+            if (body.HasWings)
+            {
+                body.GroundWings.Apply(body, isGrounded);
+                body.FlyingStagger.KeepTransitionAboveGround(body);
+            }
+        }
+
+        private static void AdvanceIdle(CreatureBody body, bool isGrounded, bool isStaggered, float deltaTime)
+        {
+            float3 velocity = body.Feet.BodyVelocity;
+            float speed = math.length(new float3(velocity.x, 0f, velocity.z));
+            float breathSeconds = body.Species.BreathSeconds;
+
+            body.BreathSeconds = (body.BreathSeconds + deltaTime) % breathSeconds;
+
+            body.Idle.Advance(body.Species.Idle, speed, isGrounded, body.IsPerformingAction, isStaggered, deltaTime);
+        }
+
+        private static void PoseStaggeredHead(CreatureBody body, bool isStaggered, float deltaTime, StaggerHeadSettings settings)
+        {
+            // Отладочные существа не читают боевое состояние и вызывают Pose без этой настройки.
+            if (settings == null)
+            {
+                body.HeadStagger.Reset(body.Rig);
+
+                return;
+            }
+
+            body.HeadStagger.Advance(isStaggered, deltaTime, settings);
+            body.HeadStagger.Apply(body.Rig);
         }
 
         /// <summary>Машет крыльями и держит корпус в полёте; на земле складывает крылья.</summary>
@@ -70,15 +125,22 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// В воздухе корпусом правит полёт, на земле — пояса ног: существо, которое и летает, и ходит,
         /// меняет хозяина таза вместе с режимом, а крылья раскрываются и складываются вслед.
         /// </remarks>
-        private static void FlapWings(CreatureBody body, bool isGrounded, float deltaTime)
+        private static void FlapWings(CreatureBody body, bool isGrounded, bool isStaggered, float deltaTime)
         {
-            body.Flight.Measure(body.Rig.transform, deltaTime);
-            body.Wings.Advance(body.Flight.Speed, isGrounded, deltaTime);
+            FlyingCreatureStaggerSettings settings = body.Species.FlyingStagger;
+            bool shouldFold = isStaggered || (isGrounded && body.IsFlightRequested == false);
 
-            if (isGrounded == false)
+            body.Flight.Measure(body.Rig.transform, deltaTime);
+            body.Wings.Advance(body.Flight.Speed, shouldFold, deltaTime);
+            body.FlyingStagger.Advance(isStaggered, isGrounded, deltaTime, settings);
+
+            bool hasFlightPose = isGrounded == false || body.IsFlightRequested || body.FlyingStagger.Weight > 0f;
+
+            if (hasFlightPose)
                 body.Flight.Apply(body.Rig, body.Wings.Phase);
 
             body.Wings.Apply(body.Rig);
+            body.FlyingStagger.Apply(body);
         }
 
         /// <summary>Ставит таз в сустав заднего пояса и наклоняет позвоночник к суставу переднего.</summary>
@@ -154,11 +216,11 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// от прошлого кадра, поэтому не копятся. Челюсть не уходит внутрь черепа, что бы ни
         /// написали в позе.
         /// </remarks>
-        private static void PoseHead(CreatureBody body, float deltaTime)
+        private static void PoseHead(CreatureBody body)
         {
             CreatureRigView rig = body.Rig;
             CreatureActionPose pose = body.ActionPose;
-            float jawOpenDegrees = math.max(pose.JawOpenDegrees, SHUT_JAW_DEGREES) + BreathingJawDegrees(body, deltaTime);
+            float jawOpenDegrees = math.max(pose.JawOpenDegrees, SHUT_JAW_DEGREES) + BreathingJawDegrees(body);
 
             rig.TurnFromRest(CreatureBone.Chest, NoseDown(pose.ChestPitchDegrees));
             rig.TurnFromRest(CreatureBone.Neck, NoseDown(pose.NeckPitchDegrees));
@@ -167,15 +229,14 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <summary>Холостое дыхание пастью: приоткрыта на вдохе, закрыта на выдохе, без отрицательных углов.</summary>
-        private static float BreathingJawDegrees(CreatureBody body, float deltaTime)
+        private static float BreathingJawDegrees(CreatureBody body)
         {
             CreatureSpecies species = body.Species;
-            body.BreathSeconds = (body.BreathSeconds + deltaTime) % species.BreathSeconds;
-
             float cycle = FULL_TURN * body.BreathSeconds / species.BreathSeconds;
             float inhaleShare = HALF - HALF * math.cos(cycle);
+            float idleWeight = species.Idle.IsEnabled ? body.Idle.Weight : WAVE_ON;
 
-            return species.JawBreathDegrees * inhaleShare;
+            return species.JawBreathDegrees * inhaleShare * idleWeight;
         }
 
         /// <summary>Поворот вокруг оси вправо в осях существа: плюс опускает нос, у челюсти — открывает пасть.</summary>

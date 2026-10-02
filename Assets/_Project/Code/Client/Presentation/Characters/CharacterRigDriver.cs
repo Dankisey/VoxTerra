@@ -23,18 +23,21 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float NO_WEIGHT = 0f;
 
         private readonly CharacterViewRegistry _characters;
+        private readonly GameContext _game;
         private readonly IWorld _world;
         private readonly CharacterAnimationSettings _settings;
         private readonly NetworkManager _network;
 
         public CharacterRigDriver(
             CharacterViewRegistry characters,
+            Contexts contexts,
             IWorld world,
             CharacterAnimationSettings settings,
             NetworkManager network
         )
         {
             _characters = characters;
+            _game = contexts.game;
             _world = world;
             _settings = settings;
             _network = network;
@@ -58,15 +61,31 @@ namespace _Project.Code.Client.Presentation.Characters
             // Сглаживание первым: стопы ставятся по разнице позиций арматуры за кадр.
             character.SmoothRig(tick, alpha);
 
+            CreatureRigView rig = character.Rig;
+            GameEntity entity = _game.GetEntityWithNetworkId(character.NetworkId);
+            bool isStaggered = StaggerPresentationRules.IsActiveAt(character, entity, tick, out bool isDead);
+
+            if (isDead)
+            {
+                character.HeadStagger.Reset(rig);
+                character.StaggerPose.Reset(rig);
+            }
+
             if (character.IsHitStopped(Time.unscaledTime))
                 return;
 
-            CreatureRigView rig = character.Rig;
             Transform rigTransform = rig.transform;
+
+            character.HeadStagger.RestoreHead(rig);
+            character.StaggerPose.RestorePose(rig);
 
             // Масштаб корня выводится из высоты формы и обязан войти в мировые размеры.
             CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
             ActionPoses poses = SampleActionPoses(character, tick, alpha, body);
+            float actionWeight = character.IsDodging(tick) ? PROCEDURAL : math.max(poses.StrikeWeight, poses.BowWeight);
+
+            character.StaggerPose.Advance(isStaggered, character.IsGrounded, isDead, actionWeight, deltaTime, _settings.Body.StaggerPose);
+            character.RefreshWeaponForPose(tick);
 
             // Целясь, персонаж встаёт боком: таз, корпус и стопы разворачиваются, кисти и голова — нет.
             float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees) * character.AdvanceAimStance(poses.HasBow, deltaTime);
@@ -91,6 +110,21 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceActionPose(character, rigTransform, poses, stanceYaw);
             PlaceFeet(character, rigTransform, body, poses);
             ApplyDamageReaction(character, rig, Time.unscaledTime);
+            character.StaggerPose.Apply(rig, body, _settings.Body.StaggerPose, _world);
+            DriveStaggeredHead(character, isStaggered, isDead, deltaTime);
+        }
+
+        private void DriveStaggeredHead(CharacterView character, bool isStaggered, bool isDead, float deltaTime)
+        {
+            if (isDead)
+            {
+                character.HeadStagger.Reset(character.Rig);
+
+                return;
+            }
+
+            character.HeadStagger.Advance(isStaggered, deltaTime, _settings.Body.HeadStagger);
+            character.HeadStagger.Apply(character.Rig);
         }
 
         /// <remarks>Удар и натяжение исключают друг друга: обе позы сразу — кисти в двух местах.</remarks>

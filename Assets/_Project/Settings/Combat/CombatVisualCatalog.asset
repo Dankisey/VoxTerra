@@ -43,3 +43,27 @@ MonoBehaviour:
     _riseMetersPerSecond: 0.35
     _fadeShare: 0.45
     _propMesh: {fileID: 0}
+  _parrySparks:
+    _count: 12
+    _cubeSize: 0.06
+    _color: {r: 1, g: 0.85, b: 0.25, a: 1}
+    _minSpeed: 2
+    _maxSpeed: 5
+    _gravity: 9
+    _lifetimeSeconds: 0.4
+  _staggerStars:
+    _count: 5
+    _cubeSize: 0.1
+    _mainColor: {r: 1, g: 0.82, b: 0.14, a: 1}
+    _shadowColor: {r: 0.78, g: 0.38, b: 0.04, a: 1}
+    _highlightColor: {r: 1, g: 0.98, b: 0.58, a: 1}
+    _gapAboveHead: 0.3
+    _orbitRadius: 0.55
+    _orbitDegreesPerSecond: 210
+    _spinDegreesPerSecond: -140
+    _bobHeight: 0.035
+    _bobCyclesPerSecond: 2
+    _invisibleAlpha: 0.25
+    _trailSeconds: 0.25
+    _trailWidth: 0.025
+    _trailOpacity: 0.7

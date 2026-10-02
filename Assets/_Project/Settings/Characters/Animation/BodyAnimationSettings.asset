@@ -27,6 +27,23 @@ MonoBehaviour:
   _maxHeadYawDegrees: 70
   _maxHeadPitchDegrees: 45
   _headTimeConstant: 0.12
+  _headStagger:
+    _pitchDegrees: 7
+    _rollDegrees: 7
+    _cycleSeconds: 1.2
+    _fadeInSeconds: 0.12
+    _fadeOutSeconds: 0.2
+  _staggerPose:
+    _sitDownSeconds: 0.18
+    _standUpSeconds: 0.24
+    _seatHeight: 0.09375
+    _seatBack: 0.05
+    _backLeanDegrees: 32
+    _torsoHeightShare: 0.82
+    _handHeight: 0.125
+    _handSide: 0.28
+    _handBack: 0.36
+    _footForward: 0.55
   _maxCrouch: 0.1422
   _landingCrouchPerFallSpeed: 0.0166
   _crouchRecoverySeconds: 0.28

@@ -169,12 +169,12 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Стоя хвост висит, как в позе покоя; на бегу поднимается на угол из настроек вида плюс-минус
+        /// Стоя хвост спокойно покачивается в пределах idle-настройки; на бегу поднимается на угол из настроек вида плюс-минус
         /// покачивание в такт шагу. Проверяется поворот кости хвоста относительно таза — так в него не
         /// попадает ни наклон корпуса, ни волна галопа.
         /// </remarks>
         [Test]
-        public void Tail_HangsAtRestAndLiftsOnTheRun()
+        public void Tail_RelaxesWhileStandingAndLiftsOnTheRun()
         {
             const int STAND_FRAMES = 60;
             const int RUN_FRAMES = 240;
@@ -197,7 +197,7 @@ namespace _Project.Code.Tests.Characters
             float runningLift = TailTurnDegreesOf(body);
             float runningSlack = tail.StrideBobDegrees + ANGLE_TOLERANCE;
 
-            Assert.LessOrEqual(standingLift, ANGLE_TOLERANCE, "стоящий волк держит хвост не в покое");
+            Assert.LessOrEqual(standingLift, _species.Idle.TailYawDegrees + ANGLE_TOLERANCE, "стоящий волк качает хвост сильнее idle-настройки");
             Assert.AreEqual(tail.RunLiftDegrees, runningLift, runningSlack, "бегущий волк держит хвост не на том подъёме");
         }
 
@@ -315,6 +315,7 @@ namespace _Project.Code.Tests.Characters
         /// <summary>Ставит позу так же, как в игре: выпад сдвигает тело под сетевым корнем, кости ставит позер.</summary>
         private void Hold(CreatureBody body, CreatureActionPose pose)
         {
+            body.IsPerformingAction = true;
             body.ActionPose = pose;
             body.Root.transform.localPosition = Vector3.forward * pose.BodyForward;
 

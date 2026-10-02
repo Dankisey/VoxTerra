@@ -25,6 +25,9 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <summary>Где тело нарисовано на экране: туда целится перекрестие.</summary>
         float3 VisibleFeetPosition { get; }
 
+        /// <summary>Видимая макушка в текущей позе, включая части головы и головной убор.</summary>
+        Vector3 VisibleHeadTop { get; }
+
         /// <summary>Форма столкновений от сервера.</summary>
         MovementBody Shape { get; }
 
