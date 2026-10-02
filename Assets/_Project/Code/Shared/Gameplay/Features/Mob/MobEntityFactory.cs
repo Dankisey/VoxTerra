@@ -60,6 +60,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddVelocity(float3.zero);
             entity.AddDirection(float3.zero);
             entity.AddCapsuleShape(species.Radius, species.Height);
+            entity.AddStepUp(species.StepHeight, species.StepSpeed);
             entity.isGrounded = false;
 
             if (species.IsFlying)

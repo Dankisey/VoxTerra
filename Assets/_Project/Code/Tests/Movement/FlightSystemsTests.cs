@@ -57,7 +57,7 @@ namespace _Project.Code.Tests.Movement
             _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog));
             _systems.Add(capabilities);
             _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
-            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world.MovementSettings));
+            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));
             _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             _systems.Initialize();

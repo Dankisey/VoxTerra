@@ -21,6 +21,8 @@ MonoBehaviour:
   _hoverHeight: 1.5
   _verticalSpeed: 3
   _verticalAcceleration: 12
+  _stepHeight: 1
+  _stepSpeed: 6
   _maxHealth: 60
   _attack: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
   _attackStartDistance: 1.8

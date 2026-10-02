@@ -68,7 +68,7 @@ namespace _Project.Code.Tests.Movement
             _systems.Add(new ApplyInputToMovementSystem(Contexts));
             _systems.Add(new ApplyMoveDirectionSystem(Contexts));
             _systems.Add(new ApplyJumpSystem(Contexts));
-            _systems.Add(new ApplyGravitySystem(Contexts, MovementSettings));
+            _systems.Add(new ApplyGravitySystem(Contexts, this, MovementSettings));
             _systems.Add(new MoveWithVoxelCollisionSystem(Contexts, this, MovementSettings));
             _systems.Add(new ResolveCapsuleOverlapsSystem(Contexts, MovementSettings));
             _systems.Add(new MarkGroundedSystem(Contexts, this));

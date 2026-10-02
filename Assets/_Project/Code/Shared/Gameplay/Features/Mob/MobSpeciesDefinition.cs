@@ -50,6 +50,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Vertical flight acceleration and braking, in m/s².")]
         [Min(0.05f)] [SerializeField] private float _verticalAcceleration = 12f;
 
+        [Tooltip("Highest ledge the creature walks up without jumping, in meters. One block by default.")]
+        [Min(0f)] [SerializeField] private float _stepHeight = 1f;
+
+        [Tooltip("How fast the creature rises onto such a ledge, in m/s. Too fast reads as a jump cut, too slow as getting stuck.")]
+        [Min(0.1f)] [SerializeField] private float _stepSpeed = 6f;
+
         [Header("Combat")]
         [Tooltip("Health of a freshly spawned creature.")]
         [Min(1f)] [SerializeField] private float _maxHealth = 60f;
@@ -70,6 +76,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float HoverHeight => _hoverHeight;
         public float VerticalSpeed => _verticalSpeed;
         public float VerticalAcceleration => _verticalAcceleration;
+        public float StepHeight => _stepHeight;
+        public float StepSpeed => _stepSpeed;
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;
 

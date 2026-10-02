@@ -21,4 +21,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float VerticalSpeed;
         public float VerticalAcceleration;
     }
+
+    /// <summary>Уступ, на который тело всходит само, без прыжка: предельная высота и скорость подъёма.</summary>
+    /// <remarks>Только у мобов; игрок поднимается прыжком или подтягиванием.</remarks>
+    [Game]
+    public sealed class StepUpComponent : IComponent
+    {
+        public float MaxHeight;
+        public float Speed;
+    }
+
+    /// <summary>Лазание и подтягивание игрока: идёт в предсказании и reconcile, зрителю — ради позы.</summary>
+    [Game, Replicated]
+    public sealed class ClimbComponent : IComponent
+    {
+        public ClimbState Value;
+    }
 }
