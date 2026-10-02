@@ -110,6 +110,9 @@ namespace _Project.Code.Shared.Net
             if (entity.hasPendingImpulse == false)
                 entity.AddPendingImpulse(float3.zero);
 
+            if (entity.hasClimb == false)
+                entity.AddClimb(default(ClimbState));
+
             if (entity.hasMoveSpeed == false)
                 entity.AddMoveSpeed(body.Speed);
         }

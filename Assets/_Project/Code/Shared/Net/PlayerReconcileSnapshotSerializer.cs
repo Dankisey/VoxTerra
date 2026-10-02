@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using FishNet.CodeGenerating;
 using FishNet.Serializing;
 using Unity.Mathematics;
@@ -45,7 +46,8 @@ namespace _Project.Code.Shared.Net
                 && left.MoveSpeed == right.MoveSpeed
                 && left.PendingImpulse.x == right.PendingImpulse.x
                 && left.PendingImpulse.y == right.PendingImpulse.y
-                && left.PendingImpulse.z == right.PendingImpulse.z;
+                && left.PendingImpulse.z == right.PendingImpulse.z
+                && AreEqual(left.Climb, right.Climb);
         }
 
         public static void WritePlayerReconcileSnapshot(this Writer writer, PlayerReconcileSnapshot value)
@@ -85,6 +87,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.PendingImpulse.x);
             writer.WriteSingle(value.PendingImpulse.y);
             writer.WriteSingle(value.PendingImpulse.z);
+            WriteClimb(writer, value.Climb);
         }
 
         public static PlayerReconcileSnapshot ReadPlayerReconcileSnapshot(this Reader reader)
@@ -131,7 +134,8 @@ namespace _Project.Code.Shared.Net
                     reader.ReadSingle(),
                     reader.ReadSingle(),
                     reader.ReadSingle()
-                )
+                ),
+                Climb = ReadClimb(reader)
             };
         }
 
@@ -150,6 +154,54 @@ namespace _Project.Code.Shared.Net
                 && left.LockedYaw == right.LockedYaw
                 && left.ClaimedTick == right.ClaimedTick
                 && left.RequestId == right.RequestId;
+        }
+
+        private static bool AreEqual(ClimbState left, ClimbState right)
+        {
+            return left.Mode == right.Mode
+                && left.Wall == right.Wall
+                && left.HasReleasedJump == right.HasReleasedJump
+                && left.GrabBlockedUntilTick == right.GrabBlockedUntilTick
+                && left.MantleStartedAtTick == right.MantleStartedAtTick
+                && left.MantleFrom.Equals(right.MantleFrom)
+                && left.MantleTo.Equals(right.MantleTo);
+        }
+
+        private static void WriteClimb(Writer writer, ClimbState climb)
+        {
+            writer.WriteUInt8Unpacked((byte)climb.Mode);
+            writer.WriteUInt8Unpacked((byte)climb.Wall);
+            writer.WriteBoolean(climb.HasReleasedJump);
+            writer.WriteUInt32(climb.GrabBlockedUntilTick);
+            writer.WriteUInt32(climb.MantleStartedAtTick);
+            WriteFloat3(writer, climb.MantleFrom);
+            WriteFloat3(writer, climb.MantleTo);
+        }
+
+        private static ClimbState ReadClimb(Reader reader)
+        {
+            return new ClimbState
+            {
+                Mode = (ClimbMode)reader.ReadUInt8Unpacked(),
+                Wall = (ClimbWallSide)reader.ReadUInt8Unpacked(),
+                HasReleasedJump = reader.ReadBoolean(),
+                GrabBlockedUntilTick = reader.ReadUInt32(),
+                MantleStartedAtTick = reader.ReadUInt32(),
+                MantleFrom = ReadFloat3(reader),
+                MantleTo = ReadFloat3(reader)
+            };
+        }
+
+        private static void WriteFloat3(Writer writer, float3 value)
+        {
+            writer.WriteSingle(value.x);
+            writer.WriteSingle(value.y);
+            writer.WriteSingle(value.z);
+        }
+
+        private static float3 ReadFloat3(Reader reader)
+        {
+            return new float3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
         }
 
         private static void WriteAction(Writer writer, CombatActionState action)

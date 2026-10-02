@@ -1,0 +1,271 @@
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
+using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace _Project.Code.Tests.Movement
+{
+    /// <summary>Игрок сам подтягивается на уступ и лазает по стене, пока хватает стамины.</summary>
+    [TestFixture]
+    public sealed class PlayerClimbingTests
+    {
+        private const float SPEED = 6f;
+        private const float JUMP_SPEED = 9f;
+        private const float FULL_STAMINA = 100f;
+        private const float TOLERANCE = 0.0001f;
+        private const int WALL_Z = 2;
+        private const int WALL_DEPTH = 40;
+        private const int WALL_HALF_WIDTH = 4;
+        private const int SHORT_RUN_TICKS = 60;
+        private const int LONG_RUN_TICKS = 150;
+        private const int ENDLESS_RUN_TICKS = 300;
+        private const int CLIMB_A_BIT_TICKS = 40;
+        private const int LEAP_TICKS = 6;
+        private const int CLIMBABLE_WALL_HEIGHT = 5;
+        private const int ENDLESS_WALL_HEIGHT = 25;
+        private const float START_Z = 0.5f;
+
+        private static readonly float2 Forward = new float2(0f, 1f);
+
+        private MovementTestWorld _world;
+        private ClimbSettings _climb;
+        private MovementBody _body;
+        private uint _tick;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _world = new MovementTestWorld();
+            _climb = ScriptableObject.CreateInstance<ClimbSettings>();
+            _world.MovementSettings.ApplyClimbForAuthoring(_climb);
+            _body = new MovementBody
+            {
+                Radius = MovementTestWorld.CHARACTER_RADIUS,
+                Height = MovementTestWorld.CHARACTER_HEIGHT,
+                Speed = SPEED,
+                JumpSpeed = JUMP_SPEED
+            };
+            _tick = 100u;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _world.Dispose();
+            Object.DestroyImmediate(_climb);
+        }
+
+        [Test]
+        public void JumpAtATwoBlockLedge_PullsTheBodyOntoIt()
+        {
+            PlaceWall(2);
+            PlayerSimulationState state = Standing();
+            bool hasMantled = false;
+
+            state = Step(state, Forward, true);
+
+            for (int index = 0; index < SHORT_RUN_TICKS; index++)
+            {
+                state = Step(state, Forward, false);
+                hasMantled |= state.Climb.Mode == ClimbMode.Mantling;
+            }
+
+            Assert.That(hasMantled, Is.True);
+            Assert.That(state.Movement.Position.y, Is.EqualTo(GroundHeightPlus(2)).Within(TOLERANCE));
+            Assert.That(state.Movement.Position.z, Is.GreaterThan(WALL_Z));
+            Assert.That(state.Movement.IsGrounded, Is.True);
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None));
+            Assert.That(state.Stamina, Is.EqualTo(FULL_STAMINA), "подтягивание стамину не тратит");
+        }
+
+        [Test]
+        public void Mantle_NeverPutsTheBodyIntoBlocks()
+        {
+            PlaceWall(2);
+            PlayerSimulationState state = Standing();
+
+            state = Step(state, Forward, true);
+
+            for (int index = 0; index < SHORT_RUN_TICKS; index++)
+            {
+                state = Step(state, Forward, false);
+                bool isInsideBlocks = VoxelBox.IsBlocked(_world, state.Movement.Position, _body.Radius, _body.Height, out _, out _);
+
+                Assert.That(isInsideBlocks, Is.False, $"тик {index}: тело в блоках на {state.Movement.Position}");
+            }
+        }
+
+        [Test]
+        public void TallWall_IsClimbedWithJumpHeldAndLeftOverTheTop()
+        {
+            PlaceWall(CLIMBABLE_WALL_HEIGHT);
+            PlayerSimulationState state = Standing();
+            float lowestStamina = FULL_STAMINA;
+            bool hasClimbed = false;
+
+            for (int index = 0; index < LONG_RUN_TICKS; index++)
+            {
+                state = Step(state, Forward, true);
+                hasClimbed |= state.Climb.Mode == ClimbMode.Climbing;
+                lowestStamina = math.min(lowestStamina, state.Stamina);
+            }
+
+            Assert.That(hasClimbed, Is.True);
+            Assert.That(lowestStamina, Is.LessThan(FULL_STAMINA));
+            Assert.That(state.Movement.Position.y, Is.GreaterThanOrEqualTo(GroundHeightPlus(CLIMBABLE_WALL_HEIGHT) - TOLERANCE));
+            Assert.That(state.Movement.Position.z, Is.GreaterThan(WALL_Z));
+        }
+
+        [Test]
+        public void TallWall_WithoutJumpHeld_IsNotClimbed()
+        {
+            PlaceWall(CLIMBABLE_WALL_HEIGHT);
+            PlayerSimulationState state = Standing();
+
+            state = Step(state, Forward, true);
+
+            for (int index = 0; index < SHORT_RUN_TICKS; index++)
+            {
+                state = Step(state, Forward, false);
+
+                Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None));
+            }
+
+            Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void EndlessWall_RunsOutOfStaminaAndFallsBack()
+        {
+            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlayerSimulationState state = Standing();
+            bool hasClimbed = false;
+
+            for (int index = 0; index < ENDLESS_RUN_TICKS; index++)
+            {
+                state = Step(state, Forward, true);
+                bool isClimbing = state.Climb.Mode == ClimbMode.Climbing;
+
+                if (hasClimbed && isClimbing == false)
+                    break;
+
+                hasClimbed |= isClimbing;
+            }
+
+            Assert.That(hasClimbed, Is.True);
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None));
+            Assert.That(state.Stamina, Is.EqualTo(0f).Within(TOLERANCE));
+
+            state = StepMany(state, float2.zero, false, SHORT_RUN_TICKS);
+
+            Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void NewJumpPressOnTheWall_LeapsAwayAndCostsStamina()
+        {
+            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
+
+            state = Step(state, Forward, false);
+            float staminaBeforeLeap = state.Stamina;
+            float wallDistanceBeforeLeap = WALL_Z - state.Movement.Position.z;
+
+            state = StepMany(state, Forward, true, LEAP_TICKS);
+
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None));
+            Assert.That(WALL_Z - state.Movement.Position.z, Is.GreaterThan(wallDistanceBeforeLeap));
+            Assert.That(state.Stamina, Is.LessThanOrEqualTo(staminaBeforeLeap - _climb.LeapStaminaCost + TOLERANCE));
+        }
+
+        [Test]
+        public void OnTheWall_AttackPressStartsNoAction()
+        {
+            PlaceWall(ENDLESS_WALL_HEIGHT);
+            CombatCatalogData catalog = CombatCatalogDefaults.CreateM5Baseline();
+            MeleeWeaponDefinition katana = catalog.MeleeWeaponById((ushort)CombatActionId.Katana);
+            PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
+
+            _tick++;
+            InputCommand attack = new InputCommand(
+                _tick,
+                Forward,
+                0f,
+                0f,
+                true,
+                PlayerInputButtons.None,
+                PlayerInputButtons.PrimaryAttack,
+                0,
+                (ushort)_tick
+            );
+            state = PlayerSimulationStep.Execute(state, attack, _body, _world, _world.MovementSettings, DodgeDefinition.Default, katana);
+
+            Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
+        }
+
+        [Test]
+        public void Climbing_ReplaysIdenticallyFromTheSameState()
+        {
+            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
+            InputCommand input = new InputCommand(_tick + 1u, new float2(0.5f, 1f), 0f, 0f, true);
+
+            PlayerSimulationState first = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, DodgeDefinition.Default);
+            PlayerSimulationState replay = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, DodgeDefinition.Default);
+
+            Assert.That(first.Movement.Position, Is.EqualTo(replay.Movement.Position));
+            Assert.That(first.Stamina, Is.EqualTo(replay.Stamina));
+            Assert.That(first.Climb.Mode, Is.EqualTo(replay.Climb.Mode));
+        }
+
+        private PlayerSimulationState Standing()
+        {
+            return new PlayerSimulationState
+            {
+                Movement = new MovementState
+                {
+                    Position = MovementTestWorld.GroundPosition(0.5f, START_Z),
+                    Rotation = quaternion.identity,
+                    IsGrounded = true
+                },
+                Stamina = FULL_STAMINA
+            };
+        }
+
+        private PlayerSimulationState StepMany(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld, int ticks)
+        {
+            for (int index = 0; index < ticks; index++)
+                state = Step(state, moveAxis, isJumpHeld);
+
+            return state;
+        }
+
+        private PlayerSimulationState Step(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld)
+        {
+            _tick++;
+            InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, isJumpHeld);
+
+            return PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, DodgeDefinition.Default);
+        }
+
+        /// <summary>Стена поперёк пути вперёд, по <see cref="WALL_Z"/>, заданной высоты над полом.</summary>
+        private void PlaceWall(int heightInBlocks)
+        {
+            int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+            int top = bottom + heightInBlocks - 1;
+            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(WALL_HALF_WIDTH, top, WALL_Z + WALL_DEPTH), BlockType.Stone);
+        }
+
+        private static float GroundHeightPlus(int blocks)
+        {
+            return MovementTestWorld.GROUND_HEIGHT + blocks;
+        }
+    }
+}

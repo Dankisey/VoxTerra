@@ -41,6 +41,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Share of an overlap each of the two characters resolves. Half means an even split: move only one and a player can push the other through a wall.")]
         [SerializeField, Range(0f, 1f)] private float _overlapPushShare = 0.5f;
 
+        [Header("Climbing")]
+        [Tooltip("Mantling and wall climbing of the player. Empty turns both off.")]
+        [SerializeField] private ClimbSettings _climb;
+
         public float Gravity => _gravity;
 
         public float MaxFallSpeed => _maxFallSpeed;
@@ -58,5 +62,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float MaxSubstepDistance => _maxSubstepDistance;
 
         public float OverlapPushShare => _overlapPushShare;
+
+        /// <summary>Лазание игрока; <c>null</c> — лазания нет.</summary>
+        public ClimbSettings Climb => _climb;
+
+        /// <summary>Подключает числа лазания. Только для авторинга и тестов.</summary>
+        public void ApplyClimbForAuthoring(ClimbSettings climb)
+        {
+            _climb = climb;
+        }
     }
 }

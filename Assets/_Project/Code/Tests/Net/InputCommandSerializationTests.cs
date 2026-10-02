@@ -23,7 +23,8 @@ namespace _Project.Code.Tests.Net
         // Кадры рывка и защита появления ушли в статусы и из снимка — минус их упакованные 1 и 2 байта.
         // Номер боевого действия в состоянии — плюс два неупакованных байта.
         // Тик отпускания заряжаемого действия — плюс упакованный байт на этих данных.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 101;
+        // Лазание: режим, сторона, отпускание пробела, два упакованных тика и две точки подтягивания — плюс 29 байт.
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 130;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -106,7 +107,17 @@ namespace _Project.Code.Tests.Net
                 AbilityThreeReadyAtTick = 140u,
                 PredictedStatusCount = 2,
                 MoveSpeed = 6.5f,
-                PendingImpulse = new float3(2f, 0f, -3f)
+                PendingImpulse = new float3(2f, 0f, -3f),
+                Climb = new ClimbState
+                {
+                    Mode = ClimbMode.Mantling,
+                    Wall = ClimbWallSide.NegativeZ,
+                    HasReleasedJump = true,
+                    GrabBlockedUntilTick = 103u,
+                    MantleStartedAtTick = 97u,
+                    MantleFrom = new float3(0.5f, 11.5f, 1.6f),
+                    MantleTo = new float3(0.5f, 13f, 2.45f)
+                }
             };
             PlayerReconcileSnapshot source = new PlayerReconcileSnapshot(99u, state);
 
@@ -119,6 +130,8 @@ namespace _Project.Code.Tests.Net
 
             Assert.That(PlayerReconcileSnapshotSerializer.ComparePlayerReconcileSnapshot(source, received), Is.True);
             Assert.That(received.ToState().Movement.Rotation, Is.EqualTo(quaternion.RotateY(state.Movement.Yaw)));
+            Assert.That(received.ToState().Climb.MantleTo, Is.EqualTo(state.Climb.MantleTo));
+            Assert.That(received.ToState().Climb.Wall, Is.EqualTo(state.Climb.Wall));
             Assert.That(bytes.Count, Is.EqualTo(PLAYER_RECONCILE_SNAPSHOT_BYTES));
         }
     }

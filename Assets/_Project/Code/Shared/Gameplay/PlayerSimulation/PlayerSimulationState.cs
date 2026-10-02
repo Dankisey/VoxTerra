@@ -63,5 +63,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         /// <summary>Толчки, накопленные эффектами к началу тика.</summary>
         public float3 PendingImpulse;
+
+        /// <summary>Лазание и подтягивание: на стене тело двигает не бег, а <see cref="PlayerClimbing"/>.</summary>
+        public ClimbState Climb;
     }
 }

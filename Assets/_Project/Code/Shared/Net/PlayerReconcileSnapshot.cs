@@ -71,6 +71,8 @@ namespace _Project.Code.Shared.Net
 
         public float3 PendingImpulse;
 
+        public ClimbState Climb;
+
         public PlayerReconcileSnapshot(uint tick, PlayerSimulationState state)
         {
             Tick = tick;
@@ -102,6 +104,7 @@ namespace _Project.Code.Shared.Net
             PredictedStatusCount = state.PredictedStatusCount;
             MoveSpeed = state.MoveSpeed;
             PendingImpulse = state.PendingImpulse;
+            Climb = state.Climb;
         }
 
         /// <summary>Восстанавливает ровно то состояние, от которого считается следующий тик.</summary>
@@ -142,7 +145,8 @@ namespace _Project.Code.Shared.Net
                 AbilityThreeReadyAtTick = AbilityThreeReadyAtTick,
                 PredictedStatusCount = PredictedStatusCount,
                 MoveSpeed = MoveSpeed,
-                PendingImpulse = PendingImpulse
+                PendingImpulse = PendingImpulse,
+                Climb = Climb
             };
         }
 

@@ -103,6 +103,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             movement.IsJumpRequested = false;
             state.Movement = movement;
             state.PendingImpulse = float3.zero;
+            state.Climb = default(ClimbState);
 
             return state;
         }
@@ -123,6 +124,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IAimTargetFilter aimTargets
         )
         {
+            // На стене руки заняты: ни удара, ни способности, ни рывка, ни смены оружия. Заряды копятся.
+            if (PlayerClimbing.IsOnWall(state.Climb))
+                return AbilityRules.Recharge(state, abilities, input.ClaimedTick);
+
             state = PlayerCombatActions.TrySwitchWeapon(state, input);
             state = PlayerCombatActions.AcceptInput(state, input, inputBufferTicks, katana, bow, abilities);
             state = AbilityRules.Recharge(state, abilities, input.ClaimedTick);
@@ -158,8 +163,15 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             CombatActionDefinition playingAction
         )
         {
-            MovementState movement = state.Movement;
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action);
+            bool isOnWall = PlayerClimbing.TryMove(state, input, body, world, settings, dodge, capabilities.CanMove, out PlayerSimulationState afterClimb);
+            state = afterClimb;
+
+            if (isOnWall)
+                return state;
+
+            MovementState movement = state.Movement;
+            movement.Direction = PlayerClimbing.WithoutPushIntoLeftWall(state.Climb, movement.Direction, input.ClaimedTick);
             movement.IsJumpRequested = capabilities.CanJump && (movement.IsJumpRequested || input.IsJumpHeld);
 
             float movementSpeed = MovementSpeedOf(state, body, playingAction);

@@ -49,7 +49,8 @@ namespace _Project.Code.Shared.Net
                 AbilityThreeReadyAtTick = entity.abilityCooldowns.AbilityThreeReadyAtTick,
                 PredictedStatusCount = (byte)entity.combatStatuses.Value.Count,
                 MoveSpeed = entity.moveSpeed.Value,
-                PendingImpulse = entity.pendingImpulse.Value
+                PendingImpulse = entity.pendingImpulse.Value,
+                Climb = ClimbOf(entity)
             };
         }
 
@@ -83,6 +84,7 @@ namespace _Project.Code.Shared.Net
             );
             entity.ReplaceMoveSpeed(state.MoveSpeed);
             entity.ReplacePendingImpulse(state.PendingImpulse);
+            entity.ReplaceClimb(state.Climb);
         }
 
         /// <summary>Номера компонентов, которые пишет <see cref="Write"/>: у своего персонажа их ведёт предсказание.</summary>
@@ -105,6 +107,12 @@ namespace _Project.Code.Shared.Net
             entity.Destroy();
 
             return indices;
+        }
+
+        /// <remarks>Компонент появляется с первой записью шага: до неё игрок ни за что не держался.</remarks>
+        private static ClimbState ClimbOf(GameEntity entity)
+        {
+            return entity.hasClimb ? entity.climb.Value : default(ClimbState);
         }
 
         /// <remarks>Компонент появляется с первой записью шага: до неё способность ещё никого не выбирала.</remarks>

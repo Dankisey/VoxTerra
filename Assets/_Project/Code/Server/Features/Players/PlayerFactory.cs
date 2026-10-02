@@ -151,6 +151,7 @@ namespace _Project.Code.Server.Features.Players
             entity.AddCapsuleShape(_settings.CapsuleRadius, _settings.CapsuleHeight);
             entity.AddInput(default(InputCommand));
             entity.AddPendingImpulse(float3.zero);
+            entity.AddClimb(default(ClimbState));
             entity.isPredictedMovement = true;
             entity.isGrounded = false;
         }
