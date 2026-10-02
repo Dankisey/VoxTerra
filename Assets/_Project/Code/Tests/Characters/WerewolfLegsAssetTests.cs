@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
@@ -12,8 +13,8 @@ using UnityEngine;
 namespace _Project.Code.Tests.Characters
 {
     /// <summary>
-    /// Четвероногое на настоящих ассетах: арматура совпадает со скриптом сборки, вид
-    /// собирается без потерянных ссылок, а стопы на ровном и на ступеньке держат правила ног.
+    /// Ноги волколака на настоящих ассетах: арматура совпадает со скриптом сборки, вид собирается
+    /// без потерянных ссылок, а стопы на ровном, на ступеньке и на лестнице держат правила ног.
     /// </summary>
     /// <remarks>
     /// Тест намеренно читает настоящие файлы, а не выдуманные данные: ловить он должен
@@ -21,22 +22,21 @@ namespace _Project.Code.Tests.Characters
     /// не нужна — существо собирается кодом так же, как его собирает отладочный водитель,
     /// а мир тот же тестовый, что у тестов движения.
     ///
-    /// Гоняется на двух видах. Волколак стоит на ногах четвероногого число в число и берёт
-    /// у него настройки ног и походки, поэтому правила ног обязаны держаться и у него, а тело
-    /// у волколака своё — крупнее, с длинной мордой, — и ступенька проверяет и его.
+    /// До 2026-10-02 гонялся ещё и на отладочном четвероногом вехи M6. Его убрали — волк пришёл на его
+    /// место, — а жалобы, закрытые на нём, остались жалобами на шагатель и проверяются здесь же.
+    /// Пасть и укус волколака проверяет <see cref="WerewolfAssetTests"/>.
     /// </remarks>
-    [TestFixture(QUADRUPED_RIG_MODEL_PATH, QUADRUPED_RIG_PATH, QUADRUPED_SPECIES_PATH)]
-    [TestFixture(WEREWOLF_RIG_MODEL_PATH, WEREWOLF_RIG_PATH, WEREWOLF_SPECIES_PATH)]
-    public sealed class QuadrupedAssetTests
+    [TestFixture]
+    public sealed class WerewolfLegsAssetTests
     {
-        private const string QUADRUPED_RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/QuadrupedRig.fbx";
-        private const string QUADRUPED_RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/QuadrupedRig.asset";
-        private const string QUADRUPED_SPECIES_PATH = "Assets/_Project/Settings/Creatures/Quadruped/Quadruped.asset";
-        private const string WEREWOLF_RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/WerewolfRig.fbx";
-        private const string WEREWOLF_RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/WerewolfRig.asset";
-        private const string WEREWOLF_SPECIES_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
+        private const string RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/WerewolfRig.fbx";
+        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/WerewolfRig.asset";
+        private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset";
+        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
+        private const string TAIL_PART = "Tail";
         private const float FRAME = 1f / 60f;
         private const float POSITION_TOLERANCE = 0.0001f;
+        private const float HALVES_OF_THE_STANCE = 2f;
 
         /// <summary>Ступенька в один блок: от z = 4 до z = 8 включительно, верх на 12.</summary>
         private const int STEP_FROM_Z = 4;
@@ -50,27 +50,17 @@ namespace _Project.Code.Tests.Characters
         private const float PAST_THE_STEP_Z = 12f;
 
         private readonly List<GameObject> _created = new List<GameObject>();
-        private readonly string _rigModelPath;
-        private readonly string _rigPath;
-        private readonly string _speciesPath;
 
         private MovementTestWorld _world;
         private CreatureSpecies _species;
-
-        public QuadrupedAssetTests(string rigModelPath, string rigPath, string speciesPath)
-        {
-            _rigModelPath = rigModelPath;
-            _rigPath = rigPath;
-            _speciesPath = speciesPath;
-        }
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(_speciesPath);
+            _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
 
-            Assert.IsNotNull(_species, _speciesPath);
+            Assert.IsNotNull(_species, SPECIES_PATH);
         }
 
         [TearDown]
@@ -86,22 +76,22 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Rig_ImportsWithoutAnAnimator()
         {
-            ModelImporter importer = AssetImporter.GetAtPath(_rigModelPath) as ModelImporter;
+            ModelImporter importer = AssetImporter.GetAtPath(RIG_MODEL_PATH) as ModelImporter;
 
-            Assert.IsNotNull(importer, _rigModelPath);
+            Assert.IsNotNull(importer, RIG_MODEL_PATH);
             Assert.AreEqual(ModelImporterAnimationType.None, importer.animationType);
         }
 
         /// <remarks>
-        /// Числа живут в двух местах — в скрипте Blender и в <see cref="QuadrupedRigConstants"/>, —
+        /// Числа живут в двух местах — в скрипте Blender и в <see cref="WerewolfRigConstants"/>, —
         /// и связи между ними нет. Проверяются они по настоящему FBX, а не по скрипту:
         /// в игру едет именно он.
         /// </remarks>
         [Test]
         public void Rig_MatchesItsConstants()
         {
-            CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(_rigPath);
-            GameObject model = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(_rigModelPath));
+            CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
+            GameObject model = Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RIG_MODEL_PATH));
             Transform[] bones = CreatureRigBinder.Bind(model.transform, rig);
 
             foreach (CreatureRigSlot slot in rig.Slots)
@@ -114,7 +104,7 @@ namespace _Project.Code.Tests.Characters
 
             Vector3 ankle = model.transform.InverseTransformPoint(CreatureRigBinder.BoneOf(bones, CreatureBone.LeftFrontFoot).position);
 
-            Assert.AreEqual(QuadrupedRigConstants.ANKLE_HEIGHT, ankle.y, POSITION_TOLERANCE, "щиколотка");
+            Assert.AreEqual(WerewolfRigConstants.ANKLE_HEIGHT, ankle.y, POSITION_TOLERANCE, "щиколотка");
         }
 
         [Test]
@@ -140,10 +130,10 @@ namespace _Project.Code.Tests.Characters
                 Assert.IsNotNull(body.Rig.BoneOf(part.Bone), "часть " + part.Name + " висит на отсутствующей кости");
 
             Assert.AreEqual(2, body.Pairs.Length);
-            Assert.AreEqual(QuadrupedRigConstants.GIRDLE_OFFSET, body.Pairs[0].ForwardOffset, POSITION_TOLERANCE, "передний пояс");
-            Assert.AreEqual(-QuadrupedRigConstants.GIRDLE_OFFSET, body.Pairs[1].ForwardOffset, POSITION_TOLERANCE, "задний пояс");
-            Assert.AreEqual(QuadrupedRigConstants.JOINT_HEIGHT, body.Pairs[0].Body.HipHeight, POSITION_TOLERANCE, "высота сустава");
-            Assert.AreEqual(QuadrupedRigConstants.ANKLE_HEIGHT, body.Pairs[0].Body.AnkleHeight, POSITION_TOLERANCE, "высота щиколотки");
+            Assert.AreEqual(WerewolfRigConstants.GIRDLE_OFFSET, body.Pairs[0].ForwardOffset, POSITION_TOLERANCE, "передний пояс");
+            Assert.AreEqual(-WerewolfRigConstants.GIRDLE_OFFSET, body.Pairs[1].ForwardOffset, POSITION_TOLERANCE, "задний пояс");
+            Assert.AreEqual(WerewolfRigConstants.JOINT_HEIGHT, body.Pairs[0].Body.HipHeight, POSITION_TOLERANCE, "высота сустава");
+            Assert.AreEqual(WerewolfRigConstants.ANKLE_HEIGHT, body.Pairs[0].Body.AnkleHeight, POSITION_TOLERANCE, "высота щиколотки");
         }
 
         /// <remarks>
@@ -172,6 +162,9 @@ namespace _Project.Code.Tests.Characters
         /// Теперь пояс берёт опору под всей своей половиной тела. Проверяется объём частей
         /// в их собственных осях, а не габарит в мировых: у наклонённого торса мировой
         /// габарит намного больше самого торса, и такой замер уже однажды соврал.
+        ///
+        /// Хвост не проверяется — решение пользователя 2026-10-02: хвост висячий и пушистый, и пусть
+        /// лучше задевает уступ, чем торчит вверх ради теста. Остальные части — как раньше.
         /// </remarks>
         [TestCase(1.2f, "шаг")]
         [TestCase(4f, "рысь")]
@@ -189,7 +182,10 @@ namespace _Project.Code.Tests.Characters
             {
                 foreach (MeshFilter part in body.Root.GetComponentsInChildren<MeshFilter>())
                 {
-                    if (feet.Contains(part.transform.parent))
+                    bool isFoot = feet.Contains(part.transform.parent);
+                    bool isTail = part.name == TAIL_PART;
+
+                    if (isFoot || isTail)
                         continue;
 
                     AssertOutsideBlocks(part, gait + ", кадр " + frame);
@@ -215,7 +211,7 @@ namespace _Project.Code.Tests.Characters
             {
                 float footY = body.Rig.BoneOf(body.FootBones[leg]).position.y;
 
-                Assert.AreEqual(STEP_TOP + QuadrupedRigConstants.ANKLE_HEIGHT, footY, 0.02f, "стопа " + leg + " не на ступеньке");
+                Assert.AreEqual(STEP_TOP + WerewolfRigConstants.ANKLE_HEIGHT, footY, 0.02f, "стопа " + leg + " не на ступеньке");
             }
         }
 
@@ -557,6 +553,66 @@ namespace _Project.Code.Tests.Characters
             Assert.LessOrEqual(gaitSwitches, ALLOWED_GAIT_SWITCHES, "походка переключается на каждом рывке: " + gaitSwitches);
         }
 
+        /// <remarks>
+        /// Жалоба 2026-10-02: «при беге галопом по прямой всё норм, но при малейшем отклонении — как будто волк
+        /// хромает: лапы в стороны съехали, и семенить странно начинает». Отладочный водитель доворачивает курс
+        /// рывками: поправка на два градуса — один кадр на 120°/с. Шагатель продлевал эту мгновенную скорость
+        /// до середины опоры, планировал лапы под разворот на 36° и ставил их враскоряку, а сам рывок на кадр
+        /// укорачивал период. Здесь водитель гонит волка на его игровой скорости к цели, которая каждые
+        /// полсекунды уходит на несколько градусов то влево, то вправо от курса.
+        ///
+        /// Раскоряка — пояс, чьи лапы разошлись поперёк корпуса больше чем на треть шире стойки; ритм —
+        /// разброс промежутков между отрывами одной лапы. Замер вне Unity тем же кодом шагателя
+        /// (<c>locomotion-debug-log.md</c>): до починки на 1.5° — 57 кадров раскоряки и разброс 12 кадров,
+        /// на 3° — 20 и 8; после — 0 и 2 в обоих случаях. По прямой разброс — ноль.
+        /// </remarks>
+        [TestCase(1.5f)]
+        [TestCase(3f)]
+        public void GallopWithSmallCourseCorrections_KeepsStanceAndRhythm(float correctionDegrees)
+        {
+            const int FRAMES = 540;
+            const int SETTLED_FROM_FRAME = 150;
+            const int FRAMES_PER_CORRECTION = 30;
+            const float AIM_DISTANCE = 50f;
+            const float SPLAYED_STANCE_SHARE = 4f / 3f;
+            const int ALLOWED_SPLAYED_FRAMES = 5;
+            const int ALLOWED_RHYTHM_SPREAD_FRAMES = 4;
+
+            MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
+            CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
+            CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
+            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
+            LiftRhythm rhythm = new LiftRhythm(body.FootBones.Length);
+            int splayedFrames = 0;
+
+            Assert.IsNotNull(wolf, WOLF_PATH);
+            motion.Restart(settings);
+
+            for (int frame = 0; frame < FRAMES; frame++)
+            {
+                bool isAimedRight = (frame / FRAMES_PER_CORRECTION) % 2 == 0;
+                float aim = math.radians(isAimedRight ? correctionDegrees : -correctionDegrees);
+                float3 target = motion.Position + new float3(math.sin(aim), 0f, math.cos(aim)) * AIM_DISTANCE;
+
+                motion.Step(CreatureDebugMode.ToCrosshair, target, wolf.MoveSpeed, FRAME, _world, settings);
+                body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+                bool isSettled = frame >= SETTLED_FROM_FRAME;
+
+                if (isSettled && IsAnyGirdleSplayed(body, motion.Rotation, SPLAYED_STANCE_SHARE))
+                    splayedFrames++;
+
+                rhythm.Record(body.Feet, frame, isSettled);
+            }
+
+            Object.DestroyImmediate(settings);
+
+            Assert.AreEqual(1, body.Feet.GaitIndex, "на скорости волка идёт не галоп");
+            Assert.LessOrEqual(splayedFrames, ALLOWED_SPLAYED_FRAMES, "лапы враскоряку в " + splayedFrames + " кадрах");
+            Assert.LessOrEqual(rhythm.Spread, ALLOWED_RHYTHM_SPREAD_FRAMES, "промежутки между отрывами одной лапы разошлись на " + rhythm.Spread + " кадров");
+        }
+
         [Test]
         public void DebugMotion_ClimbsAStepButNotAWall()
         {
@@ -666,6 +722,25 @@ namespace _Project.Code.Tests.Characters
             return false;
         }
 
+        /// <summary>Разошлись ли лапы какого-то пояса поперёк корпуса шире стойки больше, чем на заданную долю.</summary>
+        private static bool IsAnyGirdleSplayed(CreatureBody body, quaternion rotation, float stanceShare)
+        {
+            quaternion inverse = math.inverse(rotation);
+
+            for (int pair = 0; pair < body.Pairs.Length; pair++)
+            {
+                float3 hip = body.Feet.HipOf(pair);
+                float left = math.mul(inverse, body.Feet.FootOf(pair * 2) - hip).x;
+                float right = math.mul(inverse, body.Feet.FootOf(pair * 2 + 1) - hip).x;
+                float stanceWidth = body.Pairs[pair].Body.StanceHalfWidth * HALVES_OF_THE_STANCE;
+
+                if (right - left > stanceWidth * stanceShare)
+                    return true;
+            }
+
+            return false;
+        }
+
         private void AssertLegRules(CreatureBody body, string message)
         {
             for (int leg = 0; leg < body.FootBones.Length; leg++)
@@ -714,9 +789,77 @@ namespace _Project.Code.Tests.Characters
         {
             Vector3 joint = model.transform.InverseTransformPoint(CreatureRigBinder.BoneOf(bones, bone).position);
 
-            Assert.AreEqual(side * QuadrupedRigConstants.LEG_SIDE, joint.x, POSITION_TOLERANCE, bone + ": сторона");
-            Assert.AreEqual(QuadrupedRigConstants.JOINT_HEIGHT, joint.y, POSITION_TOLERANCE, bone + ": высота");
-            Assert.AreEqual(girdle * QuadrupedRigConstants.GIRDLE_OFFSET, joint.z, POSITION_TOLERANCE, bone + ": пояс");
+            Assert.AreEqual(side * WerewolfRigConstants.LEG_SIDE, joint.x, POSITION_TOLERANCE, bone + ": сторона");
+            Assert.AreEqual(WerewolfRigConstants.JOINT_HEIGHT, joint.y, POSITION_TOLERANCE, bone + ": высота");
+            Assert.AreEqual(girdle * WerewolfRigConstants.GIRDLE_OFFSET, joint.z, POSITION_TOLERANCE, bone + ": пояс");
+        }
+
+        /// <summary>Промежутки между отрывами каждой лапы: ровный галоп отрывает её через одно и то же число кадров.</summary>
+        private sealed class LiftRhythm
+        {
+            private const int NO_LIFT = -1;
+
+            private readonly bool[] _wasPlanted;
+            private readonly int[] _lastLiftFrames;
+            private readonly int[] _shortestGaps;
+            private readonly int[] _longestGaps;
+
+            public LiftRhythm(int legCount)
+            {
+                _wasPlanted = new bool[legCount];
+                _lastLiftFrames = new int[legCount];
+                _shortestGaps = new int[legCount];
+                _longestGaps = new int[legCount];
+
+                for (int leg = 0; leg < legCount; leg++)
+                {
+                    _lastLiftFrames[leg] = NO_LIFT;
+                    _shortestGaps[leg] = int.MaxValue;
+                }
+            }
+
+            /// <summary>Наибольший разброс промежутков среди всех лап, кадры.</summary>
+            public int Spread
+            {
+                get
+                {
+                    int spread = 0;
+
+                    for (int leg = 0; leg < _longestGaps.Length; leg++)
+                    {
+                        bool hasGaps = _longestGaps[leg] > 0;
+
+                        if (hasGaps)
+                            spread = math.max(spread, _longestGaps[leg] - _shortestGaps[leg]);
+                    }
+
+                    return spread;
+                }
+            }
+
+            /// <param name="isWatched">Пока ложь, отрывы не считаются: разгон и смена походки ровными не бывают.</param>
+            public void Record(FootPlacement feet, int frame, bool isWatched)
+            {
+                for (int leg = 0; leg < _wasPlanted.Length; leg++)
+                {
+                    bool isPlanted = feet.IsPlanted(leg);
+                    bool hasLifted = isWatched && _wasPlanted[leg] && isPlanted == false;
+
+                    _wasPlanted[leg] = isPlanted;
+
+                    if (hasLifted == false)
+                        continue;
+
+                    if (_lastLiftFrames[leg] != NO_LIFT)
+                    {
+                        int gap = frame - _lastLiftFrames[leg];
+                        _shortestGaps[leg] = math.min(_shortestGaps[leg], gap);
+                        _longestGaps[leg] = math.max(_longestGaps[leg], gap);
+                    }
+
+                    _lastLiftFrames[leg] = frame;
+                }
+            }
         }
     }
 }

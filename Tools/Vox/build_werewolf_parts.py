@@ -2,7 +2,7 @@
 #
 # Запуск из корня репозитория:  python Tools/Vox/build_werewolf_parts.py
 #
-# Воксель — 1/16 блока = 0.0625 м, как у болванки четвероногого. Цвета запечены в воксели,
+# Воксель — 1/16 блока = 0.0625 м, как у частей игрока. Цвета запечены в воксели,
 # тонировка частей белая; глаза — отдельная часть, её тонировка ярче белого, и так они светятся.
 #
 # Части строятся в осях существа, а не в осях файла: x вправо, y вверх от ступней, z вперёд
@@ -17,13 +17,14 @@
 # Что взято со стиля (как у игрока, гайд Trove): объём прорисован рукой — светлее верх, темнее
 # низ и бока, без шума; насыщенный цвет только акцентами (глаза, пасть); нет вокселей, связанных
 # только углом; нет цветов темнее 10,10,10. От волка: длинная морда, стоячие уши, глубокая грудь
-# со светлой манишкой, мощный загривок гривой и поднятый пушистый хвост.
+# со светлой манишкой, мощный загривок гривой и висячий пушистый хвост с тёмным кончиком.
 #
 # Нижняя челюсть — отдельная часть на своей кости Jaw: пасть открывается поворотом кости,
 # голова без челюсти — это череп с верхней частью морды. Под верхними клыками в челюсти
 # оставлены пазы, чтобы закрытая пасть не протыкала саму себя.
 
 import json
+import math
 import os
 import struct
 
@@ -35,7 +36,7 @@ SPINE = (0, 10, 0)
 NECK = (0, 12, 10)
 HEAD = (0, 15, 13)
 JAW = (0, 13, 14)
-TAIL = (0, 14, -12)
+TAIL = (0, 13, -11)       # корень хвоста: задний край крупа, клеткой ниже его верха
 ANKLE = (0, 0, 0)        # стопа строится сразу от своей кости
 
 PALETTE = {
@@ -106,8 +107,8 @@ def torso_profile(z):
     """(полуширина, низ включительно, верх исключительно) поперечного сечения торса на клетке z."""
     half_width = 3 if z == -11 else (5 if z >= 2 else 4)
 
-    # Низ торса не опускается ниже 0.5 м — как у четвероногого, на ногах которого волколак стоит.
-    # Ниже торс заходил в ступеньку, пока передний пояс поднимался (QuadrupedAssetTests).
+    # Низ торса не опускается ниже 0.5 м: ниже торс заходил в ступеньку, пока передний пояс
+    # поднимался (WerewolfLegsAssetTests).
     # Глубину груди даёт горб холки сверху, а не брюхо снизу.
     if z == -11:
         bottom = 9
@@ -125,7 +126,7 @@ def torso_profile(z):
 
 
 def torso():
-    # Торс от крупа (z = -11) до груди (z = 10): 22 клетки = 1.375 м, ровно как у четвероногого.
+    # Торс от крупа (z = -11) до груди (z = 10): 22 клетки = 1.375 м, от пояса до пояса с запасом.
     # Холка горбом до 1.19 м, над ней грива — отдельная часть на шее. Пояса ног стоят на z = -8 и z = +8.
     cells = {}
 
@@ -147,14 +148,6 @@ def torso():
     for z in (5, 7, 9):
         for x in (-3, -1, 0, 2):
             cells[(x, 8, z)] = "chest"
-
-    # Корень хвоста — бугор на крупе: хвост поднят, и без бугра между ним и спиной была бы щель.
-    for z in (-11, -10):
-        top = torso_profile(z)[2]
-
-        for x in (-1, 0):
-            for y in range(top, TAIL_BOTTOM + 1):
-                cells[(x, y, z)] = "fur_mid"
 
     # Седой хребет на холке: короткие пряди над горбом, выше к гриве.
     for z, height in ((4, 1), (6, 1), (8, 1)):
@@ -405,51 +398,155 @@ def jaw():
 # ---------------------------------------------------------------- хвост
 
 
-# Низ хвоста, клетки: 1.125 м, на полметра выше таза. Хвост в коробке своей части целиком
-# выше этого уровня, и ниже его быть не может — см. tail().
-TAIL_BOTTOM = 18
+# Хвост висит из-под верха крупа назад и вниз и сам себя держит на своей кости Tail: её поворачивает
+# процедурный слой. Средняя линия — дуга от 35° ниже горизонта у корня до 70° у кончика, длина в клетках
+# вдоль неё. Толщина растёт от корня к середине и спадает к кончику — пушистый волчий хвост, а не верёвка.
+TAIL_LENGTH = 11.5
+TAIL_ROOT_DROP_DEGREES = 30.0
+TAIL_TIP_DROP_DEGREES = 65.0
+TAIL_ROOT_RADIUS = 1.4
+TAIL_MIDDLE_RADIUS = 2.6
+TAIL_TIP_RADIUS = 1.0
+TAIL_WIDEST_SHARE = 0.45
+TAIL_CENTERLINE_STEP = 0.05
 
-# Срез хвоста по z: (полуширина, низ, верх исключительно). Хвост поднят и загибается кверху.
-TAIL_SLICES = {
-    -12: (1, 18, 20),
-    -13: (2, 18, 21),
-    -14: (2, 19, 22),
-    -15: (2, 19, 22),
-    -16: (1, 20, 22),
-    -17: (1, 21, 22),
-}
+# Корень начинается внутри крупа на полклетки: иначе на любом наклоне между хвостом и торсом щель.
+TAIL_ROOT_INSET = 0.5
+
+# Пряди: торчащие на полклетки пучки по краю, разные по кругу и вдоль хвоста — шерсть, а не труба.
+TAIL_TUFT = 0.5
+TAIL_TUFT_AROUND = 7
+TAIL_TUFT_ALONG = 2.3
+
+# Тёмный кончик и тёмное пятно надхвостовой железы сверху у корня — как у настоящего волка.
+TAIL_DARK_TIP = 2.2
+TAIL_GLAND_FROM = 2.0
+TAIL_GLAND_TO = 3.6
+TAIL_GLAND_HALF_WIDTH = 1.0
+
+
+def tail_centerline():
+    """Точки средней линии хвоста в клетках существа, от корня к кончику, и длина пути до каждой."""
+    root_x, root_y, root_z = TAIL
+    x, y, z = float(root_x), float(root_y), float(root_z) + TAIL_ROOT_INSET
+    points = []
+    steps = int(TAIL_LENGTH / TAIL_CENTERLINE_STEP)
+
+    for step in range(steps + 1):
+        along = step * TAIL_CENTERLINE_STEP
+        points.append(((x, y, z), along))
+
+        share = along / TAIL_LENGTH
+        drop = math.radians(TAIL_ROOT_DROP_DEGREES + (TAIL_TIP_DROP_DEGREES - TAIL_ROOT_DROP_DEGREES) * share)
+        y -= math.sin(drop) * TAIL_CENTERLINE_STEP
+        z -= math.cos(drop) * TAIL_CENTERLINE_STEP
+
+    return points
+
+
+def tail_radius(along):
+    share = along / TAIL_LENGTH
+
+    if share <= TAIL_WIDEST_SHARE:
+        rise = share / TAIL_WIDEST_SHARE
+        return TAIL_ROOT_RADIUS + (TAIL_MIDDLE_RADIUS - TAIL_ROOT_RADIUS) * math.sin(rise * math.pi / 2)
+
+    fall = (share - TAIL_WIDEST_SHARE) / (1 - TAIL_WIDEST_SHARE)
+    return TAIL_TIP_RADIUS + (TAIL_MIDDLE_RADIUS - TAIL_TIP_RADIUS) * math.cos(fall * math.pi / 2)
+
+
+def nearest_on_centerline(point, centerline):
+    best = None
+
+    for (cx, cy, cz), along in centerline:
+        distance = math.sqrt((point[0] - cx) ** 2 + (point[1] - cy) ** 2 + (point[2] - cz) ** 2)
+
+        if best is None or distance < best[0]:
+            best = (distance, along, (cx, cy, cz))
+
+    return best
+
+
+def tail_tangent(centerline, along):
+    index = min(int(along / TAIL_CENTERLINE_STEP), len(centerline) - 2)
+    (ax, ay, az), _ = centerline[index]
+    (bx, by, bz), _ = centerline[index + 1]
+    length = math.sqrt((bx - ax) ** 2 + (by - ay) ** 2 + (bz - az) ** 2)
+
+    return ((bx - ax) / length, (by - ay) / length, (bz - az) / length)
 
 
 def tail():
-    # Поднятый пушистый хвост — злой волк несёт его высоко. Висячий хвост тело проверку ступенькой
-    # не проходит: на подъёме корпус задирает нос на 45° вокруг заднего пояса, и всё позади таза
-    # уходит вниз, а на спуске задний пояс садится, когда хвост ещё над ступенькой. Чтобы пройти
-    # оба случая, коробка хвоста лежит целиком на полметра выше таза: на спуске она над краем
-    # ступени с запасом 12 см, на подъёме — 0.45 м до земли при наклоне 55°. Конец — не дальше
-    # 0.5625 м за задним поясом. Тест меряет коробку части, а не воксели: хвост, свисающий ниже
-    # хоть одной клеткой, опускает её всю.
+    # Клетка входит в хвост, если её середина ближе к средней линии, чем толщина хвоста в этом месте,
+    # плюс пучок пряди. Цвет — по стороне: верх темнее и с проседью полосами вдоль, бока тёмные, низ
+    # светлый, как манишка, кончик почти чёрный.
+    centerline = tail_centerline()
     cells = {}
 
-    for z, (half, low, high) in TAIL_SLICES.items():
-        for x in range(-half, half):
-            for y in range(low, high):
-                is_corner = half == 2 and x in (-2, 1) and y in (low, high - 1)
+    for x in range(-5, 5):
+        for y in range(-2, 16):
+            for z in range(-26, -9):
+                center = (x + 0.5, y + 0.5, z + 0.5)
+                distance, along, axis = nearest_on_centerline(center, centerline)
+                offset = tuple(center[axis_index] - axis[axis_index] for axis_index in range(3))
+                angle = math.atan2(offset[0], offset[1] - offset[2])
+                tuft = TAIL_TUFT if (int((angle + math.pi) / (2 * math.pi) * TAIL_TUFT_AROUND + along / TAIL_TUFT_ALONG) % 2 == 0) else 0.0
+                radius = tail_radius(along)
+                is_inside_the_croup = z >= TAIL[2]
+                is_tail = distance <= radius + tuft and along > 0 and is_inside_the_croup is False
 
-                if is_corner:
+                if is_tail is False:
                     continue
 
-                if z <= -16:
-                    color = "grizzle"
-                elif y == high - 1:
-                    color = "fur_mid"
-                elif y == low:
-                    color = "fur_shadow"
-                else:
-                    color = "fur_dark"
+                cells[(x, y, z)] = tail_color(offset, distance, along, radius, tail_tangent(centerline, along))
 
-                cells[(x, y, z)] = color
+    return without_corner_only_cells(cells)
 
-    return cells
+
+def tail_color(offset, distance, along, radius, tangent):
+    if along >= TAIL_LENGTH - TAIL_DARK_TIP:
+        return "fur_deep" if along >= TAIL_LENGTH - TAIL_DARK_TIP / 2 else "fur_shadow"
+
+    # Сторона хвоста: «верх» — от средней линии к небу поперёк хвоста; у висячего хвоста это спина.
+    up_along = tangent[1]
+    upward = (-tangent[0] * up_along, 1 - tangent[1] * up_along, -tangent[2] * up_along)
+    upward_length = math.sqrt(sum(component * component for component in upward))
+    upward = tuple(component / upward_length for component in upward)
+    side = sum(offset[index] * upward[index] for index in range(3)) / max(distance, 0.001)
+    is_surface = distance >= radius - 1.0
+
+    if is_surface is False:
+        return "fur_dark"
+
+    is_on_the_spine = abs(offset[0]) < TAIL_GLAND_HALF_WIDTH
+
+    if side > 0.45 and is_on_the_spine and TAIL_GLAND_FROM <= along <= TAIL_GLAND_TO:
+        return "fur_deep"
+
+    if side > 0.45:
+        return "grizzle" if int(along / 1.5) % 3 == 1 else "fur_mid"
+
+    if side < -0.35:
+        return "chest" if distance >= radius else "chest_shadow"
+
+    if distance > radius:
+        return "fur_light" if int(along / 2.0) % 2 == 0 else "fur_mid"
+
+    return "fur_dark"
+
+
+def without_corner_only_cells(cells):
+    """Убирает клетки, не делящие грань ни с одной соседкой: связь только углом гайд Trove запрещает."""
+    neighbours = ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))
+    kept = {}
+
+    for (x, y, z), color in cells.items():
+        has_face_neighbour = any((x + dx, y + dy, z + dz) in cells for dx, dy, dz in neighbours)
+
+        if has_face_neighbour:
+            kept[(x, y, z)] = color
+
+    return kept
 
 
 # ---------------------------------------------------------------- стопа

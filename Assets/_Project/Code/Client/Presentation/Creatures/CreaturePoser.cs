@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Правит кости существа за кадр: ведёт шагатель, наклоняет и качает корпус, машет крыльями, ставит стопы.</summary>
+    /// <summary>Правит кости существа за кадр: ведёт шагатель, наклоняет и качает корпус, машет крыльями и хвостом, ставит стопы.</summary>
     /// <remarks>
     /// Тот же процедурный слой, что у игрока, без кистей, боевых поз и взгляда. Колена нет: кость
     /// стопы ставится прямо в точку, досягаемость держит шагатель. Считается всё в осях корня,
@@ -50,6 +50,9 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             if (body.HasWings)
                 FlapWings(body, isGrounded, deltaTime);
+
+            if (body.HasTail)
+                body.Tail.Apply(body, deltaTime);
 
             // Грудь ставится до стоп по той же причине, что таз: передние ноги растут из неё.
             if (body.HasJaw)

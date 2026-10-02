@@ -55,6 +55,10 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Min(0.1f)]
         [SerializeField] private float _breathSeconds = 2.4f;
 
+        [Header("Tail")]
+        [Tooltip("How the tail moves. Only a creature with a tail bone reads it.")]
+        [SerializeField] private TailAnimationSettings _tail = new TailAnimationSettings();
+
         public string SpeciesName => _speciesName;
         public CreatureRigDefinition Rig => _rig;
         public GameObject Model => _model;
@@ -75,6 +79,9 @@ namespace _Project.Code.Client.Presentation.Creatures
         public float JawBreathDegrees => _jawBreathDegrees;
 
         public float BreathSeconds => _breathSeconds;
+
+        /// <summary>Как ходит хвост. Читает только существо с костью хвоста.</summary>
+        public TailAnimationSettings Tail => _tail;
 
         /// <summary>Задаёт то, что выводится из модели: арматуру, части и габарит тела. Только для авторинга.</summary>
         public void ApplyBodyForAuthoring(

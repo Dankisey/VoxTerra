@@ -106,3 +106,10 @@ MonoBehaviour:
   _bodyHalfWidth: 0.3125
   _jawBreathDegrees: 2
   _breathSeconds: 2.4
+  _tail:
+    _runLiftDegrees: 25
+    _fullLiftSpeed: 5
+    _turnSwingDegrees: 20
+    _fullSwingTurnSpeed: 180
+    _strideBobDegrees: 6
+    _timeConstant: 0.15

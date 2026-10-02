@@ -109,6 +109,9 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How quickly a tucked foot follows its target while its pair of legs hops onto a ledge, in seconds. Smaller lands sooner.")]
         [SerializeField, Min(0.005f)] private float _hopChaseTimeConstant = 0.035f;
 
+        [Tooltip("How long a turn has to last before a body with several pairs of legs plans its steps for it, in seconds. A course correction of one frame is not a turn. A biped ignores it.")]
+        [SerializeField, Min(0.01f)] private float _steadyTurnTimeConstant = 0.1f;
+
         /// <summary>Полуширина стойки. Число — ощущение походки, а не размер арматуры.</summary>
         public float StanceHalfWidth => _stanceHalfWidth;
 
@@ -199,5 +202,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Догон поджатой стопы прыгающего пояса: быстрее обычного, иначе на лестнице лапы висели в воздухе.</summary>
         public float HopChaseTimeConstant => _hopChaseTimeConstant;
+
+        /// <summary>Сколько разворот обязан продержаться, чтобы пояса, вынесенные от корня, планировали шаг под него.</summary>
+        /// <remarks>Рывок курса на один кадр, продлённый на полшага вперёд, ставил лапы враскоряку. Разбор — в <c>locomotion-debug-log.md</c>.</remarks>
+        public float SteadyTurnTimeConstant => _steadyTurnTimeConstant;
     }
 }

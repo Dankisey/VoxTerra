@@ -58,5 +58,13 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Размах волны корпуса за цикл, градусы: лапы отталкиваются парами, и корпус качается между ними.</summary>
         public float BodyWaveDegrees => _bodyWaveDegrees;
+
+        /// <summary>Задаёт размах волны корпуса. Только для авторинга нового вида.</summary>
+        public Gait WithBodyWaveDegrees(float degrees)
+        {
+            _bodyWaveDegrees = degrees;
+
+            return this;
+        }
     }
 }

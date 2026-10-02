@@ -14,13 +14,13 @@ using UnityEngine;
 namespace _Project.Code.Tests.Characters
 {
     /// <summary>
-    /// Волколак на настоящих ассетах: нижняя челюсть — своя кость и своя часть, а укус открывает
+    /// Волколак на настоящих ассетах: нижняя челюсть и хвост — свои кости и свои части, укус открывает
     /// и захлопывает пасть, не загоняет голову в торс и достаёт мордой ровно до сектора укуса.
     /// </summary>
     /// <remarks>
-    /// Ноги волколака проверяет <see cref="QuadrupedAssetTests"/>, он гоняется и на нём. Здесь — то,
-    /// чего у четвероногого нет: пасть и поза укуса. Поза берётся тем же путём, что в игре, — через
-    /// каталог отображения действий по номеру боевого действия, — и ставится на собранное тело.
+    /// Ноги волколака проверяет <see cref="WerewolfLegsAssetTests"/>. Здесь — голова, хвост и поза укуса.
+    /// Поза берётся тем же путём, что в игре, — через каталог отображения действий по номеру боевого
+    /// действия, — и ставится на собранное тело.
     /// </remarks>
     [TestFixture]
     public sealed class WerewolfAssetTests
@@ -138,6 +138,67 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(0f, jaw.bounds.max.y, POSITION_TOLERANCE, "верх челюсти не на шарнире");
             Assert.AreEqual(0f, jaw.bounds.min.z, POSITION_TOLERANCE, "челюсть начинается не от шарнира");
             Assert.AreEqual(0f, jaw.bounds.center.x, POSITION_TOLERANCE, "челюсть не на средней линии");
+        }
+
+        /// <remarks>
+        /// Хвост — своя кость от таза с корнем на заднем краю крупа, и часть висит ровно в её начале:
+        /// поворачивая кость, процедурный слой качает хвост, а торс остаётся на месте.
+        /// </remarks>
+        [Test]
+        public void Rig_HangsTheTailFromTheHipsAtTheCroup()
+        {
+            CreatureRigDefinition rig = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
+            GameObject model = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(RIG_MODEL_PATH));
+
+            _created.Add(model);
+
+            Transform[] bones = CreatureRigBinder.Bind(model.transform, rig);
+            Transform hips = CreatureRigBinder.BoneOf(bones, CreatureBone.Hips);
+            Transform tail = CreatureRigBinder.BoneOf(bones, CreatureBone.Tail);
+
+            Assert.IsNotNull(tail, "нет кости хвоста");
+            Assert.AreSame(hips, tail.parent, "хвост не ребёнок таза");
+            Assert.AreSame(_species.Rig, rig, "у вида другое описание арматуры");
+            Assert.IsNotNull(PartMeshOn(CreatureBone.Tail), "у вида нет части на кости хвоста");
+
+            Vector3 root = model.transform.InverseTransformPoint(tail.position);
+
+            Assert.AreEqual(-WerewolfRigConstants.TAIL_ROOT_BACK, root.z, POSITION_TOLERANCE, "корень хвоста назад");
+            Assert.AreEqual(WerewolfRigConstants.TAIL_ROOT_HEIGHT, root.y, POSITION_TOLERANCE, "корень хвоста ввысь");
+            Assert.AreEqual(0f, root.x, POSITION_TOLERANCE, "корень хвоста не на средней линии");
+        }
+
+        /// <remarks>
+        /// Стоя хвост висит, как в позе покоя; на бегу поднимается на угол из настроек вида плюс-минус
+        /// покачивание в такт шагу. Проверяется поворот кости хвоста относительно таза — так в него не
+        /// попадает ни наклон корпуса, ни волна галопа.
+        /// </remarks>
+        [Test]
+        public void Tail_HangsAtRestAndLiftsOnTheRun()
+        {
+            const int STAND_FRAMES = 60;
+            const int RUN_FRAMES = 240;
+
+            TailAnimationSettings tail = _species.Tail;
+            CreatureBody body = Assemble();
+            Transform networkRoot = body.Root.transform.parent;
+
+            for (int frame = 0; frame < STAND_FRAMES; frame++)
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+            float standingLift = TailTurnDegreesOf(body);
+
+            for (int frame = 0; frame < RUN_FRAMES; frame++)
+            {
+                networkRoot.position += Vector3.forward * (tail.FullLiftSpeed * FRAME);
+                CreaturePoser.Pose(body, true, FRAME, _world);
+            }
+
+            float runningLift = TailTurnDegreesOf(body);
+            float runningSlack = tail.StrideBobDegrees + ANGLE_TOLERANCE;
+
+            Assert.LessOrEqual(standingLift, ANGLE_TOLERANCE, "стоящий волк держит хвост не в покое");
+            Assert.AreEqual(tail.RunLiftDegrees, runningLift, runningSlack, "бегущий волк держит хвост не на том подъёме");
         }
 
         [Test]
@@ -321,6 +382,16 @@ namespace _Project.Code.Tests.Characters
             }
 
             return farthest;
+        }
+
+        /// <summary>Поворот кости хвоста относительно таза, считая от позы покоя.</summary>
+        private static float TailTurnDegreesOf(CreatureBody body)
+        {
+            CreatureRigView rig = body.Rig;
+            Quaternion tailOnHips = Quaternion.Inverse(rig.BoneOf(CreatureBone.Hips).rotation) * rig.BoneOf(CreatureBone.Tail).rotation;
+            Quaternion tailOnHipsAtRest = Quaternion.Inverse(rig.RestRotationOf(CreatureBone.Hips)) * rig.RestRotationOf(CreatureBone.Tail);
+
+            return Quaternion.Angle(tailOnHips, tailOnHipsAtRest);
         }
 
         /// <summary>Угол нижней челюсти относительно головы, считая от позы покоя.</summary>

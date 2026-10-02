@@ -79,6 +79,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly float3[] _pairVelocities;
         private readonly bool[] _isSteppedOutOfTurn;
         private readonly LegPairLayout[] _singlePair = new LegPairLayout[SINGLE_PAIR];
+        private readonly SteadyTurnTracker _steadyTurn = new SteadyTurnTracker();
 
         private float3 _previousRoot;
         private float _previousBodyYaw;
@@ -266,6 +267,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float turnRate = deltaTime > 0f ? FootStepper.WrappedAngle(bodyYaw - _previousBodyYaw) / deltaTime : 0f;
 
             Remember(root, bodyYaw);
+            _steadyTurn.Track(turnRate, deltaTime, settings.Legs.SteadyTurnTimeConstant);
 
             float bodySpeed = math.length(new float3(velocity.x, 0f, velocity.z));
             float previousBodySpeed = math.length(new float3(previousVelocity.x, 0f, previousVelocity.z));
@@ -274,7 +276,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             float swingShare = SwingShareOf(settings);
             CharacterProportions timingBody = pairs[_timingPair].Body;
-            float gaitPeriod = FootStepper.GaitPeriodOf(bodySpeed, turnRate, timingBody, swingShare, settings);
+            float gaitPeriod = FootStepper.GaitPeriodOf(bodySpeed, PacingTurnRateOf(turnRate), timingBody, swingShare, settings);
             float swingSeconds = FootStepper.SwingSecondsForPeriod(gaitPeriod, swingShare, settings);
 
             for (int leg = 0; leg < LegCount; leg++)
@@ -287,10 +289,20 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
             }
 
-            StepFrame frame = new StepFrame(rotation, bodyYaw, turnRate, pairs, swingSeconds, swingShare, gaitPeriod, world, settings);
+            StepFrame frame = new StepFrame(rotation, bodyYaw, turnRate, _steadyTurn.TurnRate, pairs, swingSeconds, swingShare, gaitPeriod, world, settings);
             GroundedMotion motion = new GroundedMotion(velocity, bodySpeed, previousBodySpeed, gaitPeriod, deltaTime, timingBody);
 
             UpdateGrounded(frame, motion);
+        }
+
+        /// <summary>Разворот, от которого считается темп походки.</summary>
+        /// <remarks>
+        /// Двуногий берёт мгновенный: так его разворот на месте принят глазами. Существу с поясами, вынесенными
+        /// от корня, рывок курса на один кадр сокращал период на этот кадр, и лапы начинали семенить.
+        /// </remarks>
+        private float PacingTurnRateOf(float turnRate)
+        {
+            return PairCount > BIPED_PAIR_COUNT ? _steadyTurn.TurnRate : turnRate;
         }
 
         /// <summary>Сколько поясов описывает набор походок: половина числа фаз.</summary>
@@ -357,6 +369,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _isInitialized = true;
             _wasAirborne = false;
             _gaitIndex = 0;
+            _steadyTurn.Reset();
 
             for (int leg = 0; leg < LegCount; leg++)
             {
@@ -1503,10 +1516,14 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.mul(halfTurn, _bodyVelocity);
         }
 
-        /// <summary>Поворот корпуса за заданное время при нынешней скорости разворота.</summary>
+        /// <summary>Поворот корпуса за заданное время, если разворот, который держится, продолжится.</summary>
+        /// <remarks>
+        /// Не мгновенная скорость: поправка курса на два градуса — один кадр на 120°/с, и продлённая до середины
+        /// опоры она ставила лапы под разворот на 36°, враскоряку. См. <see cref="SteadyTurnTracker"/>.
+        /// </remarks>
         private static quaternion TurnOver(float seconds, in StepFrame frame)
         {
-            return quaternion.RotateY(frame.TurnRate * seconds);
+            return quaternion.RotateY(frame.SteadyTurnRate * seconds);
         }
 
         /// <summary>Точка, увезённая поворотом корпуса вокруг его корня.</summary>
@@ -1642,7 +1659,13 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             public readonly quaternion Rotation;
             public readonly float BodyYaw;
+
+            /// <summary>Мгновенная скорость разворота: по ней стопа доворачивается при постановке.</summary>
             public readonly float TurnRate;
+
+            /// <summary>Разворот, который держится: только его можно продлевать на шаг вперёд.</summary>
+            public readonly float SteadyTurnRate;
+
             public readonly LegPairLayout[] Pairs;
             public readonly float SwingSeconds;
             public readonly float SwingShare;
@@ -1654,6 +1677,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 quaternion rotation,
                 float bodyYaw,
                 float turnRate,
+                float steadyTurnRate,
                 LegPairLayout[] pairs,
                 float swingSeconds,
                 float swingShare,
@@ -1665,6 +1689,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 Rotation = rotation;
                 BodyYaw = bodyYaw;
                 TurnRate = turnRate;
+                SteadyTurnRate = steadyTurnRate;
                 Pairs = pairs;
                 SwingSeconds = swingSeconds;
                 SwingShare = swingShare;

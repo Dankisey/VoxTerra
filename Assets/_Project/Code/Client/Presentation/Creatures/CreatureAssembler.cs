@@ -60,6 +60,10 @@ namespace _Project.Code.Client.Presentation.Creatures
             Vector3 rearJoint = CreatureLegLayout.JointRestOf(rig, rearPair);
             CreatureBody body = new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint, renderers);
             List<CreatureLimb> wings = WingsOf(species.Rig);
+            bool hasTail = rig.BoneOf(CreatureBone.Tail) != null;
+
+            if (hasTail)
+                body.WithTail(new TailMotion());
 
             if (wings.Count == 0 || species.Wings == null)
                 return body;

@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: CreatureDebugSettings
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Creatures.CreatureDebugSettings
   _species:
-  - {fileID: 11400000, guid: 5034d1a073653e440b4fe75807702f22, type: 2}
   - {fileID: 11400000, guid: 2e9437bf66efbd04e9fd9a50b636a4dd, type: 2}
   - {fileID: 11400000, guid: e72b15d6870df3a4388d5cb361a22a2a, type: 2}
   _speeds:

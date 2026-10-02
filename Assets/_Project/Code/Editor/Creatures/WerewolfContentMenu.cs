@@ -22,7 +22,7 @@ namespace _Project.Code.Editor.Creatures
     /// Перед ней запускаются генераторы: <c>Tools/Vox/build_werewolf_parts.py</c> и
     /// <c>Tools/Blender/build_werewolf_rig.py</c>. Повторный запуск безопасен: то, что выводится
     /// из арта, — точки крепления, кости, части, габарит тела — переписывается, а подобранное
-    /// в инспекторе — походки, дыхание, числа позы укуса — остаётся.
+    /// в инспекторе — походки, дыхание, хвост, числа позы укуса — остаётся.
     ///
     /// Точки крепления частей приходят из таблицы, которую пишет генератор: размер части и её точка
     /// крепления меняются только вместе (<c>.claude/pitfalls/character-art.md</c>).
@@ -37,7 +37,7 @@ namespace _Project.Code.Editor.Creatures
         private const string RIG_CATALOG_PATH = SETTINGS_ROOT + "/Characters/Rigs/CreatureRigCatalog.asset";
         private const string SPECIES_FOLDER = SETTINGS_ROOT + "/Creatures/Werewolf";
         private const string SPECIES_PATH = SPECIES_FOLDER + "/Werewolf.asset";
-        private const string QUADRUPED_SPECIES_PATH = SETTINGS_ROOT + "/Creatures/Quadruped/Quadruped.asset";
+        private const string ANIMATION_PATH = SPECIES_FOLDER + "/WerewolfAnimationSettings.asset";
         private const string DEBUG_SETTINGS_PATH = SETTINGS_ROOT + "/Creatures/CreatureDebugSettings.asset";
         private const string WOLF_BITE_PATH = SETTINGS_ROOT + "/Combat/Actions/WolfBite.asset";
         private const string BITE_POSE_PATH = SETTINGS_ROOT + "/Combat/Animations/WolfBite.asset";
@@ -52,7 +52,7 @@ namespace _Project.Code.Editor.Creatures
         /// <summary>Кончик носа, метры вперёд от корня: под ним передний пояс ищет опору.</summary>
         private const float BODY_FRONT = 1.375f;
 
-        /// <summary>Круп — хвост не считается, как и у четвероногого.</summary>
+        /// <summary>Круп — хвост не считается: он не физичный и может задевать уступ.</summary>
         private const float BODY_BACK = -0.75f;
 
         /// <summary>Полуширина торса в плечах.</summary>
@@ -60,6 +60,20 @@ namespace _Project.Code.Editor.Creatures
 
         /// <summary>Тонировка глаз ярче белого: материал без свечения, и так глаза горят и в тени.</summary>
         private const float EYE_GLOW = 2.5f;
+
+        private const string TROT_NAME = "Trot";
+        private const string BOUND_NAME = "Bound";
+        private const float TROT_MIN_SPEED = 0f;
+        private const float BOUND_MIN_SPEED = 3f;
+        private const float GAIT_SWING_SHARE = 0.5f;
+        private const int GAIT_MAX_LEGS_IN_AIR = 2;
+        private const float BOUND_BODY_WAVE_DEGREES = 8f;
+        private const float GAIT_SWITCH_MARGIN = 0.3f;
+
+        /// <summary>Фазы отрыва: в начале цикла и в его середине.</summary>
+        private const float FIRST_HALF = 0f;
+
+        private const float SECOND_HALF = 0.5f;
 
         [MenuItem("CubePG/Creatures/Build Werewolf Content")]
         public static void Build()
@@ -177,8 +191,9 @@ namespace _Project.Code.Editor.Creatures
         }
 
         /// <remarks>
-        /// Ноги волколака — ноги четвероногого число в число, поэтому новый вид берёт у него настройки
-        /// ног и походки. Делается это один раз, при создании: дальше их подбирают в инспекторе.
+        /// Настройки ног и походки задаются один раз, при создании: дальше их подбирают в инспекторе,
+        /// и повторный запуск их не трогает. Настройки ног — свой ассет вида, их числа приняты глазами
+        /// ещё на отладочном четвероногом вехи M6, на чьи ноги волколак встал число в число.
         /// </remarks>
         private static CreatureSpecies BuildSpecies(CreatureRigDefinition rig)
         {
@@ -188,11 +203,10 @@ namespace _Project.Code.Editor.Creatures
 
             if (species == null)
             {
-                CreatureSpecies quadruped = LoadRequired<CreatureSpecies>(QUADRUPED_SPECIES_PATH, "четвероногое из вехи M6");
-                GaitSet gaits = JsonUtility.FromJson<GaitSet>(JsonUtility.ToJson(quadruped.Gaits));
+                CharacterAnimationSettings animation = LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, "настройки ног волколака");
 
                 species = ScriptableObject.CreateInstance<CreatureSpecies>();
-                species.ApplyMotionForAuthoring(quadruped.Animation, gaits);
+                species.ApplyMotionForAuthoring(animation, DefaultGaits());
                 AssetDatabase.CreateAsset(species, SPECIES_PATH);
             }
 
@@ -202,6 +216,17 @@ namespace _Project.Code.Editor.Creatures
             EditorUtility.SetDirty(species);
 
             return species;
+        }
+
+        /// <summary>Рысь с места и галоп с трёх метров в секунду: диагонали вместе, потом передние вместе и задние вместе.</summary>
+        /// <remarks>Ноги по порядку конечностей арматуры: передняя левая, передняя правая, задняя левая, задняя правая.</remarks>
+        private static GaitSet DefaultGaits()
+        {
+            Gait trot = new Gait(TROT_NAME, TROT_MIN_SPEED, GAIT_SWING_SHARE, GAIT_MAX_LEGS_IN_AIR, FIRST_HALF, SECOND_HALF, SECOND_HALF, FIRST_HALF);
+            Gait bound = new Gait(BOUND_NAME, BOUND_MIN_SPEED, GAIT_SWING_SHARE, GAIT_MAX_LEGS_IN_AIR, FIRST_HALF, FIRST_HALF, SECOND_HALF, SECOND_HALF)
+                .WithBodyWaveDegrees(BOUND_BODY_WAVE_DEGREES);
+
+            return new GaitSet(GAIT_SWITCH_MARGIN, trot, bound);
         }
 
         /// <remarks>Каждая часть висит ровно в начале своей кости: смещение и поворот нулевые, точку держит импорт.</remarks>

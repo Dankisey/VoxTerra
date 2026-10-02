@@ -14,6 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Characters.CreatureRigCatalog
   _rigs:
   - {fileID: 11400000, guid: 2587ae2cde404c8e2d03ace8c48b3a56, type: 2}
-  - {fileID: 11400000, guid: acfa295cbf3e93d43b84644fc44cbd11, type: 2}
   - {fileID: 11400000, guid: 9d11b3a3aefa7d843ac110463b03c928, type: 2}
   - {fileID: 11400000, guid: b0112516d5af2f24580c4080bad06697, type: 2}

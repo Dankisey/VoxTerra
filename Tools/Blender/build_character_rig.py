@@ -129,7 +129,7 @@ def to_unity_axes(point):
 
 
 # Таблица костей и имя приходят параметрами затем, что этой же сборкой пользуются
-# арматуры других существ (build_quadruped_rig.py): правила осей и экспорта у всех одни,
+# арматуры других существ (build_werewolf_rig.py, build_winged_rig.py): правила осей и экспорта у всех одни,
 # и вторая их копия разъехалась бы с первой на первой же правке.
 def build(bones=None, name=RIG_NAME):
     bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -74,10 +74,22 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public bool HasWings => Wings != null;
 
+        /// <summary>Хвост на своей кости. <c>null</c> у существа без хвоста.</summary>
+        public TailMotion Tail { get; private set; }
+
+        public bool HasTail => Tail != null;
+
         public CreatureBody WithWings(WingMotion wings, FlightAttitude flight)
         {
             Wings = wings;
             Flight = flight;
+
+            return this;
+        }
+
+        public CreatureBody WithTail(TailMotion tail)
+        {
+            Tail = tail;
 
             return this;
         }
