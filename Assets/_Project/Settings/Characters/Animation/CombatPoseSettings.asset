@@ -19,3 +19,4 @@ MonoBehaviour:
   _strikeReleaseTicks: 1
   _aimStanceDegrees: 90
   _aimStanceTimeConstant: 0.12
+  _bowPitchTimeConstant: 0.06

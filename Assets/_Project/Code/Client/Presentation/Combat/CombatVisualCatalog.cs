@@ -18,7 +18,7 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("Model of every projectile of the combat catalog.")]
         [SerializeField] private List<ProjectileVisual> _projectiles = new List<ProjectileVisual>();
 
-        [Tooltip("Seconds for a projectile of another shooter to fly from the visible hand onto the server arc.")]
+        [Tooltip("Seconds for a projectile to fly from the visible hand onto its arc.")]
         [Range(MIN_LAUNCH_CATCH_UP_SECONDS, MAX_LAUNCH_CATCH_UP_SECONDS)]
         [SerializeField] private float _launchCatchUpSeconds = 0.18f;
 

@@ -30,6 +30,9 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How quickly the sideways archer stance blends in and out, in seconds. On a single frame it reads as a jerk of the whole body.")]
         [SerializeField, Min(0.01f)] private float _aimStanceTimeConstant = 0.12f;
 
+        [Tooltip("How quickly the drawn bow follows the pitch the arrow will fly at, in seconds. Hides the jump when a short draw is released.")]
+        [SerializeField, Min(0.01f)] private float _bowPitchTimeConstant = 0.06f;
+
         public float DodgeLeanDegrees => _dodgeLeanDegrees;
         public float DodgeHandTrail => _dodgeHandTrail;
         public float DodgeFootTrail => _dodgeFootTrail;
@@ -51,5 +54,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public float AimStanceDegrees => _aimStanceDegrees;
 
         public float AimStanceTimeConstant => _aimStanceTimeConstant;
+        public float BowPitchTimeConstant => _bowPitchTimeConstant;
     }
 }

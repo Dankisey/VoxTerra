@@ -28,15 +28,13 @@ namespace _Project.Code.Client.Presentation.Combat
             Apply(message);
         }
 
-        /// <summary>Ставит снаряд ровно на дугу из сообщения.</summary>
+        /// <summary>Переставляет дугу на присланную. Начатое схождение из руки продолжается к новой дуге.</summary>
         public void Apply(ProjectileVisualMessage message)
         {
             _arcPosition = message.Position;
             _velocity = message.Velocity;
             _gravity = message.Gravity;
             _remainingSeconds = message.LifetimeSeconds;
-            _elapsedSeconds = 0f;
-            _launchOffset = ProjectileLaunchOffset.None;
             Show();
         }
 
@@ -67,12 +65,14 @@ namespace _Project.Code.Client.Presentation.Combat
             Object.Destroy(_object);
         }
 
+        /// <remarks>
+        /// Снаряд смотрит по дуге, а не по пути схождения: так он вылетает из лука под тем же углом,
+        /// под которым лежал на тетиве, а не доворачивается к груди.
+        /// </remarks>
         private void Show()
         {
-            Vector3 visibleVelocity = _velocity + _launchOffset.VelocityAt(_elapsedSeconds);
-
             _object.transform.position = _arcPosition + _launchOffset.At(_elapsedSeconds);
-            RotateAlong(visibleVelocity);
+            RotateAlong(_velocity);
         }
 
         private void RotateAlong(Vector3 velocity)

@@ -1,3 +1,4 @@
+using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
@@ -27,13 +28,15 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly IWorld _world;
         private readonly CharacterAnimationSettings _settings;
         private readonly NetworkManager _network;
+        private readonly CombatContentState _combatContent;
 
         public CharacterRigDriver(
             CharacterViewRegistry characters,
             Contexts contexts,
             IWorld world,
             CharacterAnimationSettings settings,
-            NetworkManager network
+            NetworkManager network,
+            CombatContentState combatContent
         )
         {
             _characters = characters;
@@ -41,6 +44,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _world = world;
             _settings = settings;
             _network = network;
+            _combatContent = combatContent;
         }
 
         public void LateTick()
@@ -81,7 +85,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             // Масштаб корня выводится из высоты формы и обязан войти в мировые размеры.
             CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
-            ActionPoses poses = SampleActionPoses(character, tick, alpha, body);
+            ActionPoses poses = SampleActionPoses(character, tick, alpha, deltaTime, body);
             float actionWeight = character.IsDodging(tick) ? PROCEDURAL : math.max(poses.StrikeWeight, poses.BowWeight);
 
             character.StaggerPose.Advance(isStaggered, character.IsGrounded, isDead, actionWeight, deltaTime, _settings.Body.StaggerPose);
@@ -128,15 +132,27 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <remarks>Удар и натяжение исключают друг друга: обе позы сразу — кисти в двух местах.</remarks>
-        private static ActionPoses SampleActionPoses(CharacterView character, uint tick, float alpha, in CharacterProportions body)
+        /// <remarks>Лук наклоняется туда, куда уйдёт стрела, а не по взгляду: <see cref="BowLaunchPitch"/>.</remarks>
+        private ActionPoses SampleActionPoses(
+            CharacterView character,
+            uint tick,
+            float alpha,
+            float deltaTime,
+            in CharacterProportions body
+        )
         {
             ActionPoses poses = new ActionPoses();
             poses.HasStrike = character.TryGetStrikeSample(tick, alpha, out poses.Strike, out poses.StrikeWeight);
 
             if (poses.HasStrike == false && character.TryGetBowSample(tick, alpha, out poses.Bow, out poses.BowWeight))
             {
+                float pitch = character.AdvanceBowPitch(_world, _combatContent.Aim, _combatContent.IsValidated, deltaTime);
                 poses.HasBow = true;
-                poses.Bow = BowMotion.WithAimPitch(poses.Bow, character.Look.y, body.Scale);
+                poses.Bow = BowMotion.WithAimPitch(poses.Bow, pitch, body.Scale);
+            }
+            else
+            {
+                character.StopBowPitch();
             }
 
             return poses;

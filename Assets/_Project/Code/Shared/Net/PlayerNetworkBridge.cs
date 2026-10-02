@@ -107,6 +107,9 @@ namespace _Project.Code.Shared.Net
 
         public CombatActionPhase VisibleActionPhase => (CombatActionPhase)VisibleActionState.PhaseIndex;
 
+        /// <summary>Состояние действия так, как его знает эта машина: предсказанное у владельца, реплицированное у зрителя.</summary>
+        public CombatActionState ActionState => VisibleActionState;
+
         /// <summary>Способности этого игрока по слотам. Пустой слот — обычное состояние.</summary>
         public AbilitySlots Abilities => _content.AbilitiesOf(_entity);
 
@@ -124,10 +127,8 @@ namespace _Project.Code.Shared.Net
         {
             get
             {
-                bool hasFreshInput = HasLiveEntity && _entity.isPredictedMovement && _entity.hasInput;
-
-                if (hasFreshInput)
-                    return new float2(_entity.input.Value.Yaw, _entity.input.Value.Pitch);
+                if (TryGetFreshInput(out InputCommand input))
+                    return new float2(input.Yaw, input.Pitch);
 
                 return new float2(_look.Value.x, _look.Value.y);
             }
@@ -256,6 +257,16 @@ namespace _Project.Code.Shared.Net
             );
 
             return visible.ActionId != (ushort)CombatActionId.None;
+        }
+
+        /// <summary>Последняя команда персонажа, если он считается здесь же: свой у владельца, любой на сервере.</summary>
+        /// <remarks>Зрителю команды не приезжают, у него есть только взгляд (<see cref="Look"/>).</remarks>
+        public bool TryGetFreshInput(out InputCommand input)
+        {
+            bool hasFreshInput = HasLiveEntity && _entity.isPredictedMovement && _entity.hasInput;
+            input = hasFreshInput ? _entity.input.Value : default(InputCommand);
+
+            return hasFreshInput;
         }
 
         public bool TryGetCombatAction(out ushort actionId, out byte phaseIndex, out byte comboIndex, out float lockedYaw)

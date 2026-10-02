@@ -11,8 +11,8 @@ namespace _Project.Code.Client.Presentation.Combat
     /// <remarks>
     /// Владелец получает снаряд сразу от своего предсказанного моста, серверное сообщение с тем же
     /// ключом только выравнивает его. Зрители видят лишь серверное, то есть никогда — непринятую стрелу.
-    /// Серверный снаряд без предсказанного вылетает из видимой руки стрелка и сходится с дугой
-    /// сообщения: та уже догнана на пинг стрелка и лежит в метрах впереди лука.
+    /// Любой снаряд вылетает из видимой руки стрелка и сходится с дугой: серверная уже догнана на пинг
+    /// стрелка и лежит в метрах впереди лука, а предсказанная начинается у груди, не у рук.
     /// </remarks>
     public sealed class ProjectilePresentationService : IInitializable, IDisposable, ITickable
     {
@@ -95,11 +95,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
             }
 
-            if (TryAddVisual(key, message, out FlyingProjectile flying) == false)
-                return;
-
-            if (_combatants.TryGetByNetworkId(message.SourceNetworkId, out ICombatantView shooter))
-                flying.StartFrom(shooter.VisibleLaunchPoint, _catalog.LaunchCatchUpSeconds);
+            AddFromHand(key, message);
         }
 
         private void OnPredictedProjectileSpawned(ProjectileVisualMessage message)
@@ -109,20 +105,19 @@ namespace _Project.Code.Client.Presentation.Combat
             if (_visuals.ContainsKey(key))
                 return;
 
-            TryAddVisual(key, message, out FlyingProjectile _);
+            AddFromHand(key, message);
         }
 
-        private bool TryAddVisual(ulong key, ProjectileVisualMessage message, out FlyingProjectile flying)
+        private void AddFromHand(ulong key, ProjectileVisualMessage message)
         {
-            flying = null;
-
             if (_catalog.TryGetProjectile(message.DefinitionId, out ProjectileVisual visual) == false)
-                return false;
+                return;
 
-            flying = new FlyingProjectile(message, visual.Mesh, _material);
+            FlyingProjectile flying = new FlyingProjectile(message, visual.Mesh, _material);
             _visuals.Add(key, flying);
 
-            return true;
+            if (_combatants.TryGetByNetworkId(message.SourceNetworkId, out ICombatantView shooter))
+                flying.StartFrom(shooter.VisibleLaunchPoint, _catalog.LaunchCatchUpSeconds);
         }
 
         private void OnProjectileCancelled(uint sourceNetworkId, uint predictionKey)

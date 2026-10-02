@@ -5,6 +5,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -43,6 +44,8 @@ namespace _Project.Code.Client.Presentation.Characters
         private ushort _appliedWeaponId;
         private bool _hasAppliedWeapon;
         private float _aimStance;
+        private float _bowPitch;
+        private bool _hasBowPitch;
         private bool _hasAppliedDamageFlash;
 
         public CharacterView(
@@ -348,6 +351,26 @@ namespace _Project.Code.Client.Presentation.Characters
             return _aimStance;
         }
 
+        /// <summary>Наклон натянутого лука в этом кадре: туда, куда уйдёт стрела, со сглаживанием по кадрам.</summary>
+        /// <param name="hasAim">Пришли ли от сервера числа прицела. Без них лук смотрит по взгляду, как раньше.</param>
+        public float AdvanceBowPitch(IWorld world, CombatAimParams aim, bool hasAim, float deltaTime)
+        {
+            float targetPitch = BowPitchTarget(world, aim, hasAim);
+
+            _bowPitch = _hasBowPitch
+                ? FootStepper.SmoothedScalar(_bowPitch, targetPitch, deltaTime, _settings.Pose.BowPitchTimeConstant)
+                : targetPitch;
+            _hasBowPitch = true;
+
+            return _bowPitch;
+        }
+
+        /// <summary>Лук опущен: следующее натяжение начнётся с нового наклона, а не догонит старый.</summary>
+        public void StopBowPitch()
+        {
+            _hasBowPitch = false;
+        }
+
         /// <summary>Сводит тянущую кисть, середину тетивы и хвост стрелы.</summary>
         public void ApplyBowPose(Vector3 stringHandPosition, Vector3 aimDirection)
         {
@@ -496,6 +519,45 @@ namespace _Project.Code.Client.Presentation.Characters
 
             _assembly.SetDamageFlash(_hitReaction.FlashColor, 0f);
             _hasAppliedDamageFlash = false;
+        }
+
+        /// <remarks>Доигрывая отпущенный выстрел после конца действия, лук держит последний наклон.</remarks>
+        private float BowPitchTarget(IWorld world, CombatAimParams aim, bool hasAim)
+        {
+            CombatActionState action = _bridge.ActionState;
+            bool isShooting = action.ActionId == (ushort)CombatActionId.Bow;
+
+            if (isShooting == false)
+                return _hasBowPitch ? _bowPitch : Look.y;
+
+            BowWeaponDefinition bow = _combatCatalog.Definitions.BowWeaponById(_bridge.EquippedWeaponId);
+
+            if (hasAim == false || bow == null)
+                return Look.y;
+
+            bool isLaunchKnown = BowLaunchPitch.TryOf(
+                world,
+                aim,
+                bow.Shot,
+                action,
+                VisibleFeetPosition,
+                Shape.Height,
+                AimInput(),
+                out float launchPitch
+            );
+
+            return isLaunchKnown ? launchPitch : Look.y;
+        }
+
+        /// <remarks>Зрителю команды не приезжают: точку под перекрестием заменяет луч взгляда по блокам.</remarks>
+        private InputCommand AimInput()
+        {
+            if (_bridge.TryGetFreshInput(out InputCommand input))
+                return input;
+
+            float2 look = Look;
+
+            return new InputCommand(0u, float2.zero, look.x, look.y, false);
         }
 
         private bool IsShootingBow()

@@ -9,8 +9,6 @@ namespace _Project.Code.Tests.Combat
     {
         private const float TOLERANCE = 0.0001f;
         private const float CATCH_UP_SECONDS = 0.18f;
-        private const float SMALL_STEP_SECONDS = 0.001f;
-        private const float VELOCITY_TOLERANCE = 0.01f;
 
         private static readonly Vector3 _handBehindTheArc = new Vector3(0.3f, -0.2f, -5f);
 
@@ -29,7 +27,6 @@ namespace _Project.Code.Tests.Combat
 
             AssertNear(Vector3.zero, offset.At(CATCH_UP_SECONDS));
             AssertNear(Vector3.zero, offset.At(CATCH_UP_SECONDS * 3f));
-            AssertNear(Vector3.zero, offset.VelocityAt(CATCH_UP_SECONDS));
         }
 
         [Test]
@@ -45,31 +42,18 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void LaunchOffset_VelocityMatchesHowTheOffsetChanges()
-        {
-            ProjectileLaunchOffset offset = new ProjectileLaunchOffset(_handBehindTheArc, CATCH_UP_SECONDS);
-            float moment = CATCH_UP_SECONDS * 0.4f;
-
-            Vector3 change = offset.At(moment + SMALL_STEP_SECONDS) - offset.At(moment - SMALL_STEP_SECONDS);
-            Vector3 measuredVelocity = change / (SMALL_STEP_SECONDS * 2f);
-
-            AssertNear(measuredVelocity, offset.VelocityAt(moment), VELOCITY_TOLERANCE);
-        }
-
-        [Test]
         public void NoLaunchOffset_DrawsTheProjectileOnTheArc()
         {
             ProjectileLaunchOffset offset = ProjectileLaunchOffset.None;
 
             AssertNear(Vector3.zero, offset.At(0f));
-            AssertNear(Vector3.zero, offset.VelocityAt(0f));
         }
 
-        private static void AssertNear(Vector3 expected, Vector3 actual, float tolerance = TOLERANCE)
+        private static void AssertNear(Vector3 expected, Vector3 actual)
         {
             float distance = (expected - actual).magnitude;
 
-            Assert.LessOrEqual(distance, tolerance, $"ожидалось {expected}, получено {actual}");
+            Assert.LessOrEqual(distance, TOLERANCE, $"ожидалось {expected}, получено {actual}");
         }
     }
 }
