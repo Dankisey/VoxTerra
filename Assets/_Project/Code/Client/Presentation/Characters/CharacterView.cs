@@ -554,8 +554,14 @@ namespace _Project.Code.Client.Presentation.Characters
             );
         }
 
+        /// <remarks>
+        /// Снятое оружие обязано собраться заново при следующей постановке: пересборка внешности
+        /// уничтожает и его, а номер оружия при этом не меняется.
+        /// </remarks>
         private void DestroyWeapon()
         {
+            _hasAppliedWeapon = false;
+
             if (_weapon == null)
                 return;
 
