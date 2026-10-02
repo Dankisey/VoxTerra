@@ -85,7 +85,7 @@ namespace _Project.Code.Client.UI.CombatDebug
             string parry = Remaining(context.ParryUntilTick, context.Tick);
             string unseen = Remaining(context.InvisibleUntilTick, context.Tick);
 
-            return $"stamina {stamina}, regen blocked {regenBlocked}, "
+            return $"stamina {stamina}, climb {state.Climb.Mode}, regen blocked {regenBlocked}, "
                 + $"untouchable {untouchable}, parry {parry}, unseen {unseen}";
         }
 

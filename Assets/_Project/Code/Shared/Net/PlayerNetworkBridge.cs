@@ -110,6 +110,11 @@ namespace _Project.Code.Shared.Net
         /// <summary>Состояние действия так, как его знает эта машина: предсказанное у владельца, реплицированное у зрителя.</summary>
         public CombatActionState ActionState => VisibleActionState;
 
+        /// <summary>Лазание: предсказанное у владельца, реплицированное у зрителя, серверное на хосте.</summary>
+        public ClimbState Climb => HasLiveEntity && _entity.hasClimb
+            ? _entity.climb.Value
+            : default(ClimbState);
+
         /// <summary>Способности этого игрока по слотам. Пустой слот — обычное состояние.</summary>
         public AbilitySlots Abilities => _content.AbilitiesOf(_entity);
 

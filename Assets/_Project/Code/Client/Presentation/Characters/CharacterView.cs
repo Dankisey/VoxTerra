@@ -85,6 +85,12 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Сидячая поза при ошеломлении; освобождает обе кисти для опоры о землю.</summary>
         public CharacterStaggerPose StaggerPose { get; } = new CharacterStaggerPose();
 
+        /// <summary>Поза на стене и при подтягивании; освобождает обе кисти для опоры о стену.</summary>
+        public CharacterClimbPose ClimbPose { get; } = new CharacterClimbPose();
+
+        /// <summary>Лазание персонажа так, как его знает эта машина.</summary>
+        public ClimbState Climb => IsAlive ? _bridge.Climb : default(ClimbState);
+
         /// <summary>Куда смотрит игрок: курс и наклон в радианах.</summary>
         public float2 Look => IsAlive ? _bridge.Look : float2.zero;
 
@@ -495,7 +501,9 @@ namespace _Project.Code.Client.Presentation.Characters
             if (_weapon == null)
                 return;
 
-            bool isArmed = IsCombatMode(tick) && StaggerPose.IsSupportingGround == false;
+            bool isArmed = IsCombatMode(tick)
+                && StaggerPose.IsSupportingGround == false
+                && ClimbPose.IsHoldingWall == false;
             bool isStowed = isArmed && IsBladeStowed();
 
             _weapon.SetState(isArmed, isStowed, _bridge.VisibleActionPhase);

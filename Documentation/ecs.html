@@ -102,7 +102,7 @@ NetworkSyncFeature</code></pre>
       <tr><td>1</td><td><code>ApplyInputToMovementSystem</code></td><td>Input, Direction, CanMove, CanJump</td><td>Direction, JumpSelfRequest</td></tr>
       <tr><td>2</td><td><code>ApplyMoveDirectionSystem</code></td><td>Direction, MoveSpeed, Velocity, CanMove, Alive</td><td>горизонталь Velocity, нулевая скорость мёртвого тела</td></tr>
       <tr><td>3</td><td><code>ApplyJumpSystem</code></td><td>JumpSelfRequest, CanJump, Grounded, JumpSpeed, Velocity</td><td>сразу снимает JumpSelfRequest; при разрешённом прыжке пишет Velocity.y и снимает Grounded</td></tr>
-      <tr><td>4</td><td><code>ApplyGravitySystem</code></td><td>Position, Velocity, CapsuleShape, Alive; Flight, CanMove, Grounded</td><td>Velocity.y: управление полётом либо гравитация</td></tr>
+      <tr><td>4</td><td><code>ApplyGravitySystem</code></td><td>Position, Velocity, CapsuleShape, Alive; Flight, CanMove, Grounded</td><td>Velocity.y: управление полётом, подъём моба на ступень (<code>StepUp</code>, <code>LedgeFinder</code>) либо гравитация</td></tr>
       <tr><td>5</td><td><code>MoveWithVoxelCollisionSystem</code></td><td>Position, Velocity, CapsuleShape, Alive, IWorld</td><td>Position, Velocity</td></tr>
       <tr><td>6</td><td><code>ResolveCapsuleOverlapsSystem</code></td><td>NetworkId, Position, CapsuleShape, Alive</td><td>Position обеих пар</td></tr>
       <tr><td>7</td><td><code>MarkGroundedSystem</code></td><td>Position, CapsuleShape, Alive, IWorld</td><td>Grounded</td></tr>

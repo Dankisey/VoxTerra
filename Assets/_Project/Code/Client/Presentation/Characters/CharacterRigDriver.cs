@@ -73,6 +73,7 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 character.HeadStagger.Reset(rig);
                 character.StaggerPose.Reset(rig);
+                character.ClimbPose.Reset(rig);
             }
 
             if (character.IsHitStopped(Time.unscaledTime))
@@ -82,6 +83,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             character.HeadStagger.RestoreHead(rig);
             character.StaggerPose.RestorePose(rig);
+            character.ClimbPose.RestorePose(rig);
 
             // Масштаб корня выводится из высоты формы и обязан войти в мировые размеры.
             CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
@@ -89,6 +91,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float actionWeight = character.IsDodging(tick) ? PROCEDURAL : math.max(poses.StrikeWeight, poses.BowWeight);
 
             character.StaggerPose.Advance(isStaggered, character.IsGrounded, isDead, actionWeight, deltaTime, _settings.Body.StaggerPose);
+            character.ClimbPose.Advance(character.Climb, rigTransform.position, deltaTime, _settings.Body.ClimbPose);
             character.RefreshWeaponForPose(tick);
 
             // Целясь, персонаж встаёт боком: таз, корпус и стопы разворачиваются, кисти и голова — нет.
@@ -114,6 +117,7 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceActionPose(character, rigTransform, poses, stanceYaw);
             PlaceFeet(character, rigTransform, body, poses);
             ApplyDamageReaction(character, rig, Time.unscaledTime);
+            character.ClimbPose.Apply(rig, body, character.Shape.Radius, _settings.Body.ClimbPose);
             character.StaggerPose.Apply(rig, body, _settings.Body.StaggerPose, _world);
             DriveStaggeredHead(character, isStaggered, isDead, deltaTime);
         }

@@ -17,7 +17,7 @@
 <div class="table-wrap"><table><thead><tr><th>Группа</th><th>Примеры</th><th>Для чего зрителю</th></tr></thead><tbody>
 <tr><td>Боец</td><td>Health, Dead, TeamId, PvPEnabled, Player, Mob</td><td>Полоска здоровья, смерть, отношение к цели, вид сущности.</td></tr>
 <tr><td>Действие</td><td>CombatActionState, EquippedWeaponId, CombatModeUntilTick</td><td>Поза действия и состояние оружия.</td></tr>
-<tr><td>Эффекты и движение</td><td>CombatStatuses, CombatStats, Velocity, Grounded</td><td>Защита, невидимость, параметры, походка и опора Stagger-позы.</td></tr>
+<tr><td>Эффекты и движение</td><td>CombatStatuses, CombatStats, Velocity, Grounded, Climb</td><td>Защита, невидимость, параметры, походка, опора Stagger-позы и поза на стене.</td></tr>
 <tr><td>Моб</td><td>MobSpeciesId, CapsuleShape</td><td>Выбор тела и его размер.</td></tr>
 </tbody></table></div>
 <p>Положение и поворот идут через NetworkTransform. Ввод и полный снимок владельца, данные сессии и разовые эффекты используют <a href="networking.html#channels">свои потоки</a>. Внешность, взгляд и набор способностей игрока пока остаются в SyncVar его моста.</p>
