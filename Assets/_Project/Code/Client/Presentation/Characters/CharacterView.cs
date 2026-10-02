@@ -2,6 +2,7 @@ using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
@@ -20,6 +21,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float NO_WEIGHT = 0f;
         private const float AIMING = 1f;
         private const float NOT_AIMING = 0f;
+        private const float BETWEEN_HANDS = 0.5f;
 
         private readonly CreatureRigView _rig;
         private readonly PlayerNetworkBridge _bridge;
@@ -100,6 +102,29 @@ namespace _Project.Code.Client.Presentation.Characters
                 Transform head = IsAlive ? _rig.BoneOf(CreatureBone.Head) : null;
 
                 return CombatantHeadTop.Of(head, _assembly?.Renderers, fallback);
+            }
+        }
+
+        /// <remarks>
+        /// Стрела лежит между кистями: тянущая держит хвост, другая — лук. Нож и дротик бросает ведущая
+        /// правая кисть телесных поз. Без арматуры остаётся точка груди, из которой снаряд выпускает симуляция.
+        /// </remarks>
+        public Vector3 VisibleLaunchPoint
+        {
+            get
+            {
+                Vector3 chest = ProjectileLaunchPoint.AtChestOf(VisibleFeetPosition, Shape.Height);
+                Transform rightHand = IsAlive ? _rig.BoneOf(CreatureBone.RightHand) : null;
+
+                if (rightHand == null)
+                    return chest;
+
+                Transform leftHand = _rig.BoneOf(CreatureBone.LeftHand);
+                bool isNockedArrow = IsShootingBow() && leftHand != null;
+
+                return isNockedArrow
+                    ? Vector3.Lerp(leftHand.position, rightHand.position, BETWEEN_HANDS)
+                    : rightHand.position;
             }
         }
 
@@ -471,6 +496,12 @@ namespace _Project.Code.Client.Presentation.Characters
 
             _assembly.SetDamageFlash(_hitReaction.FlashColor, 0f);
             _hasAppliedDamageFlash = false;
+        }
+
+        private bool IsShootingBow()
+        {
+            return _bridge.TryGetVisibleAction(out VisibleCombatAction action)
+                && action.ActionId == (ushort)CombatActionId.Bow;
         }
 
         /// <summary>Лежит ли клинок ещё в ножнах.</summary>

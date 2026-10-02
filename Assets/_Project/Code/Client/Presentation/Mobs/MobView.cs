@@ -6,6 +6,7 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
@@ -82,6 +83,9 @@ namespace _Project.Code.Client.Presentation.Mobs
                 return CombatantHeadTop.Of(head, _body?.Renderers, fallback);
             }
         }
+
+        /// <remarks>Стреляющих существ ещё нет: снаряд выходит из той же точки груди, что у симуляции.</remarks>
+        public Vector3 VisibleLaunchPoint => ProjectileLaunchPoint.AtChestOf(VisibleFeetPosition, Shape.Height);
 
         public MovementBody Shape
         {

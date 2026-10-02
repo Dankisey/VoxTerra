@@ -37,7 +37,12 @@ namespace _Project.Code.Shared.Net
     [RequireComponent(typeof(EntityReplicator))]
     public sealed class PlayerNetworkBridge : NetworkBehaviour
     {
+        /// <summary>Снаряд, который подтвердил сервер.</summary>
         public event System.Action<ProjectileVisualMessage> ProjectileSpawned;
+
+        /// <summary>Свой снаряд, показанный владельцу до ответа сервера.</summary>
+        public event System.Action<ProjectileVisualMessage> PredictedProjectileSpawned;
+
         public event System.Action<uint, uint> ProjectileCancelled;
 
         /// <remarks>
@@ -627,7 +632,7 @@ namespace _Project.Code.Shared.Net
             );
 
             foreach (ProjectileVisualMessage message in _predictedProjectileMessages)
-                ProjectileSpawned?.Invoke(message);
+                PredictedProjectileSpawned?.Invoke(message);
         }
 
         /// <summary>Переносит посчитанное состояние в <c>Transform</c> персонажа.</summary>

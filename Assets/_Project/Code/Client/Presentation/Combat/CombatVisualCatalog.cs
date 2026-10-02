@@ -12,8 +12,15 @@ namespace _Project.Code.Client.Presentation.Combat
     [CreateAssetMenu(fileName = "CombatVisualCatalog", menuName = "CubePG/Combat/Visual Catalog")]
     public sealed class CombatVisualCatalog : ScriptableObject
     {
+        private const float MIN_LAUNCH_CATCH_UP_SECONDS = 0.05f;
+        private const float MAX_LAUNCH_CATCH_UP_SECONDS = 0.5f;
+
         [Tooltip("Model of every projectile of the combat catalog.")]
         [SerializeField] private List<ProjectileVisual> _projectiles = new List<ProjectileVisual>();
+
+        [Tooltip("Seconds for a projectile of another shooter to fly from the visible hand onto the server arc.")]
+        [Range(MIN_LAUNCH_CATCH_UP_SECONDS, MAX_LAUNCH_CATCH_UP_SECONDS)]
+        [SerializeField] private float _launchCatchUpSeconds = 0.18f;
 
         [Tooltip("Look of every zone of the combat catalog.")]
         [SerializeField] private List<ZoneVisual> _zones = new List<ZoneVisual>();
@@ -25,6 +32,9 @@ namespace _Project.Code.Client.Presentation.Combat
         [SerializeField] private StaggerStarsVisual _staggerStars = new StaggerStarsVisual();
 
         public IReadOnlyList<ProjectileVisual> Projectiles => _projectiles;
+
+        /// <summary>За сколько снаряд, вылетевший из видимой руки, садится на серверную дугу.</summary>
+        public float LaunchCatchUpSeconds => _launchCatchUpSeconds;
         public IReadOnlyList<ZoneVisual> Zones => _zones;
 
         /// <summary>Искры удавшегося парирования. Одни на всех: своего номера у парирования нет.</summary>

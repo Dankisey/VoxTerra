@@ -22,6 +22,7 @@ MonoBehaviour:
   - _projectile: {fileID: 11400000, guid: 73a0ae4d4d910ec4bba4c09b0ad5ef24, type: 2}
     _name: Trap body in flight
     _mesh: {fileID: -8670151273213183110, guid: 3b4c009b72b74ddbbdb9062b3d3cca45, type: 3}
+  _launchCatchUpSeconds: 0.18
   _zones:
   - _zone: {fileID: 11400000, guid: 23e96f896b69bc34c8df6e45738c9b36, type: 2}
     _name: Trap ring on the ground

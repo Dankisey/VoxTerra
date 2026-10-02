@@ -28,6 +28,9 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <summary>Видимая макушка в текущей позе, включая части головы и головной убор.</summary>
         Vector3 VisibleHeadTop { get; }
 
+        /// <summary>Откуда на экране вылетает снаряд этого бойца в текущей позе.</summary>
+        Vector3 VisibleLaunchPoint { get; }
+
         /// <summary>Форма столкновений от сервера.</summary>
         MovementBody Shape { get; }
 

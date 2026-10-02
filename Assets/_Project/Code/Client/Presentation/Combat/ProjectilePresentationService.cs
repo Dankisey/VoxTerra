@@ -11,6 +11,8 @@ namespace _Project.Code.Client.Presentation.Combat
     /// <remarks>
     /// Владелец получает снаряд сразу от своего предсказанного моста, серверное сообщение с тем же
     /// ключом только выравнивает его. Зрители видят лишь серверное, то есть никогда — непринятую стрелу.
+    /// Серверный снаряд без предсказанного вылетает из видимой руки стрелка и сходится с дугой
+    /// сообщения: та уже догнана на пинг стрелка и лежит в метрах впереди лука.
     /// </remarks>
     public sealed class ProjectilePresentationService : IInitializable, IDisposable, ITickable
     {
@@ -19,11 +21,18 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly CombatVisualCatalog _catalog;
         private readonly Material _material;
         private readonly SpawnedBridgeTracker _bridges;
+        private readonly CombatantViews _combatants;
         private readonly Dictionary<ulong, FlyingProjectile> _visuals = new Dictionary<ulong, FlyingProjectile>();
         private readonly List<ulong> _expiredKeys = new List<ulong>();
 
-        public ProjectilePresentationService(NetworkManager network, CombatVisualCatalog catalog, Material material)
+        public ProjectilePresentationService(
+            NetworkManager network,
+            CombatantViews combatants,
+            CombatVisualCatalog catalog,
+            Material material
+        )
         {
+            _combatants = combatants;
             _catalog = catalog;
             _material = material;
             _bridges = new SpawnedBridgeTracker(network, Subscribe, Unsubscribe, DestroyAll);
@@ -64,12 +73,14 @@ namespace _Project.Code.Client.Presentation.Combat
         private void Subscribe(PlayerNetworkBridge bridge)
         {
             bridge.ProjectileSpawned += OnProjectileSpawned;
+            bridge.PredictedProjectileSpawned += OnPredictedProjectileSpawned;
             bridge.ProjectileCancelled += OnProjectileCancelled;
         }
 
         private void Unsubscribe(PlayerNetworkBridge bridge)
         {
             bridge.ProjectileSpawned -= OnProjectileSpawned;
+            bridge.PredictedProjectileSpawned -= OnPredictedProjectileSpawned;
             bridge.ProjectileCancelled -= OnProjectileCancelled;
         }
 
@@ -77,17 +88,41 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             ulong key = KeyOf(message.SourceNetworkId, message.PredictionKey);
 
-            if (_visuals.TryGetValue(key, out FlyingProjectile flying))
+            if (_visuals.TryGetValue(key, out FlyingProjectile predicted))
             {
-                flying.Apply(message);
+                predicted.Apply(message);
 
                 return;
             }
 
-            if (_catalog.TryGetProjectile(message.DefinitionId, out ProjectileVisual visual) == false)
+            if (TryAddVisual(key, message, out FlyingProjectile flying) == false)
                 return;
 
-            _visuals.Add(key, new FlyingProjectile(message, visual.Mesh, _material));
+            if (_combatants.TryGetByNetworkId(message.SourceNetworkId, out ICombatantView shooter))
+                flying.StartFrom(shooter.VisibleLaunchPoint, _catalog.LaunchCatchUpSeconds);
+        }
+
+        private void OnPredictedProjectileSpawned(ProjectileVisualMessage message)
+        {
+            ulong key = KeyOf(message.SourceNetworkId, message.PredictionKey);
+
+            if (_visuals.ContainsKey(key))
+                return;
+
+            TryAddVisual(key, message, out FlyingProjectile _);
+        }
+
+        private bool TryAddVisual(ulong key, ProjectileVisualMessage message, out FlyingProjectile flying)
+        {
+            flying = null;
+
+            if (_catalog.TryGetProjectile(message.DefinitionId, out ProjectileVisual visual) == false)
+                return false;
+
+            flying = new FlyingProjectile(message, visual.Mesh, _material);
+            _visuals.Add(key, flying);
+
+            return true;
         }
 
         private void OnProjectileCancelled(uint sourceNetworkId, uint predictionKey)
