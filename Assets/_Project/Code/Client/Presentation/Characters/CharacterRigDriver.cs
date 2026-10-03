@@ -29,6 +29,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly CharacterAnimationSettings _settings;
         private readonly NetworkManager _network;
         private readonly CombatContentState _combatContent;
+        private readonly MovementSettings _movement;
 
         public CharacterRigDriver(
             CharacterViewRegistry characters,
@@ -36,7 +37,8 @@ namespace _Project.Code.Client.Presentation.Characters
             IWorld world,
             CharacterAnimationSettings settings,
             NetworkManager network,
-            CombatContentState combatContent
+            CombatContentState combatContent,
+            MovementSettings movement
         )
         {
             _characters = characters;
@@ -45,7 +47,11 @@ namespace _Project.Code.Client.Presentation.Characters
             _settings = settings;
             _network = network;
             _combatContent = combatContent;
+            _movement = movement;
         }
+
+        /// <summary>С какого расстояния до боковой стены угла за неё берутся руки; без настроек лазания — ни с какого.</summary>
+        private float CornerReach => _movement.Climb != null ? _movement.Climb.CornerReach : 0f;
 
         public void LateTick()
         {
@@ -117,7 +123,7 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceActionPose(character, rigTransform, poses, stanceYaw);
             PlaceFeet(character, rigTransform, body, poses);
             ApplyDamageReaction(character, rig, Time.unscaledTime);
-            character.ClimbPose.Apply(rig, body, character.Shape.Radius, _settings.Body.ClimbPose, _world);
+            character.ClimbPose.Apply(rig, body, character.Shape, _settings.Body.ClimbPose, _world, CornerReach);
             character.StaggerPose.Apply(rig, body, _settings.Body.StaggerPose, _world);
             DriveStaggeredHead(character, isStaggered, isDead, deltaTime);
         }

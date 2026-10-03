@@ -163,7 +163,7 @@ namespace _Project.Code.Shared.Net
                 && left.FromWall == right.FromWall
                 && left.HasReleasedJump == right.HasReleasedJump
                 && left.GrabBlockedUntilTick == right.GrabBlockedUntilTick
-                && left.TransitionStartedAtTick == right.TransitionStartedAtTick
+                && left.TransitionProgress.Equals(right.TransitionProgress)
                 && left.TransitionFrom.Equals(right.TransitionFrom)
                 && left.TransitionVia.Equals(right.TransitionVia)
                 && left.TransitionTo.Equals(right.TransitionTo);
@@ -176,7 +176,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteUInt8Unpacked((byte)climb.FromWall);
             writer.WriteBoolean(climb.HasReleasedJump);
             writer.WriteUInt32(climb.GrabBlockedUntilTick);
-            writer.WriteUInt32(climb.TransitionStartedAtTick);
+            writer.WriteSingle(climb.TransitionProgress);
             WriteFloat3(writer, climb.TransitionFrom);
             WriteFloat3(writer, climb.TransitionVia);
             WriteFloat3(writer, climb.TransitionTo);
@@ -191,7 +191,7 @@ namespace _Project.Code.Shared.Net
                 FromWall = (ClimbWallSide)reader.ReadUInt8Unpacked(),
                 HasReleasedJump = reader.ReadBoolean(),
                 GrabBlockedUntilTick = reader.ReadUInt32(),
-                TransitionStartedAtTick = reader.ReadUInt32(),
+                TransitionProgress = reader.ReadSingle(),
                 TransitionFrom = ReadFloat3(reader),
                 TransitionVia = ReadFloat3(reader),
                 TransitionTo = ReadFloat3(reader)

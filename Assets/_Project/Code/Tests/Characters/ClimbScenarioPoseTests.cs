@@ -154,7 +154,7 @@ namespace _Project.Code.Tests.Characters
                 {
                     _pose.RestorePose(_rig);
                     _pose.Advance(state.Climb, _root.transform.position, SimulationTimeFrame(), _poseSettings);
-                    _pose.Apply(_rig, _body, _shape.Radius, _poseSettings, _world);
+                    _pose.Apply(_rig, _body, _shape, _poseSettings, _world, _climb.CornerReach);
 
                     foreach (CreatureBone bone in _bones)
                     {

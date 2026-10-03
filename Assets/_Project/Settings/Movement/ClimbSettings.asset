@@ -22,7 +22,7 @@ MonoBehaviour:
   _climbSideSpeed: 1.5
   _staminaPerMovingTick: 0.75
   _staminaPerHoldingTick: 0
-  _shiftTicks: 14
+  _cornerReach: 0.8
   _overhangTicks: 18
   _overhangLift: 0.5
   _overhangOutShare: 0.6

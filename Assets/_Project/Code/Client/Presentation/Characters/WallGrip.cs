@@ -9,7 +9,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// Поза ставит конечности на плоскость стены, а стена бывает короче плоскости: кончается сверху,
     /// сбоку или снизу под кромкой. Без проверки кисть тянулась выше края, а стопа упиралась в воздух.
     /// Кисть без опоры соскальзывает вниз до верхнего края блока, а если внизу пусто — вбок к телу;
-    /// стопе без опоры поза даёт свисать.
+    /// стопа ищет стену глубже в пределах ноги, а без неё остаётся в позе прыжка.
     /// </remarks>
     public static class WallGrip
     {
@@ -18,12 +18,32 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private const float SEARCH_STEP = 0.1f;
 
+        /// <summary>Шаг поиска стены вглубь, в метрах: мельче шага вдоль стены, чтобы стопа не висела далеко от грани.</summary>
+        private const float DEPTH_STEP = 0.05f;
+
         public static bool HasWallBehind(IWorld world, Vector3 point, Vector3 toWall)
         {
             Vector3 inside = point + toWall * INTO_THE_WALL;
             int3 block = (int3)math.floor((float3)inside);
 
             return world.IsSolid(block);
+        }
+
+        /// <summary>Ближайшая стена дальше точки, не глубже <paramref name="maxDepth"/>: например, стена под карнизом для стопы.</summary>
+        /// <param name="onWall">Точка перед найденной гранью с тем же зазором, что у обычной опоры.</param>
+        public static bool TryFindWallAhead(IWorld world, Vector3 point, Vector3 toWall, float maxDepth, out Vector3 onWall)
+        {
+            for (float depth = 0f; depth <= maxDepth; depth += DEPTH_STEP)
+            {
+                onWall = point + toWall * depth;
+
+                if (HasWallBehind(world, onWall, toWall))
+                    return true;
+            }
+
+            onWall = point;
+
+            return false;
         }
 
         /// <summary>Ближайшая опора для кисти: сама цель, верхний край блока под ней или место ближе к телу.</summary>

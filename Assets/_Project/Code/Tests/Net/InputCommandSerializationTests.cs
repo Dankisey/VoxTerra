@@ -24,7 +24,7 @@ namespace _Project.Code.Tests.Net
         // Номер боевого действия в состоянии — плюс два неупакованных байта.
         // Тик отпускания заряжаемого действия — плюс упакованный байт на этих данных.
         // Лазание: режим, сторона, отпускание пробела, два упакованных тика и две точки подтягивания — плюс 29 байт; сторона начала перехода — ещё байт; точка излома пути — ещё 12.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 143;
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 146;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -115,7 +115,7 @@ namespace _Project.Code.Tests.Net
                     FromWall = ClimbWallSide.PositiveX,
                     HasReleasedJump = true,
                     GrabBlockedUntilTick = 103u,
-                    TransitionStartedAtTick = 97u,
+                    TransitionProgress = 0.375f,
                     TransitionFrom = new float3(0.5f, 11.5f, 1.6f),
                     TransitionVia = new float3(2.41f, 11.5f, 1.6f),
                     TransitionTo = new float3(0.5f, 13f, 2.45f)

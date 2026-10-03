@@ -11,7 +11,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Подтягивание на уступ: вверх до края, потом вперёд на него.</summary>
         Mantling = 2,
 
-        /// <summary>Поворот у выгнутого или вогнутого угла. Потом снова лазание.</summary>
+        /// <summary>Обход выгнутого угла по ребру, пока игрок ведёт тело вбок. Потом снова лазание.</summary>
         Shifting = 3,
 
         /// <summary>Перелезание через карниз в блок: шаг от стены и подъём на его переднюю грань. Потом снова лазание.</summary>
@@ -33,8 +33,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
     /// <summary>Лазание и переходы у стены на границе тика.</summary>
     /// <remarks>
-    /// Переход — заранее проверенный путь от <see cref="TransitionFrom"/> к <see cref="TransitionTo"/>
-    /// по тикам с <see cref="TransitionStartedAtTick"/>: позиция выводится из тика, а не копится, поэтому
+    /// Переход — заранее проверенный путь от <see cref="TransitionFrom"/> к <see cref="TransitionTo"/>:
+    /// позиция выводится из пройденной доли <see cref="TransitionProgress"/>, а не копится, поэтому
     /// переигрывание и зритель ставят тело в ту же точку. Корпус за переход поворачивается от
     /// <see cref="FromWall"/> к <see cref="Wall"/>.
     /// </remarks>
@@ -52,7 +52,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Раньше этого тика схватиться нельзя: отскок иначе тут же цеплялся бы обратно.</summary>
         public uint GrabBlockedUntilTick;
 
-        public uint TransitionStartedAtTick;
+        /// <summary>Какая доля перехода пройдена, от 0 до 1.</summary>
+        /// <remarks>
+        /// Подтягивание прибавляет её само; остальные переходы — только пока игрок держит их направление:
+        /// отпустил — тело стоит, нажал обратное — идёт назад, а на нуле возвращается к прежней стене.
+        /// </remarks>
+        public float TransitionProgress;
+
         public float3 TransitionFrom;
 
         /// <summary>Промежуточная точка пути: у выгнутого угла — ребро, вокруг которого тело поворачивает.</summary>

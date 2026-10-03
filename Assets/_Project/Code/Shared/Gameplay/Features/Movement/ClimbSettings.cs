@@ -40,10 +40,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [SerializeField, Min(0f)] private float _staminaPerHoldingTick;
 
         [Header("Corners and overhangs")]
-        [Tooltip("Ticks a turn around an outer or inner corner takes. The body passes through a diagonal on the way.")]
-        [SerializeField, Min(1)] private int _shiftTicks = 14;
+        [Tooltip("How close a wall at the side must be, in meters, for the body to start turning toward the inner corner. At contact it faces the diagonal.")]
+        [SerializeField, Min(0.05f)] private float _cornerReach = 0.8f;
 
-        [Tooltip("Ticks climbing past a one block overhang takes. Slower than climbing: the body hangs back under the lip.")]
+        [Tooltip("Ticks of held movement climbing past a one block overhang takes. Slower than climbing: the body hangs back under the lip. Letting go stops it, the opposite direction takes it back.")]
         [SerializeField, Min(1)] private int _overhangTicks = 18;
 
         [Tooltip("How far above the bottom of a one block overhang the body is placed in front of it, in meters.")]
@@ -52,7 +52,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Share of the move past an overhang spent going out from the wall; the rest goes up.")]
         [SerializeField, Range(0.1f, 0.9f)] private float _overhangOutShare = 0.6f;
 
-        [Tooltip("Ticks the body hangs flat under an overhang deeper than a block before it falls.")]
+        [Tooltip("Ticks of pushing up under an overhang deeper than a block before the body, going flat, falls. Letting go swings it back to the wall.")]
         [SerializeField, Min(1)] private int _slipTicks = 20;
 
         [Tooltip("How far out from the wall the body swings under a deep overhang before it falls, in meters.")]
@@ -84,7 +84,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float ClimbSideSpeed => _climbSideSpeed;
         public float StaminaPerMovingTick => _staminaPerMovingTick;
         public float StaminaPerHoldingTick => _staminaPerHoldingTick;
-        public int ShiftTicks => _shiftTicks;
+        public float CornerReach => _cornerReach;
         public int OverhangTicks => _overhangTicks;
         public float OverhangLift => _overhangLift;
         public float OverhangOutShare => _overhangOutShare;

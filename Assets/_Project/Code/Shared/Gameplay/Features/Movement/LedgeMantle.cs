@@ -6,7 +6,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     /// <summary>Подтягивание на уступ: проверка, что наверху есть место, и запуск перехода на него.</summary>
     /// <remarks>
     /// Тело сначала поднимается на высоту уступа над своим местом, потом переходит вперёд на него —
-    /// так оно не задевает край. Сам путь по тикам ведёт <see cref="ClimbTransition"/>.
+    /// так оно не задевает край. Сам путь ведёт <see cref="ClimbTransition"/>.
     /// </remarks>
     public static class LedgeMantle
     {
@@ -22,7 +22,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float halfWidth,
             float height,
             float maxHeight,
-            uint tick,
             ref ClimbState climb
         )
         {
@@ -54,7 +53,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             climb.Mode = ClimbMode.Mantling;
             climb.Wall = side;
             climb.FromWall = side;
-            climb.TransitionStartedAtTick = tick;
+            climb.TransitionProgress = 0f;
             climb.TransitionFrom = feet;
             climb.TransitionVia = feet;
             climb.TransitionTo = target;

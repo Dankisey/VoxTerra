@@ -5,12 +5,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
     /// <summary>Переходы лазающего там, где плоская стена кончается: углы и карниз.</summary>
     /// <remarks>
-    /// Стены вокселей сходятся только под прямым углом. Вогнутый угол — поворот на месте к стене,
-    /// в которую упёрся шаг вбок; выгнутый — переход за ребро на боковую грань того же блока, как
-    /// только за край ушла середина тела, а не всё тело: иначе руки держались бы за воздух. Уступ
-    /// стены при движении вбок проходится этими двумя поворотами подряд. Карниз в блок проходится
-    /// в обе стороны: наверх — шагом от стены на его переднюю грань, вниз — под кромку к стене.
-    /// Под карнизом глубже тело срывается. Каждая точка пути проверяется коробкой движения.
+    /// Стены вокселей сходятся только под прямым углом. У вогнутого угла корпус доворачивается
+    /// к боковой стене по мере приближения, а упёршись, лазающий просто продолжает по ней. Выгнутый
+    /// угол — переход за ребро на боковую грань того же блока, как только за край ушла середина
+    /// тела, а не всё тело: иначе руки держались бы за воздух. Уступ стены при движении вбок
+    /// проходится этими двумя поворотами подряд. Карниз в блок проходится в обе стороны: наверх —
+    /// шагом от стены на его переднюю грань, вниз — под кромку к стене. Под карнизом глубже тело
+    /// срывается. Каждая точка пути проверяется коробкой движения.
     /// </remarks>
     public static class ClimbCorners
     {
@@ -35,27 +36,63 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return WallFinder.IsHolding(world, feet, wall, CENTER_HALF_WIDTH, height);
         }
 
-        /// <summary>Вогнутый угол: шаг вбок упёрся в перпендикулярную стену — поворот к ней на месте.</summary>
+        /// <summary>Вогнутый угол: шаг вбок упёрся в перпендикулярную стену — дальше лазание по ней.</summary>
+        /// <remarks>
+        /// Перехода нет: корпус уже довёрнут на диагональ угла (<see cref="InnerCornerTurn"/>), и с
+        /// новой стены он смотрит туда же. Смена стены меняет только то, вдоль чего идёт шаг.
+        /// </remarks>
         /// <param name="along">Куда шагали вдоль стены, единичный вектор по оси.</param>
-        public static bool TryTurnInto(
-            IWorld world,
-            float3 feet,
-            ClimbWallSide wall,
-            float3 along,
-            float halfWidth,
-            float height,
-            uint tick,
-            ref ClimbState climb
-        )
+        public static bool TryTurnInto(IWorld world, float3 feet, float3 along, float halfWidth, float height, ref ClimbState climb)
         {
             ClimbWallSide side = WallFinder.SideOf(along);
 
             if (WallFinder.IsHolding(world, feet, side, halfWidth, height) == false)
                 return false;
 
-            StartTransition(ref climb, ClimbMode.Shifting, wall, side, feet, feet, feet, tick);
+            climb.Wall = side;
+            climb.FromWall = side;
 
             return true;
+        }
+
+        /// <summary>Насколько корпус довёрнут к боковой стене вогнутого угла, в радианах.</summary>
+        /// <remarks>
+        /// Чем ближе боковая стена, тем сильнее поворот: вплотную корпус смотрит в диагональ угла,
+        /// дальше <paramref name="reach"/> — прямо в стену. Со стороны угла руки и ноги начинают
+        /// браться за боковую стену заранее, до того как игрок решит в него повернуть.
+        /// </remarks>
+        public static float InnerCornerTurn(IWorld world, float3 feet, ClimbWallSide wall, float halfWidth, float height, float reach)
+        {
+            float3 alongWall = math.cross(math.up(), WallFinder.DirectionOf(wall));
+            float turnRight = TurnTowardSide(world, feet, wall, alongWall, halfWidth, height, reach);
+            float turnLeft = TurnTowardSide(world, feet, wall, -alongWall, halfWidth, height, reach);
+
+            return turnRight + turnLeft;
+        }
+
+        /// <summary>Есть ли сбоку стена, за которую держатся руки, и сколько до неё от бока тела.</summary>
+        /// <param name="side">Сторона, в которой искать стену, — вдоль основной стены.</param>
+        /// <param name="gap">От бока тела до боковой стены, в метрах.</param>
+        public static bool TryMeasureSideWall(
+            IWorld world,
+            float3 feet,
+            ClimbWallSide side,
+            float halfWidth,
+            float height,
+            float reach,
+            out float gap
+        )
+        {
+            float bodySide = WallFinder.CoordinateAlong(feet, side) + WallFinder.SignOf(side) * halfWidth;
+            float sideFace = WallFinder.FaceCoordinate(feet, side, halfWidth);
+            gap = math.max(0f, math.abs(sideFace - bodySide));
+
+            if (gap > reach)
+                return false;
+
+            float3 atTheSideFace = feet + WallFinder.DirectionOf(side) * gap;
+
+            return WallFinder.IsHolding(world, atTheSideFace, side, halfWidth, height);
         }
 
         /// <summary>Выгнутый угол: середина тела ушла за край стены — переход вокруг ребра на боковую грань.</summary>
@@ -72,7 +109,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float3 along,
             float halfWidth,
             float height,
-            uint tick,
             ref ClimbState climb
         )
         {
@@ -94,7 +130,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             if (canHold == false)
                 return false;
 
-            StartTransition(ref climb, ClimbMode.Shifting, wall, sideFace, feet, pastTheEdge, target, tick);
+            StartTransition(ref climb, ClimbMode.Shifting, wall, sideFace, feet, pastTheEdge, target);
 
             return true;
         }
@@ -107,7 +143,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float halfWidth,
             float height,
             ClimbSettings settings,
-            uint tick,
             ref ClimbState climb
         )
         {
@@ -121,7 +156,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             if (canHold == false)
                 return false;
 
-            StartTransition(ref climb, ClimbMode.PassingOverhang, wall, wall, feet, feet, target, tick);
+            StartTransition(ref climb, ClimbMode.PassingOverhang, wall, wall, feet, feet, target);
 
             return true;
         }
@@ -138,7 +173,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float halfWidth,
             float height,
             ClimbSettings settings,
-            uint tick,
             ref ClimbState climb
         )
         {
@@ -162,7 +196,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             if (canHold == false)
                 return false;
 
-            StartTransition(ref climb, ClimbMode.PassingOverhang, wall, wall, feet, feet, target, tick);
+            StartTransition(ref climb, ClimbMode.PassingOverhang, wall, wall, feet, feet, target);
 
             return true;
         }
@@ -179,7 +213,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float halfWidth,
             float height,
             ClimbSettings settings,
-            uint tick,
             ref ClimbState climb
         )
         {
@@ -190,7 +223,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             if (isSwingFree == false)
                 return false;
 
-            StartTransition(ref climb, ClimbMode.Slipping, wall, wall, feet, feet, swung, tick);
+            StartTransition(ref climb, ClimbMode.Slipping, wall, wall, feet, feet, swung);
 
             return true;
         }
@@ -212,6 +245,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return feet.y + height;
         }
 
+        /// <summary>Половина прямого угла к боковой стене, ослабленная расстоянием до неё.</summary>
+        private static float TurnTowardSide(
+            IWorld world,
+            float3 feet,
+            ClimbWallSide wall,
+            float3 direction,
+            float halfWidth,
+            float height,
+            float reach
+        )
+        {
+            ClimbWallSide side = WallFinder.SideOf(direction);
+
+            if (TryMeasureSideWall(world, feet, side, halfWidth, height, reach, out float gap) == false)
+                return 0f;
+
+            float closeness = 1f - gap / reach;
+
+            return WallFinder.TurnBetween(wall, side) * HALF * closeness;
+        }
+
         private static void StartTransition(
             ref ClimbState climb,
             ClimbMode mode,
@@ -219,14 +273,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             ClimbWallSide toWall,
             float3 from,
             float3 via,
-            float3 to,
-            uint tick
+            float3 to
         )
         {
             climb.Mode = mode;
             climb.FromWall = fromWall;
             climb.Wall = toWall;
-            climb.TransitionStartedAtTick = tick;
+            climb.TransitionProgress = 0f;
             climb.TransitionFrom = from;
             climb.TransitionVia = via;
             climb.TransitionTo = to;

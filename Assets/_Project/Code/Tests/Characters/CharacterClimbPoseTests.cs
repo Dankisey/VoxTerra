@@ -41,6 +41,23 @@ namespace _Project.Code.Tests.Characters
         /// <summary>Сколько от кости головы до стены нужно, чтобы лицо в неё не уходило: полголовы и запас.</summary>
         private const float HEAD_CLEARANCE = 0.2f;
 
+        /// <summary>С какого расстояния до боковой стены угла за неё берутся: как в настройках лазания по умолчанию.</summary>
+        private const float CORNER_REACH = 0.8f;
+
+        /// <summary>Где поставить корень, чтобы бок тела был у боковой стены угла в 0.1 м.</summary>
+        private const float NEAR_SIDE_WALL_X = 0.5f;
+
+        private const int SIDE_WALL_X = 1;
+
+        /// <summary>Насколько кисть на боковой стене должна отступить от основной.</summary>
+        private const float CORNER_BACK = 0.1f;
+
+        private static readonly MovementBody Shape = new MovementBody
+        {
+            Radius = WALL_DISTANCE,
+            Height = MovementTestWorld.CHARACTER_HEIGHT
+        };
+
         private static readonly CreatureBone[] _hands = { CreatureBone.LeftHand, CreatureBone.RightHand };
 
         private static readonly CreatureBone[] _limbs =
@@ -135,7 +152,7 @@ namespace _Project.Code.Tests.Characters
                 _root.transform.position += Vector3.up * climbStep;
                 _pose.RestorePose(_rig);
                 _pose.Advance(climb, _root.transform.position, FRAME, _settings);
-                _pose.Apply(_rig, _body, WALL_DISTANCE, _settings, null);
+                _pose.Apply(_rig, _body, Shape, _settings, null, CORNER_REACH);
 
                 foreach (CreatureBone hand in _hands)
                 {
@@ -182,6 +199,25 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
+        public void NearAnInnerCorner_NearSideHandAlreadyTakesTheSideWall()
+        {
+            using MovementTestWorld world = new MovementTestWorld();
+            int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+            int top = bottom + 3;
+            world.PlaceWall(new int3(-3, bottom, WALL_FACE_Z), new int3(3, top, WALL_FACE_Z + 2), BlockType.Stone);
+            world.PlaceWall(new int3(SIDE_WALL_X, bottom, WALL_FACE_Z - 3), new int3(SIDE_WALL_X + 2, top, WALL_FACE_Z - 1), BlockType.Stone);
+            _root.transform.position = new Vector3(NEAR_SIDE_WALL_X, MovementTestWorld.GROUND_HEIGHT, WALL_FACE_Z - WALL_DISTANCE);
+
+            SettlePose(Climbing(), world);
+
+            Vector3 rightHand = _rig.BoneOf(CreatureBone.RightHand).position;
+            Vector3 leftHand = _rig.BoneOf(CreatureBone.LeftHand).position;
+            Assert.That(SIDE_WALL_X - rightHand.x, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), "кисть со стороны угла на боковой стене");
+            Assert.That(WALL_FACE_Z - rightHand.z, Is.GreaterThan(CORNER_BACK), "и отступила от основной стены");
+            Assert.That(WALL_FACE_Z - leftHand.z, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), "дальняя кисть осталась на основной стене");
+        }
+
+        [Test]
         public void ReleasedPose_ReturnsEveryLimbToTheOrdinaryPose()
         {
             Vector3[] ordinary = LimbPositions();
@@ -202,7 +238,7 @@ namespace _Project.Code.Tests.Characters
             {
                 _pose.RestorePose(_rig);
                 _pose.Advance(climb, _root.transform.position, FRAME, _settings);
-                _pose.Apply(_rig, _body, WALL_DISTANCE, _settings, world);
+                _pose.Apply(_rig, _body, Shape, _settings, world, CORNER_REACH);
             }
         }
 

@@ -21,6 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         private const float FACE_TOLERANCE = 0.01f;
 
         private const float HALF = 0.5f;
+        private const float FULL_TURN = 2f * math.PI;
 
         /// <summary>Сторона стены, в которую тело упирается движением; сильнейшая ось проверяется первой.</summary>
         public static bool TryFindPushedWall(
@@ -154,6 +155,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float3 toWall = DirectionOf(side);
 
             return math.atan2(toWall.x, toWall.z);
+        }
+
+        /// <summary>Поворот корпуса от одной стены к другой по короткой дуге, в радианах.</summary>
+        public static float TurnBetween(ClimbWallSide from, ClimbWallSide to)
+        {
+            float difference = YawFacing(to) - YawFacing(from);
+
+            return difference - FULL_TURN * math.round(difference / FULL_TURN);
         }
 
         private static bool IsAlongX(ClimbWallSide side)
