@@ -49,10 +49,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("How far above the bottom of a one block overhang the body is placed in front of it, in meters.")]
         [SerializeField, Min(0.05f)] private float _overhangLift = 0.5f;
 
-        [Tooltip("Share of the move past an overhang spent going out from the wall; the rest goes up.")]
-        [SerializeField, Range(0.1f, 0.9f)] private float _overhangOutShare = 0.6f;
+        [Tooltip("Share of the move past a one block overhang spent gathering under it against the wall before swinging out. Arms are too short to hold the lip from below, so the body stays on the wall and then lunges.")]
+        [SerializeField, Range(0f, 0.8f)] private float _overhangGatherShare = 0.4f;
 
-        [Tooltip("Ticks of pushing up under an overhang deeper than a block before the body, going flat, falls. Letting go swings it back to the wall.")]
+        [Tooltip("Share of the swing past an overhang, after gathering, spent going out from the wall; the rest goes up. Small means a quick lunge.")]
+        [SerializeField, Range(0.1f, 0.9f)] private float _overhangOutShare = 0.4f;
+
+        [Tooltip("Ticks of pushing up under an overhang deeper than a block for the body to tilt from the wall to flat; flat, it falls. Letting go holds the tilt, pushing down swings it back.")]
         [SerializeField, Min(1)] private int _slipTicks = 20;
 
         [Tooltip("How far out from the wall the body swings under a deep overhang before it falls, in meters.")]
@@ -87,6 +90,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float CornerReach => _cornerReach;
         public int OverhangTicks => _overhangTicks;
         public float OverhangLift => _overhangLift;
+        public float OverhangGatherShare => _overhangGatherShare;
         public float OverhangOutShare => _overhangOutShare;
         public int SlipTicks => _slipTicks;
         public float SlipDistance => _slipDistance;

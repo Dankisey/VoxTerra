@@ -153,8 +153,8 @@ namespace _Project.Code.Tests.Characters
                 for (int frame = 0; frame < FRAMES_PER_TICK; frame++)
                 {
                     _pose.RestorePose(_rig);
-                    _pose.Advance(state.Climb, _root.transform.position, SimulationTimeFrame(), _poseSettings);
-                    _pose.Apply(_rig, _body, _shape, _poseSettings, _world, _climb.CornerReach);
+                    _pose.Advance(state.Climb, _root.transform.position, _root.transform.rotation, SimulationTimeFrame(), _poseSettings);
+                    _pose.Apply(_rig, _body, _shape, _poseSettings, _world);
 
                     foreach (CreatureBone bone in _bones)
                     {

@@ -47,10 +47,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                     return VerticalThenHorizontal(from, to, progress, settings.MantleRiseShare);
 
                 case ClimbMode.PassingOverhang when isGoingDown:
-                    return VerticalThenHorizontal(from, to, progress, WHOLE - settings.OverhangOutShare);
+                    return PastOverhang(to, from, WHOLE - progress, settings);
 
                 case ClimbMode.PassingOverhang:
-                    return HorizontalThenVertical(from, to, progress, settings.OverhangOutShare);
+                    return PastOverhang(from, to, progress, settings);
 
                 case ClimbMode.Shifting:
                     return AlongBentPath(from, climb.TransitionVia, to, progress);
@@ -88,8 +88,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         }
 
         /// <remarks>
-        /// Срыв под глубоким карнизом развивается, пока игрок давит вверх, а без этого откатывается к стене.
-        /// Обход угла идёт со скоростью лазания вбок по длине ломаной.
+        /// Доля срыва под глубоким карнизом — наклон тела до горизонтали: растёт, пока игрок давит вверх,
+        /// стоит без ввода и убывает вниз. Обход угла идёт со скоростью лазания вбок по длине ломаной.
         /// </remarks>
         private static float ProgressStep(ClimbState climb, float2 moveAxis, ClimbSettings settings)
         {
@@ -105,9 +105,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                     return forward / settings.OverhangTicks;
 
                 case ClimbMode.Slipping:
-                    float push = moveAxis.y > 0f ? WHOLE : -WHOLE;
-
-                    return push / settings.SlipTicks;
+                    return moveAxis.y / settings.SlipTicks;
 
                 case ClimbMode.Shifting:
                     float pathLength = math.distance(climb.TransitionFrom, climb.TransitionVia) + math.distance(climb.TransitionVia, climb.TransitionTo);
@@ -118,6 +116,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 default:
                     return NONE;
             }
+        }
+
+        /// <summary>Ступни на пути мимо карниза в блок: 0 — под ним у стены, 1 — на его передней грани.</summary>
+        /// <remarks>
+        /// Спуск — тот же путь в обратную сторону. Сначала тело собирается у стены и стоит на месте:
+        /// руки коротки, чтобы держаться за карниз снизу. Потом рывком уходит от стены и поднимается.
+        /// </remarks>
+        private static float3 PastOverhang(float3 underLip, float3 onLipFace, float share, ClimbSettings settings)
+        {
+            float gather = settings.OverhangGatherShare;
+
+            if (share <= gather)
+                return underLip;
+
+            float swing = (share - gather) / (WHOLE - gather);
+
+            return HorizontalThenVertical(underLip, onLipFace, swing, settings.OverhangOutShare);
         }
 
         /// <summary>Точка на ломаной «начало — излом — конец» по доле её длины.</summary>

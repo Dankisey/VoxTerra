@@ -419,7 +419,7 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void DeepOverhang_LettingGoBeforeTheFall_SwingsBackToTheWall()
+        public void DeepOverhang_LettingGoHoldsTheTilt_AndPushingDownSwingsBack()
         {
             PlaceWall(ENDLESS_WALL_HEIGHT);
             PlaceOverhang(2);
@@ -430,10 +430,17 @@ namespace _Project.Code.Tests.Movement
 
             state = StepMany(state, Forward, true, TRANSITION_PART_TICKS);
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping));
+            float tilt = state.Climb.TransitionProgress;
 
-            state = StepMany(state, float2.zero, true, _climb.SlipTicks);
+            state = StepMany(state, float2.zero, true, LONG_RUN_TICKS);
 
-            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing), "отпустил вверх — тело вернулось к стене, а не сорвалось");
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping), "отпустил — тело не падает и не возвращается");
+            Assert.That(state.Climb.TransitionProgress, Is.EqualTo(tilt), "наклон запомнен");
+
+            for (int index = 0; index < _climb.SlipTicks && state.Climb.Mode == ClimbMode.Slipping; index++)
+                state = Step(state, Backward, true);
+
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing), "вниз — тело вернулось к стене");
             Assert.That(state.Climb.Wall, Is.EqualTo(ClimbWallSide.PositiveZ));
         }
 

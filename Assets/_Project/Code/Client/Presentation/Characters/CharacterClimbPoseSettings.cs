@@ -43,9 +43,6 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How far the hands and feet stop short of the wall face, in meters.")]
         [SerializeField, Min(0f)] private float _offWall = 0.05f;
 
-        [Tooltip("How far back from the main wall a hand or foot takes the side wall of an inner corner, in meters.")]
-        [SerializeField, Min(0f)] private float _cornerLimbBack = 0.2f;
-
         [Tooltip("Path along the wall, in meters, for one hand to grab again. Longer means fewer, bigger moves.")]
         [SerializeField, Min(0.1f)] private float _stride = 1f;
 
@@ -79,7 +76,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public float FootSide => _footSide;
         public float FootRaise => _footRaise;
         public float OffWall => _offWall;
-        public float CornerLimbBack => _cornerLimbBack;
         public float Stride => _stride;
         public float PlantShare => _plantShare;
         public float SurgeHeight => _surgeHeight;

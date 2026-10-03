@@ -41,16 +41,16 @@ namespace _Project.Code.Tests.Characters
         /// <summary>Сколько от кости головы до стены нужно, чтобы лицо в неё не уходило: полголовы и запас.</summary>
         private const float HEAD_CLEARANCE = 0.2f;
 
-        /// <summary>С какого расстояния до боковой стены угла за неё берутся: как в настройках лазания по умолчанию.</summary>
-        private const float CORNER_REACH = 0.8f;
-
-        /// <summary>Где поставить корень, чтобы бок тела был у боковой стены угла в 0.1 м.</summary>
-        private const float NEAR_SIDE_WALL_X = 0.5f;
+        /// <summary>Корень вплотную к обеим стенам вогнутого угла: бок и перед тела касаются их.</summary>
+        private const float IN_THE_CORNER = 0.6f;
 
         private const int SIDE_WALL_X = 1;
 
-        /// <summary>Насколько кисть на боковой стене должна отступить от основной.</summary>
-        private const float CORNER_BACK = 0.1f;
+        /// <summary>Курс в диагональ угла: так его доворачивает симуляция вплотную к боковой стене.</summary>
+        private const float CORNER_DIAGONAL_DEGREES = 45f;
+
+        /// <summary>Насколько тело поворачивается на месте, пока стоящая кисть держит опору.</summary>
+        private const float TURN_ON_THE_SPOT_DEGREES = 30f;
 
         private static readonly MovementBody Shape = new MovementBody
         {
@@ -151,8 +151,8 @@ namespace _Project.Code.Tests.Characters
             {
                 _root.transform.position += Vector3.up * climbStep;
                 _pose.RestorePose(_rig);
-                _pose.Advance(climb, _root.transform.position, FRAME, _settings);
-                _pose.Apply(_rig, _body, Shape, _settings, null, CORNER_REACH);
+                _pose.Advance(climb, _root.transform.position, _root.transform.rotation, FRAME, _settings);
+                _pose.Apply(_rig, _body, Shape, _settings, null);
 
                 foreach (CreatureBone hand in _hands)
                 {
@@ -199,22 +199,42 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void NearAnInnerCorner_NearSideHandAlreadyTakesTheSideWall()
+        public void InAnInnerCorner_EachHandTakesTheWallInFrontOfIt()
         {
             using MovementTestWorld world = new MovementTestWorld();
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             int top = bottom + 3;
             world.PlaceWall(new int3(-3, bottom, WALL_FACE_Z), new int3(3, top, WALL_FACE_Z + 2), BlockType.Stone);
             world.PlaceWall(new int3(SIDE_WALL_X, bottom, WALL_FACE_Z - 3), new int3(SIDE_WALL_X + 2, top, WALL_FACE_Z - 1), BlockType.Stone);
-            _root.transform.position = new Vector3(NEAR_SIDE_WALL_X, MovementTestWorld.GROUND_HEIGHT, WALL_FACE_Z - WALL_DISTANCE);
+            _root.transform.SetPositionAndRotation(
+                new Vector3(IN_THE_CORNER, MovementTestWorld.GROUND_HEIGHT, IN_THE_CORNER),
+                Quaternion.Euler(0f, CORNER_DIAGONAL_DEGREES, 0f)
+            );
 
             SettlePose(Climbing(), world);
 
             Vector3 rightHand = _rig.BoneOf(CreatureBone.RightHand).position;
             Vector3 leftHand = _rig.BoneOf(CreatureBone.LeftHand).position;
-            Assert.That(SIDE_WALL_X - rightHand.x, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), "кисть со стороны угла на боковой стене");
-            Assert.That(WALL_FACE_Z - rightHand.z, Is.GreaterThan(CORNER_BACK), "и отступила от основной стены");
-            Assert.That(WALL_FACE_Z - leftHand.z, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), "дальняя кисть осталась на основной стене");
+            Assert.That(SIDE_WALL_X - rightHand.x, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), "правая кисть на боковой стене");
+            Assert.That(WALL_FACE_Z - rightHand.z, Is.GreaterThan(WALL_TOLERANCE), "и не на основной");
+            Assert.That(WALL_FACE_Z - leftHand.z, Is.InRange(-WALL_TOLERANCE, WALL_TOLERANCE), "левая кисть на основной стене");
+        }
+
+        [Test]
+        public void PlantedHand_StaysPutWhileTheBodyTurns()
+        {
+            using MovementTestWorld world = new MovementTestWorld();
+            int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+            world.PlaceWall(new int3(-3, bottom, WALL_FACE_Z), new int3(3, bottom + 3, WALL_FACE_Z + 2), BlockType.Stone);
+            _root.transform.position = new Vector3(0.5f, MovementTestWorld.GROUND_HEIGHT, WALL_FACE_Z - WALL_DISTANCE);
+            SettlePose(Climbing(), world);
+            Vector3 leftHandBefore = _rig.BoneOf(CreatureBone.LeftHand).position;
+
+            _root.transform.rotation = Quaternion.Euler(0f, TURN_ON_THE_SPOT_DEGREES, 0f);
+            SettlePose(Climbing(), world);
+
+            Vector3 leftHandAfter = _rig.BoneOf(CreatureBone.LeftHand).position;
+            Assert.That(Vector3.Distance(leftHandAfter, leftHandBefore), Is.LessThan(WALL_TOLERANCE), "стоящая кисть не едет вместе с поворотом тела");
         }
 
         [Test]
@@ -237,8 +257,8 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 0; frame < FADE_FRAMES; frame++)
             {
                 _pose.RestorePose(_rig);
-                _pose.Advance(climb, _root.transform.position, FRAME, _settings);
-                _pose.Apply(_rig, _body, Shape, _settings, world, CORNER_REACH);
+                _pose.Advance(climb, _root.transform.position, _root.transform.rotation, FRAME, _settings);
+                _pose.Apply(_rig, _body, Shape, _settings, world);
             }
         }
 

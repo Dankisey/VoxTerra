@@ -12,7 +12,22 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Находит расстояние до первой твёрдой клетки в пределах луча.</summary>
         public static bool TryFirstSolid(IWorld world, float3 origin, float3 direction, float maxDistance, out float distance)
         {
+            return TryFirstSolid(world, origin, direction, maxDistance, out distance, out _);
+        }
+
+        /// <summary>То же, что и без нормали, плюс грань, через которую луч вошёл в клетку.</summary>
+        /// <param name="faceNormal">Нормаль этой грани, смотрит навстречу лучу; нулевая, если начало луча уже в твёрдой клетке.</param>
+        public static bool TryFirstSolid(
+            IWorld world,
+            float3 origin,
+            float3 direction,
+            float maxDistance,
+            out float distance,
+            out float3 faceNormal
+        )
+        {
             distance = 0f;
+            faceNormal = float3.zero;
 
             float length = math.length(direction);
             bool isRayEmpty = length <= DIRECTION_EPSILON || maxDistance < 0f;
@@ -42,7 +57,11 @@ namespace _Project.Code.Shared.Combat
                 distance = nextDistance;
 
                 if (world.IsSolid(cell))
+                {
+                    faceNormal[axis] = -step[axis];
+
                     return true;
+                }
 
                 next[axis] += delta[axis];
             }

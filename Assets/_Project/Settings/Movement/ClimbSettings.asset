@@ -25,7 +25,8 @@ MonoBehaviour:
   _cornerReach: 0.8
   _overhangTicks: 18
   _overhangLift: 0.5
-  _overhangOutShare: 0.6
+  _overhangGatherShare: 0.4
+  _overhangOutShare: 0.4
   _slipTicks: 20
   _slipDistance: 0.6
   _slipGrabBlockTicks: 15

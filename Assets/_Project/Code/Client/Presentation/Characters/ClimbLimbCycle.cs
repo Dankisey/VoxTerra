@@ -23,8 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <param name="plantShare">Доля цикла, в которой конечность стоит на опоре.</param>
         public static float HeightOffset(float pathMeters, float phaseShift, float stride, float plantShare)
         {
-            float phase = pathMeters / stride + phaseShift;
-            float share = phase - math.floor(phase);
+            float share = CycleShare(pathMeters, phaseShift, stride);
             float plantedTravel = stride * plantShare;
 
             if (share < plantShare)
@@ -33,6 +32,20 @@ namespace _Project.Code.Client.Presentation.Characters
             float reach = (share - plantShare) / (1f - plantShare);
 
             return plantedTravel * (math.smoothstep(0f, 1f, reach) - HALF);
+        }
+
+        /// <summary>Стоит ли конечность на опоре, а не тянется к следующей.</summary>
+        public static bool IsPlanted(float pathMeters, float phaseShift, float stride, float plantShare)
+        {
+            return CycleShare(pathMeters, phaseShift, stride) < plantShare;
+        }
+
+        /// <summary>Какая доля перехвата пройдена: 0 — конечность только оторвалась, 1 — берётся за новую опору.</summary>
+        public static float SwingShare(float pathMeters, float phaseShift, float stride, float plantShare)
+        {
+            float share = CycleShare(pathMeters, phaseShift, stride);
+
+            return math.saturate((share - plantShare) / (1f - plantShare));
         }
 
         /// <summary>Насколько тело отстаёт от ровного подъёма (минус) или обгоняет его (плюс), в метрах.</summary>
@@ -47,6 +60,13 @@ namespace _Project.Code.Client.Presentation.Characters
             float lead = math.smoothstep(0f, 1f, share) - share;
 
             return surgeHeight * lead / SURGE_PEAK;
+        }
+
+        private static float CycleShare(float pathMeters, float phaseShift, float stride)
+        {
+            float phase = pathMeters / stride + phaseShift;
+
+            return phase - math.floor(phase);
         }
     }
 }
