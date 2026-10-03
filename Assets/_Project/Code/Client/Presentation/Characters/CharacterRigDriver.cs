@@ -117,7 +117,7 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceActionPose(character, rigTransform, poses, stanceYaw);
             PlaceFeet(character, rigTransform, body, poses);
             ApplyDamageReaction(character, rig, Time.unscaledTime);
-            character.ClimbPose.Apply(rig, body, character.Shape.Radius, _settings.Body.ClimbPose);
+            character.ClimbPose.Apply(rig, body, character.Shape.Radius, _settings.Body.ClimbPose, _world);
             character.StaggerPose.Apply(rig, body, _settings.Body.StaggerPose, _world);
             DriveStaggeredHead(character, isStaggered, isDead, deltaTime);
         }

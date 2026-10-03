@@ -56,6 +56,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             climb.FromWall = side;
             climb.TransitionStartedAtTick = tick;
             climb.TransitionFrom = feet;
+            climb.TransitionVia = feet;
             climb.TransitionTo = target;
 
             return true;

@@ -20,6 +20,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Допуск, с которым передняя грань тела считается прижатой к стене.</summary>
         private const float FACE_TOLERANCE = 0.01f;
 
+        private const float HALF = 0.5f;
+
         /// <summary>Сторона стены, в которую тело упирается движением; сильнейшая ось проверяется первой.</summary>
         public static bool TryFindPushedWall(
             IWorld world,
@@ -55,6 +57,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             side = ClimbWallSide.None;
 
             return false;
+        }
+
+        /// <summary>Держится ли тело за стену руками: есть ли стена перед верхней половиной тела.</summary>
+        /// <remarks>
+        /// Касание всей коробкой засчитывало и кромку у макушки, и блок у ступней — тогда лазающий
+        /// висел на воздухе. Держат руки, а они у верхней половины; ноги могут и свисать.
+        /// </remarks>
+        public static bool IsHolding(IWorld world, float3 feet, ClimbWallSide side, float halfWidth, float height)
+        {
+            float halfHeight = height * HALF;
+
+            return IsTouching(world, feet + math.up() * halfHeight, side, halfWidth, halfHeight);
         }
 
         public static bool IsTouching(IWorld world, float3 feet, ClimbWallSide side, float halfWidth, float height)

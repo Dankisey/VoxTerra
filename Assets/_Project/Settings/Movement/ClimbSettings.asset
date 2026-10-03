@@ -13,14 +13,16 @@ MonoBehaviour:
   m_Name: ClimbSettings
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Movement.ClimbSettings
   _mantleMaxHeight: 2
-  _climbTopMantleHeight: 1.25
+  _climbTopMantleHeight: 1.6
   _mantleTicks: 12
+  _highMantleHeight: 1.5
+  _highMantleTicks: 20
   _mantleRiseShare: 0.6
   _climbUpSpeed: 2
   _climbSideSpeed: 1.5
   _staminaPerMovingTick: 0.75
   _staminaPerHoldingTick: 0
-  _shiftTicks: 6
+  _shiftTicks: 14
   _overhangTicks: 18
   _overhangLift: 0.5
   _overhangOutShare: 0.6

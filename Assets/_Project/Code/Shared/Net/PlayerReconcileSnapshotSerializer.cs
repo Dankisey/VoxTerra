@@ -165,6 +165,7 @@ namespace _Project.Code.Shared.Net
                 && left.GrabBlockedUntilTick == right.GrabBlockedUntilTick
                 && left.TransitionStartedAtTick == right.TransitionStartedAtTick
                 && left.TransitionFrom.Equals(right.TransitionFrom)
+                && left.TransitionVia.Equals(right.TransitionVia)
                 && left.TransitionTo.Equals(right.TransitionTo);
         }
 
@@ -177,6 +178,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteUInt32(climb.GrabBlockedUntilTick);
             writer.WriteUInt32(climb.TransitionStartedAtTick);
             WriteFloat3(writer, climb.TransitionFrom);
+            WriteFloat3(writer, climb.TransitionVia);
             WriteFloat3(writer, climb.TransitionTo);
         }
 
@@ -191,6 +193,7 @@ namespace _Project.Code.Shared.Net
                 GrabBlockedUntilTick = reader.ReadUInt32(),
                 TransitionStartedAtTick = reader.ReadUInt32(),
                 TransitionFrom = ReadFloat3(reader),
+                TransitionVia = ReadFloat3(reader),
                 TransitionTo = ReadFloat3(reader)
             };
         }

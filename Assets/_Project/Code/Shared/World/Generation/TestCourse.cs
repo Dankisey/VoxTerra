@@ -29,8 +29,8 @@ namespace _Project.Code.Shared.World.Generation
         /// <summary>У этой стены перед гранью висит карниз в блок.</summary>
         private const int OVERHANG_WALL_INDEX = 5;
 
-        /// <summary>Высота нижней грани карниза над площадкой, в блоках.</summary>
-        private const int OVERHANG_HEIGHT = 4;
+        /// <summary>Высота нижней грани карниза над площадкой, в блоках: из прыжка до него не дотянуться, только долезть.</summary>
+        private const int OVERHANG_HEIGHT = 6;
 
         private const int SHALLOW_OVERHANG_DEPTH = 1;
         private const int DEEP_OVERHANG_DEPTH = 2;
@@ -41,7 +41,7 @@ namespace _Project.Code.Shared.World.Generation
         private static readonly int[] _wallStarts = { 8, 16, 24, 32, 42, 54 };
 
         /// <summary>Высоты тех же стен над площадкой, в блоках.</summary>
-        private static readonly int[] _wallHeights = { 1, 2, 3, 6, 14, 8 };
+        private static readonly int[] _wallHeights = { 1, 2, 3, 6, 14, 10 };
 
         public static bool IsOn(TerrainParams terrain)
         {

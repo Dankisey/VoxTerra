@@ -35,6 +35,8 @@ namespace _Project.Code.Tests.Movement
 
         private static readonly float2 Forward = new float2(0f, 1f);
         private static readonly float2 Sideways = new float2(1f, 0f);
+        private static readonly float2 Backward = new float2(0f, -1f);
+        private const int UNDER_OVERHANG_TICKS = 30;
 
         private MovementTestWorld _world;
         private ClimbSettings _climb;
@@ -327,11 +329,59 @@ namespace _Project.Code.Tests.Movement
             Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
         }
 
+        [Test]
+        public void ClimbingDownTheOverhangFace_GoesBackUnderItToTheWall()
+        {
+            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceOverhang(1);
+            PlayerSimulationState state = Standing();
+            bool hasPassedUp = false;
+
+            for (int index = 0; index < LONG_RUN_TICKS && (hasPassedUp == false || state.Climb.Mode != ClimbMode.Climbing); index++)
+            {
+                state = Step(state, Forward, true);
+                hasPassedUp |= state.Climb.Mode == ClimbMode.PassingOverhang;
+            }
+
+            Assert.That(hasPassedUp, Is.True);
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
+            bool hasGoneUnder = false;
+
+            for (int index = 0; index < UNDER_OVERHANG_TICKS; index++)
+            {
+                state = Step(state, Backward, true);
+                hasGoneUnder |= state.Climb.Mode == ClimbMode.PassingOverhang && state.Climb.TransitionTo.y < state.Climb.TransitionFrom.y;
+                AssertOutsideBlocks(state);
+            }
+
+            float wallFront = WALL_Z - MovementTestWorld.CHARACTER_RADIUS;
+            Assert.That(hasGoneUnder, Is.True, "спуск ушёл под кромку");
+            Assert.That(state.Movement.Position.z, Is.EqualTo(wallFront).Within(WallFinder.PROBE_DISTANCE), "тело снова у стены под карнизом");
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
+        }
+
+        [Test]
+        public void PullUp_SlowsDownAboveNeckHeight()
+        {
+            int lowLedge = ClimbTransition.MantleTicksFor(_climb.HighMantleHeight - 0.5f, _climb);
+            int neckLedge = ClimbTransition.MantleTicksFor(_climb.HighMantleHeight, _climb);
+            int highestLedge = ClimbTransition.MantleTicksFor(_climb.MantleMaxHeight, _climb);
+
+            Assert.That(lowLedge, Is.EqualTo(_climb.MantleTicks));
+            Assert.That(neckLedge, Is.EqualTo(_climb.MantleTicks));
+            Assert.That(highestLedge, Is.EqualTo(_climb.HighMantleTicks));
+            Assert.That(highestLedge, Is.GreaterThan(neckLedge));
+        }
+
         private void AssertOutsideBlocks(PlayerSimulationState state)
         {
             bool isInsideBlocks = VoxelBox.IsBlocked(_world, state.Movement.Position, _body.Radius, _body.Height, out _, out _);
 
             Assert.That(isInsideBlocks, Is.False, $"тело в блоках на {state.Movement.Position}");
+
+            bool isClimbing = state.Climb.Mode == ClimbMode.Climbing;
+            bool isHolding = WallFinder.IsHolding(_world, state.Movement.Position, state.Climb.Wall, _body.Radius, _body.Height);
+            Assert.That(isClimbing == false || isHolding, Is.True, $"лазание по воздуху на {state.Movement.Position}");
         }
 
         /// <summary>Слой карниза перед стеной на высоте <see cref="OVERHANG_HEIGHT"/> над полом, заданной глубины.</summary>
@@ -368,12 +418,16 @@ namespace _Project.Code.Tests.Movement
             return state;
         }
 
+        /// <remarks>Каждый тик каждого сценария заодно проверяет, что тело не в блоках и не лезет по воздуху.</remarks>
         private PlayerSimulationState Step(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld)
         {
             _tick++;
             InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, isJumpHeld);
+            PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, DodgeDefinition.Default);
 
-            return PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, DodgeDefinition.Default);
+            AssertOutsideBlocks(next);
+
+            return next;
         }
 
         /// <summary>Стена поперёк пути вперёд, по <see cref="WALL_Z"/>, заданной высоты над полом.</summary>

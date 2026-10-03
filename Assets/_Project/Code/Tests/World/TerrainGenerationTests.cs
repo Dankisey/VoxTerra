@@ -334,7 +334,7 @@ namespace _Project.Code.Tests.World
             TerrainParams course = Terrain;
             course.TestCourse = TestCourse.ON;
             int pad = TerrainShape.TestCoursePadHeight(GOLDEN_SEED, Terrain);
-            int overhangY = pad + 4;
+            int overhangY = pad + 6;
 
             Assert.That(IsSolidInCourse(new int3(53, overhangY, -3), course), Is.True, "карниз в блок");
             Assert.That(IsSolidInCourse(new int3(52, overhangY, -3), course), Is.False, "карниз в блок не глубже");

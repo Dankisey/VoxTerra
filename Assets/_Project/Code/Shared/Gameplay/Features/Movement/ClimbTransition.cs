@@ -4,9 +4,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
     /// <summary>Путь ступней и курс корпуса во время перехода у стены, по тикам с его начала.</summary>
     /// <remarks>
-    /// Подтягивание идёт сначала вверх, потом вперёд; перелезание через карниз — сначала от стены,
-    /// потом вверх; поворот у угла и срыв — прямо. Каждая часть разгоняется и тормозит (smoothstep):
-    /// рывок с остановкой читается как усилие рук, ровный ход — как скольжение по рельсе.
+    /// Подтягивание идёт сначала вверх, потом вперёд; перелезание через карниз наверх — сначала от
+    /// стены, потом вверх, а спуск под него — сначала вниз, потом к стене. Поворот у угла идёт через
+    /// точку излома: вдоль грани до ребра и вокруг него, а корпус за это время проходит диагональ.
+    /// Каждая часть разгоняется и тормозит (smoothstep): рывок с остановкой читается как усилие рук,
+    /// ровный ход — как скольжение по рельсе.
     /// </remarks>
     public static class ClimbTransition
     {
@@ -25,7 +27,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         {
             uint elapsedTicks = tick - climb.TransitionStartedAtTick + 1u;
 
-            return math.saturate(elapsedTicks / (float)TicksOf(climb.Mode, settings));
+            return math.saturate(elapsedTicks / (float)TicksOf(climb, settings));
         }
 
         /// <param name="isFinished">Переход закончен: тело в конечной точке.</param>
@@ -34,6 +36,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float progress = ProgressAt(climb, tick, settings);
             float3 from = climb.TransitionFrom;
             float3 to = climb.TransitionTo;
+            bool isGoingDown = to.y < from.y;
 
             isFinished = progress >= 1f;
 
@@ -42,8 +45,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 case ClimbMode.Mantling:
                     return VerticalThenHorizontal(from, to, progress, settings.MantleRiseShare);
 
+                case ClimbMode.PassingOverhang when isGoingDown:
+                    return VerticalThenHorizontal(from, to, progress, 1f - settings.OverhangOutShare);
+
                 case ClimbMode.PassingOverhang:
                     return HorizontalThenVertical(from, to, progress, settings.OverhangOutShare);
+
+                case ClimbMode.Shifting:
+                    return AlongBentPath(from, climb.TransitionVia, to, math.smoothstep(0f, 1f, progress));
 
                 default:
                     return math.lerp(from, to, math.smoothstep(0f, 1f, progress));
@@ -61,12 +70,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return fromYaw + shortestTurn * eased;
         }
 
-        private static int TicksOf(ClimbMode mode, ClimbSettings settings)
+        /// <summary>Сколько тиков подтягивание на уступ этой высоты над ступнями.</summary>
+        /// <remarks>До шеи — быстро; выше тело тянут почти одни руки, и время растёт ровно до предела подтягивания.</remarks>
+        public static int MantleTicksFor(float rise, ClimbSettings settings)
         {
-            switch (mode)
+            float highShare = math.saturate(math.unlerp(settings.HighMantleHeight, settings.MantleMaxHeight, rise));
+            float ticks = math.lerp(settings.MantleTicks, settings.HighMantleTicks, highShare);
+
+            return (int)math.round(ticks);
+        }
+
+        private static int TicksOf(ClimbState climb, ClimbSettings settings)
+        {
+            switch (climb.Mode)
             {
                 case ClimbMode.Mantling:
-                    return settings.MantleTicks;
+                    return MantleTicksFor(climb.TransitionTo.y - climb.TransitionFrom.y, settings);
 
                 case ClimbMode.PassingOverhang:
                     return settings.OverhangTicks;
@@ -77,6 +96,25 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 default:
                     return settings.ShiftTicks;
             }
+        }
+
+        /// <summary>Точка на ломаной «начало — излом — конец» по доле её длины.</summary>
+        private static float3 AlongBentPath(float3 from, float3 via, float3 to, float share)
+        {
+            float firstLength = math.distance(from, via);
+            float totalLength = firstLength + math.distance(via, to);
+
+            if (totalLength <= 0f)
+                return to;
+
+            float travelled = share * totalLength;
+
+            if (travelled <= firstLength)
+                return firstLength > 0f ? math.lerp(from, via, travelled / firstLength) : via;
+
+            float secondLength = totalLength - firstLength;
+
+            return math.lerp(via, to, (travelled - firstLength) / secondLength);
         }
 
         private static float3 VerticalThenHorizontal(float3 from, float3 to, float progress, float verticalShare)

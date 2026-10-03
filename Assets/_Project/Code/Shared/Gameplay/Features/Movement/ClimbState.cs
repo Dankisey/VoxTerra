@@ -54,6 +54,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         public uint TransitionStartedAtTick;
         public float3 TransitionFrom;
+
+        /// <summary>Промежуточная точка пути: у выгнутого угла — ребро, вокруг которого тело поворачивает.</summary>
+        /// <remarks>У переходов без излома совпадает с <see cref="TransitionFrom"/>.</remarks>
+        public float3 TransitionVia;
+
         public float3 TransitionTo;
     }
 }

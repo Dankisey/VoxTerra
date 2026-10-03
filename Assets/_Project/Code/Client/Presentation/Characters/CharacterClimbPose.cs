@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -29,6 +30,21 @@ namespace _Project.Code.Client.Presentation.Characters
         private const int RIGHT_FOOT = 6;
         private const int HEAD = 7;
 
+        /// <summary>Шаг тела короче этого за кадр не меняет направление перехвата: висящий не поворачивает цикл.</summary>
+        private const float MIN_MOTION_STEP = 0.0005f;
+
+        /// <summary>За сколько секунд направление перехвата догоняет новое направление движения.</summary>
+        private const float MOTION_TURN_SECONDS = 0.08f;
+
+        /// <summary>Как далеко кисть без опоры может соскользнуть вниз к краю блока, в метрах.</summary>
+        private const float HAND_MAX_DROP = 1f;
+
+        /// <summary>Как далеко кисть без опоры может сдвинуться вдоль стены к телу, в метрах.</summary>
+        private const float HAND_MAX_SLIDE = 0.5f;
+
+        /// <summary>Какую долю длины ноги свисающая стопа опускается под таз.</summary>
+        private const float HANGING_LEG_SHARE = 0.9f;
+
         /// <summary>С какой доли подъёма при подтягивании передняя стопа уходит со стены на уступ.</summary>
         private const float LEAD_FOOT_START = 0.6f;
 
@@ -52,6 +68,9 @@ namespace _Project.Code.Client.Presentation.Characters
         private ClimbState _climb;
         private float _fadeShare;
         private float _pathMeters;
+
+        /// <summary>Куда тело движется по стене: X — вдоль неё вправо, Y — вверх. Единичный вектор.</summary>
+        private Vector2 _motionOnWall = Vector2.up;
         private Vector3 _lastRoot;
         private bool _hasLastRoot;
         private bool _hasAppliedPose;
@@ -72,10 +91,17 @@ namespace _Project.Code.Client.Presentation.Characters
             bool isClimbing = isOnWall && climb.Mode != ClimbMode.Mantling;
 
             if (isClimbing && _hasLastRoot)
-                _pathMeters += Vector3.Distance(rootPosition, _lastRoot);
+            {
+                Vector3 step = rootPosition - _lastRoot;
+                _pathMeters += step.magnitude;
+                FollowMotionOnWall(step, deltaTime);
+            }
 
             if (isOnWall == false)
+            {
                 _pathMeters = 0f;
+                _motionOnWall = Vector2.up;
+            }
 
             _lastRoot = rootPosition;
             _hasLastRoot = true;
@@ -104,7 +130,14 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <param name="wallDistance">От ступней до грани стены, в метрах: радиус формы, к которой симуляция прижимает тело.</param>
-        public void Apply(CreatureRigView rig, in CharacterProportions body, float wallDistance, CharacterClimbPoseSettings settings)
+        /// <param name="world">Воксели, по которым конечности ищут опору; <c>null</c> — ставить на плоскость стены без проверки.</param>
+        public void Apply(
+            CreatureRigView rig,
+            in CharacterProportions body,
+            float wallDistance,
+            CharacterClimbPoseSettings settings,
+            IWorld world
+        )
         {
             RestorePose(rig);
 
@@ -116,11 +149,11 @@ namespace _Project.Code.Client.Presentation.Characters
             CapturePose(rig);
 
             Vector3 root = rig.transform.position;
-            Vector3 toWall = (Vector3)WallFinder.DirectionOf(_climb.Wall);
+            Vector3 toWall = ToWallNow(rig.transform);
             Vector3 alongWall = Vector3.Cross(Vector3.up, toWall);
             Quaternion facing = Quaternion.LookRotation(toWall, Vector3.up);
             Vector3 wallFace = root + toWall * wallDistance;
-            WallFrame frame = new WallFrame(root, toWall, alongWall, facing, wallFace);
+            WallFrame frame = new WallFrame(root, toWall, alongWall, facing, wallFace, world);
 
             if (_climb.Mode == ClimbMode.Mantling)
                 ApplyMantle(rig, body, settings, frame);
@@ -135,6 +168,7 @@ namespace _Project.Code.Client.Presentation.Characters
             RestorePose(rig);
             _fadeShare = NO_WEIGHT;
             _pathMeters = 0f;
+            _motionOnWall = Vector2.up;
             _hasLastRoot = false;
             _climb = default(ClimbState);
         }
@@ -146,18 +180,61 @@ namespace _Project.Code.Client.Presentation.Characters
         private void ApplyClimb(CreatureRigView rig, in CharacterProportions body, CharacterClimbPoseSettings settings, WallFrame frame)
         {
             float stride = settings.Stride * body.Scale;
+            Vector3 motion = MotionAcross(frame);
             float surge = ClimbLimbCycle.SurgeOffset(_pathMeters, stride, settings.PlantShare, settings.SurgeHeight * body.Scale);
 
-            PlaceTorso(rig, body, settings, frame, -LeanBackOnWall(settings, frame), surge);
+            PlaceTorso(rig, body, settings, frame, -LeanBackOnWall(settings, frame), motion * surge);
             TiltHead(rig, frame, settings.HeadUpDegrees);
 
             float handHeight = body.ShoulderHeight + settings.HandRaise * body.Scale;
             float footHeight = settings.FootRaise * body.Scale;
 
-            PlaceLimbOnWall(rig, body, settings, frame, LEFT_HAND, LEFT * settings.HandSide, handHeight, LimbOffset(stride, settings, SAME_PHASE));
-            PlaceLimbOnWall(rig, body, settings, frame, RIGHT_HAND, RIGHT * settings.HandSide, handHeight, LimbOffset(stride, settings, OPPOSITE_PHASE));
-            PlaceLimbOnWall(rig, body, settings, frame, LEFT_FOOT, LEFT * settings.FootSide, footHeight, LimbOffset(stride, settings, OPPOSITE_PHASE));
-            PlaceLimbOnWall(rig, body, settings, frame, RIGHT_FOOT, RIGHT * settings.FootSide, footHeight, LimbOffset(stride, settings, SAME_PHASE));
+            PlaceLimbOnWall(rig, body, settings, frame, LEFT_HAND, LEFT * settings.HandSide, handHeight, motion * LimbOffset(stride, settings, SAME_PHASE));
+            PlaceLimbOnWall(rig, body, settings, frame, RIGHT_HAND, RIGHT * settings.HandSide, handHeight, motion * LimbOffset(stride, settings, OPPOSITE_PHASE));
+            PlaceLimbOnWall(rig, body, settings, frame, LEFT_FOOT, LEFT * settings.FootSide, footHeight, motion * LimbOffset(stride, settings, OPPOSITE_PHASE));
+            PlaceLimbOnWall(rig, body, settings, frame, RIGHT_FOOT, RIGHT * settings.FootSide, footHeight, motion * LimbOffset(stride, settings, SAME_PHASE));
+        }
+
+        /// <remarks>
+        /// Перехват идёт туда, куда тело движется по стене: вверх, вбок или по диагонали. Цикл считает
+        /// только длину пути, а направление — отдельно, поэтому при движении вбок конечности
+        /// переставляются вбок, а не ходят вверх-вниз, пока тело скользит.
+        /// </remarks>
+        private void FollowMotionOnWall(Vector3 step, float deltaTime)
+        {
+            Vector3 toWall = (Vector3)WallFinder.DirectionOf(_climb.Wall);
+            Vector3 alongWall = Vector3.Cross(Vector3.up, toWall);
+            Vector2 stepOnWall = new Vector2(Vector3.Dot(step, alongWall), step.y);
+
+            if (stepOnWall.magnitude < MIN_MOTION_STEP)
+                return;
+
+            float follow = 1f - Mathf.Exp(-math.max(deltaTime, 0f) / MOTION_TURN_SECONDS);
+            Vector2 blended = Vector2.Lerp(_motionOnWall, stepOnWall.normalized, follow);
+
+            if (blended.sqrMagnitude > 0f)
+                _motionOnWall = blended.normalized;
+        }
+
+        /// <summary>Направление движения по стене в мире для этого кадра.</summary>
+        private Vector3 MotionAcross(WallFrame frame)
+        {
+            return frame.AlongWall * _motionOnWall.x + Vector3.up * _motionOnWall.y;
+        }
+
+        /// <remarks>
+        /// У угла стена меняется не сразу, а вместе с поворотом корпуса: кисти ставятся перед тем, куда
+        /// тело смотрит сейчас, и проходят диагональ. Иначе они в первый же тик прыгали на новую грань.
+        /// </remarks>
+        private Vector3 ToWallNow(Transform root)
+        {
+            if (_climb.Mode != ClimbMode.Shifting)
+                return (Vector3)WallFinder.DirectionOf(_climb.Wall);
+
+            Vector3 facing = root.forward;
+            facing.y = 0f;
+
+            return facing.sqrMagnitude > 0f ? facing.normalized : (Vector3)WallFinder.DirectionOf(_climb.Wall);
         }
 
         /// <remarks>
@@ -176,7 +253,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float forward = Mathf.InverseLerp(0f, Vector2.Distance(flatFrom, flatTo), Vector2.Distance(flatFrom, flatRoot));
             float lean = Mathf.Lerp(-settings.LeanBackDegrees, settings.MantleLeanDegrees, Mathf.SmoothStep(0f, 1f, rise));
 
-            PlaceTorso(rig, body, settings, frame, lean, 0f);
+            PlaceTorso(rig, body, settings, frame, lean, Vector3.zero);
             TiltHead(rig, frame, settings.HeadUpDegrees * (1f - rise));
 
             float wallDistance = Vector3.Distance(frame.WallFace, frame.Root);
@@ -256,7 +333,8 @@ namespace _Project.Code.Client.Presentation.Characters
         )
         {
             Vector3 sideways = frame.AlongWall * (side * settings.FootSide * body.Scale);
-            Vector3 target = Vector3.Lerp(onWall, onLedge, share) + sideways;
+            Vector3 wallFoot = FootholdOrHanging(rig, body, settings, frame, onWall + sideways, side);
+            Vector3 target = Vector3.Lerp(wallFoot, onLedge + sideways, share);
 
             PlaceFoot(rig, body, index, target, frame);
         }
@@ -274,18 +352,18 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <param name="leanDegrees">Плюс — к стене, минус — от неё.</param>
-        /// <param name="surge">Отставание или рывок тела по высоте относительно ровного подъёма, в метрах.</param>
+        /// <param name="surge">Отставание или рывок тела относительно ровного хода по стене, в метрах.</param>
         private void PlaceTorso(
             CreatureRigView rig,
             in CharacterProportions body,
             CharacterClimbPoseSettings settings,
             WallFrame frame,
             float leanDegrees,
-            float surge
+            Vector3 surge
         )
         {
             Quaternion leaning = frame.Facing * Quaternion.AngleAxis(leanDegrees, Vector3.right);
-            Vector3 hips = frame.Root + Vector3.up * (body.HipHeight + surge) + frame.ToWall * (settings.HipsToWall * body.Scale);
+            Vector3 hips = frame.Root + Vector3.up * body.HipHeight + surge + frame.ToWall * (settings.HipsToWall * body.Scale);
 
             Place(rig, HIPS, hips, leaning * rig.RestRotationOf(CreatureBone.Hips));
             Turn(rig, SPINE, leaning * rig.RestRotationOf(CreatureBone.Spine));
@@ -300,25 +378,54 @@ namespace _Project.Code.Client.Presentation.Characters
             int index,
             float side,
             float height,
-            float cycleOffset
+            Vector3 cycleOffset
         )
         {
             Vector3 target = frame.WallFace
                 - frame.ToWall * (settings.OffWall * body.Scale)
                 + frame.AlongWall * (side * body.Scale)
-                + Vector3.up * (height + cycleOffset);
+                + Vector3.up * height
+                + cycleOffset;
 
             bool isHand = index == LEFT_HAND || index == RIGHT_HAND;
 
             if (isHand)
             {
                 CreatureBone shoulder = index == LEFT_HAND ? CreatureBone.LeftUpperArm : CreatureBone.RightUpperArm;
-                PlaceHand(rig, body, index, shoulder, target, frame);
+                Vector3 towardBody = -frame.AlongWall * Mathf.Sign(side);
+                Vector3 hold = target;
+                bool hasWorld = frame.World != null;
+
+                if (hasWorld)
+                    WallGrip.TryFindHandHold(frame.World, target, frame.ToWall, towardBody, HAND_MAX_DROP, HAND_MAX_SLIDE, out hold);
+
+                PlaceHand(rig, body, index, shoulder, hold, frame);
 
                 return;
             }
 
-            PlaceFoot(rig, body, index, target, frame);
+            PlaceFoot(rig, body, index, FootholdOrHanging(rig, body, settings, frame, target, side), frame);
+        }
+
+        /// <summary>Стопа на стене, если за ней блок, иначе свисающая под тазом: в воздух она не упирается.</summary>
+        private static Vector3 FootholdOrHanging(
+            CreatureRigView rig,
+            in CharacterProportions body,
+            CharacterClimbPoseSettings settings,
+            WallFrame frame,
+            Vector3 target,
+            float side
+        )
+        {
+            bool hasFoothold = frame.World == null || WallGrip.HasWallBehind(frame.World, target, frame.ToWall);
+            Transform hips = rig.BoneOf(CreatureBone.Hips);
+
+            if (hasFoothold || hips == null)
+                return target;
+
+            Vector3 sideways = frame.AlongWall * (Mathf.Sign(side) * settings.FootSide * body.Scale);
+
+            return hips.position + Vector3.down * (body.LegReach * HANGING_LEG_SHARE) + sideways;
         }
 
         /// <remarks>Не достающая до цели кисть укорачивает ход вдоль стены, а не отлипает от неё (<see cref="WallLimbReach"/>).</remarks>
@@ -389,14 +496,16 @@ namespace _Project.Code.Client.Presentation.Characters
             public readonly Vector3 AlongWall;
             public readonly Quaternion Facing;
             public readonly Vector3 WallFace;
+            public readonly IWorld World;
 
-            public WallFrame(Vector3 root, Vector3 toWall, Vector3 alongWall, Quaternion facing, Vector3 wallFace)
+            public WallFrame(Vector3 root, Vector3 toWall, Vector3 alongWall, Quaternion facing, Vector3 wallFace, IWorld world)
             {
                 Root = root;
                 ToWall = toWall;
                 AlongWall = alongWall;
                 Facing = facing;
                 WallFace = wallFace;
+                World = world;
             }
         }
     }

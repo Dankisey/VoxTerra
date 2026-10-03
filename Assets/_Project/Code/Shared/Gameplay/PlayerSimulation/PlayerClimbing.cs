@@ -123,7 +123,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (LedgeMantle.TryStart(world, movement.Position, side, body.Radius, body.Height, settings.MantleMaxHeight, tick, ref grabbed))
                 return true;
 
-            bool canClimb = input.IsJumpHeld && state.Stamina > NO_STAMINA;
+            bool canHold = WallFinder.IsHolding(world, movement.Position, side, body.Radius, body.Height);
+            bool canClimb = canHold && input.IsJumpHeld && state.Stamina > NO_STAMINA;
 
             if (canClimb == false)
                 return false;
@@ -269,16 +270,19 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             bool isGoingSideways = axis.x != 0f;
             bool isSidewaysBlocked = isGoingSideways && math.abs(math.dot(velocity, alongWall)) < STOPPED_SPEED;
             bool isUpBlocked = isClimbingUp && math.abs(velocity.y) < STOPPED_SPEED;
-            bool isStillOnWall = WallFinder.IsTouching(world, movedFeet, climb.Wall, body.Radius, body.Height);
+            bool isStillOnWall = WallFinder.IsHolding(world, movedFeet, climb.Wall, body.Radius, body.Height);
+            bool isCenterPastTheEdge = isGoingSideways && ClimbCorners.IsCenterOnWall(world, movedFeet, climb.Wall, body.Height) == false;
 
             bool hasTurned = isSidewaysBlocked
                 && ClimbCorners.TryTurnInto(world, movedFeet, climb.Wall, sideways, body.Radius, body.Height, tick, ref climb);
-            hasTurned = hasTurned || (isStillOnWall == false && isGoingSideways
+            hasTurned = hasTurned || (isCenterPastTheEdge
                 && ClimbCorners.TryWrapAround(world, movedFeet, climb.Wall, sideways, body.Radius, body.Height, tick, ref climb));
             hasTurned = hasTurned || (isUpBlocked
                 && ClimbCorners.TryClimbPastOverhang(world, movedFeet, climb.Wall, body.Radius, body.Height, climbSettings, tick, ref climb));
             hasTurned = hasTurned || (isUpBlocked
                 && ClimbCorners.TryStartSlip(world, movedFeet, climb.Wall, body.Radius, body.Height, climbSettings, tick, ref climb));
+            hasTurned = hasTurned || (isClimbingDown
+                && ClimbCorners.TryClimbUnderOverhang(world, movedFeet, climb.Wall, body.Radius, body.Height, climbSettings, tick, ref climb));
 
             if (hasTurned)
             {

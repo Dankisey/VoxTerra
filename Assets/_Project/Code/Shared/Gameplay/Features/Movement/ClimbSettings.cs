@@ -11,11 +11,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Highest ledge the player pulls up onto, in meters above the feet. A jump alone reaches about 1.6 m.")]
         [SerializeField, Min(0f)] private float _mantleMaxHeight = 2f;
 
-        [Tooltip("Highest the ledge may be above the feet for a climber to pull up onto it, in meters. Lower than a pull up from a jump: the climber keeps climbing until the edge is at the hands.")]
-        [SerializeField, Min(0f)] private float _climbTopMantleHeight = 1.25f;
+        [Tooltip("Highest the ledge may be above the feet for a climber to pull up onto it, in meters. Lower than a pull up from a jump: the climber keeps climbing until the edge is at the hands, never higher, or the hands would grab the air above the wall.")]
+        [SerializeField, Min(0f)] private float _climbTopMantleHeight = 1.6f;
 
-        [Tooltip("Ticks the pull up takes from grabbing the edge to standing on it.")]
+        [Tooltip("Ticks the pull up takes from grabbing the edge to standing on it, for a ledge up to neck height.")]
         [SerializeField, Min(1)] private int _mantleTicks = 12;
+
+        [Tooltip("Height of the ledge above the feet, in meters, above which the pull up slows down: roughly the neck.")]
+        [SerializeField, Min(0f)] private float _highMantleHeight = 1.5f;
+
+        [Tooltip("Ticks the pull up takes onto the highest ledge. Between neck height and the highest ledge the time grows evenly.")]
+        [SerializeField, Min(1)] private int _highMantleTicks = 20;
 
         [Tooltip("Share of the pull up spent rising; the rest moves the body forward onto the ledge.")]
         [SerializeField, Range(0.1f, 0.9f)] private float _mantleRiseShare = 0.6f;
@@ -34,8 +40,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [SerializeField, Min(0f)] private float _staminaPerHoldingTick;
 
         [Header("Corners and overhangs")]
-        [Tooltip("Ticks a turn around an outer or inner corner takes.")]
-        [SerializeField, Min(1)] private int _shiftTicks = 6;
+        [Tooltip("Ticks a turn around an outer or inner corner takes. The body passes through a diagonal on the way.")]
+        [SerializeField, Min(1)] private int _shiftTicks = 14;
 
         [Tooltip("Ticks climbing past a one block overhang takes. Slower than climbing: the body hangs back under the lip.")]
         [SerializeField, Min(1)] private int _overhangTicks = 18;
@@ -71,6 +77,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float MantleMaxHeight => _mantleMaxHeight;
         public float ClimbTopMantleHeight => _climbTopMantleHeight;
         public int MantleTicks => _mantleTicks;
+        public float HighMantleHeight => _highMantleHeight;
+        public int HighMantleTicks => _highMantleTicks;
         public float MantleRiseShare => _mantleRiseShare;
         public float ClimbUpSpeed => _climbUpSpeed;
         public float ClimbSideSpeed => _climbSideSpeed;

@@ -6,25 +6,36 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     /// <summary>Переходы лазающего там, где плоская стена кончается: углы и карниз.</summary>
     /// <remarks>
     /// Стены вокселей сходятся только под прямым углом. Вогнутый угол — поворот на месте к стене,
-    /// в которую упёрся шаг вбок; выгнутый — переход за край на боковую грань того же блока. Уступ
-    /// стены при движении вбок проходится этими двумя поворотами подряд. Карниз в блок над головой
-    /// обходится шагом от стены и подъёмом на его переднюю грань; под карнизом глубже тело срывается.
-    /// Каждая точка проверяется коробкой движения, поэтому переход не ставит тело в блоки.
+    /// в которую упёрся шаг вбок; выгнутый — переход за ребро на боковую грань того же блока, как
+    /// только за край ушла середина тела, а не всё тело: иначе руки держались бы за воздух. Уступ
+    /// стены при движении вбок проходится этими двумя поворотами подряд. Карниз в блок проходится
+    /// в обе стороны: наверх — шагом от стены на его переднюю грань, вниз — под кромку к стене.
+    /// Под карнизом глубже тело срывается. Каждая точка пути проверяется коробкой движения.
     /// </remarks>
     public static class ClimbCorners
     {
-        /// <summary>Зазор между телом и боковой гранью после поворота за внешний угол, в метрах.</summary>
+        /// <summary>Зазор между телом и боковой гранью после поворота за выгнутый угол, в метрах.</summary>
         private const float SIDE_GAP = 0.01f;
 
-        /// <summary>Насколько тело после внешнего угла заходит за линию прежней стены, в метрах.</summary>
+        /// <summary>Насколько тело после выгнутого угла заходит за линию прежней стены, в метрах.</summary>
         private const float PAST_THE_FRONT = 0.05f;
 
-        /// <summary>Допуск, с которым край стены считается пройденным.</summary>
-        private const float EDGE_TOLERANCE = 0.01f;
+        /// <summary>Полуширина щупа середины тела: держится ли за стену сама середина.</summary>
+        private const float CENTER_HALF_WIDTH = 0.05f;
+
+        /// <summary>Зазор между макушкой и нижней гранью кромки после спуска под карниз, в метрах.</summary>
+        private const float LIP_GAP = 0.01f;
 
         private const float ONE_BLOCK = 1f;
+        private const float HALF = 0.5f;
 
-        /// <summary>Внутренний угол: шаг вбок упёрся в перпендикулярную стену — поворот к ней на месте.</summary>
+        /// <summary>Держится ли за стену сама середина тела — стена перед ней у рук.</summary>
+        public static bool IsCenterOnWall(IWorld world, float3 feet, ClimbWallSide wall, float height)
+        {
+            return WallFinder.IsHolding(world, feet, wall, CENTER_HALF_WIDTH, height);
+        }
+
+        /// <summary>Вогнутый угол: шаг вбок упёрся в перпендикулярную стену — поворот к ней на месте.</summary>
         /// <param name="along">Куда шагали вдоль стены, единичный вектор по оси.</param>
         public static bool TryTurnInto(
             IWorld world,
@@ -39,16 +50,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         {
             ClimbWallSide side = WallFinder.SideOf(along);
 
-            if (WallFinder.IsTouching(world, feet, side, halfWidth, height) == false)
+            if (WallFinder.IsHolding(world, feet, side, halfWidth, height) == false)
                 return false;
 
-            StartShift(ref climb, wall, side, feet, feet, tick);
+            StartTransition(ref climb, ClimbMode.Shifting, wall, side, feet, feet, feet, tick);
 
             return true;
         }
 
-        /// <summary>Внешний угол: шаг вбок увёл тело за край стены — переход на боковую грань того же блока.</summary>
-        /// <param name="feet">Ступни после шага, уже не касающиеся стены.</param>
+        /// <summary>Выгнутый угол: середина тела ушла за край стены — переход вокруг ребра на боковую грань.</summary>
+        /// <remarks>
+        /// Путь — ломаная: вдоль прежней грани, пока тело целиком не выйдет за ребро, потом к боковой
+        /// грани. Корпус за это время поворачивается на прямой угол и проходит диагональ.
+        /// </remarks>
+        /// <param name="feet">Ступни после шага: середина тела уже за краем.</param>
         /// <param name="along">Куда шагали вдоль стены, единичный вектор по оси.</param>
         public static bool TryWrapAround(
             IWorld world,
@@ -63,24 +78,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         {
             ClimbWallSide stepSide = WallFinder.SideOf(along);
             float stepSign = WallFinder.SignOf(stepSide);
-            float trailingEdge = WallFinder.CoordinateAlong(feet, stepSide) - stepSign * halfWidth;
-            float wallEnd = stepSign > 0f
-                ? math.floor(trailingEdge + EDGE_TOLERANCE)
-                : math.ceil(trailingEdge - EDGE_TOLERANCE);
+            float center = WallFinder.CoordinateAlong(feet, stepSide);
+            float wallEnd = stepSign > 0f ? math.floor(center) : math.ceil(center);
             float wallFace = WallFinder.FaceCoordinate(feet, wall, halfWidth);
             float wallSign = WallFinder.SignOf(wall);
 
-            float3 target = WallFinder.WithCoordinateAlong(feet, stepSide, wallEnd + stepSign * (halfWidth + SIDE_GAP));
-            target = WallFinder.WithCoordinateAlong(target, wall, wallFace + wallSign * (halfWidth + PAST_THE_FRONT));
+            float3 pastTheEdge = WallFinder.WithCoordinateAlong(feet, stepSide, wallEnd + stepSign * (halfWidth + SIDE_GAP));
+            float3 target = WallFinder.WithCoordinateAlong(pastTheEdge, wall, wallFace + wallSign * (halfWidth + PAST_THE_FRONT));
             ClimbWallSide sideFace = WallFinder.SideOf(-along);
 
-            bool isFree = VoxelBox.IsBlocked(world, target, halfWidth, height, out _, out _) == false;
-            bool canHold = isFree && WallFinder.IsTouching(world, target, sideFace, halfWidth, height);
+            bool isEdgeFree = VoxelBox.IsBlocked(world, pastTheEdge, halfWidth, height, out _, out _) == false;
+            bool isTargetFree = VoxelBox.IsBlocked(world, target, halfWidth, height, out _, out _) == false;
+            bool canHold = isEdgeFree && isTargetFree && WallFinder.IsHolding(world, target, sideFace, halfWidth, height);
 
             if (canHold == false)
                 return false;
 
-            StartShift(ref climb, wall, sideFace, feet, target, tick);
+            StartTransition(ref climb, ClimbMode.Shifting, wall, sideFace, feet, pastTheEdge, target, tick);
 
             return true;
         }
@@ -102,12 +116,53 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float3 target = outside + math.up() * settings.OverhangLift;
             bool isOutsideFree = VoxelBox.IsBlocked(world, outside, halfWidth, height, out _, out _) == false;
             bool isTargetFree = VoxelBox.IsBlocked(world, target, halfWidth, height, out _, out _) == false;
-            bool canHold = isOutsideFree && isTargetFree && WallFinder.IsTouching(world, target, wall, halfWidth, height);
+            bool canHold = isOutsideFree && isTargetFree && WallFinder.IsHolding(world, target, wall, halfWidth, height);
 
             if (canHold == false)
                 return false;
 
-            StartTransition(ref climb, ClimbMode.PassingOverhang, wall, wall, feet, target, tick);
+            StartTransition(ref climb, ClimbMode.PassingOverhang, wall, wall, feet, feet, target, tick);
+
+            return true;
+        }
+
+        /// <summary>Спуск с передней грани карниза под его кромку: вниз, пока макушка не уйдёт под неё, и к стене.</summary>
+        /// <remarks>
+        /// Срабатывает, когда нижняя половина тела уже не касается стены, а верхняя ещё держится за кромку:
+        /// иначе ноги искали бы опору в воздухе. Стена под кромкой должна быть ровно на блок глубже.
+        /// </remarks>
+        public static bool TryClimbUnderOverhang(
+            IWorld world,
+            float3 feet,
+            ClimbWallSide wall,
+            float halfWidth,
+            float height,
+            ClimbSettings settings,
+            uint tick,
+            ref ClimbState climb
+        )
+        {
+            float lowerHalf = height * HALF;
+            bool isLowerHalfOnWall = WallFinder.IsTouching(world, feet, wall, halfWidth, lowerHalf);
+            bool isUpperHalfOnWall = WallFinder.IsTouching(world, feet + math.up() * lowerHalf, wall, halfWidth, lowerHalf);
+
+            if (isLowerHalfOnWall || isUpperHalfOnWall == false)
+                return false;
+
+            float lipBottom = LipBottomAbove(world, feet, wall, halfWidth, height);
+            float3 toWall = WallFinder.DirectionOf(wall);
+            float3 target = feet + toWall * ONE_BLOCK;
+            target.y = math.min(feet.y, lipBottom - height - LIP_GAP);
+            float3 belowLip = new float3(feet.x, target.y, feet.z);
+
+            bool isDropFree = VoxelBox.IsBlocked(world, belowLip, halfWidth, height, out _, out _) == false;
+            bool isTargetFree = VoxelBox.IsBlocked(world, target, halfWidth, height, out _, out _) == false;
+            bool canHold = isDropFree && isTargetFree && WallFinder.IsHolding(world, target, wall, halfWidth, height);
+
+            if (canHold == false)
+                return false;
+
+            StartTransition(ref climb, ClimbMode.PassingOverhang, wall, wall, feet, feet, target, tick);
 
             return true;
         }
@@ -135,14 +190,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             if (isSwingFree == false)
                 return false;
 
-            StartTransition(ref climb, ClimbMode.Slipping, wall, wall, feet, swung, tick);
+            StartTransition(ref climb, ClimbMode.Slipping, wall, wall, feet, feet, swung, tick);
 
             return true;
         }
 
-        private static void StartShift(ref ClimbState climb, ClimbWallSide fromWall, ClimbWallSide toWall, float3 from, float3 to, uint tick)
+        /// <summary>Высота нижней грани кромки, за которую держится верх тела: первый занятый слой перед ним снизу.</summary>
+        private static float LipBottomAbove(IWorld world, float3 feet, ClimbWallSide wall, float halfWidth, float height)
         {
-            StartTransition(ref climb, ClimbMode.Shifting, fromWall, toWall, from, to, tick);
+            int firstLayer = (int)math.floor(feet.y);
+            int lastLayer = (int)math.floor(feet.y + height);
+
+            for (int layer = firstLayer; layer <= lastLayer; layer++)
+            {
+                float3 slice = new float3(feet.x, layer, feet.z);
+
+                if (WallFinder.IsTouching(world, slice, wall, halfWidth, ONE_BLOCK))
+                    return layer;
+            }
+
+            return feet.y + height;
         }
 
         private static void StartTransition(
@@ -151,6 +218,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             ClimbWallSide fromWall,
             ClimbWallSide toWall,
             float3 from,
+            float3 via,
             float3 to,
             uint tick
         )
@@ -160,6 +228,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             climb.Wall = toWall;
             climb.TransitionStartedAtTick = tick;
             climb.TransitionFrom = from;
+            climb.TransitionVia = via;
             climb.TransitionTo = to;
         }
     }

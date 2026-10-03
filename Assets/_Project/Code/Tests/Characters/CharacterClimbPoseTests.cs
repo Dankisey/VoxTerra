@@ -1,6 +1,8 @@
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.World;
+using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -29,6 +31,12 @@ namespace _Project.Code.Tests.Characters
 
         private const float CLIMB_SPEED = 2f;
         private const int CYCLE_FRAMES = 90;
+        private const int WALL_FACE_Z = 1;
+
+        /// <summary>Насколько свисающая стопа отстоит от плоскости стены: не стоит на ней.</summary>
+        private const float HANGING_GAP = 0.15f;
+
+        private static readonly CreatureBone[] _feet = { CreatureBone.LeftFoot, CreatureBone.RightFoot };
 
         /// <summary>Сколько от кости головы до стены нужно, чтобы лицо в неё не уходило: полголовы и запас.</summary>
         private const float HEAD_CLEARANCE = 0.2f;
@@ -127,7 +135,7 @@ namespace _Project.Code.Tests.Characters
                 _root.transform.position += Vector3.up * climbStep;
                 _pose.RestorePose(_rig);
                 _pose.Advance(climb, _root.transform.position, FRAME, _settings);
-                _pose.Apply(_rig, _body, WALL_DISTANCE, _settings);
+                _pose.Apply(_rig, _body, WALL_DISTANCE, _settings, null);
 
                 foreach (CreatureBone hand in _hands)
                 {
@@ -137,6 +145,39 @@ namespace _Project.Code.Tests.Characters
 
                 float headGap = wallZ - _rig.BoneOf(CreatureBone.Head).position.z;
                 Assert.That(headGap, Is.GreaterThan(HEAD_CLEARANCE), $"кадр {frame}: голова в стене");
+            }
+        }
+
+        [Test]
+        public void HandAboveAShortWall_GripsItsTopEdgeInsteadOfTheAir()
+        {
+            using MovementTestWorld world = new MovementTestWorld();
+            int wallTop = MovementTestWorld.FLAT_SURFACE_HEIGHT + 2;
+            world.PlaceWall(new int3(-2, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, WALL_FACE_Z), new int3(2, wallTop - 1, WALL_FACE_Z + 2), BlockType.Stone);
+            _root.transform.position = new Vector3(0.5f, MovementTestWorld.GROUND_HEIGHT, WALL_FACE_Z - WALL_DISTANCE);
+
+            SettlePose(Climbing(), world);
+
+            foreach (CreatureBone hand in _hands)
+                Assert.That(_rig.BoneOf(hand).position.y, Is.LessThanOrEqualTo(wallTop + POSITION_TOLERANCE), $"{hand} выше края стены");
+        }
+
+        [Test]
+        public void FootWithNoWallBehindIt_HangsInsteadOfStandingOnAir()
+        {
+            using MovementTestWorld world = new MovementTestWorld();
+            int lipBottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 2;
+            world.PlaceWall(new int3(-2, lipBottom, WALL_FACE_Z), new int3(2, lipBottom + 3, WALL_FACE_Z + 2), BlockType.Stone);
+            _root.transform.position = new Vector3(0.5f, MovementTestWorld.GROUND_HEIGHT, WALL_FACE_Z - WALL_DISTANCE);
+
+            SettlePose(Climbing(), world);
+
+            foreach (CreatureBone foot in _feet)
+            {
+                Vector3 position = _rig.BoneOf(foot).position;
+
+                Assert.That(position.y, Is.LessThan(lipBottom), $"{foot} не ниже кромки");
+                Assert.That(WALL_FACE_Z - position.z, Is.GreaterThan(HANGING_GAP), $"{foot} упирается в воздух у стены");
             }
         }
 
@@ -155,14 +196,19 @@ namespace _Project.Code.Tests.Characters
                 Assert.That(Vector3.Distance(released[index], ordinary[index]), Is.LessThan(POSITION_TOLERANCE), _limbs[index].ToString());
         }
 
-        private void SettlePose(ClimbState climb)
+        private void SettlePose(ClimbState climb, IWorld world = null)
         {
             for (int frame = 0; frame < FADE_FRAMES; frame++)
             {
                 _pose.RestorePose(_rig);
                 _pose.Advance(climb, _root.transform.position, FRAME, _settings);
-                _pose.Apply(_rig, _body, WALL_DISTANCE, _settings);
+                _pose.Apply(_rig, _body, WALL_DISTANCE, _settings, world);
             }
+        }
+
+        private static ClimbState Climbing()
+        {
+            return new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ };
         }
 
         private Vector3[] LimbPositions()
