@@ -1,0 +1,197 @@
+using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
+using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
+using _Project.Code.Tests.Movement;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEditor;
+using UnityEngine;
+
+namespace _Project.Code.Tests.Characters
+{
+    /// <summary>Сценарии лазания целиком: настоящий шаг симуляции и поза на настоящей арматуре каждый тик.</summary>
+    /// <remarks>
+    /// Поза и симуляция по отдельности проверены своими тестами; здесь ловится то, что видно только
+    /// вместе, — неконечные числа в корне или костях, от которых улетает камера и сыплются ошибки AABB.
+    /// </remarks>
+    [TestFixture]
+    public sealed class ClimbScenarioPoseTests
+    {
+        private const string MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
+        private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
+        private const string ANIMATION_PATH = "Assets/_Project/Settings/Characters/CharacterAnimationSettings.asset";
+        private const float SPEED = 6f;
+        private const float JUMP_SPEED = 9f;
+        private const float FULL_STAMINA = 100f;
+        private const int WALL_Z = 2;
+        private const int WALL_HALF_WIDTH = 4;
+        private const int WALL_DEPTH = 40;
+        private const int WALL_HEIGHT = 25;
+        private const int OVERHANG_HEIGHT = 4;
+        private const int SIDE_WALL_X = 2;
+        private const int RUN_TICKS = 150;
+        private const int FRAMES_PER_TICK = 2;
+
+        private static readonly float2 Forward = new float2(0f, 1f);
+        private static readonly float2 Backward = new float2(0f, -1f);
+        private static readonly float2 Sideways = new float2(1f, 0f);
+
+        private static readonly CreatureBone[] _bones =
+        {
+            CreatureBone.Hips, CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Head,
+            CreatureBone.LeftHand, CreatureBone.RightHand, CreatureBone.LeftFoot, CreatureBone.RightFoot
+        };
+
+        private GameObject _root;
+        private CreatureRigView _rig;
+        private CharacterProportions _body;
+        private CharacterClimbPoseSettings _poseSettings;
+        private CharacterClimbPose _pose;
+        private MovementTestWorld _world;
+        private ClimbSettings _climb;
+        private MovementBody _shape;
+        private uint _tick;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _root = new GameObject("Climb scenario pose test");
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
+            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
+            CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+            Object.Instantiate(model, _root.transform, false);
+            _rig = _root.AddComponent<CreatureRigView>();
+            _rig.Bind(definition);
+            _body = CharacterProportions.Of(_rig, 1f, animation);
+            _poseSettings = new CharacterClimbPoseSettings();
+            _pose = new CharacterClimbPose();
+
+            _world = new MovementTestWorld();
+            _climb = ScriptableObject.CreateInstance<ClimbSettings>();
+            _world.MovementSettings.ApplyClimbForAuthoring(_climb);
+            _shape = new MovementBody
+            {
+                Radius = MovementTestWorld.CHARACTER_RADIUS,
+                Height = MovementTestWorld.CHARACTER_HEIGHT,
+                Speed = SPEED,
+                JumpSpeed = JUMP_SPEED
+            };
+            _tick = 100u;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_root);
+            _world.Dispose();
+            Object.DestroyImmediate(_climb);
+        }
+
+        [Test]
+        public void DeepOverhang_KeepsEveryNumberFinite()
+        {
+            PlaceWall();
+            PlaceOverhang(2);
+
+            RunAndAssertFinite(Forward, RUN_TICKS);
+        }
+
+        [Test]
+        public void OneBlockOverhangUpAndDown_KeepsEveryNumberFinite()
+        {
+            PlaceWall();
+            PlaceOverhang(1);
+            PlayerSimulationState state = RunAndAssertFinite(Forward, RUN_TICKS / 2);
+
+            RunAndAssertFinite(state, Backward, RUN_TICKS / 2);
+        }
+
+        [Test]
+        public void BothCorners_KeepEveryNumberFinite()
+        {
+            int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
+            _world.PlaceWall(new int3(-WALL_HALF_WIDTH - 4, bottom, -WALL_HALF_WIDTH), new int3(-WALL_HALF_WIDTH - 1, bottom + WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
+            PlayerSimulationState state = RunAndAssertFinite(Forward, RUN_TICKS / 4);
+
+            state = RunAndAssertFinite(state, Sideways, RUN_TICKS);
+            RunAndAssertFinite(state, -Sideways, RUN_TICKS * 2);
+        }
+
+        private PlayerSimulationState RunAndAssertFinite(float2 moveAxis, int ticks)
+        {
+            PlayerSimulationState standing = new PlayerSimulationState
+            {
+                Movement = new MovementState
+                {
+                    Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                    Rotation = quaternion.identity,
+                    IsGrounded = true
+                },
+                Stamina = FULL_STAMINA
+            };
+
+            return RunAndAssertFinite(standing, moveAxis, ticks);
+        }
+
+        private PlayerSimulationState RunAndAssertFinite(PlayerSimulationState state, float2 moveAxis, int ticks)
+        {
+            for (int index = 0; index < ticks; index++)
+            {
+                _tick++;
+                InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, true);
+                state = PlayerSimulationStep.Execute(state, input, _shape, _world, _world.MovementSettings, DodgeDefinition.Default);
+
+                Assert.That(IsFinite(state.Movement.Position), Is.True, $"тик {index}: корень {state.Movement.Position}, {state.Climb.Mode}");
+
+                _root.transform.SetPositionAndRotation(state.Movement.Position, state.Movement.Rotation);
+
+                for (int frame = 0; frame < FRAMES_PER_TICK; frame++)
+                {
+                    _pose.RestorePose(_rig);
+                    _pose.Advance(state.Climb, _root.transform.position, SimulationTimeFrame(), _poseSettings);
+                    _pose.Apply(_rig, _body, _shape.Radius, _poseSettings, _world);
+
+                    foreach (CreatureBone bone in _bones)
+                    {
+                        Vector3 position = _rig.BoneOf(bone).position;
+                        Assert.That(IsFinite(position), Is.True, $"тик {index}: {bone} = {position}, {state.Climb.Mode}");
+                    }
+                }
+            }
+
+            return state;
+        }
+
+        private void PlaceWall()
+        {
+            int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(WALL_HALF_WIDTH, bottom + WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
+        }
+
+        private void PlaceOverhang(int depth)
+        {
+            int layer = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1 + OVERHANG_HEIGHT;
+            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, layer, WALL_Z - depth), new int3(WALL_HALF_WIDTH, layer, WALL_Z - 1), BlockType.Stone);
+        }
+
+        private static float SimulationTimeFrame()
+        {
+            return 1f / 60f;
+        }
+
+        private static bool IsFinite(Vector3 value)
+        {
+            return float.IsFinite(value.x) && float.IsFinite(value.y) && float.IsFinite(value.z);
+        }
+
+        private static bool IsFinite(float3 value)
+        {
+            return math.all(math.isfinite(value));
+        }
+    }
+}

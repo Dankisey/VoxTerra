@@ -23,7 +23,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
             float depth = math.dot(offset, toWall);
 
-            if (depth >= reach)
+            // Сустав дальше от плоскости цели, чем длина конечности, — с любой стороны: так бывает, когда
+            // тело при подтягивании ушло вперёд за кисти на краю. Корень ниже был бы из отрицательного числа.
+            if (math.abs(depth) >= reach)
                 return FootStepper.WithinJointReach(target, joint, reach);
 
             float3 alongWall = offset - toWall * depth;
