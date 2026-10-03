@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
@@ -64,8 +65,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Во сколько длин конечности опора ещё держится; дальше конечность её отпускает и перехватывается.</summary>
         private const float RELEASE_REACH_SHARE = 1.15f;
 
-        /// <summary>Насколько таз при срыве под глубоким карнизом остаётся ниже его нижней грани, в метрах: место груди и рук.</summary>
-        private const float SLIP_CEILING_CLEARANCE = 0.45f;
+        /// <summary>Зазор между телом и нижней гранью глубокого карниза при срыве, в метрах.</summary>
+        private const float SLIP_CEILING_CLEARANCE = 0.1f;
+
+        /// <summary>Насколько выше верха головы искать потолок, в метрах.</summary>
+        private const float CEILING_SEARCH_MARGIN = 0.1f;
+
+        /// <summary>Полтолщины корпуса, в метрах: лёжа на спине, грудь выше таза на столько.</summary>
+        private const float BODY_HALF_DEPTH = 0.25f;
 
         /// <summary>За сколько секунд отпустившая опору конечность перехватывается на новую.</summary>
         private const float REGRAB_SECONDS = 0.12f;
@@ -255,7 +262,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float surgeOffset = ClimbLimbCycle.SurgeOffset(_pathMeters, stride, settings.PlantShare, settings.SurgeHeight * body.Scale);
             Vector3 surge = _motion * surgeOffset;
             float leanBack = LeanBackOnWall(settings);
-            float slipLift = SlipLift(body, settings, frame);
+            float slipLift = SlipLift(body, settings, frame, leanBack);
             bool isPassingOverhang = _climb.Mode == ClimbMode.PassingOverhang;
             float firstLean = isPassingOverhang ? settings.LeanBackDegrees : leanBack;
 
@@ -289,11 +296,40 @@ namespace _Project.Code.Client.Presentation.Characters
             }
 
             TiltHead(rig, frame, settings.HeadUpDegrees);
+            KeepHeadUnderCeiling(rig, body, frame);
 
             PlaceHand(rig, body, LEFT_HAND, CreatureBone.LeftUpperArm, leftHand, frame);
             PlaceHand(rig, body, RIGHT_HAND, CreatureBone.RightUpperArm, rightHand, frame);
             PlaceFoot(rig, body, LEFT_FOOT, leftFoot, frame);
             PlaceFoot(rig, body, RIGHT_FOOT, rightFoot, frame);
+        }
+
+        /// <remarks>
+        /// Модель на воксель выше коробки, голова запрокинута, а под карнизом тело ещё и поднято к нему — верх
+        /// головы заходил в блок. Он меряется по поставленной голове, и всё тело опускается на превышение.
+        /// </remarks>
+        private void KeepHeadUnderCeiling(CreatureRigView rig, in CharacterProportions body, WallFrame frame)
+        {
+            Transform head = rig.BoneOf(CreatureBone.Head);
+            Transform hips = rig.BoneOf(CreatureBone.Hips);
+            bool hasBones = head != null && hips != null && frame.World != null;
+
+            if (hasBones == false)
+                return;
+
+            float headSize = (CharacterRigConstants.RIG_HEIGHT - rig.RestPositionOf(CreatureBone.Head).y) * body.Scale;
+            Vector3 headUp = head.rotation * Quaternion.Inverse(rig.RestRotationOf(CreatureBone.Head)) * Vector3.up;
+            float headTopRise = Mathf.Max(0f, headUp.y * headSize);
+            float searchHeight = headTopRise + SLIP_CEILING_CLEARANCE * body.Scale + CEILING_SEARCH_MARGIN;
+            bool hasCeiling = VoxelRaycast.TryFirstSolid(frame.World, head.position, Vector3.up, searchHeight, out float ceilingDistance);
+
+            if (hasCeiling == false)
+                return;
+
+            float sink = headTopRise + SLIP_CEILING_CLEARANCE * body.Scale - ceilingDistance;
+
+            if (sink > 0f)
+                hips.position -= Vector3.up * sink;
         }
 
         /// <summary>Сустав конечности в мире; нет кости — точка над ступнями, чтобы поиск опор не ломался.</summary>
@@ -306,20 +342,23 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <remarks>
         /// Под глубоким карнизом тело уходит в горизонталь, а коробка симуляции остаётся внизу: из неё кисти не
-        /// достали бы до его нижней грани и держались бы за воздух. Тело прижимается к ней — тем выше, чем дальше
-        /// срыв, и не ближе зазора на грудь.
+        /// достали бы до его нижней грани и держались бы за воздух. Тело поднимается к ней ровно настолько, чтобы
+        /// при нынешнем наклоне верх головы и грудь оставались под гранью: подъём по одной доле срыва заводил
+        /// голову в карниз, пока корпус ещё не отклонился.
         /// </remarks>
-        private float SlipLift(in CharacterProportions body, CharacterClimbPoseSettings settings, WallFrame frame)
+        private float SlipLift(in CharacterProportions body, CharacterClimbPoseSettings settings, WallFrame frame, float leanBackDegrees)
         {
             if (_climb.Mode != ClimbMode.Slipping)
                 return 0f;
 
+            float lean = leanBackDegrees * Mathf.Deg2Rad;
             float lipBottom = _climb.TransitionFrom.y + frame.Height;
-            float hipsUnderLip = lipBottom - SLIP_CEILING_CLEARANCE * body.Scale;
-            float hipsNow = frame.HipsAt(body, settings).y;
-            float slip = Mathf.SmoothStep(0f, 1f, _shownProgress);
+            float headTopAboveHips = (CharacterRigConstants.RIG_HEIGHT * body.Scale - body.HipHeight) * Mathf.Cos(lean);
+            float chestAboveHips = BODY_HALF_DEPTH * body.Scale * Mathf.Sin(lean);
+            float highestTop = Mathf.Max(headTopAboveHips, chestAboveHips);
+            float highestHips = lipBottom - SLIP_CEILING_CLEARANCE * body.Scale - highestTop;
 
-            return Mathf.Max(0f, hipsUnderLip - hipsNow) * slip;
+            return Mathf.Max(0f, highestHips - frame.HipsAt(body, settings).y);
         }
 
         /// <summary>Куда конечности тянуться в этом кадре: стоящая — на запомненную опору, тянущаяся — к новой.</summary>

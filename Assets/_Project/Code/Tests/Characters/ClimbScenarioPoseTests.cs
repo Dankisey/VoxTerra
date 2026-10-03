@@ -150,10 +150,11 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void DeepOverhangTilt_HandsHoldTheLipAndHangingLimbsStayStill()
+        public void DeepOverhangTilt_HandsHoldTheLipHeadStaysOutAndLimbsStayStill()
         {
             PlaceWall();
             PlaceOverhang(2);
+            float headSize = CharacterRigConstants.RIG_HEIGHT - _rig.RestPositionOf(CreatureBone.Head).y;
             PlayerSimulationState state = RunAndAssertFinite(Forward, 1);
 
             for (int index = 0; index < RUN_TICKS && state.Climb.Mode != ClimbMode.Slipping; index++)
@@ -166,6 +167,7 @@ namespace _Project.Code.Tests.Characters
                 bool isPressed = index % TAP_PERIOD_TICKS == 0;
                 state = RunAndAssertFinite(state, isPressed ? Forward : float2.zero, 1);
                 Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping), "сорвался раньше нужного наклона");
+                AssertHeadOutOfBlocks(headSize, index);
             }
 
             state = RunAndAssertFinite(state, float2.zero, SETTLE_TICKS);
@@ -178,6 +180,8 @@ namespace _Project.Code.Tests.Characters
 
                 for (int limb = 0; limb < _limbs.Length; limb++)
                     Assert.That(Vector3.Distance(now[limb], before[limb]), Is.LessThan(STILL_STEP), $"тик {index}: {_limbs[limb]} дёргается");
+
+                AssertHeadOutOfBlocks(headSize, index);
 
                 before = now;
             }
@@ -304,6 +308,17 @@ namespace _Project.Code.Tests.Characters
         private static float SimulationTimeFrame()
         {
             return 1f / 60f;
+        }
+
+        /// <summary>Верх головы — от кости головы по её «вверх» в позе покоя на высоту головы.</summary>
+        private void AssertHeadOutOfBlocks(float headSize, int tick)
+        {
+            Transform head = _rig.BoneOf(CreatureBone.Head);
+            Vector3 headUp = head.rotation * Quaternion.Inverse(_rig.RestRotationOf(CreatureBone.Head)) * Vector3.up;
+            Vector3 headTop = head.position + headUp * headSize;
+            bool isInside = _world.IsSolid((int3)math.floor((float3)headTop));
+
+            Assert.That(isInside, Is.False, $"тик {tick}: голова в блоке на {headTop}");
         }
 
         private Vector3[] LimbPositions()
