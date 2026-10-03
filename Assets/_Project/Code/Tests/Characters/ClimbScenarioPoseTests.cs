@@ -37,6 +37,15 @@ namespace _Project.Code.Tests.Characters
         private const int FRAMES_PER_TICK = 2;
         private const int CLIMB_UP_TICKS = 40;
         private const int SIDEWAYS_TICKS = 60;
+        private const int TAPPED_TICKS = 360;
+        private const int TAP_PERIOD_TICKS = 4;
+        private const int SEARCH_BLOCKS = 2;
+
+        /// <summary>Дальше этого от блока кисть держится за воздух. Перехват с грани на грань в углу идёт хордой и отходит от граней до 0.3 м.</summary>
+        private const float MAX_HAND_GAP = 0.35f;
+
+        /// <summary>Ближе этого стопы входят друг в друга.</summary>
+        private const float MIN_FEET_APART = 0.2f;
 
         /// <summary>Сдвиг стопы за тик меньше этого — она стоит, а не едет: 0.15 м/с при 30 тиках.</summary>
         private const float STILL_STEP = 0.005f;
@@ -53,6 +62,8 @@ namespace _Project.Code.Tests.Characters
             CreatureBone.Hips, CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Head,
             CreatureBone.LeftHand, CreatureBone.RightHand, CreatureBone.LeftFoot, CreatureBone.RightFoot
         };
+
+        private static readonly CreatureBone[] _hands = { CreatureBone.LeftHand, CreatureBone.RightHand };
 
         private GameObject _root;
         private CreatureRigView _rig;
@@ -121,13 +132,38 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void BothCorners_KeepEveryNumberFinite()
         {
-            int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH - 4, bottom, -WALL_HALF_WIDTH), new int3(-WALL_HALF_WIDTH - 1, bottom + WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
+            PlaceBothCorners();
             PlayerSimulationState state = RunAndAssertFinite(Forward, RUN_TICKS / 4);
 
             state = RunAndAssertFinite(state, Sideways, RUN_TICKS);
             RunAndAssertFinite(state, -Sideways, RUN_TICKS * 2);
+        }
+
+        /// <remarks>Кнопку вбок жмут по тику с паузами: тело надолго застывает в промежуточных положениях у ребра.</remarks>
+        [TestCase(1f)]
+        [TestCase(-1f)]
+        public void CornersWithTappedInput_HandsAlwaysHoldBlocksAndFeetNeverMeet(float direction)
+        {
+            PlaceBothCorners();
+            PlayerSimulationState state = RunAndAssertFinite(Forward, CLIMB_UP_TICKS);
+
+            for (int index = 0; index < TAPPED_TICKS; index++)
+            {
+                bool isPressed = index % TAP_PERIOD_TICKS == 0;
+                state = RunAndAssertFinite(state, isPressed ? Sideways * direction : float2.zero, 1);
+
+                if (state.Climb.Mode == ClimbMode.None)
+                    continue;
+
+                foreach (CreatureBone hand in _hands)
+                {
+                    float gap = DistanceToNearestBlock(_rig.BoneOf(hand).position);
+                    Assert.That(gap, Is.LessThan(MAX_HAND_GAP), $"тик {index}: {hand} в воздухе, {state.Climb.Mode}");
+                }
+
+                float feetApart = Vector3.Distance(_rig.BoneOf(CreatureBone.LeftFoot).position, _rig.BoneOf(CreatureBone.RightFoot).position);
+                Assert.That(feetApart, Is.GreaterThan(MIN_FEET_APART), $"тик {index}: стопы сошлись, {state.Climb.Mode}");
+            }
         }
 
         [TestCase(1f)]
@@ -221,6 +257,40 @@ namespace _Project.Code.Tests.Characters
         private static float SimulationTimeFrame()
         {
             return 1f / 60f;
+        }
+
+        /// <summary>Стена с выгнутым углом справа (её конец) и вогнутым слева (поперечная стена).</summary>
+        private void PlaceBothCorners()
+        {
+            int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
+            _world.PlaceWall(new int3(-WALL_HALF_WIDTH - 4, bottom, -WALL_HALF_WIDTH), new int3(-WALL_HALF_WIDTH - 1, bottom + WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
+        }
+
+        /// <summary>Расстояние от точки до ближайшего твёрдого блока, в метрах; дальше двух блоков не ищется.</summary>
+        private float DistanceToNearestBlock(Vector3 point)
+        {
+            int3 center = (int3)math.floor((float3)point);
+            float nearest = float.MaxValue;
+
+            for (int x = -SEARCH_BLOCKS; x <= SEARCH_BLOCKS; x++)
+            {
+                for (int y = -SEARCH_BLOCKS; y <= SEARCH_BLOCKS; y++)
+                {
+                    for (int z = -SEARCH_BLOCKS; z <= SEARCH_BLOCKS; z++)
+                    {
+                        int3 cell = center + new int3(x, y, z);
+
+                        if (_world.IsSolid(cell) == false)
+                            continue;
+
+                        float3 closest = math.clamp((float3)point, cell, cell + 1);
+                        nearest = math.min(nearest, math.distance(closest, (float3)point));
+                    }
+                }
+            }
+
+            return nearest;
         }
 
         private static bool IsFinite(Vector3 value)

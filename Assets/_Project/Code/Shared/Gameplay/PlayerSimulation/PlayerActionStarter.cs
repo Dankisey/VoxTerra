@@ -33,7 +33,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
             }
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb);
 
             if (capabilities.CanPerformCombatActions == false)
                 return state;
@@ -59,7 +59,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         public static bool CanStartDodge(PlayerSimulationState state)
         {
             CombatActionState action = state.Action;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, action);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, action, state.Climb);
 
             if (capabilities.CanPerformCombatActions == false)
                 return false;

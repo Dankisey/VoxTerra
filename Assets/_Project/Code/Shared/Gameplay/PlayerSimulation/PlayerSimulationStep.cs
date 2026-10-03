@@ -77,7 +77,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IAimTargetFilter aimTargets = null
         )
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb);
 
             if (capabilities.IsAlive == false)
                 return StoppedDead(state);
@@ -163,7 +163,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             CombatActionDefinition playingAction
         )
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb);
             bool isOnWall = PlayerClimbing.TryMove(state, input, body, world, settings, dodge, capabilities.CanMove, out PlayerSimulationState afterClimb);
             state = afterClimb;
 

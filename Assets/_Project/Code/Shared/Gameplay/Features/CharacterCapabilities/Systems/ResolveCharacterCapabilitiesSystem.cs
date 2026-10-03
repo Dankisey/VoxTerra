@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
 {
@@ -16,7 +17,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
         protected override void Execute(GameEntity entity)
         {
             CombatActionState action = entity.hasCombatActionState ? entity.combatActionState.Value : default(CombatActionState);
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(entity.isDead, action);
+            ClimbState climb = entity.hasClimb ? entity.climb.Value : default(ClimbState);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(entity.isDead, action, climb);
 
             entity.isCanMove = capabilities.CanMove;
             entity.isCanPerformCombatActions = capabilities.CanPerformCombatActions;

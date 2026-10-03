@@ -1,6 +1,7 @@
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -208,6 +209,19 @@ namespace _Project.Code.Shared.Net
         public bool IsInCombatMode(uint tick)
         {
             return Combat.CombatModeRules.IsActive(CombatModeUntilTick, tick);
+        }
+
+        /// <summary>Может ли игрок сейчас бить, стрелять и применять способности — как это видит эта машина.</summary>
+        /// <remarks>Производный флаг не реплицируется: выводится тем же правилом из смерти, действия и лазания.</remarks>
+        public bool CanPerformCombatActions
+        {
+            get
+            {
+                bool isDead = HasLiveEntity && _entity.isDead;
+                CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(isDead, VisibleActionState, Climb);
+
+                return HasLiveEntity && capabilities.CanPerformCombatActions;
+            }
         }
 
         public bool IsDodging(uint tick)

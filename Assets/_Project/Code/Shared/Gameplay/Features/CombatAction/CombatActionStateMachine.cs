@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
@@ -22,7 +23,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public static bool CanStartAction(CombatActionState action)
         {
             bool hasNoAction = action.ActionId == (ushort)CombatActionId.None;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action, default(ClimbState));
 
             return hasNoAction && capabilities.CanPerformCombatActions;
         }

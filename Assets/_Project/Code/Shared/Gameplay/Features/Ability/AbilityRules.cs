@@ -111,7 +111,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public static bool CanUse(PlayerSimulationState state, AbilitySlots slots, int slot)
         {
             bool hasAbility = slots.At(slot) != null;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb);
 
             return hasAbility && capabilities.CanPerformCombatActions && Charges(state, slot) > 0;
         }

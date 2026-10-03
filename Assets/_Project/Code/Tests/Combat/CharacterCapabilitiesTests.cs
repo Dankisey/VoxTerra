@@ -2,6 +2,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using NUnit.Framework;
 
 namespace _Project.Code.Tests.Combat
@@ -29,7 +30,7 @@ namespace _Project.Code.Tests.Combat
                 PhaseIndex = (byte)phase
             };
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action, default(ClimbState));
 
             Assert.That(capabilities.IsAlive, Is.True);
             Assert.That(capabilities.CanPerformCombatActions, Is.True);
@@ -44,7 +45,7 @@ namespace _Project.Code.Tests.Combat
                 PhaseIndex = (byte)CombatActionPhase.Dodge
             };
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, dodge);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, dodge, default(ClimbState));
 
             Assert.That(capabilities.IsAlive, Is.True);
             Assert.That(capabilities.CanMove, Is.True);
@@ -101,6 +102,22 @@ namespace _Project.Code.Tests.Combat
             Assert.That(character.isCanMove, Is.True);
             Assert.That(character.isCanPerformCombatActions, Is.True);
             Assert.That(character.isCanJump, Is.True);
+            Assert.That(character.isAlive, Is.True);
+        }
+
+        [Test]
+        public void OnTheWall_BodyMovesButCombatActionsAreBlocked()
+        {
+            Contexts contexts = new Contexts();
+            GameEntity character = contexts.game.CreateEntity();
+            character.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
+            character.AddClimb(new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ });
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts);
+
+            resolver.Execute();
+
+            Assert.That(character.isCanMove, Is.True);
+            Assert.That(character.isCanPerformCombatActions, Is.False, "на стене руки заняты");
             Assert.That(character.isAlive, Is.True);
         }
 

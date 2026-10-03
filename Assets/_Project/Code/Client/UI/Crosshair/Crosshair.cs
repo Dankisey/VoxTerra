@@ -10,7 +10,8 @@ namespace _Project.Code.Client.UI.Crosshair
 {
     /// <remarks>
     /// Прицел виден только в боевом режиме: в свободном камера висит за спиной, и центр экрана
-    /// не означает ничего. Режим спрашивается у моста — правило обязано совпадать с отображением персонажа.
+    /// не означает ничего. И только пока можно действовать: на стене и в прерывании стрелять нечем.
+    /// Режим и разрешение спрашиваются у моста — правило обязано совпадать с отображением персонажа.
     /// </remarks>
     public sealed class Crosshair : IInitializable, IDisposable, ITickable
     {
@@ -43,15 +44,15 @@ namespace _Project.Code.Client.UI.Crosshair
         public void Tick()
         {
             if (_view != null)
-                _view.IsVisible = IsOwnerInCombatMode();
+                _view.IsVisible = IsOwnerReadyToAim();
         }
 
-        private bool IsOwnerInCombatMode()
+        private bool IsOwnerReadyToAim()
         {
             bool hasClock = _network != null && _network.TimeManager != null;
             bool hasBridge = hasClock && (_bridge != null || OwnedNetworkObjects.TryFind(_network, out _bridge));
 
-            return hasBridge && _bridge.IsInCombatMode(_network.TimeManager.Tick);
+            return hasBridge && _bridge.IsInCombatMode(_network.TimeManager.Tick) && _bridge.CanPerformCombatActions;
         }
     }
 }
