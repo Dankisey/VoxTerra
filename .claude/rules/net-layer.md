@@ -20,7 +20,7 @@ paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "
 
 - Клиент шлёт намерение: `InputCommand` содержит оси камеры, yaw/pitch, held/pressed-ввод, zoom, request ID, положение камеры, точку и цель под прицелом. Сервер проверяет заявленные значения.
 - Запрос внешности и отладочные запросы — отдельные контракты. Клиент не присылает итоговую позицию, попадание или сумму урона.
-- F2 запрашивает MobDebugRequest.SpawnInFront, Shift+F2 — SpawnFlyingInFront. Клиент передаёт намерение, без ID вида; сервер выбирает первый наземный либо летающий вид из MobSettings.Species.
+- F2 запрашивает MobDebugRequest.SpawnInFront, Shift+F2 — SpawnFlyingInFront. Клиент передаёт намерение, без ID вида; сервер выбирает первый наземный либо летающий вид из MobSettings.Species. Приёмник запроса есть только в редакторе и dev-сборке (`UNITY_EDITOR || DEVELOPMENT_BUILD`).
 - Движение и поза для сети имеют серверный авторитет. Общий `PlayerSimulationStep` выполняется на сервере и в предсказании/replay владельца; других сущностей клиент не симулирует.
 - Ввод и reconcile используют FishNet prediction с `Channel.Unreliable`; разовые подтверждения и репликация компонентов — `Channel.Reliable`.
 - Поле предсказываемого состояния проходит полный путь: компонент → `PlayerEntityStateCopier` → состояние шага → `PlayerReconcileSnapshot` и его сериализатор → восстановление компонента. Одного поля в снимке недостаточно.

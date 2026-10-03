@@ -22,13 +22,29 @@ HEREDOC_LEFTOVERS = ("@'", "'@")
 QUOTED_MESSAGE = re.compile(r"-m\s+(?P<quote>[\"'])(?P<message>.*?)(?P=quote)", re.DOTALL)
 BARE_MESSAGE = re.compile(r"-m\s+(?P<message>[^\s\"']\S*)")
 HEREDOC_BODY = re.compile(r"<<-?\s*['\"]?(?P<marker>\w+)['\"]?\s*\n(?P<body>.*)", re.DOTALL)
+GIT_COMMIT = re.compile(r"\bgit\s+(?:-C\s+\S+\s+)?commit\b")
+COMMAND_SEPARATOR = re.compile(r"\s(?:&&|\|\|)\s|;\s")
 
 
 def first_line_of_message(command):
-    """Возвращает первую строку сообщения коммита или None, если её не видно."""
-    quoted = QUOTED_MESSAGE.search(command)
+    """Возвращает первую строку сообщения коммита или None, если её не видно.
 
-    if quoted:
+    Смотрит только саму команду commit, до следующего && / || / ;: -m соседних команд
+    к коммиту не относится. Разделитель внутри заголовка обрежет его, и хук промолчит —
+    это лучше ложного запрета. Кавычки вокруг $(cat <<'EOF' ...) пропускаются к heredoc:
+    иначе заголовком считалась бы сама подстановка.
+    """
+    commit = GIT_COMMIT.search(command)
+    command = command[commit.end():]
+    separator = COMMAND_SEPARATOR.search(command)
+
+    if separator:
+        command = command[:separator.start()]
+
+    quoted = QUOTED_MESSAGE.search(command)
+    is_substitution = quoted is not None and quoted.group("message").lstrip().startswith("$(")
+
+    if quoted and not is_substitution:
         return quoted.group("message").strip().splitlines()[:1]
 
     heredoc = HEREDOC_BODY.search(command)
@@ -85,7 +101,7 @@ def main():
 
     command = (payload.get("tool_input") or {}).get("command") or ""
 
-    if "git commit" not in command:
+    if GIT_COMMIT.search(command) is None:
         return
 
     problem = problem_with(command)

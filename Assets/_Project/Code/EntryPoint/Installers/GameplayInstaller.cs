@@ -153,6 +153,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<SpawnSettings>().FromInstance(_spawnSettings).AsSingle();
             Container.Bind<CombatCatalog>().FromInstance(_combatCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<CombatHistory>().AsSingle();
+            Container.BindInterfacesAndSelfTo<CombatHistoryCleaner>().AsSingle();
             Container.Bind<IAppearanceStorage>().To<EmptyAppearanceStorage>().AsSingle();
             Container.BindInterfacesAndSelfTo<AppearanceAuthority>().AsSingle();
             Container.Bind<PlayerFactory>().AsSingle();
@@ -163,13 +164,19 @@ namespace _Project.Code.EntryPoint.Installers
             BindServerMobs();
         }
 
-        /// <remarks>Отладочный спавн по F2 — временный, до лагерей шага 9 вехи M7.</remarks>
+        /// <remarks>
+        /// Отладочный спавн по F2 — временный, до лагерей шага 9 вехи M7. Только в редакторе и dev-сборке:
+        /// запрос не ограничен, и в релизе любой клиент засыпал бы сервер мобами.
+        /// </remarks>
         private void BindServerMobs()
         {
             Container.Bind<MobSettings>().FromInstance(_mobSettings).AsSingle();
             Container.Bind<MobEntityFactory>().AsSingle();
             Container.Bind<MobFactory>().AsSingle();
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             Container.BindInterfacesAndSelfTo<MobDebugSpawner>().AsSingle();
+#endif
         }
 
         private void BindInput()

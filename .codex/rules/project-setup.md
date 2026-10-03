@@ -44,6 +44,7 @@ paths:
 - R3 запрещён в геймплейном ECS; там системы и [Event]. Асинхронный код — UniTask; запреты Task и async void в [code-style.md](code-style.md).
 - Сеть сериализует FishNet, диск — MemoryPack. Сетевые префабы берутся из Assets/DefaultPrefabObjects.asset; остальные ресурсы — Addressables. Resources/ — только синхронно необходимое при запуске.
 - PrimeTween подключён через npmjs.org, scope com.kyrylokuzyk. UniText и сторонние текстовые ассеты не используем.
+- Git-пакеты в Packages/manifest.json закреплены тегом или коммитом (`#v10.0.0`, `#<hash>`): без него любой Resolve тянет ветку по умолчанию. Обновление — сменой метки вместе с проверкой сборки.
 - Удалены VisualScripting, ai.assistant, ai.inference, collab-proxy. ai.navigation пока установлен; NavMesh не используется.
 
 ## Сборки и ресурсы

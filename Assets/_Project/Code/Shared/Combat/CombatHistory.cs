@@ -33,6 +33,7 @@ namespace _Project.Code.Shared.Combat
         bool CanRewindTo(uint serverTick, uint tick);
         bool TryAcceptAction(uint serverTick, uint sourceNetworkId, uint actionInstanceId, uint claimedTick, ushort requestId);
         CombatLagCompensationRejectReason LastRejectReason(uint sourceNetworkId);
+        void Forget(uint sourceNetworkId);
     }
 
     /// <summary>
@@ -127,6 +128,15 @@ namespace _Project.Code.Shared.Combat
             return _acceptedActions.TryGetValue(sourceNetworkId, out AcceptedAction accepted)
                 ? accepted.RejectReason
                 : CombatLagCompensationRejectReason.None;
+        }
+
+        /// <remarks>
+        /// <c>NetworkId</c> не переиспользуются, поэтому без этого вызова запись ушедшей сущности жила бы
+        /// до конца сервера. Позы не трогаются: их кадры перезаписываются сами.
+        /// </remarks>
+        public void Forget(uint sourceNetworkId)
+        {
+            _acceptedActions.Remove(sourceNetworkId);
         }
 
         private static Frame[] CreateFrames()

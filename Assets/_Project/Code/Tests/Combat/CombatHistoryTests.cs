@@ -96,6 +96,29 @@ namespace _Project.Code.Tests.Combat
             Assert.That(newest.Position.x, Is.EqualTo(33f));
         }
 
+        /// <remarks>Без забывания запись уничтоженной сущности жила бы до конца сервера: <c>NetworkId</c> не переиспользуются.</remarks>
+        [Test]
+        public void DestroyedEntity_IsForgottenByTheHistory()
+        {
+            const uint SERVER_TICK = 20u;
+            const uint SOURCE_ID = 3u;
+            const ushort REQUEST_ID = 5;
+
+            Contexts contexts = new Contexts();
+            CombatHistory history = new CombatHistory();
+            CombatHistoryCleaner cleaner = new CombatHistoryCleaner(contexts, history);
+            GameEntity source = contexts.game.CreateEntity();
+            source.AddNetworkId(SOURCE_ID);
+            cleaner.Initialize();
+            history.TryAcceptAction(SERVER_TICK, SOURCE_ID, 1u, SERVER_TICK, REQUEST_ID);
+
+            source.Destroy();
+            bool isSameRequestAcceptedAgain = history.TryAcceptAction(SERVER_TICK, SOURCE_ID, 2u, SERVER_TICK, REQUEST_ID);
+
+            Assert.That(isSameRequestAcceptedAgain, Is.True);
+            cleaner.Dispose();
+        }
+
         private static CombatHistoryPose Pose(uint networkId, float3 position, bool isInvulnerable)
         {
             return new CombatHistoryPose
