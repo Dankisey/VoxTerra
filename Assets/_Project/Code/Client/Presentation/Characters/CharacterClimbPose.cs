@@ -52,6 +52,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Дальше этого от своего места опора забывается, в метрах: тело ушло рывком, например по reconcile.</summary>
         private const float FORGET_HOLD_DISTANCE = 0.8f;
 
+        /// <summary>Зазор между левой и правой конечностью в самой близкой точке хода вбок, в метрах.</summary>
+        private const float NO_CROSS_GAP = 0.05f;
+
         /// <summary>Сколько раз делить пополам наклон, подбирая самый сильный, при котором кисти ещё держатся.</summary>
         private const int LEAN_SEARCH_STEPS = 5;
 
@@ -60,6 +63,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>С какой доли выхода из-под карниза тело можно подбросить к кромке: раньше голова зашла бы в него.</summary>
         private const float LIFT_START_OUT_SHARE = 0.85f;
+
+        /// <summary>За какую долю перелезания через карниз кисти перебираются со стены на его кромку.</summary>
+        private const float LIP_REACH_SHARE = 0.3f;
 
         /// <summary>За сколько секунд показанная доля перехода догоняет симуляцию: она меняется раз в тик.</summary>
         private const float PROGRESS_FOLLOW_SECONDS = 0.05f;
@@ -194,7 +200,7 @@ namespace _Project.Code.Client.Presentation.Characters
             bool isMantling = _climb.Mode == ClimbMode.Mantling;
             Vector3 root = rig.transform.position;
             Vector3 facing = isMantling ? wallDirection : FlatForwardOf(rig.transform.rotation, wallDirection);
-            WallFrame frame = new WallFrame(root, facing, shape, world);
+            WallFrame frame = new WallFrame(root, facing, shape, settings.HandReach * body.Scale, world);
 
             if (isMantling)
                 ApplyMantle(rig, body, settings, frame);
@@ -232,7 +238,7 @@ namespace _Project.Code.Client.Presentation.Characters
             ClimbHold rightFoot = AimLimb(body, settings, frame, RIGHT_FOOT, RIGHT * settings.FootSide, footHeight, SAME_PHASE);
 
             float lipOutShare = LipOutShare(frame.Root);
-            float lipHold = Mathf.SmoothStep(0f, 1f, lipOutShare);
+            float lipHold = LipHoldWeight();
 
             if (lipHold > NO_WEIGHT)
             {
@@ -284,7 +290,8 @@ namespace _Project.Code.Client.Presentation.Characters
             int limb = index - LEFT_HAND;
             float stride = settings.Stride * body.Scale;
             float cycleOffset = ClimbLimbCycle.HeightOffset(_pathMeters, phaseShift, stride, settings.PlantShare);
-            Vector3 start = frame.Root + Vector3.up * height + frame.Right * (side * body.Scale) + _motion * cycleOffset;
+            float stanceSide = StanceSide(side * body.Scale, stride * settings.PlantShare, frame);
+            Vector3 start = frame.Root + Vector3.up * height + frame.Right * stanceSide + _motion * cycleOffset;
             bool hasNewHold = TryFindHold(body, settings, frame, index, start, out ClimbHold newHold);
             ClimbHold aim = hasNewHold ? newHold : WithoutHold(body, settings, frame, index, start);
 
@@ -319,6 +326,19 @@ namespace _Project.Code.Client.Presentation.Characters
             float swing = ClimbLimbCycle.SwingShare(_pathMeters, phaseShift, stride, settings.PlantShare);
 
             return ClimbHold.Between(_swingStarts[limb], aim, Mathf.SmoothStep(0f, 1f, swing));
+        }
+
+        /// <summary>Насколько конечность в стороне от середины тела, в метрах: при движении вбок шире.</summary>
+        /// <remarks>
+        /// Стоящая конечность проходит относительно тела весь ход опоры. Вбок он больше расстояния между
+        /// стопами, и они перешагивали бы друг через друга, меняясь местами. Шире на половину хода — и уже не встречаются.
+        /// </remarks>
+        private float StanceSide(float side, float plantedTravel, WallFrame frame)
+        {
+            float sideways = Mathf.Abs(Vector3.Dot(_motion, frame.Right));
+            float apart = Mathf.Max(Mathf.Abs(side), plantedTravel * 0.5f + NO_CROSS_GAP) * Mathf.Sign(side);
+
+            return Mathf.Lerp(side, apart, sideways);
         }
 
         private bool TryFindHold(
@@ -500,7 +520,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             PlaceTorso(rig, body, settings, frame, -leanBack, surge);
 
-            if (AreHandsWithinReach(rig, body, leftHand, rightHand))
+            if (AreHandsWithinReach(rig, frame, leftHand, rightHand))
                 return;
 
             float reachable = settings.LeanBackDegrees;
@@ -511,7 +531,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 float middle = (reachable + unreachable) * 0.5f;
                 PlaceTorso(rig, body, settings, frame, -middle, surge);
 
-                if (AreHandsWithinReach(rig, body, leftHand, rightHand))
+                if (AreHandsWithinReach(rig, frame, leftHand, rightHand))
                     reachable = middle;
                 else
                     unreachable = middle;
@@ -520,10 +540,26 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceTorso(rig, body, settings, frame, -reachable, surge);
         }
 
-        private static bool AreHandsWithinReach(CreatureRigView rig, in CharacterProportions body, ClimbHold leftHand, ClimbHold rightHand)
+        private static bool AreHandsWithinReach(CreatureRigView rig, WallFrame frame, ClimbHold leftHand, ClimbHold rightHand)
         {
-            return IsWithinReach(rig.BoneOf(CreatureBone.LeftUpperArm), leftHand, body.ArmReach)
-                && IsWithinReach(rig.BoneOf(CreatureBone.RightUpperArm), rightHand, body.ArmReach);
+            return IsWithinReach(rig.BoneOf(CreatureBone.LeftUpperArm), leftHand, frame.HandReach)
+                && IsWithinReach(rig.BoneOf(CreatureBone.RightUpperArm), rightHand, frame.HandReach);
+        }
+
+        /// <summary>Насколько кисти на перелезании через карниз держатся за его кромку.</summary>
+        /// <remarks>
+        /// Начав перелезание, тело сразу тянется к кромке и отгибается назад; на спуске кисти держатся за
+        /// неё до самого возвращения под карниз.
+        /// </remarks>
+        private float LipHoldWeight()
+        {
+            if (_climb.Mode != ClimbMode.PassingOverhang)
+                return NO_WEIGHT;
+
+            bool isGoingUp = _climb.TransitionTo.y >= _climb.TransitionFrom.y;
+            float pastShare = isGoingUp ? _shownProgress : FULL_WEIGHT - _shownProgress;
+
+            return Mathf.SmoothStep(0f, 1f, pastShare / LIP_REACH_SHARE);
         }
 
         private static bool IsWithinReach(Transform joint, ClimbHold hold, float reach)
@@ -532,7 +568,6 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Насколько тело на перелезании через карниз вышло из-под него: 0 — у стены, 1 — перед его гранью.</summary>
-        /// <remarks>Пока тело собирается у стены, кисти на ней; уходя от стены, оно выбрасывает их к кромке.</remarks>
         private float LipOutShare(Vector3 root)
         {
             if (_climb.Mode != ClimbMode.PassingOverhang)
@@ -561,8 +596,8 @@ namespace _Project.Code.Client.Presentation.Characters
             LipEnds(out _, out Vector3 onLipFace);
             float outOfTheLip = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LIFT_START_OUT_SHARE, FULL_WEIGHT, lipOutShare));
             float remainingRise = Mathf.Max(0f, onLipFace.y - frame.Root.y) * outOfTheLip;
-            float leftLift = LiftForReach(rig.BoneOf(CreatureBone.LeftUpperArm), leftHand, body.ArmReach);
-            float rightLift = LiftForReach(rig.BoneOf(CreatureBone.RightUpperArm), rightHand, body.ArmReach);
+            float leftLift = LiftForReach(rig.BoneOf(CreatureBone.LeftUpperArm), leftHand, frame.HandReach);
+            float rightLift = LiftForReach(rig.BoneOf(CreatureBone.RightUpperArm), rightHand, frame.HandReach);
 
             return Mathf.Min(Mathf.Max(leftLift, rightLift), remainingRise);
         }
@@ -674,7 +709,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (shoulder == null)
                 return;
 
-            Vector3 limited = WallLimbReach.OnWallWithinReach(hold.Point, shoulder.position, body.ArmReach, hold.ToSurface);
+            Vector3 limited = WallLimbReach.OnWallWithinReach(hold.Point, shoulder.position, frame.HandReach, hold.ToSurface);
             Place(rig, index, limited, frame.Rotation * rig.RestRotationOf(_bones[index]));
         }
 
@@ -738,9 +773,13 @@ namespace _Project.Code.Client.Presentation.Characters
             public readonly Quaternion Rotation;
             public readonly float Radius;
             public readonly float Height;
+
+            /// <summary>Как далеко кисть может быть от плеча, в метрах: видимых рук нет, и она тянется дальше кости.</summary>
+            public readonly float HandReach;
+
             public readonly IWorld World;
 
-            public WallFrame(Vector3 root, Vector3 facing, MovementBody shape, IWorld world)
+            public WallFrame(Vector3 root, Vector3 facing, MovementBody shape, float handReach, IWorld world)
             {
                 Root = root;
                 Facing = facing;
@@ -748,6 +787,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 Rotation = Quaternion.LookRotation(facing, Vector3.up);
                 Radius = shape.Radius;
                 Height = shape.Height;
+                HandReach = handReach;
                 World = world;
             }
 

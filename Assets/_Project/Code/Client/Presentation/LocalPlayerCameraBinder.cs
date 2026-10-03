@@ -1,6 +1,7 @@
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using FishNet.Managing;
 using Zenject;
@@ -39,11 +40,13 @@ namespace _Project.Code.Client.Presentation
                 TryBindCamera();
         }
 
+        /// <remarks>На стене камера всегда свободная: боевая у плеча мешает видеть стену над собой.</remarks>
         private void UpdateCombatMode()
         {
             uint tick = _network.TimeManager.Tick;
             float tickPercent = (float)_network.TimeManager.GetTickPercentAsDouble();
-            bool isCombatMode = _bridge.CombatModeUntilTick > tick;
+            bool isOnWall = PlayerClimbing.IsOnWall(_bridge.Climb);
+            bool isCombatMode = _bridge.CombatModeUntilTick > tick && isOnWall == false;
 
             _combatCamera.SetMode(isCombatMode, tick, tickPercent);
         }

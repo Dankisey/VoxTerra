@@ -49,7 +49,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("How far above the bottom of a one block overhang the body is placed in front of it, in meters.")]
         [SerializeField, Min(0.05f)] private float _overhangLift = 0.5f;
 
-        [Tooltip("Share of the move past a one block overhang spent gathering under it against the wall before swinging out. Arms are too short to hold the lip from below, so the body stays on the wall and then lunges.")]
+        [Tooltip("Share of the move past a one block overhang spent hanging back under it, feet on the wall and hands on the lip, before swinging out.")]
         [SerializeField, Range(0f, 0.8f)] private float _overhangGatherShare = 0.4f;
 
         [Tooltip("Share of the swing past an overhang, after gathering, spent going out from the wall; the rest goes up. Small means a quick lunge.")]

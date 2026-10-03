@@ -35,6 +35,14 @@ namespace _Project.Code.Tests.Characters
         private const int SIDE_WALL_X = 2;
         private const int RUN_TICKS = 150;
         private const int FRAMES_PER_TICK = 2;
+        private const int CLIMB_UP_TICKS = 40;
+        private const int SIDEWAYS_TICKS = 60;
+
+        /// <summary>Сдвиг стопы за тик меньше этого — она стоит, а не едет: 0.15 м/с при 30 тиках.</summary>
+        private const float STILL_STEP = 0.005f;
+
+        /// <summary>Какую долю тиков стопа обязана стоять: в цикле она стоит 75%, тики на перехвате не в счёт.</summary>
+        private const float MIN_STILL_SHARE = 0.6f;
 
         private static readonly float2 Forward = new float2(0f, 1f);
         private static readonly float2 Backward = new float2(0f, -1f);
@@ -120,6 +128,37 @@ namespace _Project.Code.Tests.Characters
 
             state = RunAndAssertFinite(state, Sideways, RUN_TICKS);
             RunAndAssertFinite(state, -Sideways, RUN_TICKS * 2);
+        }
+
+        [TestCase(1f)]
+        [TestCase(-1f)]
+        public void ClimbingSideways_FeetNeverSwapSidesAndStandStill(float direction)
+        {
+            PlaceWall();
+            PlayerSimulationState state = RunAndAssertFinite(Forward, CLIMB_UP_TICKS);
+            int frames = 0;
+            int swappedFrames = 0;
+            int stillFeetFrames = 0;
+            Vector3 lastLeftFoot = _rig.BoneOf(CreatureBone.LeftFoot).position;
+
+            for (int index = 0; index < SIDEWAYS_TICKS; index++)
+            {
+                state = RunAndAssertFinite(state, Sideways * direction, 1);
+                Vector3 right = _root.transform.right;
+                Vector3 leftFoot = _rig.BoneOf(CreatureBone.LeftFoot).position;
+                Vector3 rightFoot = _rig.BoneOf(CreatureBone.RightFoot).position;
+                bool isSwapped = Vector3.Dot(rightFoot - leftFoot, right) < 0f;
+                bool isStill = Vector3.Distance(leftFoot, lastLeftFoot) < STILL_STEP;
+
+                frames++;
+                swappedFrames += isSwapped ? 1 : 0;
+                stillFeetFrames += isStill ? 1 : 0;
+                lastLeftFoot = leftFoot;
+            }
+
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
+            Assert.That(swappedFrames, Is.Zero, "стопы перешагнули друг через друга");
+            Assert.That(stillFeetFrames / (float)frames, Is.GreaterThan(MIN_STILL_SHARE), "стопа скользит вместе с телом");
         }
 
         private PlayerSimulationState RunAndAssertFinite(float2 moveAxis, int ticks)

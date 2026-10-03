@@ -115,6 +115,32 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
+        public void ResolveCollision_UnderACeiling_DucksBelowItInsteadOfComingClose()
+        {
+            const int CEILING_Y = 3;
+            int3[] ceiling = new int3[5 * 8];
+
+            for (int x = 0; x < 5; x++)
+            {
+                for (int z = 0; z < 8; z++)
+                    ceiling[x * 8 + z] = new int3(x - 2, CEILING_Y, z - 7);
+            }
+
+            TestWorld world = new TestWorld(ceiling);
+            CombatCameraPose desired = new CombatCameraPose(
+                new float3(0.5f, 1.5f, 0.5f),
+                new float3(0.5f, 4.5f, -4.5f),
+                new float3(0f, -0.5f, 1f)
+            );
+
+            CombatCameraPose resolved = CombatCameraMath.ResolveCollision(world, desired, 0.1f);
+
+            Assert.AreEqual(desired.Position.z, resolved.Position.z, TOLERANCE, "камера не приблизилась к игроку");
+            Assert.Less(resolved.Position.y, CEILING_Y, "камера ниже потолка");
+            Assert.IsFalse(VoxelRaycast.TryFirstSolid(world, desired.Pivot, resolved.Position - desired.Pivot, math.distance(resolved.Position, desired.Pivot), out _));
+        }
+
+        [Test]
         public void VoxelRaycast_UsesTheFirstBlockAlongTheRay()
         {
             TestWorld world = new TestWorld(new int3(0, 0, 2), new int3(0, 0, 4));

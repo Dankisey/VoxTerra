@@ -42,6 +42,10 @@ namespace _Project.Code.Shared.Combat
         private const float LOWER_ZOOM_STEPS = MIDDLE_ZOOM * 2f;
         private const float UPPER_ZOOM_STEPS = (byte.MaxValue - MIDDLE_ZOOM) * 2f;
         private const float NO_PROBE = 0f;
+        private const float HALF = 0.5f;
+        private const float DUCK_STEP = 0.25f;
+        private const float MAX_DUCK = 3f;
+        private const int DUCK_REFINE_STEPS = 4;
 
         /// <summary>Строит желаемую камеру из серверных параметров и байта zoom.</summary>
         public static CombatCameraPose DesiredPose(float3 feet, float yaw, float pitch, byte zoom, CombatAimParams aim)
@@ -99,6 +103,11 @@ namespace _Project.Code.Shared.Combat
             if (safeDistance >= distance)
                 return desired;
 
+            bool isUnderCeiling = IsBlockedByCeiling(world, desired.Pivot, direction, distance);
+
+            if (isUnderCeiling && TryDuckUnder(world, desired, probeRadius, out CombatCameraPose ducked))
+                return ducked;
+
             safeDistance = math.max(0f, safeDistance - math.max(0f, collisionMargin));
             float3 position = desired.Pivot + direction * safeDistance;
 
@@ -133,6 +142,65 @@ namespace _Project.Code.Shared.Combat
             float normalized = (distance - minimum) / range;
 
             return ZoomByteOfNormalized(normalized);
+        }
+
+        /// <summary>Упирается ли линия камеры в нижнюю грань блока: над ней карниз или потолок, а не стена.</summary>
+        private static bool IsBlockedByCeiling(IWorld world, float3 pivot, float3 direction, float distance)
+        {
+            bool isBlocked = VoxelRaycast.TryFirstSolid(world, pivot, direction, distance, out _, out float3 faceNormal);
+
+            return isBlocked && faceNormal.y < 0f;
+        }
+
+        /// <remarks>
+        /// Карниз или потолок над линией камеры не приближает её к игроку: камера опускается под него на той же
+        /// дистанции. Опускание — наименьшее, при котором путь от точки вращения свободен; ищется шагами и
+        /// уточняется делением пополам, чтобы камера опускалась плавно, а не ступеньками. Не помогает — путь
+        /// сокращается, как у стены.
+        /// </remarks>
+        private static bool TryDuckUnder(IWorld world, CombatCameraPose desired, float probeRadius, out CombatCameraPose ducked)
+        {
+            ducked = desired;
+            float blockedDrop = 0f;
+            float clearDrop = -1f;
+
+            for (float drop = DUCK_STEP; drop <= MAX_DUCK; drop += DUCK_STEP)
+            {
+                if (IsPathFree(world, desired, drop, probeRadius))
+                {
+                    clearDrop = drop;
+
+                    break;
+                }
+
+                blockedDrop = drop;
+            }
+
+            if (clearDrop < 0f)
+                return false;
+
+            for (int step = 0; step < DUCK_REFINE_STEPS; step++)
+            {
+                float middle = (blockedDrop + clearDrop) * HALF;
+
+                if (IsPathFree(world, desired, middle, probeRadius))
+                    clearDrop = middle;
+                else
+                    blockedDrop = middle;
+            }
+
+            ducked = new CombatCameraPose(desired.Pivot, desired.Position - math.up() * clearDrop, desired.Forward);
+
+            return true;
+        }
+
+        private static bool IsPathFree(IWorld world, CombatCameraPose desired, float drop, float probeRadius)
+        {
+            float3 lowered = desired.Position - math.up() * drop;
+            float3 displacement = lowered - desired.Pivot;
+            float distance = math.length(displacement);
+
+            return FreeDistanceOf(world, desired.Pivot, displacement / distance, distance, probeRadius) >= distance;
         }
 
         /// <summary>Сколько можно отойти от точки вращения, чтобы ни один щуп не вошёл в блок.</summary>
