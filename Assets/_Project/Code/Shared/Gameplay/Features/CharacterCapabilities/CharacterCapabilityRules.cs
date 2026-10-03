@@ -15,8 +15,10 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
             bool isDodging = action.ActionId == (ushort)CombatActionId.Dodge;
             bool isOnWall = climb.Mode != ClimbMode.None;
             bool canPerformCombatActions = canControl && isOnWall == false;
+            bool canJump = canControl && isDodging == false;
+            bool canBufferCombatInput = isAlive && isOnWall == false;
 
-            return new CharacterCapabilityState(isAlive, canControl, canPerformCombatActions, canControl && isDodging == false);
+            return new CharacterCapabilityState(isAlive, canControl, canPerformCombatActions, canJump, canBufferCombatInput);
         }
     }
 }

@@ -124,8 +124,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IAimTargetFilter aimTargets
         )
         {
-            // На стене руки заняты: ни удара, ни способности, ни рывка, ни смены оружия. Заряды копятся.
-            if (PlayerClimbing.IsOnWall(state.Climb))
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb);
+
+            // Нажатия не копятся, например на стене: ни удара, ни способности, ни рывка, ни смены оружия. Заряды копятся.
+            if (capabilities.CanBufferCombatInput == false)
                 return AbilityRules.Recharge(state, abilities, input.ClaimedTick);
 
             state = PlayerCombatActions.TrySwitchWeapon(state, input);

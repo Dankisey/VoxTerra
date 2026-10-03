@@ -37,6 +37,29 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
+        public void Stagger_BlocksActionsButStillBuffersPresses()
+        {
+            CombatActionState staggered = CombatActionStateMachine.Staggered(CombatActionStateMachine.Idle, STAGGER_START_TICK, STAGGER_TICKS);
+
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, staggered, default(ClimbState));
+
+            Assert.That(capabilities.CanPerformCombatActions, Is.False);
+            Assert.That(capabilities.CanBufferCombatInput, Is.True, "нажатие дождётся конца прерывания");
+        }
+
+        [Test]
+        public void OnTheWall_NeitherActsNorBuffersPresses()
+        {
+            ClimbState climbing = new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ };
+
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, CombatActionStateMachine.Idle, climbing);
+
+            Assert.That(capabilities.CanMove, Is.True);
+            Assert.That(capabilities.CanPerformCombatActions, Is.False);
+            Assert.That(capabilities.CanBufferCombatInput, Is.False, "на стене руки заняты");
+        }
+
+        [Test]
         public void Dodge_BlocksJumpAndKeepsTheLivingBodyAllowed()
         {
             CombatActionState dodge = new CombatActionState
