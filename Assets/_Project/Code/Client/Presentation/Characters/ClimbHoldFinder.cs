@@ -10,7 +10,8 @@ namespace _Project.Code.Client.Presentation.Characters
     /// Конечность тянется из тела к своему месту, а оттуда вперёд по курсу корпуса: первая грань на этом
     /// пути и есть опора. Поэтому у вогнутого угла кисть попадает в боковую грань ровно тогда, когда та
     /// перед ней, а точка опоры переходит через ребро без скачка. Кисть без опоры ищет её выше (кромка
-    /// карниза над головой), ниже (верхний край стены) и ближе к телу; стопа — только перед собой.
+    /// карниза над головой), над собой (потолок под карнизом), ниже (верхний край стены) и ближе к телу;
+    /// стопа — только перед собой.
     /// </remarks>
     public static class ClimbHoldFinder
     {
@@ -18,6 +19,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float HAND_MAX_RAISE = 0.5f;
         private const float HAND_MAX_DROP = 1f;
         private const float HAND_MAX_SLIDE = 0.5f;
+        private const float HAND_MAX_CEILING = 1f;
         private const float MIN_LENGTH = 0.0001f;
 
         /// <param name="bodyCenter">Точка внутри тела на высоте конечности, откуда она тянется.</param>
@@ -57,6 +59,9 @@ namespace _Project.Code.Client.Presentation.Characters
                 if (TryCast(world, bodyCenter, start + Vector3.up * raise, forward, reach, offWall, out hold))
                     return true;
             }
+
+            if (TryCastUp(world, bodyCenter, start, offWall, out hold))
+                return true;
 
             for (float drop = SEARCH_STEP; drop <= HAND_MAX_DROP; drop += SEARCH_STEP)
             {
@@ -108,6 +113,24 @@ namespace _Project.Code.Client.Presentation.Characters
 
             if (VoxelRaycast.TryFirstSolid(world, start, forward, reach, out float distance, out float3 normal))
                 return TryHoldAt(start + forward * distance, normal, offWall, out hold);
+
+            return false;
+        }
+
+        /// <summary>Нижняя грань над кистью: под карнизом держатся за его потолок.</summary>
+        private static bool TryCastUp(IWorld world, Vector3 bodyCenter, Vector3 start, float offWall, out ClimbHold hold)
+        {
+            hold = default(ClimbHold);
+            Vector3 toStart = start - bodyCenter;
+            float toStartLength = toStart.magnitude;
+            bool isStartBehindBlock = toStartLength > MIN_LENGTH
+                && VoxelRaycast.TryFirstSolid(world, bodyCenter, toStart, toStartLength, out _);
+
+            if (isStartBehindBlock)
+                return false;
+
+            if (VoxelRaycast.TryFirstSolid(world, start, Vector3.up, HAND_MAX_CEILING, out float distance, out float3 normal))
+                return TryHoldAt(start + Vector3.up * distance, normal, offWall, out hold);
 
             return false;
         }

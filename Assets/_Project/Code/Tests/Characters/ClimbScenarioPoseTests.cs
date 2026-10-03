@@ -39,6 +39,11 @@ namespace _Project.Code.Tests.Characters
         private const int SIDEWAYS_TICKS = 60;
         private const int TAPPED_TICKS = 360;
         private const int TAP_PERIOD_TICKS = 4;
+        private const int SETTLE_TICKS = 10;
+        private const int HANG_TICKS = 30;
+
+        /// <summary>Доля срыва, до которой тело дожимают: почти горизонталь.</summary>
+        private const float DEEP_TILT = 0.8f;
         private const int SEARCH_BLOCKS = 2;
 
         /// <summary>Дальше этого от блока кисть держится за воздух. Перехват с грани на грань в углу идёт хордой и отходит от граней до 0.3 м.</summary>
@@ -64,6 +69,11 @@ namespace _Project.Code.Tests.Characters
         };
 
         private static readonly CreatureBone[] _hands = { CreatureBone.LeftHand, CreatureBone.RightHand };
+
+        private static readonly CreatureBone[] _limbs =
+        {
+            CreatureBone.LeftHand, CreatureBone.RightHand, CreatureBone.LeftFoot, CreatureBone.RightFoot
+        };
 
         private GameObject _root;
         private CreatureRigView _rig;
@@ -137,6 +147,43 @@ namespace _Project.Code.Tests.Characters
 
             state = RunAndAssertFinite(state, Sideways, RUN_TICKS);
             RunAndAssertFinite(state, -Sideways, RUN_TICKS * 2);
+        }
+
+        [Test]
+        public void DeepOverhangTilt_HandsHoldTheLipAndHangingLimbsStayStill()
+        {
+            PlaceWall();
+            PlaceOverhang(2);
+            PlayerSimulationState state = RunAndAssertFinite(Forward, 1);
+
+            for (int index = 0; index < RUN_TICKS && state.Climb.Mode != ClimbMode.Slipping; index++)
+                state = RunAndAssertFinite(state, Forward, 1);
+
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping));
+
+            for (int index = 0; state.Climb.TransitionProgress < DEEP_TILT && index < RUN_TICKS; index++)
+            {
+                bool isPressed = index % TAP_PERIOD_TICKS == 0;
+                state = RunAndAssertFinite(state, isPressed ? Forward : float2.zero, 1);
+                Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Slipping), "сорвался раньше нужного наклона");
+            }
+
+            state = RunAndAssertFinite(state, float2.zero, SETTLE_TICKS);
+            Vector3[] before = LimbPositions();
+
+            for (int index = 0; index < HANG_TICKS; index++)
+            {
+                state = RunAndAssertFinite(state, float2.zero, 1);
+                Vector3[] now = LimbPositions();
+
+                for (int limb = 0; limb < _limbs.Length; limb++)
+                    Assert.That(Vector3.Distance(now[limb], before[limb]), Is.LessThan(STILL_STEP), $"тик {index}: {_limbs[limb]} дёргается");
+
+                before = now;
+            }
+
+            foreach (CreatureBone hand in _hands)
+                Assert.That(DistanceToNearestBlock(_rig.BoneOf(hand).position), Is.LessThan(MAX_HAND_GAP), $"{hand} не держится за карниз");
         }
 
         /// <remarks>Кнопку вбок жмут по тику с паузами: тело надолго застывает в промежуточных положениях у ребра.</remarks>
@@ -257,6 +304,16 @@ namespace _Project.Code.Tests.Characters
         private static float SimulationTimeFrame()
         {
             return 1f / 60f;
+        }
+
+        private Vector3[] LimbPositions()
+        {
+            Vector3[] positions = new Vector3[_limbs.Length];
+
+            for (int limb = 0; limb < _limbs.Length; limb++)
+                positions[limb] = _rig.BoneOf(_limbs[limb]).position;
+
+            return positions;
         }
 
         /// <summary>Стена с выгнутым углом справа (её конец) и вогнутым слева (поперечная стена).</summary>
