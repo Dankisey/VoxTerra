@@ -200,7 +200,7 @@ K — настройка вида, не фиксированное число д
 
 **Обязательные сценарии:** игрок за рекой — брод или более дешёвый обход; игрок на скале — путь учитывает разрешённое виду вскарабкивание.
 
-**Сделано 2026-10-04, [авто]:** `Shared/Navigation/` (`PathStepRules`, задание Burst `PathSearchJob`, сервис `ParallelPathfinder` со следом стаи, `PathSmoother`, `PathCellFacts`), `NavigationFeature` с бюджетом поисков за тик, `MobPathSettings` у вида (`Settings/Mobs/Paths/WalkerPaths`, `FlyerPaths`), `PathSearchSettings` в инсталлере; меню `Create Mob Content` создаёт их сам. Контракт — [movement.md](../rules/movement.md), «Путь существ».
+**Сделано 2026-10-04, [авто]:** `Shared/Navigation/` (`PathStepRules`, задание Burst `PathSearchJob`, сервис `ParallelPathfinder` со следом стаи, `PathSmoother`, `PathCellFacts`), `NavigationFeature` с бюджетом поисков за тик, `MobPathSettings` у вида (`Settings/Mobs/Paths/WalkerPaths`, `FlyerPaths`), `PathSearchSettings` в инсталлере; меню `Create Mob Content` создаёт их сам. Контракт — [navigation.md](../rules/navigation.md).
 
 - `PathSearchTests` 15/15: каждая клетка пути проходима; обход стены; ступень без вскарабкивания; скала в 4 блока — вскарабкивание у умеющего вида, у остальных путь к подножию; тело в 3 блока не проходит в проход шириной 1 и проходит в 3; отказ на пределе клеток; повтор даёт тот же путь; мост рядом — по мосту, мост в 50 блоках — брод, запрет воды — к далёкому мосту; ров в 5 блоков — прыжок у прыгуна, пути нет у остальных; сход; старт в воздухе.
 - `PathSmootherTests` 3/3, `FindRequestedPathsSystemTests` 3/3 (по 2 поиска за тик, старший запрос раньше меньшего номера), `MobCombatTests` +2 (валидатор требует настройки пути; фабрика даёт агента с габаритом и ступенью вида). Полный EditMode — **912/912**.
@@ -218,7 +218,7 @@ K — настройка вида, не фиксированное число д
 
 **Критерии [авто]:** отказ без обхода всей области, число узлов до/после; обход горы найден при детальном лимите меньше длины обхода; стриминг графа без ошибок.
 
-**Сделано 2026-10-04, [авто]:** граф (`PathGraph`, `PathRegionLabeler`, `PathGraphBuildJob`, `ChunkPathGraphPipeline`) и поиск по нему (`PathCorridorSearch`, оценка вдоль коридора в `PathSearchJob`). Контракт — [movement.md](../rules/movement.md) и [voxel-world.md](../rules/voxel-world.md).
+**Сделано 2026-10-04, [авто]:** граф (`PathGraph`, `PathRegionLabeler`, `PathGraphBuildJob`, `ChunkPathGraphPipeline`) и поиск по нему (`PathCorridorSearch`, оценка вдоль коридора в `PathSearchJob`). Контракт — [navigation.md](../rules/navigation.md) и [voxel-world.md](../rules/voxel-world.md).
 
 - `PathGraphTests` 6/6: цель в загоне — «пути нет» за 77 клеток вместо 9052 (0.5 мс против 5.6 мс); обход стены в ~116 клеток проходится поисками по 60 клеток за 4 поиска, без графа застревает у стены; проход в блок на границе кусков пускает волка и не пускает тело в три блока; скала — вскарабкивающийся вид получает путь, волк — «пути нет»; пустой граф — «не знаю» и прежний поиск. Полный EditMode — **923/923**.
 - Замер в редакторе: постройка ~3.2 мс на чанк; путь за длинной стеной — 408 клеток и 2.4 мс (без графа упор в предел 1000); открытый путь на 36 м — 91 клетка, но 0.8 мс против 0.4: разметка кусков по ходу поиска.

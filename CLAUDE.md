@@ -58,7 +58,8 @@ Claude Code подгружает .claude/rules по frontmatter paths. Пере�
 | Net, Bridge, Launcher, репликация, prediction | [net-layer.md](.claude/rules/net-layer.md) |
 | Combat, PlayerSimulation, боевые фичи и ассеты | [combat.md](.claude/rules/combat.md) |
 | Settings, Definition, Catalog, генераторы контента | [content-configs.md](.claude/rules/content-configs.md) |
-| Movement, Capsule, VoxelBox, форма игрока, Navigation (путь существ) | [movement.md](.claude/rules/movement.md) |
+| Movement, Capsule, VoxelBox, форма игрока | [movement.md](.claude/rules/movement.md) |
+| Navigation: поиск пути, граф связности, настройки пути мобов | [navigation.md](.claude/rules/navigation.md) |
 | World, Chunk/Voxel/Block, world art/settings | [voxel-world.md](.claude/rules/voxel-world.md) |
 | Characters/Creatures, арматуры, части, локомоция | [character-presentation.md](.claude/rules/character-presentation.md) |
 | Боевые позы, оружие, эффекты, камера/прицел | [combat-presentation.md](.claude/rules/combat-presentation.md) |
