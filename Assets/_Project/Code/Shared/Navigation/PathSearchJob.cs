@@ -35,9 +35,6 @@ namespace _Project.Code.Shared.Navigation
 
         [ReadOnly] public PathGraphView Graph;
         public bool UsesGraph;
-
-        /// <summary>Номер телосложения в кэше графа; минус один — кэша нет, клетки считаются сами.</summary>
-        public int BodyClassIndex;
         public PathCorridorSearch CorridorSearch;
 
         [ReadOnly] public NativeArray<int3> TrailCells;
@@ -69,8 +66,7 @@ namespace _Project.Code.Shared.Navigation
 
             PathSearchSummary summary = default(PathSearchSummary);
             PathAgent agent = Query.Agent;
-            PathCellFacts<ChunkBlockReader> cells = new PathCellFacts<ChunkBlockReader>(Blocks, agent, Facts)
-                .WithCache(Graph, BodyClassIndex);
+            PathCellFacts<ChunkBlockReader> cells = new PathCellFacts<ChunkBlockReader>(Blocks, agent, Facts);
 
             PathOpenList open = new PathOpenList(OpenEntries);
 

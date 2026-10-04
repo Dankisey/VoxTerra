@@ -102,10 +102,7 @@ namespace _Project.Code.Shared.Navigation
             for (int index = 0; index < queries.Count; index++)
             {
                 if (_leaders[index] == NO_LEADER)
-                {
-                    int bodyClassIndex = _graph.BodyClassIndexOf(queries[index].Agent);
-                    handles.Add(_slots[index].CreateJob(blocks, graph, bodyClassIndex, queries[index]).Schedule());
-                }
+                    handles.Add(_slots[index].CreateJob(blocks, graph, queries[index]).Schedule());
             }
 
             JobHandle.CompleteAll(handles.AsArray());
@@ -127,10 +124,7 @@ namespace _Project.Code.Shared.Navigation
                 int leader = _leaders[index];
 
                 if (leader != NO_LEADER)
-                {
-                    int bodyClassIndex = _graph.BodyClassIndexOf(queries[index].Agent);
-                    handles.Add(_slots[index].CreateJobFollowing(blocks, graph, bodyClassIndex, queries[index], _slots[leader]).Schedule());
-                }
+                    handles.Add(_slots[index].CreateJobFollowing(blocks, graph, queries[index], _slots[leader]).Schedule());
             }
 
             JobHandle.CompleteAll(handles.AsArray());

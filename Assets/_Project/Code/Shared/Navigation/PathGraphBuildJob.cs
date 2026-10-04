@@ -15,8 +15,7 @@ namespace _Project.Code.Shared.Navigation
     /// совпадают с теми, что построит сосед. Переходы в обратную сторону строит соседний чанк.
     /// Ширина и высота прохода — наибольшие по всем парам клеток перехода.
     ///
-    /// Тем же заданием строится кэш клеток чанка: область каждой клетки и флаги проходимости для каждого
-    /// заведённого телосложения (<see cref="PathBlockSums"/>).
+    /// Тем же заданием записывается область каждой клетки чанка — поиск берёт её готовой.
     /// </remarks>
     [BurstCompile(CompileSynchronously = true)]
     public struct PathGraphBuildJob : IJob
@@ -35,15 +34,10 @@ namespace _Project.Code.Shared.Navigation
         public NativeHashMap<int3, float4> Sums;
         public NativeHashMap<PathGraphLinkKey, int> LinkIndex;
 
-        [ReadOnly] public NativeArray<PathBodyClass> BodyClasses;
-        public NativeArray<int> SolidSums;
-        public NativeArray<int> WaterSums;
-
         public NativeList<PathGraphRegion> Regions;
         public NativeList<PathGraphLink> Links;
         public NativeList<int3> LinkSources;
         public NativeArray<ushort> RegionIndices;
-        public NativeArray<byte> BodyFlags;
 
         public void Execute()
         {
@@ -67,7 +61,6 @@ namespace _Project.Code.Shared.Navigation
 
             WriteRegions();
             WriteRegionIndices();
-            WriteBodyFlags();
 
             for (int index = 0; index < PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE; index++)
                 FindLinksFrom(firstPiece + PieceOffsetOf(index));
@@ -98,54 +91,6 @@ namespace _Project.Code.Shared.Navigation
                 bool isStandable = KeyByCell.TryGetValue(cell, out int3 key);
                 RegionIndices[index] = isStandable ? (ushort)PathGraphLimits.IndexOf(key) : PathGraph.NOT_STANDABLE;
             }
-        }
-
-        private void WriteBodyFlags()
-        {
-            if (BodyClasses.Length == 0)
-                return;
-
-            PathBlockSums.Fill(Blocks, Chunk, SolidSums, WaterSums);
-            int3 chunkOrigin = ChunkCoordinates.ToWorldOrigin(Chunk);
-            int3 sumsOrigin = PathBlockSums.OriginOf(Chunk);
-
-            for (int classIndex = 0; classIndex < BodyClasses.Length; classIndex++)
-            {
-                PathBodyClass bodyClass = BodyClasses[classIndex];
-                int classOffset = classIndex * WorldConstants.CHUNK_VOLUME;
-
-                for (int index = 0; index < WorldConstants.CHUNK_VOLUME; index++)
-                {
-                    int3 cell = chunkOrigin + LocalCellAt(index);
-                    BodyFlags[classOffset + index] = FlagsOf(bodyClass, cell, sumsOrigin);
-                }
-            }
-        }
-
-        /// <remarks>Те же блоки, что у <see cref="PathStepRules"/>: коробка тела, слой опоры под ней, вода у ступней и кольцом вокруг.</remarks>
-        private byte FlagsOf(PathBodyClass bodyClass, int3 cell, int3 sumsOrigin)
-        {
-            int width = bodyClass.Width;
-            int below = (width & 1) == 1 ? (width - 1) / 2 : width / 2;
-            int above = width - 1 - below;
-            int2 footMin = cell.xz - below;
-            int2 footMax = cell.xz + above;
-            int top = cell.y + bodyClass.HeightBlocks - 1;
-            byte flags = 0;
-
-            if (PathBlockSums.CountIn(SolidSums, sumsOrigin, new int3(footMin.x, cell.y, footMin.y), new int3(footMax.x, top, footMax.y)) == 0)
-                flags |= PathCellFlags.ROOM;
-
-            if (PathBlockSums.CountIn(SolidSums, sumsOrigin, new int3(footMin.x, cell.y - 1, footMin.y), new int3(footMax.x, cell.y - 1, footMax.y)) > 0)
-                flags |= PathCellFlags.SUPPORT;
-
-            if (PathBlockSums.CountIn(WaterSums, sumsOrigin, new int3(footMin.x, cell.y, footMin.y), new int3(footMax.x, cell.y, footMax.y)) > 0)
-                flags |= PathCellFlags.IN_WATER;
-
-            if (PathBlockSums.CountIn(WaterSums, sumsOrigin, new int3(footMin.x - 1, cell.y - 1, footMin.y - 1), new int3(footMax.x + 1, cell.y, footMax.y + 1)) > 0)
-                flags |= PathCellFlags.NEAR_WATER;
-
-            return flags;
         }
 
         private static int3 LocalCellAt(int index)

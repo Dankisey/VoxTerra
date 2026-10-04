@@ -8,8 +8,8 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Navigation
 {
     /// <summary>
-    /// Граф связности и кэш клеток для прогруженных вокруг игроков чанков: области кусков 8³, переходы
-    /// между ними, область каждой клетки и проходимость каждой клетки для заведённых телосложений.
+    /// Граф связности для прогруженных вокруг игроков чанков: области кусков 8³, переходы между ними
+    /// и область каждой клетки.
     /// </summary>
     /// <remarks>
     /// Нативная память и смена данных только на главном потоке: граф достраивает конвейер чанков между
@@ -18,17 +18,18 @@ namespace _Project.Code.Shared.Navigation
     ///
     /// Чанк попадает в граф, когда построен со всеми соседями, и уходит вместе с выгрузкой. Переходы
     /// соседей в выгруженный чанк остаются и ведут в пустоту: поиск считает такую область неизвестной,
-    /// а не стеной. Кэш клеток живёт в слотах по чанку; освобождённый слот берёт следующий чанк.
+    /// а не стеной. Области клеток живут в слотах по чанку; освобождённый слот берёт следующий чанк.
+    ///
+    /// Кэша проходимости клеток по телосложениям здесь нет: замер 2026-10-04 дал 10–15% к скорости поиска
+    /// при втрое более дорогой постройке. Он лежит в истории git (коммит 396979a), если узкое место сменится.
     /// </remarks>
     public sealed class PathGraph : IDisposable
     {
         public const ushort NOT_STANDABLE = ushort.MaxValue;
 
         private const int INITIAL_CAPACITY = 4096;
-        private const int NO_SLOT = -1;
 
         private readonly List<int> _freeCacheSlots = new List<int>();
-        private readonly int _bodyClassCount;
 
         private NativeParallelHashMap<int3, PathGraphRegion> _regions =
             new NativeParallelHashMap<int3, PathGraphRegion>(INITIAL_CAPACITY, Allocator.Persistent);
@@ -41,51 +42,17 @@ namespace _Project.Code.Shared.Navigation
 
         private NativeParallelHashMap<int3, int> _cacheSlotByChunk = new NativeParallelHashMap<int3, int>(INITIAL_CAPACITY, Allocator.Persistent);
         private NativeList<ushort> _regionIndices = new NativeList<ushort>(Allocator.Persistent);
-        private NativeList<byte> _bodyFlags = new NativeList<byte>(Allocator.Persistent);
-        private NativeArray<PathBodyClass> _bodyClasses;
         private int _cacheSlotCount;
-
-        public PathGraph() : this(new List<PathBodyClass>())
-        {
-        }
-
-        /// <param name="bodyClasses">Телосложения, для которых держится кэш проходимости.</param>
-        public PathGraph(IReadOnlyList<PathBodyClass> bodyClasses)
-        {
-            _bodyClassCount = bodyClasses.Count;
-            _bodyClasses = new NativeArray<PathBodyClass>(_bodyClassCount, Allocator.Persistent);
-
-            for (int index = 0; index < _bodyClassCount; index++)
-                _bodyClasses[index] = bodyClasses[index];
-        }
 
         public int BuiltChunkCount => _cacheSlotByChunk.Count();
 
         public int RegionCount => _regions.Count();
 
-        public int BodyClassCount => _bodyClassCount;
-
-        public NativeArray<PathBodyClass> BodyClasses => _bodyClasses;
-
-        public PathGraphView View => new PathGraphView(_regions, _links, _cacheSlotByChunk, _regionIndices, _bodyFlags, _bodyClassCount);
+        public PathGraphView View => new PathGraphView(_regions, _links, _cacheSlotByChunk, _regionIndices);
 
         public bool IsBuilt(int3 chunk)
         {
             return _cacheSlotByChunk.ContainsKey(chunk);
-        }
-
-        /// <summary>Номер телосложения в кэше; минус один — кэша для него нет, поиск считает сам.</summary>
-        public int BodyClassIndexOf(PathAgent agent)
-        {
-            PathBodyClass bodyClass = PathBodyClass.Of(agent);
-
-            for (int index = 0; index < _bodyClassCount; index++)
-            {
-                if (_bodyClasses[index].Equals(bodyClass))
-                    return index;
-            }
-
-            return NO_SLOT;
         }
 
         /// <summary>Кладёт построенный чанк, заменяя прежнюю его постройку.</summary>
@@ -94,8 +61,7 @@ namespace _Project.Code.Shared.Navigation
             NativeList<PathGraphRegion> regions,
             NativeList<PathGraphLink> links,
             NativeList<int3> linkSources,
-            NativeArray<ushort> regionIndices,
-            NativeArray<byte> bodyFlags
+            NativeArray<ushort> regionIndices
         )
         {
             Remove(chunk);
@@ -112,11 +78,6 @@ namespace _Project.Code.Shared.Navigation
 
             int slot = TakeCacheSlot();
             NativeArray<ushort>.Copy(regionIndices, 0, _regionIndices.AsArray(), slot * WorldConstants.CHUNK_VOLUME, WorldConstants.CHUNK_VOLUME);
-
-            int flagsPerChunk = WorldConstants.CHUNK_VOLUME * _bodyClassCount;
-
-            if (flagsPerChunk > 0)
-                NativeArray<byte>.Copy(bodyFlags, 0, _bodyFlags.AsArray(), slot * flagsPerChunk, flagsPerChunk);
 
             _cacheSlotByChunk.Add(chunk, slot);
         }
@@ -149,8 +110,6 @@ namespace _Project.Code.Shared.Navigation
             _regionsByChunk.Dispose();
             _cacheSlotByChunk.Dispose();
             _regionIndices.Dispose();
-            _bodyFlags.Dispose();
-            _bodyClasses.Dispose();
         }
 
         private int TakeCacheSlot()
@@ -166,37 +125,30 @@ namespace _Project.Code.Shared.Navigation
             int slot = _cacheSlotCount;
             _cacheSlotCount++;
             _regionIndices.ResizeUninitialized(_cacheSlotCount * WorldConstants.CHUNK_VOLUME);
-            _bodyFlags.ResizeUninitialized(_cacheSlotCount * WorldConstants.CHUNK_VOLUME * _bodyClassCount);
 
             return slot;
         }
     }
 
-    /// <summary>Граф и кэш клеток глазами задания: только чтение.</summary>
+    /// <summary>Граф и области клеток глазами задания: только чтение.</summary>
     public readonly struct PathGraphView
     {
         [ReadOnly] private readonly NativeParallelHashMap<int3, PathGraphRegion> _regions;
         [ReadOnly] private readonly NativeParallelMultiHashMap<int3, PathGraphLink> _links;
         [ReadOnly] private readonly NativeParallelHashMap<int3, int> _cacheSlotByChunk;
         [ReadOnly] private readonly NativeList<ushort> _regionIndices;
-        [ReadOnly] private readonly NativeList<byte> _bodyFlags;
-        private readonly int _bodyClassCount;
 
         public PathGraphView(
             NativeParallelHashMap<int3, PathGraphRegion> regions,
             NativeParallelMultiHashMap<int3, PathGraphLink> links,
             NativeParallelHashMap<int3, int> cacheSlotByChunk,
-            NativeList<ushort> regionIndices,
-            NativeList<byte> bodyFlags,
-            int bodyClassCount
+            NativeList<ushort> regionIndices
         )
         {
             _regions = regions;
             _links = links;
             _cacheSlotByChunk = cacheSlotByChunk;
             _regionIndices = regionIndices;
-            _bodyFlags = bodyFlags;
-            _bodyClassCount = bodyClassCount;
         }
 
         public bool TryGetRegion(int3 key, out PathGraphRegion region)
@@ -234,20 +186,6 @@ namespace _Project.Code.Shared.Navigation
 
             if (isStandable)
                 key = PathGraphLimits.CellAt(PathGraphLimits.PieceOf(cell), regionIndex);
-
-            return true;
-        }
-
-        /// <summary>Флаги клетки для телосложения; <c>false</c> — кэша нет, считать самому.</summary>
-        public bool TryGetBodyFlags(int bodyClassIndex, int3 cell, out byte flags)
-        {
-            flags = 0;
-
-            if (bodyClassIndex < 0 || TryGetCellIndex(cell, out int slot, out int cellIndex) == false)
-                return false;
-
-            int flagsPerChunk = WorldConstants.CHUNK_VOLUME * _bodyClassCount;
-            flags = _bodyFlags[slot * flagsPerChunk + bodyClassIndex * WorldConstants.CHUNK_VOLUME + cellIndex];
 
             return true;
         }

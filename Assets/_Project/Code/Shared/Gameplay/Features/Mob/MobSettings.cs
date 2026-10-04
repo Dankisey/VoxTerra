@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using _Project.Code.Shared.Navigation;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
@@ -39,20 +38,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             }
 
             return null;
-        }
-
-        /// <summary>Правила пути всех видов, у которых они заданы: по ним граф заводит кэш телосложений.</summary>
-        public List<PathAgent> PathAgents()
-        {
-            List<PathAgent> agents = new List<PathAgent>();
-
-            foreach (MobSpeciesDefinition species in _species)
-            {
-                if (species != null && species.PathSettings != null)
-                    agents.Add(species.ToPathAgent());
-            }
-
-            return agents;
         }
 
         /// <summary>Добавляет вид в список, если его там ещё нет. Только для авторинга и тестов.</summary>

@@ -187,7 +187,7 @@ namespace _Project.Code.Shared.World.Streaming
 
             if (_allSlots.Count < _slotLimit)
             {
-                slot = new PathGraphBuildSlot(_graph.BodyClasses);
+                slot = new PathGraphBuildSlot();
                 _allSlots.Add(slot);
 
                 return true;
