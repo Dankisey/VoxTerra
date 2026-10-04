@@ -27,6 +27,9 @@ namespace _Project.Code.Tests.Characters
         /// <summary>Насколько ниже таза стопы лежащего пловца: в воде, а не над ней.</summary>
         private const float FEET_BELOW_HIPS = 0.1f;
 
+        /// <summary>Стопа пловца от таза не дальше этой доли длины ноги: ноги поджаты, как в прыжке.</summary>
+        private const float CLOSE_FEET_SHARE = 0.8f;
+
         /// <summary>Ниже этой доли длины ноги под тазом стопы лежащего пловца быть не должны: не висят ко дну.</summary>
         private const float LOWEST_FEET_SHARE = 0.6f;
         private const float FULL_ACTION = 1f;
@@ -165,6 +168,37 @@ namespace _Project.Code.Tests.Characters
             Assert.That(Bone(CreatureBone.RightFoot).position.y, Is.InRange(lowestAllowed, hips - FEET_BELOW_HIPS));
         }
 
+        [TestCase(0f)]
+        [TestCase(SWIM_SPEED)]
+        public void Swimmer_KeepsTheFeetCloseToTheBody(float speed)
+        {
+            SwimFrames(Vector3.forward * speed, AT_SURFACE, NO_ACTION, SETTLE_FRAMES);
+
+            Vector3 hips = Bone(CreatureBone.Hips).position;
+
+            Assert.That(Vector3.Distance(Bone(CreatureBone.LeftFoot).position, hips), Is.LessThan(_body.LegReach * CLOSE_FEET_SHARE));
+            Assert.That(Vector3.Distance(Bone(CreatureBone.RightFoot).position, hips), Is.LessThan(_body.LegReach * CLOSE_FEET_SHARE));
+        }
+
+        [Test]
+        public void Swimmer_BobsUpAndDownOnTheWater()
+        {
+            SwimFrames(Vector3.zero, AT_SURFACE, NO_ACTION, SETTLE_FRAMES);
+            float lowest = float.MaxValue;
+            float highest = float.MinValue;
+            int bobFrames = Mathf.CeilToInt(_settings.BobSeconds / FRAME);
+
+            for (int frame = 0; frame < bobFrames; frame++)
+            {
+                SwimFrames(Vector3.zero, AT_SURFACE, NO_ACTION, 1);
+                float height = Bone(CreatureBone.Hips).position.y;
+                lowest = Mathf.Min(lowest, height);
+                highest = Mathf.Max(highest, height);
+            }
+
+            Assert.That(highest - lowest, Is.GreaterThan(_settings.BobHeight), "тело не стоит в воде столбом");
+        }
+
         [Test]
         public void Kick_MovesTheFootAlongTheBodyAsWellAsTurningIt()
         {
@@ -268,7 +302,9 @@ namespace _Project.Code.Tests.Characters
             {
                 CreaturePoser.Pose(wolf, true, FRAME, _world, isSwimming: true);
 
-                Vector3 local = wolf.Root.transform.InverseTransformPoint(frontPaw.position);
+                // От таза, а не от корня: тело ещё и покачивается на воде, и его ход смешался бы с гребком.
+                Transform wolfHips = wolf.Rig.BoneOf(wolf.Rig.Definition.RootBone);
+                Vector3 local = wolf.Root.transform.InverseTransformPoint(frontPaw.position) - wolf.Root.transform.InverseTransformPoint(wolfHips.position);
                 bool isSettled = frame >= SETTLE_FRAMES;
 
                 if (isSettled)

@@ -75,6 +75,8 @@ MonoBehaviour:
     _leanTimeConstant: 0.15
     _bodyPivotHeight: 1.1
     _headUpShare: 0.6
+    _bobHeight: 0.04
+    _bobSeconds: 2.2
     _strokeSeconds: 0.9
     _treadSeconds: 1.4
     _strokeReach: 0.55
@@ -82,7 +84,7 @@ MonoBehaviour:
     _handSide: 0.25
     _treadHandForward: 0.35
     _treadHandSweep: 0.15
-    _legLengthShare: 0.75
+    _legLengthShare: 0.5
     _legSagShare: 0.2
     _legBackShare: 0.2
     _pointDegrees: 45

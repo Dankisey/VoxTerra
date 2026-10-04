@@ -29,6 +29,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         private float _fadeShare;
         private float _moveShare;
         private float _phase;
+        private float _bobPhase;
         private Vector3 _lastRoot;
         private bool _hasLastRoot;
 
@@ -49,6 +50,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             float cycleSeconds = Mathf.Lerp(settings.IdlePaddleSeconds, settings.PaddleSeconds, _moveShare);
             _phase = (_phase + frameSeconds / cycleSeconds) % ONE_CYCLE;
+            _bobPhase = (_bobPhase + frameSeconds / settings.BobSeconds) % ONE_CYCLE;
         }
 
         /// <remarks>Таз — до стоп: стопы его дети, и сдвинутый после таз унёс бы их.</remarks>
@@ -70,8 +72,11 @@ namespace _Project.Code.Client.Presentation.Creatures
             Quaternion noseUpInRoot = Quaternion.AngleAxis(-settings.NoseUpDegrees, Vector3.right);
             Quaternion noseUp = root.rotation * noseUpInRoot;
 
+            // Тело покачивается на воде; лапы ставятся от покоя, поэтому качаются вместе с ним.
+            Vector3 bob = Vector3.up * (settings.BobHeight * math.sin(FULL_TURN * _bobPhase));
+
             hips.SetPositionAndRotation(
-                Vector3.Lerp(hips.position, root.TransformPoint(restHips), Weight),
+                Vector3.Lerp(hips.position, root.TransformPoint(restHips) + bob, Weight),
                 Quaternion.Slerp(hips.rotation, noseUp * rig.RestRotationOf(rootBone), Weight)
             );
 
@@ -79,7 +84,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             {
                 Vector3 restFoot = rig.RestPositionOf(body.FootBones[leg]);
                 Vector3 tilted = restHips + noseUpInRoot * (restFoot - restHips);
-                Vector3 target = root.TransformPoint(tilted + PaddleOffsetOf(leg, settings));
+                Vector3 target = root.TransformPoint(tilted + PaddleOffsetOf(leg, settings)) + bob;
                 Vector3 blended = Vector3.Lerp(feetBefore[leg], target, Weight);
                 float swimPitch = settings.PawDownDegrees + PawBendOf(leg, settings);
                 float pitch = body.Feet.FootPitchOf(leg) + math.radians(swimPitch) * Weight;
@@ -121,7 +126,9 @@ namespace _Project.Code.Client.Presentation.Creatures
                 return Vector3.forward * settings.FrontForward + frontCircle * strength;
             }
 
-            return new Vector3(0f, settings.HindLift * math.max(math.sin(cycle), 0f), -settings.HindKick * math.cos(cycle)) * strength;
+            Vector3 hindSweep = new Vector3(0f, settings.HindLift * math.max(math.sin(cycle), 0f), -settings.HindKick * math.cos(cycle));
+
+            return Vector3.forward * settings.HindForward + hindSweep * strength;
         }
 
         private Vector3[] CaptureFeet(CreatureBody body)

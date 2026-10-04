@@ -36,6 +36,13 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("Share of the body lean the head turns back, so the face looks ahead instead of down.")]
         [SerializeField, Range(0f, 1f)] private float _headUpShare = 0.6f;
 
+        [Header("Bobbing")]
+        [Tooltip("How far the body bobs up and down on the water, in meters. Only the look: the collision box stays put.")]
+        [SerializeField, Min(0f)] private float _bobHeight = 0.04f;
+
+        [Tooltip("Seconds of one bob up and down.")]
+        [SerializeField, Min(0.1f)] private float _bobSeconds = 2.2f;
+
         [Header("Strokes")]
         [Tooltip("Seconds of one arm stroke cycle at full swimming speed.")]
         [SerializeField, Min(0.1f)] private float _strokeSeconds = 0.9f;
@@ -58,8 +65,8 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("Sideways sweep of the paddling hands, in meters.")]
         [SerializeField, Min(0f)] private float _treadHandSweep = 0.15f;
 
-        [Tooltip("Share of leg reach between the hips and the feet: the legs are a little bent.")]
-        [SerializeField, Range(0.3f, 1f)] private float _legLengthShare = 0.75f;
+        [Tooltip("Share of leg reach between the hips and the ankles: the legs are tucked close to the body, as in a jump.")]
+        [SerializeField, Range(0.3f, 1f)] private float _legLengthShare = 0.5f;
 
         [Tooltip("Share by which the legs of a leaning body sag toward straight down, so the feet stay in the water.")]
         [SerializeField, Range(0f, 1f)] private float _legSagShare = 0.2f;
@@ -97,6 +104,8 @@ namespace _Project.Code.Client.Presentation.Characters
         public float LeanTimeConstant => _leanTimeConstant;
         public float BodyPivotHeight => _bodyPivotHeight;
         public float HeadUpShare => _headUpShare;
+        public float BobHeight => _bobHeight;
+        public float BobSeconds => _bobSeconds;
         public float StrokeSeconds => _strokeSeconds;
         public float TreadSeconds => _treadSeconds;
         public float StrokeReach => _strokeReach;

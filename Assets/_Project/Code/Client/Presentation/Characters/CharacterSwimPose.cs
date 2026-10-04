@@ -69,6 +69,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private float _leanDegrees;
         private float _moveShare;
         private float _strokePhase;
+        private float _bobPhase;
         private Vector3 _lastRoot;
         private bool _hasLastRoot;
         private bool _hasAppliedPose;
@@ -119,6 +120,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             float cycleSeconds = Mathf.Lerp(settings.TreadSeconds, settings.StrokeSeconds, _moveShare);
             _strokePhase = (_strokePhase + frameSeconds / cycleSeconds) % ONE_CYCLE;
+            _bobPhase = (_bobPhase + frameSeconds / settings.BobSeconds) % ONE_CYCLE;
         }
 
         /// <summary>Возвращает кости, которые слой изменил в прошлом кадре, перед обычной процедурной позой.</summary>
@@ -156,6 +158,7 @@ namespace _Project.Code.Client.Presentation.Characters
             Quaternion neckTurn = Quaternion.Slerp(lean, headTurn, HALF_CYCLE);
 
             PlaceHips(rig, root, leanInRoot, lean, settings);
+            Bob(rig, body, settings);
             Turn(rig, SPINE, lean * rig.RestRotationOf(CreatureBone.Spine));
             Turn(rig, CHEST, lean * rig.RestRotationOf(CreatureBone.Chest));
             Turn(rig, NECK, neckTurn * rig.RestRotationOf(CreatureBone.Neck));
@@ -225,6 +228,18 @@ namespace _Project.Code.Client.Presentation.Characters
                 Vector3.Lerp(_worldPositions[HIPS], target, Weight),
                 Quaternion.Slerp(_worldRotations[HIPS], lean * rig.RestRotationOf(CreatureBone.Hips), Weight)
             );
+        }
+
+        /// <summary>Тело покачивается на воде вверх-вниз; и во время удара — ноги и корпус в воде остаются.</summary>
+        private void Bob(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings)
+        {
+            Transform hips = rig.BoneOf(CreatureBone.Hips);
+
+            if (hips == null)
+                return;
+
+            float rise = settings.BobHeight * body.Scale * math.sin(FULL_TURN * _bobPhase) * LegsWeight;
+            hips.position += Vector3.up * rise;
         }
 
         /// <remarks>

@@ -26,7 +26,10 @@ namespace _Project.Code.Client.Presentation.Creatures
         [SerializeField, Min(0.1f)] private float _fullPaddleSpeed = 4f;
 
         [Tooltip("How far ahead of their rest place the front paws paddle, in meters: in front of the chest.")]
-        [SerializeField, Min(0f)] private float _frontForward = 0.12f;
+        [SerializeField, Min(0f)] private float _frontForward = 0.22f;
+
+        [Tooltip("How far ahead of their rest place the hind paws paddle, in meters.")]
+        [SerializeField, Min(0f)] private float _hindForward = 0.1f;
 
         [Tooltip("How far a front paw reaches forward and back in its circle, in meters.")]
         [SerializeField, Min(0f)] private float _frontReach = 0.25f;
@@ -46,6 +49,12 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Tooltip("How far a paw bends against its motion, in degrees: going forward it trails back, pushing back it trails forward.")]
         [SerializeField, Range(0f, 80f)] private float _pawBendDegrees = 35f;
 
+        [Tooltip("How far the body bobs up and down on the water, in meters. Only the look.")]
+        [SerializeField, Min(0f)] private float _bobHeight = 0.03f;
+
+        [Tooltip("Seconds of one bob up and down.")]
+        [SerializeField, Min(0.1f)] private float _bobSeconds = 1.8f;
+
         [Tooltip("Share of the full paddle a creature keeps while staying in place.")]
         [SerializeField, Range(0f, 1f)] private float _idlePaddleShare = 0.75f;
 
@@ -56,6 +65,9 @@ namespace _Project.Code.Client.Presentation.Creatures
         public float IdlePaddleSeconds => _idlePaddleSeconds;
         public float FullPaddleSpeed => _fullPaddleSpeed;
         public float FrontForward => _frontForward;
+        public float HindForward => _hindForward;
+        public float BobHeight => _bobHeight;
+        public float BobSeconds => _bobSeconds;
         public float FrontReach => _frontReach;
         public float FrontLift => _frontLift;
         public float HindKick => _hindKick;

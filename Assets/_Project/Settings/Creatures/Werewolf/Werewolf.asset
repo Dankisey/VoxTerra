@@ -135,13 +135,16 @@ MonoBehaviour:
     _paddleSeconds: 0.7
     _idlePaddleSeconds: 1.3
     _fullPaddleSpeed: 4
-    _frontForward: 0.12
+    _frontForward: 0.22
+    _hindForward: 0.1
     _frontReach: 0.25
     _frontLift: 0.04
     _hindKick: 0.25
     _hindLift: 0.04
     _pawDownDegrees: 60
     _pawBendDegrees: 35
+    _bobHeight: 0.03
+    _bobSeconds: 1.8
     _idlePaddleShare: 0.75
   _flyingStagger:
     _fallPitchDegrees: 18
