@@ -3,7 +3,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Намерение, скорость, перемещение, контакт с землёй — в этом порядке.</summary>
+    /// <summary>Намерение, скорость, перемещение, контакт с землёй и водой — в этом порядке.</summary>
     /// <remarks>
     /// Сразу после оси времени и до боя. <c>MoveSpeed</c> берётся от статов прошлого тика — сознательно.
     /// Земля и перекрытия разбираются после перемещения, иначе персонаж дрожит на границе.
@@ -19,6 +19,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             Add(systems.Get<MoveWithVoxelCollisionSystem>());
             Add(systems.Get<ResolveCapsuleOverlapsSystem>());
             Add(systems.Get<MarkGroundedSystem>());
+            Add(systems.Get<MarkSwimmingSystem>());
             Add(systems.Get<RotateTowardsMoveDirectionSystem>());
         }
     }

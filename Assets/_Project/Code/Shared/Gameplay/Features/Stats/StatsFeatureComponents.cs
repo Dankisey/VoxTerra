@@ -28,4 +28,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats
     {
         public float Value;
     }
+
+    /// <summary>Доля скорости бега, с которой тело плывёт; пишут её только резолвер статов и снимок владельца.</summary>
+    /// <remarks>Стат, а не число настроек: маунты и эффекты будут ускорять плавание.</remarks>
+    [Game]
+    public sealed class SwimSpeedShareComponent : IComponent
+    {
+        public float Value;
+    }
 }

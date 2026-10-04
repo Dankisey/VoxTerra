@@ -12,6 +12,9 @@ namespace _Project.Code.Shared.Net
     {
         public static readonly BridgeCombatContent Unlinked = new BridgeCombatContent();
 
+        /// <summary>Без стата плавания тело плывёт как бежит: доля — множитель, и пустой множитель — единица.</summary>
+        private const float FULL_SPEED_SHARE = 1f;
+
         private readonly CombatCatalog _catalog;
         private readonly DodgeDefinition _dodge;
         private readonly HealthDefinition _health;
@@ -28,6 +31,7 @@ namespace _Project.Code.Shared.Net
             Katana = catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana);
             Bow = catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
             Aim = catalog.Aim;
+            SwimSpeedShare = CombatStatBuffer.FromDefinitions(catalog.Definitions.Stats).MultiplierOf(CombatStatKind.SwimSpeedShare);
         }
 
         public MeleeWeaponDefinition Katana { get; }
@@ -35,6 +39,9 @@ namespace _Project.Code.Shared.Net
         public BowWeaponDefinition Bow { get; }
 
         public CombatAimParams Aim { get; }
+
+        /// <summary>Доля скорости бега в воде до первого снимка: база стата из каталога.</summary>
+        public float SwimSpeedShare { get; } = FULL_SPEED_SHARE;
 
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
 

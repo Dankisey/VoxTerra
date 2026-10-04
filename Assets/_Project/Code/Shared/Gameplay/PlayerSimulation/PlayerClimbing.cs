@@ -58,6 +58,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             if (isOnWall == false)
             {
+                // Пловец за стену не хватается: на берег он всходит с поверхности или выпрыгивает.
+                float waterDepth = WaterDepth.Of(world, state.Movement.Position);
+
+                if (SwimStep.IsSwimming(settings.Swim, waterDepth, body.Height))
+                    return false;
+
                 if (TryGrab(state, input, body, world, climbSettings, tick, out ClimbState grabbed) == false)
                     return false;
 

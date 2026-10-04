@@ -24,7 +24,7 @@ namespace _Project.Code.Tests.Net
         // Номер боевого действия в состоянии — плюс два неупакованных байта.
         // Тик отпускания заряжаемого действия — плюс упакованный байт на этих данных.
         // Лазание: режим, сторона, отпускание пробела, два упакованных тика и две точки подтягивания — плюс 29 байт; сторона начала перехода — ещё байт; точка излома пути — ещё 12.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 158;
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 163;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -70,6 +70,7 @@ namespace _Project.Code.Tests.Net
                     Velocity = new float3(-1f, 0.25f, 4f),
                     Yaw = 1.25f,
                     IsGrounded = true,
+                    IsSwimming = true,
                     StepUpDirection = new float3(0f, 0f, 1f)
                 },
                 CombatModeUntilTick = 101u,
@@ -108,6 +109,7 @@ namespace _Project.Code.Tests.Net
                 AbilityThreeReadyAtTick = 140u,
                 PredictedStatusCount = 2,
                 MoveSpeed = 6.5f,
+                SwimSpeedShare = 0.8f,
                 PendingImpulse = new float3(2f, 0f, -3f),
                 Climb = new ClimbState
                 {
@@ -137,6 +139,8 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.ToState().Climb.FromWall, Is.EqualTo(state.Climb.FromWall));
             Assert.That(received.ToState().Climb.Wall, Is.EqualTo(state.Climb.Wall));
             Assert.That(received.ToState().Movement.StepUpDirection, Is.EqualTo(state.Movement.StepUpDirection));
+            Assert.That(received.ToState().Movement.IsSwimming, Is.True);
+            Assert.That(received.ToState().SwimSpeedShare, Is.EqualTo(state.SwimSpeedShare));
             Assert.That(bytes.Count, Is.EqualTo(PLAYER_RECONCILE_SNAPSHOT_BYTES));
         }
     }

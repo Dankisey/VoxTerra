@@ -62,7 +62,7 @@
 <tr><td>Git line endings</td><td>Глобальное <code>* text=auto</code> сознательно не включено.</td><td>Unity YAML и бинарные/meta assets требуют точных, локально проверенных правил, а массовая нормализация создаст шумный diff.</td></tr>
 <tr><td>Inspector</td><td>SaintsField вместо Tri Inspector.</td><td>Нужные атрибуты без зависимости от Localization, конфликтовавшей с Addressables 4.x.</td></tr>
 <tr><td>FishNet physics mode</td><td><code>TimeManager.PhysicsMode = Unity</code>.</td><td>Gameplay physics всё равно собственная; переключение не даёт пользы и вмешивается в Unity frame loop.</td></tr>
-<tr><td>Вода</td><td>Колонна заполняется от поверхности до sea level.</td><td>Получается непрерывная акватория без пустых слоёв; вода не solid, плавания пока нет.</td></tr>
+<tr><td>Вода</td><td>Колонна заполняется от поверхности до sea level.</td><td>Получается непрерывная акватория без пустых слоёв; вода не solid; плавание считает своя глубина воды, а не столкновения.</td></tr>
 <tr><td>Ground support</td><td>Отдельный щуп вниз после движения.</td><td>Grounded должен устойчиво сохраняться на ровной поверхности, даже когда текущий displacement не дал вертикального столкновения.</td></tr>
 <tr><td>Способности</td><td>Definitions и атомарные effects как данные, не класс на каждую способность.</td><td>Контент комбинируется каталогом, а исполнители эффектов остаются единичными и тестируемыми.</td></tr>
 <tr><td>PvP</td><td>Добровольный opt-in и фильтр до <code>ApplyDamage</code>.</td><td>Запрещённый player damage не должен успеть изменить ни HP, ни побочные состояния.</td></tr>

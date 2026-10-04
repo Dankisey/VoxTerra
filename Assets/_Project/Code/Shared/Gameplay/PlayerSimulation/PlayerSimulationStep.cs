@@ -155,6 +155,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// <remarks>
         /// Что осталось от толчка, решается после перемещения — по тому, кончился тик на земле или
         /// в воздухе. Спроси опору раньше, и первый тик скачка потерял бы четверть разгона.
+        /// Вода держит тело, как земля: толчок в ней гаснет, а не несёт пловца без конца.
         /// </remarks>
         private static PlayerSimulationState MoveBody(
             PlayerSimulationState state,
@@ -174,6 +175,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
 
             MovementState movement = state.Movement;
+            SwimSettings swim = settings.Swim;
+            float waterDepth = WaterDepth.Of(world, movement.Position);
+            bool isSwimming = SwimStep.IsSwimming(swim, waterDepth, body.Height);
+            bool isAfloat = isSwimming && SwimStep.IsAtSurface(swim, waterDepth, body.Height);
             movement.Direction = PlayerClimbing.WithoutPushIntoLeftWall(state.Climb, movement.Direction, input.ClaimedTick);
 
             // Начатый подъём на ступень доводится до конца: отпущенный посреди, он ронял бы тело обратно.
@@ -181,12 +186,15 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 movement.Direction = movement.StepUpDirection;
             movement.IsJumpRequested = capabilities.CanJump && (movement.IsJumpRequested || input.IsJumpHeld);
 
-            float movementSpeed = MovementSpeedOf(state, body, playingAction);
+            float movementSpeed = MovementSpeedOf(state, body, playingAction, isSwimming);
             movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);
             movement.Velocity = PlayerCombatActions.HorizontalVelocity(state, movement.Velocity, input.ClaimedTick, dodge);
             movement.Velocity += state.PendingImpulse;
 
-            bool canJump = movement.IsJumpRequested && movement.IsGrounded;
+            // Пловец отталкивается только от поверхности: под водой пробел поднимает, а не прыгает со дна.
+            bool hasFooting = isSwimming ? isAfloat : movement.IsGrounded;
+            bool canJump = movement.IsJumpRequested && hasFooting;
+            bool isHeldByWater = isSwimming && canJump == false;
 
             if (canJump)
             {
@@ -194,16 +202,23 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 movement.IsGrounded = false;
             }
 
-            movement = WithStepUp(movement, body, world, capabilities.CanMove);
-            bool isFalling = movement.IsGrounded == false && movement.IsSteppingUp == false;
+            if (isHeldByWater)
+                movement.Velocity.y = SwimmingVerticalSpeedOf(movement.Velocity.y, waterDepth, body, input, capabilities.CanMove, swim);
+
+            // Нырок у берега — вниз, а не на берег.
+            bool canStepFromWater = isAfloat && canJump == false && IsDiving(input, capabilities.CanMove) == false;
+            movement = WithStepUp(movement, body, world, capabilities.CanMove, canStepFromWater);
+            bool isFalling = movement.IsGrounded == false && movement.IsSteppingUp == false && isHeldByWater == false;
 
             if (isFalling)
                 movement.Velocity = MovementStep.Fall(movement.Velocity, settings);
 
             MovementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref movement.Position, ref movement.Velocity);
             movement.IsGrounded = VoxelBox.IsSupported(world, movement.Position, body.Radius);
+            movement.IsSwimming = SwimStep.IsSwimming(swim, WaterDepth.Of(world, movement.Position), body.Height);
 
-            state.PendingImpulse = MovementStep.ImpulseKeptAfterTick(state.PendingImpulse, movement.IsGrounded, settings);
+            bool isHeldAfterTick = movement.IsGrounded || movement.IsSwimming;
+            state.PendingImpulse = MovementStep.ImpulseKeptAfterTick(state.PendingImpulse, isHeldAfterTick, settings);
             movement.Yaw = BodyYawOf(state.CombatModeUntilTick, input, movement, settings);
             movement.Rotation = quaternion.RotateY(movement.Yaw);
             movement.IsJumpRequested = false;
@@ -212,11 +227,34 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
+        /// <remarks>Пробел и нырок — добровольное движение: при запрете тело просто всплывает.</remarks>
+        private static float SwimmingVerticalSpeedOf(
+            float verticalSpeed,
+            float waterDepth,
+            MovementBody body,
+            InputCommand input,
+            bool canMove,
+            SwimSettings swim
+        )
+        {
+            bool wantsRise = canMove && input.IsJumpHeld;
+            bool wantsDive = IsDiving(input, canMove);
+
+            return SwimStep.VerticalSpeedOf(verticalSpeed, waterDepth, body.Height, wantsRise, wantsDive, swim);
+        }
+
+        private static bool IsDiving(InputCommand input, bool canMove)
+        {
+            bool isDiveHeld = (input.HeldButtons & PlayerInputButtons.SwimDown) != PlayerInputButtons.None;
+
+            return canMove && isDiveHeld;
+        }
+
         /// <remarks>
         /// Те же правила, что у мобов (<see cref="StepUpRules"/>). Прыжок к этому месту уже снял тело
         /// с земли, поэтому прыжок у ступени остаётся прыжком и не мешает подтягиванию.
         /// </remarks>
-        private static MovementState WithStepUp(MovementState movement, MovementBody body, IWorld world, bool canMove)
+        private static MovementState WithStepUp(MovementState movement, MovementBody body, IWorld world, bool canMove, bool isAfloat)
         {
             bool wasSteppingUp = movement.IsSteppingUp;
             float3 velocity = movement.Velocity;
@@ -230,6 +268,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 horizontalSpeed,
                 movement.Direction,
                 movement.IsGrounded,
+                isAfloat,
                 movement.StepUpDirection,
                 out stepDirection,
                 out riseSpeed
@@ -267,14 +306,18 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return hasAction && isDodge == false;
         }
 
-        /// <remarks>Пока действие копит заряд, от бега остаётся доля из правила заряда: лучник натягивает тетиву на ходу медленнее.</remarks>
-        private static float MovementSpeedOf(PlayerSimulationState state, MovementBody body, CombatActionDefinition playingAction)
+        /// <remarks>
+        /// Пока действие копит заряд, от бега остаётся доля из правила заряда: лучник натягивает тетиву на ходу медленнее.
+        /// В воде от бега остаётся доля стата плавания.
+        /// </remarks>
+        private static float MovementSpeedOf(PlayerSimulationState state, MovementBody body, CombatActionDefinition playingAction, bool isSwimming)
         {
             float baseSpeed = BaseSpeedOf(state, body);
+            float speed = isSwimming ? baseSpeed * state.SwimSpeedShare : baseSpeed;
             ChargeHoldRuleData charge = ActionInputRules.ChargeOf(playingAction);
             bool isSlowedByCharge = charge != null && ActionCharge.IsCharging(state.Action);
 
-            return isSlowedByCharge ? baseSpeed * charge.MovementMultiplier : baseSpeed;
+            return isSlowedByCharge ? speed * charge.MovementMultiplier : speed;
         }
 
         /// <remarks>Скорость принадлежит статам; габариты — запасной вариант до первого пересчёта статов.</remarks>

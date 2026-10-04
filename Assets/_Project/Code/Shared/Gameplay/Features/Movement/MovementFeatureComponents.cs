@@ -41,6 +41,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float3 Direction;
     }
 
+    /// <summary>Вид умеет плавать: в глубокой воде держится у поверхности, а не идёт по дну.</summary>
+    /// <remarks>У мобов, из вида; игрок плавает всегда, его шаг флага не читает.</remarks>
+    [Game]
+    public sealed class SwimmerComponent : IComponent
+    {
+    }
+
+    /// <summary>Тело плывёт: воды над ступнями больше доли его высоты. Выводится из мира после перемещения.</summary>
+    /// <remarks>Зрителю — ради позы; системам — признак вместо собственного чтения воды.</remarks>
+    [Game, Replicated]
+    public sealed class SwimmingComponent : IComponent
+    {
+    }
+
     /// <summary>Лазание и подтягивание игрока: идёт в предсказании и reconcile, зрителю — ради позы.</summary>
     [Game, Replicated]
     public sealed class ClimbComponent : IComponent

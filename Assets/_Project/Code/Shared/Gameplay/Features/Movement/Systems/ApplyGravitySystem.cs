@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>Вертикаль тела: разрешённый полёт к заданной высоте, подъём на ступень либо обычная гравитация.</summary>
+    /// <summary>Вертикаль тела: разрешённый полёт к заданной высоте, подъём на ступень, плавание либо обычная гравитация.</summary>
     /// <remarks>
     /// Группа требует <c>CapsuleShape</c>, то есть тело, а не просто скорость: без этого
     /// в неё попадала стрела и падала с двойной гравитацией — своей и этой.
@@ -36,8 +36,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 return;
             }
 
-            if (TryRiseOntoStep(entity))
+            float waterDepth = entity.isSwimming ? WaterDepth.Of(_world, entity.position.Value) : 0f;
+            float bodyHeight = entity.capsuleShape.Height;
+            bool isAfloat = entity.isSwimming && SwimStep.IsAtSurface(_settings.Swim, waterDepth, bodyHeight);
+
+            if (TryRiseOntoStep(entity, isAfloat))
                 return;
+
+            if (entity.isSwimming)
+            {
+                Swim(entity, waterDepth, bodyHeight);
+
+                return;
+            }
 
             if (entity.isGrounded)
                 return;
@@ -49,7 +60,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         /// Подъём — вертикаль, а у вертикали один владелец, поэтому ступень здесь, а не в перемещении.
         /// Кончившийся подъём гасит свою скорость и на земле, и в воздухе — когда тело отвернуло от уступа.
         /// </remarks>
-        private bool TryRiseOntoStep(GameEntity entity)
+        private bool TryRiseOntoStep(GameEntity entity, bool isAfloat)
         {
             bool wasSteppingUp = entity.hasSteppingUp;
             float3 currentStep = wasSteppingUp ? entity.steppingUp.Direction : float3.zero;
@@ -65,6 +76,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 horizontalSpeed,
                 entity.direction.Value,
                 entity.isGrounded,
+                isAfloat,
                 currentStep,
                 out stepDirection,
                 out riseSpeed
@@ -86,6 +98,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             }
 
             return false;
+        }
+
+        /// <remarks>Плавающий моб держится у поверхности и не ныряет; всплывает и при запрете движения.</remarks>
+        private void Swim(GameEntity entity, float waterDepth, float bodyHeight)
+        {
+            const bool WANTS_RISE = false;
+            const bool WANTS_DIVE = false;
+
+            float3 velocity = entity.velocity.Value;
+            velocity.y = SwimStep.VerticalSpeedOf(velocity.y, waterDepth, bodyHeight, WANTS_RISE, WANTS_DIVE, _settings.Swim);
+            entity.ReplaceVelocity(velocity);
         }
 
         private static MovementBody BodyOf(GameEntity entity)

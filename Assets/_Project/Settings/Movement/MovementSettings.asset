@@ -22,3 +22,4 @@ MonoBehaviour:
   _maxSubstepDistance: 0.9
   _overlapPushShare: 0.5
   _climb: {fileID: 11400000, guid: 4fd59e3b93b86964caa806693a20e37b, type: 2}
+  _swim: {fileID: 11400000, guid: 612896b4b13ba1247a5e72e59bca621c, type: 2}

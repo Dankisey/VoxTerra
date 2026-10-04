@@ -45,6 +45,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Mantling and wall climbing of the player. Empty turns both off.")]
         [SerializeField] private ClimbSettings _climb;
 
+        [Header("Swimming")]
+        [Tooltip("Swimming of players and of species that can swim. Empty turns swimming off: deep water is walked along the bottom.")]
+        [SerializeField] private SwimSettings _swim;
+
         public float Gravity => _gravity;
 
         public float MaxFallSpeed => _maxFallSpeed;
@@ -66,10 +70,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Лазание игрока; <c>null</c> — лазания нет.</summary>
         public ClimbSettings Climb => _climb;
 
+        /// <summary>Плавание; <c>null</c> — плавания нет.</summary>
+        public SwimSettings Swim => _swim;
+
         /// <summary>Подключает числа лазания. Только для авторинга и тестов.</summary>
         public void ApplyClimbForAuthoring(ClimbSettings climb)
         {
             _climb = climb;
+        }
+
+        /// <summary>Подключает числа плавания. Только для авторинга и тестов.</summary>
+        public void ApplySwimForAuthoring(SwimSettings swim)
+        {
+            _swim = swim;
         }
     }
 }

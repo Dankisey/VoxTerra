@@ -2,7 +2,7 @@ using System;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Кнопки боевого намерения в команде одного тика.</summary>
+    /// <summary>Кнопки намерения в команде одного тика: боевые и нырок.</summary>
     /// <remarks>
     /// Состояние удержания и факт нажатия едут отдельными масками: луку нужно первое,
     /// а буферу действий — второе. Значения — протокол сети, не переставлять их.
@@ -16,6 +16,9 @@ namespace _Project.Code.Shared.Net
         AbilityOne = 1 << 2,
         AbilityTwo = 1 << 3,
         AbilityThree = 1 << 4,
-        SwitchWeapon = 1 << 5
+        SwitchWeapon = 1 << 5,
+
+        /// <summary>Нырок: удерживаемая, пловца тянет вниз.</summary>
+        SwimDown = 1 << 6
     }
 }

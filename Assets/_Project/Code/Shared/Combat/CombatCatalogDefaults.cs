@@ -18,6 +18,7 @@ namespace _Project.Code.Shared.Combat
         private const ushort MOVE_SPEED_STAT_ID = 3;
         private const ushort DAMAGE_DEALT_STAT_ID = 4;
         private const ushort DAMAGE_TAKEN_STAT_ID = 5;
+        private const ushort SWIM_SPEED_SHARE_STAT_ID = 6;
 
         private const ushort KATANA_ID = 1;
         private const ushort BOW_ID = 2;
@@ -103,6 +104,9 @@ namespace _Project.Code.Shared.Combat
         private const float STAMINA_BASE_VALUE = 100f;
         private const float MOVE_SPEED = 6f;
         private const float DAMAGE_MULTIPLIER_BASE = 1f;
+
+        /// <summary>Доля скорости бега в воде; маунты и эффекты смогут её поднять.</summary>
+        private const float SWIM_SPEED_SHARE = 0.8f;
 
         /// <summary>Модификатор, который только умножает: к стату ничего не прибавляется.</summary>
         private const float NO_ADDITION = 0f;
@@ -441,6 +445,7 @@ namespace _Project.Code.Shared.Combat
             StatDefinition moveSpeed = CreateStat(MOVE_SPEED_STAT_ID, CombatStatKind.MoveSpeed, MOVE_SPEED, "MoveSpeed");
             StatDefinition damageDealt = CreateStat(DAMAGE_DEALT_STAT_ID, CombatStatKind.DamageDealt, DAMAGE_MULTIPLIER_BASE, "DamageDealt");
             StatDefinition damageTaken = CreateStat(DAMAGE_TAKEN_STAT_ID, CombatStatKind.DamageTaken, DAMAGE_MULTIPLIER_BASE, "DamageTaken");
+            StatDefinition swimSpeedShare = CreateStat(SWIM_SPEED_SHARE_STAT_ID, CombatStatKind.SwimSpeedShare, SWIM_SPEED_SHARE, "SwimSpeedShare");
 
             EffectSetDefinition parryStagger = Named(
                 EffectSetDefinition.Create(PARRY_STAGGER_EFFECT_SET_ID, new StaggerCombatEffectData(PARRY_STAGGER_TICKS)),
@@ -499,7 +504,7 @@ namespace _Project.Code.Shared.Combat
             return new CombatCatalogData(
                 new[] { kick, knifeThrow, battleCry, secondWind, mark, leap, smokeScreen, trap, parry },
                 statuses,
-                new[] { health, stamina, moveSpeed, damageDealt, damageTaken },
+                new[] { health, stamina, moveSpeed, damageDealt, damageTaken, swimSpeedShare },
                 new[] { physical },
                 new WeaponDefinition[] { katana, bow },
                 new[] { arrow, knife, trapDart },

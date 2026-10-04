@@ -74,22 +74,25 @@ public static class GameComponentsLookup {
     public const int Flight = 63;
     public const int SteppingUp = 64;
     public const int StepUp = 65;
-    public const int FindPathSelfRequest = 66;
-    public const int PathAgent = 67;
-    public const int Path = 68;
-    public const int Projectile = 69;
-    public const int SimulationTick = 70;
-    public const int CombatStatModifiers = 71;
-    public const int CombatStats = 72;
-    public const int CombatStatsDirty = 73;
-    public const int MoveSpeed = 74;
-    public const int CombatStatuses = 75;
-    public const int StatusApplyRequest = 76;
-    public const int StatusDispelRequest = 77;
-    public const int Zone = 78;
-    public const int ZoneSpawnRequest = 79;
+    public const int Swimmer = 66;
+    public const int Swimming = 67;
+    public const int FindPathSelfRequest = 68;
+    public const int PathAgent = 69;
+    public const int Path = 70;
+    public const int Projectile = 71;
+    public const int SimulationTick = 72;
+    public const int CombatStatModifiers = 73;
+    public const int CombatStats = 74;
+    public const int CombatStatsDirty = 75;
+    public const int MoveSpeed = 76;
+    public const int SwimSpeedShare = 77;
+    public const int CombatStatuses = 78;
+    public const int StatusApplyRequest = 79;
+    public const int StatusDispelRequest = 80;
+    public const int Zone = 81;
+    public const int ZoneSpawnRequest = 82;
 
-    public const int TotalComponents = 80;
+    public const int TotalComponents = 83;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -158,6 +161,8 @@ public static class GameComponentsLookup {
         "Flight",
         "SteppingUp",
         "StepUp",
+        "Swimmer",
+        "Swimming",
         "FindPathSelfRequest",
         "PathAgent",
         "Path",
@@ -167,6 +172,7 @@ public static class GameComponentsLookup {
         "CombatStats",
         "CombatStatsDirty",
         "MoveSpeed",
+        "SwimSpeedShare",
         "CombatStatuses",
         "StatusApplyRequest",
         "StatusDispelRequest",
@@ -241,6 +247,8 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.FlightComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.SteppingUpComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.StepUpComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Movement.SwimmerComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Movement.SwimmingComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Navigation.FindPathSelfRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Navigation.PathAgentComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Navigation.PathComponent),
@@ -250,6 +258,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsDirtyComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.MoveSpeedComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Stats.SwimSpeedShareComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Status.CombatStatusesComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Status.StatusApplyRequestComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Status.StatusDispelRequestComponent),

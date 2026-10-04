@@ -71,6 +71,11 @@ namespace _Project.Code.Client.Features.Input
                     buttons |= PlayerInputButtons.AbilityThree;
             }
 
+            bool isSwimDownHeld = keyboard != null && keyboard.cKey.isPressed;
+
+            if (isSwimDownHeld)
+                buttons |= PlayerInputButtons.SwimDown;
+
             bool isCursorCaptured = Cursor.lockState == CursorLockMode.Locked;
             bool isAttackHeld = mouse != null && isCursorCaptured && mouse.leftButton.isPressed;
 

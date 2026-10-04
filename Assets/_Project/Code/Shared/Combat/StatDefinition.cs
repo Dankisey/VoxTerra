@@ -11,6 +11,8 @@ namespace _Project.Code.Shared.Combat
     /// Первый принадлежит тому, кто бьёт, второй — тому, кого бьют, и перемножаются они оба
     /// в момент списания здоровья. База у обоих единица, и стат, которого у сущности нет,
     /// тоже считается единицей: иначе первый же моб без статов отменил бы весь урон.
+    ///
+    /// <see cref="SwimSpeedShare"/> — тоже множитель: доля скорости бега в воде. Без стата тело плывёт как бежит.
     /// </remarks>
     public enum CombatStatKind : byte
     {
@@ -19,7 +21,8 @@ namespace _Project.Code.Shared.Combat
         Stamina,
         MoveSpeed,
         DamageDealt,
-        DamageTaken
+        DamageTaken,
+        SwimSpeedShare
     }
 
     /// <summary>Числовая характеристика, которую можно менять модификаторами.</summary>

@@ -19,6 +19,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         public bool IsGrounded;
 
+        /// <summary>Тело плывёт после этого тика. Выводится из мира заново; для систем и зрителя, не для следующего тика.</summary>
+        public bool IsSwimming;
+
         /// <summary>Куда тело всходит на ступень, единичный горизонтальный вектор; ноль — не всходит. См. <see cref="StepUpRules"/>.</summary>
         public float3 StepUpDirection;
 

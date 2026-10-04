@@ -20,6 +20,7 @@ namespace _Project.Code.Shared.Net
                 && left.Velocity.y == right.Velocity.y
                 && left.Velocity.z == right.Velocity.z
                 && left.IsGrounded == right.IsGrounded
+                && left.IsSwimming == right.IsSwimming
                 && left.StepUpDirection.Equals(right.StepUpDirection)
                 && left.Yaw == right.Yaw
                 && left.CombatModeUntilTick == right.CombatModeUntilTick
@@ -45,6 +46,7 @@ namespace _Project.Code.Shared.Net
                 && left.AbilityThreeReadyAtTick == right.AbilityThreeReadyAtTick
                 && left.PredictedStatusCount == right.PredictedStatusCount
                 && left.MoveSpeed == right.MoveSpeed
+                && left.SwimSpeedShare == right.SwimSpeedShare
                 && left.PendingImpulse.x == right.PendingImpulse.x
                 && left.PendingImpulse.y == right.PendingImpulse.y
                 && left.PendingImpulse.z == right.PendingImpulse.z
@@ -61,6 +63,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.Velocity.y);
             writer.WriteSingle(value.Velocity.z);
             writer.WriteBoolean(value.IsGrounded);
+            writer.WriteBoolean(value.IsSwimming);
             WriteFloat3(writer, value.StepUpDirection);
             writer.WriteSingle(value.Yaw);
             writer.WriteUInt32(value.CombatModeUntilTick);
@@ -86,6 +89,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteUInt32(value.AbilityThreeReadyAtTick);
             writer.WriteUInt8Unpacked(value.PredictedStatusCount);
             writer.WriteSingle(value.MoveSpeed);
+            writer.WriteSingle(value.SwimSpeedShare);
             writer.WriteSingle(value.PendingImpulse.x);
             writer.WriteSingle(value.PendingImpulse.y);
             writer.WriteSingle(value.PendingImpulse.z);
@@ -108,6 +112,7 @@ namespace _Project.Code.Shared.Net
                     reader.ReadSingle()
                 ),
                 IsGrounded = reader.ReadBoolean(),
+                IsSwimming = reader.ReadBoolean(),
                 StepUpDirection = ReadFloat3(reader),
                 Yaw = reader.ReadSingle(),
                 CombatModeUntilTick = reader.ReadUInt32(),
@@ -133,6 +138,7 @@ namespace _Project.Code.Shared.Net
                 AbilityThreeReadyAtTick = reader.ReadUInt32(),
                 PredictedStatusCount = reader.ReadUInt8Unpacked(),
                 MoveSpeed = reader.ReadSingle(),
+                SwimSpeedShare = reader.ReadSingle(),
                 PendingImpulse = new float3(
                     reader.ReadSingle(),
                     reader.ReadSingle(),

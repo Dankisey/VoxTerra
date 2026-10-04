@@ -63,6 +63,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Upward speed at the start of a jump, in m/s. Zero means the creature does not jump. With the default gravity 8 m/s lifts the feet 1.28 m and, at 5 m/s running, carries the body about 3 m; the jump in its path settings must stay shorter than that.")]
         [Min(0f)] [SerializeField] private float _jumpSpeed = DEFAULT_JUMP_SPEED;
 
+        [Tooltip("Whether the creature swims in deep water, holding its head above the surface. One that cannot walks along the bottom. A flying creature only needs it while knocked out of the air.")]
+        [SerializeField] private bool _canSwim = true;
+
         [Header("Paths")]
         [Tooltip("How the creature picks its way: drops, jumps, climbing and what it avoids. Several kinds of creatures may share one asset.")]
         [SerializeField] private MobPathSettings _pathSettings;
@@ -91,6 +94,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float StepSpeed => _stepSpeed;
         public float JumpSpeed => _jumpSpeed;
         public bool CanJump => _jumpSpeed > 0f;
+        public bool CanSwim => _canSwim;
         public MobPathSettings PathSettings => _pathSettings;
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;
@@ -139,6 +143,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public void ApplyJumpSpeedForAuthoring(float jumpSpeed)
         {
             _jumpSpeed = jumpSpeed;
+        }
+
+        /// <summary>Задаёт, плавает ли вид. Только для авторинга и тестов.</summary>
+        public void ApplyCanSwimForAuthoring(bool canSwim)
+        {
+            _canSwim = canSwim;
         }
 
         /// <summary>Задаёт правила пути. Только для авторинга и тестов.</summary>

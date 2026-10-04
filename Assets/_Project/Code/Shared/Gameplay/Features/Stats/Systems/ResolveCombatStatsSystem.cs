@@ -26,9 +26,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
             CombatStatBuffer stats = entity.combatStats.Value;
             stats.Resolve(entity.combatStatModifiers.Value);
             float moveSpeed = stats.ValueOf(CombatStatKind.MoveSpeed);
+            float swimSpeedShare = stats.MultiplierOf(CombatStatKind.SwimSpeedShare);
 
             entity.ReplaceCombatStats(stats);
             entity.ReplaceMoveSpeed(moveSpeed);
+            entity.ReplaceSwimSpeedShare(swimSpeedShare);
             entity.isCombatStatsDirty = false;
         }
     }

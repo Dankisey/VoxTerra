@@ -25,6 +25,7 @@ namespace _Project.Code.Shared.Net
                     Rotation = entity.rotation.Value,
                     Yaw = entity.bodyYaw.Value,
                     IsGrounded = entity.isGrounded,
+                    IsSwimming = entity.isSwimming,
                     StepUpDirection = StepUpDirectionOf(entity),
                     IsJumpRequested = false
                 },
@@ -51,6 +52,7 @@ namespace _Project.Code.Shared.Net
                 AbilityThreeReadyAtTick = entity.abilityCooldowns.AbilityThreeReadyAtTick,
                 PredictedStatusCount = (byte)entity.combatStatuses.Value.Count,
                 MoveSpeed = entity.moveSpeed.Value,
+                SwimSpeedShare = entity.swimSpeedShare.Value,
                 PendingImpulse = entity.pendingImpulse.Value,
                 Climb = ClimbOf(entity)
             };
@@ -66,6 +68,7 @@ namespace _Project.Code.Shared.Net
             entity.ReplaceRotation(movement.Rotation);
             entity.ReplaceBodyYaw(movement.Yaw);
             entity.isGrounded = movement.IsGrounded;
+            entity.isSwimming = movement.IsSwimming;
             WriteStepUp(entity, movement);
             entity.ReplaceCombatModeUntilTick(state.CombatModeUntilTick);
             entity.ReplaceEquippedWeaponId(state.EquippedWeaponId);
@@ -86,6 +89,7 @@ namespace _Project.Code.Shared.Net
                 state.AbilityThreeReadyAtTick
             );
             entity.ReplaceMoveSpeed(state.MoveSpeed);
+            entity.ReplaceSwimSpeedShare(state.SwimSpeedShare);
             entity.ReplacePendingImpulse(state.PendingImpulse);
             entity.ReplaceClimb(state.Climb);
         }
@@ -101,7 +105,7 @@ namespace _Project.Code.Shared.Net
             GameEntity entity = scratch.CreateEntity();
             PlayerSimulationState everythingSet = new PlayerSimulationState
             {
-                Movement = new MovementState { IsGrounded = true, StepUpDirection = math.forward() },
+                Movement = new MovementState { IsGrounded = true, IsSwimming = true, StepUpDirection = math.forward() },
                 IsDead = true
             };
 

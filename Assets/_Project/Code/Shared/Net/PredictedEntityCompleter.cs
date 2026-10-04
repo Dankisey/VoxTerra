@@ -27,7 +27,7 @@ namespace _Project.Code.Shared.Net
             AddMissingCombatState(entity);
             AddMissingVitals(entity, transform, content);
             AddMissingAbilities(entity, content, loadout);
-            AddMissingEffects(entity, body);
+            AddMissingEffects(entity, body, content);
 
             SyncedFieldWriter.WriteBody(entity, body);
         }
@@ -102,7 +102,7 @@ namespace _Project.Code.Shared.Net
                 entity.AddAbilityCooldowns(0u, 0u, 0u);
         }
 
-        private static void AddMissingEffects(GameEntity entity, MovementBody body)
+        private static void AddMissingEffects(GameEntity entity, MovementBody body, BridgeCombatContent content)
         {
             if (entity.hasCombatStatuses == false)
                 entity.AddCombatStatuses(default(CombatStatusBuffer));
@@ -115,6 +115,9 @@ namespace _Project.Code.Shared.Net
 
             if (entity.hasMoveSpeed == false)
                 entity.AddMoveSpeed(body.Speed);
+
+            if (entity.hasSwimSpeedShare == false)
+                entity.AddSwimSpeedShare(content.SwimSpeedShare);
         }
 
         /// <remarks>У каждого слота потолок зарядов свой.</remarks>

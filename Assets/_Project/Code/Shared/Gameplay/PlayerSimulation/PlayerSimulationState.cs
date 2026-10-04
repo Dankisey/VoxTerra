@@ -61,6 +61,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// <summary>Пересчитанная скорость движения: единственный владелец числа — статы.</summary>
         public float MoveSpeed;
 
+        /// <summary>Доля скорости бега в воде — тоже стат: маунты и эффекты смогут её поднять.</summary>
+        public float SwimSpeedShare;
+
         /// <summary>Толчки, накопленные эффектами к началу тика.</summary>
         public float3 PendingImpulse;
 

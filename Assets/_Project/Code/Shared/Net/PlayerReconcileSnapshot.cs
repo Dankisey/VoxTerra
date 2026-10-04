@@ -21,6 +21,8 @@ namespace _Project.Code.Shared.Net
 
         public bool IsGrounded;
 
+        public bool IsSwimming;
+
         public float3 StepUpDirection;
 
         public float Yaw;
@@ -71,6 +73,8 @@ namespace _Project.Code.Shared.Net
 
         public float MoveSpeed;
 
+        public float SwimSpeedShare;
+
         public float3 PendingImpulse;
 
         public ClimbState Climb;
@@ -81,6 +85,7 @@ namespace _Project.Code.Shared.Net
             Position = state.Movement.Position;
             Velocity = state.Movement.Velocity;
             IsGrounded = state.Movement.IsGrounded;
+            IsSwimming = state.Movement.IsSwimming;
             StepUpDirection = state.Movement.StepUpDirection;
             Yaw = state.Movement.Yaw;
             CombatModeUntilTick = state.CombatModeUntilTick;
@@ -106,6 +111,7 @@ namespace _Project.Code.Shared.Net
             AbilityThreeReadyAtTick = state.AbilityThreeReadyAtTick;
             PredictedStatusCount = state.PredictedStatusCount;
             MoveSpeed = state.MoveSpeed;
+            SwimSpeedShare = state.SwimSpeedShare;
             PendingImpulse = state.PendingImpulse;
             Climb = state.Climb;
         }
@@ -123,6 +129,7 @@ namespace _Project.Code.Shared.Net
                     Rotation = quaternion.RotateY(Yaw),
                     Yaw = Yaw,
                     IsGrounded = IsGrounded,
+                    IsSwimming = IsSwimming,
                     StepUpDirection = StepUpDirection,
                     IsJumpRequested = false
                 },
@@ -149,6 +156,7 @@ namespace _Project.Code.Shared.Net
                 AbilityThreeReadyAtTick = AbilityThreeReadyAtTick,
                 PredictedStatusCount = PredictedStatusCount,
                 MoveSpeed = MoveSpeed,
+                SwimSpeedShare = SwimSpeedShare,
                 PendingImpulse = PendingImpulse,
                 Climb = Climb
             };

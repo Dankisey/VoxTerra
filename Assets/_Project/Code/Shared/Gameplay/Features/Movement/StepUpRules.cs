@@ -11,6 +11,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     /// ступни ровно до верха. Начать можно только с земли; начатый подъём идёт в своём направлении до конца,
     /// даже если ввод отпустили: иначе тело падало бы обратно. Прыжок у стены остаётся прыжком — он снимает
     /// тело с земли раньше.
+    ///
+    /// Всплывшему пловцу опора — поверхность воды: он начинает подъём с неё на берег не выше ступени над водой.
+    /// Начатый подъём меряется так же, от поверхности, — иначе тело, по пояс вышедшее из воды, теряло бы уступ.
     /// </remarks>
     public static class StepUpRules
     {
@@ -22,6 +25,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         /// <param name="horizontalSpeed">Скорость тела вдоль земли в этом тике: от неё зависит, как рано начинать.</param>
         /// <param name="wantedDirection">Куда тело хочет идти; начатому подъёму не важно.</param>
+        /// <param name="isAfloat">Пловец всплыл к поверхности и не прыгает: подъём можно начать с воды.</param>
         /// <param name="currentStep">Направление начатого подъёма; ноль — подъёма нет.</param>
         /// <param name="stepDirection">Направление подъёма после этого тика; ноль — подъёма нет.</param>
         /// <param name="riseSpeed">Вертикальная скорость на этот тик.</param>
@@ -33,6 +37,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float horizontalSpeed,
             float3 wantedDirection,
             bool isGrounded,
+            bool isAfloat,
             float3 currentStep,
             out float3 stepDirection,
             out float riseSpeed
@@ -45,19 +50,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 return false;
 
             bool isSteppingUp = math.lengthsq(currentStep) > 0f;
+            float waterDepth = WaterDepth.Of(world, feet);
 
             if (isSteppingUp)
-                return TryContinue(world, body, feet, horizontalSpeed, isGrounded, currentStep, out stepDirection, out riseSpeed);
+            {
+                MovementBody fromSurface = WithStepAbove(body, waterDepth);
+
+                return TryContinue(world, fromSurface, feet, horizontalSpeed, isGrounded, currentStep, out stepDirection, out riseSpeed);
+            }
 
             float3 flatWanted = new float3(wantedDirection.x, 0f, wantedDirection.z);
-            bool canStart = isGrounded && MovementStep.HasMoveDirection(flatWanted);
+            bool canStart = (isGrounded || isAfloat) && MovementStep.HasMoveDirection(flatWanted);
 
             if (canStart == false)
                 return false;
 
             float3 towardStep = flatWanted / math.length(flatWanted);
 
-            return TryStart(world, body, feet, horizontalSpeed, towardStep, out stepDirection, out riseSpeed);
+            // Идущий по дну меряет ступень от ступней: иначе в ручье по колено он всходил бы на два блока.
+            MovementBody starting = isAfloat ? WithStepAbove(body, waterDepth) : body;
+
+            return TryStart(world, starting, feet, horizontalSpeed, towardStep, out stepDirection, out riseSpeed);
         }
 
         /// <summary>Скорость после конца подъёма: его остаток иначе подбросил бы тело над уступом.</summary>
@@ -184,6 +197,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             float speedToTop = (ledgeTop - feet.y) / SimulationTime.TICK_DELTA;
 
             return math.clamp(speedToTop, 0f, body.StepSpeed);
+        }
+
+        /// <summary>Ступень, отмеренная от поверхности воды над ступнями, а не от самих ступней.</summary>
+        private static MovementBody WithStepAbove(MovementBody body, float waterDepth)
+        {
+            body.StepHeight += waterDepth;
+
+            return body;
         }
     }
 }
