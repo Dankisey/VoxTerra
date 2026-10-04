@@ -75,6 +75,10 @@ namespace _Project.Code.Shared.Navigation
         }
 
         /// <summary>Сколько первых кусков чанка (снизу вверх) может держать опору.</summary>
+        /// <remarks>
+        /// В однородном воздухе или воде опора только у нижнего ряда — на верхней грани чанка под ним.
+        /// Исключение — вода, над которой уже не вода: её поверхность в верхнем ряду держит пловца.
+        /// </remarks>
         private int PiecesThatMayHoldGround()
         {
             if (Blocks.TryGetUniformChunk(Chunk, out bool isSolid) == false)
@@ -83,7 +87,19 @@ namespace _Project.Code.Shared.Navigation
             if (isSolid)
                 return 0;
 
+            if (HasSurfaceOnTop())
+                return PathGraphLimits.PIECES_PER_CHUNK;
+
             return PathGraphLimits.PIECES_PER_CHUNK_SIDE * PathGraphLimits.PIECES_PER_CHUNK_SIDE;
+        }
+
+        private bool HasSurfaceOnTop()
+        {
+            int3 origin = ChunkCoordinates.ToWorldOrigin(Chunk);
+            int3 aboveTop = origin + new int3(0, WorldConstants.CHUNK_SIZE, 0);
+            bool isWater = Blocks.GetBlock(origin) == BlockType.Water;
+
+            return isWater && Blocks.GetBlock(aboveTop) != BlockType.Water;
         }
 
         private void WriteRegions()

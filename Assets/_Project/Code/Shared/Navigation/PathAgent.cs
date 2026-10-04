@@ -28,6 +28,9 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Самая высокая стена, на которую тело вскарабкивается; не выше ступени — не лазает.</summary>
         public int ClimbBlocks;
 
+        /// <summary>Плавает у поверхности глубокой воды; иначе вода выше головы для него закрыта.</summary>
+        public bool CanSwim;
+
         public PathCosts Costs;
 
         /// <summary>Сколько блоков занимает тело поперёк.</summary>
@@ -46,6 +49,7 @@ namespace _Project.Code.Shared.Navigation
                 && FallBlocks == other.FallBlocks
                 && JumpBlocks == other.JumpBlocks
                 && ClimbBlocks == other.ClimbBlocks
+                && CanSwim == other.CanSwim
                 && Costs.Equals(other.Costs);
         }
 

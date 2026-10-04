@@ -59,6 +59,12 @@ namespace _Project.Code.Shared.Navigation
             return fact.IsSupported;
         }
 
+        /// <summary>Пловец держится здесь на поверхности воды. Без памяти: это два чтения блока.</summary>
+        public bool IsAfloat(int3 cell)
+        {
+            return PathStepRules.IsAfloat(_blocks, Agent, cell);
+        }
+
         /// <summary>Надбавка за клетку; <c>false</c> — виду туда нельзя.</summary>
         public bool TryGetEntryCost(int3 cell, out float cost)
         {

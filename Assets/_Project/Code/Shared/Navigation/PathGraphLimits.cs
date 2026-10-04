@@ -94,7 +94,11 @@ namespace _Project.Code.Shared.Navigation
             return (local.y << (PIECE_SHIFT * 2)) | (local.z << PIECE_SHIFT) | local.x;
         }
 
-        /// <summary>Тело, которым размечаются области: ходит шагом, всходит и сходит на блок.</summary>
+        /// <summary>Тело, которым размечаются области: ходит шагом, всходит и сходит на блок, плавает.</summary>
+        /// <remarks>
+        /// Плавает, чтобы граф знал путь через воду для пловцов. Неплавающему он может сказать «путь есть»
+        /// зря — подробный поиск это опровергнет; см. долги.
+        /// </remarks>
         public static PathAgent RegionBody()
         {
             return new PathAgent
@@ -102,7 +106,8 @@ namespace _Project.Code.Shared.Navigation
                 Radius = BODY_RADIUS,
                 Height = BODY_HEIGHT,
                 StepBlocks = 1,
-                FallBlocks = 1
+                FallBlocks = 1,
+                CanSwim = true
             };
         }
 

@@ -12,6 +12,11 @@ namespace _Project.Code.Shared.Navigation
     /// По диагонали тело идёт, только если обе прямые соседние клетки свободны: иначе оно срезало бы угол
     /// блока и упёрлось бы в него. Прыжок и вскарабкивание — только по прямой: так их проще проверить,
     /// а диагональ складывается из двух ходов. Код работает и в задании Burst, поэтому без managed-массивов.
+    ///
+    /// Вода. Пловцу опора — и поверхность: клетка в верхнем блоке воды, когда над ним не вода. Туда сходят
+    /// с берега, по ней плывут шагом, а с неё всходят на берег на блок выше ступени — движение меряет ступень
+    /// от поверхности, а поверхность на блок выше ступней такой клетки. Клетка, где вода накрывает тело
+    /// с головой, закрыта всем, кроме пловца на поверхности: под водой не ходят и не ныряют.
     /// </remarks>
     public static class PathStepRules
     {
@@ -19,6 +24,12 @@ namespace _Project.Code.Shared.Navigation
 
         /// <summary>На сколько блоков вокруг тела вода делает клетку кромкой.</summary>
         private const int WATER_EDGE_REACH = 1;
+
+        /// <summary>Вода над ступнями клетки поверхности — ровно её блок; с запасом на ошибку float.</summary>
+        private const float SURFACE_DEPTH = 1.001f;
+
+        /// <summary>Насколько выше ступени всходит пловец с поверхности: поверхность на блок выше ступней.</summary>
+        private const int RISE_FROM_SURFACE = 1;
 
         private static int3 Up => new int3(0, 1, 0);
 
@@ -69,13 +80,25 @@ namespace _Project.Code.Shared.Navigation
             return VoxelBox.IsBlocked(blocks, feet, agent.Radius, agent.Height, out _, out _) == false;
         }
 
-        /// <summary>Под телом в клетке есть на что встать.</summary>
+        /// <summary>Под телом в клетке есть на что встать; пловцу — и поверхность воды.</summary>
         public static bool IsSupported<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
             where TBlocks : IBlockReader
         {
             float3 feet = PathFootprint.FeetOf(cell, agent.Width);
 
-            return VoxelBox.IsSupported(blocks, feet, agent.Radius);
+            return VoxelBox.IsSupported(blocks, feet, agent.Radius) || IsAfloat(blocks, agent, cell);
+        }
+
+        /// <summary>Пловец держится в этой клетке на поверхности: она в верхнем блоке воды.</summary>
+        public static bool IsAfloat<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
+            where TBlocks : IBlockReader
+        {
+            if (agent.CanSwim == false)
+                return false;
+
+            float waterDepth = WaterDepth.Of(blocks, PathFootprint.FeetOf(cell, agent.Width));
+
+            return waterDepth > 0f && waterDepth <= SURFACE_DEPTH;
         }
 
         /// <summary>Надбавка за то, что ступни в этой клетке; <c>false</c> — виду туда нельзя.</summary>
@@ -83,6 +106,15 @@ namespace _Project.Code.Shared.Navigation
             where TBlocks : IBlockReader
         {
             float3 feet = PathFootprint.FeetOf(cell, agent.Width);
+            bool isUnderWater = WaterDepth.Of(blocks, feet) >= agent.Height;
+
+            if (isUnderWater && IsAfloat(blocks, agent, cell) == false)
+            {
+                cost = PathCosts.FORBIDDEN;
+
+                return false;
+            }
+
             int2 footprintMin = FootprintMinOf(feet, agent.Radius);
             int2 footprintMax = FootprintMaxOf(feet, agent.Radius);
             int2 nearMin = footprintMin - WATER_EDGE_REACH;
@@ -151,11 +183,12 @@ namespace _Project.Code.Shared.Navigation
         {
             PathAgent agent = cells.Agent;
             bool isDiagonal = direction.x != 0 && direction.z != 0;
-            int highestRise = math.max(agent.StepBlocks, agent.CanClimb ? agent.ClimbBlocks : 0);
+            int stepBlocks = cells.IsAfloat(from) ? agent.StepBlocks + RISE_FROM_SURFACE : agent.StepBlocks;
+            int highestRise = math.max(stepBlocks, agent.CanClimb ? agent.ClimbBlocks : 0);
 
             for (int rise = 1; rise <= highestRise; rise++)
             {
-                bool isClimb = rise > agent.StepBlocks;
+                bool isClimb = rise > stepBlocks;
                 bool isLiftBlocked = cells.HasRoom(from + Up * rise) == false;
 
                 if (isLiftBlocked || (isClimb && isDiagonal))

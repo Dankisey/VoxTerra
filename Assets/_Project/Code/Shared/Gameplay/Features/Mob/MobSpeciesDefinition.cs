@@ -109,10 +109,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return species == null ? NO_ID : species.Id;
         }
 
-        /// <summary>Правила пути этого тела: габариты и ступень вида, остальное — из настроек пути.</summary>
+        /// <summary>Правила пути этого тела: габариты, ступень и плавание вида, остальное — из настроек пути.</summary>
         public PathAgent ToPathAgent()
         {
-            return _pathSettings.ToAgent(_radius, _height, _stepHeight);
+            PathAgent agent = _pathSettings.ToAgent(_radius, _height, _stepHeight);
+            agent.CanSwim = _canSwim;
+
+            return agent;
         }
 
         /// <summary>Собирает вид в памяти. Для тестов.</summary>
