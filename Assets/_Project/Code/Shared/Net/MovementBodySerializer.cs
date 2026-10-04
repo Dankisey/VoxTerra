@@ -20,6 +20,8 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.Height);
             writer.WriteSingle(value.Speed);
             writer.WriteSingle(value.JumpSpeed);
+            writer.WriteSingle(value.StepHeight);
+            writer.WriteSingle(value.StepSpeed);
         }
 
         public static MovementBody ReadMovementBody(this Reader reader)
@@ -29,7 +31,9 @@ namespace _Project.Code.Shared.Net
                 Radius = reader.ReadSingle(),
                 Height = reader.ReadSingle(),
                 Speed = reader.ReadSingle(),
-                JumpSpeed = reader.ReadSingle()
+                JumpSpeed = reader.ReadSingle(),
+                StepHeight = reader.ReadSingle(),
+                StepSpeed = reader.ReadSingle()
             };
         }
     }

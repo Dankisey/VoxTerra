@@ -57,6 +57,27 @@ namespace _Project.Code.Client.Presentation.Characters
                 Drive(character, tick, alpha, deltaTime);
         }
 
+        /// <remarks>Подъём на ступень — не полёт: симуляция держит тело не на земле, но ноги всходят на уступ.</remarks>
+        private static bool IsAirborne(CharacterView character)
+        {
+            return character.IsGrounded == false && character.IsSteppingUp == false;
+        }
+
+        private void PlaceFeetOnSupport(CharacterView character, float3 root, quaternion rotation, in CharacterProportions body, float deltaTime)
+        {
+            float3 stepDirection = character.StepUpDirection;
+            bool isSteppingUp = math.lengthsq(stepDirection) > 0f;
+
+            if (isSteppingUp)
+            {
+                character.Feet.UpdateSteppingUp(root, rotation, body, stepDirection, deltaTime, _world, _settings);
+
+                return;
+            }
+
+            character.Feet.Update(root, rotation, body, character.IsGrounded, deltaTime, _world, _settings);
+        }
+
         private void Drive(CharacterView character, uint tick, float alpha, float deltaTime)
         {
             if (character.IsAlive == false)
@@ -98,15 +119,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees) * character.AdvanceAimStance(poses.HasBow, deltaTime);
             Quaternion stanceRotation = rigTransform.rotation * Quaternion.Euler(0f, math.degrees(stanceYaw), 0f);
 
-            character.Feet.Update(
-                rigTransform.position,
-                stanceRotation,
-                body,
-                character.IsGrounded,
-                deltaTime,
-                _world,
-                _settings
-            );
+            PlaceFeetOnSupport(character, rigTransform.position, stanceRotation, body, deltaTime);
 
             DriveBody(character, rigTransform, body, tick, deltaTime, poses.HeadPitch, stanceYaw);
 
@@ -186,7 +199,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 character.IsCombatMode(tick),
                 character.Feet.BodyVelocity,
                 character.Feet.GaitPhase,
-                character.IsGrounded == false,
+                IsAirborne(character),
                 body,
                 deltaTime,
                 _settings,

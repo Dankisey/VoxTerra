@@ -114,7 +114,9 @@ namespace _Project.Code.Server.Features.Players
                 Radius = _settings.CapsuleRadius,
                 Height = _settings.CapsuleHeight,
                 Speed = _settings.Speed,
-                JumpSpeed = _settings.JumpSpeed
+                JumpSpeed = _settings.JumpSpeed,
+                StepHeight = _settings.StepHeight,
+                StepSpeed = _settings.StepSpeed
             };
         }
 

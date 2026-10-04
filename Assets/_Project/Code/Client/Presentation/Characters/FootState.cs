@@ -29,6 +29,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <remarks>У приземления носок приходит из воздуха опущенным, и угол отталкивания дал бы два движения подряд.</remarks>
         public bool IsLanding;
 
+        /// <summary>Идёт ли перенос на уступ: сначала вверх над кромкой, потом вперёд, а не по прямой сквозь угол блока.</summary>
+        public bool IsOverLedge;
+
         /// <summary>Угол носка в начале переноса. Из него приземление разворачивает стопу в плоскую.</summary>
         public float SwingFromPitch;
 

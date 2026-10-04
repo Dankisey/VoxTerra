@@ -21,6 +21,8 @@ namespace _Project.Code.Shared.Net
 
         public bool IsGrounded;
 
+        public float3 StepUpDirection;
+
         public float Yaw;
 
         public uint CombatModeUntilTick;
@@ -79,6 +81,7 @@ namespace _Project.Code.Shared.Net
             Position = state.Movement.Position;
             Velocity = state.Movement.Velocity;
             IsGrounded = state.Movement.IsGrounded;
+            StepUpDirection = state.Movement.StepUpDirection;
             Yaw = state.Movement.Yaw;
             CombatModeUntilTick = state.CombatModeUntilTick;
             EquippedWeaponId = state.EquippedWeaponId;
@@ -120,6 +123,7 @@ namespace _Project.Code.Shared.Net
                     Rotation = quaternion.RotateY(Yaw),
                     Yaw = Yaw,
                     IsGrounded = IsGrounded,
+                    StepUpDirection = StepUpDirection,
                     IsJumpRequested = false
                 },
                 CombatModeUntilTick = CombatModeUntilTick,

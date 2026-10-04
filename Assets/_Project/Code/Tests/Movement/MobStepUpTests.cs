@@ -80,22 +80,25 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void StepUp_RisesNoFasterThanTheStepSpeed()
+        public void StepUp_RisesNoFasterThanTheStepSpeedAndNeverAboveTheStep()
         {
             PlaceStep(1);
             GameEntity wolf = CreateWalkingWolf();
             float largestRise = 0f;
+            float highestFeet = wolf.position.Value.y;
 
             for (int index = 0; index < WALK_TICKS; index++)
             {
                 float heightBefore = wolf.position.Value.y;
                 RunTicks(1);
                 largestRise = math.max(largestRise, wolf.position.Value.y - heightBefore);
+                highestFeet = math.max(highestFeet, wolf.position.Value.y);
             }
 
             float riseLimit = _species.StepSpeed * SimulationTime.TICK_DELTA;
             Assert.That(largestRise, Is.GreaterThan(0f));
             Assert.That(largestRise, Is.LessThanOrEqualTo(riseLimit + TOLERANCE), "подъём не должен быть телепортом");
+            Assert.That(highestFeet, Is.LessThanOrEqualTo(MovementTestWorld.GROUND_HEIGHT + 1f + TOLERANCE), "подскока над ступенью нет");
         }
 
         [Test]

@@ -101,6 +101,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             movement.Direction = float3.zero;
             movement.Velocity = float3.zero;
             movement.IsJumpRequested = false;
+            movement.StepUpDirection = float3.zero;
             state.Movement = movement;
             state.PendingImpulse = float3.zero;
             state.Climb = default(ClimbState);
@@ -174,6 +175,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             MovementState movement = state.Movement;
             movement.Direction = PlayerClimbing.WithoutPushIntoLeftWall(state.Climb, movement.Direction, input.ClaimedTick);
+
+            // Начатый подъём на ступень доводится до конца: отпущенный посреди, он ронял бы тело обратно.
+            if (movement.IsSteppingUp && capabilities.CanMove)
+                movement.Direction = movement.StepUpDirection;
             movement.IsJumpRequested = capabilities.CanJump && (movement.IsJumpRequested || input.IsJumpHeld);
 
             float movementSpeed = MovementSpeedOf(state, body, playingAction);
@@ -189,7 +194,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 movement.IsGrounded = false;
             }
 
-            if (movement.IsGrounded == false)
+            movement = WithStepUp(movement, body, world, capabilities.CanMove);
+            bool isFalling = movement.IsGrounded == false && movement.IsSteppingUp == false;
+
+            if (isFalling)
                 movement.Velocity = MovementStep.Fall(movement.Velocity, settings);
 
             MovementStep.MoveThroughVoxels(world, settings, body.Radius, body.Height, ref movement.Position, ref movement.Velocity);
@@ -202,6 +210,42 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             state.Movement = movement;
 
             return state;
+        }
+
+        /// <remarks>
+        /// Те же правила, что у мобов (<see cref="StepUpRules"/>). Прыжок к этому месту уже снял тело
+        /// с земли, поэтому прыжок у ступени остаётся прыжком и не мешает подтягиванию.
+        /// </remarks>
+        private static MovementState WithStepUp(MovementState movement, MovementBody body, IWorld world, bool canMove)
+        {
+            bool wasSteppingUp = movement.IsSteppingUp;
+            float3 velocity = movement.Velocity;
+            float horizontalSpeed = math.length(new float3(velocity.x, 0f, velocity.z));
+            float3 stepDirection = float3.zero;
+            float riseSpeed = 0f;
+            bool isRising = canMove && StepUpRules.TryRise(
+                world,
+                body,
+                movement.Position,
+                horizontalSpeed,
+                movement.Direction,
+                movement.IsGrounded,
+                movement.StepUpDirection,
+                out stepDirection,
+                out riseSpeed
+            );
+
+            movement.StepUpDirection = stepDirection;
+
+            if (isRising)
+                movement.Velocity.y = riseSpeed;
+
+            bool hasStoppedRising = wasSteppingUp && isRising == false;
+
+            if (hasStoppedRising)
+                movement.Velocity = StepUpRules.WithoutLeftoverRise(movement.Velocity);
+
+            return movement;
         }
 
         private static PlayerSimulationState WithExtendedCombatMode(PlayerSimulationState state, InputCommand input)

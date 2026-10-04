@@ -38,7 +38,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             if (isWallAhead == false)
                 return false;
 
-            int firstTop = (int)math.floor(feet.y + HEIGHT_TOLERANCE) + 1;
+            // Ступни, недотянувшие до целой высоты на ошибку float, стоят на ней: иначе поиск
+            // пропускал верх ступени, находил следующий блок и подбрасывал тело над уступом.
+            int firstTop = (int)math.ceil(feet.y - HEIGHT_TOLERANCE);
 
             for (int top = firstTop; top - feet.y <= maxHeight + HEIGHT_TOLERANCE; top++)
             {

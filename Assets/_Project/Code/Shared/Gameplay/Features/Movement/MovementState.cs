@@ -19,6 +19,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         public bool IsGrounded;
 
+        /// <summary>Куда тело всходит на ступень, единичный горизонтальный вектор; ноль — не всходит. См. <see cref="StepUpRules"/>.</summary>
+        public float3 StepUpDirection;
+
         public bool IsJumpRequested;
+
+        public bool IsSteppingUp => math.lengthsq(StepUpDirection) > 0f;
     }
 }

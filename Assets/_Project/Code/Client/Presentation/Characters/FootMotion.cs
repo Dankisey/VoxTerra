@@ -26,6 +26,7 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.RenderedYaw = yaw;
             foot.Mode = FootMode.Planted;
             foot.IsLanding = false;
+            foot.IsOverLedge = false;
             foot.SinceStep = 0f;
             foot.SettleHeight = 0f;
         }
@@ -62,6 +63,21 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             BeginSwingFromRendered(ref foot);
             foot.IsLanding = false;
+            foot.SwingTo = target;
+            foot.SwingToYaw = targetYaw;
+            foot.SwingSeconds = swingSeconds;
+            foot.ArcHeight = settings.Legs.SwingArcHeight;
+            foot.Phase = PHASE_START;
+            foot.Mode = FootMode.Stepping;
+        }
+
+        /// <summary>Перенос на уступ, пока тело всходит на ступень: вверх над кромкой, затем вперёд на верх уступа.</summary>
+        /// <remarks>По прямой стопа прошла бы сквозь угол блока. Ниже таза её держит общее ограничение ноги.</remarks>
+        public static void StartLedgeStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, CharacterAnimationSettings settings)
+        {
+            BeginSwingFromRendered(ref foot);
+            foot.IsLanding = false;
+            foot.IsOverLedge = true;
             foot.SwingTo = target;
             foot.SwingToYaw = targetYaw;
             foot.SwingSeconds = swingSeconds;
@@ -108,7 +124,9 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
             }
 
-            foot.Rendered = FootStepper.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.Phase, foot.ArcHeight);
+            foot.Rendered = foot.IsOverLedge
+                ? FootStepper.LedgeSwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.Phase, foot.ArcHeight)
+                : FootStepper.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.Phase, foot.ArcHeight);
             foot.RenderedYaw = foot.SwingFromYaw + FootStepper.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.Phase);
         }
 
@@ -189,6 +207,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private static void BeginSwingFromRendered(ref FootState foot)
         {
+            foot.IsOverLedge = false;
             foot.SwingFrom = foot.Rendered;
             foot.SwingFromYaw = foot.RenderedYaw;
             foot.SwingFromPitch = foot.Pitch;

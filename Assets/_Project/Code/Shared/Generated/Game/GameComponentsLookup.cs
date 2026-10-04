@@ -72,20 +72,21 @@ public static class GameComponentsLookup {
     public const int CapsuleShape = 61;
     public const int Climb = 62;
     public const int Flight = 63;
-    public const int StepUp = 64;
-    public const int Projectile = 65;
-    public const int SimulationTick = 66;
-    public const int CombatStatModifiers = 67;
-    public const int CombatStats = 68;
-    public const int CombatStatsDirty = 69;
-    public const int MoveSpeed = 70;
-    public const int CombatStatuses = 71;
-    public const int StatusApplyRequest = 72;
-    public const int StatusDispelRequest = 73;
-    public const int Zone = 74;
-    public const int ZoneSpawnRequest = 75;
+    public const int SteppingUp = 64;
+    public const int StepUp = 65;
+    public const int Projectile = 66;
+    public const int SimulationTick = 67;
+    public const int CombatStatModifiers = 68;
+    public const int CombatStats = 69;
+    public const int CombatStatsDirty = 70;
+    public const int MoveSpeed = 71;
+    public const int CombatStatuses = 72;
+    public const int StatusApplyRequest = 73;
+    public const int StatusDispelRequest = 74;
+    public const int Zone = 75;
+    public const int ZoneSpawnRequest = 76;
 
-    public const int TotalComponents = 76;
+    public const int TotalComponents = 77;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -152,6 +153,7 @@ public static class GameComponentsLookup {
         "CapsuleShape",
         "Climb",
         "Flight",
+        "SteppingUp",
         "StepUp",
         "Projectile",
         "SimulationTick",
@@ -231,6 +233,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.CapsuleShapeComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.ClimbComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.FlightComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Movement.SteppingUpComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.StepUpComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.SimulationTick.SimulationTickComponent),

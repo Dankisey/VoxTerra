@@ -11,5 +11,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float Speed;
 
         public float JumpSpeed;
+
+        /// <summary>Наибольший уступ, на который тело всходит без прыжка, в метрах; ноль — не всходит.</summary>
+        public float StepHeight;
+
+        /// <summary>Скорость подъёма на такой уступ, м/с.</summary>
+        public float StepSpeed;
     }
 }

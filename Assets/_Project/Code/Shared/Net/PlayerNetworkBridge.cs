@@ -148,6 +148,9 @@ namespace _Project.Code.Shared.Net
         /// </remarks>
         public bool IsGrounded => HasLiveEntity && _entity.isGrounded;
 
+        /// <summary>Куда персонаж всходит на ступень; ноль — не всходит.</summary>
+        public float3 StepUpDirection => HasLiveEntity && _entity.hasSteppingUp ? _entity.steppingUp.Direction : float3.zero;
+
         /// <summary>Габариты и подвижность, как их прислал сервер: из высоты выводится масштаб модели.</summary>
         public MovementBody Body => _body.Value;
 

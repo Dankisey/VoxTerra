@@ -12,9 +12,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         {
         }
 
+        /// <remarks>Начатый подъём на ступень доводится до конца: отпущенный посреди, он ронял бы тело обратно.</remarks>
         protected override void Execute(GameEntity entity)
         {
-            float3 direction = entity.isCanMove ? entity.direction.Value : float3.zero;
+            float3 wanted = entity.hasSteppingUp ? entity.steppingUp.Direction : entity.direction.Value;
+            float3 direction = entity.isCanMove ? wanted : float3.zero;
             float3 velocity = entity.isAlive
                 ? MovementStep.WithHorizontalSpeed(entity.velocity.Value, direction, entity.moveSpeed.Value)
                 : float3.zero;

@@ -112,6 +112,19 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How long a turn has to last before a body with several pairs of legs plans its steps for it, in seconds. A course correction of one frame is not a turn. A biped ignores it.")]
         [SerializeField, Min(0.01f)] private float _steadyTurnTimeConstant = 0.1f;
 
+        [Header("Walking up a step")]
+        [Tooltip("How long the leading foot takes to step onto a ledge while the body walks up onto it, in seconds. About as long as the body rises.")]
+        [SerializeField, Min(0.02f)] private float _stepUpSwingSeconds = 0.15f;
+
+        [Tooltip("How far past the edge of the ledge a foot lands, in meters.")]
+        [SerializeField, Min(0.02f)] private float _stepUpFootPastEdge = 0.15f;
+
+        [Tooltip("How far ahead of the body the edge of a ledge is looked for while walking up onto it, in meters. The body starts rising before it reaches the wall.")]
+        [SerializeField, Min(0.2f)] private float _stepUpSearchDistance = 1.6f;
+
+        [Tooltip("How long a leg may stretch from the hip, in meters, while the body walks up a step: the foot below keeps its support, the foot going up reaches for the ledge. There are no visible thighs or shins, so a leg may stretch far past its bones.")]
+        [SerializeField, Min(0.1f)] private float _stepUpLegReach = 2.5f;
+
         /// <summary>Полуширина стойки. Число — ощущение походки, а не размер арматуры.</summary>
         public float StanceHalfWidth => _stanceHalfWidth;
 
@@ -206,5 +219,18 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Сколько разворот обязан продержаться, чтобы пояса, вынесенные от корня, планировали шаг под него.</summary>
         /// <remarks>Рывок курса на один кадр, продлённый на полшага вперёд, ставил лапы враскоряку. Разбор — в <c>locomotion-debug-log.md</c>.</remarks>
         public float SteadyTurnTimeConstant => _steadyTurnTimeConstant;
+
+        /// <summary>Перенос ведущей стопы на уступ, пока тело всходит на ступень: примерно время самого подъёма.</summary>
+        public float StepUpSwingSeconds => _stepUpSwingSeconds;
+
+        /// <summary>Насколько за кромкой уступа встаёт стопа.</summary>
+        public float StepUpFootPastEdge => _stepUpFootPastEdge;
+
+        /// <summary>Как далеко впереди тела искать кромку уступа: подъём начинается раньше стены.</summary>
+        public float StepUpSearchDistance => _stepUpSearchDistance;
+
+        /// <summary>Длина растянутой ноги, которой стопа держит опору внизу, пока тело всходит на ступень.</summary>
+        /// <remarks>Видимых бедра и голени нет, поэтому ногу можно тянуть дальше кости.</remarks>
+        public float StepUpLegReach => _stepUpLegReach;
     }
 }

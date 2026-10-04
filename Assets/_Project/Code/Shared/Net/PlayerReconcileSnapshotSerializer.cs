@@ -20,6 +20,7 @@ namespace _Project.Code.Shared.Net
                 && left.Velocity.y == right.Velocity.y
                 && left.Velocity.z == right.Velocity.z
                 && left.IsGrounded == right.IsGrounded
+                && left.StepUpDirection.Equals(right.StepUpDirection)
                 && left.Yaw == right.Yaw
                 && left.CombatModeUntilTick == right.CombatModeUntilTick
                 && left.EquippedWeaponId == right.EquippedWeaponId
@@ -60,6 +61,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.Velocity.y);
             writer.WriteSingle(value.Velocity.z);
             writer.WriteBoolean(value.IsGrounded);
+            WriteFloat3(writer, value.StepUpDirection);
             writer.WriteSingle(value.Yaw);
             writer.WriteUInt32(value.CombatModeUntilTick);
             writer.WriteUInt16(value.EquippedWeaponId);
@@ -106,6 +108,7 @@ namespace _Project.Code.Shared.Net
                     reader.ReadSingle()
                 ),
                 IsGrounded = reader.ReadBoolean(),
+                StepUpDirection = ReadFloat3(reader),
                 Yaw = reader.ReadSingle(),
                 CombatModeUntilTick = reader.ReadUInt32(),
                 EquippedWeaponId = reader.ReadUInt16(),

@@ -157,6 +157,23 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
+        /// <summary>Куда персонаж всходит на ступень; ноль — не всходит. Симуляция держит его не на земле, но это не полёт.</summary>
+        public float3 StepUpDirection
+        {
+            get
+            {
+                if (IsAlive == false)
+                    return float3.zero;
+
+                PlayerSimulationState state = default(PlayerSimulationState);
+                bool hasOwnState = IsOwner && TryGetSimulationState(out state);
+
+                return hasOwnState ? state.Movement.StepUpDirection : _bridge.StepUpDirection;
+            }
+        }
+
+        public bool IsSteppingUp => math.lengthsq(StepUpDirection) > 0f;
+
         /// <summary>Форма столкновений от сервера. С габаритом модели совпадать не обязана — её показывает гизмо.</summary>
         public MovementBody Shape => IsAlive ? _bridge.Body : default(MovementBody);
 

@@ -58,6 +58,12 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>С какого остатка перепада прыжок пояса кончается: хвост экспоненты держал лапы поджатыми треть секунды.</summary>
         private const float HOP_LANDING_HEIGHT = 0.1f;
 
+        /// <summary>Шаг поиска кромки уступа вдоль направления подъёма, метры.</summary>
+        private const float LEDGE_SEARCH_STEP = 0.1f;
+
+        /// <summary>Щуп кромки идёт от высоты над телом до той же глубины под ним: тело может быть и внизу, и уже наверху.</summary>
+        private const float LEDGE_PROBE_SPANS = 2f;
+
         /// <summary>Наименьшая доля полушага для отрыва на старте: иначе нога отрывалась от миллиметра сглаживания.</summary>
         private const float STARTUP_MIN_DRIFT_SHARE = 0.1f;
 
@@ -100,6 +106,15 @@ namespace _Project.Code.Client.Presentation.Characters
         private float _startupPhase;
         private bool _wasAirborne;
         private float _stoppingSwingSeconds;
+
+        /// <summary>Нога, которая переносится на уступ, пока тело всходит на ступень. <see cref="NO_LEG"/> — подъёма нет.</summary>
+        private int _ledgeLeg = NO_LEG;
+
+        /// <summary>Куда тело всходит на ступень — из симуляции. Ноль вне подъёма.</summary>
+        private float3 _stepUpDirection;
+
+        /// <summary>Вторая нога уже пошла на уступ.</summary>
+        private bool _isTrailingOnLedge;
 
         /// <summary>Двуногий: одна пара ног и одна походка с долей переноса из настроек ног.</summary>
         public FootPlacement()
@@ -220,7 +235,26 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             _singlePair[FIRST_PAIR] = new LegPairLayout(0f, body);
 
-            Update(root, rotation, _singlePair, isGrounded, deltaTime, world, settings);
+            Place(root, rotation, _singlePair, SupportOf(isGrounded), deltaTime, world, settings);
+        }
+
+        /// <summary>Кадр двуногого, который всходит на ступень: симуляция держит его не на земле, но это и не полёт.</summary>
+        /// <remarks>Ведущая стопа переносится на верх уступа, вторая держит опору внизу и встаёт следом.</remarks>
+        /// <param name="stepDirection">Куда тело всходит — направление подъёма из симуляции.</param>
+        public void UpdateSteppingUp(
+            float3 root,
+            quaternion rotation,
+            in CharacterProportions body,
+            float3 stepDirection,
+            float deltaTime,
+            IWorld world,
+            CharacterAnimationSettings settings
+        )
+        {
+            _singlePair[FIRST_PAIR] = new LegPairLayout(0f, body);
+            _stepUpDirection = stepDirection;
+
+            Place(root, rotation, _singlePair, BodySupport.StepUp, deltaTime, world, settings);
         }
 
         /// <summary>Один кадр постановки существа с любым числом поясов.</summary>
@@ -235,12 +269,31 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings
         )
         {
+            Place(root, rotation, pairs, SupportOf(isGrounded), deltaTime, world, settings);
+        }
+
+        private static BodySupport SupportOf(bool isGrounded)
+        {
+            return isGrounded ? BodySupport.Ground : BodySupport.Air;
+        }
+
+        private void Place(
+            float3 root,
+            quaternion rotation,
+            LegPairLayout[] pairs,
+            BodySupport support,
+            float deltaTime,
+            IWorld world,
+            CharacterAnimationSettings settings
+        )
+        {
             if (pairs.Length != PairCount)
                 throw new ArgumentException("Шагатель собран на " + PairCount + " пар ног, а пришло " + pairs.Length + ".", nameof(pairs));
 
             float3 shift = root - _previousRoot;
             float bodyYaw = MovementStep.YawOf(rotation);
             bool isTeleport = math.length(shift) > settings.Legs.TeleportThreshold;
+            bool isGrounded = support != BodySupport.Air;
 
             _rotation = rotation;
             _timingPair = TimingPairOf(pairs);
@@ -284,15 +337,193 @@ namespace _Project.Code.Client.Presentation.Characters
 
             if (isGrounded == false)
             {
+                _ledgeLeg = NO_LEG;
                 UpdateAirborne(rotation, bodyYaw, pairs, deltaTime, settings);
 
                 return;
             }
 
             StepFrame frame = new StepFrame(rotation, bodyYaw, turnRate, _steadyTurn.TurnRate, pairs, swingSeconds, swingShare, gaitPeriod, world, settings);
+            bool isSteppingUp = support == BodySupport.StepUp && TryStepUp(frame, root, deltaTime);
+
+            if (isSteppingUp)
+                return;
+
+            FinishSteppingUp();
+
             GroundedMotion motion = new GroundedMotion(velocity, bodySpeed, previousBodySpeed, gaitPeriod, deltaTime, timingBody);
 
             UpdateGrounded(frame, motion);
+        }
+
+        /// <remarks>
+        /// Тело идёт на уступ вверх и вперёд, и очередь по скорости тела тут не годится. Ведущая стопа один раз
+        /// переносится на верх уступа; вторая держит опору внизу, растянутая дальше обычной длины ноги, и встаёт
+        /// на уступ, как только ведущая на нём или растяжки не хватает. Уступа впереди не нашлось — ложь, и кадр
+        /// идёт как на земле.
+        /// </remarks>
+        private bool TryStepUp(in StepFrame frame, float3 root, float deltaTime)
+        {
+            bool hasLedgeStep = _ledgeLeg != NO_LEG || TryStartLedgeStep(frame, root);
+
+            if (hasLedgeStep == false)
+                return false;
+
+            _wasAirborne = false;
+            _isStoppingRecovery = false;
+
+            for (int leg = 0; leg < LegCount; leg++)
+                FootMotion.Advance(ref _feet[leg], deltaTime);
+
+            TryStartTrailingLedgeStep(frame, root);
+
+            for (int leg = 0; leg < LegCount; leg++)
+                FootMotion.Render(ref _feet[leg]);
+
+            for (int leg = 0; leg < LegCount; leg++)
+                FootMotion.ApplyPitch(ref _feet[leg], deltaTime, frame.Settings);
+
+            ApplyConstraints(frame.Pairs, frame.Settings);
+
+            return true;
+        }
+
+        private bool TryStartLedgeStep(in StepFrame frame, float3 root)
+        {
+            int leg = LedgeLegOf();
+
+            if (TryFindLedgeTarget(leg, root, root.y, frame, out float3 target) == false)
+                return false;
+
+            FootMotion.StartLedgeStep(ref _feet[leg], target, frame.BodyYaw, frame.Settings.Legs.StepUpSwingSeconds, frame.Settings);
+            _ledgeLeg = leg;
+            _isTrailingOnLedge = false;
+            ReplantWhereDrawn();
+
+            return true;
+        }
+
+        /// <summary>Опорная стопа, которую ходьба уже подтягивала за телом, встаёт там, где нарисована.</summary>
+        /// <remarks>Растянутая нога вернула бы её к старой точке постановки — стопа прыгнула бы назад.</remarks>
+        private void ReplantWhereDrawn()
+        {
+            for (int leg = 0; leg < LegCount; leg++)
+            {
+                FootState foot = _feet[leg];
+
+                if (foot.Mode != FootMode.Planted)
+                    continue;
+
+                float3 drawnOnGround = new float3(foot.Rendered.x, foot.Position.y, foot.Rendered.z);
+                FootMotion.Plant(ref _feet[leg], drawnOnGround, foot.Yaw);
+            }
+        }
+
+        /// <summary>Вторая нога идёт на уступ, когда ведущая уже стоит на нём или опору внизу не удержать и растянутой.</summary>
+        private void TryStartTrailingLedgeStep(in StepFrame frame, float3 root)
+        {
+            int trailing = PartnerOf(_ledgeLeg);
+            bool isTrailingPlanted = _feet[trailing].Mode == FootMode.Planted;
+
+            if (_isTrailingOnLedge || isTrailingPlanted == false)
+                return;
+
+            bool isLeadOnLedge = _feet[_ledgeLeg].Mode == FootMode.Planted;
+            CharacterProportions body = frame.Pairs[PairOf(trailing)].Body;
+            float stretchedReach = StretchedReachOf(body, frame.Settings);
+            bool isOverstretched = math.distance(_feet[trailing].Position, _hips[PairOf(trailing)]) > stretchedReach;
+
+            if (isLeadOnLedge == false && isOverstretched == false)
+                return;
+
+            float trailingGround = _feet[trailing].Position.y - body.AnkleHeight;
+
+            if (TryFindLedgeTarget(trailing, root, trailingGround, frame, out float3 target) == false)
+                return;
+
+            FootMotion.StartLedgeStep(ref _feet[trailing], target, frame.BodyYaw, frame.Settings.Legs.StepUpSwingSeconds, frame.Settings);
+            _isTrailingOnLedge = true;
+        }
+
+        /// <summary>Нога, которая встаёт на уступ первой: уже поднятая в переносе, иначе очередная.</summary>
+        private int LedgeLegOf()
+        {
+            for (int leg = 0; leg < LegCount; leg++)
+            {
+                if (_feet[leg].Mode == FootMode.Stepping)
+                    return leg;
+            }
+
+            return _nextLeg;
+        }
+
+        /// <summary>Точка на верху уступа для стопы: за кромкой по направлению подъёма из симуляции, на её стороне стойки.</summary>
+        /// <remarks>
+        /// Подъём начинается до стены, поэтому кромку ищем шагами вдоль направления, а не на фиксированном вылете.
+        /// Кромка — первая точка, где опора выше обычного подъёма стопы над той, на которой она стоит.
+        /// </remarks>
+        /// <param name="baseGround">Опора, с которой стопа уходит на уступ.</param>
+        private bool TryFindLedgeTarget(int leg, float3 root, float baseGround, in StepFrame frame, out float3 target)
+        {
+            target = root;
+            LegAnimationSettings legs = frame.Settings.Legs;
+            CharacterProportions body = frame.Pairs[PairOf(leg)].Body;
+            float3 side = math.mul(frame.Rotation, new float3(SideSignOf(leg) * body.StanceHalfWidth, 0f, 0f));
+            float searchDistance = legs.StepUpSearchDistance * body.Scale;
+            int probes = (int)math.ceil(searchDistance / LEDGE_SEARCH_STEP);
+
+            for (int probe = 0; probe <= probes; probe++)
+            {
+                float3 point = root + _stepUpDirection * (probe * LEDGE_SEARCH_STEP) + side;
+
+                if (TryFindGroundAbove(point, root.y, baseGround, legs, frame.World, out float _) == false)
+                    continue;
+
+                float3 onLedge = point + _stepUpDirection * (legs.StepUpFootPastEdge * body.Scale);
+
+                if (TryFindGroundAbove(onLedge, root.y, baseGround, legs, frame.World, out float ledgeTop) == false)
+                    return false;
+
+                target = new float3(onLedge.x, ledgeTop + body.AnkleHeight, onLedge.z);
+
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Есть ли под точкой опора выше той, на которую стопа поднимается обычным шагом.</summary>
+        /// <param name="bodyHeight">Высота ступней тела: от неё сверху вниз ищется опора.</param>
+        /// <param name="baseGround">Опора, с которой стопа уходит.</param>
+        private static bool TryFindGroundAbove(float3 point, float bodyHeight, float baseGround, LegAnimationSettings legs, IWorld world, out float ground)
+        {
+            float3 probeFrom = new float3(point.x, bodyHeight + legs.GroundProbeDown, point.z);
+            bool hasGround = FootStepper.TryFindGround(world, probeFrom, 0f, legs.GroundProbeDown * LEDGE_PROBE_SPANS, out ground);
+
+            return hasGround && ground > baseGround + legs.MaxFootRise;
+        }
+
+        /// <remarks>Нога, ещё не вставшая на уступ, идёт следующей: очередь начинается с неё.</remarks>
+        private void FinishSteppingUp()
+        {
+            if (_ledgeLeg == NO_LEG)
+                return;
+
+            int next = _isTrailingOnLedge ? _ledgeLeg : PartnerOf(_ledgeLeg);
+
+            BeginStepSequence(next);
+            _ledgeLeg = NO_LEG;
+            _isTrailingOnLedge = false;
+        }
+
+        /// <summary>Длина растянутой ноги при подъёме на ступень: опорная держит опору внизу, переносимая тянется к уступу.</summary>
+        /// <remarks>
+        /// Видимых бедра и голени нет, поэтому ногу можно тянуть дальше кости: у всходящего на ступень всегда
+        /// есть опора. Правило пользователя от 2026-10-04.
+        /// </remarks>
+        private static float StretchedReachOf(in CharacterProportions body, CharacterAnimationSettings settings)
+        {
+            return math.max(body.LegReach, settings.Legs.StepUpLegReach * body.Scale);
         }
 
         /// <summary>Разворот, от которого считается темп походки.</summary>
@@ -368,6 +599,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             _isInitialized = true;
             _wasAirborne = false;
+            _ledgeLeg = NO_LEG;
             _gaitIndex = 0;
             _steadyTurn.Reset();
 
@@ -401,7 +633,7 @@ namespace _Project.Code.Client.Presentation.Characters
             for (int leg = 0; leg < LegCount; leg++)
                 FootMotion.ApplyPitch(ref _feet[leg], deltaTime, settings);
 
-            ApplyConstraints(pairs);
+            ApplyConstraints(pairs, settings);
         }
 
         private void UpdateGrounded(in StepFrame frame, in GroundedMotion motion)
@@ -442,7 +674,7 @@ namespace _Project.Code.Client.Presentation.Characters
             for (int leg = 0; leg < LegCount; leg++)
                 FootMotion.SettleOnGround(ref _feet[leg], _pairRoots[PairOf(leg)], IS_GROUNDED_TARGET, motion.DeltaTime, frame.Pairs[PairOf(leg)].Body, frame.World, settings);
 
-            ApplyConstraints(frame.Pairs);
+            ApplyConstraints(frame.Pairs, frame.Settings);
         }
 
         /// <remarks>
@@ -813,12 +1045,42 @@ namespace _Project.Code.Client.Presentation.Characters
             );
         }
 
+        /// <summary>Длина ноги для отрисовки стопы в этом кадре.</summary>
+        /// <remarks>
+        /// Видимых бедра и голени нет, поэтому ногу можно тянуть дальше кости (правило пользователя от 2026-10-04):
+        /// стопа, оставшаяся на опоре ниже тела, держит опору, а стопа в переносе на уступ тянется к нему.
+        /// В обычной ходьбе стопы на уровне тела, и предел — обычная длина ноги.
+        /// </remarks>
+        private float ReachOf(int leg, in CharacterProportions body, CharacterAnimationSettings settings)
+        {
+            FootState foot = _feet[leg];
+            bool isReachingForLedge = foot.Mode == FootMode.Stepping && foot.IsOverLedge;
+            float bodyGround = _pairRoots[PairOf(leg)].y;
+            bool isPlanted = foot.Mode == FootMode.Planted;
+            bool isLeftBelow = isPlanted && foot.Position.y - body.AnkleHeight < bodyGround - settings.Legs.MaxFootRise;
+            bool isHoldingDuringStepUp = isPlanted && _ledgeLeg != NO_LEG;
+            bool isStretched = isReachingForLedge || isLeftBelow || isHoldingDuringStepUp;
+
+            return isStretched ? StretchedReachOf(body, settings) : body.LegReach;
+        }
+
         /// <summary>Накладывает ограничения ноги на отрисовку этого кадра.</summary>
         /// <remarks>Только на отрисовку: подтяжка точки постановки копилась бы, и опорная нога ехала бы и у стоящего.</remarks>
-        private void ApplyConstraints(LegPairLayout[] pairs)
+        private void ApplyConstraints(LegPairLayout[] pairs, CharacterAnimationSettings settings)
         {
             for (int leg = 0; leg < LegCount; leg++)
-                _feet[leg].Rendered = Constrain(leg, _feet[leg].Rendered, pairs[PairOf(leg)].Body);
+            {
+                CharacterProportions body = pairs[PairOf(leg)].Body;
+
+                _feet[leg].Rendered = FootStepper.ConstrainedToJoint(
+                    _feet[leg].Rendered,
+                    _hips[PairOf(leg)],
+                    _rotation,
+                    ReachOf(leg, body, settings),
+                    body.FootClearance,
+                    body.StanceHalfWidth
+                );
+            }
 
             for (int pair = 0; pair < PairCount; pair++)
                 SeparateFeet(pair, pairs[pair].Body);
@@ -1321,7 +1583,8 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             ref FootState foot = ref _feet[leg];
 
-            if (foot.Mode != FootMode.Stepping || foot.IsLanding)
+            // Переносу на уступ цель задана верхом уступа: от будущего таза её срезало бы обратно к кромке.
+            if (foot.Mode != FootMode.Stepping || foot.IsLanding || foot.IsOverLedge)
                 return;
 
             int pair = PairOf(leg);
@@ -1437,7 +1700,13 @@ namespace _Project.Code.Client.Presentation.Characters
                 );
             float targetYaw = FootMotion.PlantYawOf(frame.BodyYaw, frame.TurnRate, settings);
 
-            FootMotion.StartStep(ref foot, target, targetYaw, frame.SwingSeconds, settings);
+            // Цель на уступе выше обычного подъёма стопы: по прямой стопа прошла бы сквозь угол блока.
+            bool isOntoLedge = target.y - foot.Rendered.y > settings.Legs.MaxFootRise;
+
+            if (isOntoLedge)
+                FootMotion.StartLedgeStep(ref foot, target, targetYaw, frame.SwingSeconds, settings);
+            else
+                FootMotion.StartStep(ref foot, target, targetYaw, frame.SwingSeconds, settings);
 
             return true;
         }
@@ -1652,6 +1921,14 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             _previousRoot = root;
             _previousBodyYaw = bodyYaw;
+        }
+
+        /// <summary>Чем держится тело в этом кадре: от этого ноги шагают, поджаты в полёте или всходят на уступ.</summary>
+        private enum BodySupport
+        {
+            Air,
+            Ground,
+            StepUp
         }
 
         /// <summary>Всё, что шаг этого кадра знает о теле и мире: курс, разворот, пояса, перенос, период, мир, настройки.</summary>

@@ -447,6 +447,23 @@ namespace _Project.Code.Client.Presentation.Characters
             return position;
         }
 
+        /// <summary>Точка переноса на уступ: прямо вверх до высоты над кромкой, затем к цели — с постоянной скоростью по ломаной.</summary>
+        /// <param name="clearance">Насколько стопа проходит выше верха уступа, в метрах.</param>
+        public static float3 LedgeSwingPositionOf(float3 from, float3 to, float phase, float clearance)
+        {
+            float3 over = new float3(from.x, math.max(from.y, to.y) + clearance, from.z);
+            float rise = math.distance(from, over);
+            float across = math.distance(over, to);
+            float travelled = math.saturate(phase) * (rise + across);
+
+            if (travelled <= rise && rise > math.EPSILON)
+                return math.lerp(from, over, travelled / rise);
+
+            float acrossShare = across > math.EPSILON ? (travelled - rise) / across : WHOLE;
+
+            return math.lerp(over, to, math.saturate(acrossShare));
+        }
+
         /// <summary>Догоняет желаемую точку экспоненциально, независимо от частоты кадров.</summary>
         /// <remarks>Воздух и приземление. Опорную стопу не сглаживать: сглаженная опорная — это и есть проскальзывание.</remarks>
         public static float3 SmoothedTowards(float3 current, float3 desired, float deltaTime, float timeConstant)

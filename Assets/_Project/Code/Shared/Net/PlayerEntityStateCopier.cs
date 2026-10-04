@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
+using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net
 {
@@ -24,6 +25,7 @@ namespace _Project.Code.Shared.Net
                     Rotation = entity.rotation.Value,
                     Yaw = entity.bodyYaw.Value,
                     IsGrounded = entity.isGrounded,
+                    StepUpDirection = StepUpDirectionOf(entity),
                     IsJumpRequested = false
                 },
                 CombatModeUntilTick = entity.combatModeUntilTick.Value,
@@ -64,6 +66,7 @@ namespace _Project.Code.Shared.Net
             entity.ReplaceRotation(movement.Rotation);
             entity.ReplaceBodyYaw(movement.Yaw);
             entity.isGrounded = movement.IsGrounded;
+            WriteStepUp(entity, movement);
             entity.ReplaceCombatModeUntilTick(state.CombatModeUntilTick);
             entity.ReplaceEquippedWeaponId(state.EquippedWeaponId);
             entity.ReplaceCombatActionState(state.Action);
@@ -98,7 +101,7 @@ namespace _Project.Code.Shared.Net
             GameEntity entity = scratch.CreateEntity();
             PlayerSimulationState everythingSet = new PlayerSimulationState
             {
-                Movement = new MovementState { IsGrounded = true },
+                Movement = new MovementState { IsGrounded = true, StepUpDirection = math.forward() },
                 IsDead = true
             };
 
@@ -107,6 +110,24 @@ namespace _Project.Code.Shared.Net
             entity.Destroy();
 
             return indices;
+        }
+
+        private static float3 StepUpDirectionOf(GameEntity entity)
+        {
+            return entity.hasSteppingUp ? entity.steppingUp.Direction : float3.zero;
+        }
+
+        private static void WriteStepUp(GameEntity entity, MovementState movement)
+        {
+            if (movement.IsSteppingUp)
+            {
+                entity.ReplaceSteppingUp(movement.StepUpDirection);
+
+                return;
+            }
+
+            if (entity.hasSteppingUp)
+                entity.RemoveSteppingUp();
         }
 
         /// <remarks>Компонент появляется с первой записью шага: до неё игрок ни за что не держался.</remarks>
