@@ -40,6 +40,9 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Tooltip("How high a hind paw lifts while it comes forward again, in meters.")]
         [SerializeField, Min(0f)] private float _hindLift = 0.04f;
 
+        [Tooltip("How far the paws point down in water, in degrees: on land they point forward.")]
+        [SerializeField, Range(0f, 90f)] private float _pawDownDegrees = 60f;
+
         [Tooltip("How far a paw bends against its motion, in degrees: going forward it trails back, pushing back it trails forward.")]
         [SerializeField, Range(0f, 80f)] private float _pawBendDegrees = 35f;
 
@@ -59,5 +62,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         public float HindLift => _hindLift;
         public float IdlePaddleShare => _idlePaddleShare;
         public float PawBendDegrees => _pawBendDegrees;
+        public float PawDownDegrees => _pawDownDegrees;
     }
 }

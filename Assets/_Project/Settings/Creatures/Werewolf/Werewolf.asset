@@ -140,6 +140,7 @@ MonoBehaviour:
     _frontLift: 0.04
     _hindKick: 0.25
     _hindLift: 0.04
+    _pawDownDegrees: 60
     _pawBendDegrees: 35
     _idlePaddleShare: 0.75
   _flyingStagger:

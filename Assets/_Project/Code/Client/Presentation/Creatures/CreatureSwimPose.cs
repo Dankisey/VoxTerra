@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Creatures
     /// Накладывается после обычных стоп: таз и стопы ставятся заново абсолютно, поэтому слой не копится
     /// и снимать его не нужно. Гребок идёт по времени и чаще на скорости — опоры, от которой мерить шаги,
     /// в воде нет. Лапы ходят в основном вперёд-назад почти на одной высоте (вверху вперёд, внизу назад —
-    /// толчок) и отгибаются против своего хода, как лопасть в воде; передние гребут перед грудью. Лапы пояса
+    /// толчок), смотрят носком вниз и отгибаются против своего хода, как лопасть в воде; передние гребут перед грудью. Лапы пояса
     /// в противофазе, а по диагонали — вместе, как у плывущей собаки.
     /// </remarks>
     public sealed class CreatureSwimPose
@@ -81,7 +81,8 @@ namespace _Project.Code.Client.Presentation.Creatures
                 Vector3 tilted = restHips + noseUpInRoot * (restFoot - restHips);
                 Vector3 target = root.TransformPoint(tilted + PaddleOffsetOf(leg, settings));
                 Vector3 blended = Vector3.Lerp(feetBefore[leg], target, Weight);
-                float pitch = body.Feet.FootPitchOf(leg) + math.radians(PawBendOf(leg, settings)) * Weight;
+                float swimPitch = settings.PawDownDegrees + PawBendOf(leg, settings);
+                float pitch = body.Feet.FootPitchOf(leg) + math.radians(swimPitch) * Weight;
 
                 BonePlacement.PlaceInWorld(rig, body.FootBones[leg], blended, body.Feet.FootYawOf(leg), pitch);
             }

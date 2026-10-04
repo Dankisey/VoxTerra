@@ -25,7 +25,10 @@ namespace _Project.Code.Tests.Characters
         private const float STROKE_TRAVEL = 0.2f;
 
         /// <summary>Насколько ниже таза стопы лежащего пловца: в воде, а не над ней.</summary>
-        private const float FEET_BELOW_HIPS = 0.3f;
+        private const float FEET_BELOW_HIPS = 0.1f;
+
+        /// <summary>Ниже этой доли длины ноги под тазом стопы лежащего пловца быть не должны: не висят ко дну.</summary>
+        private const float LOWEST_FEET_SHARE = 0.6f;
         private const float FULL_ACTION = 1f;
         private const float NO_ACTION = 0f;
         private const bool IS_SWIMMING = true;
@@ -156,9 +159,28 @@ namespace _Project.Code.Tests.Characters
             SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, NO_ACTION, SETTLE_FRAMES);
 
             float hips = Bone(CreatureBone.Hips).position.y;
+            float lowestAllowed = hips - _body.LegReach * LOWEST_FEET_SHARE;
 
-            Assert.That(Bone(CreatureBone.LeftFoot).position.y, Is.LessThan(hips - FEET_BELOW_HIPS));
-            Assert.That(Bone(CreatureBone.RightFoot).position.y, Is.LessThan(hips - FEET_BELOW_HIPS));
+            Assert.That(Bone(CreatureBone.LeftFoot).position.y, Is.InRange(lowestAllowed, hips - FEET_BELOW_HIPS));
+            Assert.That(Bone(CreatureBone.RightFoot).position.y, Is.InRange(lowestAllowed, hips - FEET_BELOW_HIPS));
+        }
+
+        [Test]
+        public void Kick_MovesTheFootAlongTheBodyAsWellAsTurningIt()
+        {
+            SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, NO_ACTION, SETTLE_FRAMES);
+            float lowest = float.MaxValue;
+            float highest = float.MinValue;
+
+            for (int frame = 0; frame < SETTLE_FRAMES; frame++)
+            {
+                SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, NO_ACTION, 1);
+                float height = Bone(CreatureBone.LeftFoot).position.y;
+                lowest = Mathf.Min(lowest, height);
+                highest = Mathf.Max(highest, height);
+            }
+
+            Assert.That(highest - lowest, Is.GreaterThan(_settings.KickTravel), "стопа ходит, а не только поворачивается");
         }
 
         /// <remarks>Лучник стоит боком: таз повёрнут на четверть оборота, и удар ногой обязан идти вдоль таза, а не корня.</remarks>
@@ -269,6 +291,9 @@ namespace _Project.Code.Tests.Characters
             Assert.That(highest - lowest, Is.GreaterThan(species.Swim.FrontLift), "передняя лапа гребёт вверх-вниз");
             Assert.That(highest - lowest, Is.LessThan(species.Swim.FrontReach), "но в основном вперёд-назад, почти на одной высоте");
             Assert.That(forwardWhileHigh, Is.GreaterThan(backwardWhileHigh * 2), "вверху лапа идёт вперёд, гребок — внизу назад");
+
+            Vector3 toes = frontPaw.rotation * Quaternion.Inverse(wolf.Rig.RestRotationOf(wolf.FootBones[0])) * Vector3.forward;
+            Assert.That(toes.y, Is.LessThan(-0.3f), "в воде лапа смотрит носком вниз");
         }
 
         private void SwimFrames(Vector3 velocity, bool isHeadUnderWater, float actionWeight, int frames)

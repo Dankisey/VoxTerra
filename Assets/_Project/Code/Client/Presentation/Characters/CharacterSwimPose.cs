@@ -26,6 +26,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float ONE_CYCLE = 1f;
         private const float HALF_CYCLE = 0.5f;
         private const float FULL_TURN = 2f * math.PI;
+        private const float QUARTER_TURN = 0.5f * math.PI;
         private const float LEFT = -1f;
         private const float RIGHT = 1f;
 
@@ -265,11 +266,12 @@ namespace _Project.Code.Client.Presentation.Characters
             hand.SetPositionAndRotation(limited, Quaternion.Slerp(_worldRotations[index], rotation, Weight));
         }
 
-        /// <summary>Нога свисает из таза вниз-назад, чуть согнута, и бьёт в основном поворотом стопы.</summary>
+        /// <summary>Нога свисает из таза вниз-назад, чуть согнута, и бьёт ходом и поворотом стопы.</summary>
         /// <remarks>
         /// Оси — таза, а не корня: в стойке лучника таз повёрнут боком, и удар вдоль корня выглядел бы приставным
-        /// шагом. У лежащего тела нога наполовину провисает к низу, иначе стопы торчали бы над водой. Видимых бедра
-        /// и голени нет, поэтому удар читается стопой: её поворот вокруг оси вправо, а сдвиг — небольшой.
+        /// шагом. У лежащего тела нога немного провисает к низу, иначе стопы торчали бы над водой. Видимых бедра
+        /// и голени нет, поэтому удар читается стопой: она ходит вдоль живота и поворачивается вокруг щиколотки —
+        /// верхней задней кромки, а не своего центра: машет носок, щиколотка идёт по ходу ноги.
         /// </remarks>
         private void PlaceFoot(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings, int index, float side)
         {
@@ -291,16 +293,22 @@ namespace _Project.Code.Client.Presentation.Characters
             float travel = Mathf.Lerp(settings.TreadKickTravel, settings.KickTravel, _moveShare) * body.Scale;
             float kickDegrees = Mathf.Lerp(settings.TreadKickDegrees, settings.KickDegrees, _moveShare);
 
-            Vector3 target = hips.position
+            Vector3 ankle = hips.position
                 + legDirection * (body.LegReach * settings.LegLengthShare)
                 + right * (side * body.StanceHalfWidth)
                 + belly * (travel * kick);
-            Vector3 blended = Vector3.Lerp(_worldPositions[index], target, LegsWeight);
-            Vector3 limited = (Vector3)FootStepper.WithinJointReach(blended, hips.position, body.LegReach);
-            float pitchDegrees = settings.PointDegrees + kickDegrees * kick;
-            Quaternion rotation = bodyFrame * Quaternion.AngleAxis(pitchDegrees, Vector3.right) * rig.RestRotationOf(_bones[index]);
+            Vector3 reachableAnkle = (Vector3)FootStepper.WithinJointReach(ankle, hips.position, body.LegReach);
+            // Стопа запаздывает за ходом на четверть цикла, как хлыст: в той же фазе поворот вокруг щиколотки гасил бы ход.
+            float whip = math.sin(cycle - QUARTER_TURN);
+            Quaternion pitch = Quaternion.AngleAxis(settings.PointDegrees + kickDegrees * whip, Vector3.right);
+            Vector3 ankleFromFoot = new Vector3(0f, body.AnkleHeight, -settings.AnkleBack * body.Scale);
+            Vector3 target = reachableAnkle - bodyFrame * (pitch * ankleFromFoot);
+            Quaternion rotation = bodyFrame * pitch * rig.RestRotationOf(_bones[index]);
 
-            foot.SetPositionAndRotation(limited, Quaternion.Slerp(_worldRotations[index], rotation, LegsWeight));
+            foot.SetPositionAndRotation(
+                Vector3.Lerp(_worldPositions[index], target, LegsWeight),
+                Quaternion.Slerp(_worldRotations[index], rotation, LegsWeight)
+            );
         }
 
         private void CapturePose(CreatureRigView rig)

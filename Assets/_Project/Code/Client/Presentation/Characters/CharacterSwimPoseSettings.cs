@@ -62,7 +62,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0.3f, 1f)] private float _legLengthShare = 0.75f;
 
         [Tooltip("Share by which the legs of a leaning body sag toward straight down, so the feet stay in the water.")]
-        [SerializeField, Range(0f, 1f)] private float _legSagShare = 0.45f;
+        [SerializeField, Range(0f, 1f)] private float _legSagShare = 0.2f;
 
         [Tooltip("How far back from the body line the legs bend, as a share of the leg direction.")]
         [SerializeField, Range(0f, 1f)] private float _legBackShare = 0.2f;
@@ -70,17 +70,20 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("Toes pointed from the standing foot, in degrees: a swimmer stretches them along the leg.")]
         [SerializeField, Range(0f, 90f)] private float _pointDegrees = 45f;
 
+        [Tooltip("How far behind the foot center its ankle is, in meters: the kick turns the foot around the ankle, the upper back edge, not its center.")]
+        [SerializeField, Min(0f)] private float _ankleBack = 0.08f;
+
         [Tooltip("How far the foot turns up and down in a kick while swimming, in degrees.")]
         [SerializeField, Range(0f, 60f)] private float _kickDegrees = 30f;
 
         [Tooltip("How far the foot turns in a kick while treading water, in degrees.")]
         [SerializeField, Range(0f, 60f)] private float _treadKickDegrees = 15f;
 
-        [Tooltip("Small travel of the foot along the belly in a kick while swimming, in meters. The kick reads mostly by the turn of the foot.")]
-        [SerializeField, Min(0f)] private float _kickTravel = 0.06f;
+        [Tooltip("Travel of the foot along the belly in a kick while swimming, in meters. The foot also turns around its ankle.")]
+        [SerializeField, Min(0f)] private float _kickTravel = 0.15f;
 
         [Tooltip("Travel of the foot in a kick while treading water, in meters.")]
-        [SerializeField, Min(0f)] private float _treadKickTravel = 0.04f;
+        [SerializeField, Min(0f)] private float _treadKickTravel = 0.08f;
 
         [Tooltip("Kicks per arm stroke.")]
         [SerializeField, Min(0.5f)] private float _kicksPerStroke = 2f;
@@ -104,6 +107,7 @@ namespace _Project.Code.Client.Presentation.Characters
         public float LegLengthShare => _legLengthShare;
         public float LegSagShare => _legSagShare;
         public float LegBackShare => _legBackShare;
+        public float AnkleBack => _ankleBack;
         public float PointDegrees => _pointDegrees;
         public float KickDegrees => _kickDegrees;
         public float TreadKickDegrees => _treadKickDegrees;
