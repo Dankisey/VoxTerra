@@ -98,7 +98,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
                 predictionKey,
                 spawnTick,
                 spawnTick + (uint)definition.LifetimeTicks,
-                math.max(request.DamageMultiplier, 0f)
+                math.max(request.DamageMultiplier, 0f),
+                math.length(launch.Velocity)
             );
 
             _flight.CatchUp(projectile, definition, targets, _history, spawnTick, tick);

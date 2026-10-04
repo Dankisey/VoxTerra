@@ -71,7 +71,8 @@ namespace _Project.Code.Client.Features.Input
                     buttons |= PlayerInputButtons.AbilityThree;
             }
 
-            bool isSwimDownHeld = keyboard != null && keyboard.cKey.isPressed;
+            // Нырок — Ctrl, как присед. С Q/E/R он же перебирает слоты, но в воде способности почти все закрыты.
+            bool isSwimDownHeld = keyboard != null && (keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed);
 
             if (isSwimDownHeld)
                 buttons |= PlayerInputButtons.SwimDown;

@@ -8,7 +8,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
     /// <summary>Перемещает снаряд на один симуляционный тик без PhysX.</summary>
     /// <remarks>
     /// Вода гасит снаряд, как в Minecraft: каждый тик в ней от скорости остаётся доля, гравитация та же,
-    /// поэтому стрела почти сразу останавливается и тонет; попадание из воды слабее. Доли — у определения
+    /// поэтому стрела почти сразу останавливается и тонет, а медленное попадание слабое (<see cref="ProjectileDamage"/>). Доля — у определения
     /// снаряда; гарпун их не имеет. Те же правила у живого полёта, догона и клиентской дуги.
     /// </remarks>
     public static class ProjectileMotion
@@ -75,12 +75,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         public static bool IsInWater(IWorld world, float3 position)
         {
             return world.GetBlock((int3)math.floor(position)) == BlockType.Water;
-        }
-
-        /// <summary>Доля урона попадания из этой точки: в воде — водная доля снаряда.</summary>
-        public static float DamageShareAt(IWorld world, ProjectileDefinition definition, float3 position)
-        {
-            return IsInWater(world, position) ? definition.WaterDamageShare : 1f;
         }
 
         /// <summary>Сдвигает снаряд на один подшаг, если на пути нет твёрдого блока.</summary>

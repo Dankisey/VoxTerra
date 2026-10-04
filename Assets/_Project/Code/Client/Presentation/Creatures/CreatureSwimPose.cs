@@ -9,8 +9,9 @@ namespace _Project.Code.Client.Presentation.Creatures
     /// <remarks>
     /// Накладывается после обычных стоп: таз и стопы ставятся заново абсолютно, поэтому слой не копится
     /// и снимать его не нужно. Гребок идёт по времени и чаще на скорости — опоры, от которой мерить шаги,
-    /// в воде нет. Каждая лапа идёт по кругу: вверху вперёд, внизу назад — это толчок; передние гребут перед
-    /// грудью. Лапы пояса в противофазе, а по диагонали — вместе, как у плывущей собаки.
+    /// в воде нет. Лапы ходят в основном вперёд-назад почти на одной высоте (вверху вперёд, внизу назад —
+    /// толчок) и отгибаются против своего хода, как лопасть в воде; передние гребут перед грудью. Лапы пояса
+    /// в противофазе, а по диагонали — вместе, как у плывущей собаки.
     /// </remarks>
     public sealed class CreatureSwimPose
     {
@@ -80,18 +81,35 @@ namespace _Project.Code.Client.Presentation.Creatures
                 Vector3 tilted = restHips + noseUpInRoot * (restFoot - restHips);
                 Vector3 target = root.TransformPoint(tilted + PaddleOffsetOf(leg, settings));
                 Vector3 blended = Vector3.Lerp(feetBefore[leg], target, Weight);
+                float pitch = body.Feet.FootPitchOf(leg) + math.radians(PawBendOf(leg, settings)) * Weight;
 
-                BonePlacement.PlaceInWorld(rig, body.FootBones[leg], blended, body.Feet.FootYawOf(leg), body.Feet.FootPitchOf(leg));
+                BonePlacement.PlaceInWorld(rig, body.FootBones[leg], blended, body.Feet.FootYawOf(leg), pitch);
             }
         }
 
-        /// <summary>Смещение лапы в осях корня: передние — по кругу вперёд-вверх, задние — толчок назад.</summary>
-        private Vector3 PaddleOffsetOf(int leg, CreatureSwimSettings settings)
+        /// <summary>Отгиб лапы против хода: идёт вперёд — носок отстаёт вниз-назад, толкает назад — уходит вперёд-вверх.</summary>
+        /// <remarks>Ход вперёд пропорционален синусу фазы (производная минус косинуса), отсюда и знак.</remarks>
+        private float PawBendOf(int leg, CreatureSwimSettings settings)
+        {
+            float strength = Mathf.Lerp(settings.IdlePaddleShare, FULL_WEIGHT, _moveShare);
+
+            return settings.PawBendDegrees * math.sin(CycleOf(leg)) * strength;
+        }
+
+        private float CycleOf(int leg)
         {
             int pair = leg / LEGS_PER_PAIR;
             bool isRightSide = leg % LEGS_PER_PAIR == 1;
             float shift = (isRightSide ? HALF_CYCLE : NO_WEIGHT) + (pair == FRONT_PAIR ? NO_WEIGHT : HALF_CYCLE);
-            float cycle = FULL_TURN * (_phase + shift);
+
+            return FULL_TURN * (_phase + shift);
+        }
+
+        /// <summary>Смещение лапы в осях корня: вперёд-назад, чуть вверх на ходу вперёд.</summary>
+        private Vector3 PaddleOffsetOf(int leg, CreatureSwimSettings settings)
+        {
+            int pair = leg / LEGS_PER_PAIR;
+            float cycle = CycleOf(leg);
             float strength = Mathf.Lerp(settings.IdlePaddleShare, FULL_WEIGHT, _moveShare);
 
             // Минус у косинуса: пока лапа вверху (синус больше нуля), она идёт вперёд, внизу — толкает назад.

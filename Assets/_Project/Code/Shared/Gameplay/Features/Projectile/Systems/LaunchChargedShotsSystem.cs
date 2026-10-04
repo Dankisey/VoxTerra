@@ -4,6 +4,7 @@ using Entitas;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.World;
+using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
@@ -165,7 +166,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
                 ProjectilePredictionKey.OfAction(action.ActionInstanceId, ordinal),
                 releaseTick,
                 lifetimeEndsAtTick,
-                damageMultiplier
+                damageMultiplier,
+                math.length(launch.Velocity)
             );
 
             return projectile;

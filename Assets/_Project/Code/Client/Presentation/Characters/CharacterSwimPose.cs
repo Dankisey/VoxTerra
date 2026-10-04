@@ -9,8 +9,8 @@ namespace _Project.Code.Client.Presentation.Characters
     /// Снимаемый слой, как посадка Stagger: перед кадром кости возвращаются. На месте тело держится стоя и подгребает
     /// руками перед грудью; в движении ложится вдоль скорости — у поверхности не дальше предела, чтобы голова
     /// оставалась над водой, под водой целиком, головой вперёд. Корпус поворачивается вокруг точки выше таза:
-    /// лёжа тело лежит у поверхности, а не у ступней своей коробки. Ноги держат согнутую позу прыжка и бьют из неё:
-    /// с прямыми ногами не плавают. Удар и выстрел плавно выпрямляют корпус и забирают руки — пловец бьёт стоя, —
+    /// лёжа тело лежит у поверхности, а не у ступней своей коробки. Ноги свисают из таза чуть согнутыми и бьют
+    /// поворотом стопы. Удар и выстрел плавно выпрямляют корпус и забирают руки — пловец бьёт стоя, —
     /// а ноги продолжают работать. Гребок идёт по времени, чаще на скорости: у воды нет опоры, от которой мерить шаги.
     /// </remarks>
     public sealed class CharacterSwimPose
@@ -148,8 +148,6 @@ namespace _Project.Code.Client.Presentation.Characters
             CapturePose(rig);
 
             Transform root = rig.transform;
-            Transform hipsBone = rig.BoneOf(CreatureBone.Hips);
-            Vector3 hipsBefore = hipsBone != null ? hipsBone.position : root.position;
             Quaternion leanInRoot = Quaternion.AngleAxis(_leanDegrees, Vector3.right);
             Quaternion lean = root.rotation * leanInRoot;
             float headLean = _leanDegrees * (FULL_WEIGHT - settings.HeadUpShare);
@@ -166,9 +164,8 @@ namespace _Project.Code.Client.Presentation.Characters
             Vector3 belly = lean * Vector3.forward;
             PlaceHand(rig, body, settings, LEFT_HAND, CreatureBone.LeftUpperArm, LEFT, bodyUp, belly, lean);
             PlaceHand(rig, body, settings, RIGHT_HAND, CreatureBone.RightUpperArm, RIGHT, bodyUp, belly, lean);
-            Quaternion visibleLean = root.rotation * Quaternion.Slerp(Quaternion.identity, leanInRoot, Weight);
-            PlaceFoot(rig, body, settings, LEFT_FOOT, LEFT, hipsBefore, visibleLean);
-            PlaceFoot(rig, body, settings, RIGHT_FOOT, RIGHT, hipsBefore, visibleLean);
+            PlaceFoot(rig, body, settings, LEFT_FOOT, LEFT);
+            PlaceFoot(rig, body, settings, RIGHT_FOOT, RIGHT);
             _hasAppliedPose = true;
         }
 
@@ -268,20 +265,13 @@ namespace _Project.Code.Client.Presentation.Characters
             hand.SetPositionAndRotation(limited, Quaternion.Slerp(_worldRotations[index], rotation, Weight));
         }
 
-        /// <summary>Нога держит согнутую позу прыжка, повёрнутую вместе с корпусом, и бьёт из неё вверх-вниз.</summary>
+        /// <summary>Нога свисает из таза вниз-назад, чуть согнута, и бьёт в основном поворотом стопы.</summary>
         /// <remarks>
-        /// Поза прыжка — то, что поставили шагатель и корпус до слоя: в воде тело не на земле. Она берётся
-        /// относительно таза, поэтому ноги остаются поджатыми и у лежащего тела, а не свисают ко дну.
+        /// Оси — таза, а не корня: в стойке лучника таз повёрнут боком, и удар вдоль корня выглядел бы приставным
+        /// шагом. У лежащего тела нога наполовину провисает к низу, иначе стопы торчали бы над водой. Видимых бедра
+        /// и голени нет, поэтому удар читается стопой: её поворот вокруг оси вправо, а сдвиг — небольшой.
         /// </remarks>
-        private void PlaceFoot(
-            CreatureRigView rig,
-            in CharacterProportions body,
-            CharacterSwimPoseSettings settings,
-            int index,
-            float side,
-            Vector3 hipsBefore,
-            Quaternion visibleLean
-        )
+        private void PlaceFoot(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings, int index, float side)
         {
             Transform hips = rig.BoneOf(CreatureBone.Hips);
             Transform foot = rig.BoneOf(_bones[index]);
@@ -289,15 +279,26 @@ namespace _Project.Code.Client.Presentation.Characters
             if (hips == null || foot == null)
                 return;
 
-            Transform root = rig.transform;
-            Vector3 jumpPoseInRoot = Quaternion.Inverse(root.rotation) * (_worldPositions[index] - hipsBefore);
-            Vector3 belly = visibleLean * Vector3.forward;
+            Quaternion bodyFrame = hips.rotation * Quaternion.Inverse(rig.RestRotationOf(CreatureBone.Hips));
+            Vector3 bodyDown = bodyFrame * Vector3.down;
+            Vector3 bodyBack = bodyFrame * Vector3.back;
+            Vector3 belly = bodyFrame * Vector3.forward;
+            Vector3 right = bodyFrame * Vector3.right;
+            Vector3 legDirection = (Vector3.Lerp(bodyDown, Vector3.down, settings.LegSagShare) + bodyBack * settings.LegBackShare).normalized;
+
             float cycle = FULL_TURN * (_strokePhase * settings.KicksPerStroke + (side > 0f ? HALF_CYCLE : 0f));
-            float amplitude = Mathf.Lerp(settings.TreadKickAmplitude, settings.KickAmplitude, _moveShare) * body.Scale;
-            Vector3 target = hips.position + visibleLean * jumpPoseInRoot + belly * (amplitude * math.sin(cycle));
+            float kick = math.sin(cycle);
+            float travel = Mathf.Lerp(settings.TreadKickTravel, settings.KickTravel, _moveShare) * body.Scale;
+            float kickDegrees = Mathf.Lerp(settings.TreadKickDegrees, settings.KickDegrees, _moveShare);
+
+            Vector3 target = hips.position
+                + legDirection * (body.LegReach * settings.LegLengthShare)
+                + right * (side * body.StanceHalfWidth)
+                + belly * (travel * kick);
             Vector3 blended = Vector3.Lerp(_worldPositions[index], target, LegsWeight);
             Vector3 limited = (Vector3)FootStepper.WithinJointReach(blended, hips.position, body.LegReach);
-            Quaternion rotation = visibleLean * Quaternion.Inverse(root.rotation) * _worldRotations[index];
+            float pitchDegrees = settings.PointDegrees + kickDegrees * kick;
+            Quaternion rotation = bodyFrame * Quaternion.AngleAxis(pitchDegrees, Vector3.right) * rig.RestRotationOf(_bones[index]);
 
             foot.SetPositionAndRotation(limited, Quaternion.Slerp(_worldRotations[index], rotation, LegsWeight));
         }

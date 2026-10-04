@@ -11,7 +11,7 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent projectile { get { return (_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent)GetComponent(GameComponentsLookup.Projectile); } }
     public bool hasProjectile { get { return HasComponent(GameComponentsLookup.Projectile); } }
 
-    public void AddProjectile(ushort newDefinitionId, uint newSourceNetworkId, uint newPredictionKey, uint newSpawnTick, uint newLifetimeEndsAtTick, float newDamageMultiplier) {
+    public void AddProjectile(ushort newDefinitionId, uint newSourceNetworkId, uint newPredictionKey, uint newSpawnTick, uint newLifetimeEndsAtTick, float newDamageMultiplier, float newLaunchSpeed) {
         var index = GameComponentsLookup.Projectile;
         var component = (_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent));
         component.DefinitionId = newDefinitionId;
@@ -20,10 +20,11 @@ public partial class GameEntity {
         component.SpawnTick = newSpawnTick;
         component.LifetimeEndsAtTick = newLifetimeEndsAtTick;
         component.DamageMultiplier = newDamageMultiplier;
+        component.LaunchSpeed = newLaunchSpeed;
         AddComponent(index, component);
     }
 
-    public void ReplaceProjectile(ushort newDefinitionId, uint newSourceNetworkId, uint newPredictionKey, uint newSpawnTick, uint newLifetimeEndsAtTick, float newDamageMultiplier) {
+    public void ReplaceProjectile(ushort newDefinitionId, uint newSourceNetworkId, uint newPredictionKey, uint newSpawnTick, uint newLifetimeEndsAtTick, float newDamageMultiplier, float newLaunchSpeed) {
         var index = GameComponentsLookup.Projectile;
         var component = (_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent));
         component.DefinitionId = newDefinitionId;
@@ -32,6 +33,7 @@ public partial class GameEntity {
         component.SpawnTick = newSpawnTick;
         component.LifetimeEndsAtTick = newLifetimeEndsAtTick;
         component.DamageMultiplier = newDamageMultiplier;
+        component.LaunchSpeed = newLaunchSpeed;
         ReplaceComponent(index, component);
     }
 

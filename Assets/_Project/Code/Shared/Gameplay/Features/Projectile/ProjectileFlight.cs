@@ -138,7 +138,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         {
             projectile.ReplacePosition(position);
             projectile.ReplaceVelocity(velocity);
-            float damageMultiplier = projectile.projectile.DamageMultiplier * ProjectileMotion.DamageShareAt(_world, definition, position);
+            float speedShare = ProjectileDamage.SpeedShareOf(projectile.projectile.LaunchSpeed, velocity);
+            float damageMultiplier = projectile.projectile.DamageMultiplier * speedShare;
             ProjectileImpactEmitter.Emit(
                 _game,
                 _definitions,

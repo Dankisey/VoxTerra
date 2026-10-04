@@ -20,7 +20,6 @@ MonoBehaviour:
   _maxSubstep: 0.5
   _hitsCharacters: 0
   _waterSpeedKeptPerTick: 0.711
-  _waterDamageShare: 0.5
   _impactEffects:
   - rid: 4283932111408201834
   references:

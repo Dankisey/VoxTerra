@@ -18,5 +18,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         public uint SpawnTick;
         public uint LifetimeEndsAtTick;
         public float DamageMultiplier;
+
+        /// <summary>Скорость на вылете, м/с: урон попадания растёт и падает со скоростью относительно неё, как у стрелы Minecraft.</summary>
+        public float LaunchSpeed;
     }
 }

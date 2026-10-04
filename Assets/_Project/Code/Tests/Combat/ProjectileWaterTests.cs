@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Вода гасит снаряд, как в Minecraft: каждый тик тормозит его, гравитация прежняя, попадание слабее.</summary>
+    /// <summary>Вода гасит снаряд, как в Minecraft: каждый тик тормозит его, гравитация прежняя, урон — от скорости.</summary>
     [TestFixture]
     public sealed class ProjectileWaterTests
     {
@@ -23,6 +23,9 @@ namespace _Project.Code.Tests.Combat
         private const uint TARGET_ID = 2u;
         private const float TOLERANCE = 0.0001f;
         private const float ARROW_SPEED = 30f;
+
+        /// <summary>Медленнее блока за тик: стрела, стартующая в цели, не вылетает из неё за первый подшаг.</summary>
+        private const float HIT_SPEED = 6f;
 
         /// <summary>Треть секунды: за столько стрела Minecraft в воде почти останавливается.</summary>
         private const int TICKS_TO_ALMOST_STOP = 10;
@@ -93,13 +96,30 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void HitFromWater_DealsTheWaterShareOfDamage()
+        public void Hit_DealsDamageInShareOfItsSpeedToTheLaunchSpeed()
         {
-            float damageInAir = DamageOfAHitAt(new float3(0f, 5f, 0f));
-            float damageInWater = DamageOfAHitAt(new float3(0f, -5f, 0f));
+            float3 flight = new float3(HIT_SPEED, 0f, 0f);
+            float impactSpeed = math.length(SpeedAfterTickInAir(flight));
 
-            Assert.That(damageInAir, Is.GreaterThan(0f));
-            Assert.That(damageInWater, Is.EqualTo(damageInAir * _arrow.WaterDamageShare).Within(TOLERANCE));
+            float fullDamage = DamageOfAHitAt(new float3(0f, 5f, 0f), flight, impactSpeed);
+            float halfDamage = DamageOfAHitAt(new float3(0f, 5f, 0f), flight, impactSpeed * 2f);
+
+            Assert.That(fullDamage, Is.GreaterThan(0f));
+            Assert.That(halfDamage, Is.EqualTo(fullDamage * 0.5f).Within(TOLERANCE), "как в Minecraft: урон — от скорости");
+        }
+
+        [Test]
+        public void HitFromWater_IsWeakerBecauseTheWaterSlowedTheArrow()
+        {
+            float3 flight = new float3(HIT_SPEED, 0f, 0f);
+            float launchSpeed = math.length(SpeedAfterTickInAir(flight));
+            float3 slowed = flight * _arrow.WaterSpeedKeptPerTick + new float3(0f, _arrow.Gravity * SimulationTime.TICK_DELTA, 0f);
+
+            float damageInAir = DamageOfAHitAt(new float3(0f, 5f, 0f), flight, launchSpeed);
+            float damageInWater = DamageOfAHitAt(new float3(0f, -5f, 0f), flight, launchSpeed);
+
+            Assert.That(damageInWater, Is.EqualTo(damageInAir * math.length(slowed) / launchSpeed).Within(TOLERANCE));
+            Assert.That(damageInWater, Is.LessThan(damageInAir));
         }
 
         [Test]
@@ -112,12 +132,16 @@ namespace _Project.Code.Tests.Combat
             ProjectileMotion.MoveThroughVoxels(_world, harpoon, ref position, ref velocity, out _);
 
             Assert.That(velocity.x, Is.EqualTo(10f).Within(TOLERANCE));
-            Assert.That(ProjectileMotion.DamageShareAt(_world, harpoon, position), Is.EqualTo(1f));
             Object.DestroyImmediate(harpoon);
         }
 
-        /// <summary>Стрела без скорости прямо в цели: попадание в первый же тик.</summary>
-        private float DamageOfAHitAt(float3 targetFeet)
+        private float3 SpeedAfterTickInAir(float3 velocity)
+        {
+            return velocity + new float3(0f, _arrow.Gravity * SimulationTime.TICK_DELTA, 0f);
+        }
+
+        /// <summary>Стрела прямо в цели: попадание на первом же подшаге, со скоростью этого тика.</summary>
+        private float DamageOfAHitAt(float3 targetFeet, float3 velocity, float launchSpeed)
         {
             _contexts = new Contexts();
             Systems systems = new Systems();
@@ -126,8 +150,8 @@ namespace _Project.Code.Tests.Combat
 
             GameEntity projectile = _contexts.game.CreateEntity();
             projectile.AddPosition(targetFeet + new float3(0f, 1f, 0f));
-            projectile.AddVelocity(float3.zero);
-            projectile.AddProjectile(_arrow.Id, SHOOTER_ID, 1u, 0u, 90u, FULL_DAMAGE);
+            projectile.AddVelocity(velocity);
+            projectile.AddProjectile(_arrow.Id, SHOOTER_ID, 1u, 0u, 90u, FULL_DAMAGE, launchSpeed);
 
             GameEntity target = _contexts.game.CreateEntity();
             target.AddNetworkId(TARGET_ID);

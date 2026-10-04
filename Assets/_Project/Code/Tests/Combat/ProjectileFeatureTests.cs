@@ -23,6 +23,9 @@ namespace _Project.Code.Tests.Combat
         private const float TARGET_RADIUS = 0.4f;
         private const float TARGET_HEIGHT = 1.6875f;
         private const float PROJECTILE_DAMAGE_MULTIPLIER = 1f;
+
+        /// <summary>Снаряд без скорости вылета бьёт полной силой: урон от скорости здесь не проверяется.</summary>
+        private const float NO_LAUNCH_SPEED = 0f;
         private const uint SHOOTER_ID = 1u;
         private const uint TARGET_ID = 2u;
         private const uint RELEASE_TICK = 6u;
@@ -525,7 +528,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity projectile = _contexts.game.CreateEntity();
             projectile.AddPosition(new float3(0.5f, 1.5f, 0.5f));
             projectile.AddVelocity(new float3(0f, 0f, trapDart.Speed));
-            projectile.AddProjectile(trapDart.Id, 1u, 1u, 0u, 90u, PROJECTILE_DAMAGE_MULTIPLIER);
+            projectile.AddProjectile(trapDart.Id, 1u, 1u, 0u, 90u, PROJECTILE_DAMAGE_MULTIPLIER, NO_LAUNCH_SPEED);
             SetTick(1u);
 
             systems.Execute();
@@ -582,7 +585,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity projectile = _contexts.game.CreateEntity();
             projectile.AddPosition(new float3(0f, 1f, 0f));
             projectile.AddVelocity(new float3(0f, 0f, trapDart.Speed));
-            projectile.AddProjectile(trapDart.Id, 1u, 1u, 0u, 90u, PROJECTILE_DAMAGE_MULTIPLIER);
+            projectile.AddProjectile(trapDart.Id, 1u, 1u, 0u, 90u, PROJECTILE_DAMAGE_MULTIPLIER, NO_LAUNCH_SPEED);
             CreateTarget(2u, new float3(0f, 0f, 0.4f));
             SetTick(1u);
 
@@ -660,7 +663,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity projectile = _contexts.game.CreateEntity();
             projectile.AddPosition(position);
             projectile.AddVelocity(velocity);
-            projectile.AddProjectile(_arrow.Id, 1u, 1u, 0u, 90u, PROJECTILE_DAMAGE_MULTIPLIER);
+            projectile.AddProjectile(_arrow.Id, 1u, 1u, 0u, 90u, PROJECTILE_DAMAGE_MULTIPLIER, NO_LAUNCH_SPEED);
 
             return projectile;
         }

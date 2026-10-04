@@ -23,6 +23,9 @@ namespace _Project.Code.Tests.Characters
         private const float LEAN_TOLERANCE_DEGREES = 6f;
         private const float POSITION_TOLERANCE = 0.0001f;
         private const float STROKE_TRAVEL = 0.2f;
+
+        /// <summary>Насколько ниже таза стопы лежащего пловца: в воде, а не над ней.</summary>
+        private const float FEET_BELOW_HIPS = 0.3f;
         private const float FULL_ACTION = 1f;
         private const float NO_ACTION = 0f;
         private const bool IS_SWIMMING = true;
@@ -134,19 +137,56 @@ namespace _Project.Code.Tests.Characters
         public void Strike_KeepsTheLegsKicking()
         {
             SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, FULL_ACTION, SETTLE_FRAMES);
-            float lowest = float.MaxValue;
-            float highest = float.MinValue;
+            Quaternion first = Bone(CreatureBone.LeftFoot).localRotation;
+            float widestTurn = 0f;
 
             for (int frame = 0; frame < SETTLE_FRAMES; frame++)
             {
                 SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, FULL_ACTION, 1);
-                float foot = AlongBelly(CreatureBone.LeftFoot);
-                lowest = Mathf.Min(lowest, foot);
-                highest = Mathf.Max(highest, foot);
+                widestTurn = Mathf.Max(widestTurn, Quaternion.Angle(first, Bone(CreatureBone.LeftFoot).localRotation));
             }
 
             Assert.That(_pose.LegsWeight, Is.EqualTo(1f));
-            Assert.That(highest - lowest, Is.GreaterThan(_settings.KickAmplitude), "ноги бьют и во время удара");
+            Assert.That(widestTurn, Is.GreaterThan(_settings.KickDegrees), "стопа бьёт поворотом и во время удара");
+        }
+
+        [Test]
+        public void LyingSwimmer_KeepsTheFeetBelowTheHipsInTheWater()
+        {
+            SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, NO_ACTION, SETTLE_FRAMES);
+
+            float hips = Bone(CreatureBone.Hips).position.y;
+
+            Assert.That(Bone(CreatureBone.LeftFoot).position.y, Is.LessThan(hips - FEET_BELOW_HIPS));
+            Assert.That(Bone(CreatureBone.RightFoot).position.y, Is.LessThan(hips - FEET_BELOW_HIPS));
+        }
+
+        /// <remarks>Лучник стоит боком: таз повёрнут на четверть оборота, и удар ногой обязан идти вдоль таза, а не корня.</remarks>
+        [Test]
+        public void TurnedHips_KickAlongTheHipsNotTheRoot()
+        {
+            Transform hips = Bone(CreatureBone.Hips);
+            Quaternion turned = Quaternion.Euler(0f, 90f, 0f) * hips.rotation;
+            float minX = float.MaxValue;
+            float maxX = float.MinValue;
+            float minZ = float.MaxValue;
+            float maxZ = float.MinValue;
+
+            for (int frame = 0; frame < SETTLE_FRAMES; frame++)
+            {
+                _pose.RestorePose(_rig);
+                hips.rotation = turned;
+                _pose.Advance(IS_SWIMMING, IS_ALIVE, FULL_ACTION, _rig.transform.position, _rig.transform.rotation, AT_SURFACE, FRAME, _settings);
+                _pose.Apply(_rig, _body, _settings);
+
+                Vector3 foot = Bone(CreatureBone.LeftFoot).position - hips.position;
+                minX = Mathf.Min(minX, foot.x);
+                maxX = Mathf.Max(maxX, foot.x);
+                minZ = Mathf.Min(minZ, foot.z);
+                maxZ = Mathf.Max(maxZ, foot.z);
+            }
+
+            Assert.That(maxX - minX, Is.GreaterThan(maxZ - minZ), "не приставной шаг вдоль корня");
         }
 
         [Test]
@@ -227,6 +267,7 @@ namespace _Project.Code.Tests.Characters
 
             Assert.That(wolf.Swim.Weight, Is.EqualTo(1f));
             Assert.That(highest - lowest, Is.GreaterThan(species.Swim.FrontLift), "передняя лапа гребёт вверх-вниз");
+            Assert.That(highest - lowest, Is.LessThan(species.Swim.FrontReach), "но в основном вперёд-назад, почти на одной высоте");
             Assert.That(forwardWhileHigh, Is.GreaterThan(backwardWhileHigh * 2), "вверху лапа идёт вперёд, гребок — внизу назад");
         }
 
@@ -250,15 +291,6 @@ namespace _Project.Code.Tests.Characters
             Vector3 torso = (Bone(CreatureBone.Neck).position - hips).normalized;
 
             return Vector3.Dot(Bone(bone).position - hips, torso);
-        }
-
-        /// <summary>Где кость по оси «живот — спина» корпуса, в метрах от таза.</summary>
-        private float AlongBelly(CreatureBone bone)
-        {
-            Vector3 hips = Bone(CreatureBone.Hips).position;
-            Vector3 belly = Bone(CreatureBone.Hips).rotation * Quaternion.Inverse(_rig.RestRotationOf(CreatureBone.Hips)) * Vector3.forward;
-
-            return Vector3.Dot(Bone(bone).position - hips, belly);
         }
 
         /// <summary>Наклон корпуса от вертикали: от таза к шее, без поворота головы.</summary>

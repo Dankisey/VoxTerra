@@ -82,8 +82,14 @@ MonoBehaviour:
     _handSide: 0.25
     _treadHandForward: 0.35
     _treadHandSweep: 0.15
-    _kickAmplitude: 0.18
-    _treadKickAmplitude: 0.1
+    _legLengthShare: 0.75
+    _legSagShare: 0.45
+    _legBackShare: 0.2
+    _pointDegrees: 45
+    _kickDegrees: 30
+    _treadKickDegrees: 15
+    _kickTravel: 0.06
+    _treadKickTravel: 0.04
     _kicksPerStroke: 2
   _maxCrouch: 0.1422
   _landingCrouchPerFallSpeed: 0.0166
