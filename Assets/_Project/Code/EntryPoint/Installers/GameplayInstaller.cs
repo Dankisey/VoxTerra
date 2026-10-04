@@ -20,6 +20,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;
@@ -72,6 +73,7 @@ namespace _Project.Code.EntryPoint.Installers
         [SerializeField] private CreatureDebugSettings _creatureDebugSettings;
         [SerializeField] private MobSettings _mobSettings;
         [SerializeField] private MobVisualCatalog _mobVisualCatalog;
+        [SerializeField] private PathSearchSettings _pathSearchSettings;
 
         public override void InstallBindings()
         {
@@ -171,6 +173,7 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindServerMobs()
         {
             Container.Bind<MobSettings>().FromInstance(_mobSettings).AsSingle();
+            Container.Bind<PathSearchSettings>().FromInstance(_pathSearchSettings).AsSingle();
             Container.Bind<MobEntityFactory>().AsSingle();
             Container.Bind<MobFactory>().AsSingle();
 

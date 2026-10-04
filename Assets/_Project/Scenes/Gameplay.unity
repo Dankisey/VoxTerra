@@ -506,6 +506,7 @@ MonoBehaviour:
   _creatureDebugSettings: {fileID: 11400000, guid: 2e4f46c586f959243861a55b212f2901, type: 2}
   _mobSettings: {fileID: 11400000, guid: 2ccae6572bc27604a851164fb915c753, type: 2}
   _mobVisualCatalog: {fileID: 11400000, guid: 8640dceda31c8ee46a72554af6c2e985, type: 2}
+  _pathSearchSettings: {fileID: 11400000, guid: d4dc31f4fffd2e04186f3a838ed5ee87, type: 2}
 --- !u!114 &1010886990
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -49,6 +49,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             ValidateFlight(species, owner, errors);
 
+            if (species.PathSettings == null)
+                errors.Add(owner + ": настройки пути не заданы — существо не найдёт дорогу");
+
             if (species.Attack == null)
             {
                 errors.Add(owner + ": атака не задана");

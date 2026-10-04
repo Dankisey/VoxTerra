@@ -11,6 +11,7 @@ using _Project.Code.Shared.Gameplay.Features.Dodge;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Navigation;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.Features.SimulationTick;
 using _Project.Code.Shared.Gameplay.Features.Stats;
@@ -70,6 +71,7 @@ namespace _Project.Code.EntryPoint
                 _systems.Get<HealthFeature>(),
                 capabilities,
                 _systems.Get<MobServerFeature>(),
+                _systems.Get<NavigationFeature>(),
                 _systems.Get<NetworkSyncFeature>()
             };
         }

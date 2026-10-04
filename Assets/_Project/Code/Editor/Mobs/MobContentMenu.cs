@@ -5,6 +5,7 @@ using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Combat;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.Net;
 using FishNet.Component.Transforming;
 using FishNet.Managing.Object;
@@ -33,6 +34,10 @@ namespace _Project.Code.Editor.Mobs
         private const string SPECIES_FOLDER = SETTINGS_ROOT + "/" + MOBS_FOLDER + "/Species";
         private const string WOLF_PATH = SPECIES_FOLDER + "/Wolf.asset";
         private const string BAT_PATH = SPECIES_FOLDER + "/Bat.asset";
+        private const string PATHS_FOLDER = SETTINGS_ROOT + "/" + MOBS_FOLDER + "/Paths";
+        private const string WALKER_PATHS_PATH = PATHS_FOLDER + "/WalkerPaths.asset";
+        private const string FLYER_PATHS_PATH = PATHS_FOLDER + "/FlyerPaths.asset";
+        private const string PATH_SEARCH_SETTINGS_FILE = "PathSearchSettings.asset";
         private const string WOLF_BITE_PATH = SETTINGS_ROOT + "/Combat/Actions/WolfBite.asset";
         private const string WEREWOLF_BODY_PATH = SETTINGS_ROOT + "/Creatures/Werewolf/Werewolf.asset";
         private const string BAT_BODY_PATH = SETTINGS_ROOT + "/Creatures/Winged/Winged.asset";
@@ -42,6 +47,7 @@ namespace _Project.Code.Editor.Mobs
         private const string NETWORK_PREFABS_PATH = "Assets/DefaultPrefabObjects.asset";
         private const string SETTINGS_INSTALLER_FIELD = "_mobSettings";
         private const string VISUAL_CATALOG_INSTALLER_FIELD = "_mobVisualCatalog";
+        private const string PATH_SEARCH_INSTALLER_FIELD = "_pathSearchSettings";
         private const string WOLF_NAME = "Wolf";
         private const string BAT_NAME = "Bat";
         private const ushort WOLF_SPECIES_ID = 1;
@@ -51,6 +57,10 @@ namespace _Project.Code.Editor.Mobs
         private const float BAT_HOVER_HEIGHT = 1.5f;
         private const float BAT_VERTICAL_SPEED = 3f;
         private const float BAT_VERTICAL_ACCELERATION = 12f;
+        private const int FLYER_FALL_BLOCKS = 8;
+        private const int FLYER_JUMP_BLOCKS = 4;
+        private const int FLYER_CLIMB_BLOCKS = 4;
+        private const float FLYER_RISE_COST_PER_BLOCK = 0.5f;
         private const bool CHECK_FOR_DUPLICATES = true;
         private const bool NOT_INITIALIZED_HERE = false;
         private const int NOT_FOUND = -1;
@@ -70,6 +80,10 @@ namespace _Project.Code.Editor.Mobs
             MobVisualCatalog visuals = SettingsAssetCreator.LoadOrCreate<MobVisualCatalog>(MOBS_FOLDER, MOB_VISUAL_CATALOG_FILE);
             MobSpeciesDefinition wolf = LoadOrCreateWolf(bite);
             MobSpeciesDefinition bat = LoadOrCreateBat(bite);
+            PathSearchSettings pathSearch = SettingsAssetCreator.LoadOrCreate<PathSearchSettings>(MOBS_FOLDER, PATH_SEARCH_SETTINGS_FILE);
+
+            wolf.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(WALKER_PATHS_PATH, isFlyer: false));
+            bat.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(FLYER_PATHS_PATH, isFlyer: true));
 
             settings.AddSpeciesForAuthoring(wolf);
             settings.AddSpeciesForAuthoring(bat);
@@ -85,6 +99,7 @@ namespace _Project.Code.Editor.Mobs
 
             InstallerFieldAssigner.Assign(SETTINGS_INSTALLER_FIELD, settings);
             InstallerFieldAssigner.Assign(VISUAL_CATALOG_INSTALLER_FIELD, visuals);
+            InstallerFieldAssigner.Assign(PATH_SEARCH_INSTALLER_FIELD, pathSearch);
 
             Selection.activeObject = settings;
             Debug.Log("Mob content created: " + WOLF_PATH + ", " + BAT_PATH + ", " + PREFAB_PATH + ", installer fields assigned.");
@@ -136,6 +151,43 @@ namespace _Project.Code.Editor.Mobs
             EditorUtility.SetDirty(bat);
 
             return bat;
+        }
+
+        /// <remarks>
+        /// Летающему вода и обрыв не помеха, а стена — только подъём: его путь идёт по поверхности с высотой
+        /// над ней. Числа ставятся при создании; подобранные в инспекторе потом не переписываются.
+        /// </remarks>
+        private static MobPathSettings LoadOrCreatePaths(string path, bool isFlyer)
+        {
+            EnsureFolder(PATHS_FOLDER);
+            MobPathSettings paths = AssetDatabase.LoadAssetAtPath<MobPathSettings>(path);
+
+            if (paths != null)
+                return paths;
+
+            paths = ScriptableObject.CreateInstance<MobPathSettings>();
+
+            if (isFlyer)
+            {
+                paths.ApplyMovesForAuthoring(FLYER_FALL_BLOCKS, FLYER_JUMP_BLOCKS, FLYER_CLIMB_BLOCKS);
+                paths.ApplyCostsForAuthoring(FlyerCosts());
+            }
+            AssetDatabase.CreateAsset(paths, path);
+
+            return paths;
+        }
+
+        private static PathCosts FlyerCosts()
+        {
+            return new PathCosts
+            {
+                StepUp = MobPathSettings.DEFAULT_STEP_UP_COST,
+                FallPerBlock = MobPathSettings.DEFAULT_FALL_COST_PER_BLOCK,
+                Jump = 0f,
+                ClimbPerBlock = FLYER_RISE_COST_PER_BLOCK,
+                Water = 0f,
+                WaterEdge = 0f
+            };
         }
 
         /// <remarks>

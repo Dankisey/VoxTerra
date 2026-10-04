@@ -2,6 +2,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Navigation;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
@@ -61,7 +62,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddDirection(float3.zero);
             entity.AddCapsuleShape(species.Radius, species.Height);
             entity.AddStepUp(species.StepHeight, species.StepSpeed);
+
             entity.isGrounded = false;
+
+            // Без настроек пути существо не ищет дорогу; у настоящих видов их требует валидатор.
+            if (species.PathSettings != null)
+                entity.AddPathAgent(species.ToPathAgent());
 
             if (species.IsFlying)
                 entity.AddFlight(feet.y, species.VerticalSpeed, species.VerticalAcceleration);

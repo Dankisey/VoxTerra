@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Navigation;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
@@ -56,6 +57,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("How fast the creature rises onto such a ledge, in m/s. Too fast reads as a jump cut, too slow as getting stuck.")]
         [Min(0.1f)] [SerializeField] private float _stepSpeed = 6f;
 
+        [Header("Paths")]
+        [Tooltip("How the creature picks its way: drops, jumps, climbing and what it avoids. Several kinds of creatures may share one asset.")]
+        [SerializeField] private MobPathSettings _pathSettings;
+
         [Header("Combat")]
         [Tooltip("Health of a freshly spawned creature.")]
         [Min(1f)] [SerializeField] private float _maxHealth = 60f;
@@ -78,6 +83,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float VerticalAcceleration => _verticalAcceleration;
         public float StepHeight => _stepHeight;
         public float StepSpeed => _stepSpeed;
+        public MobPathSettings PathSettings => _pathSettings;
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;
 
@@ -89,6 +95,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public static ushort IdOf(MobSpeciesDefinition species)
         {
             return species == null ? NO_ID : species.Id;
+        }
+
+        /// <summary>Правила пути этого тела: габариты и ступень вида, остальное — из настроек пути.</summary>
+        public PathAgent ToPathAgent()
+        {
+            return _pathSettings.ToAgent(_radius, _height, _stepHeight);
         }
 
         /// <summary>Собирает вид в памяти. Для тестов.</summary>
@@ -113,6 +125,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         {
             _radius = radius;
             _height = height;
+        }
+
+        /// <summary>Задаёт правила пути. Только для авторинга и тестов.</summary>
+        public void ApplyPathSettingsForAuthoring(MobPathSettings pathSettings)
+        {
+            _pathSettings = pathSettings;
         }
 
         /// <summary>Включает полёт и задаёт высоту появления, скорость и ускорение. Только для авторинга.</summary>

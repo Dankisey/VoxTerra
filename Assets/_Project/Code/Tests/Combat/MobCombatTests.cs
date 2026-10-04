@@ -259,6 +259,23 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void MobSettingsValidator_AcceptsTheBaselineBite()
         {
+            MobPathSettings paths = ScriptableObject.CreateInstance<MobPathSettings>();
+            _species.ApplyPathSettingsForAuthoring(paths);
+            MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
+            settings.AddSpeciesForAuthoring(_species);
+            List<string> errors = new List<string>();
+
+            bool isValid = MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+
+            Object.DestroyImmediate(settings);
+            Object.DestroyImmediate(paths);
+
+            Assert.That(isValid, Is.True, string.Join("\n", errors));
+        }
+
+        [Test]
+        public void MobSettingsValidator_RejectsASpeciesWithoutPathSettings()
+        {
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
             settings.AddSpeciesForAuthoring(_species);
             List<string> errors = new List<string>();
@@ -267,7 +284,27 @@ namespace _Project.Code.Tests.Combat
 
             Object.DestroyImmediate(settings);
 
-            Assert.That(isValid, Is.True, string.Join("\n", errors));
+            Assert.That(isValid, Is.False);
+            Assert.That(errors, Has.Some.Contains("настройки пути"));
+        }
+
+        [Test]
+        public void MobFactory_GivesTheMobThePathRulesOfItsBody()
+        {
+            MobPathSettings paths = ScriptableObject.CreateInstance<MobPathSettings>();
+            paths.ApplyMovesForAuthoring(fallBlocks: 2, jumpBlocks: 3, climbBlocks: 0);
+            _species.ApplyPathSettingsForAuthoring(paths);
+
+            GameEntity mob = CreateMob(float3.zero);
+
+            Object.DestroyImmediate(paths);
+
+            Assert.That(mob.hasPathAgent, Is.True);
+            Assert.That(mob.pathAgent.Value.Radius, Is.EqualTo(_species.Radius));
+            Assert.That(mob.pathAgent.Value.Height, Is.EqualTo(_species.Height));
+            Assert.That(mob.pathAgent.Value.StepBlocks, Is.EqualTo(1), "ступень пути совпадает со ступенью движения");
+            Assert.That(mob.pathAgent.Value.FallBlocks, Is.EqualTo(2));
+            Assert.That(mob.pathAgent.Value.JumpBlocks, Is.EqualTo(3));
         }
 
         [Test]

@@ -8,7 +8,7 @@ CubePG — кооперативная action-RPG в бесконечном из�
 
 Общий мир позволяет только разрушение блоков; строительство — на личном острове, отдельном инстансе. Инстансы требуются до MVP; их положение в M17 после MVP расходится с этим требованием. Срок требует согласования, см. [debts.md](.codex/docs/debts.md). Геймплейный замысел — [concept.md](.codex/docs/concept.md), стек и версии — [project-setup.md](.codex/rules/project-setup.md).
 
-M1–M6 приняты. M7 открыта: шаги 1–4 сделаны, контрольная точка 2 принята 2026-10-02. Следующая работа — шаг 5, навигация, [плана M7](.codex/docs/plan-11-mobs-and-ai.md). За M7 идёт M8, крупный монстр. История — [milestones-done.md](.codex/docs/milestones-done.md), остаток — [debts.md](.codex/docs/debts.md).
+M1–M6 приняты. M7 открыта: шаги 1–5 сделаны, контрольная точка 2 принята 2026-10-02; ручные проверки шага 5 ждут пользователя. Следующая работа — шаг 6, граф связности, [плана M7](.codex/docs/plan-11-mobs-and-ai.md). За M7 идёт M8, крупный монстр. История — [milestones-done.md](.codex/docs/milestones-done.md), остаток — [debts.md](.codex/docs/debts.md).
 
 ## Обязательные ограничения
 
@@ -58,7 +58,7 @@ Codex не подгружает frontmatter paths автоматически. П
 | Net, Bridge, Launcher, репликация, prediction | [net-layer.md](.codex/rules/net-layer.md) |
 | Combat, PlayerSimulation, боевые фичи и ассеты | [combat.md](.codex/rules/combat.md) |
 | Settings, Definition, Catalog, генераторы контента | [content-configs.md](.codex/rules/content-configs.md) |
-| Movement, Capsule, VoxelBox, форма игрока | [movement.md](.codex/rules/movement.md) |
+| Movement, Capsule, VoxelBox, форма игрока, Navigation (путь существ) | [movement.md](.codex/rules/movement.md) |
 | World, Chunk/Voxel/Block, world art/settings | [voxel-world.md](.codex/rules/voxel-world.md) |
 | Characters/Creatures, арматуры, части, локомоция | [character-presentation.md](.codex/rules/character-presentation.md) |
 | Боевые позы, оружие, эффекты, камера/прицел | [combat-presentation.md](.codex/rules/combat-presentation.md) |

@@ -8,7 +8,7 @@ CubePG — кооперативная action-RPG в бесконечном из�
 
 Общий мир позволяет только разрушение блоков; строительство — на личном острове, отдельном инстансе. Инстансы требуются до MVP; их положение в M17 после MVP расходится с этим требованием. Срок требует согласования, см. [debts.md](.claude/docs/debts.md). Геймплейный замысел — [concept.md](.claude/docs/concept.md), стек и версии — [project-setup.md](.claude/rules/project-setup.md).
 
-M1–M6 приняты. M7 открыта: шаги 1–4 сделаны, контрольная точка 2 принята 2026-10-02. Следующая работа — шаг 5, навигация, [плана M7](.claude/docs/plan-11-mobs-and-ai.md). За M7 идёт M8, крупный монстр. История — [milestones-done.md](.claude/docs/milestones-done.md), остаток — [debts.md](.claude/docs/debts.md).
+M1–M6 приняты. M7 открыта: шаги 1–5 сделаны, контрольная точка 2 принята 2026-10-02; ручные проверки шага 5 ждут пользователя. Следующая работа — шаг 6, граф связности, [плана M7](.claude/docs/plan-11-mobs-and-ai.md). За M7 идёт M8, крупный монстр. История — [milestones-done.md](.claude/docs/milestones-done.md), остаток — [debts.md](.claude/docs/debts.md).
 
 ## Обязательные ограничения
 
@@ -58,7 +58,7 @@ Claude Code подгружает .claude/rules по frontmatter paths. Пере�
 | Net, Bridge, Launcher, репликация, prediction | [net-layer.md](.claude/rules/net-layer.md) |
 | Combat, PlayerSimulation, боевые фичи и ассеты | [combat.md](.claude/rules/combat.md) |
 | Settings, Definition, Catalog, генераторы контента | [content-configs.md](.claude/rules/content-configs.md) |
-| Movement, Capsule, VoxelBox, форма игрока | [movement.md](.claude/rules/movement.md) |
+| Movement, Capsule, VoxelBox, форма игрока, Navigation (путь существ) | [movement.md](.claude/rules/movement.md) |
 | World, Chunk/Voxel/Block, world art/settings | [voxel-world.md](.claude/rules/voxel-world.md) |
 | Characters/Creatures, арматуры, части, локомоция | [character-presentation.md](.claude/rules/character-presentation.md) |
 | Боевые позы, оружие, эффекты, камера/прицел | [combat-presentation.md](.claude/rules/combat-presentation.md) |

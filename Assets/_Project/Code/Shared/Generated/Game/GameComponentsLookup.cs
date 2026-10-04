@@ -74,19 +74,22 @@ public static class GameComponentsLookup {
     public const int Flight = 63;
     public const int SteppingUp = 64;
     public const int StepUp = 65;
-    public const int Projectile = 66;
-    public const int SimulationTick = 67;
-    public const int CombatStatModifiers = 68;
-    public const int CombatStats = 69;
-    public const int CombatStatsDirty = 70;
-    public const int MoveSpeed = 71;
-    public const int CombatStatuses = 72;
-    public const int StatusApplyRequest = 73;
-    public const int StatusDispelRequest = 74;
-    public const int Zone = 75;
-    public const int ZoneSpawnRequest = 76;
+    public const int FindPathSelfRequest = 66;
+    public const int PathAgent = 67;
+    public const int Path = 68;
+    public const int Projectile = 69;
+    public const int SimulationTick = 70;
+    public const int CombatStatModifiers = 71;
+    public const int CombatStats = 72;
+    public const int CombatStatsDirty = 73;
+    public const int MoveSpeed = 74;
+    public const int CombatStatuses = 75;
+    public const int StatusApplyRequest = 76;
+    public const int StatusDispelRequest = 77;
+    public const int Zone = 78;
+    public const int ZoneSpawnRequest = 79;
 
-    public const int TotalComponents = 77;
+    public const int TotalComponents = 80;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -155,6 +158,9 @@ public static class GameComponentsLookup {
         "Flight",
         "SteppingUp",
         "StepUp",
+        "FindPathSelfRequest",
+        "PathAgent",
+        "Path",
         "Projectile",
         "SimulationTick",
         "CombatStatModifiers",
@@ -235,6 +241,9 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.FlightComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.SteppingUpComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.StepUpComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Navigation.FindPathSelfRequestComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Navigation.PathAgentComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Navigation.PathComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.SimulationTick.SimulationTickComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatModifiersComponent),
