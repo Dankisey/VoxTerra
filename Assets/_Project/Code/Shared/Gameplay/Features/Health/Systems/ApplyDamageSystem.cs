@@ -45,7 +45,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 
             target.ReplaceHealth(current - applied, target.health.Max);
             target.ReplaceLastDamagedTick(tick);
-            ExtendCombatMode(target, source, tick);
+            ExtendCombatMode(target, source, request, tick);
             RevealBothSides(target, source, request);
             EndAttackerInvulnerability(source, request);
             entity.AddDamageApplied(applied, fullAmount);
@@ -85,9 +85,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 CombatInvulnerability.BreakByAttacking(source, _catalog.Definitions);
         }
 
-        private static void ExtendCombatMode(GameEntity target, GameEntity source, uint tick)
+        /// <remarks>
+        /// Непрямой урон — утопление, ловушка, горение — боя не начинает: бьющего в этот момент нет,
+        /// и пловец без воздуха иначе доставал бы оружие.
+        /// </remarks>
+        private static void ExtendCombatMode(GameEntity target, GameEntity source, DamageRequestComponent request, uint tick)
         {
-            if (target.hasCombatModeUntilTick == false)
+            if (target.hasCombatModeUntilTick == false || request.IsIndirect)
                 return;
 
             bool canJudgeDirection = source != null && source.isEnabled && source.hasPosition && target.hasPosition && target.hasVelocity;

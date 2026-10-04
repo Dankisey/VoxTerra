@@ -287,6 +287,27 @@ namespace _Project.Code.Tests.Combat
             Assert.That(attacker.health.Current, Is.EqualTo(100f));
         }
 
+        /// <remarks>Утопление, ловушка, горение — не бой: непрямой урон боевой режим не включает, прямой — включает.</remarks>
+        [Test]
+        public void IndirectDamage_DoesNotTurnCombatModeOn()
+        {
+            const uint NO_SOURCE = 0u;
+            GameEntity attacker = CreateCombatant(1u, 100f, 1, true);
+            GameEntity drowning = CreateCombatant(2u, 100f, 2, true);
+            GameEntity burning = CreateCombatant(3u, 100f, 3, true);
+            GameEntity struck = CreateCombatant(4u, 100f, 4, true);
+
+            CreateDamageRequest(drowning.networkId.Value, NO_SOURCE, 10f, 1u, isIndirect: true);
+            CreateDamageRequest(burning.networkId.Value, attacker.networkId.Value, 10f, 1u, isIndirect: true);
+            CreateDamageRequest(struck.networkId.Value, attacker.networkId.Value, 10f, 1u);
+            ExecuteAndClean(1u);
+
+            Assert.That(drowning.health.Current, Is.EqualTo(90f), "урон прошёл");
+            Assert.That(CombatModeRules.IsActive(drowning.combatModeUntilTick.Value, 1u), Is.False, "утопление не включает бой");
+            Assert.That(CombatModeRules.IsActive(burning.combatModeUntilTick.Value, 1u), Is.False, "горение и ловушка тоже");
+            Assert.That(CombatModeRules.IsActive(struck.combatModeUntilTick.Value, 1u), Is.True, "удар включает");
+        }
+
         /// <remarks>
         /// Удар ломает только ту неуязвимость, что так помечена: у защиты появления и кадров рывка
         /// флаг выключен, и собственный удар их не снимает.
