@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
@@ -49,7 +50,12 @@ namespace _Project.Code.Tests.Movement
 
         private static readonly float2 Forward = new float2(0f, 1f);
 
+        private const ushort KICK_ABILITY_ID = 1;
+        private const ushort NO_ABILITY = 0;
+        private const ushort REQUEST_ID = 1;
+
         private MovementTestWorld _world;
+        private CombatCatalog _catalog;
         private ClimbSettings _climb;
         private SwimSettings _swim;
         private MovementBody _body;
@@ -59,6 +65,8 @@ namespace _Project.Code.Tests.Movement
         public void SetUp()
         {
             _world = new MovementTestWorld();
+            _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _catalog.ApplyM5BaselineForAuthoring();
             _climb = ScriptableObject.CreateInstance<ClimbSettings>();
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _world.MovementSettings.ApplyClimbForAuthoring(_climb);
@@ -80,6 +88,7 @@ namespace _Project.Code.Tests.Movement
         public void TearDown()
         {
             _world.Dispose();
+            Object.DestroyImmediate(_catalog);
             Object.DestroyImmediate(_climb);
             Object.DestroyImmediate(_swim);
         }
@@ -296,6 +305,64 @@ namespace _Project.Code.Tests.Movement
             }
 
             return highestFeet - startFeet;
+        }
+
+        [Test]
+        public void Swimmer_StrikesAndShoots()
+        {
+            PlayerSimulationState afloat = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
+            PlayerSimulationState withBow = afloat;
+            withBow.EquippedWeaponId = (ushort)CombatActionId.Bow;
+
+            PlayerSimulationState striking = Press(afloat, PlayerInputButtons.PrimaryAttack);
+            PlayerSimulationState shooting = Press(withBow, PlayerInputButtons.PrimaryAttack);
+
+            Assert.That(afloat.Movement.IsSwimming, Is.True);
+            Assert.That(striking.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Katana));
+            Assert.That(shooting.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Bow));
+        }
+
+        /// <remarks>На суше те же нажатия срабатывают: запрещает именно вода.</remarks>
+        [Test]
+        public void Swimmer_NeitherDodgesNorUsesALandOnlyAbility()
+        {
+            PlayerSimulationState afloat = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
+            PlayerSimulationState onLand = Standing(MovementTestWorld.GroundPosition(0.5f, DRY_GROUND_Z));
+            afloat.AbilityOneCharges = 1;
+            onLand.AbilityOneCharges = 1;
+
+            PlayerSimulationState dodgingInWater = Press(afloat, PlayerInputButtons.Dodge);
+            PlayerSimulationState kickingInWater = Press(afloat, PlayerInputButtons.AbilityOne);
+            PlayerSimulationState dodgingOnLand = Press(onLand, PlayerInputButtons.Dodge);
+            PlayerSimulationState kickingOnLand = Press(onLand, PlayerInputButtons.AbilityOne);
+
+            Assert.That(dodgingInWater.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(dodgingInWater.Stamina, Is.EqualTo(FULL_STAMINA));
+            Assert.That(kickingInWater.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
+            Assert.That(kickingInWater.AbilityOneCharges, Is.EqualTo(1));
+            Assert.That(dodgingOnLand.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
+            Assert.That(kickingOnLand.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Ability));
+        }
+
+        private PlayerSimulationState Press(PlayerSimulationState state, PlayerInputButtons button)
+        {
+            _tick++;
+            CombatCatalogData definitions = _catalog.Definitions;
+            AbilitySlots abilities = AbilitySlots.FromCatalog(definitions, KICK_ABILITY_ID, NO_ABILITY, NO_ABILITY);
+            // Кнопка нажата и держится: лук без удержания сразу отменяет натяжение.
+            InputCommand input = new InputCommand(_tick, float2.zero, 0f, 0f, false, button, button, byte.MinValue, REQUEST_ID);
+
+            return PlayerSimulationStep.Execute(
+                state,
+                input,
+                _body,
+                _world,
+                _world.MovementSettings,
+                definitions.Dodge,
+                definitions.MeleeWeaponById((ushort)CombatActionId.Katana),
+                definitions.BowWeaponById((ushort)CombatActionId.Bow),
+                abilities
+            );
         }
 
         private PlayerSimulationState SwimAround(PlayerSimulationState state)

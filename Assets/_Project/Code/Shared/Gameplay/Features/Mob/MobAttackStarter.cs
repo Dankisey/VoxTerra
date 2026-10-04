@@ -19,6 +19,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (canPerformCombatActions == false || CombatActionStateMachine.CanStartAction(mob.combatActionState.Value) == false)
                 return false;
 
+            bool isUsableHere = attack.IsUsableInWater || mob.isCanPerformLandOnlyActions;
+
+            if (isUsableHere == false)
+                return false;
+
             CombatActionState started = CombatActionStateMachine.StartedAction(
                 mob.combatActionState.Value,
                 CombatActionId.CreatureAttack,

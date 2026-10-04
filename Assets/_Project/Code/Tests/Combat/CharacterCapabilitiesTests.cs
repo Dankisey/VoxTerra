@@ -4,12 +4,16 @@ using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
     [TestFixture]
     public sealed class CharacterCapabilitiesTests
     {
+        private const bool NOT_SWIMMING = false;
+        private const bool SWIMMING = true;
+
         private const float BODY_RADIUS = 0.4f;
         private const float BODY_HEIGHT = 2f;
         private const uint STAGGER_START_TICK = 10u;
@@ -30,7 +34,7 @@ namespace _Project.Code.Tests.Combat
                 PhaseIndex = (byte)phase
             };
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action, default(ClimbState));
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action, default(ClimbState), NOT_SWIMMING);
 
             Assert.That(capabilities.IsAlive, Is.True);
             Assert.That(capabilities.CanPerformCombatActions, Is.True);
@@ -41,10 +45,28 @@ namespace _Project.Code.Tests.Combat
         {
             CombatActionState staggered = CombatActionStateMachine.Staggered(CombatActionStateMachine.Idle, STAGGER_START_TICK, STAGGER_TICKS);
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, staggered, default(ClimbState));
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, staggered, default(ClimbState), NOT_SWIMMING);
 
             Assert.That(capabilities.CanPerformCombatActions, Is.False);
             Assert.That(capabilities.CanBufferCombatInput, Is.True, "нажатие дождётся конца прерывания");
+        }
+
+        [Test]
+        public void Swimming_KeepsWaterActionsButClosesLandOnlyOnes()
+        {
+            CombatActionDefinition strike = CombatActionDefinition.Create(1).WithUsableInWater();
+            CombatActionDefinition dash = CombatActionDefinition.Create(2);
+
+            CharacterCapabilityState swimming = CharacterCapabilityRules.Resolve(false, CombatActionStateMachine.Idle, default(ClimbState), SWIMMING);
+            CharacterCapabilityState onLand = CharacterCapabilityRules.Resolve(false, CombatActionStateMachine.Idle, default(ClimbState), NOT_SWIMMING);
+
+            Assert.That(swimming.CanPerformCombatActions, Is.True);
+            Assert.That(swimming.CanPerformLandOnlyActions, Is.False);
+            Assert.That(CharacterCapabilityRules.CanStart(swimming, strike), Is.True);
+            Assert.That(CharacterCapabilityRules.CanStart(swimming, dash), Is.False);
+            Assert.That(CharacterCapabilityRules.CanStart(onLand, dash), Is.True);
+            Object.DestroyImmediate(strike);
+            Object.DestroyImmediate(dash);
         }
 
         [Test]
@@ -52,7 +74,7 @@ namespace _Project.Code.Tests.Combat
         {
             ClimbState climbing = new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ };
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, CombatActionStateMachine.Idle, climbing);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, CombatActionStateMachine.Idle, climbing, NOT_SWIMMING);
 
             Assert.That(capabilities.CanMove, Is.True);
             Assert.That(capabilities.CanPerformCombatActions, Is.False);
@@ -68,7 +90,7 @@ namespace _Project.Code.Tests.Combat
                 PhaseIndex = (byte)CombatActionPhase.Dodge
             };
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, dodge, default(ClimbState));
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, dodge, default(ClimbState), NOT_SWIMMING);
 
             Assert.That(capabilities.IsAlive, Is.True);
             Assert.That(capabilities.CanMove, Is.True);

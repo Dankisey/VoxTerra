@@ -7,8 +7,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
     /// <summary>Общие правила разрешений для серверной ECS и чистого шага владельца.</summary>
     public static class CharacterCapabilityRules
     {
-        /// <remarks>На стене руки заняты: двигаться и прыгать (отскок) можно, а бить, стрелять и уклоняться — нет.</remarks>
-        public static CharacterCapabilityState Resolve(bool isDead, CombatActionState action, ClimbState climb)
+        /// <remarks>
+        /// На стене руки заняты: двигаться и прыгать (отскок) можно, а бить, стрелять и уклоняться — нет.
+        /// Пловец бьёт и стреляет, но действия только для суши — рывок и большинство способностей — ему закрыты.
+        /// </remarks>
+        public static CharacterCapabilityState Resolve(bool isDead, CombatActionState action, ClimbState climb, bool isSwimming)
         {
             bool isAlive = isDead == false && CombatActionStateMachine.IsDead(action) == false;
             bool canControl = isAlive && CombatActionStateMachine.IsStaggered(action) == false;
@@ -17,8 +20,17 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
             bool canPerformCombatActions = canControl && isOnWall == false;
             bool canJump = canControl && isDodging == false;
             bool canBufferCombatInput = isAlive && isOnWall == false;
+            bool canPerformLandOnlyActions = canPerformCombatActions && isSwimming == false;
 
-            return new CharacterCapabilityState(isAlive, canControl, canPerformCombatActions, canJump, canBufferCombatInput);
+            return new CharacterCapabilityState(isAlive, canControl, canPerformCombatActions, canJump, canBufferCombatInput, canPerformLandOnlyActions);
+        }
+
+        /// <summary>Разрешено ли начать это действие: в воде — только помеченное как годное для воды.</summary>
+        public static bool CanStart(CharacterCapabilityState capabilities, CombatActionDefinition action)
+        {
+            bool isUsableHere = action.IsUsableInWater || capabilities.CanPerformLandOnlyActions;
+
+            return capabilities.CanPerformCombatActions && isUsableHere;
         }
     }
 }

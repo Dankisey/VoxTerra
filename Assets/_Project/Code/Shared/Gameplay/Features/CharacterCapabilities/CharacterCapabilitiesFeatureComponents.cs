@@ -21,6 +21,13 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
     {
     }
 
+    /// <summary>Можно начинать действия, которые в воде не работают: рывок и большинство способностей.</summary>
+    /// <remarks>Уже <see cref="CanPerformCombatActionsComponent"/>: пловец бьёт и стреляет, но не рвётся вперёд.</remarks>
+    [Game]
+    public sealed class CanPerformLandOnlyActionsComponent : IComponent
+    {
+    }
+
     /// <summary>Персонаж жив: нет флага или фазы смерти; его движение и фазы действий продолжают рассчитываться.</summary>
     [Game]
     public sealed class AliveComponent : IComponent

@@ -27,10 +27,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Largest change of vertical speed per second while the water carries the body back to the surface, in m/s². The body stops at the surface without bobbing above it.")]
         [SerializeField, Min(0.1f)] private float _buoyancyAcceleration = 10f;
 
+        [Header("Breath")]
+        [Tooltip("Breath restored per tick above water, in ticks of breath. The full supply is a stat, Max Breath.")]
+        [SerializeField, Min(1)] private int _breathRecoveryPerTick = 4;
+
+        [Tooltip("Damage of one drowning hit once breath runs out.")]
+        [SerializeField, Min(0f)] private float _drowningDamage = 10f;
+
+        [Tooltip("Ticks between drowning hits. The first one comes this long after breath runs out.")]
+        [SerializeField, Min(1)] private int _drowningPeriodTicks = 30;
+
         public float SwimDepthShare => _swimDepthShare;
         public float FloatDepthShare => _floatDepthShare;
         public float RiseSpeed => _riseSpeed;
         public float DiveSpeed => _diveSpeed;
         public float BuoyancyAcceleration => _buoyancyAcceleration;
+        public int BreathRecoveryPerTick => _breathRecoveryPerTick;
+        public float DrowningDamage => _drowningDamage;
+        public int DrowningPeriodTicks => _drowningPeriodTicks;
     }
 }

@@ -19,6 +19,7 @@ namespace _Project.Code.Shared.Combat
         private const ushort DAMAGE_DEALT_STAT_ID = 4;
         private const ushort DAMAGE_TAKEN_STAT_ID = 5;
         private const ushort SWIM_SPEED_SHARE_STAT_ID = 6;
+        private const ushort MAX_BREATH_STAT_ID = 7;
 
         private const ushort KATANA_ID = 1;
         private const ushort BOW_ID = 2;
@@ -107,6 +108,9 @@ namespace _Project.Code.Shared.Combat
 
         /// <summary>Доля скорости бега в воде; маунты и эффекты смогут её поднять.</summary>
         private const float SWIM_SPEED_SHARE = 0.8f;
+
+        /// <summary>Запас дыхания в тиках: 20 с под водой. Будущее улучшение «дыхание под водой» поднимет стат.</summary>
+        private const float MAX_BREATH_TICKS = 600f;
 
         /// <summary>Модификатор, который только умножает: к стату ничего не прибавляется.</summary>
         private const float NO_ADDITION = 0f;
@@ -446,6 +450,7 @@ namespace _Project.Code.Shared.Combat
             StatDefinition damageDealt = CreateStat(DAMAGE_DEALT_STAT_ID, CombatStatKind.DamageDealt, DAMAGE_MULTIPLIER_BASE, "DamageDealt");
             StatDefinition damageTaken = CreateStat(DAMAGE_TAKEN_STAT_ID, CombatStatKind.DamageTaken, DAMAGE_MULTIPLIER_BASE, "DamageTaken");
             StatDefinition swimSpeedShare = CreateStat(SWIM_SPEED_SHARE_STAT_ID, CombatStatKind.SwimSpeedShare, SWIM_SPEED_SHARE, "SwimSpeedShare");
+            StatDefinition maxBreath = CreateStat(MAX_BREATH_STAT_ID, CombatStatKind.MaxBreath, MAX_BREATH_TICKS, "MaxBreath");
 
             EffectSetDefinition parryStagger = Named(
                 EffectSetDefinition.Create(PARRY_STAGGER_EFFECT_SET_ID, new StaggerCombatEffectData(PARRY_STAGGER_TICKS)),
@@ -504,7 +509,7 @@ namespace _Project.Code.Shared.Combat
             return new CombatCatalogData(
                 new[] { kick, knifeThrow, battleCry, secondWind, mark, leap, smokeScreen, trap, parry },
                 statuses,
-                new[] { health, stamina, moveSpeed, damageDealt, damageTaken, swimSpeedShare },
+                new[] { health, stamina, moveSpeed, damageDealt, damageTaken, swimSpeedShare, maxBreath },
                 new[] { physical },
                 new WeaponDefinition[] { katana, bow },
                 new[] { arrow, knife, trapDart },
@@ -855,7 +860,8 @@ namespace _Project.Code.Shared.Combat
                 .WithActiveTicks(FIRST_ACTIVE_TICKS)
                 .WithRecoveryTicks(FIRST_RECOVERY_TICKS)
                 .WithFinishTicks(FIRST_FINISH_TICKS)
-                .WithHoldRules(new ContinueComboHoldRuleData());
+                .WithHoldRules(new ContinueComboHoldRuleData())
+                .WithUsableInWater();
 
             return Named(strike, "KatanaStrike1");
         }
@@ -870,7 +876,8 @@ namespace _Project.Code.Shared.Combat
                 .WithActiveTicks(SECOND_ACTIVE_TICKS)
                 .WithRecoveryTicks(SECOND_RECOVERY_TICKS)
                 .WithFinishTicks(SECOND_FINISH_TICKS)
-                .WithHoldRules(new ContinueComboHoldRuleData());
+                .WithHoldRules(new ContinueComboHoldRuleData())
+                .WithUsableInWater();
 
             return Named(strike, "KatanaStrike2");
         }
@@ -885,7 +892,8 @@ namespace _Project.Code.Shared.Combat
                 .WithActiveTicks(THIRD_ACTIVE_TICKS)
                 .WithRecoveryTicks(THIRD_RECOVERY_TICKS)
                 .WithFinishTicks(THIRD_FINISH_TICKS)
-                .WithHoldRules(new ContinueComboHoldRuleData());
+                .WithHoldRules(new ContinueComboHoldRuleData())
+                .WithUsableInWater();
 
             return Named(strike, "KatanaStrike3");
         }
@@ -940,7 +948,8 @@ namespace _Project.Code.Shared.Combat
                 .WithReleaseRules(
                     new CancelBelowChargeReleaseRuleData(BOW_MIN_DRAW_TICKS),
                     new GoToPhaseReleaseRuleData(ActionTriggerPhase.Active)
-                );
+                )
+                .WithUsableInWater();
 
             return Named(shot, "BowShot");
         }
@@ -965,7 +974,8 @@ namespace _Project.Code.Shared.Combat
                 .WithWindupTicks(WOLF_BITE_WINDUP_TICKS)
                 .WithActiveTicks(WOLF_BITE_ACTIVE_TICKS)
                 .WithRecoveryTicks(WOLF_BITE_RECOVERY_TICKS)
-                .WithFinishTicks(WOLF_BITE_FINISH_TICKS);
+                .WithFinishTicks(WOLF_BITE_FINISH_TICKS)
+                .WithUsableInWater();
 
             return Named(bite, "WolfBite");
         }

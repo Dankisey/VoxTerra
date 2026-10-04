@@ -17,3 +17,6 @@ MonoBehaviour:
   _riseSpeed: 2.5
   _diveSpeed: 2.5
   _buoyancyAcceleration: 10
+  _breathRecoveryPerTick: 4
+  _drowningDamage: 10
+  _drowningPeriodTicks: 30

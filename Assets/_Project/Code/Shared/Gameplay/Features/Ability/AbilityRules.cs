@@ -110,10 +110,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
 
         public static bool CanUse(PlayerSimulationState state, AbilitySlots slots, int slot)
         {
-            bool hasAbility = slots.At(slot) != null;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb);
+            AbilityDefinition ability = slots.At(slot);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming);
 
-            return hasAbility && capabilities.CanPerformCombatActions && Charges(state, slot) > 0;
+            return ability != null && CharacterCapabilityRules.CanStart(capabilities, ability) && Charges(state, slot) > 0;
         }
 
         /// <summary>Тратит заряд и, если откат ещё не идёт, заводит его от текущего тика.</summary>

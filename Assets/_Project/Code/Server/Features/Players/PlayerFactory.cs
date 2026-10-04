@@ -212,6 +212,7 @@ namespace _Project.Code.Server.Features.Players
             entity.AddCombatStatuses(default(CombatStatusBuffer));
             entity.AddMoveSpeed(stats.ValueOf(CombatStatKind.MoveSpeed));
             entity.AddSwimSpeedShare(stats.MultiplierOf(CombatStatKind.SwimSpeedShare));
+            entity.AddBreath((int)math.round(stats.ValueOf(CombatStatKind.MaxBreath)), 0u);
             entity.AddAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
             entity.AddAbilityCooldowns(0u, 0u, 0u);
             entity.AddAbilityCharges(

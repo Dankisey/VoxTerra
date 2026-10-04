@@ -1,4 +1,7 @@
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -7,10 +10,13 @@ namespace _Project.Code.Client.Presentation.Combat
     /// <remarks>
     /// Модель нарисована вдоль своей оси Y с пивотом в середине — так её и доворачивает
     /// <see cref="RotateAlong"/>. Воксельный меш уже в метрах, масштаб не нужен.
+    /// В воде дуга гаснет по тем же долям, что и снаряд симуляции (<see cref="ProjectileMotion"/>),
+    /// иначе стрела на экране летела бы под водой дальше настоящей.
     /// </remarks>
     public sealed class FlyingProjectile
     {
         private readonly GameObject _object;
+        private readonly ProjectileDefinition _definition;
 
         private Vector3 _arcPosition;
         private Vector3 _velocity;
@@ -19,8 +25,10 @@ namespace _Project.Code.Client.Presentation.Combat
         private float _elapsedSeconds;
         private ProjectileLaunchOffset _launchOffset;
 
-        public FlyingProjectile(ProjectileVisualMessage message, Mesh mesh, Material material)
+        /// <param name="definition">Определение снаряда ради воды; без него дуга воду не замечает.</param>
+        public FlyingProjectile(ProjectileVisualMessage message, ProjectileDefinition definition, Mesh mesh, Material material)
         {
+            _definition = definition;
             _object = new GameObject("ProjectileVisual");
             _object.AddComponent<MeshFilter>().sharedMesh = mesh;
             _object.AddComponent<MeshRenderer>().sharedMaterial = material;
@@ -49,10 +57,20 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         /// <summary>Возвращает <c>true</c>, когда снаряд пора убрать по страховочному сроку.</summary>
-        public bool Advance(float deltaTime)
+        public bool Advance(float deltaTime, IWorld world)
         {
-            _velocity.y += _gravity * deltaTime;
+            bool feelsWater = _definition != null;
+            bool isInWater = feelsWater && ProjectileMotion.IsInWater(world, _arcPosition);
+            float gravity = isInWater ? _gravity * _definition.WaterGravityScale : _gravity;
+
+            _velocity.y += gravity * deltaTime;
             _arcPosition += _velocity * deltaTime;
+
+            bool hasEnteredWater = feelsWater && isInWater == false && ProjectileMotion.IsInWater(world, _arcPosition);
+
+            if (hasEnteredWater)
+                _velocity *= _definition.WaterSpeedShare;
+
             _elapsedSeconds += deltaTime;
             _remainingSeconds -= deltaTime;
             Show();

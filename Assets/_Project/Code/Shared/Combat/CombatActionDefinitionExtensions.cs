@@ -28,6 +28,14 @@ namespace _Project.Code.Shared.Combat
             return definition;
         }
 
+        /// <summary>Пловец может начать это действие.</summary>
+        public static T WithUsableInWater<T>(this T definition) where T : CombatActionDefinition
+        {
+            definition.SetUsableInWater(true);
+
+            return definition;
+        }
+
         public static T WithFinishTicks<T>(this T definition, int finishTicks) where T : CombatActionDefinition
         {
             definition.SetFinishTicks(finishTicks);

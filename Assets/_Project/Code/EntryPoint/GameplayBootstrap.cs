@@ -4,6 +4,7 @@ using _Project.Code.Server.Features.Mobs;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Breath;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
@@ -65,6 +66,7 @@ namespace _Project.Code.EntryPoint
                 _systems.Get<CombatActionFeature>(),
                 _systems.Get<ProjectileFeature>(),
                 _systems.Get<ZoneFeature>(),
+                _systems.Get<BreathFeature>(),
                 _systems.Get<StatusFeature>(),
                 _systems.Get<StatsFeature>(),
                 _systems.Get<CombatEffectsFeature>(),

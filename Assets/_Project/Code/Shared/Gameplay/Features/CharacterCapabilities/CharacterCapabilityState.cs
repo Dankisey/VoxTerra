@@ -16,13 +16,25 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
         /// </remarks>
         public readonly bool CanBufferCombatInput;
 
-        public CharacterCapabilityState(bool isAlive, bool canMove, bool canPerformCombatActions, bool canJump, bool canBufferCombatInput)
+        /// <summary>Можно начинать действия, негодные для воды: рывок и способности без пометки.</summary>
+        /// <remarks>Уже <see cref="CanPerformCombatActions"/>; годное для воды действие его не спрашивает.</remarks>
+        public readonly bool CanPerformLandOnlyActions;
+
+        public CharacterCapabilityState(
+            bool isAlive,
+            bool canMove,
+            bool canPerformCombatActions,
+            bool canJump,
+            bool canBufferCombatInput,
+            bool canPerformLandOnlyActions
+        )
         {
             IsAlive = isAlive;
             CanMove = canMove;
             CanPerformCombatActions = canPerformCombatActions;
             CanJump = canJump;
             CanBufferCombatInput = canBufferCombatInput;
+            CanPerformLandOnlyActions = canPerformLandOnlyActions;
         }
     }
 }

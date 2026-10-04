@@ -50,6 +50,10 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("What letting the button go does while the action charges: go to a phase, or cancel a charge that is too weak.")]
         [SerializeReference, ReferencePicker] private List<ActionReleaseRuleData> _releaseRules = new List<ActionReleaseRuleData>();
 
+        [Header("Water")]
+        [Tooltip("Whether a swimmer can start this action. Strikes and shots can; a dash and most abilities cannot.")]
+        [SerializeField] private bool _isUsableInWater;
+
         [Header("Instructions")]
         [Tooltip("What the action does and when. Each instruction fires at its own moment, picks its own targets and applies its own effects.")]
         [SerializeField] private List<ActionInstructionData> _instructions = new List<ActionInstructionData>();
@@ -66,6 +70,9 @@ namespace _Project.Code.Shared.Combat
         public IReadOnlyList<ActionReleaseRuleData> ReleaseRules => _releaseRules;
 
         public IReadOnlyList<ActionInstructionData> Instructions => _instructions;
+
+        /// <summary>Может ли пловец начать это действие.</summary>
+        public bool IsUsableInWater => _isUsableInWater;
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         /// <remarks>
@@ -114,6 +121,11 @@ namespace _Project.Code.Shared.Combat
         internal void SetReleaseRules(IEnumerable<ActionReleaseRuleData> rules)
         {
             _releaseRules = ListOf(rules);
+        }
+
+        internal void SetUsableInWater(bool isUsableInWater)
+        {
+            _isUsableInWater = isUsableInWater;
         }
 
         internal void SetInstructions(IEnumerable<ActionInstructionData> instructions)

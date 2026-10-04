@@ -221,7 +221,8 @@ namespace _Project.Code.Shared.Net
             get
             {
                 bool isDead = HasLiveEntity && _entity.isDead;
-                CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(isDead, VisibleActionState, Climb);
+                bool isSwimming = HasLiveEntity && _entity.isSwimming;
+                CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(isDead, VisibleActionState, Climb, isSwimming);
 
                 return HasLiveEntity && capabilities.CanPerformCombatActions;
             }

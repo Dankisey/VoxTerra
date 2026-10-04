@@ -33,7 +33,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
             }
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming);
 
             if (capabilities.CanPerformCombatActions == false)
                 return state;
@@ -56,12 +56,13 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         }
 
         /// <summary>Рывок отменяет любое действие, кроме прерывания и смерти, а катану — только в отходе и фиксации.</summary>
+        /// <remarks>В воде рывка нет: оттолкнуться не от чего.</remarks>
         public static bool CanStartDodge(PlayerSimulationState state)
         {
             CombatActionState action = state.Action;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, action, state.Climb);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, action, state.Climb, state.Movement.IsSwimming);
 
-            if (capabilities.CanPerformCombatActions == false)
+            if (capabilities.CanPerformLandOnlyActions == false)
                 return false;
 
             bool isRecovering = action.PhaseIndex == (byte)CombatActionPhase.Recovery;
@@ -110,7 +111,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             int comboIndex = NextKatanaComboIndex(state, katana);
             CombatActionDefinition strike = katana.StrikeActionAt(comboIndex);
 
-            if (ActionInputRules.StartsOnPress(strike) == false)
+            if (ActionInputRules.StartsOnPress(strike) == false || CanStartHere(state, strike) == false)
                 return state;
 
             return WithStartedCombatAction(state, input, CombatActionId.Katana, strike, (byte)comboIndex);
@@ -155,7 +156,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         private static PlayerSimulationState TryStartBow(PlayerSimulationState state, InputCommand input, BowWeaponDefinition bow)
         {
             CombatActionDefinition shot = bow == null ? null : bow.Shot;
-            bool canShoot = ActionInputRules.StartsOnPress(shot) && CombatActionStateMachine.CanStartAction(state.Action);
+            bool canShoot = ActionInputRules.StartsOnPress(shot)
+                && CombatActionStateMachine.CanStartAction(state.Action)
+                && CanStartHere(state, shot);
 
             if (canShoot == false)
                 return state;
@@ -185,6 +188,14 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             state.ActionTargetNetworkId = AimedTargetRules.NO_TARGET;
 
             return PlayerInputBufferFiller.Clear(state);
+        }
+
+        /// <summary>Пускает ли место, где стоит игрок, это действие: в воде — только годное для воды.</summary>
+        private static bool CanStartHere(PlayerSimulationState state, CombatActionDefinition action)
+        {
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming);
+
+            return CharacterCapabilityRules.CanStart(capabilities, action);
         }
 
         /// <remarks>Новый удар — только из покоя или в окне продолжения в конце фиксации прошлого.</remarks>

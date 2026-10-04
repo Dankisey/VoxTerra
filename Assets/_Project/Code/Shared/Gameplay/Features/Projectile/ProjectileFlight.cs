@@ -77,7 +77,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 
             float3 position = projectile.position.Value;
             float3 velocity = projectile.velocity.Value;
-            int substeps = ProjectileMotion.PrepareSubsteps(definition, ref velocity, out float3 substep, out float substepDistance);
+            bool isInWater = ProjectileMotion.IsInWater(_world, position);
+            int substeps = ProjectileMotion.PrepareSubsteps(definition, isInWater, ref velocity, out float3 substep, out float substepDistance);
 
             for (int index = 0; index < substeps; index++)
             {
@@ -89,6 +90,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 
                     return false;
                 }
+
+                ProjectileMotion.SlowDownOnEnteringWater(_world, definition, position, ref isInWater, ref velocity, ref substep, ref substepDistance);
 
                 if (definition.HitsCharacters == false)
                     continue;
@@ -137,10 +140,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         {
             projectile.ReplacePosition(position);
             projectile.ReplaceVelocity(velocity);
+            float damageMultiplier = projectile.projectile.DamageMultiplier * ProjectileMotion.DamageShareAt(_world, definition, position);
             ProjectileImpactEmitter.Emit(
                 _game,
                 _definitions,
                 projectile.projectile,
+                damageMultiplier,
                 definition,
                 targetNetworkId,
                 position,

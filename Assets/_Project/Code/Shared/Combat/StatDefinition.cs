@@ -13,6 +13,7 @@ namespace _Project.Code.Shared.Combat
     /// тоже считается единицей: иначе первый же моб без статов отменил бы весь урон.
     ///
     /// <see cref="SwimSpeedShare"/> — тоже множитель: доля скорости бега в воде. Без стата тело плывёт как бежит.
+    /// <see cref="MaxBreath"/> — запас дыхания в тиках; без стата тело под водой не задыхается.
     /// </remarks>
     public enum CombatStatKind : byte
     {
@@ -22,7 +23,8 @@ namespace _Project.Code.Shared.Combat
         MoveSpeed,
         DamageDealt,
         DamageTaken,
-        SwimSpeedShare
+        SwimSpeedShare,
+        MaxBreath
     }
 
     /// <summary>Числовая характеристика, которую можно менять модификаторами.</summary>

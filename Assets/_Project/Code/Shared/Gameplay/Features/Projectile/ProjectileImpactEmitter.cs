@@ -12,6 +12,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
     /// не находят, на кого лечь. На этом стоит ловушка: она летит обычным снарядом
     /// и превращается в зону там, где упала.
     ///
+    /// Сила попадания приходит отдельно от снаряда: её уменьшает, например, вода в точке попадания.
+    ///
     /// Срок жизни этого пути не касается: снаряд, истёкший в воздухе, исчезает молча.
     /// Иначе ловушка, кинутая с обрыва, ставила бы зону посреди воздуха.
     /// </remarks>
@@ -23,6 +25,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             GameContext game,
             CombatCatalogData definitions,
             ProjectileComponent projectile,
+            float damageMultiplier,
             ProjectileDefinition definition,
             uint targetNetworkId,
             float3 position,
@@ -37,7 +40,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 projectile.DefinitionId,
                 CombatEffectEmitter.NextBatchId(game),
                 projectile.SpawnTick,
-                projectile.DamageMultiplier,
+                damageMultiplier,
                 position,
                 flightDirection,
                 isHistoricallyValidated

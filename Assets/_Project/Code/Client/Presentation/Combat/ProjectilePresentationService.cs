@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
 using FishNet.Managing;
 using UnityEngine;
 using Zenject;
@@ -19,6 +21,8 @@ namespace _Project.Code.Client.Presentation.Combat
         private const int SOURCE_SHIFT = 32;
 
         private readonly CombatVisualCatalog _catalog;
+        private readonly CombatCatalog _combatCatalog;
+        private readonly IWorld _world;
         private readonly Material _material;
         private readonly SpawnedBridgeTracker _bridges;
         private readonly CombatantViews _combatants;
@@ -29,9 +33,13 @@ namespace _Project.Code.Client.Presentation.Combat
             NetworkManager network,
             CombatantViews combatants,
             CombatVisualCatalog catalog,
-            Material material
+            Material material,
+            CombatCatalog combatCatalog,
+            IWorld world
         )
         {
+            _combatCatalog = combatCatalog;
+            _world = world;
             _combatants = combatants;
             _catalog = catalog;
             _material = material;
@@ -60,7 +68,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
             foreach (KeyValuePair<ulong, FlyingProjectile> pair in _visuals)
             {
-                bool hasExpired = pair.Value.Advance(deltaTime);
+                bool hasExpired = pair.Value.Advance(deltaTime, _world);
 
                 if (hasExpired)
                     _expiredKeys.Add(pair.Key);
@@ -113,7 +121,8 @@ namespace _Project.Code.Client.Presentation.Combat
             if (_catalog.TryGetProjectile(message.DefinitionId, out ProjectileVisual visual) == false)
                 return;
 
-            FlyingProjectile flying = new FlyingProjectile(message, visual.Mesh, _material);
+            ProjectileDefinition definition = _combatCatalog.Definitions.ProjectileById(message.DefinitionId);
+            FlyingProjectile flying = new FlyingProjectile(message, definition, visual.Mesh, _material);
             _visuals.Add(key, flying);
 
             if (_combatants.TryGetByNetworkId(message.SourceNetworkId, out ICombatantView shooter))

@@ -123,6 +123,7 @@ namespace _Project.Code.Shared.Combat
             writer.AddInt(action.ActiveTicks);
             writer.AddInt(action.RecoveryTicks);
             writer.AddInt(action.FinishTicks);
+            writer.AddBool(action.IsUsableInWater);
             AddPressRules(writer, action.PressRules);
             AddHoldRules(writer, action.HoldRules);
             AddReleaseRules(writer, action.ReleaseRules);
@@ -367,6 +368,9 @@ namespace _Project.Code.Shared.Combat
                 writer.AddInt(projectile.LifetimeTicks);
                 writer.AddFloat(projectile.MaxSubstep);
                 writer.AddBool(projectile.HitsCharacters);
+                writer.AddFloat(projectile.WaterSpeedShare);
+                writer.AddFloat(projectile.WaterGravityScale);
+                writer.AddFloat(projectile.WaterDamageShare);
                 AddEffects(writer, projectile.ImpactEffects);
             }
         }

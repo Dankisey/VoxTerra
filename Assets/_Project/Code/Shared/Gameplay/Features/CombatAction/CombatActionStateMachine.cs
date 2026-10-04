@@ -23,7 +23,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public static bool CanStartAction(CombatActionState action)
         {
             bool hasNoAction = action.ActionId == (ushort)CombatActionId.None;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action, default(ClimbState));
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(false, action, default(ClimbState), false);
 
             return hasNoAction && capabilities.CanPerformCombatActions;
         }

@@ -21,6 +21,7 @@ MonoBehaviour:
   - rid: 7081369484278366357
   _holdRules: []
   _releaseRules: []
+  _isUsableInWater: 1
   _instructions:
   - _trigger:
       rid: 7081369484278366358

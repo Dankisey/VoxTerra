@@ -16,6 +16,9 @@ namespace _Project.Code.Shared.Combat
         Ability = 3,
         Status = 4,
         Zone = 5,
-        EffectSet = 6
+        EffectSet = 6,
+
+        /// <summary>Мир, а не боец: утопление; источника у такого урона нет.</summary>
+        Environment = 7
     }
 }
