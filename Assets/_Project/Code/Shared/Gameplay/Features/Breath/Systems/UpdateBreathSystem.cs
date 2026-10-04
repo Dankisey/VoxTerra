@@ -39,7 +39,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Breath.Systems
         protected override void Execute(GameEntity entity)
         {
             SwimSettings swim = _movement.Swim;
-            int maxTicks = (int)math.round(entity.combatStats.Value.ValueOf(CombatStatKind.MaxBreath));
+            int maxTicks = BreathRules.MaxTicksOf(entity.combatStats.Value);
 
             if (swim == null || maxTicks <= 0)
                 return;

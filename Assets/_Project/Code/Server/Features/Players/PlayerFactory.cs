@@ -3,6 +3,7 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Breath;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
@@ -212,7 +213,7 @@ namespace _Project.Code.Server.Features.Players
             entity.AddCombatStatuses(default(CombatStatusBuffer));
             entity.AddMoveSpeed(stats.ValueOf(CombatStatKind.MoveSpeed));
             entity.AddSwimSpeedShare(stats.MultiplierOf(CombatStatKind.SwimSpeedShare));
-            entity.AddBreath((int)math.round(stats.ValueOf(CombatStatKind.MaxBreath)), 0u);
+            entity.AddBreath(BreathRules.MaxTicksOf(stats), 0u);
             entity.AddAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
             entity.AddAbilityCooldowns(0u, 0u, 0u);
             entity.AddAbilityCharges(

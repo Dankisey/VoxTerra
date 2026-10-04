@@ -88,6 +88,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Поза на стене и при подтягивании; освобождает обе кисти для опоры о стену.</summary>
         public CharacterClimbPose ClimbPose { get; } = new CharacterClimbPose();
 
+        /// <summary>Поза в воде: корпус вдоль движения, гребки руками и ногами.</summary>
+        public CharacterSwimPose SwimPose { get; } = new CharacterSwimPose();
+
         /// <summary>Лазание персонажа так, как его знает эта машина.</summary>
         public ClimbState Climb => IsAlive ? _bridge.Climb : default(ClimbState);
 
@@ -154,6 +157,21 @@ namespace _Project.Code.Client.Presentation.Characters
                 bool hasOwnState = IsOwner && TryGetSimulationState(out state);
 
                 return hasOwnState ? state.Movement.IsGrounded : _bridge.IsGrounded;
+            }
+        }
+
+        /// <summary>Плывёт ли персонаж по мнению симуляции: у владельца — предсказанное, у зрителя — реплицированное.</summary>
+        public bool IsSwimming
+        {
+            get
+            {
+                if (IsAlive == false)
+                    return false;
+
+                PlayerSimulationState state = default(PlayerSimulationState);
+                bool hasOwnState = IsOwner && TryGetSimulationState(out state);
+
+                return hasOwnState ? state.Movement.IsSwimming : _bridge.IsSwimming;
             }
         }
 
@@ -520,7 +538,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
             bool isArmed = IsCombatMode(tick)
                 && StaggerPose.IsSupportingGround == false
-                && ClimbPose.IsHoldingWall == false;
+                && ClimbPose.IsHoldingWall == false
+                && SwimPose.IsStroking == false;
             bool isStowed = isArmed && IsBladeStowed();
 
             _weapon.SetState(isArmed, isStowed, _bridge.VisibleActionPhase);

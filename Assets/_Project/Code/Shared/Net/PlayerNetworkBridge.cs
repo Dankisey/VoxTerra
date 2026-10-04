@@ -148,6 +148,8 @@ namespace _Project.Code.Shared.Net
         /// </remarks>
         public bool IsGrounded => HasLiveEntity && _entity.isGrounded;
 
+        public bool IsSwimming => HasLiveEntity && _entity.isSwimming;
+
         /// <summary>Куда персонаж всходит на ступень; ноль — не всходит.</summary>
         public float3 StepUpDirection => HasLiveEntity && _entity.hasSteppingUp ? _entity.steppingUp.Direction : float3.zero;
 

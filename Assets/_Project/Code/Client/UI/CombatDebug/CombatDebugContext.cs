@@ -26,6 +26,11 @@ namespace _Project.Code.Client.UI.CombatDebug
         public readonly AbilitySlots Abilities;
         public readonly uint InvisibleUntilTick;
 
+        /// <summary>Запас дыхания в тиках; меньше нуля — дыхания у сущности нет.</summary>
+        public readonly int BreathTicksLeft;
+
+        public readonly int MaxBreathTicks;
+
         public CombatDebugContext(
             uint tick,
             uint networkId,
@@ -41,7 +46,9 @@ namespace _Project.Code.Client.UI.CombatDebug
             int? statModifierCount = null,
             uint invulnerableUntilTick = 0u,
             uint parryUntilTick = 0u,
-            uint invisibleUntilTick = 0u
+            uint invisibleUntilTick = 0u,
+            int breathTicksLeft = -1,
+            int maxBreathTicks = 0
         )
         {
             Tick = tick;
@@ -59,6 +66,8 @@ namespace _Project.Code.Client.UI.CombatDebug
             InvulnerableUntilTick = invulnerableUntilTick;
             ParryUntilTick = parryUntilTick;
             InvisibleUntilTick = invisibleUntilTick;
+            BreathTicksLeft = breathTicksLeft;
+            MaxBreathTicks = maxBreathTicks;
         }
     }
 }

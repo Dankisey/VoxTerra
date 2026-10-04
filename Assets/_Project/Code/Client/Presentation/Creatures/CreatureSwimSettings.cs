@@ -1,0 +1,51 @@
+using System;
+using UnityEngine;
+
+namespace _Project.Code.Client.Presentation.Creatures
+{
+    /// <summary>Как плывёт четвероногое: нос над водой, передние лапы гребут по кругу, задние толкают назад.</summary>
+    [Serializable]
+    public sealed class CreatureSwimSettings
+    {
+        [Tooltip("Time to blend into the swimming pose, in seconds.")]
+        [SerializeField, Min(0.01f)] private float _enterSeconds = 0.2f;
+
+        [Tooltip("Time to blend back to walking, in seconds.")]
+        [SerializeField, Min(0.01f)] private float _exitSeconds = 0.25f;
+
+        [Tooltip("How far the body tilts nose up while swimming, in degrees: the head stays above water.")]
+        [SerializeField, Range(0f, 45f)] private float _noseUpDegrees = 12f;
+
+        [Tooltip("Seconds of one paddle cycle at full swimming speed.")]
+        [SerializeField, Min(0.1f)] private float _paddleSeconds = 0.7f;
+
+        [Tooltip("Seconds of one slow paddle cycle while staying in place.")]
+        [SerializeField, Min(0.1f)] private float _idlePaddleSeconds = 1.3f;
+
+        [Tooltip("Speed at which the paddling is fastest, in m/s.")]
+        [SerializeField, Min(0.1f)] private float _fullPaddleSpeed = 4f;
+
+        [Tooltip("How far a front paw reaches forward and back in its circle, in meters.")]
+        [SerializeField, Min(0f)] private float _frontReach = 0.22f;
+
+        [Tooltip("How high a front paw lifts in its circle, in meters.")]
+        [SerializeField, Min(0f)] private float _frontLift = 0.18f;
+
+        [Tooltip("How far a hind paw pushes back, in meters.")]
+        [SerializeField, Min(0f)] private float _hindKick = 0.25f;
+
+        [Tooltip("How high a hind paw lifts while it comes forward again, in meters.")]
+        [SerializeField, Min(0f)] private float _hindLift = 0.08f;
+
+        public float EnterSeconds => _enterSeconds;
+        public float ExitSeconds => _exitSeconds;
+        public float NoseUpDegrees => _noseUpDegrees;
+        public float PaddleSeconds => _paddleSeconds;
+        public float IdlePaddleSeconds => _idlePaddleSeconds;
+        public float FullPaddleSpeed => _fullPaddleSpeed;
+        public float FrontReach => _frontReach;
+        public float FrontLift => _frontLift;
+        public float HindKick => _hindKick;
+        public float HindLift => _hindLift;
+    }
+}

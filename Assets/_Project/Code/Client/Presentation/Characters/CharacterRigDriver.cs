@@ -95,6 +95,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 character.HeadStagger.Reset(rig);
                 character.StaggerPose.Reset(rig);
                 character.ClimbPose.Reset(rig);
+                character.SwimPose.Reset(rig);
             }
 
             if (character.IsHitStopped(Time.unscaledTime))
@@ -105,6 +106,7 @@ namespace _Project.Code.Client.Presentation.Characters
             character.HeadStagger.RestoreHead(rig);
             character.StaggerPose.RestorePose(rig);
             character.ClimbPose.RestorePose(rig);
+            character.SwimPose.RestorePose(rig);
 
             // Масштаб корня выводится из высоты формы и обязан войти в мировые размеры.
             CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
@@ -113,6 +115,16 @@ namespace _Project.Code.Client.Presentation.Characters
 
             character.StaggerPose.Advance(isStaggered, character.IsGrounded, isDead, actionWeight, deltaTime, _settings.Body.StaggerPose);
             character.ClimbPose.Advance(character.Climb, rigTransform.position, rigTransform.rotation, deltaTime, _settings.Body.ClimbPose);
+            character.SwimPose.Advance(
+                character.IsSwimming,
+                isDead,
+                actionWeight,
+                rigTransform.position,
+                rigTransform.rotation,
+                IsHeadUnderWater(rig),
+                deltaTime,
+                _settings.Body.SwimPose
+            );
             character.RefreshWeaponForPose(tick);
 
             // Целясь, персонаж встаёт боком: таз, корпус и стопы разворачиваются, кисти и голова — нет.
@@ -131,8 +143,16 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceFeet(character, rigTransform, body, poses);
             ApplyDamageReaction(character, rig, Time.unscaledTime);
             character.ClimbPose.Apply(rig, body, character.Shape, _settings.Body.ClimbPose, _world);
+            character.SwimPose.Apply(rig, body, _settings.Body.SwimPose);
             character.StaggerPose.Apply(rig, body, _settings.Body.StaggerPose, _world);
             DriveStaggeredHead(character, isStaggered, isDead, deltaTime);
+        }
+
+        private bool IsHeadUnderWater(CreatureRigView rig)
+        {
+            Transform head = rig.BoneOf(CreatureBone.Head);
+
+            return head != null && _world.GetBlock((int3)math.floor((float3)head.position)) == BlockType.Water;
         }
 
         private void DriveStaggeredHead(CharacterView character, bool isStaggered, bool isDead, float deltaTime)

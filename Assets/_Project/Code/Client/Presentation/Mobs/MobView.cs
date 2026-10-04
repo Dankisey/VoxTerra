@@ -200,7 +200,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             bool isGrounded = _body.HasWings == false || mob.isGrounded;
             bool isStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
             _body.IsFlightRequested = _body.HasWings && isStaggered == false;
-            CreaturePoser.Pose(_body, isGrounded, deltaTime, _world, isStaggered, _body.Species.Animation.Body.HeadStagger);
+            CreaturePoser.Pose(_body, isGrounded, deltaTime, _world, isStaggered, _body.Species.Animation.Body.HeadStagger, mob.isSwimming);
         }
 
         /// <remarks>Поза на смерти застывает, а тело валится на бок: так смерть видна, пока оно не исчезло.</remarks>

@@ -2,7 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Generation
 {
-    /// <summary>Отладочный полигон у точки появления: ровная площадка, стены известной высоты, уступ грани и карниз.</summary>
+    /// <summary>Отладочный полигон у точки появления: ровная площадка, стены известной высоты, уступ грани, карниз и бассейн.</summary>
     /// <remarks>
     /// Плавный рельеф почти не даёт уступов выше блока, а ставить блоки игра ещё не умеет. Полигон
     /// поднимает высоту колонн генератором, поэтому сервер и клиент строят его одинаково из тех же
@@ -31,6 +31,13 @@ namespace _Project.Code.Shared.World.Generation
 
         /// <summary>Высота нижней грани карниза над площадкой, в блоках: из прыжка до него не дотянуться, только долезть.</summary>
         private const int OVERHANG_HEIGHT = 6;
+
+        /// <summary>Бассейн в площадке сбоку от стен: вода вровень с площадкой, глубже роста игрока, с каменным дном.</summary>
+        private const int POOL_MIN_X = 10;
+        private const int POOL_MAX_X = 29;
+        private const int POOL_MIN_Z = -12;
+        private const int POOL_MAX_Z = -8;
+        private const int POOL_DEPTH = 4;
 
         private const int SHALLOW_OVERHANG_DEPTH = 1;
         private const int DEEP_OVERHANG_DEPTH = 2;
@@ -75,6 +82,28 @@ namespace _Project.Code.Shared.World.Generation
             int depth = worldPosition.z >= DEEP_OVERHANG_FROM_ROW ? DEEP_OVERHANG_DEPTH : SHALLOW_OVERHANG_DEPTH;
 
             return worldPosition.x < wallFace && worldPosition.x >= wallFace - depth;
+        }
+
+        /// <summary>Вода бассейна: верхний блок воды — верх площадки, поверхность вровень с ней.</summary>
+        public static bool IsPoolWater(int3 worldPosition, int padHeight)
+        {
+            bool isInPoolDepth = worldPosition.y <= padHeight && worldPosition.y > padHeight - POOL_DEPTH;
+
+            return isInPoolDepth && IsOverPool(worldPosition);
+        }
+
+        /// <summary>Дно бассейна: камень под водой, чтобы пещера не открыла под ним пустоту.</summary>
+        public static bool IsPoolFloor(int3 worldPosition, int padHeight)
+        {
+            return worldPosition.y == padHeight - POOL_DEPTH && IsOverPool(worldPosition);
+        }
+
+        private static bool IsOverPool(int3 worldPosition)
+        {
+            bool isAlongX = worldPosition.x >= POOL_MIN_X && worldPosition.x <= POOL_MAX_X;
+            bool isAlongZ = worldPosition.z >= POOL_MIN_Z && worldPosition.z <= POOL_MAX_Z;
+
+            return isAlongX && isAlongZ;
         }
 
         private static int WallHeightAt(int column, int row)

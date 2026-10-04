@@ -52,7 +52,10 @@ namespace _Project.Code.Client.UI.CombatDebug
             string dead = YesNo(state.IsDead);
             string respawn = Remaining(state.RespawnAtTick, context.Tick);
 
-            return $"health {health}, dead {dead}, respawn {respawn}";
+            string swim = YesNo(state.Movement.IsSwimming);
+            string breath = context.BreathTicksLeft < 0 ? NO_VALUE : context.BreathTicksLeft + "/" + context.MaxBreathTicks + " t";
+
+            return $"health {health}, dead {dead}, respawn {respawn}, swim {swim}, breath {breath}";
         }
 
         private static string ActionLine(PlayerSimulationState state, CombatDebugContext context)

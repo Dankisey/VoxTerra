@@ -2,6 +2,7 @@ using System;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Breath;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
@@ -27,6 +28,7 @@ namespace _Project.Code.Client.UI.CombatDebug
         private const float REFRESH_INTERVAL_SECONDS = 0.1f;
         private const uint NO_TICK = 0u;
         private const byte NO_TEAM = 0;
+        private const int NO_BREATH = -1;
 
         private readonly NetworkManager _network;
         private readonly ICombatHistory _history;
@@ -133,7 +135,9 @@ namespace _Project.Code.Client.UI.CombatDebug
                 modifierCount,
                 invulnerableUntilTick,
                 parryUntilTick,
-                invisibleUntilTick
+                invisibleUntilTick,
+                hasEntity && entity.hasBreath ? entity.breath.TicksLeft : NO_BREATH,
+                hasEntity && entity.hasCombatStats ? BreathRules.MaxTicksOf(entity.combatStats.Value) : 0
             );
         }
     }

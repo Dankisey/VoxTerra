@@ -44,6 +44,47 @@ MonoBehaviour:
     _handSide: 0.28
     _handBack: 0.36
     _footForward: 0.55
+  _climbPose:
+    _grabSeconds: 0.08
+    _releaseSeconds: 0.15
+    _hipsToWall: 0.15
+    _leanBackDegrees: 5
+    _overhangLeanBackDegrees: 45
+    _slipLeanBackDegrees: 90
+    _headUpDegrees: 35
+    _handSide: 0.3
+    _handRaise: 0.15
+    _footSide: 0.18
+    _footRaise: 0.3
+    _handReach: 1.1
+    _offWall: 0.05
+    _stride: 1
+    _plantShare: 0.75
+    _surgeHeight: 0.12
+    _mantleHandSide: 0.3
+    _mantleHandOverEdge: 0.1
+    _mantleLeanDegrees: 30
+    _mantleFootOverEdge: 0.25
+  _swimPose:
+    _enterSeconds: 0.2
+    _exitSeconds: 0.25
+    _treadLeanDegrees: 12
+    _surfaceMaxLeanDegrees: 70
+    _fullStrokeSpeed: 2.5
+    _leanTimeConstant: 0.15
+    _bodyPivotHeight: 1.1
+    _headUpShare: 0.6
+    _strokeSeconds: 0.9
+    _treadSeconds: 1.4
+    _strokeReach: 0.55
+    _strokeDepth: 0.35
+    _handSide: 0.25
+    _treadHandForward: 0.35
+    _treadHandSweep: 0.15
+    _legStretchShare: 0.9
+    _kickAmplitude: 0.18
+    _treadKickAmplitude: 0.1
+    _kicksPerStroke: 2
   _maxCrouch: 0.1422
   _landingCrouchPerFallSpeed: 0.0166
   _crouchRecoverySeconds: 0.28

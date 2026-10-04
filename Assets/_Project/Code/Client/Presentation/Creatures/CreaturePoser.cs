@@ -32,10 +32,15 @@ namespace _Project.Code.Client.Presentation.Creatures
             float deltaTime,
             IWorld world,
             bool isStaggered = false,
-            StaggerHeadSettings headSettings = null
+            StaggerHeadSettings headSettings = null,
+            bool isSwimming = false
         )
         {
             Transform root = body.Rig.transform;
+
+            // Плывущий не стоит: шагатель не ищет дна, а таз и лапы ведёт слой плавания.
+            isGrounded = isGrounded && isSwimming == false;
+            body.Swim.Advance(isSwimming, root.position, deltaTime, body.Species.Swim);
 
             body.HeadStagger.RestoreHead(body.Rig);
             body.Idle.RestorePose(body.Rig);
@@ -86,6 +91,8 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             if (areLegsFlown == false)
                 PlaceFeet(body);
+
+            body.Swim.Apply(body, body.Species.Swim);
 
             // Полная опора идёт после корпуса; смешанную позу ещё проверяем целиком против уровня блока.
             if (body.HasWings)

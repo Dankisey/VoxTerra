@@ -46,13 +46,18 @@ namespace _Project.Code.Shared.World.Generation
             }
         }
 
-        /// <remarks>Карниз полигона — висящий блок над площадкой: высотой колонны его не задать.</remarks>
+        /// <remarks>Карниз и бассейн полигона высотой колонны не задать: это отдельные блоки поверх неё.</remarks>
         private BlockType BlockAt(int3 worldPosition, int surfaceHeight, int padHeight)
         {
-            bool isOverhang = TestCourse.IsOn(Terrain) && TestCourse.IsOverhangBlock(worldPosition, padHeight);
+            bool isCourseOn = TestCourse.IsOn(Terrain);
+            bool isOverhang = isCourseOn && TestCourse.IsOverhangBlock(worldPosition, padHeight);
+            bool isPoolFloor = isCourseOn && TestCourse.IsPoolFloor(worldPosition, padHeight);
 
-            if (isOverhang)
+            if (isOverhang || isPoolFloor)
                 return BlockType.Stone;
+
+            if (isCourseOn && TestCourse.IsPoolWater(worldPosition, padHeight))
+                return BlockType.Water;
 
             BlockType block = TerrainShape.BlockAt(worldPosition.y, surfaceHeight, Terrain);
 

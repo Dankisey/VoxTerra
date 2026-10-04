@@ -65,6 +65,9 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("Player pose on a wall: body against it, hands and feet regripping along the climbed path, hands on the edge while pulling up.")]
         [SerializeField] private CharacterClimbPoseSettings _climbPose = new CharacterClimbPoseSettings();
 
+        [Tooltip("Player pose in water: body along its motion, arm strokes and kicks; upright paddling in place.")]
+        [SerializeField] private CharacterSwimPoseSettings _swimPose = new CharacterSwimPoseSettings();
+
         [Tooltip("How far the hips may drop below the rest pose, in meters.")]
         [SerializeField, Min(0f)] private float _maxCrouch = 0.1422f;
 
@@ -108,6 +111,7 @@ namespace _Project.Code.Client.Presentation.Characters
         public StaggerHeadSettings HeadStagger => _headStagger;
         public CharacterStaggerPoseSettings StaggerPose => _staggerPose;
         public CharacterClimbPoseSettings ClimbPose => _climbPose;
+        public CharacterSwimPoseSettings SwimPose => _swimPose;
 
         /// <summary>Предельная глубина любого приседа относительно позы покоя.</summary>
         public float MaxCrouch => _maxCrouch;

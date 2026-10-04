@@ -63,6 +63,10 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Tooltip("Breathing, slow weight shifts and head and tail motion while standing. Disabled until enabled for this species.")]
         [SerializeField] private CreatureIdleAnimationSettings _idle = new CreatureIdleAnimationSettings();
 
+        [Header("Swimming")]
+        [Tooltip("Nose up, front paws paddling in circles and hind paws pushing back while the creature swims.")]
+        [SerializeField] private CreatureSwimSettings _swim = new CreatureSwimSettings();
+
         [Header("Flying stagger")]
         [Tooltip("Folded wings, falling tilt and a low grounded pose. Only winged creatures read it.")]
         [SerializeField] private FlyingCreatureStaggerSettings _flyingStagger = new FlyingCreatureStaggerSettings();
@@ -94,6 +98,9 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         /// <summary>Спокойное движение стоящего существа. Другие виды включают его явно.</summary>
         public CreatureIdleAnimationSettings Idle => _idle;
+
+        /// <summary>Как существо плывёт. Читает тот, кого симуляция отмечает плывущим.</summary>
+        public CreatureSwimSettings Swim => _swim;
 
         /// <summary>Задаёт то, что выводится из модели: арматуру, части и габарит тела. Только для авторинга.</summary>
         public void ApplyBodyForAuthoring(

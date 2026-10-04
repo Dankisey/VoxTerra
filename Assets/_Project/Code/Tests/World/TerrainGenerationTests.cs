@@ -306,6 +306,31 @@ namespace _Project.Code.Tests.World
         }
 
         [Test]
+        public void TestCourse_HasAPoolFlushWithThePadDeeperThanAPlayer()
+        {
+            TerrainParams course = Terrain;
+            course.TestCourse = TestCourse.ON;
+            int pad = TerrainShape.SurfaceHeight(float2.zero, GOLDEN_SEED, Terrain);
+            int3 surface = new int3(20, pad, -10);
+            int3 chunk = ChunkCoordinates.ToChunk(surface);
+            NativeArray<byte> blocks = GenerateChunk(chunk, GOLDEN_SEED, course);
+
+            try
+            {
+                int3 origin = ChunkCoordinates.ToWorldOrigin(chunk);
+
+                for (int depth = 0; depth < 4; depth++)
+                    Assert.That(BlockAt(blocks, surface - new int3(0, depth, 0) - origin), Is.EqualTo(BlockType.Water), "вода на глубине " + depth);
+
+                Assert.That(BlockAt(blocks, surface + new int3(0, 1, 0) - origin), Is.EqualTo(BlockType.Air), "над водой воздух");
+            }
+            finally
+            {
+                blocks.Dispose();
+            }
+        }
+
+        [Test]
         public void TestCourse_IsBuiltByTheGenerationJob()
         {
             TerrainParams course = Terrain;

@@ -70,6 +70,9 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// <summary>Косметическое дыхание, перенос веса и спокойный взгляд. Не меняет положение сетевого корня.</summary>
         public CreatureIdleMotion Idle { get; } = new CreatureIdleMotion();
 
+        /// <summary>Гребки лапами и задранный нос в воде. Только косметика.</summary>
+        public CreatureSwimPose Swim { get; } = new CreatureSwimPose();
+
         /// <summary>Косметическое качание головы; гаснет после ошеломления и сбрасывается при смерти.</summary>
         public StaggerHeadMotion HeadStagger { get; } = new StaggerHeadMotion();
 

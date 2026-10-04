@@ -8,6 +8,7 @@ using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Client.UI.Crosshair;
+using _Project.Code.Client.UI.Vitals;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.World;
 using _Project.Code.Server.Features.Combat;
@@ -312,6 +313,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<WorldDebugOverlay>().AsSingle();
             Container.BindExecutionOrder<WorldDebugOverlay>(WORLD_OVERLAY_ORDER);
             Container.BindInterfacesAndSelfTo<Crosshair>().AsSingle();
+            Container.BindInterfacesAndSelfTo<PlayerVitalsHud>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatDebugOverlay>().AsSingle();
             Container.BindExecutionOrder<CombatDebugOverlay>(COMBAT_OVERLAY_ORDER);
         }
