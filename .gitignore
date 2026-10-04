@@ -139,3 +139,6 @@ Jenny/Jenny/Plugins/Entitas/Entitas.Roslyn.CodeGeneration.Plugins.dll
 
 # Кэш Python от скриптов Blender
 __pycache__/
+
+# Настройки хранилища Obsidian
+.obsidian/
