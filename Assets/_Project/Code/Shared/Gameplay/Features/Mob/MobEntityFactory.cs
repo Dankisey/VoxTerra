@@ -63,6 +63,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddCapsuleShape(species.Radius, species.Height);
             entity.AddStepUp(species.StepHeight, species.StepSpeed);
 
+            if (species.CanJump)
+                entity.AddJumpSpeed(species.JumpSpeed);
+
             entity.isGrounded = false;
 
             // Без настроек пути существо не ищет дорогу; у настоящих видов их требует валидатор.

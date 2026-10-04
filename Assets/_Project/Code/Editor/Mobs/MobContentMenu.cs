@@ -57,6 +57,9 @@ namespace _Project.Code.Editor.Mobs
         private const float BAT_HOVER_HEIGHT = 1.5f;
         private const float BAT_VERTICAL_SPEED = 3f;
         private const float BAT_VERTICAL_ACCELERATION = 12f;
+        private const float NO_JUMP = 0f;
+        private const int WALKER_FALL_BLOCKS = 3;
+        private const int WALKER_JUMP_BLOCKS = 3;
         private const int FLYER_FALL_BLOCKS = 8;
         private const int FLYER_JUMP_BLOCKS = 4;
         private const int FLYER_CLIMB_BLOCKS = 4;
@@ -143,6 +146,7 @@ namespace _Project.Code.Editor.Mobs
                 bat = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
                 bat.ApplyBodyForAuthoring(BAT_RADIUS, BAT_HEIGHT);
                 bat.ApplyFlightForAuthoring(BAT_HOVER_HEIGHT, BAT_VERTICAL_SPEED, BAT_VERTICAL_ACCELERATION);
+                bat.ApplyJumpSpeedForAuthoring(NO_JUMP);
                 AssetDatabase.CreateAsset(bat, BAT_PATH);
             }
 
@@ -172,6 +176,11 @@ namespace _Project.Code.Editor.Mobs
                 paths.ApplyMovesForAuthoring(FLYER_FALL_BLOCKS, FLYER_JUMP_BLOCKS, FLYER_CLIMB_BLOCKS);
                 paths.ApplyCostsForAuthoring(FlyerCosts());
             }
+            else
+            {
+                paths.ApplyMovesForAuthoring(WALKER_FALL_BLOCKS, WALKER_JUMP_BLOCKS, 0);
+            }
+
             AssetDatabase.CreateAsset(paths, path);
 
             return paths;

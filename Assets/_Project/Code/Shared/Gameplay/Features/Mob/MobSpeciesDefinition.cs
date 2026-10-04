@@ -20,6 +20,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         /// <summary>Рост тела волколака по холке с гривой — модель <c>Tools/Vox/build_werewolf_parts.py</c>.</summary>
         public const float DEFAULT_HEIGHT = 1.25f;
 
+        /// <summary>Скорость прыжка волколака: перелетает разрыв в два блока с запасом.</summary>
+        public const float DEFAULT_JUMP_SPEED = 8f;
+
         private const ushort NO_ID = 0;
 
         [Tooltip("Stable number this kind of creature is known by on the wire. Set once when the asset is created and never changed.")]
@@ -57,6 +60,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("How fast the creature rises onto such a ledge, in m/s. Too fast reads as a jump cut, too slow as getting stuck.")]
         [Min(0.1f)] [SerializeField] private float _stepSpeed = 6f;
 
+        [Tooltip("Upward speed at the start of a jump, in m/s. Zero means the creature does not jump. With the default gravity 8 m/s lifts the feet 1.28 m and, at 5 m/s running, carries the body about 3 m; the jump in its path settings must stay shorter than that.")]
+        [Min(0f)] [SerializeField] private float _jumpSpeed = DEFAULT_JUMP_SPEED;
+
         [Header("Paths")]
         [Tooltip("How the creature picks its way: drops, jumps, climbing and what it avoids. Several kinds of creatures may share one asset.")]
         [SerializeField] private MobPathSettings _pathSettings;
@@ -83,6 +89,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float VerticalAcceleration => _verticalAcceleration;
         public float StepHeight => _stepHeight;
         public float StepSpeed => _stepSpeed;
+        public float JumpSpeed => _jumpSpeed;
+        public bool CanJump => _jumpSpeed > 0f;
         public MobPathSettings PathSettings => _pathSettings;
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;
@@ -125,6 +133,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         {
             _radius = radius;
             _height = height;
+        }
+
+        /// <summary>Задаёт скорость прыжка; ноль — не прыгает. Только для авторинга и тестов.</summary>
+        public void ApplyJumpSpeedForAuthoring(float jumpSpeed)
+        {
+            _jumpSpeed = jumpSpeed;
         }
 
         /// <summary>Задаёт правила пути. Только для авторинга и тестов.</summary>

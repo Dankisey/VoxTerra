@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: WalkerPaths
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Mob.MobPathSettings
   _fallBlocks: 3
-  _jumpBlocks: 0
+  _jumpBlocks: 3
   _climbBlocks: 0
   _stepUpCost: 0.5
   _fallCostPerBlock: 0.5

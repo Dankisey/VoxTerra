@@ -342,7 +342,7 @@ namespace _Project.Code.Tests.Combat
                 CombatActionStateMachine.Staggered(mob.combatActionState.Value, START_TICK, STAGGER_TICKS)
             );
             mob.ReplaceDirection(new float3(0f, 0f, 1f));
-            mob.AddJumpSpeed(JUMP_SPEED);
+            mob.ReplaceJumpSpeed(JUMP_SPEED);
             mob.isGrounded = true;
             mob.isJumpSelfRequest = true;
             Systems movement = new Systems();
