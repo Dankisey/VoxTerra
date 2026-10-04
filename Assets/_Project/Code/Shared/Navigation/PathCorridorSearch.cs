@@ -40,9 +40,12 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Область → точка, куда идти дальше (xyz), и путь от неё до конца (w).</summary>
         public NativeHashMap<int3, float4> Corridor;
 
-        /// <summary>Ключ области, в которой стоит клетка; кусок размечается один раз за поиск.</summary>
-        public bool TryGetRegionKey(ChunkBlockReader blocks, int3 cell, out int3 key)
+        /// <summary>Ключ области, в которой стоит клетка: из кэша графа, а где его нет — разметкой куска, раз за поиск.</summary>
+        public bool TryGetRegionKey(ChunkBlockReader blocks, PathGraphView graph, int3 cell, out int3 key)
         {
+            if (graph.TryGetRegionKey(cell, out key, out bool isStandable))
+                return isStandable;
+
             PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(blocks, PathGraphLimits.RegionBody(), RegionFacts);
 
             return PathRegionLabeler.TryGetKey(
@@ -292,19 +295,27 @@ namespace _Project.Code.Shared.Navigation
             region = default(PathGraphRegion);
             isUnknown = false;
 
-            bool hasKey = PathRegionLabeler.TryGetKey(
-                ref regionCells,
-                cell,
-                RegionParents,
-                RegionSteps,
-                LabeledPieces,
-                KeyByCell,
-                Sums,
-                out int3 key
-            );
+            bool isKnownToCache = graph.TryGetRegionKey(cell, out int3 key, out bool isStandable);
 
-            if (hasKey == false)
+            if (isKnownToCache && isStandable == false)
                 return false;
+
+            if (isKnownToCache == false)
+            {
+                bool hasKey = PathRegionLabeler.TryGetKey(
+                    ref regionCells,
+                    cell,
+                    RegionParents,
+                    RegionSteps,
+                    LabeledPieces,
+                    KeyByCell,
+                    Sums,
+                    out key
+                );
+
+                if (hasKey == false)
+                    return false;
+            }
 
             if (graph.TryGetRegion(key, out region))
                 return true;

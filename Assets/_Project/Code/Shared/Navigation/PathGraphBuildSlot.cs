@@ -1,4 +1,5 @@
 using System;
+using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -23,6 +24,21 @@ namespace _Project.Code.Shared.Navigation
         private NativeList<PathGraphRegion> _regions = new NativeList<PathGraphRegion>(INITIAL_REGION_CAPACITY, Allocator.Persistent);
         private NativeList<PathGraphLink> _links = new NativeList<PathGraphLink>(INITIAL_REGION_CAPACITY, Allocator.Persistent);
         private NativeList<int3> _linkSources = new NativeList<int3>(INITIAL_REGION_CAPACITY, Allocator.Persistent);
+        private NativeArray<ushort> _regionIndices = new NativeArray<ushort>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);
+        private NativeArray<byte> _bodyFlags;
+        private NativeArray<int> _solidSums;
+        private NativeArray<int> _waterSums;
+        private readonly NativeArray<PathBodyClass> _bodyClasses;
+
+        /// <param name="bodyClasses">Телосложения графа: память флагов берётся под них. Массив принадлежит графу.</param>
+        public PathGraphBuildSlot(NativeArray<PathBodyClass> bodyClasses)
+        {
+            _bodyClasses = bodyClasses;
+            bool hasBodies = bodyClasses.Length > 0;
+            _bodyFlags = new NativeArray<byte>(WorldConstants.CHUNK_VOLUME * bodyClasses.Length, Allocator.Persistent);
+            _solidSums = new NativeArray<int>(hasBodies ? PathBlockSums.VOLUME : 0, Allocator.Persistent);
+            _waterSums = new NativeArray<int>(hasBodies ? PathBlockSums.VOLUME : 0, Allocator.Persistent);
+        }
 
         public PathGraphBuildJob CreateJob(ChunkBlockReader blocks, int3 chunk)
         {
@@ -40,14 +56,19 @@ namespace _Project.Code.Shared.Navigation
                 LinkIndex = _linkIndex,
                 Regions = _regions,
                 Links = _links,
-                LinkSources = _linkSources
+                LinkSources = _linkSources,
+                BodyClasses = _bodyClasses,
+                SolidSums = _solidSums,
+                WaterSums = _waterSums,
+                RegionIndices = _regionIndices,
+                BodyFlags = _bodyFlags
             };
         }
 
         /// <summary>Кладёт итог постройки в граф. Только после конца задания.</summary>
         public void ApplyTo(PathGraph graph, int3 chunk)
         {
-            graph.Apply(chunk, _regions, _links, _linkSources);
+            graph.Apply(chunk, _regions, _links, _linkSources, _regionIndices, _bodyFlags);
         }
 
         public void Dispose()
@@ -63,6 +84,10 @@ namespace _Project.Code.Shared.Navigation
             _regions.Dispose();
             _links.Dispose();
             _linkSources.Dispose();
+            _regionIndices.Dispose();
+            _bodyFlags.Dispose();
+            _solidSums.Dispose();
+            _waterSums.Dispose();
         }
     }
 }

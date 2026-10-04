@@ -22,6 +22,8 @@ namespace _Project.Code.Shared.Navigation
 
         public ChunkBlockReader Blocks;
 
+        public PathGraphView Graph;
+
         /// <summary>Прибавка вне коридора — вся его длина.</summary>
         public float OffCorridorExtra;
 
@@ -31,7 +33,7 @@ namespace _Project.Code.Shared.Navigation
                 return math.distance(cell, GuideCell);
 
             float4 next = default(float4);
-            bool isInCorridor = Corridor.TryGetRegionKey(Blocks, cell, out int3 region)
+            bool isInCorridor = Corridor.TryGetRegionKey(Blocks, Graph, cell, out int3 region)
                 && Corridor.Corridor.TryGetValue(region, out next);
 
             if (isInCorridor)

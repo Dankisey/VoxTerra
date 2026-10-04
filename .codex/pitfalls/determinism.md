@@ -21,3 +21,12 @@ math.normalize может использовать rsqrt с платформен
 ## Burst меняет последний бит
 
 Fast-math сворачивает a*b+c в FMA с другим округлением. Генерация — FloatMode.Strict. Побитовая межплатформенная гарантия требуется генератору; prediction требует воспроизводить собственный replay и сверяется с сервером.
+
+## Burst и readonly struct
+
+**Симптом:** Burst-задание падает с «The UNKNOWN_OBJECT_TYPE has been declared as [ReadOnly] in the job, but you are writing to it» или `NullReferenceException`, хотя в помеченный контейнер никто не пишет; без Burst (`BurstCompiler.Options.EnableBurstCompilation = false`) тот же код проходит. Сбой одного задания валит соседние тесты.
+
+**Причина:** поле `[ReadOnly] NativeArray<T>`, где `T` — `readonly struct` (2026-10-04, `PathBodyClass` в `PathGraphBuildJob`, Burst Unity 6000.3). Тот же массив без `[ReadOnly]` или с обычной `struct` работает.
+
+**Действие:** элементы нативных контейнеров в заданиях — обычные `struct` (поля могут быть `readonly`). Ищи виновника делением: выключи Burst глобально, затем снимай `[BurstCompile]` с одного задания.
+

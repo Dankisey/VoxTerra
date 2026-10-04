@@ -72,7 +72,7 @@ namespace _Project.Code.Tests.Navigation
 
         private void RunLeader(PathAgent agent, float3 start, float3 goal)
         {
-            _leader.CreateJob(_world.BlockReader, _world.PathGraph.View, PathQuery.Create(agent, start, goal, MAX_VISITED_NODES)).Run();
+            _leader.CreateJob(_world.BlockReader, _world.PathGraph.View, _world.PathGraph.BodyClassIndexOf(agent), PathQuery.Create(agent, start, goal, MAX_VISITED_NODES)).Run();
             _leader.CopyTo(_leaderResult);
             _leader.IndexTrail();
             Assert.That(_leaderResult.ReachesGoal, Is.True);
@@ -81,7 +81,7 @@ namespace _Project.Code.Tests.Navigation
         private void RunFollower(PathAgent agent, float3 start, float3 goal)
         {
             PathQuery query = PathQuery.Create(agent, start, goal, MAX_VISITED_NODES);
-            _follower.CreateJobFollowing(_world.BlockReader, _world.PathGraph.View, query, _leader).Run();
+            _follower.CreateJobFollowing(_world.BlockReader, _world.PathGraph.View, _world.PathGraph.BodyClassIndexOf(agent), query, _leader).Run();
             _follower.CopyTo(_followerResult);
         }
 

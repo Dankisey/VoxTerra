@@ -45,9 +45,9 @@ namespace _Project.Code.Shared.Navigation
         public PathSearchSummary Summary => _summary.Value;
 
         /// <summary>Поиск сам по себе, без чужого следа; сначала спрашивает граф связности.</summary>
-        public PathSearchJob CreateJob(ChunkBlockReader blocks, PathGraphView graph, PathQuery query)
+        public PathSearchJob CreateJob(ChunkBlockReader blocks, PathGraphView graph, int bodyClassIndex, PathQuery query)
         {
-            PathSearchJob job = CreateBareJob(blocks, graph, query);
+            PathSearchJob job = CreateBareJob(blocks, graph, bodyClassIndex, query);
             job.UsesGraph = true;
             job.TrailCells = _noTrailCells;
             job.TrailMoves = _noTrailMoves;
@@ -57,9 +57,15 @@ namespace _Project.Code.Shared.Navigation
         }
 
         /// <summary>Поиск, который кончается на следе вожака. След вожака должен быть уже записан <see cref="IndexTrail"/>.</summary>
-        public PathSearchJob CreateJobFollowing(ChunkBlockReader blocks, PathGraphView graph, PathQuery query, PathSearchSlot leader)
+        public PathSearchJob CreateJobFollowing(
+            ChunkBlockReader blocks,
+            PathGraphView graph,
+            int bodyClassIndex,
+            PathQuery query,
+            PathSearchSlot leader
+        )
         {
-            PathSearchJob job = CreateBareJob(blocks, graph, query);
+            PathSearchJob job = CreateBareJob(blocks, graph, bodyClassIndex, query);
             job.TrailCells = leader._cells.AsArray();
             job.TrailMoves = leader._moves.AsArray();
             job.TrailIndex = leader._trailIndex;
@@ -135,13 +141,14 @@ namespace _Project.Code.Shared.Navigation
             _corridor.Dispose();
         }
 
-        private PathSearchJob CreateBareJob(ChunkBlockReader blocks, PathGraphView graph, PathQuery query)
+        private PathSearchJob CreateBareJob(ChunkBlockReader blocks, PathGraphView graph, int bodyClassIndex, PathQuery query)
         {
             return new PathSearchJob
             {
                 Blocks = blocks,
                 Query = query,
                 Graph = graph,
+                BodyClassIndex = bodyClassIndex,
                 CorridorSearch = new PathCorridorSearch
                 {
                     RegionFacts = _regionFacts,

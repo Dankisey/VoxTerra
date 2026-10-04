@@ -55,7 +55,13 @@ namespace _Project.Code.Tests.Movement
         private readonly ChunkStore _store = new ChunkStore(SLOT_CAPACITY);
         private readonly Dictionary<int3, BlockType> _placedBlocks = new Dictionary<int3, BlockType>();
         private readonly BlockPropertyTables _blockTables = new BlockPropertyTables();
-        private readonly PathGraph _pathGraph = new PathGraph();
+        /// <remarks>Телосложения тестов: мышь (1×1), волколак (1×2) и широкое тело (3×3).</remarks>
+        private readonly PathGraph _pathGraph = new PathGraph(new List<PathBodyClass>
+        {
+            new PathBodyClass(1, 1),
+            new PathBodyClass(1, 2),
+            new PathBodyClass(3, 3)
+        });
         private readonly Systems _systems;
 
         private uint _nextNetworkId = 1;
@@ -191,7 +197,7 @@ namespace _Project.Code.Tests.Movement
         /// <remarks>Сетка — один слой чанков; выше и за краем мир отвечает камнем, как у края прогрузки.</remarks>
         public void BuildPathGraph()
         {
-            using (PathGraphBuildSlot slot = new PathGraphBuildSlot())
+            using (PathGraphBuildSlot slot = new PathGraphBuildSlot(_pathGraph.BodyClasses))
             {
                 for (int x = -GRID_RADIUS_CHUNKS; x <= GRID_RADIUS_CHUNKS; x++)
                 {
