@@ -58,13 +58,15 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
             if (isOnWall == false)
             {
-                // Пловец за стену не хватается: на берег он всходит с поверхности или выпрыгивает.
+                // Пловец за стену не хватается: он выбирается на берег подтягиванием с поверхности или выпрыгивает.
                 float waterDepth = WaterDepth.Of(world, state.Movement.Position);
+                bool isSwimming = SwimStep.IsSwimming(settings.Swim, waterDepth, body.Height);
+                ClimbState grabbed;
+                bool hasGrabbed = isSwimming
+                    ? TryClimbOutOfWater(state, input, body, world, settings.Swim, waterDepth, tick, out grabbed)
+                    : TryGrab(state, input, body, world, climbSettings, tick, out grabbed);
 
-                if (SwimStep.IsSwimming(settings.Swim, waterDepth, body.Height))
-                    return false;
-
-                if (TryGrab(state, input, body, world, climbSettings, tick, out ClimbState grabbed) == false)
+                if (hasGrabbed == false)
                     return false;
 
                 // Стена гасит толчок, с которым игрок в неё прилетел: иначе он тут же сорвал бы хват.
@@ -141,6 +143,43 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             grabbed.HasReleasedJump = false;
 
             return true;
+        }
+
+        /// <summary>Всплывший пловец, упёршийся в берег, подтягивается на него, как из прыжка.</summary>
+        /// <remarks>
+        /// Берег меряется от поверхности воды, как ступень у движения: вровень с водой и на ступень выше.
+        /// Нырок у берега выхода не даёт — тело идёт вниз.
+        /// </remarks>
+        private static bool TryClimbOutOfWater(
+            PlayerSimulationState state,
+            InputCommand input,
+            MovementBody body,
+            IWorld world,
+            SwimSettings swim,
+            float waterDepth,
+            uint tick,
+            out ClimbState grabbed
+        )
+        {
+            grabbed = state.Climb;
+            MovementState movement = state.Movement;
+            bool isAfloat = SwimStep.IsAtSurface(swim, waterDepth, body.Height);
+            bool isBusy = state.Action.ActionId != (ushort)CombatActionId.None;
+            bool isGrabBlocked = tick < state.Climb.GrabBlockedUntilTick;
+            bool isDiving = (input.HeldButtons & PlayerInputButtons.SwimDown) != PlayerInputButtons.None;
+            bool canClimbOut = isAfloat
+                && isBusy == false
+                && isGrabBlocked == false
+                && isDiving == false
+                && MovementStep.HasMoveDirection(movement.Direction);
+
+            if (canClimbOut == false)
+                return false;
+
+            bool hasBank = WallFinder.TryFindPushedWall(world, movement.Position, movement.Direction, body.Radius, body.Height, out ClimbWallSide side);
+            float highestBank = body.StepHeight + waterDepth;
+
+            return hasBank && LedgeMantle.TryStart(world, movement.Position, side, body.Radius, body.Height, highestBank, ref grabbed);
         }
 
         /// <remarks>

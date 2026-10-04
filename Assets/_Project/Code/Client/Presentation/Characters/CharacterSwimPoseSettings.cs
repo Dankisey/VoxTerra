@@ -14,6 +14,9 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("Time to blend back to the ordinary pose after the body stops swimming, in seconds.")]
         [SerializeField, Min(0.01f)] private float _exitSeconds = 0.25f;
 
+        [Tooltip("Time a strike or a bow draw takes to straighten the body and free the arms, and to give them back, in seconds. The legs keep kicking.")]
+        [SerializeField, Min(0.01f)] private float _actionBlendSeconds = 0.15f;
+
         [Header("Body")]
         [Tooltip("Forward lean of a swimmer staying in place, in degrees from upright: treading water.")]
         [SerializeField, Range(0f, 60f)] private float _treadLeanDegrees = 12f;
@@ -55,10 +58,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("Sideways sweep of the paddling hands, in meters.")]
         [SerializeField, Min(0f)] private float _treadHandSweep = 0.15f;
 
-        [Tooltip("Share of leg reach the stretched legs take below the hips.")]
-        [SerializeField, Range(0.3f, 1f)] private float _legStretchShare = 0.9f;
-
-        [Tooltip("Up and down travel of each foot in a flutter kick, in meters.")]
+        [Tooltip("Up and down travel of each foot in a kick, in meters. The legs keep their bent jump pose and kick from it.")]
         [SerializeField, Min(0f)] private float _kickAmplitude = 0.18f;
 
         [Tooltip("Up and down travel of each foot while treading water, in meters.")]
@@ -69,6 +69,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public float EnterSeconds => _enterSeconds;
         public float ExitSeconds => _exitSeconds;
+        public float ActionBlendSeconds => _actionBlendSeconds;
         public float TreadLeanDegrees => _treadLeanDegrees;
         public float SurfaceMaxLeanDegrees => _surfaceMaxLeanDegrees;
         public float FullStrokeSpeed => _fullStrokeSpeed;
@@ -82,7 +83,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public float HandSide => _handSide;
         public float TreadHandForward => _treadHandForward;
         public float TreadHandSweep => _treadHandSweep;
-        public float LegStretchShare => _legStretchShare;
         public float KickAmplitude => _kickAmplitude;
         public float TreadKickAmplitude => _treadKickAmplitude;
         public float KicksPerStroke => _kicksPerStroke;

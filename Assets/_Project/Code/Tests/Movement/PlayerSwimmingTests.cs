@@ -197,7 +197,7 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void SwimmingToAFlushBank_WalksOutWithoutJumpingOrMantling()
+        public void SwimmingToAFlushBank_PullsItselfOutWithoutJumping()
         {
             PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
             bool hasMantled = false;
@@ -205,10 +205,10 @@ namespace _Project.Code.Tests.Movement
             for (int index = 0; index < EXIT_TICKS; index++)
             {
                 state = Step(state, Forward, false, false);
-                hasMantled |= state.Climb.Mode != ClimbMode.None;
+                hasMantled |= state.Climb.Mode == ClimbMode.Mantling;
             }
 
-            Assert.That(hasMantled, Is.False);
+            Assert.That(hasMantled, Is.True, "из воды игрок выбирается подтягиванием");
             Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT).Within(TOLERANCE));
             Assert.That(state.Movement.Position.z, Is.GreaterThan(POOL_FAR_Z + 1));
             Assert.That(state.Movement.IsGrounded, Is.True);
@@ -216,13 +216,19 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void SwimmingToABankAStepAboveTheWater_StepsOut()
+        public void SwimmingToABankAStepAboveTheWater_PullsItselfOut()
         {
             PlaceBankWall(1);
             PlayerSimulationState state = StepMany(AtPoolBottom(), float2.zero, false, false, FLOAT_TICKS);
+            bool hasMantled = false;
 
-            state = StepMany(state, Forward, false, false, EXIT_TICKS);
+            for (int index = 0; index < EXIT_TICKS; index++)
+            {
+                state = Step(state, Forward, false, false);
+                hasMantled |= state.Climb.Mode == ClimbMode.Mantling;
+            }
 
+            Assert.That(hasMantled, Is.True);
             Assert.That(state.Movement.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + 1f).Within(TOLERANCE));
             Assert.That(state.Movement.IsGrounded, Is.True);
         }

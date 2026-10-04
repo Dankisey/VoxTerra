@@ -368,8 +368,7 @@ namespace _Project.Code.Shared.Combat
                 writer.AddInt(projectile.LifetimeTicks);
                 writer.AddFloat(projectile.MaxSubstep);
                 writer.AddBool(projectile.HitsCharacters);
-                writer.AddFloat(projectile.WaterSpeedShare);
-                writer.AddFloat(projectile.WaterGravityScale);
+                writer.AddFloat(projectile.WaterSpeedKeptPerTick);
                 writer.AddFloat(projectile.WaterDamageShare);
                 AddEffects(writer, projectile.ImpactEffects);
             }

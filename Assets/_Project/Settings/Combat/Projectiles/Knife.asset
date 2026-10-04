@@ -19,8 +19,7 @@ MonoBehaviour:
   _lifetimeTicks: 60
   _maxSubstep: 0.5
   _hitsCharacters: 1
-  _waterSpeedShare: 0.5
-  _waterGravityScale: 2
+  _waterSpeedKeptPerTick: 0.711
   _waterDamageShare: 0.5
   _impactEffects:
   - rid: 4283932111408201833

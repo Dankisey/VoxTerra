@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Вода гасит снаряд: влетев, он теряет скорость, в ней падает круче и бьёт слабее.</summary>
+    /// <summary>Вода гасит снаряд, как в Minecraft: каждый тик тормозит его, гравитация прежняя, попадание слабее.</summary>
     [TestFixture]
     public sealed class ProjectileWaterTests
     {
@@ -22,7 +22,12 @@ namespace _Project.Code.Tests.Combat
         private const uint SHOOTER_ID = 1u;
         private const uint TARGET_ID = 2u;
         private const float TOLERANCE = 0.0001f;
-        private const int MAX_TICKS = 30;
+        private const float ARROW_SPEED = 30f;
+
+        /// <summary>Треть секунды: за столько стрела Minecraft в воде почти останавливается.</summary>
+        private const int TICKS_TO_ALMOST_STOP = 10;
+
+        private const float ALMOST_STOPPED_SHARE = 0.05f;
 
         /// <summary>Вода — всё ниже нуля, воздух — выше; твёрдых блоков нет.</summary>
         private const int WATER_TOP_Y = 0;
@@ -49,31 +54,42 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void ArrowFlyingIntoWater_LosesItsWaterShareOfSpeedOnce()
+        public void ArrowInWater_LosesSpeedEveryTickAndAlmostStopsInAThirdOfASecond()
         {
-            float3 position = new float3(0f, 1f, 0f);
-            float3 velocity = new float3(10f, -10f, 0f);
-            int ticks = FlyUntilInWater(_arrow, ref position, ref velocity);
-
-            Assert.That(ticks, Is.LessThan(MAX_TICKS), "стрела так и не влетела в воду");
-            Assert.That(velocity.x, Is.EqualTo(10f * _arrow.WaterSpeedShare).Within(TOLERANCE));
+            float3 position = new float3(0f, -5f, 0f);
+            float3 velocity = new float3(ARROW_SPEED, 0f, 0f);
 
             ProjectileMotion.MoveThroughVoxels(_world, _arrow, ref position, ref velocity, out _);
+            float afterOneTick = velocity.x;
 
-            Assert.That(velocity.x, Is.EqualTo(10f * _arrow.WaterSpeedShare).Within(TOLERANCE), "в воде скорость теряется один раз");
+            for (int tick = 1; tick < TICKS_TO_ALMOST_STOP; tick++)
+                ProjectileMotion.MoveThroughVoxels(_world, _arrow, ref position, ref velocity, out _);
+
+            Assert.That(afterOneTick, Is.EqualTo(ARROW_SPEED * _arrow.WaterSpeedKeptPerTick).Within(TOLERANCE));
+            Assert.That(velocity.x, Is.LessThan(ARROW_SPEED * ALMOST_STOPPED_SHARE), "как в Minecraft: стрела в воде почти останавливается");
+            Assert.That(velocity.y, Is.LessThan(0f), "и тонет");
         }
 
         [Test]
-        public void ArrowInWater_FallsWithStrongerGravity()
+        public void GravityInWater_IsTheSameAsInAir()
         {
             float3 position = new float3(0f, -5f, 0f);
             float3 velocity = new float3(5f, 0f, 0f);
 
             ProjectileMotion.MoveThroughVoxels(_world, _arrow, ref position, ref velocity, out _);
 
-            float waterGravity = _arrow.Gravity * _arrow.WaterGravityScale;
-            Assert.That(_arrow.WaterGravityScale, Is.GreaterThan(1f));
-            Assert.That(velocity.y, Is.EqualTo(waterGravity * SimulationTime.TICK_DELTA).Within(TOLERANCE));
+            Assert.That(velocity.y, Is.EqualTo(_arrow.Gravity * SimulationTime.TICK_DELTA).Within(TOLERANCE));
+        }
+
+        [Test]
+        public void ArrowAboveWater_FliesUntouched()
+        {
+            float3 position = new float3(0f, 5f, 0f);
+            float3 velocity = new float3(ARROW_SPEED, 0f, 0f);
+
+            ProjectileMotion.MoveThroughVoxels(_world, _arrow, ref position, ref velocity, out _);
+
+            Assert.That(velocity.x, Is.EqualTo(ARROW_SPEED).Within(TOLERANCE));
         }
 
         [Test]
@@ -87,33 +103,17 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void ProjectileWithoutWaterDrag_KeepsSpeedFallAndDamage()
+        public void ProjectileWithoutWaterDrag_KeepsSpeedAndDamage()
         {
-            ProjectileDefinition harpoon = ProjectileDefinition.Create(HARPOON_ID, 30f, _arrow.Gravity, _arrow.Radius).WithoutWaterDrag();
-            float3 position = new float3(0f, 1f, 0f);
-            float3 velocity = new float3(10f, -10f, 0f);
+            ProjectileDefinition harpoon = ProjectileDefinition.Create(HARPOON_ID, ARROW_SPEED, _arrow.Gravity, _arrow.Radius).WithoutWaterDrag();
+            float3 position = new float3(0f, -5f, 0f);
+            float3 velocity = new float3(10f, 0f, 0f);
 
-            FlyUntilInWater(harpoon, ref position, ref velocity);
-            float verticalBefore = velocity.y;
             ProjectileMotion.MoveThroughVoxels(_world, harpoon, ref position, ref velocity, out _);
 
             Assert.That(velocity.x, Is.EqualTo(10f).Within(TOLERANCE));
-            Assert.That(velocity.y - verticalBefore, Is.EqualTo(harpoon.Gravity * SimulationTime.TICK_DELTA).Within(TOLERANCE));
             Assert.That(ProjectileMotion.DamageShareAt(_world, harpoon, position), Is.EqualTo(1f));
             Object.DestroyImmediate(harpoon);
-        }
-
-        private int FlyUntilInWater(ProjectileDefinition projectile, ref float3 position, ref float3 velocity)
-        {
-            int ticks = 0;
-
-            while (ProjectileMotion.IsInWater(_world, position) == false && ticks < MAX_TICKS)
-            {
-                ProjectileMotion.MoveThroughVoxels(_world, projectile, ref position, ref velocity, out _);
-                ticks++;
-            }
-
-            return ticks;
         }
 
         /// <summary>Стрела без скорости прямо в цели: попадание в первый же тик.</summary>

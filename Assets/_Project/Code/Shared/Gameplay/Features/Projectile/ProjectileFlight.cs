@@ -91,8 +91,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                     return false;
                 }
 
-                ProjectileMotion.SlowDownOnEnteringWater(_world, definition, position, ref isInWater, ref velocity, ref substep, ref substepDistance);
-
                 if (definition.HitsCharacters == false)
                     continue;
 

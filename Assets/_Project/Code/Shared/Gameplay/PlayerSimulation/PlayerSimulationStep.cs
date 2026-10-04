@@ -171,8 +171,13 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             bool isOnWall = PlayerClimbing.TryMove(state, input, body, world, settings, dodge, capabilities.CanMove, out PlayerSimulationState afterClimb);
             state = afterClimb;
 
+            // На стене и при подтягивании из воды никто не плывёт: поза и разрешения — от лазания.
             if (isOnWall)
+            {
+                state.Movement.IsSwimming = false;
+
                 return state;
+            }
 
             MovementState movement = state.Movement;
             SwimSettings swim = settings.Swim;
@@ -205,8 +210,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (isHeldByWater)
                 movement.Velocity.y = SwimmingVerticalSpeedOf(movement.Velocity.y, waterDepth, body, input, capabilities.CanMove, swim);
 
+            // Игрок выбирается на берег подтягиванием (PlayerClimbing); ступенью из воды — только без лазания.
             // Нырок у берега — вниз, а не на берег.
-            bool canStepFromWater = isAfloat && canJump == false && IsDiving(input, capabilities.CanMove) == false;
+            bool canStepFromWater = isAfloat
+                && canJump == false
+                && IsDiving(input, capabilities.CanMove) == false
+                && settings.Climb == null;
             movement = WithStepUp(movement, body, world, capabilities.CanMove, canStepFromWater);
             bool isFalling = movement.IsGrounded == false && movement.IsSteppingUp == false && isHeldByWater == false;
 

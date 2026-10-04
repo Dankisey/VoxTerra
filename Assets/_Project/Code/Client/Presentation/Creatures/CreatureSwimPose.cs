@@ -5,11 +5,12 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Плывущее существо: корпус задирает нос, передние лапы гребут по кругу, задние толкают назад.</summary>
+    /// <summary>Плывущее существо: корпус задирает нос, лапы гребут по-собачьи.</summary>
     /// <remarks>
     /// Накладывается после обычных стоп: таз и стопы ставятся заново абсолютно, поэтому слой не копится
     /// и снимать его не нужно. Гребок идёт по времени и чаще на скорости — опоры, от которой мерить шаги,
-    /// в воде нет. Лапы одного пояса в противофазе, пояса — со сдвигом на четверть, как у бегущего зверя.
+    /// в воде нет. Каждая лапа идёт по кругу: вверху вперёд, внизу назад — это толчок; передние гребут перед
+    /// грудью. Лапы пояса в противофазе, а по диагонали — вместе, как у плывущей собаки.
     /// </remarks>
     public sealed class CreatureSwimPose
     {
@@ -18,7 +19,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         private const float MIN_SECONDS = 0.01f;
         private const float ONE_CYCLE = 1f;
         private const float HALF_CYCLE = 0.5f;
-        private const float QUARTER_CYCLE = 0.25f;
         private const float FULL_TURN = 2f * math.PI;
         private const int FRONT_PAIR = 0;
         private const int LEGS_PER_PAIR = 2;
@@ -90,12 +90,17 @@ namespace _Project.Code.Client.Presentation.Creatures
         {
             int pair = leg / LEGS_PER_PAIR;
             bool isRightSide = leg % LEGS_PER_PAIR == 1;
-            float shift = (isRightSide ? HALF_CYCLE : NO_WEIGHT) + pair * QUARTER_CYCLE;
+            float shift = (isRightSide ? HALF_CYCLE : NO_WEIGHT) + (pair == FRONT_PAIR ? NO_WEIGHT : HALF_CYCLE);
             float cycle = FULL_TURN * (_phase + shift);
-            float strength = Mathf.Lerp(HALF_CYCLE, FULL_WEIGHT, _moveShare);
+            float strength = Mathf.Lerp(settings.IdlePaddleShare, FULL_WEIGHT, _moveShare);
 
+            // Минус у косинуса: пока лапа вверху (синус больше нуля), она идёт вперёд, внизу — толкает назад.
             if (pair == FRONT_PAIR)
-                return new Vector3(0f, settings.FrontLift * math.sin(cycle), settings.FrontReach * math.cos(cycle)) * strength;
+            {
+                Vector3 frontCircle = new Vector3(0f, settings.FrontLift * math.sin(cycle), -settings.FrontReach * math.cos(cycle));
+
+                return Vector3.forward * settings.FrontForward + frontCircle * strength;
+            }
 
             return new Vector3(0f, settings.HindLift * math.max(math.sin(cycle), 0f), -settings.HindKick * math.cos(cycle)) * strength;
         }

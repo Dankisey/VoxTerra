@@ -68,6 +68,7 @@ MonoBehaviour:
   _swimPose:
     _enterSeconds: 0.2
     _exitSeconds: 0.25
+    _actionBlendSeconds: 0.15
     _treadLeanDegrees: 12
     _surfaceMaxLeanDegrees: 70
     _fullStrokeSpeed: 2.5
@@ -81,7 +82,6 @@ MonoBehaviour:
     _handSide: 0.25
     _treadHandForward: 0.35
     _treadHandSweep: 0.15
-    _legStretchShare: 0.9
     _kickAmplitude: 0.18
     _treadKickAmplitude: 0.1
     _kicksPerStroke: 2

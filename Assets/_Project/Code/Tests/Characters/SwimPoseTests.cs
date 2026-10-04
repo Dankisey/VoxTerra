@@ -131,6 +131,37 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
+        public void Strike_KeepsTheLegsKicking()
+        {
+            SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, FULL_ACTION, SETTLE_FRAMES);
+            float lowest = float.MaxValue;
+            float highest = float.MinValue;
+
+            for (int frame = 0; frame < SETTLE_FRAMES; frame++)
+            {
+                SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, FULL_ACTION, 1);
+                float foot = AlongBelly(CreatureBone.LeftFoot);
+                lowest = Mathf.Min(lowest, foot);
+                highest = Mathf.Max(highest, foot);
+            }
+
+            Assert.That(_pose.LegsWeight, Is.EqualTo(1f));
+            Assert.That(highest - lowest, Is.GreaterThan(_settings.KickAmplitude), "ноги бьют и во время удара");
+        }
+
+        [Test]
+        public void StrikeStart_StraightensTheBodyGradually()
+        {
+            SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, NO_ACTION, SETTLE_FRAMES);
+            float before = _pose.Weight;
+
+            SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, FULL_ACTION, 1);
+
+            Assert.That(before, Is.EqualTo(1f));
+            Assert.That(_pose.Weight, Is.GreaterThan(0.9f), "за один кадр корпус почти не выпрямляется");
+        }
+
+        [Test]
         public void RestorePose_LeavesNoTrace()
         {
             Transform root = _rig.transform;
@@ -167,18 +198,36 @@ namespace _Project.Code.Tests.Characters
             Transform frontPaw = wolf.Rig.BoneOf(wolf.FootBones[0]);
             float lowest = float.MaxValue;
             float highest = float.MinValue;
+            Vector3 previous = Vector3.zero;
+            int forwardWhileHigh = 0;
+            int backwardWhileHigh = 0;
 
-            for (int frame = 0; frame < SETTLE_FRAMES; frame++)
+            for (int frame = 0; frame < SETTLE_FRAMES * 2; frame++)
             {
                 CreaturePoser.Pose(wolf, true, FRAME, _world, isSwimming: true);
 
                 Vector3 local = wolf.Root.transform.InverseTransformPoint(frontPaw.position);
-                lowest = Mathf.Min(lowest, local.y);
-                highest = Mathf.Max(highest, local.y);
+                bool isSettled = frame >= SETTLE_FRAMES;
+
+                if (isSettled)
+                {
+                    lowest = Mathf.Min(lowest, local.y);
+                    highest = Mathf.Max(highest, local.y);
+                    bool isHigh = local.y > (lowest + highest) * 0.5f;
+                    float forwardStep = local.z - previous.z;
+
+                    if (isHigh && forwardStep > 0f)
+                        forwardWhileHigh++;
+                    else if (isHigh && forwardStep < 0f)
+                        backwardWhileHigh++;
+                }
+
+                previous = local;
             }
 
             Assert.That(wolf.Swim.Weight, Is.EqualTo(1f));
-            Assert.That(highest - lowest, Is.GreaterThan(species.Swim.FrontLift * 0.5f), "передняя лапа гребёт вверх-вниз");
+            Assert.That(highest - lowest, Is.GreaterThan(species.Swim.FrontLift), "передняя лапа гребёт вверх-вниз");
+            Assert.That(forwardWhileHigh, Is.GreaterThan(backwardWhileHigh * 2), "вверху лапа идёт вперёд, гребок — внизу назад");
         }
 
         private void SwimFrames(Vector3 velocity, bool isHeadUnderWater, float actionWeight, int frames)
@@ -201,6 +250,15 @@ namespace _Project.Code.Tests.Characters
             Vector3 torso = (Bone(CreatureBone.Neck).position - hips).normalized;
 
             return Vector3.Dot(Bone(bone).position - hips, torso);
+        }
+
+        /// <summary>Где кость по оси «живот — спина» корпуса, в метрах от таза.</summary>
+        private float AlongBelly(CreatureBone bone)
+        {
+            Vector3 hips = Bone(CreatureBone.Hips).position;
+            Vector3 belly = Bone(CreatureBone.Hips).rotation * Quaternion.Inverse(_rig.RestRotationOf(CreatureBone.Hips)) * Vector3.forward;
+
+            return Vector3.Dot(Bone(bone).position - hips, belly);
         }
 
         /// <summary>Наклон корпуса от вертикали: от таза к шее, без поворота головы.</summary>

@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -57,19 +58,16 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         /// <summary>Возвращает <c>true</c>, когда снаряд пора убрать по страховочному сроку.</summary>
+        /// <remarks>Торможение водой задано на тик симуляции; на кадр оно пересчитывается степенью доли тиков в кадре.</remarks>
         public bool Advance(float deltaTime, IWorld world)
         {
-            bool feelsWater = _definition != null;
-            bool isInWater = feelsWater && ProjectileMotion.IsInWater(world, _arcPosition);
-            float gravity = isInWater ? _gravity * _definition.WaterGravityScale : _gravity;
+            bool isInWater = _definition != null && ProjectileMotion.IsInWater(world, _arcPosition);
 
-            _velocity.y += gravity * deltaTime;
+            if (isInWater)
+                _velocity *= Mathf.Pow(_definition.WaterSpeedKeptPerTick, deltaTime * SimulationTime.TICK_RATE);
+
+            _velocity.y += _gravity * deltaTime;
             _arcPosition += _velocity * deltaTime;
-
-            bool hasEnteredWater = feelsWater && isInWater == false && ProjectileMotion.IsInWater(world, _arcPosition);
-
-            if (hasEnteredWater)
-                _velocity *= _definition.WaterSpeedShare;
 
             _elapsedSeconds += deltaTime;
             _remainingSeconds -= deltaTime;

@@ -15,13 +15,13 @@ namespace _Project.Code.Server.Net.Systems
     /// Однотиковые <c>DamageApplied</c> и <c>DamageParried</c> видны здесь до cleanup.
     /// Про попадание система не решает: геометрию, PvP и здоровье к этому моменту уже проверил сервер.
     /// В цифру уходит полная сила удара, а не списанное здоровье: на добивании иначе атакующий
-    /// видел бы одно число, а жертва и зрители — другое.
+    /// видел бы одно число, а жертва и зрители — другое. Урон без источника — утопление — тоже
+    /// рассылается: без сообщения у жертвы не было ни вспышки, ни цифры.
     /// </remarks>
     public sealed class SynchronizeCombatFeedbackSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
         private const float IMPACT_HEIGHT_SHARE = 0.55f;
-        private const uint NO_SOURCE = 0u;
 
         private readonly List<GameEntity> _appliedBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _parriedBuffer = new(INITIAL_BUFFER_CAPACITY);
@@ -56,10 +56,6 @@ namespace _Project.Code.Server.Net.Systems
         private void AnnounceDamage(GameEntity entity)
         {
             DamageRequestComponent request = entity.damageRequest;
-
-            if (request.SourceNetworkId == NO_SOURCE)
-                return;
-
             Vector3 impactPosition = ImpactPositionOn(request.TargetNetworkId);
             Vector3 impactDirection = ImpactDirection(request.SourceNetworkId, request.TargetNetworkId);
             bool isPredictedByOwner = IsPredictedByOwner(request.SourceKind, request.DefinitionId);

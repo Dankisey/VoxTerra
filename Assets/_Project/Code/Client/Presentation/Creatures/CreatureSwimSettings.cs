@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Как плывёт четвероногое: нос над водой, передние лапы гребут по кругу, задние толкают назад.</summary>
+    /// <summary>Как плывёт четвероногое: нос над водой, лапы гребут по кругу — вверху вперёд, внизу назад.</summary>
     [Serializable]
     public sealed class CreatureSwimSettings
     {
@@ -25,6 +25,9 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Tooltip("Speed at which the paddling is fastest, in m/s.")]
         [SerializeField, Min(0.1f)] private float _fullPaddleSpeed = 4f;
 
+        [Tooltip("How far ahead of their rest place the front paws paddle, in meters: in front of the chest.")]
+        [SerializeField, Min(0f)] private float _frontForward = 0.12f;
+
         [Tooltip("How far a front paw reaches forward and back in its circle, in meters.")]
         [SerializeField, Min(0f)] private float _frontReach = 0.22f;
 
@@ -37,15 +40,20 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Tooltip("How high a hind paw lifts while it comes forward again, in meters.")]
         [SerializeField, Min(0f)] private float _hindLift = 0.08f;
 
+        [Tooltip("Share of the full paddle a creature keeps while staying in place.")]
+        [SerializeField, Range(0f, 1f)] private float _idlePaddleShare = 0.75f;
+
         public float EnterSeconds => _enterSeconds;
         public float ExitSeconds => _exitSeconds;
         public float NoseUpDegrees => _noseUpDegrees;
         public float PaddleSeconds => _paddleSeconds;
         public float IdlePaddleSeconds => _idlePaddleSeconds;
         public float FullPaddleSpeed => _fullPaddleSpeed;
+        public float FrontForward => _frontForward;
         public float FrontReach => _frontReach;
         public float FrontLift => _frontLift;
         public float HindKick => _hindKick;
         public float HindLift => _hindLift;
+        public float IdlePaddleShare => _idlePaddleShare;
     }
 }

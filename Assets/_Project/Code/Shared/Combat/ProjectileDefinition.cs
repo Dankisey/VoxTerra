@@ -15,8 +15,9 @@ namespace _Project.Code.Shared.Combat
         private const int DEFAULT_LIFETIME_TICKS = 90;
         private const float DEFAULT_MAX_SUBSTEP = 0.5f;
         private const bool HITS_CHARACTERS_BY_DEFAULT = true;
-        private const float DEFAULT_WATER_SPEED_SHARE = 0.5f;
-        private const float DEFAULT_WATER_GRAVITY_SCALE = 2f;
+        /// <summary>Как стрела Minecraft: там вода оставляет 60% скорости за тик при 20 тиках в секунду, у нас 30.</summary>
+        private const float DEFAULT_WATER_SPEED_KEPT_PER_TICK = 0.711f;
+
         private const float DEFAULT_WATER_DAMAGE_SHARE = 0.5f;
 
         /// <summary>Доли, при которых вода снаряд не трогает.</summary>
@@ -41,11 +42,8 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private bool _hitsCharacters = HITS_CHARACTERS_BY_DEFAULT;
 
         [Header("Water")]
-        [Tooltip("Share of its speed the projectile keeps when it flies into water. One ignores water, like a harpoon.")]
-        [Range(0f, 1f)] [SerializeField] private float _waterSpeedShare = DEFAULT_WATER_SPEED_SHARE;
-
-        [Tooltip("How many times stronger gravity pulls the projectile down in water. One ignores water.")]
-        [Min(0f)] [SerializeField] private float _waterGravityScale = DEFAULT_WATER_GRAVITY_SCALE;
+        [Tooltip("Share of its speed the projectile keeps each tick in water, as in Minecraft: an arrow almost stops within a third of a second and sinks. One ignores water, like a harpoon.")]
+        [Range(0f, 1f)] [SerializeField] private float _waterSpeedKeptPerTick = DEFAULT_WATER_SPEED_KEPT_PER_TICK;
 
         [Tooltip("Share of its damage a hit from inside water deals. One ignores water.")]
         [Min(0f)] [SerializeField] private float _waterDamageShare = DEFAULT_WATER_DAMAGE_SHARE;
@@ -66,11 +64,8 @@ namespace _Project.Code.Shared.Combat
         public bool HitsCharacters => _hitsCharacters;
         public IReadOnlyList<CombatEffectData> ImpactEffects => _impactEffects;
 
-        /// <summary>Сколько скорости остаётся, когда снаряд влетает в воду.</summary>
-        public float WaterSpeedShare => _waterSpeedShare;
-
-        /// <summary>Во сколько раз гравитация сильнее в воде.</summary>
-        public float WaterGravityScale => _waterGravityScale;
+        /// <summary>Сколько скорости остаётся за каждый тик в воде.</summary>
+        public float WaterSpeedKeptPerTick => _waterSpeedKeptPerTick;
 
         /// <summary>Доля урона попадания из воды.</summary>
         public float WaterDamageShare => _waterDamageShare;
@@ -116,11 +111,10 @@ namespace _Project.Code.Shared.Combat
             return this;
         }
 
-        /// <summary>Вода не гасит снаряд: ни скорость, ни падение, ни урон. Например, гарпун.</summary>
+        /// <summary>Вода не гасит снаряд: ни скорость, ни урон. Например, гарпун.</summary>
         public ProjectileDefinition WithoutWaterDrag()
         {
-            _waterSpeedShare = UNTOUCHED_BY_WATER;
-            _waterGravityScale = UNTOUCHED_BY_WATER;
+            _waterSpeedKeptPerTick = UNTOUCHED_BY_WATER;
             _waterDamageShare = UNTOUCHED_BY_WATER;
 
             return this;
