@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Gameplay.Features.Navigation.Systems;
 using _Project.Code.Shared.Navigation;
+using _Project.Code.Shared.World;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -17,9 +18,11 @@ namespace _Project.Code.Tests.Navigation
         private const uint REQUEST_TICK = 10u;
         private const int SEARCH_TICK = 12;
         private const uint FIRST_NETWORK_ID = 100u;
+        private const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
 
         private MovementTestWorld _world;
         private PathSearchSettings _settings;
+        private ParallelPathfinder _pathfinder;
         private FindRequestedPathsSystem _system;
 
         [SetUp]
@@ -28,13 +31,15 @@ namespace _Project.Code.Tests.Navigation
             _world = new MovementTestWorld();
             _settings = ScriptableObject.CreateInstance<PathSearchSettings>();
             _settings.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
-            _system = new FindRequestedPathsSystem(_world.Contexts, _world, _settings);
+            _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables);
+            _system = new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _settings);
             _world.Game.SetSimulationTick(SEARCH_TICK);
         }
 
         [TearDown]
         public void TearDown()
         {
+            _pathfinder.Dispose();
             _world.Dispose();
             Object.DestroyImmediate(_settings);
         }
@@ -91,6 +96,30 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(waypoints.Length, Is.GreaterThanOrEqualTo(2));
             Assert.That(waypoints[waypoints.Length - 1].Feet, Is.EqualTo(requester.path.Goal));
             Assert.That(requester.path.Failure, Is.EqualTo(PathFailure.None));
+        }
+
+        [Test]
+        public void PackWithOneGoal_EveryMemberGetsAPathToIt()
+        {
+            _settings.ApplyForAuthoring(MAX_VISITED_NODES, REQUESTERS);
+            _world.PlaceWall(new int3(6, GROUND, -6), new int3(6, GROUND + 2, 12), BlockType.Stone);
+            float3 sharedGoal = MovementTestWorld.GroundPosition(12.5f, 2.5f);
+            GameEntity[] pack = new GameEntity[REQUESTERS];
+
+            for (int lane = 0; lane < REQUESTERS; lane++)
+            {
+                pack[lane] = CreateRequester(lane, REQUEST_TICK);
+                pack[lane].ReplaceFindPathSelfRequest(sharedGoal, REQUEST_TICK);
+            }
+
+            _system.Execute();
+
+            foreach (GameEntity member in pack)
+            {
+                PathWaypoint[] waypoints = member.path.Waypoints;
+                Assert.That(member.path.ReachesGoal, Is.True);
+                Assert.That(waypoints[waypoints.Length - 1].Feet, Is.EqualTo(sharedGoal));
+            }
         }
 
         private GameEntity CreateRequester(int lane, uint requestedAtTick)

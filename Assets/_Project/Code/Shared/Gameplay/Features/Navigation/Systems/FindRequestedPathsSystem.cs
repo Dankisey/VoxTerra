@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Navigation;
-using _Project.Code.Shared.World;
 using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
@@ -9,26 +8,25 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
     /// <summary>Ищет пути по запросам, не больше заданного числа за тик; остальные запросы ждут.</summary>
     /// <remarks>
     /// Порядок — сначала старшие запросы, при равном тике по <c>NetworkId</c>: от него зависит, кто ждёт,
-    /// а порядок создания Entitas для этого не годится. Найденный путь заменяет прежний; запрос снимается.
+    /// а порядок создания Entitas для этого не годится. Сам поиск — сервис <see cref="ParallelPathfinder"/>:
+    /// параллельные задания и общий след стаи — его забота, система только выбирает запросы и пишет итог.
     /// </remarks>
     public sealed class FindRequestedPathsSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
 
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
-        private readonly List<PathWaypoint> _waypoints = new List<PathWaypoint>();
+        private readonly List<PathQuery> _queries = new List<PathQuery>(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _oldestFirst = CompareRequests;
-        private readonly VoxelPathfinder _pathfinder = new VoxelPathfinder();
-        private readonly PathSearchResult _result = new PathSearchResult();
         private readonly GameContext _game;
-        private readonly IWorld _world;
+        private readonly ParallelPathfinder _pathfinder;
         private readonly PathSearchSettings _settings;
         private readonly IGroup<GameEntity> _requests;
 
-        public FindRequestedPathsSystem(Contexts contexts, IWorld world, PathSearchSettings settings)
+        public FindRequestedPathsSystem(Contexts contexts, ParallelPathfinder pathfinder, PathSearchSettings settings)
         {
             _game = contexts.game;
-            _world = world;
+            _pathfinder = pathfinder;
             _settings = settings;
             _requests = _game.GetGroup(GameMatcher.AllOf(
                     GameMatcher.FindPathSelfRequest,
@@ -48,27 +46,33 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
 
             requesters.Sort(_oldestFirst);
             int searches = Math.Min(requesters.Count, _settings.SearchesPerTick);
+            _queries.Clear();
+
+            for (int index = 0; index < searches; index++)
+                _queries.Add(QueryOf(requesters[index]));
+
+            _pathfinder.FindAll(_queries);
             uint tick = (uint)_game.simulationTick.Value;
 
             for (int index = 0; index < searches; index++)
-                FindPath(requesters[index], tick);
+                WritePath(requesters[index], index, tick);
         }
 
-        private void FindPath(GameEntity entity, uint tick)
+        private PathQuery QueryOf(GameEntity entity)
         {
-            FindPathSelfRequestComponent request = entity.findPathSelfRequest;
-            PathAgent agent = entity.pathAgent.Value;
-            PathQuery query = PathQuery.Create(agent, entity.position.Value, request.Goal, _settings.MaxVisitedNodes);
+            return PathQuery.Create(entity.pathAgent.Value, entity.position.Value, entity.findPathSelfRequest.Goal, _settings.MaxVisitedNodes);
+        }
 
-            _pathfinder.Find(_world, query, _result);
-            PathSmoother.Smooth(_world, agent, _result, _waypoints);
+        private void WritePath(GameEntity entity, int index, uint tick)
+        {
+            PathSearchSummary summary = _pathfinder.SummaryAt(index);
 
             entity.ReplacePath(
-                _waypoints.ToArray(),
-                request.Goal,
-                _result.ReachesGoal,
-                _result.Failure,
-                _result.VisitedNodes,
+                _pathfinder.WaypointsAt(index),
+                entity.findPathSelfRequest.Goal,
+                summary.ReachesGoal,
+                summary.Failure,
+                summary.VisitedNodes,
                 tick
             );
             entity.RemoveFindPathSelfRequest();

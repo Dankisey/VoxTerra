@@ -13,4 +13,4 @@ MonoBehaviour:
   m_Name: PathSearchSettings
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Navigation.PathSearchSettings
   _maxVisitedNodes: 1000
-  _searchesPerTick: 2
+  _searchesPerTick: 8

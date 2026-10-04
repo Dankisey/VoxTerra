@@ -174,6 +174,7 @@ namespace _Project.Code.EntryPoint.Installers
         {
             Container.Bind<MobSettings>().FromInstance(_mobSettings).AsSingle();
             Container.Bind<PathSearchSettings>().FromInstance(_pathSearchSettings).AsSingle();
+            Container.BindInterfacesAndSelfTo<ParallelPathfinder>().AsSingle();
             Container.Bind<MobEntityFactory>().AsSingle();
             Container.Bind<MobFactory>().AsSingle();
 

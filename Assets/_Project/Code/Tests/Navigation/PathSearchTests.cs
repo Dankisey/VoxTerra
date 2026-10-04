@@ -9,7 +9,7 @@ namespace _Project.Code.Tests.Navigation
 {
     /// <summary>Путь проходим теми же коробками, что у движения, учитывает габарит, цену воды и способности вида.</summary>
     [TestFixture]
-    public sealed class VoxelPathfinderTests
+    public sealed class PathSearchTests
     {
         private const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
         private const int SURFACE = MovementTestWorld.FLAT_SURFACE_HEIGHT;
@@ -22,20 +22,21 @@ namespace _Project.Code.Tests.Navigation
         private const float WIDE_HEIGHT = 2.5f;
 
         private MovementTestWorld _world;
-        private VoxelPathfinder _pathfinder;
+        private ParallelPathfinder _pathfinder;
         private PathSearchResult _result;
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _pathfinder = new VoxelPathfinder();
+            _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables);
             _result = new PathSearchResult();
         }
 
         [TearDown]
         public void TearDown()
         {
+            _pathfinder.Dispose();
             _world.Dispose();
         }
 
@@ -160,7 +161,8 @@ namespace _Project.Code.Tests.Navigation
             List<int3> first = new List<int3>(_result.Cells);
 
             Find(wolf, Feet(-3, 2), Feet(12, -7));
-            new VoxelPathfinder().Find(_world, Query(wolf, Feet(0, 0), Feet(10, 0)), _result);
+            using (ParallelPathfinder freshPathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables))
+                freshPathfinder.Find(Query(wolf, Feet(0, 0), Feet(10, 0)), _result);
 
             Assert.That(_result.Cells, Is.EqualTo(first));
         }
@@ -238,7 +240,7 @@ namespace _Project.Code.Tests.Navigation
 
         private void Find(PathAgent agent, float3 start, float3 goal, int maxVisitedNodes = WHOLE_WORLD_NODES)
         {
-            _pathfinder.Find(_world, Query(agent, start, goal, maxVisitedNodes), _result);
+            _pathfinder.Find(Query(agent, start, goal, maxVisitedNodes), _result);
         }
 
         private static PathQuery Query(PathAgent agent, float3 start, float3 goal, int maxVisitedNodes = WHOLE_WORLD_NODES)

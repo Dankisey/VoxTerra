@@ -17,22 +17,21 @@ namespace _Project.Code.Tests.Navigation
         private const float LINE_CHECK_STEP = 0.05f;
 
         private MovementTestWorld _world;
-        private VoxelPathfinder _pathfinder;
+        private ParallelPathfinder _pathfinder;
         private PathSearchResult _result;
-        private List<PathWaypoint> _waypoints;
 
         [SetUp]
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _pathfinder = new VoxelPathfinder();
+            _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables);
             _result = new PathSearchResult();
-            _waypoints = new List<PathWaypoint>();
         }
 
         [TearDown]
         public void TearDown()
         {
+            _pathfinder.Dispose();
             _world.Dispose();
         }
 
@@ -42,8 +41,8 @@ namespace _Project.Code.Tests.Navigation
             FindAndSmooth(Feet(0, 0), Feet(12, 5));
 
             Assert.That(_result.Cells.Count, Is.GreaterThan(2));
-            Assert.That(_waypoints.Count, Is.EqualTo(2), "лесенка клеток сводится к одной прямой");
-            Assert.That(_waypoints[1].Feet, Is.EqualTo(Feet(12, 5)));
+            Assert.That(_result.Waypoints.Count, Is.EqualTo(2), "лесенка клеток сводится к одной прямой");
+            Assert.That(_result.Waypoints[1].Feet, Is.EqualTo(Feet(12, 5)));
         }
 
         [Test]
@@ -53,11 +52,11 @@ namespace _Project.Code.Tests.Navigation
 
             FindAndSmooth(Feet(0, 0), Feet(10, 0));
 
-            Assert.That(_waypoints.Count, Is.LessThan(_result.Cells.Count));
-            Assert.That(_waypoints.Count, Is.GreaterThan(2), "через стену прямой нет");
+            Assert.That(_result.Waypoints.Count, Is.LessThan(_result.Cells.Count));
+            Assert.That(_result.Waypoints.Count, Is.GreaterThan(2), "через стену прямой нет");
 
-            for (int index = 1; index < _waypoints.Count; index++)
-                AssertWalkable(_waypoints[index - 1].Feet, _waypoints[index].Feet);
+            for (int index = 1; index < _result.Waypoints.Count; index++)
+                AssertWalkable(_result.Waypoints[index - 1].Feet, _result.Waypoints[index].Feet);
         }
 
         [Test]
@@ -67,10 +66,10 @@ namespace _Project.Code.Tests.Navigation
 
             FindAndSmooth(Feet(0, 3), new float3(12.5f, GROUND + 1, 0.5f));
 
-            int stepUp = _waypoints.FindIndex(waypoint => waypoint.Move == PathMove.StepUp);
+            int stepUp = _result.Waypoints.FindIndex(waypoint => waypoint.Move == PathMove.StepUp);
             Assert.That(stepUp, Is.GreaterThan(0));
-            float3 before = _waypoints[stepUp - 1].Feet;
-            float3 after = _waypoints[stepUp].Feet;
+            float3 before = _result.Waypoints[stepUp - 1].Feet;
+            float3 after = _result.Waypoints[stepUp].Feet;
             Assert.That(after.y - before.y, Is.EqualTo(1f), "ступень начинается из соседней клетки внизу");
             Assert.That(math.distance(before.xz, after.xz), Is.LessThanOrEqualTo(math.SQRT2 + 0.001f));
         }
@@ -78,8 +77,7 @@ namespace _Project.Code.Tests.Navigation
         private void FindAndSmooth(float3 start, float3 goal)
         {
             PathAgent wolf = Wolf();
-            _pathfinder.Find(_world, PathQuery.Create(wolf, start, goal, MAX_VISITED_NODES), _result);
-            PathSmoother.Smooth(_world, wolf, _result, _waypoints);
+            _pathfinder.Find(PathQuery.Create(wolf, start, goal, MAX_VISITED_NODES), _result);
 
             Assert.That(_result.ReachesGoal, Is.True);
         }

@@ -1,73 +1,96 @@
-using System.Collections.Generic;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
+using Unity.Collections;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
     /// <summary>Куда тело может пойти из клетки: шаг, ступень, сход, прыжок через разрыв, вскарабкивание.</summary>
     /// <remarks>
-    /// Проходимость читается теми же <see cref="VoxelBox.IsBlocked"/> и <see cref="VoxelBox.IsSupported"/>,
-    /// что у движения, и прямо из мира, без кэша: кэш пришлось бы сбрасывать на каждую правку блока.
+    /// Проходимость читается теми же <see cref="VoxelBox.IsBlocked{TBlocks}"/> и <see cref="VoxelBox.IsSupported{TBlocks}"/>,
+    /// что у движения, и прямо из мира, без постоянного кэша: кэш пришлось бы сбрасывать на каждую правку блока.
     /// По диагонали тело идёт, только если обе прямые соседние клетки свободны: иначе оно срезало бы угол
     /// блока и упёрлось бы в него. Прыжок и вскарабкивание — только по прямой: так их проще проверить,
-    /// а диагональ складывается из двух ходов.
+    /// а диагональ складывается из двух ходов. Код работает и в задании Burst, поэтому без managed-массивов.
     /// </remarks>
     public static class PathStepRules
     {
+        public const int DIRECTION_COUNT = 8;
+
         /// <summary>На сколько блоков вокруг тела вода делает клетку кромкой.</summary>
         private const int WATER_EDGE_REACH = 1;
 
-        private static readonly int3 Up = new int3(0, 1, 0);
+        private static int3 Up => new int3(0, 1, 0);
 
-        /// <summary>Порядок постоянный: от него зависит, какой из равных по цене путей найдётся.</summary>
-        private static readonly int3[] Directions =
+        /// <summary>Направление хода по номеру; порядок постоянный — от него зависит, какой из равных путей найдётся.</summary>
+        public static int3 DirectionAt(int index)
         {
-            new int3(0, 0, 1),
-            new int3(1, 0, 0),
-            new int3(0, 0, -1),
-            new int3(-1, 0, 0),
-            new int3(1, 0, 1),
-            new int3(1, 0, -1),
-            new int3(-1, 0, -1),
-            new int3(-1, 0, 1)
-        };
+            switch (index)
+            {
+                case 0:
+                    return new int3(0, 0, 1);
+
+                case 1:
+                    return new int3(1, 0, 0);
+
+                case 2:
+                    return new int3(0, 0, -1);
+
+                case 3:
+                    return new int3(-1, 0, 0);
+
+                case 4:
+                    return new int3(1, 0, 1);
+
+                case 5:
+                    return new int3(1, 0, -1);
+
+                case 6:
+                    return new int3(-1, 0, -1);
+
+                default:
+                    return new int3(-1, 0, 1);
+            }
+        }
 
         /// <summary>Тело помещается в клетке и стоит на опоре.</summary>
-        public static bool IsStandable(IWorld world, PathAgent agent, int3 cell)
+        public static bool IsStandable<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
+            where TBlocks : IBlockReader
         {
-            return HasRoom(world, agent, cell) && IsSupported(world, agent, cell);
+            return HasRoom(blocks, agent, cell) && IsSupported(blocks, agent, cell);
         }
 
         /// <summary>Тело помещается в клетке, ни во что не упираясь.</summary>
-        public static bool HasRoom(IWorld world, PathAgent agent, int3 cell)
+        public static bool HasRoom<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
+            where TBlocks : IBlockReader
         {
             float3 feet = PathFootprint.FeetOf(cell, agent.Width);
 
-            return VoxelBox.IsBlocked(world, feet, agent.Radius, agent.Height, out _, out _) == false;
+            return VoxelBox.IsBlocked(blocks, feet, agent.Radius, agent.Height, out _, out _) == false;
         }
 
         /// <summary>Под телом в клетке есть на что встать.</summary>
-        public static bool IsSupported(IWorld world, PathAgent agent, int3 cell)
+        public static bool IsSupported<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
+            where TBlocks : IBlockReader
         {
             float3 feet = PathFootprint.FeetOf(cell, agent.Width);
 
-            return VoxelBox.IsSupported(world, feet, agent.Radius);
+            return VoxelBox.IsSupported(blocks, feet, agent.Radius);
         }
 
         /// <summary>Надбавка за то, что ступни в этой клетке; <c>false</c> — виду туда нельзя.</summary>
-        public static bool TryGetEntryCost(IWorld world, PathAgent agent, int3 cell, out float cost)
+        public static bool TryGetEntryCost<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell, out float cost)
+            where TBlocks : IBlockReader
         {
             float3 feet = PathFootprint.FeetOf(cell, agent.Width);
             int2 footprintMin = FootprintMinOf(feet, agent.Radius);
             int2 footprintMax = FootprintMaxOf(feet, agent.Radius);
-
             int2 nearMin = footprintMin - WATER_EDGE_REACH;
             int2 nearMax = footprintMax + WATER_EDGE_REACH;
-            bool isInWater = HasWater(world, footprintMin, footprintMax, cell.y);
+            bool isInWater = HasWater(blocks, footprintMin, footprintMax, cell.y);
 
             // Берег стоит над рекой: вода у кромки бывает и на уровне ступней, и на уровне опоры.
-            bool isNearWater = HasWater(world, nearMin, nearMax, cell.y) || HasWater(world, nearMin, nearMax, cell.y - 1);
+            bool isNearWater = HasWater(blocks, nearMin, nearMax, cell.y) || HasWater(blocks, nearMin, nearMax, cell.y - 1);
 
             if (isInWater)
                 cost = agent.Costs.Water;
@@ -80,40 +103,42 @@ namespace _Project.Code.Shared.Navigation
         }
 
         /// <summary>Заполняет список всеми ходами из клетки.</summary>
-        public static void FindSteps(PathCellFacts cells, int3 from, List<PathStep> steps)
+        public static void FindSteps<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, NativeList<PathStep> steps)
+            where TBlocks : struct, IBlockReader
         {
             steps.Clear();
 
-            foreach (int3 direction in Directions)
-                AddStepsToward(cells, from, direction, steps);
+            for (int index = 0; index < DIRECTION_COUNT; index++)
+                AddStepsToward(ref cells, from, DirectionAt(index), steps);
         }
 
-        private static void AddStepsToward(PathCellFacts cells, int3 from, int3 direction, List<PathStep> steps)
+        private static void AddStepsToward<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
+            where TBlocks : struct, IBlockReader
         {
             int3 next = from + direction;
             bool isDiagonal = direction.x != 0 && direction.z != 0;
 
             if (cells.HasRoom(next) == false)
             {
-                TryAddRise(cells, from, direction, steps);
+                TryAddRise(ref cells, from, direction, steps);
 
                 return;
             }
 
-            if (isDiagonal && HasCornerRoom(cells, from, direction, 0) == false)
+            if (isDiagonal && HasCornerRoom(ref cells, from, direction, 0) == false)
                 return;
 
             if (cells.IsSupported(next))
             {
-                TryAdd(cells, next, PathMove.Walk, FlatLengthOf(direction), steps);
+                TryAdd(ref cells, next, PathMove.Walk, FlatLengthOf(direction), steps);
 
                 return;
             }
 
-            TryAddFall(cells, next, FlatLengthOf(direction), steps);
+            TryAddFall(ref cells, next, FlatLengthOf(direction), steps);
 
             if (isDiagonal == false)
-                TryAddJump(cells, from, direction, steps);
+                TryAddJump(ref cells, from, direction, steps);
         }
 
         /// <remarks>
@@ -121,7 +146,8 @@ namespace _Project.Code.Shared.Navigation
         /// головой не пускает ни на ступень, ни на стену. Первый свободный верх — тот, на который тело встанет;
         /// если он висит без опоры, подъёма нет.
         /// </remarks>
-        private static void TryAddRise(PathCellFacts cells, int3 from, int3 direction, List<PathStep> steps)
+        private static void TryAddRise<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
+            where TBlocks : struct, IBlockReader
         {
             PathAgent agent = cells.Agent;
             bool isDiagonal = direction.x != 0 && direction.z != 0;
@@ -140,22 +166,24 @@ namespace _Project.Code.Shared.Navigation
                 if (cells.HasRoom(top) == false)
                     continue;
 
-                if (isDiagonal && HasCornerRoom(cells, from, direction, rise) == false)
+                if (isDiagonal && HasCornerRoom(ref cells, from, direction, rise) == false)
                     return;
 
                 if (cells.IsSupported(top) == false)
                     return;
 
-                float length = math.sqrt(FlatLengthOf(direction) * FlatLengthOf(direction) + rise * rise);
+                float flatLength = FlatLengthOf(direction);
+                float length = math.sqrt(flatLength * flatLength + rise * rise);
                 float extra = isClimb ? agent.Costs.ClimbPerBlock * rise : agent.Costs.StepUp;
                 PathMove move = isClimb ? PathMove.Climb : PathMove.StepUp;
-                TryAdd(cells, top, move, length + extra, steps);
+                TryAdd(ref cells, top, move, length + extra, steps);
 
                 return;
             }
         }
 
-        private static void TryAddFall(PathCellFacts cells, int3 overEdge, float flatLength, List<PathStep> steps)
+        private static void TryAddFall<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 overEdge, float flatLength, NativeList<PathStep> steps)
+            where TBlocks : struct, IBlockReader
         {
             PathAgent agent = cells.Agent;
 
@@ -170,7 +198,7 @@ namespace _Project.Code.Shared.Navigation
                     continue;
 
                 float length = math.sqrt(flatLength * flatLength + drop * drop);
-                TryAdd(cells, below, PathMove.Fall, length + agent.Costs.FallPerBlock * drop, steps);
+                TryAdd(ref cells, below, PathMove.Fall, length + agent.Costs.FallPerBlock * drop, steps);
 
                 return;
             }
@@ -180,7 +208,8 @@ namespace _Project.Code.Shared.Navigation
         /// Над разрывом тело должно пройти на блок выше ступней: дугу прыжка граф не считает, а дальность
         /// у вида и так занижена. Посадка — ближайшая клетка на той же высоте.
         /// </remarks>
-        private static void TryAddJump(PathCellFacts cells, int3 from, int3 direction, List<PathStep> steps)
+        private static void TryAddJump<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
+            where TBlocks : struct, IBlockReader
         {
             PathAgent agent = cells.Agent;
 
@@ -200,13 +229,14 @@ namespace _Project.Code.Shared.Navigation
                 if (cells.IsStandable(landing) == false)
                     continue;
 
-                TryAdd(cells, landing, PathMove.Jump, distance + agent.Costs.Jump, steps);
+                TryAdd(ref cells, landing, PathMove.Jump, distance + agent.Costs.Jump, steps);
 
                 return;
             }
         }
 
-        private static void TryAdd(PathCellFacts cells, int3 to, PathMove move, float cost, List<PathStep> steps)
+        private static void TryAdd<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 to, PathMove move, float cost, NativeList<PathStep> steps)
+            where TBlocks : struct, IBlockReader
         {
             if (cells.TryGetEntryCost(to, out float entryCost) == false)
                 return;
@@ -214,7 +244,8 @@ namespace _Project.Code.Shared.Navigation
             steps.Add(new PathStep { To = to, Move = move, Cost = cost + entryCost });
         }
 
-        private static bool HasCornerRoom(PathCellFacts cells, int3 from, int3 direction, int rise)
+        private static bool HasCornerRoom<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, int rise)
+            where TBlocks : struct, IBlockReader
         {
             int3 alongX = from + new int3(direction.x, rise, 0);
             int3 alongZ = from + new int3(0, rise, direction.z);
@@ -229,13 +260,14 @@ namespace _Project.Code.Shared.Navigation
             return isDiagonal ? math.SQRT2 : 1f;
         }
 
-        private static bool HasWater(IWorld world, int2 min, int2 max, int y)
+        private static bool HasWater<TBlocks>(in TBlocks blocks, int2 min, int2 max, int y)
+            where TBlocks : IBlockReader
         {
             for (int z = min.y; z <= max.y; z++)
             {
                 for (int x = min.x; x <= max.x; x++)
                 {
-                    if (world.GetBlock(new int3(x, y, z)) == BlockType.Water)
+                    if (blocks.GetBlock(new int3(x, y, z)) == BlockType.Water)
                         return true;
                 }
             }

@@ -4,17 +4,19 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
     /// <summary>Коробка персонажа против воксельной сетки. Строится вверх от ступней.</summary>
+    /// <remarks>Обобщена по способу чтения блоков: те же проверки работают в системах и в задании Burst поиска пути.</remarks>
     public static class VoxelBox
     {
         /// <summary>Диапазон блоков отдаётся, чтобы знать, к какой грани возвращать персонажа.</summary>
-        public static bool IsBlocked(
-            IWorld world,
+        public static bool IsBlocked<TBlocks>(
+            in TBlocks world,
             float3 position,
             float halfWidth,
             float height,
             out int3 blockMin,
             out int3 blockMax
         )
+            where TBlocks : IBlockReader
         {
             RangeOf(position, halfWidth, height, out blockMin, out blockMax);
 
@@ -34,7 +36,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         }
 
         /// <remarks>Щупом вниз: признак из результата перемещения у стоящего персонажа мигал бы через тик.</remarks>
-        public static bool IsSupported(IWorld world, float3 position, float halfWidth)
+        public static bool IsSupported<TBlocks>(in TBlocks world, float3 position, float halfWidth)
+            where TBlocks : IBlockReader
         {
             int probeY = (int)math.floor(position.y - MovementConstants.GROUND_PROBE_DEPTH);
             int minX = (int)math.floor(position.x - halfWidth + MovementConstants.COLLISION_EPSILON);

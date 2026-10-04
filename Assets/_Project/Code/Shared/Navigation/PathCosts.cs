@@ -1,3 +1,5 @@
+using System;
+
 namespace _Project.Code.Shared.Navigation
 {
     /// <summary>Надбавки к цене пути сверх пройденных метров.</summary>
@@ -5,7 +7,7 @@ namespace _Project.Code.Shared.Navigation
     /// Надбавки только прибавляются к длине хода, поэтому цена хода не меньше его длины по прямой
     /// и эвристика поиска остаётся честной: путь не дороже найденного не теряется.
     /// </remarks>
-    public struct PathCosts
+    public struct PathCosts : IEquatable<PathCosts>
     {
         /// <summary>Отрицательная цена клетки — туда нельзя.</summary>
         public const float FORBIDDEN = -1f;
@@ -23,5 +25,15 @@ namespace _Project.Code.Shared.Navigation
 
         /// <summary>За сухую клетку рядом с водой.</summary>
         public float WaterEdge;
+
+        public bool Equals(PathCosts other)
+        {
+            return StepUp == other.StepUp
+                && FallPerBlock == other.FallPerBlock
+                && Jump == other.Jump
+                && ClimbPerBlock == other.ClimbPerBlock
+                && Water == other.Water
+                && WaterEdge == other.WaterEdge;
+        }
     }
 }

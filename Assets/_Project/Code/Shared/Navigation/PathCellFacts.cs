@@ -1,29 +1,30 @@
-using System.Collections.Generic;
 using _Project.Code.Shared.World;
+using Unity.Collections;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
     /// <summary>Ответы мира о клетках, запомненные на время одного поиска.</summary>
     /// <remarks>
-    /// Соседние клетки спрашивают об одной и той же клетке до восьми раз, а вода вокруг неё — это два
-    /// десятка чтений блоков. Память живёт один поиск и стирается перед следующим, поэтому правка блока
-    /// между поисками ничего не ломает: постоянного кэша проходимости нет.
+    /// В учебном A* проходимость клетки — одно чтение готовой сетки. Готовой сетки у нас нет: её пришлось бы
+    /// пересчитывать на каждую правку блока. Поэтому о клетке спрашивается мир — коробка тела, опора и вода
+    /// вокруг, до двух десятков чтений блоков, — а соседи спрашивают об одной клетке до восьми раз. Эта память
+    /// и есть такая сетка, но только для области одного поиска; перед следующим она стирается.
     /// </remarks>
-    public sealed class PathCellFacts
+    public struct PathCellFacts<TBlocks>
+        where TBlocks : struct, IBlockReader
     {
-        private readonly Dictionary<int3, Facts> _facts = new Dictionary<int3, Facts>();
+        private readonly TBlocks _blocks;
+        private NativeHashMap<int3, PathCellFact> _facts;
 
-        private IWorld _world;
-
-        public PathAgent Agent { get; private set; }
-
-        public void Begin(IWorld world, PathAgent agent)
+        public PathCellFacts(TBlocks blocks, PathAgent agent, NativeHashMap<int3, PathCellFact> facts)
         {
-            _facts.Clear();
-            _world = world;
+            _blocks = blocks;
+            _facts = facts;
             Agent = agent;
         }
+
+        public PathAgent Agent { get; }
 
         public bool IsStandable(int3 cell)
         {
@@ -32,68 +33,67 @@ namespace _Project.Code.Shared.Navigation
 
         public bool HasRoom(int3 cell)
         {
-            Facts facts = FactsOf(cell);
+            PathCellFact fact = FactOf(cell);
 
-            if ((facts.Known & Known.Room) == 0)
+            if ((fact.Known & PathCellFact.ROOM) == 0)
             {
-                facts.HasRoom = PathStepRules.HasRoom(_world, Agent, cell);
-                facts.Known |= Known.Room;
-                _facts[cell] = facts;
+                fact.HasRoom = PathStepRules.HasRoom(_blocks, Agent, cell);
+                fact.Known |= PathCellFact.ROOM;
+                _facts[cell] = fact;
             }
 
-            return facts.HasRoom;
+            return fact.HasRoom;
         }
 
         public bool IsSupported(int3 cell)
         {
-            Facts facts = FactsOf(cell);
+            PathCellFact fact = FactOf(cell);
 
-            if ((facts.Known & Known.Support) == 0)
+            if ((fact.Known & PathCellFact.SUPPORT) == 0)
             {
-                facts.IsSupported = PathStepRules.IsSupported(_world, Agent, cell);
-                facts.Known |= Known.Support;
-                _facts[cell] = facts;
+                fact.IsSupported = PathStepRules.IsSupported(_blocks, Agent, cell);
+                fact.Known |= PathCellFact.SUPPORT;
+                _facts[cell] = fact;
             }
 
-            return facts.IsSupported;
+            return fact.IsSupported;
         }
 
         /// <summary>Надбавка за клетку; <c>false</c> — виду туда нельзя.</summary>
         public bool TryGetEntryCost(int3 cell, out float cost)
         {
-            Facts facts = FactsOf(cell);
+            PathCellFact fact = FactOf(cell);
 
-            if ((facts.Known & Known.Cost) == 0)
+            if ((fact.Known & PathCellFact.COST) == 0)
             {
-                PathStepRules.TryGetEntryCost(_world, Agent, cell, out facts.EntryCost);
-                facts.Known |= Known.Cost;
-                _facts[cell] = facts;
+                PathStepRules.TryGetEntryCost(_blocks, Agent, cell, out fact.EntryCost);
+                fact.Known |= PathCellFact.COST;
+                _facts[cell] = fact;
             }
 
-            cost = facts.EntryCost;
+            cost = fact.EntryCost;
 
             return cost >= 0f;
         }
 
-        private Facts FactsOf(int3 cell)
+        private PathCellFact FactOf(int3 cell)
         {
-            return _facts.TryGetValue(cell, out Facts facts) ? facts : default(Facts);
+            return _facts.TryGetValue(cell, out PathCellFact fact) ? fact : default(PathCellFact);
         }
+    }
 
-        [System.Flags]
-        private enum Known : byte
-        {
-            Room = 1,
-            Support = 2,
-            Cost = 4
-        }
+    /// <summary>Что уже известно о клетке за этот поиск.</summary>
+    public struct PathCellFact
+    {
+        public const byte ROOM = 1;
+        public const byte SUPPORT = 2;
+        public const byte COST = 4;
 
-        private struct Facts
-        {
-            public Known Known;
-            public bool HasRoom;
-            public bool IsSupported;
-            public float EntryCost;
-        }
+        /// <summary>Какие ответы уже получены, флагами выше.</summary>
+        public byte Known;
+
+        public bool HasRoom;
+        public bool IsSupported;
+        public float EntryCost;
     }
 }

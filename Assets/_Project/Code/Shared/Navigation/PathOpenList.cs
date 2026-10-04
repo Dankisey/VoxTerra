@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+using Unity.Collections;
 
 namespace _Project.Code.Shared.Navigation
 {
@@ -8,23 +8,21 @@ namespace _Project.Code.Shared.Navigation
     /// и запросе поиск всегда находит один и тот же путь. Подешевевшая клетка кладётся заново,
     /// старая запись пропускается при выемке.
     /// </remarks>
-    internal sealed class PathOpenList
+    public struct PathOpenList
     {
-        private readonly List<Entry> _entries = new List<Entry>();
-
+        private NativeList<PathOpenEntry> _entries;
         private int _addedCount;
 
-        public int Count => _entries.Count;
-
-        public void Clear()
+        public PathOpenList(NativeList<PathOpenEntry> entries)
         {
+            _entries = entries;
             _entries.Clear();
             _addedCount = 0;
         }
 
         public void Add(int node, float cost, float estimate)
         {
-            Entry entry = new Entry
+            PathOpenEntry entry = new PathOpenEntry
             {
                 Node = node,
                 Cost = cost,
@@ -34,7 +32,7 @@ namespace _Project.Code.Shared.Navigation
 
             _addedCount++;
             _entries.Add(entry);
-            SiftUp(_entries.Count - 1);
+            MoveUp(_entries.Length - 1);
         }
 
         public bool TryTake(out int node, out float cost)
@@ -42,16 +40,16 @@ namespace _Project.Code.Shared.Navigation
             node = 0;
             cost = 0f;
 
-            if (_entries.Count == 0)
+            if (_entries.Length == 0)
                 return false;
 
-            Entry first = _entries[0];
-            int lastIndex = _entries.Count - 1;
+            PathOpenEntry first = _entries[0];
+            int lastIndex = _entries.Length - 1;
             _entries[0] = _entries[lastIndex];
             _entries.RemoveAt(lastIndex);
 
-            if (_entries.Count > 0)
-                SiftDown(0);
+            if (_entries.Length > 0)
+                MoveDown(0);
 
             node = first.Node;
             cost = first.Cost;
@@ -59,7 +57,7 @@ namespace _Project.Code.Shared.Navigation
             return true;
         }
 
-        private void SiftUp(int index)
+        private void MoveUp(int index)
         {
             while (index > 0)
             {
@@ -73,7 +71,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        private void SiftDown(int index)
+        private void MoveDown(int index)
         {
             while (true)
             {
@@ -81,10 +79,10 @@ namespace _Project.Code.Shared.Navigation
                 int right = left + 1;
                 int smallest = index;
 
-                if (left < _entries.Count && IsBefore(_entries[left], _entries[smallest]))
+                if (left < _entries.Length && IsBefore(_entries[left], _entries[smallest]))
                     smallest = left;
 
-                if (right < _entries.Count && IsBefore(_entries[right], _entries[smallest]))
+                if (right < _entries.Length && IsBefore(_entries[right], _entries[smallest]))
                     smallest = right;
 
                 if (smallest == index)
@@ -97,10 +95,12 @@ namespace _Project.Code.Shared.Navigation
 
         private void Swap(int first, int second)
         {
-            (_entries[first], _entries[second]) = (_entries[second], _entries[first]);
+            PathOpenEntry kept = _entries[first];
+            _entries[first] = _entries[second];
+            _entries[second] = kept;
         }
 
-        private static bool IsBefore(Entry first, Entry second)
+        private static bool IsBefore(PathOpenEntry first, PathOpenEntry second)
         {
             float firstTotal = first.Cost + first.Estimate;
             float secondTotal = second.Cost + second.Estimate;
@@ -113,13 +113,14 @@ namespace _Project.Code.Shared.Navigation
 
             return first.Order < second.Order;
         }
+    }
 
-        private struct Entry
-        {
-            public int Node;
-            public float Cost;
-            public float Estimate;
-            public int Order;
-        }
+    /// <summary>Запись очереди: клетка, цена дороги до неё на момент записи и остаток до цели.</summary>
+    public struct PathOpenEntry
+    {
+        public int Node;
+        public float Cost;
+        public float Estimate;
+        public int Order;
     }
 }

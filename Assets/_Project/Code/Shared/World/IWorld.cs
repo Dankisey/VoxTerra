@@ -13,12 +13,8 @@ namespace _Project.Code.Shared.World
     /// Запрос блока тотален и никогда не отвечает «не знаю»: ниже мира и в нерезидентном
     /// чанке — камень, выше мира — воздух.
     /// </remarks>
-    public interface IWorld
+    public interface IWorld : IBlockReader
     {
-        BlockType GetBlock(int3 worldPosition);
-
-        bool IsSolid(int3 worldPosition);
-
         bool IsResident(int3 chunkCoordinate);
     }
 }

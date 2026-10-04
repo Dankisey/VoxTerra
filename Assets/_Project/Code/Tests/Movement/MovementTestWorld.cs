@@ -53,6 +53,7 @@ namespace _Project.Code.Tests.Movement
 
         private readonly ChunkStore _store = new ChunkStore(SLOT_CAPACITY);
         private readonly Dictionary<int3, BlockType> _placedBlocks = new Dictionary<int3, BlockType>();
+        private readonly BlockPropertyTables _blockTables = new BlockPropertyTables();
         private readonly Systems _systems;
 
         private uint _nextNetworkId = 1;
@@ -89,6 +90,13 @@ namespace _Project.Code.Tests.Movement
         public MovementSettings MovementSettings { get; }
 
         public GameContext Game => Contexts.game;
+
+        public ChunkStore Store => _store;
+
+        public BlockPropertyTables BlockTables => _blockTables;
+
+        /// <summary>Чтение блоков для заданий Burst; берётся заново после каждой правки мира.</summary>
+        public ChunkBlockReader BlockReader => new ChunkBlockReader(_store.CreateView(), _blockTables.IsSolid);
 
         /// <summary>Точка на полу: ступни персонажа, стоящего на блоке пола.</summary>
         public static float3 GroundPosition(float x, float z)
@@ -186,6 +194,7 @@ namespace _Project.Code.Tests.Movement
         public void Dispose()
         {
             _store.Dispose();
+            _blockTables.Dispose();
             UnityEngine.Object.DestroyImmediate(MovementSettings);
         }
 

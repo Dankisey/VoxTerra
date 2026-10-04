@@ -1,3 +1,4 @@
+using System;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using Unity.Mathematics;
 
@@ -5,7 +6,7 @@ namespace _Project.Code.Shared.Navigation
 {
     /// <summary>Кто ищет путь: габариты тела, на что оно способно и что ему дорого.</summary>
     /// <remarks>Габариты те же, что у движения: путь проверяется теми же коробками, которыми тело потом пойдёт.</remarks>
-    public struct PathAgent
+    public struct PathAgent : IEquatable<PathAgent>
     {
         /// <summary>Ступни, недотянувшие до целой высоты на ошибку float, стоят на ней.</summary>
         private const float HEIGHT_TOLERANCE = 0.001f;
@@ -35,6 +36,18 @@ namespace _Project.Code.Shared.Navigation
         public bool CanJump => JumpBlocks >= 2;
 
         public bool CanClimb => ClimbBlocks > StepBlocks;
+
+        /// <summary>Те же габариты, способности и цены: путь одного годится другому.</summary>
+        public bool Equals(PathAgent other)
+        {
+            return Radius == other.Radius
+                && Height == other.Height
+                && StepBlocks == other.StepBlocks
+                && FallBlocks == other.FallBlocks
+                && JumpBlocks == other.JumpBlocks
+                && ClimbBlocks == other.ClimbBlocks
+                && Costs.Equals(other.Costs);
+        }
 
         /// <summary>Ступень движения в целых блоках: верх уступа всегда на целой высоте.</summary>
         public static int BlocksOf(float height)

@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Итог поиска: клетки пути, способ попасть в каждую и отладочные сведения.</summary>
+    /// <summary>Итог поиска в managed-виде: клетки пути, способ попасть в каждую, сглаженные точки и отладка.</summary>
     /// <remarks>
     /// Не дойдя до цели, поиск всё равно отдаёт путь — до просмотренной клетки, ближайшей к цели:
     /// существо подойдёт к подножию скалы, а не встанет на месте. Экземпляр переиспользуется между поисками.
@@ -15,6 +15,9 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Как тело попадает в клетку с тем же номером; у первой клетки — <see cref="PathMove.Walk"/>.</summary>
         public List<PathMove> Moves { get; } = new List<PathMove>();
 
+        /// <summary>Путь после сглаживания: точки ступней и способ хода к каждой.</summary>
+        public List<PathWaypoint> Waypoints { get; } = new List<PathWaypoint>();
+
         /// <summary>Просмотренные клетки по порядку; заполняется, только если запрос это просил.</summary>
         public List<int3> VisitedCells { get; } = new List<int3>();
 
@@ -24,14 +27,19 @@ namespace _Project.Code.Shared.Navigation
 
         public int VisitedNodes { get; internal set; }
 
+        /// <summary>Путь вышел на след вожака и дальше идёт по нему.</summary>
+        public bool JoinsTrail { get; internal set; }
+
         internal void Clear()
         {
             Cells.Clear();
             Moves.Clear();
+            Waypoints.Clear();
             VisitedCells.Clear();
             ReachesGoal = false;
             Failure = PathFailure.None;
             VisitedNodes = 0;
+            JoinsTrail = false;
         }
     }
 }

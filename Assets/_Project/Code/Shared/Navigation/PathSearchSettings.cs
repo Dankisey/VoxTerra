@@ -7,7 +7,7 @@ namespace _Project.Code.Shared.Navigation
     public sealed class PathSearchSettings : ScriptableObject
     {
         private const int DEFAULT_MAX_VISITED_NODES = 1000;
-        private const int DEFAULT_SEARCHES_PER_TICK = 2;
+        private const int DEFAULT_SEARCHES_PER_TICK = 8;
 
         [Tooltip("How many blocks one search may look at before it gives up and returns the way to the closest block it found. Higher finds longer detours but costs more server time when there is no way at all.")]
         [Min(1)] [SerializeField] private int _maxVisitedNodes = DEFAULT_MAX_VISITED_NODES;
