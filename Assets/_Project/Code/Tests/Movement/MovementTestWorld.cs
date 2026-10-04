@@ -49,6 +49,9 @@ namespace _Project.Code.Tests.Movement
         /// <summary>Радиус сетки чанков вокруг начала координат. Больше тестам не нужно.</summary>
         private const int GRID_RADIUS_CHUNKS = 1;
 
+        /// <summary>Слоёв чанков по вертикали вместе с необязательным слоем воздуха.</summary>
+        private const int CHUNK_LAYERS_WITH_AIR = 2;
+
         /// <summary>Слотов чанков с запасом: тестовая сетка занимает девять.</summary>
         private const int SLOT_CAPACITY = 32;
 
@@ -187,21 +190,42 @@ namespace _Project.Code.Tests.Movement
             entity.ReplaceInput(new InputCommand(0, moveAxis, yaw, 0f, isJumpRequested));
         }
 
-        /// <summary>Строит граф связности всех чанков тестовой сетки сразу, после правок мира.</summary>
-        /// <remarks>Сетка — один слой чанков; выше и за краем мир отвечает камнем, как у края прогрузки.</remarks>
+        /// <summary>Строит граф связности всех прогруженных чанков тестовой сетки сразу, после правок мира.</summary>
+        /// <remarks>Без <see cref="AddAirLayerAbove"/> сетка — один слой чанков; выше и за краем мир отвечает камнем, как у края прогрузки.</remarks>
         public void BuildPathGraph()
         {
             using (PathGraphBuildSlot slot = new PathGraphBuildSlot())
             {
-                for (int x = -GRID_RADIUS_CHUNKS; x <= GRID_RADIUS_CHUNKS; x++)
+                for (int y = 0; y < CHUNK_LAYERS_WITH_AIR; y++)
                 {
-                    for (int z = -GRID_RADIUS_CHUNKS; z <= GRID_RADIUS_CHUNKS; z++)
+                    for (int x = -GRID_RADIUS_CHUNKS; x <= GRID_RADIUS_CHUNKS; x++)
                     {
-                        int3 chunk = new int3(x, 0, z);
-                        slot.CreateJob(BlockReader, chunk).Run();
-                        slot.ApplyTo(_pathGraph, chunk);
+                        for (int z = -GRID_RADIUS_CHUNKS; z <= GRID_RADIUS_CHUNKS; z++)
+                        {
+                            int3 chunk = new int3(x, y, z);
+
+                            if (_store.IsResident(chunk) == false)
+                                continue;
+
+                            slot.CreateJob(BlockReader, chunk).Run();
+                            slot.ApplyTo(_pathGraph, chunk);
+                        }
                     }
                 }
+            }
+        }
+
+        /// <summary>Прогружает над сеткой слой чанков из сплошного воздуха — для проверок высоко над землёй.</summary>
+        /// <remarks>
+        /// По умолчанию его нет: выше слоя мир отвечает камнем, и старые тесты движения на это опираются.
+        /// Плоский генератор выше поверхности даёт однородный воздух, и хранилище кладёт его без слота.
+        /// </remarks>
+        public void AddAirLayerAbove()
+        {
+            for (int x = -GRID_RADIUS_CHUNKS; x <= GRID_RADIUS_CHUNKS; x++)
+            {
+                for (int z = -GRID_RADIUS_CHUNKS; z <= GRID_RADIUS_CHUNKS; z++)
+                    RebuildChunk(new int3(x, 1, z));
             }
         }
 

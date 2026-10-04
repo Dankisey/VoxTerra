@@ -15,13 +15,15 @@ namespace _Project.Code.Shared.Navigation
     /// совпадают с теми, что построит сосед. Переходы в обратную сторону строит соседний чанк.
     /// Ширина и высота прохода — наибольшие по всем парам клеток перехода.
     ///
-    /// Тем же заданием записывается область каждой клетки чанка — поиск берёт её готовой.
+    /// Тем же заданием записываются области клеток — только для кусков, где есть опора; поиск берёт их готовыми.
+    ///
+    /// Однородный чанк почти не стоит работы. В сплошном камне стоять негде. В сплошном воздухе или воде
+    /// стоять можно только в нижнем слое — на верхней грани чанка под ним, — поэтому размечается лишь нижний
+    /// ряд его кусков.
     /// </remarks>
     [BurstCompile(CompileSynchronously = true)]
     public struct PathGraphBuildJob : IJob
     {
-        private const int PIECES_PER_CHUNK_SIDE = WorldConstants.CHUNK_SIZE / PathGraphLimits.PIECE_SIZE;
-
         [ReadOnly] public ChunkBlockReader Blocks;
         public int3 Chunk;
 
@@ -29,7 +31,7 @@ namespace _Project.Code.Shared.Navigation
         public NativeArray<int> Parents;
         public NativeList<PathStep> RegionSteps;
         public NativeList<PathStep> LinkSteps;
-        public NativeHashSet<int3> LabeledPieces;
+        public NativeHashSet<int3> PiecesSeen;
         public NativeHashMap<int3, int3> KeyByCell;
         public NativeHashMap<int3, float4> Sums;
         public NativeHashMap<PathGraphLinkKey, int> LinkIndex;
@@ -37,35 +39,51 @@ namespace _Project.Code.Shared.Navigation
         public NativeList<PathGraphRegion> Regions;
         public NativeList<PathGraphLink> Links;
         public NativeList<int3> LinkSources;
-        public NativeArray<ushort> RegionIndices;
+        public NativeList<int3> LabeledPieces;
+        public NativeList<ushort> PieceLabels;
 
         public void Execute()
         {
             Facts.Clear();
-            LabeledPieces.Clear();
+            PiecesSeen.Clear();
             KeyByCell.Clear();
             Sums.Clear();
             LinkIndex.Clear();
             Regions.Clear();
             Links.Clear();
             LinkSources.Clear();
+            LabeledPieces.Clear();
+            PieceLabels.Clear();
 
-            int3 firstPiece = Chunk * PIECES_PER_CHUNK_SIDE;
+            int piecesToLabel = PiecesThatMayHoldGround();
+            int3 firstPiece = Chunk * PathGraphLimits.PIECES_PER_CHUNK_SIDE;
             PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(Blocks, PathGraphLimits.RegionBody(), Facts);
 
-            for (int index = 0; index < PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE; index++)
+            for (int index = 0; index < piecesToLabel; index++)
             {
                 Facts.Clear();
-                PathRegionLabeler.LabelPiece(ref regionCells, firstPiece + PieceOffsetOf(index), Parents, RegionSteps, LabeledPieces, KeyByCell, Sums);
+                PathRegionLabeler.LabelPiece(ref regionCells, firstPiece + PathGraphLimits.PieceOffsetInChunk(index), Parents, RegionSteps, PiecesSeen, KeyByCell, Sums);
             }
 
             WriteRegions();
-            WriteRegionIndices();
+            WritePieceLabels(firstPiece, piecesToLabel);
 
-            for (int index = 0; index < PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE; index++)
-                FindLinksFrom(firstPiece + PieceOffsetOf(index));
+            for (int index = 0; index < piecesToLabel; index++)
+                FindLinksFrom(firstPiece + PathGraphLimits.PieceOffsetInChunk(index));
 
             WriteCosts();
+        }
+
+        /// <summary>Сколько первых кусков чанка (снизу вверх) может держать опору.</summary>
+        private int PiecesThatMayHoldGround()
+        {
+            if (Blocks.TryGetUniformChunk(Chunk, out bool isSolid) == false)
+                return PathGraphLimits.PIECES_PER_CHUNK;
+
+            if (isSolid)
+                return 0;
+
+            return PathGraphLimits.PIECES_PER_CHUNK_SIDE * PathGraphLimits.PIECES_PER_CHUNK_SIDE;
         }
 
         private void WriteRegions()
@@ -81,25 +99,35 @@ namespace _Project.Code.Shared.Navigation
             ownSums.Dispose();
         }
 
-        private void WriteRegionIndices()
+        /// <summary>Пишет области клеток кусков, где есть хоть одна клетка опоры.</summary>
+        private void WritePieceLabels(int3 firstPiece, int piecesToLabel)
         {
-            int3 chunkOrigin = ChunkCoordinates.ToWorldOrigin(Chunk);
-
-            for (int index = 0; index < WorldConstants.CHUNK_VOLUME; index++)
+            for (int pieceIndex = 0; pieceIndex < piecesToLabel; pieceIndex++)
             {
-                int3 cell = chunkOrigin + LocalCellAt(index);
-                bool isStandable = KeyByCell.TryGetValue(cell, out int3 key);
-                RegionIndices[index] = isStandable ? (ushort)PathGraphLimits.IndexOf(key) : PathGraph.NOT_STANDABLE;
+                int3 piece = firstPiece + PathGraphLimits.PieceOffsetInChunk(pieceIndex);
+
+                if (HasGround(piece) == false)
+                    continue;
+
+                LabeledPieces.Add(piece);
+
+                for (int index = 0; index < PathGraphLimits.PIECE_VOLUME; index++)
+                {
+                    bool isStandable = KeyByCell.TryGetValue(PathGraphLimits.CellAt(piece, index), out int3 key);
+                    PieceLabels.Add(isStandable ? (ushort)PathGraphLimits.IndexOf(key) : PathGraph.NOT_STANDABLE);
+                }
             }
         }
 
-        private static int3 LocalCellAt(int index)
+        private bool HasGround(int3 piece)
         {
-            int x = index % WorldConstants.CHUNK_SIZE;
-            int z = index / WorldConstants.CHUNK_SIZE % WorldConstants.CHUNK_SIZE;
-            int y = index / (WorldConstants.CHUNK_SIZE * WorldConstants.CHUNK_SIZE);
+            for (int index = 0; index < PathGraphLimits.PIECE_VOLUME; index++)
+            {
+                if (KeyByCell.ContainsKey(PathGraphLimits.CellAt(piece, index)))
+                    return true;
+            }
 
-            return new int3(x, y, z);
+            return false;
         }
 
         private void FindLinksFrom(int3 piece)
@@ -125,7 +153,7 @@ namespace _Project.Code.Shared.Navigation
                         step.To,
                         Parents,
                         RegionSteps,
-                        LabeledPieces,
+                        PiecesSeen,
                         KeyByCell,
                         Sums,
                         out int3 toKey
@@ -229,15 +257,6 @@ namespace _Project.Code.Shared.Navigation
             float4 sum = Sums[key];
 
             return sum.xyz / sum.w;
-        }
-
-        private static int3 PieceOffsetOf(int index)
-        {
-            int x = index % PIECES_PER_CHUNK_SIDE;
-            int z = index / PIECES_PER_CHUNK_SIDE % PIECES_PER_CHUNK_SIDE;
-            int y = index / (PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE);
-
-            return new int3(x, y, z);
         }
     }
 

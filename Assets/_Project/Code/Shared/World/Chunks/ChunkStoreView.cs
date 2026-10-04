@@ -38,5 +38,14 @@ namespace _Project.Code.Shared.World.Chunks
         {
             return ChunkVoxelReader.Read(worldPosition, _packed, _palettes, _slotByChunk, _uniformChunks);
         }
+
+        /// <summary>Чанк целиком из одного типа блоков — какого; <c>false</c> — чанк неоднороден или не прогружен.</summary>
+        public bool TryGetUniformType(int3 chunkCoordinate, out BlockType blockType)
+        {
+            bool isUniform = _uniformChunks.TryGetValue(chunkCoordinate, out byte value);
+            blockType = (BlockType)value;
+
+            return isUniform;
+        }
     }
 }

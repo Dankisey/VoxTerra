@@ -24,7 +24,8 @@ namespace _Project.Code.Shared.Navigation
         private NativeList<PathGraphRegion> _regions = new NativeList<PathGraphRegion>(INITIAL_REGION_CAPACITY, Allocator.Persistent);
         private NativeList<PathGraphLink> _links = new NativeList<PathGraphLink>(INITIAL_REGION_CAPACITY, Allocator.Persistent);
         private NativeList<int3> _linkSources = new NativeList<int3>(INITIAL_REGION_CAPACITY, Allocator.Persistent);
-        private NativeArray<ushort> _regionIndices = new NativeArray<ushort>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);
+        private NativeList<int3> _piecesWithGround = new NativeList<int3>(INITIAL_REGION_CAPACITY, Allocator.Persistent);
+        private NativeList<ushort> _pieceLabels = new NativeList<ushort>(INITIAL_CELL_CAPACITY, Allocator.Persistent);
 
         public PathGraphBuildJob CreateJob(ChunkBlockReader blocks, int3 chunk)
         {
@@ -36,21 +37,22 @@ namespace _Project.Code.Shared.Navigation
                 Parents = _parents,
                 RegionSteps = _regionSteps,
                 LinkSteps = _linkSteps,
-                LabeledPieces = _labeledPieces,
+                PiecesSeen = _labeledPieces,
                 KeyByCell = _keyByCell,
                 Sums = _sums,
                 LinkIndex = _linkIndex,
                 Regions = _regions,
                 Links = _links,
                 LinkSources = _linkSources,
-                RegionIndices = _regionIndices
+                LabeledPieces = _piecesWithGround,
+                PieceLabels = _pieceLabels
             };
         }
 
         /// <summary>Кладёт итог постройки в граф. Только после конца задания.</summary>
         public void ApplyTo(PathGraph graph, int3 chunk)
         {
-            graph.Apply(chunk, _regions, _links, _linkSources, _regionIndices);
+            graph.Apply(chunk, _regions, _links, _linkSources, _piecesWithGround, _pieceLabels);
         }
 
         public void Dispose()
@@ -66,7 +68,8 @@ namespace _Project.Code.Shared.Navigation
             _regions.Dispose();
             _links.Dispose();
             _linkSources.Dispose();
-            _regionIndices.Dispose();
+            _piecesWithGround.Dispose();
+            _pieceLabels.Dispose();
         }
     }
 }

@@ -64,6 +64,43 @@ namespace _Project.Code.Tests.Navigation
             sums.Dispose();
         }
 
+        [Test]
+        public void FlatWorld_StoresRegionsOnlyForPiecesWithGround()
+        {
+            using (MovementTestWorld flat = new MovementTestWorld())
+            {
+                flat.BuildPathGraph();
+                const int CHUNKS = 9;
+                const int GROUND_PIECES_PER_CHUNK = 16;
+
+                Assert.That(flat.PathGraph.LabeledPieceCount, Is.EqualTo(CHUNKS * GROUND_PIECES_PER_CHUNK), "только слой кусков с полом");
+            }
+        }
+
+        [Test]
+        public void UniformChunks_StoneHoldsNothingAndAirHoldsItsBottomOnTheChunkBelow()
+        {
+            using (MovementTestWorld world = new MovementTestWorld())
+            {
+                world.AddAirLayerAbove();
+                world.PlaceWall(new int3(32, 0, 32), new int3(63, 31, 63), BlockType.Stone);
+                world.BuildPathGraph();
+                PathGraphView view = world.PathGraph.View;
+
+                Assert.That(world.Store.TryGetUniformType(new int3(1, 0, 1), out BlockType stone) && stone == BlockType.Stone, Is.True);
+                Assert.That(world.Store.TryGetUniformType(new int3(1, 1, 1), out BlockType air) && air == BlockType.Air, Is.True);
+
+                Assert.That(view.TryGetRegionKey(new int3(40, 20, 40), out _, out bool isStandableInStone), Is.True);
+                Assert.That(isStandableInStone, Is.False, "в сплошном камне стоять негде");
+                Assert.That(view.TryGetRegionKey(new int3(40, 32, 40), out _, out bool isStandableOnTop), Is.True);
+                Assert.That(isStandableOnTop, Is.True, "на верхней грани каменного чанка стоят, ступни — в воздушном чанке выше");
+                Assert.That(view.TryGetRegionKey(new int3(40, 40, 40), out _, out bool isStandableInAir), Is.True);
+                Assert.That(isStandableInAir, Is.False, "в воздухе без опоры стоять негде");
+                Assert.That(view.TryGetRegionKey(new int3(0, 32, 0), out _, out bool isStandableAboveAir), Is.True);
+                Assert.That(isStandableAboveAir, Is.False, "воздушный чанк над неполным чанком: под нижним слоем воздух");
+            }
+        }
+
         /// <remarks>Ступени, стены, яма, вода и навес — всё, что различает флаги и области.</remarks>
         private void PlaceRoughGround()
         {

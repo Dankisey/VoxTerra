@@ -25,9 +25,6 @@ namespace _Project.Code.Shared.Navigation
     [BurstCompile(CompileSynchronously = true)]
     public struct PathSearchJob : IJob
     {
-        /// <summary>Насколько ниже висящего в воздухе тела искать землю под ним, в блоках.</summary>
-        private const int GROUND_SEARCH_DEPTH = 8;
-
         private const int NO_PARENT = -1;
 
         [ReadOnly] public ChunkBlockReader Blocks;
@@ -70,7 +67,7 @@ namespace _Project.Code.Shared.Navigation
 
             PathOpenList open = new PathOpenList(OpenEntries);
 
-            if (TryFindGroundNear(ref cells, Query.StartFeet, out int3 start) == false)
+            if (TryFindGroundNear(ref cells, Query.StartFeet, PathGraphLimits.BODY_GROUND_DEPTH, out int3 start) == false)
             {
                 summary.Failure = PathFailure.StartNotStandable;
                 Summary.Value = summary;
@@ -78,7 +75,7 @@ namespace _Project.Code.Shared.Navigation
                 return;
             }
 
-            int3 goal = TryFindGroundNear(ref cells, Query.GoalFeet, out int3 groundUnderGoal)
+            int3 goal = TryFindGroundNear(ref cells, Query.GoalFeet, PathGraphLimits.GOAL_GROUND_DEPTH, out int3 groundUnderGoal)
                 ? groundUnderGoal
                 : PathFootprint.CellOf(Query.GoalFeet, agent.Width);
 
@@ -124,7 +121,9 @@ namespace _Project.Code.Shared.Navigation
 
             if (answer == PathGraphAnswer.NoRoute)
             {
-                goal = TryFindGroundNear(ref cells, end, out int3 groundAtEnd) ? groundAtEnd : PathFootprint.CellOf(end, Query.Agent.Width);
+                goal = TryFindGroundNear(ref cells, end, PathGraphLimits.BODY_GROUND_DEPTH, out int3 groundAtEnd)
+                    ? groundAtEnd
+                    : PathFootprint.CellOf(end, Query.Agent.Width);
                 estimate.GuideCell = goal;
             }
 
@@ -295,13 +294,14 @@ namespace _Project.Code.Shared.Navigation
         /// Тело в прыжке или полёте висит над землёй, а стоящее у края — наполовину над пустотой, и его
         /// собственная клетка без опоры. Поэтому сначала клетка под ступнями и соседние, затем ниже.
         /// </remarks>
-        private static bool TryFindGroundNear(ref PathCellFacts<ChunkBlockReader> cells, float3 feet, out int3 ground)
+        /// <param name="depth">Насколько ниже искать землю: у тела — несколько блоков, у цели в воздухе — глубже.</param>
+        private static bool TryFindGroundNear(ref PathCellFacts<ChunkBlockReader> cells, float3 feet, int depth, out int3 ground)
         {
             int3 cell = PathFootprint.CellOf(feet, cells.Agent.Width);
 
-            for (int depth = 0; depth <= GROUND_SEARCH_DEPTH; depth++)
+            for (int below = 0; below <= depth; below++)
             {
-                int3 level = cell - new int3(0, depth, 0);
+                int3 level = cell - new int3(0, below, 0);
 
                 if (TryFindStandableAround(ref cells, level, out ground))
                     return true;

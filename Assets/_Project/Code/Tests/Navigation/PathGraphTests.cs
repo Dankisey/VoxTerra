@@ -132,6 +132,24 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(_result.ReachesGoal, Is.True);
         }
 
+        [Test]
+        public void GoalHighInTheAir_PathLeadsToTheGroundUnderIt()
+        {
+            _world.AddAirLayerAbove();
+            _world.BuildPathGraph();
+            const int FLIGHT_HEIGHT = 30;
+            float3 flyingPlayer = new float3(20.5f, GROUND + FLIGHT_HEIGHT, 10.5f);
+
+            _pathfinder.Find(Query(Wolf(), Feet(0, 0), flyingPlayer, WHOLE_WORLD_NODES), _result);
+            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.Route));
+            Assert.That(_result.ReachesGoal, Is.True, "питомец догоняет летящего по земле");
+            Assert.That(Last(), Is.EqualTo(new int3(20, GROUND, 10)));
+
+            _pathfinderWithoutGraph.Find(Query(Wolf(), Feet(0, 0), flyingPlayer, WHOLE_WORLD_NODES), _result);
+            Assert.That(_result.ReachesGoal, Is.True, "и без графа");
+            Assert.That(Last(), Is.EqualTo(new int3(20, GROUND, 10)));
+        }
+
         private int SearchesUntilGoal(ParallelPathfinder pathfinder, float3 goal)
         {
             float3 start = Feet(0, 0);

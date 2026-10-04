@@ -1,3 +1,4 @@
+using _Project.Code.Shared.World;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
@@ -18,6 +19,20 @@ namespace _Project.Code.Shared.Navigation
         public const int PIECE_SHIFT = 3;
 
         public const int PIECE_VOLUME = PIECE_SIZE * PIECE_SIZE * PIECE_SIZE;
+
+        /// <summary>Кусков вдоль стороны чанка.</summary>
+        public const int PIECES_PER_CHUNK_SIDE = WorldConstants.CHUNK_SIZE / PIECE_SIZE;
+
+        public const int PIECES_PER_CHUNK = PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE;
+
+        /// <summary>Насколько ниже висящего в прыжке или полёте тела искать землю под ним, в блоках.</summary>
+        public const int BODY_GROUND_DEPTH = 8;
+
+        /// <summary>
+        /// Насколько ниже цели в воздухе искать землю под ней, в блоках. Игрок сможет летать, а питомец
+        /// должен догонять его по земле: путь ведёт под летящего.
+        /// </summary>
+        public const int GOAL_GROUND_DEPTH = 64;
 
         /// <summary>Самый глубокий сход, который граф знает, в блоках.</summary>
         public const int MAX_FALL = 8;
@@ -60,6 +75,16 @@ namespace _Project.Code.Shared.Navigation
             int y = index >> (PIECE_SHIFT * 2);
 
             return PieceOrigin(piece) + new int3(x, y, z);
+        }
+
+        /// <summary>Смещение куска внутри чанка по номеру; нижний слой кусков — первые номера.</summary>
+        public static int3 PieceOffsetInChunk(int index)
+        {
+            int x = index % PIECES_PER_CHUNK_SIDE;
+            int z = index / PIECES_PER_CHUNK_SIDE % PIECES_PER_CHUNK_SIDE;
+            int y = index / (PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE);
+
+            return new int3(x, y, z);
         }
 
         public static int IndexOf(int3 cell)

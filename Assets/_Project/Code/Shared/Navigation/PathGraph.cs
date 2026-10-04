@@ -18,7 +18,10 @@ namespace _Project.Code.Shared.Navigation
     ///
     /// Чанк попадает в граф, когда построен со всеми соседями, и уходит вместе с выгрузкой. Переходы
     /// соседей в выгруженный чанк остаются и ведут в пустоту: поиск считает такую область неизвестной,
-    /// а не стеной. Области клеток живут в слотах по чанку; освобождённый слот берёт следующий чанк.
+    /// а не стеной.
+    ///
+    /// Области клеток хранятся только для кусков 8³, где есть хоть одна клетка опоры — на рельефе с пещерами
+    /// это около 6% кусков. Кусок построенного чанка, которого нет в хранилище, — «стоять негде».
     ///
     /// Кэша проходимости клеток по телосложениям здесь нет: замер 2026-10-04 дал 10–15% к скорости поиска
     /// при втрое более дорогой постройке. Он лежит в истории git (коммит 396979a), если узкое место сменится.
@@ -29,7 +32,7 @@ namespace _Project.Code.Shared.Navigation
 
         private const int INITIAL_CAPACITY = 4096;
 
-        private readonly List<int> _freeCacheSlots = new List<int>();
+        private readonly List<int> _freeLabelSlots = new List<int>();
 
         private NativeParallelHashMap<int3, PathGraphRegion> _regions =
             new NativeParallelHashMap<int3, PathGraphRegion>(INITIAL_CAPACITY, Allocator.Persistent);
@@ -40,19 +43,23 @@ namespace _Project.Code.Shared.Navigation
         private NativeParallelMultiHashMap<int3, int3> _regionsByChunk =
             new NativeParallelMultiHashMap<int3, int3>(INITIAL_CAPACITY, Allocator.Persistent);
 
-        private NativeParallelHashMap<int3, int> _cacheSlotByChunk = new NativeParallelHashMap<int3, int>(INITIAL_CAPACITY, Allocator.Persistent);
-        private NativeList<ushort> _regionIndices = new NativeList<ushort>(Allocator.Persistent);
-        private int _cacheSlotCount;
+        private NativeParallelHashSet<int3> _builtChunks = new NativeParallelHashSet<int3>(INITIAL_CAPACITY, Allocator.Persistent);
+        private NativeParallelHashMap<int3, int> _labelSlotByPiece = new NativeParallelHashMap<int3, int>(INITIAL_CAPACITY, Allocator.Persistent);
+        private NativeList<ushort> _pieceLabels = new NativeList<ushort>(Allocator.Persistent);
+        private int _labelSlotCount;
 
-        public int BuiltChunkCount => _cacheSlotByChunk.Count();
+        public int BuiltChunkCount => _builtChunks.Count();
+
+        /// <summary>Сколько кусков с опорой хранят области клеток.</summary>
+        public int LabeledPieceCount => _labelSlotByPiece.Count();
 
         public int RegionCount => _regions.Count();
 
-        public PathGraphView View => new PathGraphView(_regions, _links, _cacheSlotByChunk, _regionIndices);
+        public PathGraphView View => new PathGraphView(_regions, _links, _builtChunks, _labelSlotByPiece, _pieceLabels);
 
         public bool IsBuilt(int3 chunk)
         {
-            return _cacheSlotByChunk.ContainsKey(chunk);
+            return _builtChunks.Contains(chunk);
         }
 
         /// <summary>Кладёт построенный чанк, заменяя прежнюю его постройку.</summary>
@@ -61,7 +68,8 @@ namespace _Project.Code.Shared.Navigation
             NativeList<PathGraphRegion> regions,
             NativeList<PathGraphLink> links,
             NativeList<int3> linkSources,
-            NativeArray<ushort> regionIndices
+            NativeList<int3> labeledPieces,
+            NativeList<ushort> pieceLabels
         )
         {
             Remove(chunk);
@@ -76,19 +84,28 @@ namespace _Project.Code.Shared.Navigation
             for (int index = 0; index < links.Length; index++)
                 _links.Add(linkSources[index], links[index]);
 
-            int slot = TakeCacheSlot();
-            NativeArray<ushort>.Copy(regionIndices, 0, _regionIndices.AsArray(), slot * WorldConstants.CHUNK_VOLUME, WorldConstants.CHUNK_VOLUME);
+            for (int index = 0; index < labeledPieces.Length; index++)
+            {
+                int slot = TakeLabelSlot();
+                NativeArray<ushort>.Copy(
+                    pieceLabels.AsArray(),
+                    index * PathGraphLimits.PIECE_VOLUME,
+                    _pieceLabels.AsArray(),
+                    slot * PathGraphLimits.PIECE_VOLUME,
+                    PathGraphLimits.PIECE_VOLUME
+                );
+                _labelSlotByPiece.Add(labeledPieces[index], slot);
+            }
 
-            _cacheSlotByChunk.Add(chunk, slot);
+            _builtChunks.Add(chunk);
         }
 
         public void Remove(int3 chunk)
         {
-            if (_cacheSlotByChunk.TryGetValue(chunk, out int slot) == false)
+            if (_builtChunks.Remove(chunk) == false)
                 return;
 
-            _cacheSlotByChunk.Remove(chunk);
-            _freeCacheSlots.Add(slot);
+            ForgetPieceLabels(chunk);
 
             if (_regionsByChunk.TryGetFirstValue(chunk, out int3 key, out NativeParallelMultiHashMapIterator<int3> iterator))
             {
@@ -108,23 +125,40 @@ namespace _Project.Code.Shared.Navigation
             _regions.Dispose();
             _links.Dispose();
             _regionsByChunk.Dispose();
-            _cacheSlotByChunk.Dispose();
-            _regionIndices.Dispose();
+            _builtChunks.Dispose();
+            _labelSlotByPiece.Dispose();
+            _pieceLabels.Dispose();
         }
 
-        private int TakeCacheSlot()
+        private void ForgetPieceLabels(int3 chunk)
         {
-            if (_freeCacheSlots.Count > 0)
+            int3 firstPiece = chunk * PathGraphLimits.PIECES_PER_CHUNK_SIDE;
+
+            for (int index = 0; index < PathGraphLimits.PIECES_PER_CHUNK; index++)
             {
-                int reused = _freeCacheSlots[_freeCacheSlots.Count - 1];
-                _freeCacheSlots.RemoveAt(_freeCacheSlots.Count - 1);
+                int3 piece = firstPiece + PathGraphLimits.PieceOffsetInChunk(index);
+
+                if (_labelSlotByPiece.TryGetValue(piece, out int slot) == false)
+                    continue;
+
+                _labelSlotByPiece.Remove(piece);
+                _freeLabelSlots.Add(slot);
+            }
+        }
+
+        private int TakeLabelSlot()
+        {
+            if (_freeLabelSlots.Count > 0)
+            {
+                int reused = _freeLabelSlots[_freeLabelSlots.Count - 1];
+                _freeLabelSlots.RemoveAt(_freeLabelSlots.Count - 1);
 
                 return reused;
             }
 
-            int slot = _cacheSlotCount;
-            _cacheSlotCount++;
-            _regionIndices.ResizeUninitialized(_cacheSlotCount * WorldConstants.CHUNK_VOLUME);
+            int slot = _labelSlotCount;
+            _labelSlotCount++;
+            _pieceLabels.ResizeUninitialized(_labelSlotCount * PathGraphLimits.PIECE_VOLUME);
 
             return slot;
         }
@@ -135,20 +169,23 @@ namespace _Project.Code.Shared.Navigation
     {
         [ReadOnly] private readonly NativeParallelHashMap<int3, PathGraphRegion> _regions;
         [ReadOnly] private readonly NativeParallelMultiHashMap<int3, PathGraphLink> _links;
-        [ReadOnly] private readonly NativeParallelHashMap<int3, int> _cacheSlotByChunk;
-        [ReadOnly] private readonly NativeList<ushort> _regionIndices;
+        [ReadOnly] private readonly NativeParallelHashSet<int3> _builtChunks;
+        [ReadOnly] private readonly NativeParallelHashMap<int3, int> _labelSlotByPiece;
+        [ReadOnly] private readonly NativeList<ushort> _pieceLabels;
 
         public PathGraphView(
             NativeParallelHashMap<int3, PathGraphRegion> regions,
             NativeParallelMultiHashMap<int3, PathGraphLink> links,
-            NativeParallelHashMap<int3, int> cacheSlotByChunk,
-            NativeList<ushort> regionIndices
+            NativeParallelHashSet<int3> builtChunks,
+            NativeParallelHashMap<int3, int> labelSlotByPiece,
+            NativeList<ushort> pieceLabels
         )
         {
             _regions = regions;
             _links = links;
-            _cacheSlotByChunk = cacheSlotByChunk;
-            _regionIndices = regionIndices;
+            _builtChunks = builtChunks;
+            _labelSlotByPiece = labelSlotByPiece;
+            _pieceLabels = pieceLabels;
         }
 
         public bool TryGetRegion(int3 key, out PathGraphRegion region)
@@ -158,7 +195,7 @@ namespace _Project.Code.Shared.Navigation
 
         public bool IsBuilt(int3 chunk)
         {
-            return _cacheSlotByChunk.ContainsKey(chunk);
+            return _builtChunks.Contains(chunk);
         }
 
         public bool TryGetFirstLink(int3 from, out PathGraphLink link, out NativeParallelMultiHashMapIterator<int3> iterator)
@@ -178,27 +215,19 @@ namespace _Project.Code.Shared.Navigation
             key = default(int3);
             isStandable = false;
 
-            if (TryGetCellIndex(cell, out int slot, out int cellIndex) == false)
+            if (_builtChunks.Contains(ChunkCoordinates.ToChunk(cell)) == false)
                 return false;
 
-            ushort regionIndex = _regionIndices[slot * WorldConstants.CHUNK_VOLUME + cellIndex];
+            int3 piece = PathGraphLimits.PieceOf(cell);
+
+            if (_labelSlotByPiece.TryGetValue(piece, out int slot) == false)
+                return true;
+
+            ushort regionIndex = _pieceLabels[slot * PathGraphLimits.PIECE_VOLUME + PathGraphLimits.IndexOf(cell)];
             isStandable = regionIndex != PathGraph.NOT_STANDABLE;
 
             if (isStandable)
-                key = PathGraphLimits.CellAt(PathGraphLimits.PieceOf(cell), regionIndex);
-
-            return true;
-        }
-
-        private bool TryGetCellIndex(int3 cell, out int slot, out int cellIndex)
-        {
-            cellIndex = 0;
-
-            if (_cacheSlotByChunk.TryGetValue(ChunkCoordinates.ToChunk(cell), out slot) == false)
-                return false;
-
-            int3 local = ChunkCoordinates.ToLocal(cell);
-            cellIndex = (local.y * WorldConstants.CHUNK_SIZE + local.z) * WorldConstants.CHUNK_SIZE + local.x;
+                key = PathGraphLimits.CellAt(piece, regionIndex);
 
             return true;
         }

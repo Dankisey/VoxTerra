@@ -21,9 +21,6 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Сколько областей поиск по графу может просмотреть.</summary>
         private const int MAX_VISITED_REGIONS = 16384;
 
-        /// <summary>Насколько ниже висящего тела искать его область, в блоках.</summary>
-        private const int GROUND_SEARCH_DEPTH = 8;
-
         private const int NO_PARENT = -1;
 
         public NativeHashMap<int3, PathCellFact> RegionFacts;
@@ -87,8 +84,8 @@ namespace _Project.Code.Shared.Navigation
             visitedRegions = 0;
 
             PathCellFacts<ChunkBlockReader> regionCells = new PathCellFacts<ChunkBlockReader>(blocks, PathGraphLimits.RegionBody(), RegionFacts);
-            bool hasStart = TryFindRegionNear(ref regionCells, graph, startFeet, out PathGraphRegion start);
-            bool hasGoal = TryFindRegionNear(ref regionCells, graph, goalFeet, out PathGraphRegion goal);
+            bool hasStart = TryFindRegionNear(ref regionCells, graph, startFeet, PathGraphLimits.BODY_GROUND_DEPTH, out PathGraphRegion start);
+            bool hasGoal = TryFindRegionNear(ref regionCells, graph, goalFeet, PathGraphLimits.GOAL_GROUND_DEPTH, out PathGraphRegion goal);
 
             if (hasStart == false || hasGoal == false)
                 return PathGraphAnswer.Unknown;
@@ -254,14 +251,15 @@ namespace _Project.Code.Shared.Navigation
             ref PathCellFacts<ChunkBlockReader> regionCells,
             PathGraphView graph,
             float3 feet,
+            int depth,
             out PathGraphRegion region
         )
         {
             int3 cell = PathFootprint.CellOf(feet, 1);
 
-            for (int depth = 0; depth <= GROUND_SEARCH_DEPTH; depth++)
+            for (int below = 0; below <= depth; below++)
             {
-                int3 level = cell - new int3(0, depth, 0);
+                int3 level = cell - new int3(0, below, 0);
 
                 if (TryGetRegionAt(ref regionCells, graph, level, out region, out bool isUnknown))
                     return true;
