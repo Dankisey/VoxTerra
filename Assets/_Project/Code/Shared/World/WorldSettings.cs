@@ -56,6 +56,9 @@ namespace _Project.Code.Shared.World
         [Tooltip("How many finished meshes may be uploaded to the GPU in one frame. The most expensive step of the three, so keep it lowest.")]
         [SerializeField, Min(1)] private int _meshUploadsPerFrame = 2;
 
+        [Tooltip("How many chunks may start building the path graph in one frame. Only the server builds it, and only around players.")]
+        [SerializeField, Min(1)] private int _pathGraphJobsPerFrame = 2;
+
         [Header("Memory")]
         [Tooltip("How many chunks the store keeps room for. Must cover the unload radius around every resident centre at once.")]
         [SerializeField, Min(1)] private int _chunkSlotCapacity = 3072;
@@ -103,6 +106,9 @@ namespace _Project.Code.Shared.World
         /// конвейера на главном потоке — превышение бюджета видно как фризы при движении.
         /// </summary>
         public int MeshUploadsPerFrame => _meshUploadsPerFrame;
+
+        /// <summary>Сколько построек графа связности ставится за кадр.</summary>
+        public int PathGraphJobsPerFrame => _pathGraphJobsPerFrame;
 
         /// <summary>
         /// Сколько неоднородных чанков помещается в хранилище одновременно, по 16 КБ на слот.

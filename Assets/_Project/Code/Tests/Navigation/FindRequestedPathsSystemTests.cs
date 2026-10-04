@@ -31,7 +31,7 @@ namespace _Project.Code.Tests.Navigation
             _world = new MovementTestWorld();
             _settings = ScriptableObject.CreateInstance<PathSearchSettings>();
             _settings.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
-            _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables);
+            _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
             _system = new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _settings);
             _world.Game.SetSimulationTick(SEARCH_TICK);
         }

@@ -4,6 +4,7 @@ using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Stats;
 using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
+using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
@@ -54,6 +55,7 @@ namespace _Project.Code.Tests.Movement
         private readonly ChunkStore _store = new ChunkStore(SLOT_CAPACITY);
         private readonly Dictionary<int3, BlockType> _placedBlocks = new Dictionary<int3, BlockType>();
         private readonly BlockPropertyTables _blockTables = new BlockPropertyTables();
+        private readonly PathGraph _pathGraph = new PathGraph();
         private readonly Systems _systems;
 
         private uint _nextNetworkId = 1;
@@ -94,6 +96,9 @@ namespace _Project.Code.Tests.Movement
         public ChunkStore Store => _store;
 
         public BlockPropertyTables BlockTables => _blockTables;
+
+        /// <summary>Граф связности тестового мира; пуст, пока не позван <see cref="BuildPathGraph"/>.</summary>
+        public PathGraph PathGraph => _pathGraph;
 
         /// <summary>Чтение блоков для заданий Burst; берётся заново после каждой правки мира.</summary>
         public ChunkBlockReader BlockReader => new ChunkBlockReader(_store.CreateView(), _blockTables.IsSolid);
@@ -182,6 +187,24 @@ namespace _Project.Code.Tests.Movement
             entity.ReplaceInput(new InputCommand(0, moveAxis, yaw, 0f, isJumpRequested));
         }
 
+        /// <summary>Строит граф связности всех чанков тестовой сетки сразу, после правок мира.</summary>
+        /// <remarks>Сетка — один слой чанков; выше и за краем мир отвечает камнем, как у края прогрузки.</remarks>
+        public void BuildPathGraph()
+        {
+            using (PathGraphBuildSlot slot = new PathGraphBuildSlot())
+            {
+                for (int x = -GRID_RADIUS_CHUNKS; x <= GRID_RADIUS_CHUNKS; x++)
+                {
+                    for (int z = -GRID_RADIUS_CHUNKS; z <= GRID_RADIUS_CHUNKS; z++)
+                    {
+                        int3 chunk = new int3(x, 0, z);
+                        slot.CreateJob(BlockReader, chunk).Run();
+                        slot.ApplyTo(_pathGraph, chunk);
+                    }
+                }
+            }
+        }
+
         public void RunTicks(int ticks)
         {
             for (int tick = 0; tick < ticks; tick++)
@@ -195,6 +218,7 @@ namespace _Project.Code.Tests.Movement
         {
             _store.Dispose();
             _blockTables.Dispose();
+            _pathGraph.Dispose();
             UnityEngine.Object.DestroyImmediate(MovementSettings);
         }
 

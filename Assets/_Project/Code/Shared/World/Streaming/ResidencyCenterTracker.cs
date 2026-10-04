@@ -55,7 +55,8 @@ namespace _Project.Code.Shared.World.Streaming
         {
             return math.all(first.ChunkCoordinate == second.ChunkCoordinate)
                 && first.RadiusChunks == second.RadiusChunks
-                && first.RequiresMesh == second.RequiresMesh;
+                && first.RequiresMesh == second.RequiresMesh
+                && first.RequiresPathGraph == second.RequiresPathGraph;
         }
 
         private void CollectFrom(IChunkResidencySource source)
@@ -68,7 +69,10 @@ namespace _Project.Code.Shared.World.Streaming
                 int3 block = (int3)math.floor(_positions[i]);
                 int3 chunkCoordinate = ChunkCoordinates.ToChunk(block);
 
-                _current.Add(new ResidencyCenter(chunkCoordinate, source.RadiusChunks, source.RequiresMesh));
+                _current.Add(
+                    new ResidencyCenter(chunkCoordinate, source.RadiusChunks, source.RequiresMesh)
+                        .WithPathGraph(source.RequiresPathGraph)
+                );
             }
         }
     }

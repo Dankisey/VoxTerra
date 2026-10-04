@@ -29,7 +29,7 @@ namespace _Project.Code.Tests.Navigation
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables);
+            _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
             _result = new PathSearchResult();
         }
 
@@ -161,7 +161,7 @@ namespace _Project.Code.Tests.Navigation
             List<int3> first = new List<int3>(_result.Cells);
 
             Find(wolf, Feet(-3, 2), Feet(12, -7));
-            using (ParallelPathfinder freshPathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables))
+            using (ParallelPathfinder freshPathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph))
                 freshPathfinder.Find(Query(wolf, Feet(0, 0), Feet(10, 0)), _result);
 
             Assert.That(_result.Cells, Is.EqualTo(first));

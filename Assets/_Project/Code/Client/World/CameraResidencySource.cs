@@ -23,6 +23,7 @@ namespace _Project.Code.Client.World
 
         public int RadiusChunks { get; }
         public bool RequiresMesh => true;
+        public bool RequiresPathGraph => false;
 
         public void CollectCenters(List<float3> destination)
         {

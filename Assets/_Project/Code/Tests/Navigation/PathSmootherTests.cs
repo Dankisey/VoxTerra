@@ -24,7 +24,7 @@ namespace _Project.Code.Tests.Navigation
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables);
+            _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
             _result = new PathSearchResult();
         }
 

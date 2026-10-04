@@ -23,11 +23,13 @@ namespace _Project.Code.Shared.Navigation
         private readonly List<int> _leaders = new List<int>();
         private readonly ChunkStore _store;
         private readonly BlockPropertyTables _blockTables;
+        private readonly PathGraph _graph;
 
-        public ParallelPathfinder(ChunkStore store, BlockPropertyTables blockTables)
+        public ParallelPathfinder(ChunkStore store, BlockPropertyTables blockTables, PathGraph graph)
         {
             _store = store;
             _blockTables = blockTables;
+            _graph = graph;
         }
 
         /// <summary>Ищет все пути пачки; итог запроса — по его номеру в пачке.</summary>
@@ -37,8 +39,9 @@ namespace _Project.Code.Shared.Navigation
             FindLeaders(queries);
 
             ChunkBlockReader blocks = new ChunkBlockReader(_store.CreateView(), _blockTables.IsSolid);
-            RunLeaders(queries, blocks);
-            RunFollowers(queries, blocks);
+            PathGraphView graph = _graph.View;
+            RunLeaders(queries, blocks, graph);
+            RunFollowers(queries, blocks, graph);
         }
 
         /// <summary>Один путь сразу — для тестов и разовых вопросов.</summary>
@@ -92,21 +95,21 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        private void RunLeaders(IReadOnlyList<PathQuery> queries, ChunkBlockReader blocks)
+        private void RunLeaders(IReadOnlyList<PathQuery> queries, ChunkBlockReader blocks, PathGraphView graph)
         {
             NativeList<JobHandle> handles = new NativeList<JobHandle>(queries.Count, Allocator.Temp);
 
             for (int index = 0; index < queries.Count; index++)
             {
                 if (_leaders[index] == NO_LEADER)
-                    handles.Add(_slots[index].CreateJob(blocks, queries[index]).Schedule());
+                    handles.Add(_slots[index].CreateJob(blocks, graph, queries[index]).Schedule());
             }
 
             JobHandle.CompleteAll(handles.AsArray());
             handles.Dispose();
         }
 
-        private void RunFollowers(IReadOnlyList<PathQuery> queries, ChunkBlockReader blocks)
+        private void RunFollowers(IReadOnlyList<PathQuery> queries, ChunkBlockReader blocks, PathGraphView graph)
         {
             NativeList<JobHandle> handles = new NativeList<JobHandle>(queries.Count, Allocator.Temp);
 
@@ -121,7 +124,7 @@ namespace _Project.Code.Shared.Navigation
                 int leader = _leaders[index];
 
                 if (leader != NO_LEADER)
-                    handles.Add(_slots[index].CreateJobFollowing(blocks, queries[index], _slots[leader]).Schedule());
+                    handles.Add(_slots[index].CreateJobFollowing(blocks, graph, queries[index], _slots[leader]).Schedule());
             }
 
             JobHandle.CompleteAll(handles.AsArray());

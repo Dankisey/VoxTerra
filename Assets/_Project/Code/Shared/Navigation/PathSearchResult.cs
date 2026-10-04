@@ -30,6 +30,12 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Путь вышел на след вожака и дальше идёт по нему.</summary>
         public bool JoinsTrail { get; internal set; }
 
+        /// <summary>Что ответил граф связности.</summary>
+        public PathGraphAnswer GraphAnswer { get; internal set; }
+
+        /// <summary>Сколько областей просмотрел поиск по графу.</summary>
+        public int VisitedRegions { get; internal set; }
+
         internal void Clear()
         {
             Cells.Clear();
@@ -40,6 +46,8 @@ namespace _Project.Code.Shared.Navigation
             Failure = PathFailure.None;
             VisitedNodes = 0;
             JoinsTrail = false;
+            GraphAnswer = PathGraphAnswer.Unknown;
+            VisitedRegions = 0;
         }
     }
 }

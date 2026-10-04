@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Navigation;
+using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
@@ -51,6 +53,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             if (species.PathSettings == null)
                 errors.Add(owner + ": настройки пути не заданы — существо не найдёт дорогу");
+            else
+                ValidatePathLimits(species.ToPathAgent(), owner, errors);
 
             if (species.Attack == null)
             {
@@ -83,6 +87,29 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             if (IsPositiveFinite(species.VerticalAcceleration) == false)
                 errors.Add(owner + ": вертикальное ускорение полёта должно быть положительным конечным числом");
+        }
+
+        /// <remarks>
+        /// Граф связности строится в этих пределах: виду с ходом дальше предела или телом крупнее
+        /// граф мог бы ответить «пути нет», хотя путь есть. Ступень и сход на блок граф считает
+        /// доступными любому виду.
+        /// </remarks>
+        private static void ValidatePathLimits(PathAgent agent, string owner, List<string> errors)
+        {
+            if (agent.StepBlocks < 1 || agent.FallBlocks < 1)
+                errors.Add(owner + ": ступень и сход должны быть не меньше блока — граф связности считает их доступными всем");
+
+            if (agent.FallBlocks > PathGraphLimits.MAX_FALL)
+                errors.Add(owner + ": сход глубже " + PathGraphLimits.MAX_FALL + " блоков граф не знает");
+
+            if (agent.JumpBlocks > PathGraphLimits.MAX_JUMP)
+                errors.Add(owner + ": прыжок длиннее " + PathGraphLimits.MAX_JUMP + " блоков граф не знает");
+
+            if (math.max(agent.StepBlocks, agent.ClimbBlocks) > PathGraphLimits.MAX_RISE)
+                errors.Add(owner + ": подъём выше " + PathGraphLimits.MAX_RISE + " блоков граф не знает");
+
+            if (agent.Width > PathGraphLimits.MAX_WIDTH || PathGraphLimits.HeightBlocksOf(agent) > PathGraphLimits.MAX_HEIGHT)
+                errors.Add(owner + ": тело крупнее " + PathGraphLimits.MAX_WIDTH + "×" + PathGraphLimits.MAX_HEIGHT + " блоков граф не проверяет");
         }
 
         private static bool IsPositiveFinite(float value)

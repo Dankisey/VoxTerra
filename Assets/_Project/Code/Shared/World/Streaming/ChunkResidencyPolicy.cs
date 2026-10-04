@@ -186,7 +186,7 @@ namespace _Project.Code.Shared.World.Streaming
                 bool needsMesh = center.RequiresMesh
                     && (isInsideUndergroundMeshRadius || IsUndergroundCached(coordinate, seed, terrain) == false);
 
-                Merge(new ChunkRequest(coordinate, priority, needsMesh));
+                Merge(new ChunkRequest(coordinate, priority, needsMesh, center.RequiresPathGraph));
             }
         }
 
@@ -231,7 +231,8 @@ namespace _Project.Code.Shared.World.Streaming
             _requestByChunk[request.Coordinate] = new ChunkRequest(
                 request.Coordinate,
                 math.min(existing.Priority, request.Priority),
-                existing.NeedsMesh || request.NeedsMesh
+                existing.NeedsMesh || request.NeedsMesh,
+                existing.NeedsPathGraph || request.NeedsPathGraph
             );
         }
     }

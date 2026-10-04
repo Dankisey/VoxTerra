@@ -24,6 +24,9 @@ namespace _Project.Code.Shared.World.Streaming
         /// <summary>Нужны ли вокруг этих центров меши, или достаточно данных.</summary>
         bool RequiresMesh { get; }
 
+        /// <summary>Нужен ли вокруг этих центров граф связности для поиска путей — только серверу.</summary>
+        bool RequiresPathGraph { get; }
+
         void CollectCenters(List<float3> destination);
     }
 }

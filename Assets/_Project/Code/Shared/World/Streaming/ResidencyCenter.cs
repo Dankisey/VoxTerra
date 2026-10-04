@@ -20,12 +20,25 @@ namespace _Project.Code.Shared.World.Streaming
         public readonly int3 ChunkCoordinate;
         public readonly int RadiusChunks;
         public readonly bool RequiresMesh;
+        public readonly bool RequiresPathGraph;
 
         public ResidencyCenter(int3 chunkCoordinate, int radiusChunks, bool requiresMesh)
+            : this(chunkCoordinate, radiusChunks, requiresMesh, false)
+        {
+        }
+
+        private ResidencyCenter(int3 chunkCoordinate, int radiusChunks, bool requiresMesh, bool requiresPathGraph)
         {
             ChunkCoordinate = chunkCoordinate;
             RadiusChunks = radiusChunks;
             RequiresMesh = requiresMesh;
+            RequiresPathGraph = requiresPathGraph;
+        }
+
+        /// <summary>Тот же центр, вокруг которого нужен ещё и граф связности.</summary>
+        public ResidencyCenter WithPathGraph(bool requiresPathGraph)
+        {
+            return new ResidencyCenter(ChunkCoordinate, RadiusChunks, RequiresMesh, requiresPathGraph);
         }
     }
 }

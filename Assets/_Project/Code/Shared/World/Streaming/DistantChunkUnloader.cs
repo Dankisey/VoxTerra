@@ -17,6 +17,7 @@ namespace _Project.Code.Shared.World.Streaming
         private readonly ChunkStore _store;
         private readonly ChunkStages _stages;
         private readonly ChunkMeshRegistry _meshes;
+        private readonly ChunkPathGraphPipeline _pathGraph;
         private readonly ResidencyCenterTracker _centers;
         private readonly int _unloadHysteresis;
         private readonly List<int3> _residentChunks = new List<int3>();
@@ -27,6 +28,7 @@ namespace _Project.Code.Shared.World.Streaming
             ChunkStore store,
             ChunkStages stages,
             ChunkMeshRegistry meshes,
+            ChunkPathGraphPipeline pathGraph,
             ResidencyCenterTracker centers,
             int unloadHysteresis
         )
@@ -34,6 +36,7 @@ namespace _Project.Code.Shared.World.Streaming
             _store = store;
             _stages = stages;
             _meshes = meshes;
+            _pathGraph = pathGraph;
             _centers = centers;
             _unloadHysteresis = unloadHysteresis;
         }
@@ -59,7 +62,7 @@ namespace _Project.Code.Shared.World.Streaming
                     continue;
 
                 // По чанку идёт работа: вернёмся к нему, когда она закончится.
-                if (_stages.HasWorkOn(coordinate))
+                if (_stages.HasWorkOn(coordinate) || _pathGraph.IsBuilding(coordinate))
                 {
                     _isUnloadRequested = true;
 
@@ -68,6 +71,7 @@ namespace _Project.Code.Shared.World.Streaming
 
                 _store.Release(coordinate);
                 _meshes.Forget(coordinate);
+                _pathGraph.Forget(coordinate);
             }
         }
 

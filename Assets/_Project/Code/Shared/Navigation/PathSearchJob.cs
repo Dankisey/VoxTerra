@@ -16,6 +16,9 @@ namespace _Project.Code.Shared.Navigation
     /// идёт по нему. Стая, бегущая в одну точку, считает один длинный путь и несколько коротких; путь
     /// последователя бывает чуть длиннее лучшего, и для зверей это даже естественнее.
     ///
+    /// Перед подробным поиском спрашивается граф связности (<see cref="PathCorridorSearch"/>): он отвечает,
+    /// есть ли путь, и даёт коридор, вдоль которого подробный поиск тянется даже на малом пределе клеток.
+    ///
     /// Каждое задание пишет только в свои контейнеры, а мир и чужой след только читает: задания одного
     /// тика идут параллельно, и порядок их выполнения на результат не влияет.
     /// </remarks>
@@ -29,6 +32,10 @@ namespace _Project.Code.Shared.Navigation
 
         [ReadOnly] public ChunkBlockReader Blocks;
         public PathQuery Query;
+
+        [ReadOnly] public PathGraphView Graph;
+        public bool UsesGraph;
+        public PathCorridorSearch CorridorSearch;
 
         [ReadOnly] public NativeArray<int3> TrailCells;
         [ReadOnly] public NativeArray<PathMove> TrailMoves;
@@ -74,19 +81,68 @@ namespace _Project.Code.Shared.Navigation
                 ? groundUnderGoal
                 : PathFootprint.CellOf(Query.GoalFeet, agent.Width);
 
-            int3 guideCell = TrailCells.Length > 0 ? NearestTrailCell(start) : goal;
-            AddNode(ref open, start, NO_PARENT, 0f, PathMove.Walk, guideCell);
-            Search(ref cells, ref open, goal, guideCell, ref summary);
+            PathEstimate estimate = new PathEstimate { GuideCell = goal };
+
+            if (TrailCells.Length > 0)
+                estimate.GuideCell = NearestTrailCell(start);
+            else if (UsesGraph)
+                AskGraph(ref cells, ref goal, ref estimate, ref summary);
+
+            AddNode(ref open, start, NO_PARENT, 0f, PathMove.Walk, estimate);
+            Search(ref cells, ref open, goal, estimate, ref summary);
+
+            if (summary.GraphAnswer == PathGraphAnswer.NoRoute)
+            {
+                summary.ReachesGoal = false;
+                summary.Failure = PathFailure.Unreachable;
+            }
+
             PathSmoother.Smooth(Blocks, agent, Cells, Moves, Waypoints);
             Summary.Value = summary;
         }
 
-        /// <param name="guideCell">К какой клетке тянет оценка остатка: к цели, а у последователя — к ближайшей клетке следа.</param>
+        /// <remarks>
+        /// Граф знает путь — подробный поиск идёт по коридору. Граф знает, что пути нет, — поиск ведёт
+        /// к ближайшей достижимой области и не обходит всю округу. Граф не знает — поиск как без графа.
+        /// </remarks>
+        private void AskGraph(ref PathCellFacts<ChunkBlockReader> cells, ref int3 goal, ref PathEstimate estimate, ref PathSearchSummary summary)
+        {
+            PathGraphAnswer answer = CorridorSearch.Find(
+                Blocks,
+                Graph,
+                Query.Agent,
+                Query.StartFeet,
+                Query.GoalFeet,
+                out float3 end,
+                out float corridorLength,
+                out int visitedRegions
+            );
+
+            summary.GraphAnswer = answer;
+            summary.VisitedRegions = visitedRegions;
+
+            if (answer == PathGraphAnswer.NoRoute)
+            {
+                goal = TryFindGroundNear(ref cells, end, out int3 groundAtEnd) ? groundAtEnd : PathFootprint.CellOf(end, Query.Agent.Width);
+                estimate.GuideCell = goal;
+            }
+
+            bool hasCorridor = answer != PathGraphAnswer.Unknown && CorridorSearch.Corridor.Count > 0;
+
+            if (hasCorridor == false)
+                return;
+
+            estimate.HasCorridor = true;
+            estimate.Corridor = CorridorSearch;
+            estimate.Blocks = Blocks;
+            estimate.OffCorridorExtra = corridorLength;
+        }
+
         private void Search(
             ref PathCellFacts<ChunkBlockReader> cells,
             ref PathOpenList open,
             int3 goal,
-            int3 guideCell,
+            PathEstimate estimate,
             ref PathSearchSummary summary
         )
         {
@@ -142,7 +198,7 @@ namespace _Project.Code.Shared.Navigation
                 for (int index = 0; index < Steps.Length; index++)
                 {
                     PathStep step = Steps[index];
-                    Offer(ref open, nodeIndex, node.Cost + step.Cost, step, guideCell);
+                    Offer(ref open, nodeIndex, node.Cost + step.Cost, step, estimate);
                 }
             }
 
@@ -150,11 +206,11 @@ namespace _Project.Code.Shared.Navigation
             WritePath(closest);
         }
 
-        private void Offer(ref PathOpenList open, int parent, float cost, PathStep step, int3 guideCell)
+        private void Offer(ref PathOpenList open, int parent, float cost, PathStep step, PathEstimate estimate)
         {
             if (NodeByCell.TryGetValue(step.To, out int known) == false)
             {
-                AddNode(ref open, step.To, parent, cost, step.Move, guideCell);
+                AddNode(ref open, step.To, parent, cost, step.Move, estimate);
 
                 return;
             }
@@ -172,14 +228,14 @@ namespace _Project.Code.Shared.Navigation
             open.Add(known, cost, node.Estimate);
         }
 
-        private void AddNode(ref PathOpenList open, int3 cell, int parent, float cost, PathMove move, int3 guideCell)
+        private void AddNode(ref PathOpenList open, int3 cell, int parent, float cost, PathMove move, PathEstimate estimate)
         {
             PathSearchNode node = new PathSearchNode
             {
                 Cell = cell,
                 Parent = parent,
                 Cost = cost,
-                Estimate = math.distance(cell, guideCell),
+                Estimate = estimate.Of(cell),
                 Move = move
             };
 

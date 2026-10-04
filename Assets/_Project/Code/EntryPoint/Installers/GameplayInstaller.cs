@@ -130,6 +130,7 @@ namespace _Project.Code.EntryPoint.Installers
                 .FromMethod(_ => new ChunkStore(_worldSettings.ChunkSlotCapacity))
                 .AsSingle();
             Container.BindInterfacesAndSelfTo<BlockPropertyTables>().AsSingle();
+            Container.BindInterfacesAndSelfTo<PathGraph>().AsSingle();
             Container.Bind<IChunkGenerator>().To<TerrainGenerator>().AsSingle();
             Container.Bind<IChunkResidencySource>().To<PlayerResidencySource>().AsSingle();
 

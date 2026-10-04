@@ -19,11 +19,15 @@ namespace _Project.Code.Shared.World.Streaming
         public readonly int Priority;
         public readonly bool NeedsMesh;
 
-        public ChunkRequest(int3 coordinate, int priority, bool needsMesh)
+        /// <summary>Нужен ли чанку граф связности: только в радиусе серверных центров.</summary>
+        public readonly bool NeedsPathGraph;
+
+        public ChunkRequest(int3 coordinate, int priority, bool needsMesh, bool needsPathGraph)
         {
             Coordinate = coordinate;
             Priority = priority;
             NeedsMesh = needsMesh;
+            NeedsPathGraph = needsPathGraph;
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Diagnostics;
+using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;
 using _Project.Code.Shared.World.Meshing;
@@ -35,6 +36,9 @@ namespace _Project.Code.Shared.World
     /// даёт дыру в стене, по диагонали — лишнюю тень на кваде, и ни то ни другое само
     /// не зарастёт. Ровно поэтому пришедший чанк помечает соседей устаревшими.
     ///
+    /// <b>Граф связности для путей мобов строится третьей половиной конвейера</b> — только вокруг
+    /// серверных центров и тоже заданиями, которые не ждут; они читают хранилище, как мешер.
+    ///
     /// Сервис один на процесс. В host-билде серверная и клиентская половины видят один
     /// и тот же мир: два экземпляра — это удвоенная память, удвоенная генерация
     /// и возможность расхождения «мира сервера» и «мира клиента».
@@ -62,6 +66,7 @@ namespace _Project.Code.Shared.World
         private readonly MeshBufferPool _meshBuffers;
         private readonly ChunkMeshingPipeline _meshing;
         private readonly ChunkGenerationPipeline _generation;
+        private readonly ChunkPathGraphPipeline _pathGraph;
         private readonly DistantChunkUnloader _unloader;
 
         public WorldService(
@@ -71,7 +76,8 @@ namespace _Project.Code.Shared.World
             IChunkMeshSink meshSink,
             List<IChunkResidencySource> residencySources,
             WorldSeed seed,
-            WorldSettings settings
+            WorldSettings settings,
+            PathGraph pathGraph
         )
         {
             _store = store;
@@ -105,7 +111,16 @@ namespace _Project.Code.Shared.World
                 settings.GenerationJobsPerFrame
             );
 
-            _unloader = new DistantChunkUnloader(store, _stages, _meshes, _centers, settings.UnloadHysteresisChunks);
+            _pathGraph = new ChunkPathGraphPipeline(
+                store,
+                blockProperties,
+                _policy,
+                pathGraph,
+                settings.PathGraphJobsPerFrame,
+                settings.PathGraphJobsPerFrame * BUFFERS_PER_JOB_BUDGET
+            );
+
+            _unloader = new DistantChunkUnloader(store, _stages, _meshes, _pathGraph, _centers, settings.UnloadHysteresisChunks);
         }
 
         /// <summary>Сколько чанков сейчас лежит в хранилище. Нужно профилированию.</summary>
@@ -157,6 +172,7 @@ namespace _Project.Code.Shared.World
         {
             _generation.CompleteRunningJobs();
             _meshing.CompleteRunningJobs();
+            _pathGraph.Dispose();
 
             _generationBuffers.Dispose();
             _meshBuffers.Dispose();
@@ -171,8 +187,9 @@ namespace _Project.Code.Shared.World
 
             _generation.CollectFinished();
             _meshing.CollectFinished();
+            _pathGraph.CollectFinished();
 
-            bool isStoreSafeToChange = _meshing.RunningJobCount == 0;
+            bool isStoreSafeToChange = _meshing.RunningJobCount == 0 && _pathGraph.RunningJobCount == 0;
 
             if (isStoreSafeToChange)
             {
@@ -183,6 +200,7 @@ namespace _Project.Code.Shared.World
             _meshing.UploadFinished();
             _generation.ScheduleQueued();
             _meshing.ScheduleQueued();
+            _pathGraph.ScheduleQueued();
         }
 
         private void RebuildResidency()
@@ -194,6 +212,7 @@ namespace _Project.Code.Shared.World
             _meshes.ForgetUnwanted(_policy);
             _generation.RefillQueue(_policy.Requests);
             _meshing.RefillQueue(_policy.Requests);
+            _pathGraph.RefillQueue(_policy.Requests);
 
             _unloader.Request();
         }
