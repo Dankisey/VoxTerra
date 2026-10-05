@@ -19,6 +19,3 @@ MonoBehaviour:
     _body: {fileID: 11400000, guid: 2e9437bf66efbd04e9fd9a50b636a4dd, type: 2}
   _attackPose:
     _timeConstant: 0.025
-  _death:
-    _rollDegrees: 90
-    _rollSeconds: 0.35

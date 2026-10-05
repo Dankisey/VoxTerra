@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Как существа выглядят: какое тело носит вид, поза атаки и смерть.</summary>
+    /// <summary>Как существа выглядят: какое тело носит вид и как оно следует позе атаки.</summary>
     /// <remarks>
     /// Клиентский: в хэш боевого контента не входит, и выделенный сервер его не тащит. Вид назван
     /// ссылкой на свой ассет, а тело — ассетом из вехи M6: одно и то же тело могут носить разные виды.
@@ -21,11 +21,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         [Tooltip("How the body follows the pose of its attack. The pose itself is an asset of the action, listed in the action presentation catalog.")]
         [SerializeField] private MobAttackPoseSettings _attackPose = new MobAttackPoseSettings();
 
-        [Tooltip("How a dead creature falls on its side before it disappears.")]
-        [SerializeField] private MobDeathSettings _death = new MobDeathSettings();
-
         public MobAttackPoseSettings AttackPose => _attackPose;
-        public MobDeathSettings Death => _death;
 
         public bool TryGetBody(ushort speciesId, out CreatureSpecies body)
         {
@@ -89,18 +85,5 @@ namespace _Project.Code.Client.Presentation.Mobs
         [Min(0.005f)] [SerializeField] private float _timeConstant = 0.025f;
 
         public float TimeConstant => _timeConstant;
-    }
-
-    [Serializable]
-    public sealed class MobDeathSettings
-    {
-        [Tooltip("How far the dead body rolls onto its side, in degrees.")]
-        [Range(0f, 180f)] [SerializeField] private float _rollDegrees = 90f;
-
-        [Tooltip("How long the roll takes, in seconds.")]
-        [Min(0.01f)] [SerializeField] private float _rollSeconds = 0.35f;
-
-        public float RollDegrees => _rollDegrees;
-        public float RollSeconds => _rollSeconds;
     }
 }

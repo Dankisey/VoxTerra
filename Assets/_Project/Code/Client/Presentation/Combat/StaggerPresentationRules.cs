@@ -16,19 +16,13 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <summary>Своя косметика читает предсказанное состояние, чужая — зеркало сервера.</summary>
         public static bool IsActiveAt(ICombatantView view, GameEntity combatant, uint tick, out bool isDead)
         {
+            isDead = CombatantDeathRules.IsDead(view, combatant);
             CharacterView character = view as CharacterView;
             PlayerSimulationState state = default(PlayerSimulationState);
             bool hasOwnState = character != null && character.IsOwner && character.TryGetSimulationState(out state);
 
             if (hasOwnState)
-            {
-                isDead = state.IsDead;
-
                 return IsActiveAt(state.Action, isDead, tick);
-            }
-
-            bool hasCombatant = combatant != null && combatant.isEnabled;
-            isDead = hasCombatant && combatant.isDead;
 
             return IsActiveAt(combatant, tick);
         }

@@ -116,6 +116,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Ступни там, где персонаж нарисован: арматуру двигает сглаживание FishNet, а не корень.</summary>
         public float3 VisibleFeetPosition => IsAlive ? (float3)_rig.transform.position : float3.zero;
 
+        /// <remarks>Арматура: на ней висят части, оружие и крыло планера.</remarks>
+        public Transform VisibleBody => IsAlive ? _rig.transform : null;
+
         public Vector3 VisibleHeadTop
         {
             get

@@ -51,6 +51,7 @@ namespace _Project.Code.EntryPoint.Installers
         private const int CREATURES_ORDER = 60;
         private const int MOBS_ORDER = 65;
         private const int COMBATANT_STATE_ORDER = 67;
+        private const int DEATH_SHATTER_ORDER = 68;
         private const int ACTION_VISUALS_ORDER = 70;
         private const int CAMERA_ORDER = 100;
         private const int STAGGER_STARS_ORDER = 110;
@@ -301,7 +302,7 @@ namespace _Project.Code.EntryPoint.Installers
         /// Персонажи и существа сведены в один список целей для косметики попадания и прицела.
         /// Обводка, призрак и полоска здоровья — общие для любого бойца и ставятся после того, как
         /// тела собраны и стоят в кадре. Полоска рисуется unlit-материалом областей: она не уходит
-        /// в тень вместе с миром.
+        /// в тень вместе с миром. Кубики смерти рисуются материалом тела: они и есть тело.
         /// </remarks>
         private void BindCombatants()
         {
@@ -318,6 +319,10 @@ namespace _Project.Code.EntryPoint.Installers
                 .AsSingle()
                 .WithArguments(_areaMaterial);
             Container.BindExecutionOrder<StaggerStarsPresentationService>(STAGGER_STARS_ORDER);
+            Container.BindInterfacesAndSelfTo<DeathShatterPresentationService>()
+                .AsSingle()
+                .WithArguments(_characterMaterial);
+            Container.BindExecutionOrder<DeathShatterPresentationService>(DEATH_SHATTER_ORDER);
         }
 
         /// <remarks>Оверлей мира идёт последним в кадре, иначе показывал бы состояние до работы конвейера чанков.</remarks>

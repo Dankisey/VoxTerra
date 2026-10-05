@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Одно существо на экране: тело на арматуре M6, поза атаки, вспышка и падение.</summary>
+    /// <summary>Одно существо на экране: тело на арматуре M6, поза атаки и вспышка.</summary>
     /// <remarks>
     /// Тело собирается тем же <see cref="CreatureAssembler"/>, что у отладочного водителя, и ложится
     /// под сетевой корень: его возит <c>NetworkTransform</c>, а ноги ставит тот же шагатель.
@@ -26,7 +26,6 @@ namespace _Project.Code.Client.Presentation.Mobs
     public sealed class MobView : ICombatantView
     {
         private const float NO_FLASH = 0f;
-        private const float NOT_ROLLED = 0f;
         private const ushort NO_SPECIES = 0;
         private const uint NO_NETWORK_ID = 0u;
 
@@ -45,7 +44,6 @@ namespace _Project.Code.Client.Presentation.Mobs
         private CreatureBody _body;
         private bool _hasFailedToAssemble;
         private bool _hasAppliedFlash;
-        private float _deathRoll;
 
         public MobView(
             EntityReplicator replicator,
@@ -75,6 +73,17 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         /// <remarks>Поза атаки — косметика тела: целится перекрестие в сетевой корень, туда же бьёт сервер.</remarks>
         public float3 VisibleFeetPosition => FeetPosition;
+
+        /// <remarks>Корень собранного тела. <c>null</c>, пока вид не приехал и тело не собрано.</remarks>
+        public Transform VisibleBody
+        {
+            get
+            {
+                bool hasBody = _body != null && _body.Root != null;
+
+                return hasBody ? _body.Root.transform : null;
+            }
+        }
 
         public Vector3 VisibleHeadTop
         {
@@ -139,11 +148,11 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (_body == null)
                 return;
 
+            // Мёртвое тело замирает: его прячет и рассыпает на кубики DeathShatterPresentationService.
             if (mob.isDead)
             {
                 StopSmoothing();
                 _body.ResetStaggerPose();
-                FallOnSide(deltaTime);
             }
             else
             {
@@ -243,19 +252,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             bool isStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
             _body.IsFlightRequested = _body.HasWings && isStaggered == false;
             CreaturePoser.Pose(_body, isGrounded, deltaTime, _world, isStaggered, _body.Species.Animation.Body.HeadStagger, mob.isSwimming);
-        }
-
-        /// <remarks>Поза на смерти застывает, а тело валится на бок: так смерть видна, пока оно не исчезло.</remarks>
-        private void FallOnSide(float deltaTime)
-        {
-            MobDeathSettings death = _catalog.Death;
-            float rollPerSecond = death.RollDegrees / death.RollSeconds;
-            _deathRoll = Mathf.Min(death.RollDegrees, _deathRoll + rollPerSecond * deltaTime);
-
-            bool isRolling = _deathRoll > NOT_ROLLED;
-
-            if (isRolling)
-                _body.Root.transform.localRotation = Quaternion.AngleAxis(_deathRoll, Vector3.forward);
         }
 
         private void ApplyFlash(float now)
