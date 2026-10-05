@@ -11,6 +11,7 @@ namespace _Project.Code.Shared.Randomness
         Patrol = 1,
         AttackChoice = 2,
         Spawn = 3,
-        DecisionJitter = 4
+        DecisionJitter = 4,
+        WaySearch = 5
     }
 }

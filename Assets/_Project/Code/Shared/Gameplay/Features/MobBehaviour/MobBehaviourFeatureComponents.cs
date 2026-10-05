@@ -49,6 +49,18 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         public uint Tick;
     }
 
+    /// <summary>Врага, до которого существо так и не нашло пути, оно до срока не замечает.</summary>
+    /// <remarks>
+    /// Без этого сдавшееся существо видело бы того же игрока на том же уступе через тик и снова бросалось бы искать путь.
+    /// Удар этого врага возвращает погоню. Пишет только <c>DecideMobBehaviourSystem</c>, читает и зрение.
+    /// </remarks>
+    [Game]
+    public sealed class MobIgnoredTargetComponent : IComponent
+    {
+        public uint NetworkId;
+        public uint UntilTick;
+    }
+
     /// <summary>Куда существо решило идти.</summary>
     /// <remarks>Нет компонента — стоит. Пишет поведение; как дойти, решает рулёжка.</remarks>
     [Game]

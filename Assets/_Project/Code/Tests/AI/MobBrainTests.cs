@@ -240,6 +240,68 @@ namespace _Project.Code.Tests.AI
         }
 
         [Test]
+        public void Chase_EnemyOutOfReach_LooksForAWay()
+        {
+            MobSituation situation = Hunting(new float3(0f, 3f, 6f));
+            situation.TargetReach = MobTargetReach.Unreachable;
+
+            Assert.That(NameOf(DecideIn(MobBehaviourDefaults.CHASE, situation)), Is.EqualTo(MobBehaviourDefaults.FIND_WAY));
+        }
+
+        [Test]
+        public void LookForAWay_TriesTheEnemyThenSpotsAroundThem()
+        {
+            float3 enemy = new float3(10f, 3f, 6f);
+            MobSituation situation = Hunting(enemy);
+            situation.TargetReach = MobTargetReach.Unreachable;
+
+            MobDecision tryEnemy = DecideIn(MobBehaviourDefaults.FIND_WAY, situation, TICK - 10u);
+            MobDecision trySpot = DecideIn(MobBehaviourDefaults.FIND_WAY, situation, TICK - 80u);
+            float3 offset = trySpot.Goal - enemy;
+
+            Assert.That(NameOf(trySpot), Is.EqualTo(MobBehaviourDefaults.FIND_WAY));
+            Assert.That(tryEnemy.Goal, Is.EqualTo(enemy), "чётный шаг — снова путь к самому врагу");
+            Assert.That(trySpot.Goal, Is.Not.EqualTo(enemy), "нечётный — к точке рядом с ним");
+            Assert.That(math.abs(offset.x), Is.LessThanOrEqualTo(5f));
+            Assert.That(math.abs(offset.z), Is.LessThanOrEqualTo(5f));
+        }
+
+        [Test]
+        public void LookForAWay_EnemyJumpedElsewhere_SearchesAroundTheNewPlace()
+        {
+            MobSituation situation = Hunting(new float3(40f, 3f, 40f));
+            situation.TargetReach = MobTargetReach.Unknown;
+
+            MobDecision decision = DecideIn(MobBehaviourDefaults.FIND_WAY, situation, TICK - 80u);
+
+            Assert.That(math.distance(decision.Goal.xz, new float2(40f, 40f)), Is.LessThanOrEqualTo(7.1f));
+        }
+
+        [Test]
+        public void LookForAWay_PathFound_ChasesAgain()
+        {
+            MobSituation situation = Hunting(new float3(0f, 0f, 6f));
+            situation.TargetReach = MobTargetReach.Reachable;
+
+            Assert.That(NameOf(DecideIn(MobBehaviourDefaults.FIND_WAY, situation)), Is.EqualTo(MobBehaviourDefaults.CHASE));
+        }
+
+        [Test]
+        public void LookForAWay_AfterTwentySeconds_GivesUpAndStopsNoticingTheEnemy()
+        {
+            MobSituation situation = Hunting(new float3(0f, 3f, 6f));
+            situation.TargetReach = MobTargetReach.Unreachable;
+            situation.TargetNetworkId = 42u;
+
+            MobDecision decision = DecideIn(MobBehaviourDefaults.FIND_WAY, situation, TICK - 600u);
+
+            Assert.That(NameOf(decision), Is.EqualTo(MobBehaviourDefaults.GIVE_UP));
+            Assert.That(decision.ForgetsTarget, Is.True);
+            Assert.That(decision.IgnoredTargetId, Is.EqualTo(42u));
+            Assert.That(decision.IgnoreTicks, Is.GreaterThan(0));
+        }
+
+        [Test]
         public void StayingInAState_DoesNotEnterItAgain()
         {
             MobSituation situation = Calm();

@@ -31,8 +31,13 @@ namespace _Project.Code.Shared.AI
         /// <summary>Видит ли его прямо сейчас.</summary>
         public bool SeesTarget;
 
-        /// <summary>Где враг: сейчас, если виден, иначе — где видели последний раз.</summary>
+        /// <summary>Где враг: сейчас, если виден или ещё чуется, иначе — где видели последний раз.</summary>
         public float3 TargetPosition;
+
+        public uint TargetNetworkId;
+
+        /// <summary>Доходит ли до врага последний путь, найденный к нему.</summary>
+        public MobTargetReach TargetReach;
 
         /// <summary>С какого тика существо в нынешнем состоянии.</summary>
         public uint StateEnteredAtTick;

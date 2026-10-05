@@ -58,7 +58,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             MobSituation situation = SituationOf(mob, species, tick);
             MobDecision decision = _brain.Decide(behaviour, state.StateIndex, state.EnteredAtTick, situation);
 
-            Apply(mob, decision);
+            Apply(mob, decision, tick);
         }
 
         /// <summary>
@@ -126,6 +126,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
             mob.ReplaceMobTarget(attack.NetworkId, attack.Position, attack.Tick);
 
+            // Ударивший, которого существо сдалось искать, снова интересен: удар возвращает погоню.
+            bool wasIgnored = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == attack.NetworkId;
+
+            if (wasIgnored)
+                mob.RemoveMobIgnoredTarget();
+
             return true;
         }
 
@@ -152,13 +158,26 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 HasTarget = hasTarget,
                 SeesTarget = seesTarget,
                 TargetPosition = targetPosition,
+                TargetNetworkId = hasTarget ? mob.mobTarget.NetworkId : 0u,
+                TargetReach = hasTarget ? ReachOf(mob, targetPosition) : MobTargetReach.Unknown,
                 StateEnteredAtTick = mob.mobBehaviourState.EnteredAtTick,
                 CanStartAttack = MobAttackStarter.CanStart(mob, species.Attack),
                 HasArrived = mob.isMobArrived
             };
         }
 
-        private static void Apply(GameEntity mob, MobDecision decision)
+        /// <summary>Доходит ли до врага последний путь — если он искался к врагу, а не к другой точке.</summary>
+        private MobTargetReach ReachOf(GameEntity mob, float3 targetPosition)
+        {
+            bool isPathToTarget = mob.hasPath && math.distance(mob.path.Goal, targetPosition) <= _settings.RepathDistance;
+
+            if (isPathToTarget == false)
+                return MobTargetReach.Unknown;
+
+            return mob.path.ReachesGoal ? MobTargetReach.Reachable : MobTargetReach.Unreachable;
+        }
+
+        private static void Apply(GameEntity mob, MobDecision decision, uint tick)
         {
             mob.ReplaceMobBehaviourState(decision.StateIndex, decision.EnteredAtTick, decision.NextDecisionTick);
 
@@ -177,6 +196,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
             if (decision.HealsFully)
                 mob.isMobFullHealSelfRequest = true;
+
+            if (decision.IgnoredTargetId != 0u)
+                mob.ReplaceMobIgnoredTarget(decision.IgnoredTargetId, tick + (uint)decision.IgnoreTicks);
         }
 
         private static void ApplyMove(GameEntity mob, MobDecision decision)

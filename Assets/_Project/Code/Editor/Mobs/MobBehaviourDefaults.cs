@@ -17,12 +17,23 @@ namespace _Project.Code.Editor.Mobs
         public const string CHASE = "Chase";
         public const string ATTACK = "Attack";
         public const string RETURN_HOME = "Return Home";
+        public const string FIND_WAY = "Look For A Way";
+        public const string GIVE_UP = "Give Up";
 
         private const int IDLE_PERIOD_TICKS = 10;
         private const int WANDER_PERIOD_TICKS = 10;
         private const int CHASE_PERIOD_TICKS = 3;
         private const int ATTACK_PERIOD_TICKS = 1;
         private const int RETURN_PERIOD_TICKS = 10;
+        private const int FIND_WAY_PERIOD_TICKS = 10;
+        private const int GIVE_UP_PERIOD_TICKS = 10;
+
+        /// <summary>Сколько волк ищет путь к недостижимому врагу, прежде чем сдаться: 20 с (пользователь 2026-10-05).</summary>
+        private const int FIND_WAY_TICKS = 600;
+        private const int FIND_WAY_STEP_TICKS = 75;
+        private const float FIND_WAY_RADIUS = 5f;
+        private const int IGNORE_AFTER_GIVING_UP_TICKS = 450;
+        private const int GIVE_UP_TICKS = 30;
 
         private const int IDLE_MIN_TICKS = 60;
         private const int IDLE_MAX_TICKS = 150;
@@ -36,7 +47,10 @@ namespace _Project.Code.Editor.Mobs
         /// <summary>Дальше этого враг уходит из атаки обратно в погоню. Больше досягаемости — иначе существо дёргалось бы на границе.</summary>
         private const float LEAVE_ATTACK_DISTANCE = 3f;
 
-        /// <summary>Волколак: стоит и бродит у дома, гонится за замеченным, кусает в упор, за пределом привязки уходит домой.</summary>
+        /// <summary>
+        /// Волколак: стоит и бродит у дома, гонится за замеченным, кусает в упор; к недостижимому ищет путь 20 с
+        /// и сдаётся; за пределом привязки уходит домой.
+        /// </summary>
         /// <summary>Статус-щит дороги домой из боевого каталога или <c>null</c>, если каталог собран без него.</summary>
         public static StatusDefinition FindReturnHomeShield(CombatCatalogData definitions)
         {
@@ -73,7 +87,8 @@ namespace _Project.Code.Editor.Mobs
                     ChaseActivityData.Create(CLOSE_IN_DISTANCE),
                     MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
                     MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(BITE_REACH))
+                    MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(BITE_REACH)),
+                    MobTransitionData.To(FIND_WAY, new TargetOutOfReachConditionData())
                 )
                     .WithDecisionPeriodTicks(CHASE_PERIOD_TICKS),
                 MobStateData.Create(
@@ -84,6 +99,22 @@ namespace _Project.Code.Editor.Mobs
                     MobTransitionData.To(CHASE, TargetWithinConditionData.Create(LEAVE_ATTACK_DISTANCE).WithInvertedAnswer())
                 )
                     .WithDecisionPeriodTicks(ATTACK_PERIOD_TICKS),
+                MobStateData.Create(
+                    FIND_WAY,
+                    FindWayActivityData.Create(FIND_WAY_STEP_TICKS, FIND_WAY_RADIUS),
+                    MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
+                    MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(BITE_REACH)),
+                    MobTransitionData.To(CHASE, new TargetInReachConditionData()),
+                    MobTransitionData.To(GIVE_UP, TimeInStateConditionData.Create(FIND_WAY_TICKS, FIND_WAY_TICKS))
+                )
+                    .WithDecisionPeriodTicks(FIND_WAY_PERIOD_TICKS),
+                MobStateData.Create(
+                    GIVE_UP,
+                    GiveUpActivityData.Create(IGNORE_AFTER_GIVING_UP_TICKS),
+                    MobTransitionData.To(IDLE, TimeInStateConditionData.Create(GIVE_UP_TICKS, GIVE_UP_TICKS))
+                )
+                    .WithDecisionPeriodTicks(GIVE_UP_PERIOD_TICKS),
                 MobStateData.Create(
                     RETURN_HOME,
                     ReturnHomeActivityData.Create(returnHomeShield),

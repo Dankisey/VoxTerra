@@ -120,12 +120,16 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         private GameEntity FindSeenEnemy(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
             uint huntedId = mob.hasMobTarget ? mob.mobTarget.NetworkId : 0u;
+            bool hasIgnored = mob.hasMobIgnoredTarget && tick < mob.mobIgnoredTarget.UntilTick;
+            uint ignoredId = hasIgnored ? mob.mobIgnoredTarget.NetworkId : 0u;
             GameEntity nearest = null;
             float nearestDistanceSquared = float.MaxValue;
 
             foreach (GameEntity candidate in _candidateBuffer)
             {
-                if (IsSeen(mob, candidate, behaviour, tick) == false)
+                bool isIgnored = hasIgnored && candidate.networkId.Value == ignoredId;
+
+                if (isIgnored || IsSeen(mob, candidate, behaviour, tick) == false)
                     continue;
 
                 if (candidate.networkId.Value == huntedId)

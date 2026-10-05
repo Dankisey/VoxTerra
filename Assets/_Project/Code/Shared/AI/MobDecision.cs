@@ -39,6 +39,11 @@ namespace _Project.Code.Shared.AI
 
         public bool HealsFully;
 
+        /// <summary>Какого врага перестать замечать и на сколько тиков; ноль — никого.</summary>
+        public uint IgnoredTargetId;
+
+        public int IgnoreTicks;
+
         public void GoTo(float3 goal, float speedShare, float stopDistance)
         {
             Move = MobMoveOrder.GoTo;
@@ -76,6 +81,12 @@ namespace _Project.Code.Shared.AI
         public void HealFully()
         {
             HealsFully = true;
+        }
+
+        public void IgnoreTarget(uint networkId, int ticks)
+        {
+            IgnoredTargetId = networkId;
+            IgnoreTicks = ticks;
         }
     }
 }
