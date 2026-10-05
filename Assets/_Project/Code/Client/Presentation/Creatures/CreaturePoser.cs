@@ -90,7 +90,7 @@ namespace _Project.Code.Client.Presentation.Creatures
                 body.FlyingStagger.KeepAboveGround(body);
 
             if (areLegsFlown == false)
-                PlaceFeet(body);
+                PlaceFeet(body, world);
 
             body.Swim.Apply(body, body.Species.Swim);
 
@@ -252,18 +252,31 @@ namespace _Project.Code.Client.Presentation.Creatures
             return Quaternion.AngleAxis(degrees, Vector3.right);
         }
 
-        private static void PlaceFeet(CreatureBody body)
+        /// <remarks>Лапа, попавшая в стену, встаёт на её грань подошвой к стене (<see cref="WallPawPlacement"/>).</remarks>
+        private static void PlaceFeet(CreatureBody body, IWorld world)
         {
+            float bodyYaw = YawOf(body.Root.transform.rotation);
+
             for (int leg = 0; leg < body.FootBones.Length; leg++)
             {
-                BonePlacement.PlaceInWorld(
-                    body.Rig,
-                    body.FootBones[leg],
-                    body.Feet.FootOf(leg),
-                    body.Feet.FootYawOf(leg),
-                    body.Feet.FootPitchOf(leg)
-                );
+                float3 foot = body.Feet.FootOf(leg);
+                float pitch = body.Feet.FootPitchOf(leg);
+
+                if (world != null && WallPawPlacement.TryLeanOnWall(world, foot, bodyYaw, out float3 onWall))
+                {
+                    foot = onWall;
+                    pitch = WallPawPlacement.WALL_PITCH;
+                }
+
+                BonePlacement.PlaceInWorld(body.Rig, body.FootBones[leg], foot, body.Feet.FootYawOf(leg), pitch);
             }
+        }
+
+        private static float YawOf(quaternion rotation)
+        {
+            float3 forward = math.mul(rotation, math.forward());
+
+            return math.atan2(forward.x, forward.z);
         }
 
         private static bool IsAnyPairHopping(FootPlacement feet)

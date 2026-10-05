@@ -649,6 +649,43 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
+        /// <remarks>
+        /// Отзыв КП3 2026-10-05: у стены в 3 блока волколак «ставил лапы на стену», но лапы лежали горизонтально
+        /// в толще стены, как на полу за гранью. Тело длиннее капсулы движения, поэтому корень стоит в 0.45 м от стены,
+        /// а передний пояс уже в ней.
+        /// </remarks>
+        [Test]
+        public void PressedAgainstATallWall_PawsLeanOnTheWallFace()
+        {
+            const float RADIUS = 0.45f;
+            int ground = (int)MovementTestWorld.GROUND_HEIGHT;
+            _world.PlaceWall(new int3(-4, ground, 2), new int3(4, ground + 2, 4), BlockType.Stone);
+            float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 2f - RADIUS);
+            CreatureBody body = Assemble(root);
+            int leaningPaws = 0;
+
+            for (int frame = 0; frame < 120; frame++)
+            {
+                body.Root.transform.position = root;
+                CreaturePoser.Pose(body, true, FRAME, _world);
+            }
+
+            for (int leg = 0; leg < body.FootBones.Length; leg++)
+            {
+                Transform paw = body.Rig.BoneOf(body.FootBones[leg]);
+                float3 point = (float3)paw.position + new float3(0f, 0.02f, 0f);
+
+                Assert.IsFalse(_world.IsSolid((int3)math.floor(point)), "лапа " + leg + " в толще стены");
+
+                Quaternion leaning = BonePlacement.TargetRotationOf(body.Rig, body.FootBones[leg], body.Feet.FootYawOf(leg), WallPawPlacement.WALL_PITCH);
+
+                if (Quaternion.Angle(paw.rotation, leaning) < 1f)
+                    leaningPaws++;
+            }
+
+            Assert.That(leaningPaws, Is.GreaterThan(0), "ни одна лапа не опирается на стену — сценарий не воспроизвёлся");
+        }
+
         private CreatureBody Assemble(float3 feet)
         {
             CreatureBody body = new CreatureAssembler(null).Assemble(_species, feet, Quaternion.identity);
