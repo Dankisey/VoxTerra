@@ -169,7 +169,7 @@ namespace _Project.Code.Tests.AI
             _systems.Add(new DecideMobBehaviourSystem(contexts, _settings, brain, worldSeed));
             _systems.Add(new StartRequestedMobAttacksSystem(contexts, _settings));
             _systems.Add(new FindRequestedPathsSystem(contexts, _pathfinder, _pathSearch));
-            _systems.Add(new SteerMobsAlongPathsSystem(contexts, _settings));
+            _systems.Add(new SteerMobsAlongPathsSystem(contexts, _world, _settings));
             _systems.Initialize();
         }
     }

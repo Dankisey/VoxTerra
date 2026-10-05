@@ -76,7 +76,7 @@ namespace _Project.Code.Tests.AI
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             _systems.Add(new RotateTowardsMoveDirectionSystem(_world.Contexts, _world.MovementSettings));
             _systems.Add(new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _pathSearch));
-            _systems.Add(new SteerMobsAlongPathsSystem(_world.Contexts, _settings));
+            _systems.Add(new SteerMobsAlongPathsSystem(_world.Contexts, _world, _settings));
             _systems.Initialize();
             _tick = FIRST_TICK;
         }
@@ -182,6 +182,61 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.path.ReachesGoal, Is.True, "путь не знает прыжка на уступ");
             Assert.That(wolf.isMobArrived, Is.True, "не забрался на уступ");
             Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f));
+        }
+
+        /// <remarks>
+        /// Отзыв 2026-10-05: волк «подлетал сразу после подъёма». Цель на уступе — ближе торможения, и волк прыгал
+        /// на 15% скорости, не долетая; вскарабкавшись, он стоял на краю, по горизонтали ещё у отрыва, и прыгал снова.
+        /// </remarks>
+        [TestCase(4.5f, CHASE_STOP_DISTANCE)]
+        [TestCase(5.5f, CHASE_STOP_DISTANCE)]
+        [TestCase(7.5f, STOP_DISTANCE)]
+        public void Wolf_ClimbsATwoBlockLedge_WithOneJump(float targetX, float stopDistance)
+        {
+            _world.PlaceWall(new int3(4, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
+            GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
+            wolf.AddMobMoveGoal(new float3(targetX, GROUND + 2, 0.5f), FULL_SPEED, stopDistance);
+            // На подъёме ступни на тик касаются верха уступа и снова отрываются — это тот же прыжок, а не новый.
+            float takeoffSpeed = _wolf.JumpSpeed * 0.5f;
+            int jumps = 0;
+            bool wasGrounded = wolf.isGrounded;
+
+            for (int index = 0; index < WALK_TICKS; index++)
+            {
+                RunTicks(1);
+                bool hasTakenOff = wasGrounded && wolf.isGrounded == false && wolf.velocity.Value.y > takeoffSpeed;
+
+                if (hasTakenOff)
+                    jumps++;
+
+                wasGrounded = wolf.isGrounded;
+            }
+
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f), "не забрался на уступ");
+            Assert.That(jumps, Is.EqualTo(1), "прыгал на уступ больше одного раза");
+        }
+
+        /// <remarks>
+        /// Отзыв 2026-10-05: волк цеплялся за угол стены. Точка поворота засчитывается за 0.35 м, а между боком волка
+        /// и стеной у неё 5 см: срезав поворот, он упирался в угол, полз вдоль стены и искал путь заново.
+        /// </remarks>
+        [TestCase(6.5f, 4.5f)]
+        [TestCase(2.5f, 4.5f)]
+        [TestCase(4.5f, 2.5f)]
+        public void Wolf_TurnsAroundAWallCorner_WithoutCatchingOnIt(float startZ, float targetZ)
+        {
+            _world.PlaceWall(new int3(4, GROUND, 0), new int3(5, GROUND + 2, 8), BlockType.Stone);
+            GameEntity wolf = CreateWolf(new float3(3.5f, GROUND, startZ));
+            float3 goal = new float3(8.5f, GROUND, targetZ);
+            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+            RunTicks(5);
+            Assert.That(wolf.hasPath, Is.True, "начальный путь не найден");
+            uint firstFoundAtTick = wolf.path.FoundAtTick;
+
+            RunTicks(WALK_TICKS);
+
+            Assert.That(wolf.isMobArrived, Is.True, "не дошёл за угол");
+            Assert.That(wolf.path.FoundAtTick, Is.EqualTo(firstFoundAtTick), "упёрся в угол и искал путь заново");
         }
 
         /// <remarks>

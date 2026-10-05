@@ -1,8 +1,10 @@
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Navigation;
 using _Project.Code.Shared.Navigation;
+using _Project.Code.Shared.World;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
@@ -41,12 +43,19 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         /// <summary>Доля скорости, которая остаётся у самой цели: без неё существо подползало бы вечно.</summary>
         private const float ARRIVAL_MIN_SHARE = 0.15f;
 
+        /// <summary>Насколько вперёд проверяется прямая к следующей точке, метры: угол, о который цепляется тело, — у самого тела.</summary>
+        private const float WAY_CHECK_DISTANCE = 1f;
+
+        /// <summary>Шаг проверки прямой, метры: мельче, чем угол блока успел бы проскочить между коробками.</summary>
+        private const float WAY_CHECK_STEP = 0.1f;
+
         private const int FIRST_STEP = 1;
 
         private readonly GameContext _game;
+        private readonly IWorld _world;
         private readonly MobSettings _settings;
 
-        public SteerMobsAlongPathsSystem(Contexts contexts, MobSettings settings)
+        public SteerMobsAlongPathsSystem(Contexts contexts, IWorld world, MobSettings settings)
             : base(contexts.game, GameMatcher.AllOf(
                     GameMatcher.Mob,
                     GameMatcher.MobSpeciesId,
@@ -60,6 +69,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             )
         {
             _game = contexts.game;
+            _world = world;
             _settings = settings;
         }
 
@@ -135,23 +145,30 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             mob.isMobArrived = false;
             RequestPathIfNeeded(mob, goal, tick, ref steering);
 
-            if (TryHeadingAlongPath(mob, goal, tick, ref steering, out heading) == false)
+            if (TryHeadingAlongPath(mob, species, goal, tick, ref steering, out heading, out bool needsRunUp) == false)
                 return;
 
+            // Цель на уступе бывает ближе дистанции торможения: волк прыгал на 15% скорости, не долетал до верха
+            // и прыгал снова (отзыв 2026-10-05). Прыжку нужен разбег.
             float brakingShare = math.saturate((distanceToGoal - goal.StopDistance) / math.max(species.BrakingDistance, math.EPSILON));
-            wantedShare = goal.SpeedShare * math.max(brakingShare, ARRIVAL_MIN_SHARE);
+            float goalShare = needsRunUp ? 1f : math.max(brakingShare, ARRIVAL_MIN_SHARE);
+            wantedShare = goal.SpeedShare * goalShare;
         }
 
         /// <summary>Направление к следующей точке пути; пути нет или он кончился, не дойдя, — стоять.</summary>
+        /// <param name="needsRunUp">Впереди прыжок, а существо ещё не приземлилось после него: тормозить нельзя.</param>
         private bool TryHeadingAlongPath(
             GameEntity mob,
+            MobSpeciesDefinition species,
             MobMoveGoalComponent goal,
             uint tick,
             ref MobSteeringComponent steering,
-            out float3 heading
+            out float3 heading,
+            out bool needsRunUp
         )
         {
             heading = float3.zero;
+            needsRunUp = false;
 
             if (mob.hasPath == false || mob.path.Waypoints == null || mob.path.Waypoints.Length == 0)
                 return false;
@@ -196,9 +213,51 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
                 return true;
             }
 
-            PathWaypoint next = path.Waypoints[steering.WaypointIndex];
-            heading = math.normalizesafe(Flat(next.Feet - position));
-            JumpIfAtTakeoff(mob, path.Waypoints, steering.WaypointIndex);
+            int index = steering.WaypointIndex;
+            float3 aim = AimAlongPath(mob, species, path.Waypoints, index);
+            heading = math.normalizesafe(Flat(aim - position));
+            needsRunUp = IsJumpAhead(path.Waypoints, index) && IsAtTakeoffLevel(mob, path.Waypoints, index);
+            JumpIfAtTakeoff(mob, path.Waypoints, index);
+
+            return true;
+        }
+
+        /// <remarks>
+        /// Точка засчитывается ближе <see cref="WAYPOINT_REACH"/>, а у поворота за угол между боком волка и стеной
+        /// всего 5 см: срезав поворот, он упирался в угол боком и полз вдоль стены почти поперёк хода, а новый путь
+        /// начинался с той же клетки (отзыв 2026-10-05). Пока прямая к следующей точке задевает блок, существо идёт
+        /// к середине пройденной: прямую от неё проверил путь.
+        /// </remarks>
+        private float3 AimAlongPath(GameEntity mob, MobSpeciesDefinition species, PathWaypoint[] waypoints, int index)
+        {
+            PathWaypoint next = waypoints[index];
+            PathWaypoint passed = waypoints[index - 1];
+            float3 position = mob.position.Value;
+            bool isPassedOnOurLevel = math.abs(passed.Feet.y - position.y) <= GROUND_LEVEL_HEIGHT;
+            bool canCatchOnCorner = next.Move == PathMove.Walk && mob.isGrounded && mob.hasSteppingUp == false
+                && mob.hasFlight == false && isPassedOnOurLevel;
+
+            if (canCatchOnCorner == false || IsWayClear(position, next.Feet, species.Radius, species.Height))
+                return next.Feet;
+
+            return passed.Feet;
+        }
+
+        private bool IsWayClear(float3 position, float3 target, float radius, float height)
+        {
+            float3 towardsTarget = Flat(target - position);
+            float distance = math.min(math.length(towardsTarget), WAY_CHECK_DISTANCE);
+            float3 direction = math.normalizesafe(towardsTarget);
+            int checks = (int)math.ceil(distance / WAY_CHECK_STEP);
+
+            for (int check = 1; check <= checks; check++)
+            {
+                float travelled = math.min(check * WAY_CHECK_STEP, distance);
+                float3 point = position + direction * travelled;
+
+                if (VoxelBox.IsBlocked(_world, point, radius, height, out _, out _))
+                    return false;
+            }
 
             return true;
         }
@@ -236,19 +295,39 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         /// <remarks>
         /// Прыжок — из середины клетки перед разрывом или уступом: с неё путь мерил дальность и высоту, с неё их
         /// проверяют тесты прыжка.
+        /// Прыжок — только с высоты отрыва. Тело стоит на краю уступа, свесив середину
+        /// над клеткой отрыва: по горизонтали он ещё «у отрыва» и прыгал с уступа снова (отзыв 2026-10-05).
         /// </remarks>
         private static void JumpIfAtTakeoff(GameEntity mob, PathWaypoint[] waypoints, int index)
         {
-            PathMove move = waypoints[index].Move;
-            bool isJumpAhead = (move == PathMove.Jump || move == PathMove.JumpUp) && index > 0;
+            bool canTakeOff = IsJumpAhead(waypoints, index) && mob.isGrounded && IsAtTakeoffLevel(mob, waypoints, index);
 
-            if (isJumpAhead == false || mob.isGrounded == false)
+            if (canTakeOff == false)
                 return;
 
             float distanceToTakeoff = math.length(Flat(waypoints[index - 1].Feet - mob.position.Value));
 
             if (distanceToTakeoff <= TAKEOFF_REACH)
                 mob.isJumpSelfRequest = true;
+        }
+
+        private static bool IsJumpAhead(PathWaypoint[] waypoints, int index)
+        {
+            if (index <= 0)
+                return false;
+
+            PathMove move = waypoints[index].Move;
+
+            return move == PathMove.Jump || move == PathMove.JumpUp;
+        }
+
+        /// <remarks>В воздухе существо ещё на пути прыжка: разбег держится до приземления.</remarks>
+        private static bool IsAtTakeoffLevel(GameEntity mob, PathWaypoint[] waypoints, int index)
+        {
+            float takeoffHeight = waypoints[index - 1].Feet.y;
+            bool isOnTakeoffLevel = math.abs(mob.position.Value.y - takeoffHeight) <= GROUND_LEVEL_HEIGHT;
+
+            return isOnTakeoffLevel || mob.isGrounded == false;
         }
 
         /// <summary>Просит путь, если его нет, цель ушла от конца пути или существо застряло, — но не чаще периода.</summary>
