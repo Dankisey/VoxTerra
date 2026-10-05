@@ -60,6 +60,7 @@ Codex не подгружает frontmatter paths автоматически. П
 | Settings, Definition, Catalog, генераторы контента | [content-configs.md](.codex/rules/content-configs.md) |
 | Movement, Capsule, VoxelBox, форма игрока | [movement.md](.codex/rules/movement.md) |
 | Navigation: поиск пути, граф связности, настройки пути мобов | [navigation.md](.codex/rules/navigation.md) |
+| AI мобов: граф поведения, зрение, память о враге, дом, инспектор кирпичей | [mob-behaviour.md](.codex/rules/mob-behaviour.md) |
 | World, Chunk/Voxel/Block, world art/settings | [voxel-world.md](.codex/rules/voxel-world.md) |
 | Characters/Creatures, арматуры, части, локомоция | [character-presentation.md](.codex/rules/character-presentation.md) |
 | Боевые позы, оружие, эффекты, камера/прицел | [combat-presentation.md](.codex/rules/combat-presentation.md) |

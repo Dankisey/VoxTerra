@@ -9,7 +9,7 @@ paths:
 
 # Путь существ
 
-Поиск пути и граф связности для мобов. Проходимость общая с движением — [movement.md](movement.md); постройка графа в конвейере чанков — [voxel-world.md](voxel-world.md); решения — [mobs-and-ai.md](../decisions/mobs-and-ai.md).
+Поиск пути и граф связности для мобов. Проходимость общая с движением — [movement.md](movement.md); постройка графа в конвейере чанков — [voxel-world.md](voxel-world.md); решения — [mobs-and-ai.md](../decisions/mobs-and-ai.md); кто и когда просит путь — [mob-behaviour.md](mob-behaviour.md).
 
 ## Поиск
 
