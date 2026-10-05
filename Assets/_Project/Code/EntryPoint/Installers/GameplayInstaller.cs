@@ -233,6 +233,12 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<WeaponAssembler>()
                 .FromMethod(_ => new WeaponAssembler(_weaponVisualCatalog, _characterMaterial))
                 .AsSingle();
+            Container.BindInterfacesAndSelfTo<GliderWingAssembler>()
+                .AsSingle()
+                .WithArguments(_characterMaterial, _characterAnimation);
+            Container.BindInterfacesAndSelfTo<UpdraftStreakEmitter>()
+                .AsSingle()
+                .WithArguments(_areaMaterial);
             Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterViewRegistry>().AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterRigDriver>().AsSingle();

@@ -21,6 +21,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly NetworkManager _network;
         private readonly CharacterAssembler _assembler;
         private readonly WeaponAssembler _weaponAssembler;
+        private readonly GliderWingAssembler _gliderAssembler;
         private readonly CharacterAnimationSettings _settings;
         private readonly CombatCatalog _combatCatalog;
         private readonly ActionPresentationCatalog _presentationCatalog;
@@ -31,6 +32,7 @@ namespace _Project.Code.Client.Presentation.Characters
             NetworkManager network,
             CharacterAssembler assembler,
             WeaponAssembler weaponAssembler,
+            GliderWingAssembler gliderAssembler,
             CharacterAnimationSettings settings,
             CombatCatalog combatCatalog,
             ActionPresentationCatalog presentationCatalog,
@@ -40,6 +42,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _network = network;
             _assembler = assembler;
             _weaponAssembler = weaponAssembler;
+            _gliderAssembler = gliderAssembler;
             _settings = settings;
             _combatCatalog = combatCatalog;
             _presentationCatalog = presentationCatalog;
@@ -109,6 +112,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 bridge,
                 _assembler,
                 _weaponAssembler,
+                _gliderAssembler,
                 _combatCatalog,
                 _presentationCatalog,
                 _settings

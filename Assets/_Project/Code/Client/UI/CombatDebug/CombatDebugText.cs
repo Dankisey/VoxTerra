@@ -1,7 +1,9 @@
 ﻿using System.Globalization;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
+using Unity.Mathematics;
 
 namespace _Project.Code.Client.UI.CombatDebug
 {
@@ -88,8 +90,23 @@ namespace _Project.Code.Client.UI.CombatDebug
             string parry = Remaining(context.ParryUntilTick, context.Tick);
             string unseen = Remaining(context.InvisibleUntilTick, context.Tick);
 
-            return $"stamina {stamina}, climb {state.Climb.Mode}, regen blocked {regenBlocked}, "
+            return $"stamina {stamina}, climb {state.Climb.Mode}, glide {GlideText(state.Glide)}, regen blocked {regenBlocked}, "
                 + $"untouchable {untouchable}, parry {parry}, unseen {unseen}";
+        }
+
+        /// <remarks>Наклон и крен — в градусах: так их сверяют с настройками планера.</remarks>
+        private static string GlideText(GlideState glide)
+        {
+            if (glide.IsOpen == false)
+                return "off";
+
+            string speed = Number(glide.Speed, VALUE_FORMAT);
+            string pitch = Number(math.degrees(glide.Pitch), VALUE_FORMAT);
+            string bank = Number(math.degrees(glide.Bank), VALUE_FORMAT);
+            string lift = Number(glide.Lift, VALUE_FORMAT);
+            string stall = glide.IsStalled ? " stall" : string.Empty;
+
+            return $"{speed} m/s nose {pitch} bank {bank} lift {lift}{stall}";
         }
 
         private static string AbilityLine(PlayerSimulationState state, CombatDebugContext context)

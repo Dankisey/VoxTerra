@@ -70,6 +70,10 @@ namespace _Project.Code.Shared.World
         [Tooltip("Material for the water submesh of a chunk. Transparent, and also reads the vertex colour.")]
         [SerializeField] private Material _waterMaterial;
 
+        [Header("Updraft")]
+        [Tooltip("Streaks that show where the updraft wind blows. Only the look.")]
+        [SerializeField] private UpdraftVisualSettings _updraft = new UpdraftVisualSettings();
+
         /// <summary>
         /// Сид мира. Один и тот же сид обязан давать один и тот же мир на любой машине.
         /// Ноль означает «взять случайный при старте сервера».
@@ -127,5 +131,7 @@ namespace _Project.Code.Shared.World
 
         /// <summary>Материал воды: второй сабмеш чанка, прозрачная очередь рендера.</summary>
         public Material WaterMaterial => _waterMaterial;
+
+        public UpdraftVisualSettings Updraft => _updraft;
     }
 }

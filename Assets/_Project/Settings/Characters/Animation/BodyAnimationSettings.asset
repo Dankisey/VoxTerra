@@ -94,6 +94,28 @@ MonoBehaviour:
     _kickTravel: 0.15
     _treadKickTravel: 0.08
     _kicksPerStroke: 2
+  _glidePose:
+    _enterSeconds: 0.15
+    _exitSeconds: 0.2
+    _angleTimeConstant: 0.08
+    _proneLeanDegrees: 75
+    _bodyPivotHeight: 1.3
+    _headUpShare: 0.7
+    _handReach: 1
+    _legLengthShare: 0.85
+    _legSway: 0.05
+    _swaySeconds: 1.6
+    _pointDegrees: 50
+    _wingAbovePivot: 0.95
+    _wingSpan: 3.2
+    _wingChord: 1
+    _wingThickness: 0.06
+    _barBelowWing: 0.5
+    _barForward: 0.2
+    _barHalfWidth: 0.3
+    _rodThickness: 0.05
+    _clothColor: {r: 0.9, g: 0.47, b: 0.16, a: 1}
+    _frameColor: {r: 0.24, g: 0.2, b: 0.18, a: 1}
   _maxCrouch: 0.1422
   _landingCrouchPerFallSpeed: 0.0166
   _crouchRecoverySeconds: 0.28

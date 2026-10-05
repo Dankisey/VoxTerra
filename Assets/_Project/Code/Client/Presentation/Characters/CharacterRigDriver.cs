@@ -96,6 +96,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 character.StaggerPose.Reset(rig);
                 character.ClimbPose.Reset(rig);
                 character.SwimPose.Reset(rig);
+                character.GlidePose.Reset(rig);
             }
 
             if (character.IsHitStopped(Time.unscaledTime))
@@ -107,6 +108,7 @@ namespace _Project.Code.Client.Presentation.Characters
             character.StaggerPose.RestorePose(rig);
             character.ClimbPose.RestorePose(rig);
             character.SwimPose.RestorePose(rig);
+            character.GlidePose.RestorePose(rig);
 
             // Масштаб корня выводится из высоты формы и обязан войти в мировые размеры.
             CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
@@ -125,6 +127,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 deltaTime,
                 _settings.Body.SwimPose
             );
+            character.GlidePose.Advance(character.Glide, isDead, deltaTime, _settings.Body.GlidePose);
             character.RefreshWeaponForPose(tick);
 
             // Целясь, персонаж встаёт боком: таз, корпус и стопы разворачиваются, кисти и голова — нет.
@@ -144,6 +147,8 @@ namespace _Project.Code.Client.Presentation.Characters
             ApplyDamageReaction(character, rig, Time.unscaledTime);
             character.ClimbPose.Apply(rig, body, character.Shape, _settings.Body.ClimbPose, _world);
             character.SwimPose.Apply(rig, body, _settings.Body.SwimPose);
+            character.GlidePose.Apply(rig, body, _settings.Body.GlidePose);
+            character.RefreshGliderWing();
             character.StaggerPose.Apply(rig, body, _settings.Body.StaggerPose, _world);
             DriveStaggeredHead(character, isStaggered, isDead, deltaTime);
         }

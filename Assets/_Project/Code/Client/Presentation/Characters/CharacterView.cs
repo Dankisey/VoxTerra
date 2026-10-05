@@ -28,6 +28,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly PlayerNetworkBridge _bridge;
         private readonly CharacterAssembler _assembler;
         private readonly WeaponAssembler _weaponAssembler;
+        private readonly GliderWingAssembler _gliderAssembler;
         private readonly CombatCatalog _combatCatalog;
         private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly CharacterAnimationSettings _settings;
@@ -39,6 +40,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private CharacterAssembly _assembly;
         private WeaponAssembly _weapon;
+        private GliderWing _gliderWing;
         private AppearanceSet _appliedAppearance;
         private float _appliedHeight;
         private ushort _appliedWeaponId;
@@ -53,6 +55,7 @@ namespace _Project.Code.Client.Presentation.Characters
             PlayerNetworkBridge bridge,
             CharacterAssembler assembler,
             WeaponAssembler weaponAssembler,
+            GliderWingAssembler gliderAssembler,
             CombatCatalog combatCatalog,
             ActionPresentationCatalog presentationCatalog,
             CharacterAnimationSettings settings
@@ -62,6 +65,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _bridge = bridge;
             _assembler = assembler;
             _weaponAssembler = weaponAssembler;
+            _gliderAssembler = gliderAssembler;
             _combatCatalog = combatCatalog;
             _presentationCatalog = presentationCatalog;
             _settings = settings;
@@ -91,8 +95,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Поза в воде: корпус вдоль движения, гребки руками и ногами.</summary>
         public CharacterSwimPose SwimPose { get; } = new CharacterSwimPose();
 
+        /// <summary>Поза на планере: тело под крылом, кисти на перекладине.</summary>
+        public CharacterGlidePose GlidePose { get; } = new CharacterGlidePose();
+
         /// <summary>Лазание персонажа так, как его знает эта машина.</summary>
         public ClimbState Climb => IsAlive ? _bridge.Climb : default(ClimbState);
+
+        /// <summary>Планер персонажа так, как его знает эта машина.</summary>
+        public GlideState Glide => IsAlive ? _bridge.Glide : default(GlideState);
 
         /// <summary>Куда смотрит игрок: курс и наклон в радианах.</summary>
         public float2 Look => IsAlive ? _bridge.Look : float2.zero;
@@ -473,6 +483,23 @@ namespace _Project.Code.Client.Presentation.Characters
             _assembly?.FitTorso();
         }
 
+        /// <summary>Ставит крыло туда, где его держит поза планера; без позы крыло спрятано.</summary>
+        /// <remarks>Зовётся после постановки позы: крыло и кисти берутся из одной её точки.</remarks>
+        public void RefreshGliderWing()
+        {
+            float weight = GlidePose.Weight;
+
+            if (weight <= NO_WEIGHT)
+            {
+                _gliderWing?.Hide();
+
+                return;
+            }
+
+            _gliderWing ??= _gliderAssembler?.Assemble(_rig.transform);
+            _gliderWing?.Place(GlidePose.WingPosition, GlidePose.WingRotation, weight);
+        }
+
         public void Destroy()
         {
             DestroyWeapon();
@@ -539,7 +566,8 @@ namespace _Project.Code.Client.Presentation.Characters
             bool isArmed = IsCombatMode(tick)
                 && StaggerPose.IsSupportingGround == false
                 && ClimbPose.IsHoldingWall == false
-                && SwimPose.IsStroking == false;
+                && SwimPose.IsStroking == false
+                && GlidePose.IsHoldingBar == false;
             bool isStowed = isArmed && IsBladeStowed();
 
             _weapon.SetState(isArmed, isStowed, _bridge.VisibleActionPhase);

@@ -28,7 +28,7 @@
     <div class="card side client"><h3>Можно предсказать</h3><p>Старт swing, фазу позы, dodge, расход локальной стамины, поворот и косметическую стрелу. Они зависят от входа и собственного снимка игрока; сервер всё равно исправит расхождение.</p></div>
     <div class="card side server"><h3>Только сервер</h3><p>Кого задела фигура, не закрыл ли удар voxel, разрешён ли PvP, был ли target неуязвим, сколько осталось HP, умер ли он и когда respawn.</p></div>
   </div>
-  <p>Вся предсказываемая часть, включая лазание (<code>ClimbState</code>), входит в <code>PlayerSimulationState</code> и <code>PlayerReconcileSnapshot</code>. Multi-entity результат живёт в обычных серверных ECS-системах.</p>
+  <p>Вся предсказываемая часть, включая лазание (<code>ClimbState</code>) и планер (<code>GlideState</code>), входит в <code>PlayerSimulationState</code> и <code>PlayerReconcileSnapshot</code>. Multi-entity результат живёт в обычных серверных ECS-системах.</p>
 
   <h2>Общая машина фаз и игроцкая прослойка</h2>
   <p><code>CombatActionStateMachine</code> ведёт фазы любого бойца: старт с номером запуска, замах, активную фазу, отход, фиксацию, прерывание и конец. У игрока <code>CombatActionState</code> проходит через компонент, чистый шаг и reconcile; у моба тот же компонент продвигает <code>AdvanceMobActionsSystem</code>. <code>PlayerCombatActions</code> и его исполнители ведут только игрока: буфер ввода, стамину, связку, натяжение, выбор оружия и заряды слотов.</p>

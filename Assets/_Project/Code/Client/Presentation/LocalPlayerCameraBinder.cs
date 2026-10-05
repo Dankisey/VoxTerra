@@ -40,13 +40,17 @@ namespace _Project.Code.Client.Presentation
                 TryBindCamera();
         }
 
-        /// <remarks>На стене камера всегда свободная: боевая у плеча мешает видеть стену над собой.</remarks>
+        /// <remarks>
+        /// На стене камера всегда свободная: боевая у плеча мешает видеть стену над собой.
+        /// На планере тоже: боя в полёте нет, а свободная камера даёт оглядеться, не меняя курса.
+        /// </remarks>
         private void UpdateCombatMode()
         {
             uint tick = _network.TimeManager.Tick;
             float tickPercent = (float)_network.TimeManager.GetTickPercentAsDouble();
             bool isOnWall = PlayerClimbing.IsOnWall(_bridge.Climb);
-            bool isCombatMode = _bridge.CombatModeUntilTick > tick && isOnWall == false;
+            bool isGliding = _bridge.Glide.IsOpen;
+            bool isCombatMode = _bridge.CombatModeUntilTick > tick && isOnWall == false && isGliding == false;
 
             _combatCamera.SetMode(isCombatMode, tick, tickPercent);
         }

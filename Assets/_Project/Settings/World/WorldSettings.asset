@@ -20,6 +20,15 @@ MonoBehaviour:
   _generationJobsPerFrame: 8
   _meshJobsPerFrame: 4
   _meshUploadsPerFrame: 2
+  _pathGraphJobsPerFrame: 2
   _chunkSlotCapacity: 3072
   _chunkMaterial: {fileID: 2100000, guid: a3d98c4c3b0e0004dbe0f01eb11f1ac6, type: 2}
   _waterMaterial: {fileID: 2100000, guid: c230cfed4e5b2984b83a5af09900225f, type: 2}
+  _updraft:
+    _samplesPerSecond: 5000
+    _horizontalRadius: 40
+    _verticalRadius: 24
+    _riseSpeed: 6
+    _lifetimeSeconds: 1.2
+    _size: 0.08
+    _color: {r: 1, g: 1, b: 1, a: 0.45}

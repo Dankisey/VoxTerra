@@ -41,7 +41,13 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public void AddCube(Vector3 center, float size, Color color)
         {
-            float half = size * HALF;
+            AddBox(center, Vector3.one * size, color);
+        }
+
+        /// <summary>Брусок со своими размерами по осям: доска, рейка, полотно.</summary>
+        public void AddBox(Vector3 center, Vector3 size, Color color)
+        {
+            Vector3 half = size * HALF;
 
             foreach (Vector3 normal in FaceNormals)
                 AddFace(center, normal, half, color);
@@ -63,17 +69,17 @@ namespace _Project.Code.Client.Presentation.Combat
             return mesh;
         }
 
-        private void AddFace(Vector3 center, Vector3 normal, float half, Color color)
+        private void AddFace(Vector3 center, Vector3 normal, Vector3 half, Color color)
         {
             bool isHorizontal = normal == Vector3.up || normal == Vector3.down;
             Vector3 right = isHorizontal ? Vector3.right : Vector3.up;
             Vector3 up = Vector3.Cross(normal, right);
             int first = _vertices.Count;
 
-            _vertices.Add(center + (normal - right - up) * half);
-            _vertices.Add(center + (normal + right - up) * half);
-            _vertices.Add(center + (normal + right + up) * half);
-            _vertices.Add(center + (normal - right + up) * half);
+            _vertices.Add(center + Vector3.Scale(normal - right - up, half));
+            _vertices.Add(center + Vector3.Scale(normal + right - up, half));
+            _vertices.Add(center + Vector3.Scale(normal + right + up, half));
+            _vertices.Add(center + Vector3.Scale(normal - right + up, half));
 
             for (int corner = 0; corner < FACE_CORNERS; corner++)
             {
