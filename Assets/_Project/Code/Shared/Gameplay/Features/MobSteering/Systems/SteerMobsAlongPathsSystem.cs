@@ -25,8 +25,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         /// <summary>Насколько ближе к точке отрыва существо прыгает, метры: ступни в середине клетки перед разрывом.</summary>
         private const float TAKEOFF_REACH = 0.4f;
 
-        /// <summary>Разница высот, при которой точка или цель ещё «здесь»: ступень, сход в процессе, висящая мышь.</summary>
-        private const float SAME_LEVEL_HEIGHT = 2f;
+        /// <summary>
+        /// Разница высот, при которой наземное существо ещё «на уровне» точки или цели: меньше ступени-уступа в блок
+        /// с запасом. Было 2 м — и волк под игроком на уступе в 2 блока считал себя пришедшим и не прыгал (отзыв 2026-10-05).
+        /// </summary>
+        private const float GROUND_LEVEL_HEIGHT = 0.9f;
+
+        /// <summary>То же для летающего: он висит над точкой пути на высоте полёта.</summary>
+        private const float FLYING_LEVEL_HEIGHT = 2.5f;
 
         /// <summary>Доля скорости, которая остаётся у самой цели: без неё существо подползало бы вечно.</summary>
         private const float ARRIVAL_MIN_SHARE = 0.15f;
@@ -107,7 +113,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             float3 position = mob.position.Value;
             float distanceToGoal = math.length(Flat(goal.Point - position));
             float stopDistance = mob.isMobArrived ? goal.StopDistance + species.RestartMargin : goal.StopDistance;
-            bool isAtGoal = distanceToGoal <= stopDistance && math.abs(goal.Point.y - position.y) <= SAME_LEVEL_HEIGHT;
+            float levelHeight = LevelHeightOf(mob);
+
+            // В прыжке не «пришёл»: на взлёте к уступу волк оказывался на уровне цели, останавливался в воздухе,
+            // падал обратно и прыгал снова — «подлетал» раз за разом (отзыв 2026-10-05).
+            bool isStanding = mob.isGrounded || mob.isSwimming || mob.hasFlight;
+            bool isAtGoal = isStanding && distanceToGoal <= stopDistance && math.abs(goal.Point.y - position.y) <= levelHeight;
 
             if (isAtGoal)
             {
@@ -150,7 +161,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             }
 
             float3 position = mob.position.Value;
-            steering.WaypointIndex = PassedWaypointsFrom(path.Waypoints, steering.WaypointIndex, position);
+            steering.WaypointIndex = PassedWaypointsFrom(path.Waypoints, steering.WaypointIndex, position, LevelHeightOf(mob));
 
             if (steering.WaypointIndex >= path.Waypoints.Length)
             {
@@ -192,12 +203,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         /// Точка пройдена, если ступни рядом с ней, или если существо уже за ней по ходу отрезка: на повороте
         /// разгон проносит его мимо, и без этого оно возвращалось бы к точке за спиной.
         /// </remarks>
-        private static int PassedWaypointsFrom(PathWaypoint[] waypoints, int index, float3 position)
+        private static int PassedWaypointsFrom(PathWaypoint[] waypoints, int index, float3 position, float levelHeight)
         {
             while (index < waypoints.Length)
             {
                 float3 feet = waypoints[index].Feet;
-                bool isLevel = math.abs(feet.y - position.y) <= SAME_LEVEL_HEIGHT;
+                bool isLevel = math.abs(feet.y - position.y) <= levelHeight;
                 bool isNear = math.length(Flat(feet - position)) <= WAYPOINT_REACH;
                 bool isBehind = waypoints[index].Move == PathMove.Walk && IsPast(waypoints, index, position);
 
@@ -286,6 +297,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             float alignment = math.dot(math.normalizesafe(forward), heading);
 
             return math.max(alignment, turningShare);
+        }
+
+        private static float LevelHeightOf(GameEntity mob)
+        {
+            return mob.hasFlight ? FLYING_LEVEL_HEIGHT : GROUND_LEVEL_HEIGHT;
         }
 
         private static float MovedTowards(float current, float wanted, float maxChange)

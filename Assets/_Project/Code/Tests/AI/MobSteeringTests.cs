@@ -183,6 +183,21 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f));
         }
 
+        /// <remarks>
+        /// Отзыв 2026-10-05 со снимком: игрок на уступе в 2 блока прямо над волком, подпись «Chase · arrived · reaches goal».
+        /// «Дошёл» допускал 2 м по высоте, волк под игроком считал себя пришедшим и не прыгал.
+        /// </remarks>
+        [Test]
+        public void GoalOnALedgeRightAbove_IsNotReachedFromBelow()
+        {
+            _world.PlaceWall(new int3(3, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
+            GameEntity wolf = CreateWolf(new float3(1.5f, GROUND, 0.5f));
+            wolf.AddMobMoveGoal(new float3(3.5f, GROUND + 2, 0.5f), FULL_SPEED, CHASE_STOP_DISTANCE);
+            RunTicks(WALK_TICKS);
+
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f), "стоит под целью или подлетает вместо прыжка на уступ");
+        }
+
         [Test]
         public void ThreeBlockLedge_IsOutOfTheWolfsReach()
         {
