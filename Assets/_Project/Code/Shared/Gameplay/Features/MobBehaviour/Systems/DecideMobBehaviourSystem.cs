@@ -61,7 +61,10 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             Apply(mob, decision);
         }
 
-        /// <summary>Видит — запоминает, где враг; ударили — запоминает ударившего; давно не видел или враг мёртв — забывает.</summary>
+        /// <summary>
+        /// Видит — запоминает, где враг; ударили — запоминает ударившего; только что потерял — ещё чует, где враг;
+        /// давно не видел или враг мёртв — забывает.
+        /// </summary>
         private void RememberTarget(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
             if (_brain.IgnoresEnemies(behaviour, mob.mobBehaviourState.StateIndex))
@@ -85,11 +88,23 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 return;
 
             MobTargetComponent target = mob.mobTarget;
-            bool isTargetGone = LivingEntityFinder.Find(_game, target.NetworkId) == null;
-            bool isForgotten = tick - target.LastSeenTick > (uint)behaviour.ForgetTargetAfterTicks;
+            GameEntity hunted = LivingEntityFinder.Find(_game, target.NetworkId);
+            uint ticksUnseen = tick - target.LastSeenTick;
+            bool isForgotten = ticksUnseen > (uint)behaviour.ForgetTargetAfterTicks;
 
-            if (isTargetGone || isForgotten)
+            if (hunted == null || isForgotten)
+            {
                 ForgetTarget(mob);
+
+                return;
+            }
+
+            // Короткое чутьё (пользователь 2026-10-05): только что потерянного за углом врага существо ещё знает,
+            // где он на самом деле. Срок забывания считается от взгляда, а не от чутья.
+            bool isStillTracked = ticksUnseen <= (uint)behaviour.TrackLostTargetTicks && hunted.hasPosition;
+
+            if (isStillTracked)
+                mob.ReplaceMobTarget(target.NetworkId, hunted.position.Value, target.LastSeenTick);
         }
 
         /// <remarks>

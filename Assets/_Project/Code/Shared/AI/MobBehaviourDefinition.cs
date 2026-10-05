@@ -17,7 +17,8 @@ namespace _Project.Code.Shared.AI
 
         private const float DEFAULT_SIGHT_DISTANCE = 16f;
         private const float DEFAULT_SIGHT_ANGLE_DEGREES = 120f;
-        private const int DEFAULT_FORGET_TARGET_AFTER_TICKS = 150;
+        private const int DEFAULT_FORGET_TARGET_AFTER_TICKS = 300;
+        private const int DEFAULT_TRACK_LOST_TARGET_TICKS = 90;
 
         [Header("Senses")]
         [Tooltip("How far the creature sees an enemy, in meters.")]
@@ -27,8 +28,11 @@ namespace _Project.Code.Shared.AI
         [Range(0f, 360f)] [SerializeField] private float _sightAngleDegrees = DEFAULT_SIGHT_ANGLE_DEGREES;
 
         [Header("Memory")]
-        [Tooltip("How long the creature keeps hunting an enemy it lost from sight, in ticks. 30 ticks are one second. Meanwhile it goes to the place it saw the enemy last.")]
+        [Tooltip("How long the creature keeps hunting an enemy it lost from sight, in ticks. 30 ticks are one second. After the tracking time below it goes to the last place it knew and searches there.")]
         [Min(0)] [SerializeField] private int _forgetTargetAfterTicks = DEFAULT_FORGET_TARGET_AFTER_TICKS;
+
+        [Tooltip("For how long after losing sight the creature still knows where the enemy really is, in ticks, and follows them. Without it, stepping behind a corner shakes it off at once.")]
+        [Min(0)] [SerializeField] private int _trackLostTargetTicks = DEFAULT_TRACK_LOST_TARGET_TICKS;
 
         [Header("States")]
         [Tooltip("Every state of the behaviour. The first one is where a new creature starts.")]
@@ -39,6 +43,7 @@ namespace _Project.Code.Shared.AI
         public float SightDistance => _sightDistance;
         public float SightAngleDegrees => _sightAngleDegrees;
         public int ForgetTargetAfterTicks => _forgetTargetAfterTicks;
+        public int TrackLostTargetTicks => _trackLostTargetTicks;
         public IReadOnlyList<MobStateData> States => _states;
         public int StateCount => _states.Count;
 
@@ -83,6 +88,13 @@ namespace _Project.Code.Shared.AI
         public MobBehaviourDefinition WithForgetTargetAfterTicks(int ticks)
         {
             _forgetTargetAfterTicks = ticks;
+
+            return this;
+        }
+
+        public MobBehaviourDefinition WithTrackLostTargetTicks(int ticks)
+        {
+            _trackLostTargetTicks = ticks;
 
             return this;
         }

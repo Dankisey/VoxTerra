@@ -20,12 +20,23 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
     /// </remarks>
     public sealed class SenseMobTargetsSystem : IExecuteSystem
     {
-        /// <summary>Глаза на этой доле роста тела — у существа и у того, кого оно ищет.</summary>
-        /// <remarks>Ниже — существо не видело бы игрока за блоком по пояс, выше — смотрело бы поверх стен.</remarks>
+        /// <summary>Глаза существа на этой доле его роста.</summary>
         private const float EYE_HEIGHT_SHARE = 0.8f;
+
+        /// <summary>Доля роста, от которой меряется дальность и конус: середина тела.</summary>
+        private const float BODY_MIDDLE_SHARE = 0.5f;
 
         private const float FULL_CIRCLE_DEGREES = 360f;
         private const int INITIAL_BUFFER_CAPACITY = 32;
+
+        /// <summary>
+        /// Куда существо смотрит на враге — доли его роста: голова, грудь, ноги. Виден, если открыт хоть один луч.
+        /// </summary>
+        /// <remarks>
+        /// Одного луча в глаза мало: кромка уступа закрывала стоящего на нём игрока, и волк, стоя у подножия,
+        /// терял его и уходил (отзыв КП3 2026-10-05). Ноги видны из-под балки, голова — над низкой стеной.
+        /// </remarks>
+        private static readonly float[] LookHeightShares = { 0.9f, 0.6f, 0.15f };
 
         private readonly List<GameEntity> _mobBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _candidateBuffer = new(INITIAL_BUFFER_CAPACITY);
@@ -140,18 +151,25 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 return false;
 
             float3 eye = EyeOf(mob);
-            float3 towardsCandidate = EyeOf(candidate) - eye;
-            float distance = math.length(towardsCandidate);
+            float3 towardsMiddle = PointOn(candidate, BODY_MIDDLE_SHARE) - eye;
+            float distance = math.length(towardsMiddle);
 
             if (distance > behaviour.SightDistance)
                 return false;
 
-            if (IsInView(mob, towardsCandidate, distance, behaviour.SightAngleDegrees) == false)
+            if (IsInView(mob, towardsMiddle, distance, behaviour.SightAngleDegrees) == false)
                 return false;
 
-            bool isBehindWall = VoxelRaycast.TryFirstSolid(_world, eye, towardsCandidate, distance, out _);
+            foreach (float share in LookHeightShares)
+            {
+                float3 towardsPoint = PointOn(candidate, share) - eye;
+                bool isBlocked = VoxelRaycast.TryFirstSolid(_world, eye, towardsPoint, math.length(towardsPoint), out _);
 
-            return isBehindWall == false;
+                if (isBlocked == false)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <remarks>Конус меряется по горизонтали: враг над головой в пределах дальности виден, если стоит перед мордой.</remarks>
@@ -174,7 +192,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
         private static float3 EyeOf(GameEntity entity)
         {
-            return entity.position.Value + new float3(0f, entity.capsuleShape.Height * EYE_HEIGHT_SHARE, 0f);
+            return PointOn(entity, EYE_HEIGHT_SHARE);
+        }
+
+        private static float3 PointOn(GameEntity entity, float heightShare)
+        {
+            return entity.position.Value + new float3(0f, entity.capsuleShape.Height * heightShare, 0f);
         }
     }
 }

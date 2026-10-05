@@ -142,6 +142,19 @@ namespace _Project.Code.Tests.AI
         }
 
         [Test]
+        public void EnemyWithOnlyFeetShowingUnderABeam_IsSeen()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            CreatePlayer(0.5f, 8.5f);
+            int beamHeight = MovementTestWorld.FLAT_SURFACE_HEIGHT + 2;
+            _world.PlaceWall(new int3(-3, beamHeight, 4), new int3(3, beamHeight, 4), BlockType.Stone);
+
+            RunTicks(1);
+
+            Assert.That(wolf.hasMobSight, Is.True, "ноги видно из-под балки — врага видно");
+        }
+
+        [Test]
         public void InvisibleEnemy_IsNotPicked()
         {
             GameEntity wolf = CreateWolf(0.5f, 0.5f);
@@ -195,18 +208,28 @@ namespace _Project.Code.Tests.AI
             float3 lastSeen = player.position.Value;
 
             PlaceWallAcrossZ(4, -3, 1);
-            player.ReplacePosition(MovementTestWorld.GroundPosition(0.5f, 9.5f));
+            float3 hidden = MovementTestWorld.GroundPosition(0.5f, 9.5f);
+            player.ReplacePosition(hidden);
             uint lostAt = START_TICK + TICKS_TO_REACT;
-            RunTicks(TICKS_TO_REACT, lostAt);
+            int trackTicks = _behaviour.TrackLostTargetTicks;
+            RunTicks(trackTicks / 2, lostAt);
 
             Assert.That(wolf.hasMobSight, Is.False);
-            Assert.That(wolf.hasMobTarget, Is.True, "только что потерянного врага ещё помнит");
-            Assert.That(wolf.mobMoveGoal.Point, Is.EqualTo(lastSeen), "идёт к месту, где видел последний раз");
+            Assert.That(wolf.mobMoveGoal.Point, Is.EqualTo(hidden), "только что потерянного врага ещё чует");
 
-            RunTicks(_behaviour.ForgetTargetAfterTicks, lostAt + TICKS_TO_REACT);
+            uint trackOver = lostAt + (uint)trackTicks;
+            RunTicks(1, trackOver);
+            player.ReplacePosition(MovementTestWorld.GroundPosition(0.5f, 12.5f));
+            RunTicks(TICKS_TO_REACT, trackOver + 1u);
+
+            Assert.That(wolf.hasMobTarget, Is.True, "после чутья ещё ищет");
+            Assert.That(wolf.mobMoveGoal.Point, Is.EqualTo(hidden), "после чутья ищет у последней известной точки");
+            Assert.That(lastSeen, Is.Not.EqualTo(hidden));
+
+            RunTicks(_behaviour.ForgetTargetAfterTicks, trackOver + 1u + TICKS_TO_REACT);
 
             Assert.That(wolf.hasMobTarget, Is.False, "давно потерянного врага забывает");
-            Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.IDLE));
+            Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.IDLE).Or.EqualTo(MobBehaviourDefaults.WANDER), "забыв, успокаивается");
         }
 
         [Test]
