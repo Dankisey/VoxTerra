@@ -77,7 +77,7 @@ namespace _Project.Code.Tests.Movement
         public void FlyingFactory_RaisesFeetAndKeepsTheOriginalFlightHeight()
         {
             float3 surfaceFeet = MovementTestWorld.GroundPosition(0f, 0f);
-            GameEntity bat = _mobs.Create(_species, surfaceFeet, 0f, 0u);
+            GameEntity bat = _mobs.Create(_species, MobSpawn.At(surfaceFeet, 0f).WithHome());
             float wantedHeight = surfaceFeet.y + HOVER_HEIGHT;
 
             Assert.That(bat.position.Value.y, Is.EqualTo(wantedHeight));
@@ -227,7 +227,7 @@ namespace _Project.Code.Tests.Movement
             try
             {
                 float3 feet = MovementTestWorld.GroundPosition(0f, 0f);
-                GameEntity groundMob = _mobs.Create(groundSpecies, feet, 0f, 0u);
+                GameEntity groundMob = _mobs.Create(groundSpecies, MobSpawn.At(feet, 0f).WithHome());
                 RunTicks(SETTLE_TICKS);
 
                 Assert.That(groundMob.position.Value, Is.EqualTo(feet));
@@ -283,7 +283,7 @@ namespace _Project.Code.Tests.Movement
 
         private GameEntity CreateBat()
         {
-            return _mobs.Create(_species, MovementTestWorld.GroundPosition(0f, 0f), 0f, 0u);
+            return _mobs.Create(_species, MobSpawn.At(MovementTestWorld.GroundPosition(0f, 0f), 0f).WithHome());
         }
 
         private void Stagger(GameEntity bat, int ticks)

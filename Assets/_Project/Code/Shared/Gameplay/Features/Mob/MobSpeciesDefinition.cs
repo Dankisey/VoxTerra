@@ -1,10 +1,11 @@
+using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Navigation;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Вид существа глазами симуляции: тело, здоровье и атака.</summary>
+    /// <summary>Вид существа глазами симуляции: тело, здоровье, атака и поведение.</summary>
     /// <remarks>
     /// Картинка вида живёт отдельно, в клиентском каталоге отображения мобов: выделенный сервер
     /// не тащит ни мешей, ни походок. Номер нужен сети — по нему клиент узнаёт, какое тело надеть.
@@ -38,7 +39,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Height of the body from the feet, in meters. The werewolf body stands 1.25 m at the withers with its mane.")]
         [Min(0.1f)] [SerializeField] private float _height = DEFAULT_HEIGHT;
 
-        [Tooltip("Running speed, in m/s. Unused until the creature can walk on its own.")]
+        [Tooltip("Running speed, in m/s. The behaviour walks it slower with a share of this speed.")]
         [Min(0f)] [SerializeField] private float _moveSpeed = 5f;
 
         [Header("Locomotion")]
@@ -74,11 +75,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Health of a freshly spawned creature.")]
         [Min(1f)] [SerializeField] private float _maxHealth = 60f;
 
-        [Tooltip("The combat action this creature attacks with. It must be listed in the combat catalog.")]
+        [Tooltip("The combat action this creature attacks with. It must be listed in the combat catalog. When to attack is up to the behaviour.")]
         [SerializeField] private CombatActionDefinition _attack;
 
-        [Tooltip("How close an enemy has to stand for the creature to start its attack, in meters between the feet.")]
-        [Min(0.1f)] [SerializeField] private float _attackStartDistance = 1.8f;
+        [Header("Behaviour")]
+        [Tooltip("How the creature sees, chases and attacks. Whether it guards a camp or roams is up to where it spawns, not to this asset.")]
+        [SerializeField] private MobBehaviourDefinition _behaviour;
 
         public ushort Id => _id;
         public string SpeciesName => _speciesName;
@@ -98,10 +100,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public MobPathSettings PathSettings => _pathSettings;
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;
-
-        /// <summary>С какого расстояния существо начинает атаку.</summary>
-        /// <remarks>Читает его временный отладочный водитель; на шаге 7 вехи это станет условием поведения.</remarks>
-        public float AttackStartDistance => _attackStartDistance;
+        public MobBehaviourDefinition Behaviour => _behaviour;
 
         /// <summary>Номер ссылки; пустая ссылка даёт ноль, и ноль значит «вида нет».</summary>
         public static ushort IdOf(MobSpeciesDefinition species)
@@ -152,6 +151,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public void ApplyCanSwimForAuthoring(bool canSwim)
         {
             _canSwim = canSwim;
+        }
+
+        /// <summary>Задаёт поведение. Только для авторинга и тестов.</summary>
+        public void ApplyBehaviourForAuthoring(MobBehaviourDefinition behaviour)
+        {
+            _behaviour = behaviour;
         }
 
         /// <summary>Задаёт правила пути. Только для авторинга и тестов.</summary>

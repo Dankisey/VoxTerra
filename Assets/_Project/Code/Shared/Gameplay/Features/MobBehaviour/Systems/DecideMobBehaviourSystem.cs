@@ -1,0 +1,164 @@
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.World;
+using Unity.Mathematics;
+
+namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
+{
+    /// <summary>Решает за существ, которым пришёл срок: обновляет память о враге, спрашивает мозг и записывает намерения.</summary>
+    /// <remarks>
+    /// Единственный владелец состояния поведения, памяти о враге и точки, куда идти. Сам граф —
+    /// в <see cref="MobBrain"/>; здесь только «снять данные — применить решение». Атаку не стартует:
+    /// оставляет <c>MobAttackSelfRequest</c>, и её начинает <see cref="StartRequestedMobAttacksSystem"/>.
+    /// Решения существ друг от друга не зависят, поэтому порядок обхода не важен.
+    /// </remarks>
+    public sealed class DecideMobBehaviourSystem : IteratingSystem
+    {
+        private readonly GameContext _game;
+        private readonly MobSettings _settings;
+        private readonly MobBrain _brain;
+        private readonly WorldSeed _seed;
+
+        public DecideMobBehaviourSystem(Contexts contexts, MobSettings settings, MobBrain brain, WorldSeed seed)
+            : base(contexts.game, GameMatcher.AllOf(
+                    GameMatcher.Mob,
+                    GameMatcher.NetworkId,
+                    GameMatcher.MobSpeciesId,
+                    GameMatcher.MobBehaviourState,
+                    GameMatcher.Position,
+                    GameMatcher.Health
+                )
+                .NoneOf(GameMatcher.Dead)
+            )
+        {
+            _game = contexts.game;
+            _settings = settings;
+            _brain = brain;
+            _seed = seed;
+        }
+
+        protected override void Execute(GameEntity mob)
+        {
+            uint tick = (uint)_game.simulationTick.Value;
+            MobBehaviourStateComponent state = mob.mobBehaviourState;
+
+            if (tick < state.NextDecisionTick)
+                return;
+
+            MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
+            MobBehaviourDefinition behaviour = species?.Behaviour;
+
+            if (behaviour == null || behaviour.StateCount == 0)
+                return;
+
+            RememberTarget(mob, behaviour, tick);
+
+            MobSituation situation = SituationOf(mob, species, tick);
+            MobDecision decision = _brain.Decide(behaviour, state.StateIndex, state.EnteredAtTick, situation);
+
+            Apply(mob, decision);
+        }
+
+        /// <summary>Видит — запоминает, где враг; давно не видел или враг мёртв — забывает.</summary>
+        private void RememberTarget(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
+        {
+            if (_brain.IgnoresEnemies(behaviour, mob.mobBehaviourState.StateIndex))
+            {
+                ForgetTarget(mob);
+
+                return;
+            }
+
+            if (mob.hasMobSight)
+            {
+                mob.ReplaceMobTarget(mob.mobSight.NetworkId, mob.mobSight.Position, tick);
+
+                return;
+            }
+
+            if (mob.hasMobTarget == false)
+                return;
+
+            MobTargetComponent target = mob.mobTarget;
+            bool isTargetGone = LivingEntityFinder.Find(_game, target.NetworkId) == null;
+            bool isForgotten = tick - target.LastSeenTick > (uint)behaviour.ForgetTargetAfterTicks;
+
+            if (isTargetGone || isForgotten)
+                ForgetTarget(mob);
+        }
+
+        private MobSituation SituationOf(GameEntity mob, MobSpeciesDefinition species, uint tick)
+        {
+            bool hasTarget = mob.hasMobTarget;
+            bool seesTarget = hasTarget && mob.hasMobSight && mob.mobSight.NetworkId == mob.mobTarget.NetworkId;
+            float3 targetPosition = float3.zero;
+
+            if (seesTarget)
+                targetPosition = mob.mobSight.Position;
+            else if (hasTarget)
+                targetPosition = mob.mobTarget.LastSeenPosition;
+
+            return new MobSituation
+            {
+                Tick = tick,
+                WorldSeed = _seed.Value,
+                NetworkId = mob.networkId.Value,
+                Position = mob.position.Value,
+                HealthShare = HealthShareOf(mob),
+                HasHome = mob.hasMobHome,
+                Home = mob.hasMobHome ? mob.mobHome.Value : float3.zero,
+                HasTarget = hasTarget,
+                SeesTarget = seesTarget,
+                TargetPosition = targetPosition,
+                StateEnteredAtTick = mob.mobBehaviourState.EnteredAtTick,
+                CanStartAttack = MobAttackStarter.CanStart(mob, species.Attack),
+                HasArrived = mob.isMobArrived
+            };
+        }
+
+        private static void Apply(GameEntity mob, MobDecision decision)
+        {
+            mob.ReplaceMobBehaviourState(decision.StateIndex, decision.EnteredAtTick, decision.NextDecisionTick);
+
+            if (decision.ForgetsTarget)
+                ForgetTarget(mob);
+
+            ApplyMove(mob, decision);
+
+            if (decision.WantsAttack)
+                mob.ReplaceMobAttackSelfRequest(decision.AttackYaw);
+        }
+
+        private static void ApplyMove(GameEntity mob, MobDecision decision)
+        {
+            switch (decision.Move)
+            {
+                case MobMoveOrder.Stop:
+                    if (mob.hasMobMoveGoal)
+                        mob.RemoveMobMoveGoal();
+
+                    break;
+
+                case MobMoveOrder.GoTo:
+                    mob.ReplaceMobMoveGoal(decision.Goal, decision.SpeedShare, decision.StopDistance);
+
+                    break;
+            }
+        }
+
+        private static void ForgetTarget(GameEntity mob)
+        {
+            if (mob.hasMobTarget)
+                mob.RemoveMobTarget();
+        }
+
+        private static float HealthShareOf(GameEntity mob)
+        {
+            float max = mob.health.Max;
+
+            return max > 0f ? mob.health.Current / max : 0f;
+        }
+    }
+}

@@ -26,7 +26,6 @@ namespace _Project.Code.Tests.Navigation
         private const int TRENCH_DEPTH = 5;
         private const int FLIGHT_TICKS = 45;
         private const float TOLERANCE = 0.0001f;
-        private const uint NO_PACK = 0u;
         private const uint FIRST_TICK = 100u;
 
         private static readonly float3 TowardTheGap = new float3(1f, 0f, 0f);
@@ -88,7 +87,7 @@ namespace _Project.Code.Tests.Navigation
                 BlockType.Air
             );
 
-            GameEntity mob = _mobs.Create(wolf, new float3(TAKEOFF_X + 0.5f, GROUND, 0.5f), 0f, NO_PACK);
+            GameEntity mob = _mobs.Create(wolf, MobSpawn.At(new float3(TAKEOFF_X + 0.5f, GROUND, 0.5f), 0f));
             RunTicks(2);
             Assert.That(mob.isGrounded, Is.True);
 

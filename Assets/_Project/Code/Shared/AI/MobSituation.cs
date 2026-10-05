@@ -1,0 +1,57 @@
+using Unity.Mathematics;
+
+namespace _Project.Code.Shared.AI
+{
+    /// <summary>Снимок того, что существо знает о себе и о мире в момент решения.</summary>
+    /// <remarks>
+    /// Собирает его система решений из компонентов; дорогое — зрение по вокселям, путь — посчитано
+    /// заранее своими системами. Кирпичи поведения читают только снимок и не трогают сущности:
+    /// так одно и то же решение воспроизводится по данным, а не по состоянию объектов.
+    /// </remarks>
+    public struct MobSituation
+    {
+        public uint Tick;
+        public int WorldSeed;
+        public uint NetworkId;
+
+        /// <summary>Где стоят ступни.</summary>
+        public float3 Position;
+
+        /// <summary>Доля здоровья от полного, от 0 до 1.</summary>
+        public float HealthShare;
+
+        /// <summary>Есть ли у существа дом. У бродячего его нет.</summary>
+        public bool HasHome;
+
+        public float3 Home;
+
+        /// <summary>Помнит ли существо врага, за которым охотится.</summary>
+        public bool HasTarget;
+
+        /// <summary>Видит ли его прямо сейчас.</summary>
+        public bool SeesTarget;
+
+        /// <summary>Где враг: сейчас, если виден, иначе — где видели последний раз.</summary>
+        public float3 TargetPosition;
+
+        /// <summary>С какого тика существо в нынешнем состоянии.</summary>
+        public uint StateEnteredAtTick;
+
+        /// <summary>Может ли начать атаку прямо сейчас: жив, не прерван, действие свободно.</summary>
+        public bool CanStartAttack;
+
+        /// <summary>Дошло ли до точки, куда шло, или дальше пути нет.</summary>
+        public bool HasArrived;
+
+        public uint TicksInState => Tick - StateEnteredAtTick;
+
+        /// <summary>Тот же снимок, но в состоянии с другим тиком входа: им смотрит только что начатое состояние.</summary>
+        public MobSituation InStateSince(uint enteredAtTick)
+        {
+            MobSituation copy = this;
+            copy.StateEnteredAtTick = enteredAtTick;
+
+            return copy;
+        }
+    }
+}

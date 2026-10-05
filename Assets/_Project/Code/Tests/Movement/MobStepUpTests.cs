@@ -143,7 +143,7 @@ namespace _Project.Code.Tests.Movement
 
         private GameEntity CreateWalkingWolf()
         {
-            GameEntity wolf = _mobs.Create(_species, MovementTestWorld.GroundPosition(0.5f, 0.5f), 0f, 0u);
+            GameEntity wolf = _mobs.Create(_species, MobSpawn.At(MovementTestWorld.GroundPosition(0.5f, 0.5f), 0f));
             wolf.ReplaceDirection(TowardTheStep);
 
             return wolf;

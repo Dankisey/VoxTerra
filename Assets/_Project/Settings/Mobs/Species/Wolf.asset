@@ -24,7 +24,8 @@ MonoBehaviour:
   _stepHeight: 1
   _stepSpeed: 6
   _jumpSpeed: 8
+  _canSwim: 1
   _pathSettings: {fileID: 11400000, guid: 44b828190e329104fb5f01cfdba75910, type: 2}
   _maxHealth: 60
   _attack: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
-  _attackStartDistance: 1.8
+  _behaviour: {fileID: 11400000, guid: f39831193ad10de4d8324825908c7bec, type: 2}

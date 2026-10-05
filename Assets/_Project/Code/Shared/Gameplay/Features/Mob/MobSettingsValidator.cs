@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Navigation;
 using Unity.Mathematics;
@@ -55,6 +56,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 errors.Add(owner + ": настройки пути не заданы — существо не найдёт дорогу");
             else
                 ValidatePathLimits(species.ToPathAgent(), owner, errors);
+
+            MobBehaviourValidator.Validate(species.Behaviour, owner, errors);
 
             if (species.Attack == null)
             {

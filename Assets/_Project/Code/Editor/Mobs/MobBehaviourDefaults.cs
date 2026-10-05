@@ -1,0 +1,82 @@
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.AI.Activities;
+using _Project.Code.Shared.AI.Conditions;
+
+namespace _Project.Code.Editor.Mobs
+{
+    /// <summary>Стартовые графы поведения: из них меню контента создаёт ассет, если его ещё нет.</summary>
+    /// <remarks>
+    /// Числа — стартовые (план M7, шаг 7); подобранные в инспекторе ассета меню не переписывает.
+    /// Тесты собирают тот же граф, чтобы проверять то, что пойдёт в игру.
+    /// </remarks>
+    public static class MobBehaviourDefaults
+    {
+        public const string IDLE = "Idle";
+        public const string WANDER = "Wander";
+        public const string CHASE = "Chase";
+        public const string ATTACK = "Attack";
+        public const string RETURN_HOME = "Return Home";
+
+        private const int IDLE_PERIOD_TICKS = 10;
+        private const int WANDER_PERIOD_TICKS = 10;
+        private const int CHASE_PERIOD_TICKS = 3;
+        private const int ATTACK_PERIOD_TICKS = 1;
+        private const int RETURN_PERIOD_TICKS = 10;
+
+        private const int IDLE_MIN_TICKS = 60;
+        private const int IDLE_MAX_TICKS = 150;
+        private const int WANDER_GIVE_UP_TICKS = 300;
+        private const float WANDER_RADIUS = 8f;
+        private const float WANDER_SPEED_SHARE = 0.4f;
+        private const float LEASH_DISTANCE = 32f;
+        private const float BITE_REACH = 1.8f;
+        private const float CLOSE_IN_DISTANCE = 1.2f;
+
+        /// <summary>Дальше этого враг уходит из атаки обратно в погоню. Больше досягаемости — иначе существо дёргалось бы на границе.</summary>
+        private const float LEAVE_ATTACK_DISTANCE = 3f;
+
+        /// <summary>Волколак: стоит и бродит у дома, гонится за замеченным, кусает в упор, за пределом привязки уходит домой.</summary>
+        public static MobBehaviourDefinition CreateWolf()
+        {
+            return MobBehaviourDefinition.Create(
+                MobStateData.Create(
+                    IDLE,
+                    new IdleActivityData(),
+                    MobTransitionData.To(CHASE, new HasTargetConditionData()),
+                    MobTransitionData.To(WANDER, TimeInStateConditionData.Create(IDLE_MIN_TICKS, IDLE_MAX_TICKS))
+                )
+                    .WithDecisionPeriodTicks(IDLE_PERIOD_TICKS),
+                MobStateData.Create(
+                    WANDER,
+                    WanderActivityData.Create(WANDER_RADIUS, WANDER_SPEED_SHARE),
+                    MobTransitionData.To(CHASE, new HasTargetConditionData()),
+                    MobTransitionData.To(IDLE, new ArrivedConditionData()),
+                    MobTransitionData.To(IDLE, TimeInStateConditionData.Create(WANDER_GIVE_UP_TICKS, WANDER_GIVE_UP_TICKS))
+                )
+                    .WithDecisionPeriodTicks(WANDER_PERIOD_TICKS),
+                MobStateData.Create(
+                    CHASE,
+                    ChaseActivityData.Create(CLOSE_IN_DISTANCE),
+                    MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
+                    MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(BITE_REACH))
+                )
+                    .WithDecisionPeriodTicks(CHASE_PERIOD_TICKS),
+                MobStateData.Create(
+                    ATTACK,
+                    AttackActivityData.Create(BITE_REACH, CLOSE_IN_DISTANCE),
+                    MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
+                    MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    MobTransitionData.To(CHASE, TargetWithinConditionData.Create(LEAVE_ATTACK_DISTANCE).WithInvertedAnswer())
+                )
+                    .WithDecisionPeriodTicks(ATTACK_PERIOD_TICKS),
+                MobStateData.Create(
+                    RETURN_HOME,
+                    new ReturnHomeActivityData(),
+                    MobTransitionData.To(IDLE, new ArrivedConditionData())
+                )
+                    .WithDecisionPeriodTicks(RETURN_PERIOD_TICKS)
+            );
+        }
+    }
+}

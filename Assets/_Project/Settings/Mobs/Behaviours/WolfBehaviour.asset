@@ -1,0 +1,167 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac47a69e6e9b84e42b8cd38bb08d3859, type: 3}
+  m_Name: WolfBehaviour
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.AI.MobBehaviourDefinition
+  _sightDistance: 16
+  _sightAngleDegrees: 120
+  _forgetTargetAfterTicks: 150
+  _states:
+  - _name: Idle
+    _key: Idle
+    _decisionPeriodTicks: 10
+    _activity:
+      rid: 7081369576236908614
+    _transitions:
+    - _condition:
+        rid: 7081369576236908615
+      _targetStateKey: Chase
+    - _condition:
+        rid: 7081369576236908616
+      _targetStateKey: Wander
+  - _name: Wander
+    _key: Wander
+    _decisionPeriodTicks: 10
+    _activity:
+      rid: 7081369576236908617
+    _transitions:
+    - _condition:
+        rid: 7081369576236908618
+      _targetStateKey: Chase
+    - _condition:
+        rid: 7081369576236908619
+      _targetStateKey: Idle
+    - _condition:
+        rid: 7081369576236908620
+      _targetStateKey: Idle
+  - _name: Chase
+    _key: Chase
+    _decisionPeriodTicks: 3
+    _activity:
+      rid: 7081369576236908621
+    _transitions:
+    - _condition:
+        rid: 7081369576236908622
+      _targetStateKey: Return Home
+    - _condition:
+        rid: 7081369576236908623
+      _targetStateKey: Idle
+    - _condition:
+        rid: 7081369576236908624
+      _targetStateKey: Attack
+  - _name: Attack
+    _key: Attack
+    _decisionPeriodTicks: 1
+    _activity:
+      rid: 7081369576236908625
+    _transitions:
+    - _condition:
+        rid: 7081369576236908626
+      _targetStateKey: Return Home
+    - _condition:
+        rid: 7081369576236908627
+      _targetStateKey: Idle
+    - _condition:
+        rid: 7081369576236908628
+      _targetStateKey: Chase
+  - _name: Return Home
+    _key: Return Home
+    _decisionPeriodTicks: 10
+    _activity:
+      rid: 7081369576236908629
+    _transitions:
+    - _condition:
+        rid: 7081369576236908630
+      _targetStateKey: Idle
+  references:
+    version: 2
+    RefIds:
+    - rid: 7081369576236908614
+      type: {class: IdleActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data: 
+    - rid: 7081369576236908615
+      type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+    - rid: 7081369576236908616
+      type: {class: TimeInStateConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _minTicks: 60
+        _maxTicks: 150
+    - rid: 7081369576236908617
+      type: {class: WanderActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _radius: 8
+        _speedShare: 0.4
+        _stopDistance: 0.5
+    - rid: 7081369576236908618
+      type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+    - rid: 7081369576236908619
+      type: {class: ArrivedConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+    - rid: 7081369576236908620
+      type: {class: TimeInStateConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _minTicks: 300
+        _maxTicks: 300
+    - rid: 7081369576236908621
+      type: {class: ChaseActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _speedShare: 1
+        _stopDistance: 1.2
+    - rid: 7081369576236908622
+      type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _distance: 32
+    - rid: 7081369576236908623
+      type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+    - rid: 7081369576236908624
+      type: {class: TargetWithinConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _distance: 1.8
+    - rid: 7081369576236908625
+      type: {class: AttackActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _reach: 1.8
+        _stopDistance: 1.2
+    - rid: 7081369576236908626
+      type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _distance: 32
+    - rid: 7081369576236908627
+      type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+    - rid: 7081369576236908628
+      type: {class: TargetWithinConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+        _distance: 3
+    - rid: 7081369576236908629
+      type: {class: ReturnHomeActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _speedShare: 1
+        _stopDistance: 0.5
+    - rid: 7081369576236908630
+      type: {class: ArrivedConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0

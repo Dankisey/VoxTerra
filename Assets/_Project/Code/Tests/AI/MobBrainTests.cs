@@ -1,0 +1,307 @@
+using System.Collections.Generic;
+using _Project.Code.Editor.Mobs;
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.AI.Activities;
+using _Project.Code.Shared.AI.Conditions;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace _Project.Code.Tests.AI
+{
+    /// <summary>Граф поведения волколака: каждый переход срабатывает от своего условия и только от него.</summary>
+    /// <remarks>
+    /// Граф — тот же, из которого меню контента создаёт ассет (<see cref="MobBehaviourDefaults.CreateWolf"/>):
+    /// проверяется поведение, которое пойдёт в игру. Мозг получает снимок руками, без мира и систем.
+    /// </remarks>
+    [TestFixture]
+    public sealed class MobBrainTests
+    {
+        private const uint TICK = 1000u;
+        private const uint MOB_ID = 7u;
+        private const int WORLD_SEED = 12345;
+        private const float BITE_REACH = 1.8f;
+        private const float LEASH = 32f;
+        private const float WANDER_RADIUS = 8f;
+        private const int IDLE_MIN_TICKS = 60;
+        private const int IDLE_MAX_TICKS = 150;
+
+        private MobBehaviourDefinition _wolf;
+        private MobBrain _brain;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _wolf = MobBehaviourDefaults.CreateWolf();
+            _brain = new MobBrain();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_wolf);
+        }
+
+        [Test]
+        public void NewCreature_StartsInTheFirstStateAndStops()
+        {
+            MobDecision decision = _brain.Decide(_wolf, MobBrain.NOT_STARTED, 0u, Calm());
+
+            Assert.That(NameOf(decision), Is.EqualTo(MobBehaviourDefaults.IDLE));
+            Assert.That(decision.EnteredAtTick, Is.EqualTo(TICK));
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.Stop));
+        }
+
+        [Test]
+        public void Idle_SeeingAnEnemy_StartsTheChase()
+        {
+            MobDecision decision = DecideIn(MobBehaviourDefaults.IDLE, Hunting(new float3(10f, 0f, 0f)));
+
+            Assert.That(NameOf(decision), Is.EqualTo(MobBehaviourDefaults.CHASE));
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
+            Assert.That(decision.Goal, Is.EqualTo(new float3(10f, 0f, 0f)));
+        }
+
+        [Test]
+        public void Idle_StandsShorterThanTheShortestPause_AndWandersAfterTheLongest()
+        {
+            MobDecision early = DecideIn(MobBehaviourDefaults.IDLE, Calm(), TICK - (IDLE_MIN_TICKS - 1));
+            MobDecision late = DecideIn(MobBehaviourDefaults.IDLE, Calm(), TICK - IDLE_MAX_TICKS);
+
+            Assert.That(NameOf(early), Is.EqualTo(MobBehaviourDefaults.IDLE));
+            Assert.That(NameOf(late), Is.EqualTo(MobBehaviourDefaults.WANDER));
+        }
+
+        [Test]
+        public void Wander_PicksTheSameSpotForTheSameKey_NearHome()
+        {
+            MobSituation situation = Calm();
+            situation.HasHome = true;
+            situation.Home = new float3(100f, 20f, -50f);
+
+            MobDecision first = DecideIn(MobBehaviourDefaults.IDLE, situation, TICK - IDLE_MAX_TICKS);
+            MobDecision second = DecideIn(MobBehaviourDefaults.IDLE, situation, TICK - IDLE_MAX_TICKS);
+            float3 offset = first.Goal - situation.Home;
+
+            Assert.That(NameOf(first), Is.EqualTo(MobBehaviourDefaults.WANDER));
+            Assert.That(first.Goal, Is.EqualTo(second.Goal));
+            Assert.That(math.abs(offset.x), Is.LessThanOrEqualTo(WANDER_RADIUS));
+            Assert.That(math.abs(offset.z), Is.LessThanOrEqualTo(WANDER_RADIUS));
+            Assert.That(first.SpeedShare, Is.LessThan(1f));
+        }
+
+        [Test]
+        public void Wander_PicksAnotherSpotAnotherTime()
+        {
+            HashSet<float3> spots = new HashSet<float3>();
+
+            for (uint tick = TICK; tick < TICK + 10u; tick++)
+            {
+                MobSituation situation = Calm();
+                situation.Tick = tick;
+                spots.Add(DecideIn(MobBehaviourDefaults.IDLE, situation, tick - IDLE_MAX_TICKS).Goal);
+            }
+
+            Assert.That(spots.Count, Is.GreaterThan(5));
+        }
+
+        [Test]
+        public void Wander_Arriving_GoesIdle()
+        {
+            MobSituation situation = Calm();
+            situation.HasArrived = true;
+
+            Assert.That(NameOf(DecideIn(MobBehaviourDefaults.WANDER, situation)), Is.EqualTo(MobBehaviourDefaults.IDLE));
+        }
+
+        [Test]
+        public void Chase_EnemyInReach_StartsTheAttack()
+        {
+            MobDecision decision = DecideIn(MobBehaviourDefaults.CHASE, Hunting(new float3(0f, 0f, BITE_REACH - 0.1f)));
+
+            Assert.That(NameOf(decision), Is.EqualTo(MobBehaviourDefaults.ATTACK));
+            Assert.That(decision.WantsAttack, Is.True);
+            Assert.That(decision.AttackYaw, Is.EqualTo(0f).Within(0.0001f));
+        }
+
+        [Test]
+        public void Chase_ForgottenEnemy_GoesIdle()
+        {
+            Assert.That(NameOf(DecideIn(MobBehaviourDefaults.CHASE, Calm())), Is.EqualTo(MobBehaviourDefaults.IDLE));
+        }
+
+        [Test]
+        public void Chase_LostSight_RunsToTheLastSeenPlace()
+        {
+            MobSituation situation = Hunting(new float3(6f, 0f, 6f));
+            situation.SeesTarget = false;
+
+            MobDecision decision = DecideIn(MobBehaviourDefaults.CHASE, situation);
+
+            Assert.That(NameOf(decision), Is.EqualTo(MobBehaviourDefaults.CHASE));
+            Assert.That(decision.Goal, Is.EqualTo(new float3(6f, 0f, 6f)));
+        }
+
+        [Test]
+        public void Chase_BeyondTheLeash_ReturnsHomeForgettingTheEnemy()
+        {
+            MobSituation situation = Hunting(new float3(LEASH + 10f, 0f, 0f));
+            situation.Position = new float3(LEASH + 1f, 0f, 0f);
+            situation.HasHome = true;
+            situation.Home = float3.zero;
+
+            MobDecision decision = DecideIn(MobBehaviourDefaults.CHASE, situation);
+
+            Assert.That(NameOf(decision), Is.EqualTo(MobBehaviourDefaults.RETURN_HOME));
+            Assert.That(decision.ForgetsTarget, Is.True);
+            Assert.That(decision.Goal, Is.EqualTo(float3.zero));
+            Assert.That(_brain.IgnoresEnemies(_wolf, decision.StateIndex), Is.True);
+        }
+
+        [Test]
+        public void Chase_CreatureWithoutHome_KeepsChasingAtAnyDistance()
+        {
+            MobSituation situation = Hunting(new float3(LEASH * 10f, 0f, 0f));
+            situation.Position = new float3(LEASH * 9f, 0f, 0f);
+
+            Assert.That(NameOf(DecideIn(MobBehaviourDefaults.CHASE, situation)), Is.EqualTo(MobBehaviourDefaults.CHASE));
+        }
+
+        [Test]
+        public void Attack_EnemyStepsAway_ChasesAgain()
+        {
+            MobDecision decision = DecideIn(MobBehaviourDefaults.ATTACK, Hunting(new float3(0f, 0f, 3.5f)));
+
+            Assert.That(NameOf(decision), Is.EqualTo(MobBehaviourDefaults.CHASE));
+        }
+
+        [Test]
+        public void Attack_BusyWithThePreviousBite_DoesNotRequestAnother()
+        {
+            MobSituation situation = Hunting(new float3(0f, 0f, 1f));
+            situation.CanStartAttack = false;
+
+            MobDecision decision = DecideIn(MobBehaviourDefaults.ATTACK, situation);
+
+            Assert.That(NameOf(decision), Is.EqualTo(MobBehaviourDefaults.ATTACK));
+            Assert.That(decision.WantsAttack, Is.False);
+        }
+
+        [Test]
+        public void Attack_EnemyOnlyRemembered_DoesNotBiteTheAir()
+        {
+            MobSituation situation = Hunting(new float3(0f, 0f, 1f));
+            situation.SeesTarget = false;
+
+            Assert.That(DecideIn(MobBehaviourDefaults.ATTACK, situation).WantsAttack, Is.False);
+        }
+
+        [Test]
+        public void ReturnHome_Arriving_GoesIdle()
+        {
+            MobSituation situation = Calm();
+            situation.HasHome = true;
+            situation.HasArrived = true;
+
+            Assert.That(NameOf(DecideIn(MobBehaviourDefaults.RETURN_HOME, situation)), Is.EqualTo(MobBehaviourDefaults.IDLE));
+        }
+
+        [Test]
+        public void ReturnHome_IgnoresAnEnemyOnTheWay()
+        {
+            MobSituation situation = Hunting(new float3(1f, 0f, 0f));
+            situation.HasHome = true;
+            situation.Home = new float3(20f, 0f, 0f);
+
+            Assert.That(NameOf(DecideIn(MobBehaviourDefaults.RETURN_HOME, situation)), Is.EqualTo(MobBehaviourDefaults.RETURN_HOME));
+        }
+
+        [Test]
+        public void StayingInAState_DoesNotEnterItAgain()
+        {
+            MobSituation situation = Calm();
+            situation.HasHome = true;
+
+            MobDecision decision = DecideIn(MobBehaviourDefaults.WANDER, situation, TICK - 5u);
+
+            Assert.That(decision.EnteredAtTick, Is.EqualTo(TICK - 5u));
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.Keep));
+        }
+
+        [Test]
+        public void NextDecision_FallsOnTicksSpreadByNetworkId()
+        {
+            const int period = 10;
+            HashSet<uint> ticks = new HashSet<uint>();
+
+            for (uint networkId = 1u; networkId <= period; networkId++)
+            {
+                uint next = _brain.NextDecisionTick(TICK, networkId, period);
+
+                Assert.That(next, Is.GreaterThan(TICK));
+                Assert.That(next, Is.LessThanOrEqualTo(TICK + period));
+                Assert.That((next + networkId) % period, Is.Zero);
+                ticks.Add(next);
+            }
+
+            Assert.That(ticks.Count, Is.EqualTo(period));
+        }
+
+        [Test]
+        public void Validator_RejectsATransitionToAStateThatIsNotThere()
+        {
+            MobBehaviourDefinition broken = MobBehaviourDefinition.Create(
+                MobStateData.Create("Idle", new IdleActivityData(), MobTransitionData.To("Nowhere", new HasTargetConditionData()))
+            );
+            List<string> errors = new List<string>();
+
+            MobBehaviourValidator.Validate(broken, "test", errors);
+            Object.DestroyImmediate(broken);
+
+            Assert.That(errors, Has.Some.Contains("состояние, которого нет"));
+        }
+
+        [Test]
+        public void Validator_AcceptsTheWolf()
+        {
+            List<string> errors = new List<string>();
+
+            MobBehaviourValidator.Validate(_wolf, "wolf", errors);
+
+            Assert.That(errors, Is.Empty, string.Join("\n", errors));
+        }
+
+        private MobDecision DecideIn(string stateName, MobSituation situation, uint enteredAtTick = TICK - 1u)
+        {
+            return _brain.Decide(_wolf, _wolf.IndexOfKey(stateName), enteredAtTick, situation);
+        }
+
+        private string NameOf(MobDecision decision)
+        {
+            return _wolf.StateAt(decision.StateIndex).Name;
+        }
+
+        private static MobSituation Calm()
+        {
+            return new MobSituation
+            {
+                Tick = TICK,
+                WorldSeed = WORLD_SEED,
+                NetworkId = MOB_ID,
+                Position = float3.zero,
+                HealthShare = 1f,
+                CanStartAttack = true
+            };
+        }
+
+        private static MobSituation Hunting(float3 enemy)
+        {
+            MobSituation situation = Calm();
+            situation.HasTarget = true;
+            situation.SeesTarget = true;
+            situation.TargetPosition = enemy;
+
+            return situation;
+        }
+    }
+}

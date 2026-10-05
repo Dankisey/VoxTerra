@@ -25,7 +25,6 @@ namespace _Project.Code.Tests.Combat
         private const string MARKED_STATUS_NAME = "Marked";
         private const string WOLF_BITE_NAME = "WolfBite";
         private const ushort SPECIES_ID = 1;
-        private const uint NO_PACK = 0u;
         private const float FACING_FORWARD = 0f;
         private const uint START_TICK = 100u;
         private const float POTENCY = 1f;
@@ -76,7 +75,7 @@ namespace _Project.Code.Tests.Combat
         public void MarkedMob_ShowsTheMarkOutline_OnTheClientMirror()
         {
             GameEntity player = CreatePlayer();
-            GameEntity mob = _mobs.Create(_species, float3.zero, FACING_FORWARD, NO_PACK);
+            GameEntity mob = _mobs.Create(_species, MobSpawn.At(float3.zero, FACING_FORWARD));
             StatusApplier.Apply(mob, MarkedStatus(), player.networkId.Value, POTENCY, START_TICK);
 
             GameEntity mirror = MirrorOf(mob);
@@ -88,7 +87,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void UnmarkedMob_HasNoOutline()
         {
-            GameEntity mob = _mobs.Create(_species, float3.zero, FACING_FORWARD, NO_PACK);
+            GameEntity mob = _mobs.Create(_species, MobSpawn.At(float3.zero, FACING_FORWARD));
 
             CombatantOutline outline = CombatantOutlinePicker.Pick(MirrorOf(mob), _catalog.Definitions, START_TICK);
 
@@ -100,7 +99,7 @@ namespace _Project.Code.Tests.Combat
         public void InvulnerableMarkedMob_ShowsInvulnerability()
         {
             GameEntity player = CreatePlayer();
-            GameEntity mob = _mobs.Create(_species, float3.zero, FACING_FORWARD, NO_PACK);
+            GameEntity mob = _mobs.Create(_species, MobSpawn.At(float3.zero, FACING_FORWARD));
             StatusApplier.Apply(mob, MarkedStatus(), player.networkId.Value, POTENCY, START_TICK);
             SpawnProtectionGiver.Give(mob, _catalog.Definitions.Health, START_TICK);
 
@@ -115,7 +114,7 @@ namespace _Project.Code.Tests.Combat
         {
             int shownTicks = new HealthBarSettings().ShownTicks;
             GameEntity player = CreatePlayer();
-            GameEntity mob = _mobs.Create(_species, float3.zero, FACING_FORWARD, NO_PACK);
+            GameEntity mob = _mobs.Create(_species, MobSpawn.At(float3.zero, FACING_FORWARD));
             bool isShownBeforeHit = HealthBarRules.IsShownAt(MirrorOf(player), START_TICK, shownTicks);
 
             RequestDamage(player, mob, BITE);

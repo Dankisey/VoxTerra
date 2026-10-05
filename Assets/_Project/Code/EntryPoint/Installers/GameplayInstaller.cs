@@ -17,6 +17,7 @@ using _Project.Code.Server.Features.Players;
 using _Project.Code.Server.Net;
 using _Project.Code.Server.World;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Mob;
@@ -177,6 +178,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<MobSettings>().FromInstance(_mobSettings).AsSingle();
             Container.Bind<PathSearchSettings>().FromInstance(_pathSearchSettings).AsSingle();
             Container.BindInterfacesAndSelfTo<ParallelPathfinder>().AsSingle();
+            Container.Bind<MobBrain>().AsSingle();
             Container.Bind<MobEntityFactory>().AsSingle();
             Container.Bind<MobFactory>().AsSingle();
 

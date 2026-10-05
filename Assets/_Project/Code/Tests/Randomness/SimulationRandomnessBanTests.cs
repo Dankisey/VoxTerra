@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using NUnit.Framework;
@@ -87,11 +88,37 @@ namespace _Project.Code.Tests.Randomness
         {
             foreach (string pattern in patterns)
             {
-                if (text.Contains(pattern))
+                if (ContainsWholeName(text, pattern))
                     return true;
             }
 
             return false;
+        }
+
+        /// <remarks>
+        /// Образец ищется как начало имени: <c>DeterministicRandom.Range(</c> — законный бросок,
+        /// и <c>Random.Range(</c> внутри него не нарушение.
+        /// </remarks>
+        private static bool ContainsWholeName(string text, string pattern)
+        {
+            int index = text.IndexOf(pattern, StringComparison.Ordinal);
+
+            while (index >= 0)
+            {
+                bool isPartOfLongerName = index > 0 && IsNameCharacter(text[index - 1]);
+
+                if (isPartOfLongerName == false)
+                    return true;
+
+                index = text.IndexOf(pattern, index + 1, StringComparison.Ordinal);
+            }
+
+            return false;
+        }
+
+        private static bool IsNameCharacter(char character)
+        {
+            return char.IsLetterOrDigit(character) || character == '_';
         }
     }
 }

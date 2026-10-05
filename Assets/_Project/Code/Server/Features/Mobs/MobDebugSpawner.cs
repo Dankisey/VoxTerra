@@ -18,11 +18,10 @@ namespace _Project.Code.Server.Features.Mobs
     /// <remarks>
     /// <b>Временный</b>: существует, чтобы проверить моба до спавна лагерями на шаге 9 вехи M7.
     /// Ставит первый подходящий вид из настроек, на поверхность рельефа, мордой к игроку. Номер стаи — ноль:
-    /// стай ещё нет.
+    /// стай ещё нет. Существо лагерное — дом в точке появления, — чтобы проверить привязку и возврат домой.
     /// </remarks>
     public sealed class MobDebugSpawner : IInitializable, IDisposable
     {
-        private const uint NO_PACK = 0u;
         private const float LEVEL_PITCH = 0f;
 
         private readonly NetworkManager _network;
@@ -95,7 +94,7 @@ namespace _Project.Code.Server.Features.Mobs
             float3 feet = _surface.FeetOnSurfaceAt(spot.xz);
             float yawTowardsPlayer = yaw + math.PI;
 
-            _mobs.Create(species, feet, yawTowardsPlayer, NO_PACK);
+            _mobs.Create(species, MobSpawn.At(feet, yawTowardsPlayer).WithHome());
         }
     }
 }

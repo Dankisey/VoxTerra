@@ -3,6 +3,7 @@ using System.Reflection;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Combat;
+using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Navigation;
@@ -37,6 +38,8 @@ namespace _Project.Code.Editor.Mobs
         private const string PATHS_FOLDER = SETTINGS_ROOT + "/" + MOBS_FOLDER + "/Paths";
         private const string WALKER_PATHS_PATH = PATHS_FOLDER + "/WalkerPaths.asset";
         private const string FLYER_PATHS_PATH = PATHS_FOLDER + "/FlyerPaths.asset";
+        private const string BEHAVIOURS_FOLDER = SETTINGS_ROOT + "/" + MOBS_FOLDER + "/Behaviours";
+        private const string WOLF_BEHAVIOUR_PATH = BEHAVIOURS_FOLDER + "/WolfBehaviour.asset";
         private const string PATH_SEARCH_SETTINGS_FILE = "PathSearchSettings.asset";
         private const string WOLF_BITE_PATH = SETTINGS_ROOT + "/Combat/Actions/WolfBite.asset";
         private const string WEREWOLF_BODY_PATH = SETTINGS_ROOT + "/Creatures/Werewolf/Werewolf.asset";
@@ -87,6 +90,15 @@ namespace _Project.Code.Editor.Mobs
 
             wolf.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(WALKER_PATHS_PATH, isFlyer: false));
             bat.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(FLYER_PATHS_PATH, isFlyer: true));
+
+            // До своего поведения летающего (шаг 10 вехи M7) мышь ведёт тот же граф, что волка.
+            MobBehaviourDefinition wolfBehaviour = LoadOrCreateWolfBehaviour();
+            wolf.ApplyBehaviourForAuthoring(wolfBehaviour);
+            bat.ApplyBehaviourForAuthoring(wolfBehaviour);
+
+            // Создание ассета поведения сохраняет изменённые ассеты: виды надо пометить заново, иначе ссылка не запишется.
+            EditorUtility.SetDirty(wolf);
+            EditorUtility.SetDirty(bat);
 
             settings.AddSpeciesForAuthoring(wolf);
             settings.AddSpeciesForAuthoring(bat);
@@ -184,6 +196,21 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.CreateAsset(paths, path);
 
             return paths;
+        }
+
+        /// <remarks>Граф ставится при создании; подобранный в инспекторе потом не переписывается.</remarks>
+        private static MobBehaviourDefinition LoadOrCreateWolfBehaviour()
+        {
+            EnsureFolder(BEHAVIOURS_FOLDER);
+            MobBehaviourDefinition behaviour = AssetDatabase.LoadAssetAtPath<MobBehaviourDefinition>(WOLF_BEHAVIOUR_PATH);
+
+            if (behaviour != null)
+                return behaviour;
+
+            behaviour = MobBehaviourDefaults.CreateWolf();
+            AssetDatabase.CreateAsset(behaviour, WOLF_BEHAVIOUR_PATH);
+
+            return behaviour;
         }
 
         private static PathCosts FlyerCosts()

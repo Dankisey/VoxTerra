@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using _Project.Code.Editor.Mobs;
+using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
@@ -28,7 +30,6 @@ namespace _Project.Code.Tests.Combat
         private const string WOLF_BITE_NAME = "WolfBite";
         private const ushort SPECIES_ID = 1;
         private const ushort OTHER_ATTACK_ID = 999;
-        private const uint NO_PACK = 0u;
         private const uint START_TICK = 100u;
         private const float FACING_FORWARD = 0f;
         private const float PLAYER_HEALTH = 100f;
@@ -260,7 +261,9 @@ namespace _Project.Code.Tests.Combat
         public void MobSettingsValidator_AcceptsTheBaselineBite()
         {
             MobPathSettings paths = ScriptableObject.CreateInstance<MobPathSettings>();
+            MobBehaviourDefinition behaviour = MobBehaviourDefaults.CreateWolf();
             _species.ApplyPathSettingsForAuthoring(paths);
+            _species.ApplyBehaviourForAuthoring(behaviour);
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
             settings.AddSpeciesForAuthoring(_species);
             List<string> errors = new List<string>();
@@ -269,8 +272,24 @@ namespace _Project.Code.Tests.Combat
 
             Object.DestroyImmediate(settings);
             Object.DestroyImmediate(paths);
+            Object.DestroyImmediate(behaviour);
 
             Assert.That(isValid, Is.True, string.Join("\n", errors));
+        }
+
+        [Test]
+        public void MobSettingsValidator_RejectsASpeciesWithoutBehaviour()
+        {
+            MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
+            settings.AddSpeciesForAuthoring(_species);
+            List<string> errors = new List<string>();
+
+            bool isValid = MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+
+            Object.DestroyImmediate(settings);
+
+            Assert.That(isValid, Is.False);
+            Assert.That(errors, Has.Some.Contains("поведение не задано"));
         }
 
         [Test]
@@ -393,7 +412,7 @@ namespace _Project.Code.Tests.Combat
 
         private GameEntity CreateMob(float3 feet)
         {
-            return _mobs.Create(_species, feet, FACING_FORWARD, NO_PACK);
+            return _mobs.Create(_species, MobSpawn.At(feet, FACING_FORWARD));
         }
 
         private GameEntity CreatePlayer(float3 feet)

@@ -53,12 +53,12 @@ namespace _Project.Code.Server.Features.Mobs
 
         private NetworkObject Prefab => _prefab ??= SpawnablePrefabFinder.Find<MobNetworkBridge>(_network);
 
-        public GameEntity Create(MobSpeciesDefinition species, float3 feet, float yaw, uint packId)
+        public GameEntity Create(MobSpeciesDefinition species, MobSpawn spawn)
         {
-            GameEntity entity = _entities.Create(species, feet, yaw, packId);
+            GameEntity entity = _entities.Create(species, spawn);
 
             if (species.IsFlying)
-                PlaceFlyingMob(entity, feet);
+                PlaceFlyingMob(entity, spawn.Feet);
 
             uint networkId = entity.networkId.Value;
 

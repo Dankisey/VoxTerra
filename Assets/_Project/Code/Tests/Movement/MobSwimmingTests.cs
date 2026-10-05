@@ -138,7 +138,7 @@ namespace _Project.Code.Tests.Movement
 
         private GameEntity CreateWolfAtPoolBottom()
         {
-            return _mobs.Create(_species, new float3(0.5f, PoolBottomFeet(), 0.5f), 0f, 0u);
+            return _mobs.Create(_species, MobSpawn.At(new float3(0.5f, PoolBottomFeet(), 0.5f), 0f));
         }
 
         /// <summary>Вода заменяет верхние блоки пола; поверхность вровень с полом вокруг.</summary>

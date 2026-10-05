@@ -1,0 +1,249 @@
+using _Project.Code.Editor.Mobs;
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
+using _Project.Code.Shared.Gameplay.Features.Status;
+using _Project.Code.Shared.World;
+using _Project.Code.Tests.Movement;
+using Entitas;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace _Project.Code.Tests.AI
+{
+    /// <summary>Поведение в симуляции: волколак видит честно и кусает через запрос, а не сам.</summary>
+    /// <remarks>
+    /// Мир — настоящее хранилище чанков с плоским полом, укус — из стартового каталога, поведение —
+    /// граф меню контента. Волколак смотрит вдоль +Z.
+    /// </remarks>
+    [TestFixture]
+    public sealed class MobBehaviourSystemsTests
+    {
+        private const string WOLF_BITE_NAME = "WolfBite";
+        private const ushort SPECIES_ID = 1;
+        private const uint START_TICK = 100u;
+        private const float FACING_PLUS_Z = 0f;
+        private const float PLAYER_RADIUS = 0.4f;
+        private const float PLAYER_HEIGHT = 1.9375f;
+        private const float PLAYER_HEALTH = 100f;
+        private const byte PLAYER_TEAM = 0;
+        private const int TICKS_TO_REACT = 40;
+
+        private MovementTestWorld _world;
+        private CombatCatalog _catalog;
+        private MobBehaviourDefinition _behaviour;
+        private MobSpeciesDefinition _species;
+        private MobSettings _settings;
+        private NetworkIdAllocator _networkIds;
+        private MobEntityFactory _mobs;
+        private Systems _systems;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _world = new MovementTestWorld();
+            _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _behaviour = MobBehaviourDefaults.CreateWolf();
+            _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBaselineAction(WOLF_BITE_NAME));
+            _species.ApplyBehaviourForAuthoring(_behaviour);
+            _settings = ScriptableObject.CreateInstance<MobSettings>();
+            _settings.AddSpeciesForAuthoring(_species);
+            _networkIds = new NetworkIdAllocator(_world.Contexts);
+            _mobs = new MobEntityFactory(_world.Contexts, _networkIds, _catalog);
+
+            MobBrain brain = new MobBrain();
+            _systems = new Systems();
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts));
+            _systems.Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog));
+            _systems.Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed()));
+            _systems.Add(new StartRequestedMobAttacksSystem(_world.Contexts, _settings));
+            _systems.Initialize();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _systems.TearDown();
+            _world.Dispose();
+            Object.DestroyImmediate(_settings);
+            Object.DestroyImmediate(_species);
+            Object.DestroyImmediate(_behaviour);
+            Object.DestroyImmediate(_catalog);
+        }
+
+        [Test]
+        public void WolfNextToAnEnemy_StartsItsBiteThroughTheRequest()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            CreatePlayer(0.5f, 1.7f);
+
+            int ticksToBite = RunUntil(() => wolf.combatActionState.Value.ActionId == (ushort)CombatActionId.CreatureAttack);
+
+            Assert.That(ticksToBite, Is.LessThan(TICKS_TO_REACT), "волколак так и не укусил");
+            Assert.That(wolf.hasMobAttackSelfRequest, Is.False, "запрос обязан сниматься в том же тике");
+        }
+
+        [Test]
+        public void EnemyInFrontInTheOpen_IsSeen()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity player = CreatePlayer(0.5f, 8.5f);
+
+            RunTicks(1);
+
+            Assert.That(wolf.hasMobSight, Is.True);
+            Assert.That(wolf.mobSight.NetworkId, Is.EqualTo(player.networkId.Value));
+        }
+
+        [Test]
+        public void EnemyBehindAWall_IsNotSeen()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            CreatePlayer(0.5f, 8.5f);
+            PlaceWallAcrossZ(4, -3, 1);
+
+            RunTicks(1);
+
+            Assert.That(wolf.hasMobSight, Is.False);
+        }
+
+        [Test]
+        public void EnemyStepsOutFromBehindTheCorner_IsSeen()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            CreatePlayer(5.5f, 8.5f);
+            PlaceWallAcrossZ(4, -3, 1);
+
+            RunTicks(1);
+
+            Assert.That(wolf.hasMobSight, Is.True);
+        }
+
+        [Test]
+        public void EnemyBehindTheBack_IsNotSeen()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            CreatePlayer(0.5f, -6.5f);
+
+            RunTicks(1);
+
+            Assert.That(wolf.hasMobSight, Is.False);
+        }
+
+        [Test]
+        public void InvisibleEnemy_IsNotPicked()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity player = CreatePlayer(0.5f, 4.5f);
+            MakeInvisible(player);
+
+            RunTicks(1);
+
+            Assert.That(wolf.hasMobSight, Is.False);
+        }
+
+        private GameEntity CreateWolf(float x, float z)
+        {
+            return _mobs.Create(_species, MobSpawn.At(MovementTestWorld.GroundPosition(x, z), FACING_PLUS_Z).WithHome());
+        }
+
+        private GameEntity CreatePlayer(float x, float z)
+        {
+            GameEntity entity = _world.Game.CreateEntity();
+
+            entity.AddNetworkId(_networkIds.Allocate());
+            entity.isPlayer = true;
+            entity.AddPosition(MovementTestWorld.GroundPosition(x, z));
+            entity.AddRotation(quaternion.identity);
+            entity.AddCapsuleShape(PLAYER_RADIUS, PLAYER_HEIGHT);
+            entity.AddHealth(PLAYER_HEALTH, PLAYER_HEALTH);
+            entity.AddLastDamagedTick(0u);
+            entity.AddDeathTick(0u);
+            entity.AddTeamId(PLAYER_TEAM);
+            entity.AddPvPEnabled(false);
+            entity.AddCombatActionState(CombatActionStateMachine.Idle);
+            entity.AddCombatStatuses(default(CombatStatusBuffer));
+
+            return entity;
+        }
+
+        /// <summary>Стена поперёк взгляда волколака: от пола до высоты в три блока, на линии <paramref name="z"/>.</summary>
+        private void PlaceWallAcrossZ(int z, int fromX, int toX)
+        {
+            int floor = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+
+            _world.PlaceWall(new int3(fromX, floor, z), new int3(toX, floor + 2, z), BlockType.Stone);
+        }
+
+        private void MakeInvisible(GameEntity player)
+        {
+            foreach (StatusDefinition status in _catalog.Definitions.Statuses)
+            {
+                bool hidesCarrier = false;
+
+                foreach (LastingEffectData effect in status.LastingEffects)
+                    hidesCarrier |= effect is InvisibilityLastingEffectData;
+
+                if (hidesCarrier == false)
+                    continue;
+
+                StatusApplier.Apply(player, status, player.networkId.Value, 1f, START_TICK);
+
+                return;
+            }
+
+            Assert.Fail("в стартовом каталоге нет статуса невидимости");
+        }
+
+        private int RunUntil(System.Func<bool> isDone)
+        {
+            for (int ticks = 0; ticks < TICKS_TO_REACT; ticks++)
+            {
+                Tick(START_TICK + (uint)ticks);
+
+                if (isDone())
+                    return ticks;
+            }
+
+            return TICKS_TO_REACT;
+        }
+
+        private void RunTicks(int count)
+        {
+            for (int ticks = 0; ticks < count; ticks++)
+                Tick(START_TICK + (uint)ticks);
+        }
+
+        private void Tick(uint tick)
+        {
+            GameContext game = _world.Game;
+
+            if (game.hasSimulationTick)
+                game.ReplaceSimulationTick((int)tick);
+            else
+                game.SetSimulationTick((int)tick);
+
+            _systems.Execute();
+            _systems.Cleanup();
+        }
+
+        private CombatActionDefinition FindBaselineAction(string actionName)
+        {
+            foreach (CombatActionDefinition action in _catalog.Definitions.Actions)
+            {
+                if (action != null && action.name == actionName)
+                    return action;
+            }
+
+            Assert.Fail("в стартовом каталоге нет действия " + actionName);
+
+            return null;
+        }
+    }
+}

@@ -71,31 +71,37 @@ public static class GameComponentsLookup {
     public const int MobHome = 60;
     public const int MobPackId = 61;
     public const int MobSpeciesId = 62;
-    public const int CapsuleShape = 63;
-    public const int Climb = 64;
-    public const int Flight = 65;
-    public const int Glide = 66;
-    public const int SteppingUp = 67;
-    public const int StepUp = 68;
-    public const int Swimmer = 69;
-    public const int Swimming = 70;
-    public const int FindPathSelfRequest = 71;
-    public const int PathAgent = 72;
-    public const int Path = 73;
-    public const int Projectile = 74;
-    public const int SimulationTick = 75;
-    public const int CombatStatModifiers = 76;
-    public const int CombatStats = 77;
-    public const int CombatStatsDirty = 78;
-    public const int MoveSpeed = 79;
-    public const int SwimSpeedShare = 80;
-    public const int CombatStatuses = 81;
-    public const int StatusApplyRequest = 82;
-    public const int StatusDispelRequest = 83;
-    public const int Zone = 84;
-    public const int ZoneSpawnRequest = 85;
+    public const int MobArrived = 63;
+    public const int MobAttackSelfRequest = 64;
+    public const int MobBehaviourState = 65;
+    public const int MobMoveGoal = 66;
+    public const int MobSight = 67;
+    public const int MobTarget = 68;
+    public const int CapsuleShape = 69;
+    public const int Climb = 70;
+    public const int Flight = 71;
+    public const int Glide = 72;
+    public const int SteppingUp = 73;
+    public const int StepUp = 74;
+    public const int Swimmer = 75;
+    public const int Swimming = 76;
+    public const int FindPathSelfRequest = 77;
+    public const int PathAgent = 78;
+    public const int Path = 79;
+    public const int Projectile = 80;
+    public const int SimulationTick = 81;
+    public const int CombatStatModifiers = 82;
+    public const int CombatStats = 83;
+    public const int CombatStatsDirty = 84;
+    public const int MoveSpeed = 85;
+    public const int SwimSpeedShare = 86;
+    public const int CombatStatuses = 87;
+    public const int StatusApplyRequest = 88;
+    public const int StatusDispelRequest = 89;
+    public const int Zone = 90;
+    public const int ZoneSpawnRequest = 91;
 
-    public const int TotalComponents = 86;
+    public const int TotalComponents = 92;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -161,6 +167,12 @@ public static class GameComponentsLookup {
         "MobHome",
         "MobPackId",
         "MobSpeciesId",
+        "MobArrived",
+        "MobAttackSelfRequest",
+        "MobBehaviourState",
+        "MobMoveGoal",
+        "MobSight",
+        "MobTarget",
         "CapsuleShape",
         "Climb",
         "Flight",
@@ -250,6 +262,12 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobHomeComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobPackIdComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Mob.MobSpeciesIdComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobArrivedComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackSelfRequestComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobBehaviourStateComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobMoveGoalComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobSightComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobTargetComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.CapsuleShapeComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.ClimbComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.FlightComponent),

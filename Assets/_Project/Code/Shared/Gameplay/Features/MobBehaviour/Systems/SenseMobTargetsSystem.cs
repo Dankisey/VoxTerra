@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.World;
+using Entitas;
+using Unity.Mathematics;
+
+namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
+{
+    /// <summary>Смотрит глазами существ, которым пора решать: кого из врагов видно.</summary>
+    /// <remarks>
+    /// Враг виден, если он в пределах дальности, в конусе обзора по курсу корпуса и между глазами
+    /// нет твёрдого блока. Невидимого не видно вовсе — проверка до выбора (<see cref="CombatInvisibility.IsHidden"/>).
+    /// Того, на кого существо уже охотится, оно предпочитает ближайшему: иначе прыгало бы между
+    /// двумя игроками. Остальных берёт ближайшего, равные расстояния — меньший <c>NetworkId</c>.
+    /// Смотрит только к сроку решения: луч по вокселям — самое дорогое в поведении.
+    /// </remarks>
+    public sealed class SenseMobTargetsSystem : IExecuteSystem
+    {
+        /// <summary>Глаза на этой доле роста тела — у существа и у того, кого оно ищет.</summary>
+        /// <remarks>Ниже — существо не видело бы игрока за блоком по пояс, выше — смотрело бы поверх стен.</remarks>
+        private const float EYE_HEIGHT_SHARE = 0.8f;
+
+        private const float FULL_CIRCLE_DEGREES = 360f;
+        private const int INITIAL_BUFFER_CAPACITY = 32;
+
+        private readonly List<GameEntity> _mobBuffer = new(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _candidateBuffer = new(INITIAL_BUFFER_CAPACITY);
+        private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
+        private readonly GameContext _game;
+        private readonly IWorld _world;
+        private readonly MobSettings _settings;
+        private readonly MobBrain _brain;
+        private readonly CombatCatalogData _definitions;
+        private readonly IGroup<GameEntity> _mobs;
+        private readonly IGroup<GameEntity> _candidates;
+
+        public SenseMobTargetsSystem(Contexts contexts, IWorld world, MobSettings settings, MobBrain brain, CombatCatalog catalog)
+        {
+            _game = contexts.game;
+            _world = world;
+            _settings = settings;
+            _brain = brain;
+            _definitions = catalog.Definitions;
+            _mobs = _game.GetGroup(GameMatcher.AllOf(
+                    GameMatcher.Mob,
+                    GameMatcher.MobSpeciesId,
+                    GameMatcher.MobBehaviourState,
+                    GameMatcher.Position,
+                    GameMatcher.Rotation,
+                    GameMatcher.CapsuleShape,
+                    GameMatcher.TeamId
+                )
+                .NoneOf(GameMatcher.Dead)
+            );
+            _candidates = _game.GetGroup(GameMatcher.AllOf(
+                    GameMatcher.NetworkId,
+                    GameMatcher.Position,
+                    GameMatcher.CapsuleShape,
+                    GameMatcher.TeamId
+                )
+                .NoneOf(GameMatcher.Dead)
+            );
+        }
+
+        public void Execute()
+        {
+            uint tick = (uint)_game.simulationTick.Value;
+            List<GameEntity> mobs = _mobs.GetEntities(_mobBuffer);
+            bool hasCandidatesSorted = false;
+
+            foreach (GameEntity mob in mobs)
+            {
+                bool isDue = tick >= mob.mobBehaviourState.NextDecisionTick;
+
+                if (isDue == false)
+                    continue;
+
+                if (hasCandidatesSorted == false)
+                {
+                    _candidates.GetEntities(_candidateBuffer).Sort(_byNetworkId);
+                    hasCandidatesSorted = true;
+                }
+
+                Look(mob, tick);
+            }
+        }
+
+        private void Look(GameEntity mob, uint tick)
+        {
+            MobBehaviourDefinition behaviour = _settings.SpeciesById(mob.mobSpeciesId.Value)?.Behaviour;
+            bool isBlind = behaviour == null || _brain.IgnoresEnemies(behaviour, mob.mobBehaviourState.StateIndex);
+            GameEntity seen = isBlind ? null : FindSeenEnemy(mob, behaviour, tick);
+
+            if (seen == null)
+            {
+                if (mob.hasMobSight)
+                    mob.RemoveMobSight();
+
+                return;
+            }
+
+            mob.ReplaceMobSight(seen.networkId.Value, seen.position.Value);
+        }
+
+        private GameEntity FindSeenEnemy(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
+        {
+            uint huntedId = mob.hasMobTarget ? mob.mobTarget.NetworkId : 0u;
+            GameEntity nearest = null;
+            float nearestDistanceSquared = float.MaxValue;
+
+            foreach (GameEntity candidate in _candidateBuffer)
+            {
+                if (IsSeen(mob, candidate, behaviour, tick) == false)
+                    continue;
+
+                if (candidate.networkId.Value == huntedId)
+                    return candidate;
+
+                float distanceSquared = math.distancesq(mob.position.Value, candidate.position.Value);
+
+                if (distanceSquared >= nearestDistanceSquared)
+                    continue;
+
+                nearest = candidate;
+                nearestDistanceSquared = distanceSquared;
+            }
+
+            return nearest;
+        }
+
+        private bool IsSeen(GameEntity mob, GameEntity candidate, MobBehaviourDefinition behaviour, uint tick)
+        {
+            bool isEnemy = candidate != mob && TeamRelation.AreAllies(mob, candidate) == false;
+
+            if (isEnemy == false || CombatInvisibility.IsHidden(candidate, _definitions, tick))
+                return false;
+
+            float3 eye = EyeOf(mob);
+            float3 towardsCandidate = EyeOf(candidate) - eye;
+            float distance = math.length(towardsCandidate);
+
+            if (distance > behaviour.SightDistance)
+                return false;
+
+            if (IsInView(mob, towardsCandidate, distance, behaviour.SightAngleDegrees) == false)
+                return false;
+
+            bool isBehindWall = VoxelRaycast.TryFirstSolid(_world, eye, towardsCandidate, distance, out _);
+
+            return isBehindWall == false;
+        }
+
+        /// <remarks>Конус меряется по горизонтали: враг над головой в пределах дальности виден, если стоит перед мордой.</remarks>
+        private static bool IsInView(GameEntity mob, float3 towardsCandidate, float distance, float angleDegrees)
+        {
+            bool seesAllAround = angleDegrees >= FULL_CIRCLE_DEGREES;
+            float3 flat = new float3(towardsCandidate.x, 0f, towardsCandidate.z);
+            float flatLength = math.length(flat);
+
+            if (seesAllAround || flatLength <= math.EPSILON || distance <= math.EPSILON)
+                return true;
+
+            float3 forward = math.mul(mob.rotation.Value, math.forward());
+            float3 flatForward = math.normalizesafe(new float3(forward.x, 0f, forward.z));
+            float cosine = math.dot(flatForward, flat / flatLength);
+            float halfAngleCosine = math.cos(math.radians(angleDegrees * 0.5f));
+
+            return cosine >= halfAngleCosine;
+        }
+
+        private static float3 EyeOf(GameEntity entity)
+        {
+            return entity.position.Value + new float3(0f, entity.capsuleShape.Height * EYE_HEIGHT_SHARE, 0f);
+        }
+    }
+}

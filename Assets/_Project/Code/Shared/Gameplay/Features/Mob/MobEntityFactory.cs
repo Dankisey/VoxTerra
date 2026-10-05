@@ -1,3 +1,4 @@
+using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
@@ -14,6 +15,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
     /// систем, иначе существо молча выпадет из них: без вращения и капсулы его не запишет история
     /// лаг-компенсации и катана сквозь него пройдёт, без статусов на него не ляжет ни метка, ни
     /// замедление. Направление нулевое — существо стоит, пока его не поведёт поведение.
+    /// Дом ставится только лагерному: лагерный моб или бродячий — условие спавна (<see cref="MobSpawn"/>).
     /// </remarks>
     public sealed class MobEntityFactory
     {
@@ -28,12 +30,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _catalog = catalog;
         }
 
-        /// <param name="feet">Ступни на поверхности появления; полёт добавляет высоту вида.</param>
-        /// <param name="yaw">Курс корпуса в радианах.</param>
-        /// <param name="packId">Номер стаи; ноль — существо само по себе.</param>
-        public GameEntity Create(MobSpeciesDefinition species, float3 feet, float yaw, uint packId)
+        public GameEntity Create(MobSpeciesDefinition species, MobSpawn spawn)
         {
-            float3 spawnFeet = feet;
+            float3 spawnFeet = spawn.Feet;
 
             if (species.IsFlying)
                 spawnFeet.y += species.HoverHeight;
@@ -43,12 +42,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddNetworkId(_networkIds.Allocate());
             entity.isMob = true;
             entity.AddMobSpeciesId(species.Id);
-            entity.AddMobHome(spawnFeet);
-            entity.AddMobPackId(packId);
+            entity.AddMobPackId(spawn.PackId);
 
-            AddBody(entity, species, spawnFeet, yaw);
+            if (spawn.HasHome)
+                entity.AddMobHome(spawnFeet);
+
+            AddBody(entity, species, spawnFeet, spawn.Yaw);
             AddCombat(entity, species);
             AddStats(entity, species);
+            AddBehaviour(entity, species);
 
             return entity;
         }
@@ -85,6 +87,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddDeathTick(0u);
             entity.AddTeamId(CombatTeams.CREATURES);
             entity.AddCombatActionState(CombatActionStateMachine.Idle);
+        }
+
+        /// <remarks>Без поведения существо стоит; у настоящих видов его требует валидатор.</remarks>
+        private static void AddBehaviour(GameEntity entity, MobSpeciesDefinition species)
+        {
+            if (species.Behaviour != null)
+                entity.AddMobBehaviourState(MobBrain.NOT_STARTED, 0u, 0u);
         }
 
         /// <remarks>Скорость ложится в базу статов: владелец числа — статы, как у игрока.</remarks>

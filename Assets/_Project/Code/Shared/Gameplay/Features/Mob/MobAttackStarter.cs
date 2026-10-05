@@ -6,22 +6,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
     /// <summary>Начинает атаку существа через общую машину фаз и разворачивает его к цели.</summary>
     /// <remarks>
-    /// Решать, когда бить, — дело того, кто зовёт: сейчас временного отладочного водителя, на шаге 7
-    /// вехи — поведения. Здесь только старт: можно ли с чистого листа, номер действия и курс,
+    /// Решать, когда бить, — дело поведения существа. Здесь только старт: можно ли с чистого листа, номер действия и курс,
     /// по которому инструкции поставят объём укуса. Кто прерван или мёртв, не начинает ничего.
     /// </remarks>
     public static class MobAttackStarter
     {
         public static bool TryStart(GameEntity mob, CombatActionDefinition attack, uint tick, float yaw)
         {
-            bool canPerformCombatActions = attack != null && mob.hasCombatActionState && mob.isCanPerformCombatActions;
-
-            if (canPerformCombatActions == false || CombatActionStateMachine.CanStartAction(mob.combatActionState.Value) == false)
-                return false;
-
-            bool isUsableHere = attack.IsUsableInWater || mob.isCanPerformLandOnlyActions;
-
-            if (isUsableHere == false)
+            if (CanStart(mob, attack) == false)
                 return false;
 
             CombatActionState started = CombatActionStateMachine.StartedAction(
@@ -36,6 +28,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             FaceTowards(mob, yaw);
 
             return true;
+        }
+
+        /// <summary>Может ли существо начать эту атаку прямо сейчас: действие свободно, не прервано, и атака годится там, где оно стоит.</summary>
+        public static bool CanStart(GameEntity mob, CombatActionDefinition attack)
+        {
+            bool canPerformCombatActions = attack != null && mob.hasCombatActionState && mob.isCanPerformCombatActions;
+
+            if (canPerformCombatActions == false || CombatActionStateMachine.CanStartAction(mob.combatActionState.Value) == false)
+                return false;
+
+            return attack.IsUsableInWater || mob.isCanPerformLandOnlyActions;
         }
 
         private static void FaceTowards(GameEntity mob, float yaw)

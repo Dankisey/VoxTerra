@@ -1,0 +1,63 @@
+using Entitas;
+using Unity.Mathematics;
+
+namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
+{
+    /// <summary>Где существо в графе своего поведения и когда оно решит заново.</summary>
+    /// <remarks>
+    /// Номер состояния — место в списке загруженного ассета вида; на диск и в сеть он не идёт.
+    /// <c>MobBrain.NOT_STARTED</c> — существо только появилось и ещё не входило в начальное состояние.
+    /// Пишет только <c>DecideMobBehaviourSystem</c>.
+    /// </remarks>
+    [Game]
+    public sealed class MobBehaviourStateComponent : IComponent
+    {
+        public int StateIndex;
+        public uint EnteredAtTick;
+        public uint NextDecisionTick;
+    }
+
+    /// <summary>Враг, на которого существо охотится: кто и где его видели последний раз.</summary>
+    /// <remarks>Нет компонента — врага нет. Пишет только <c>DecideMobBehaviourSystem</c>.</remarks>
+    [Game]
+    public sealed class MobTargetComponent : IComponent
+    {
+        public uint NetworkId;
+        public float3 LastSeenPosition;
+        public uint LastSeenTick;
+    }
+
+    /// <summary>Кого существо видит при последнем взгляде.</summary>
+    /// <remarks>Нет компонента — не видит никого. Пишет только <c>SenseMobTargetsSystem</c>, к сроку решения.</remarks>
+    [Game]
+    public sealed class MobSightComponent : IComponent
+    {
+        public uint NetworkId;
+        public float3 Position;
+    }
+
+    /// <summary>Куда существо решило идти.</summary>
+    /// <remarks>Нет компонента — стоит. Пишет поведение; как дойти, решает рулёжка.</remarks>
+    [Game]
+    public sealed class MobMoveGoalComponent : IComponent
+    {
+        public float3 Point;
+        public float SpeedShare;
+        public float StopDistance;
+    }
+
+    /// <summary>Существо дошло до точки, куда шло, или ближе подойти нельзя.</summary>
+    /// <remarks>Флаг рулёжки: его ставит и снимает она, поведение только читает.</remarks>
+    [Game]
+    public sealed class MobArrivedComponent : IComponent
+    {
+    }
+
+    /// <summary>Начать свою атаку с этим курсом.</summary>
+    /// <remarks>Исполняет и удаляет <c>StartRequestedMobAttacksSystem</c> в том же тике.</remarks>
+    [Game]
+    public sealed class MobAttackSelfRequestComponent : IComponent
+    {
+        public float Yaw;
+    }
+}

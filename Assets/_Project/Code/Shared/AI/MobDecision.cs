@@ -1,0 +1,58 @@
+using Unity.Mathematics;
+
+namespace _Project.Code.Shared.AI
+{
+    /// <summary>Что существо решило: в каком оно теперь состоянии, куда идти, бить ли и помнить ли врага.</summary>
+    /// <remarks>
+    /// Решение — намерение, а не действие: его переводит в запросы система решений. Пустое решение
+    /// ничего не меняет — существо продолжает идти туда же, куда шло.
+    /// </remarks>
+    public struct MobDecision
+    {
+        public int StateIndex;
+        public uint EnteredAtTick;
+        public uint NextDecisionTick;
+
+        public MobMoveOrder Move;
+
+        /// <summary>Куда идти при <see cref="MobMoveOrder.GoTo"/>.</summary>
+        public float3 Goal;
+
+        /// <summary>Доля полной скорости бега, от 0 до 1.</summary>
+        public float SpeedShare;
+
+        /// <summary>На каком расстоянии от цели можно остановиться, метры.</summary>
+        public float StopDistance;
+
+        public bool WantsAttack;
+
+        /// <summary>Курс атаки в радианах.</summary>
+        public float AttackYaw;
+
+        public bool ForgetsTarget;
+
+        public void GoTo(float3 goal, float speedShare, float stopDistance)
+        {
+            Move = MobMoveOrder.GoTo;
+            Goal = goal;
+            SpeedShare = speedShare;
+            StopDistance = stopDistance;
+        }
+
+        public void Stop()
+        {
+            Move = MobMoveOrder.Stop;
+        }
+
+        public void Attack(float yaw)
+        {
+            WantsAttack = true;
+            AttackYaw = yaw;
+        }
+
+        public void ForgetTarget()
+        {
+            ForgetsTarget = true;
+        }
+    }
+}
