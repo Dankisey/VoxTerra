@@ -37,10 +37,18 @@ namespace _Project.Code.Shared.Combat
             out float distance
         )
         {
-            distance = 0f;
-
             float3 minimum = new float3(feet.x - radius, feet.y, feet.z - radius);
             float3 maximum = new float3(feet.x + radius, feet.y + height, feet.z + radius);
+
+            return TryHitBox(ray, minimum, maximum, maxDistance, out distance);
+        }
+
+        /// <summary>Пересечение луча с коробкой по осям мира, заданной углами: slab-тест.</summary>
+        /// <remarks>Коробка лежачей формы попадания вписывает её целиком — для выбора точки прицела этого хватает.</remarks>
+        public static bool TryHitBox(CombatAimRay ray, float3 minimum, float3 maximum, float maxDistance, out float distance)
+        {
+            distance = 0f;
+
             float near = 0f;
             float far = maxDistance;
 

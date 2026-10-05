@@ -87,8 +87,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             {
                 NetworkId = target.networkId.Value,
                 Position = target.position.Value,
-                Radius = target.capsuleShape.Radius,
-                Height = target.capsuleShape.Height,
+                Rotation = BodyHitboxFinder.RotationOf(target),
+                Hitbox = BodyHitboxFinder.Of(target),
                 IsAlive = true
             };
         }
@@ -96,8 +96,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         /// <summary>Точка коробки цели, ближайшая к исполнителю: та же коробка, в которую упирается луч прицела.</summary>
         private static float3 NearestBodyPoint(CombatHistoryPose pose, float3 point)
         {
-            float3 minimum = new float3(pose.Position.x - pose.Radius, pose.Position.y, pose.Position.z - pose.Radius);
-            float3 maximum = new float3(pose.Position.x + pose.Radius, pose.Position.y + pose.Height, pose.Position.z + pose.Radius);
+            pose.Hitbox.BoundsOf(pose.Position, pose.Rotation, out float3 minimum, out float3 maximum);
 
             return math.clamp(point, minimum, maximum);
         }
@@ -125,7 +124,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
         private static float3 BodyPoint(CombatHistoryPose pose, float heightShare)
         {
-            return pose.Position + new float3(0f, pose.Height * heightShare, 0f);
+            return pose.Hitbox.PointAt(pose.Position, pose.Rotation, heightShare);
         }
 
         /// <remarks>

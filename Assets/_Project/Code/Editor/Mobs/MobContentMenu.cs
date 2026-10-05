@@ -62,6 +62,13 @@ namespace _Project.Code.Editor.Mobs
         private const float BAT_VERTICAL_SPEED = 3f;
         private const float BAT_VERTICAL_ACCELERATION = 12f;
         private const float NO_JUMP = 0f;
+
+        // Мышь по модели: крылья ±1.53 м поперёк курса, тело на 0.03–0.56 м над ступнями (замер 2026-10-05).
+        private const float BAT_HITBOX_RADIUS = 0.35f;
+        private const float BAT_HITBOX_LENGTH = 2.4f;
+        private const float BAT_HITBOX_CENTER_HEIGHT = 0.3f;
+        private const float BAT_HITBOX_FORWARD_OFFSET = 0f;
+        private const bool ACROSS_BODY = true;
         private const int WALKER_FALL_BLOCKS = 3;
         private const int WALKER_JUMP_BLOCKS = 3;
 
@@ -163,6 +170,7 @@ namespace _Project.Code.Editor.Mobs
                 bat.ApplyBodyForAuthoring(BAT_RADIUS, BAT_HEIGHT);
                 bat.ApplyFlightForAuthoring(BAT_HOVER_HEIGHT, BAT_VERTICAL_SPEED, BAT_VERTICAL_ACCELERATION);
                 bat.ApplyJumpSpeedForAuthoring(NO_JUMP);
+                bat.ApplyLyingHitboxForAuthoring(BAT_HITBOX_RADIUS, BAT_HITBOX_LENGTH, BAT_HITBOX_CENTER_HEIGHT, BAT_HITBOX_FORWARD_OFFSET, ACROSS_BODY);
                 AssetDatabase.CreateAsset(bat, BAT_PATH);
             }
 

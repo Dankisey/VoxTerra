@@ -126,8 +126,7 @@ namespace _Project.Code.Tests.Combat
                 NetworkId = networkId,
                 Position = position,
                 Rotation = quaternion.identity,
-                Radius = 0.4f,
-                Height = 1.6875f,
+                Hitbox = BodyHitbox.Standing(0.4f, 1.6875f),
                 IsAlive = true,
                 IsInvulnerable = isInvulnerable
             };

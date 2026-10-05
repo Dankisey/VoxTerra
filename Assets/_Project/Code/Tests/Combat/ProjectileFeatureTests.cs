@@ -271,8 +271,7 @@ namespace _Project.Code.Tests.Combat
                 NetworkId = SHOOTER_ID,
                 Position = new float3(3f, 0f, 0f),
                 Rotation = quaternion.identity,
-                Radius = TARGET_RADIUS,
-                Height = TARGET_HEIGHT,
+                Hitbox = BodyHitbox.Standing(TARGET_RADIUS, TARGET_HEIGHT),
                 IsAlive = true
             });
             Systems systems = BowReleaseSystems(history);

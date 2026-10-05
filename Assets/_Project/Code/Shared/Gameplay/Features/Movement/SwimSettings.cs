@@ -37,7 +37,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Ticks between drowning hits. The first one comes this long after breath runs out.")]
         [SerializeField, Min(1)] private int _drowningPeriodTicks = 30;
 
+        [Header("Hitbox")]
+        [Tooltip("A swimmer lies along the water, so hits land on a capsule lying along the body. Height of its axis above the feet, in meters: the body lies near the surface.")]
+        [SerializeField, Min(0f)] private float _lyingHitboxCenterHeight = 1.1f;
+
         public float SwimDepthShare => _swimDepthShare;
+        public float LyingHitboxCenterHeight => _lyingHitboxCenterHeight;
         public float FloatDepthShare => _floatDepthShare;
         public float RiseSpeed => _riseSpeed;
         public float DiveSpeed => _diveSpeed;

@@ -18,14 +18,7 @@ namespace _Project.Code.Client.Presentation.Camera
 
             foreach (VisibleCharacter character in characters)
             {
-                bool isHit = CombatAimRayCast.TryHitCharacterBox(
-                    ray,
-                    character.Feet,
-                    character.Radius,
-                    character.Height,
-                    distance,
-                    out float hitDistance
-                );
+                bool isHit = CombatAimRayCast.TryHitBox(ray, character.Minimum, character.Maximum, distance, out float hitDistance);
                 bool isCloser = isHit && hitDistance < distance;
 
                 if (isCloser == false)

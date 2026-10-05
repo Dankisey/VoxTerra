@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Gameplay.Features.Health;
@@ -103,8 +104,8 @@ namespace _Project.Code.Shared.Combat
             {
                 NetworkId = networkId,
                 Position = candidate.position.Value,
-                Radius = candidate.capsuleShape.Radius,
-                Height = candidate.capsuleShape.Height,
+                Rotation = BodyHitboxFinder.RotationOf(candidate),
+                Hitbox = BodyHitboxFinder.Of(candidate),
                 IsAlive = true
             };
         }
@@ -112,13 +113,7 @@ namespace _Project.Code.Shared.Combat
         private bool IsHitAndVisible(in CombatTargetQuery query, CombatHistoryPose pose)
         {
             _zones.Clear();
-            _zones.Add(CombatHitShape.Capsule(
-                pose.Position,
-                pose.Radius,
-                pose.Height,
-                WHOLE_BODY_ZONE,
-                NORMAL_DAMAGE
-            ));
+            pose.Hitbox.AddZonesTo(_zones, pose.Position, pose.Rotation, WHOLE_BODY_ZONE, NORMAL_DAMAGE);
 
             HitboxPose hitbox = new HitboxPose(pose.NetworkId, _zones);
 

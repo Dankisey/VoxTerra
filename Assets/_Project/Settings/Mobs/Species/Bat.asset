@@ -30,6 +30,12 @@ MonoBehaviour:
   _restartMargin: 0.75
   _turningSpeedShare: 0.1
   _pathSettings: {fileID: 11400000, guid: 2f3b91fa5b9451d42b3dddd157475f27, type: 2}
+  _hasLyingHitbox: 1
+  _hitboxRadius: 0.35
+  _hitboxLength: 2.4
+  _hitboxCenterHeight: 0.3
+  _hitboxForwardOffset: 0
+  _isHitboxAcrossBody: 1
   _maxHealth: 60
   _attack: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
   _behaviour: {fileID: 11400000, guid: f39831193ad10de4d8324825908c7bec, type: 2}

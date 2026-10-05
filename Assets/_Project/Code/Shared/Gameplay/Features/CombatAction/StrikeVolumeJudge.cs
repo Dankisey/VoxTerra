@@ -126,8 +126,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             {
                 NetworkId = target.networkId.Value,
                 Position = target.position.Value,
-                Radius = target.capsuleShape.Radius,
-                Height = target.capsuleShape.Height,
+                Rotation = BodyHitboxFinder.RotationOf(target),
+                Hitbox = BodyHitboxFinder.Of(target),
                 IsAlive = true,
                 IsInvulnerable = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, judgedTick)
             };
@@ -138,7 +138,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         private HitboxPose HitboxPoseOf(uint networkId, CombatHistoryPose target)
         {
             _targetZones.Clear();
-            _targetZones.Add(CombatHitShape.Capsule(target.Position, target.Radius, target.Height, WHOLE_BODY_ZONE, WHOLE_BODY_MULTIPLIER));
+            target.Hitbox.AddZonesTo(_targetZones, target.Position, target.Rotation, WHOLE_BODY_ZONE, WHOLE_BODY_MULTIPLIER);
 
             return new HitboxPose(networkId, _targetZones);
         }

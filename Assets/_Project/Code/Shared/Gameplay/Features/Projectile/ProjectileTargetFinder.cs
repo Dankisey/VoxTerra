@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Health;
@@ -114,8 +115,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 NetworkId = target.networkId.Value,
                 Position = target.position.Value,
                 Rotation = target.hasRotation ? target.rotation.Value : quaternion.identity,
-                Radius = target.capsuleShape.Radius,
-                Height = target.capsuleShape.Height,
+                Hitbox = BodyHitboxFinder.Of(target),
                 IsAlive = LivingEntityFinder.IsLiving(target),
                 IsInvulnerable = isInvulnerable
             };
@@ -124,7 +124,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         private bool IsTouching(CombatHitShape projectileShape, uint targetNetworkId, CombatHistoryPose pose)
         {
             _targetZones.Clear();
-            _targetZones.Add(CombatHitShape.Capsule(pose.Position, pose.Radius, pose.Height, BODY_ZONE, FULL_DAMAGE));
+            pose.Hitbox.AddZonesTo(_targetZones, pose.Position, pose.Rotation, BODY_ZONE, FULL_DAMAGE);
             HitboxPose hitboxPose = new HitboxPose(targetNetworkId, _targetZones);
 
             return CombatHitQuery.TryHit(projectileShape, hitboxPose, out _);

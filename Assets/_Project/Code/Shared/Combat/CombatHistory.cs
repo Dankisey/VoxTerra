@@ -9,8 +9,9 @@ namespace _Project.Code.Shared.Combat
         public uint NetworkId;
         public float3 Position;
         public quaternion Rotation;
-        public float Radius;
-        public float Height;
+
+        /// <summary>Форма, по которой в бойца попадают на этом тике: поза меняет её — в воде и на планере он лежит.</summary>
+        public BodyHitbox Hitbox;
         public bool IsAlive;
         public bool IsInvulnerable;
     }

@@ -611,8 +611,7 @@ namespace _Project.Code.Tests.Combat
             {
                 NetworkId = 2u,
                 Position = new float3(0f, 0f, 1.5f),
-                Radius = TARGET_RADIUS,
-                Height = TARGET_HEIGHT,
+                Hitbox = BodyHitbox.Standing(TARGET_RADIUS, TARGET_HEIGHT),
                 IsAlive = true
             });
 
@@ -640,8 +639,7 @@ namespace _Project.Code.Tests.Combat
             {
                 NetworkId = 2u,
                 Position = new float3(0f, 0f, 1.5f),
-                Radius = TARGET_RADIUS,
-                Height = TARGET_HEIGHT,
+                Hitbox = BodyHitbox.Standing(TARGET_RADIUS, TARGET_HEIGHT),
                 IsAlive = true
             });
 

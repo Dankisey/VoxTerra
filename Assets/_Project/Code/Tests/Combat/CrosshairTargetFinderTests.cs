@@ -23,8 +23,8 @@ namespace _Project.Code.Tests.Combat
         {
             List<VisibleCharacter> characters = new List<VisibleCharacter>
             {
-                new VisibleCharacter(7u, new float3(0.5f, 0f, 10f), RADIUS, HEIGHT),
-                new VisibleCharacter(3u, new float3(0.5f, 0f, 5f), RADIUS, HEIGHT)
+                Standing(7u, new float3(0.5f, 0f, 10f)),
+                Standing(3u, new float3(0.5f, 0f, 5f))
             };
 
             CrosshairAim aim = CrosshairTargetFinder.Find(new TestWorld(), _forwardRay, RANGE, characters);
@@ -38,7 +38,7 @@ namespace _Project.Code.Tests.Combat
         {
             List<VisibleCharacter> characters = new List<VisibleCharacter>
             {
-                new VisibleCharacter(3u, new float3(0.5f, 0f, 5f), RADIUS, HEIGHT)
+                Standing(3u, new float3(0.5f, 0f, 5f))
             };
 
             CrosshairAim aim = CrosshairTargetFinder.Find(new TestWorld(new int3(0, 1, 3)), _forwardRay, RANGE, characters);
@@ -86,6 +86,13 @@ namespace _Project.Code.Tests.Combat
             {
                 return true;
             }
+        }
+
+        private static VisibleCharacter Standing(uint networkId, float3 feet)
+        {
+            BodyHitbox.Standing(RADIUS, HEIGHT).BoundsOf(feet, quaternion.identity, out float3 minimum, out float3 maximum);
+
+            return new VisibleCharacter(networkId, minimum, maximum);
         }
     }
 }

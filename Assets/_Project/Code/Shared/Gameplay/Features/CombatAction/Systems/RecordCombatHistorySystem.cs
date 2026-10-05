@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using System;
 using System.Collections.Generic;
 using Entitas;
@@ -45,8 +46,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
                 NetworkId = entity.networkId.Value,
                 Position = entity.position.Value,
                 Rotation = entity.rotation.Value,
-                Radius = entity.capsuleShape.Radius,
-                Height = entity.capsuleShape.Height,
+                Hitbox = BodyHitboxFinder.Of(entity),
                 IsAlive = LivingEntityFinder.IsLiving(entity),
                 IsInvulnerable = CombatInvulnerability.IsInvulnerable(entity, _definitions, tick)
             });

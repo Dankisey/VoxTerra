@@ -28,6 +28,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         private const float DEFAULT_BRAKING_DISTANCE = 2f;
         private const float DEFAULT_RESTART_MARGIN = 0.75f;
         private const float DEFAULT_TURNING_SPEED_SHARE = 0.1f;
+        // Волколак по модели: от хвоста −1.25 до морды +1.38 м вдоль курса, рост 1.38 м (замер 2026-10-05).
+        private const float DEFAULT_HITBOX_RADIUS = 0.5f;
+        private const float DEFAULT_HITBOX_LENGTH = 1.6f;
+        private const float DEFAULT_HITBOX_CENTER_HEIGHT = 0.7f;
+        private const float DEFAULT_HITBOX_FORWARD_OFFSET = 0.1f;
         private const ushort NO_ID = 0;
 
         [Tooltip("Stable number this kind of creature is known by on the wire. Set once when the asset is created and never changed.")]
@@ -88,6 +93,25 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("How the creature picks its way: drops, jumps, climbing and what it avoids. Several kinds of creatures may share one asset.")]
         [SerializeField] private MobPathSettings _pathSettings;
 
+        [Header("Hitbox")]
+        [Tooltip("Whether hits land on a capsule lying along the body instead of the upright movement capsule. A long beast needs it: its head and rump stick out of the narrow movement capsule.")]
+        [SerializeField] private bool _hasLyingHitbox = true;
+
+        [Tooltip("Radius of the lying hitbox, in meters.")]
+        [Min(0.05f)] [SerializeField] private float _hitboxRadius = DEFAULT_HITBOX_RADIUS;
+
+        [Tooltip("Length of the lying hitbox between the centers of its end spheres, in meters. The whole hitbox is two radii longer.")]
+        [Min(0f)] [SerializeField] private float _hitboxLength = DEFAULT_HITBOX_LENGTH;
+
+        [Tooltip("Height of the lying hitbox axis above the feet, in meters.")]
+        [Min(0f)] [SerializeField] private float _hitboxCenterHeight = DEFAULT_HITBOX_CENTER_HEIGHT;
+
+        [Tooltip("How far ahead of the feet along the heading the middle of the lying hitbox is, in meters.")]
+        [SerializeField] private float _hitboxForwardOffset = DEFAULT_HITBOX_FORWARD_OFFSET;
+
+        [Tooltip("Lay the hitbox across the body instead of along it: for wings.")]
+        [SerializeField] private bool _isHitboxAcrossBody;
+
         [Header("Combat")]
         [Tooltip("Health of a freshly spawned creature.")]
         [Min(1f)] [SerializeField] private float _maxHealth = 60f;
@@ -119,6 +143,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float RestartMargin => _restartMargin;
         public float TurningSpeedShare => _turningSpeedShare;
         public MobPathSettings PathSettings => _pathSettings;
+
+        /// <summary>Форма, по которой в существо попадают.</summary>
+        public BodyHitbox Hitbox
+        {
+            get
+            {
+                if (_hasLyingHitbox == false)
+                    return BodyHitbox.Standing(_radius, _height);
+
+                BodyHitbox lying = BodyHitbox.Lying(_hitboxRadius, _hitboxLength, _hitboxCenterHeight).WithForwardOffset(_hitboxForwardOffset);
+
+                return _isHitboxAcrossBody ? lying.WithAcrossBody() : lying;
+            }
+        }
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;
         public MobBehaviourDefinition Behaviour => _behaviour;
@@ -172,6 +210,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public void ApplyCanSwimForAuthoring(bool canSwim)
         {
             _canSwim = canSwim;
+        }
+
+        /// <summary>Задаёт лежачую форму попадания. Только для авторинга и тестов.</summary>
+        public void ApplyLyingHitboxForAuthoring(float radius, float length, float centerHeight, float forwardOffset, bool isAcrossBody)
+        {
+            _hasLyingHitbox = true;
+            _hitboxRadius = radius;
+            _hitboxLength = length;
+            _hitboxCenterHeight = centerHeight;
+            _hitboxForwardOffset = forwardOffset;
+            _isHitboxAcrossBody = isAcrossBody;
         }
 
         /// <summary>Задаёт поведение. Только для авторинга и тестов.</summary>

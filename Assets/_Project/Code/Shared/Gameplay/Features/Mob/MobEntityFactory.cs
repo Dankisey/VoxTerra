@@ -63,6 +63,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddVelocity(float3.zero);
             entity.AddDirection(float3.zero);
             entity.AddCapsuleShape(species.Radius, species.Height);
+            entity.AddBodyHitbox(species.Hitbox);
             entity.AddStepUp(species.StepHeight, species.StepSpeed);
 
             if (species.CanJump)

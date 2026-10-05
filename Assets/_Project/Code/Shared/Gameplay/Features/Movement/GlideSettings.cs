@@ -83,6 +83,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("How fast the updraft lift builds up inside the wind and fades outside it, in m/s².")]
         [SerializeField, Min(0.1f)] private float _updraftAcceleration = 30f;
 
+        [Header("Hitbox")]
+        [Tooltip("A glider hangs face down under the wing, so hits land on a capsule lying along the body. Height of its axis above the feet, in meters.")]
+        [SerializeField, Min(0f)] private float _lyingHitboxCenterHeight = 1.1f;
+
         public int OpenHoldTicks => _openHoldTicks;
         public float CrashSpeed => _crashSpeed;
         public int CrashStaggerTicks => _crashStaggerTicks;
@@ -105,5 +109,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float TurnDrag => _turnDrag;
         public float UpdraftRiseSpeed => _updraftRiseSpeed;
         public float UpdraftAcceleration => _updraftAcceleration;
+        public float LyingHitboxCenterHeight => _lyingHitboxCenterHeight;
     }
 }

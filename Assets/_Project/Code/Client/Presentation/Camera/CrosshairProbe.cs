@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
@@ -66,12 +67,20 @@ namespace _Project.Code.Client.Presentation.Camera
                 if (IsOtherLivingCharacter(view) == false)
                     continue;
 
-                MovementBody shape = view.Shape;
+                // Форма попадания — из сущности (у клиента её кладёт репликатор), место — видимое игроку.
+                GameEntity entity = _game.GetEntityWithNetworkId(view.NetworkId);
                 float3 feet = view.VisibleFeetPosition;
-                _characters.Add(new VisibleCharacter(view.NetworkId, feet, shape.Radius, shape.Height));
+                BodyHitbox hitbox = HitboxOf(entity, view.Shape);
+                hitbox.BoundsOf(feet, BodyHitboxFinder.RotationOf(entity), out float3 minimum, out float3 maximum);
+                _characters.Add(new VisibleCharacter(view.NetworkId, minimum, maximum));
             }
 
             _characters.Sort(_byNetworkId);
+        }
+
+        private static BodyHitbox HitboxOf(GameEntity entity, MovementBody shape)
+        {
+            return entity != null && entity.hasBodyHitbox ? entity.bodyHitbox.Value : BodyHitbox.Standing(shape.Radius, shape.Height);
         }
 
         /// <remarks>Жив ли — по компонентам сущности: у клиента смерть в зеркало кладёт репликатор.</remarks>

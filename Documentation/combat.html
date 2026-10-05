@@ -107,7 +107,7 @@
 
   <h2>Ближний бой и lag compensation</h2>
   <div class="flow">
-    <div class="flow-step"><strong>Record</strong><small><code>RecordCombatHistorySystem</code> сохраняет позы живых targets по server tick.</small></div>
+    <div class="flow-step"><strong>Record</strong><small><code>RecordCombatHistorySystem</code> сохраняет позы живых targets по server tick вместе с формой попадания <code>BodyHitbox</code>: у зверя лежачая капсула вдоль корпуса, у игрока в воде и на планере — лежачая, иначе стоячая.</small></div>
     <div class="flow-step"><strong>Active phase</strong><small>Katana action входит в окно удара.</small></div>
     <div class="flow-step"><strong>Rewind</strong><small>Сервер выбирает разрешённый historical tick по claimed input tick.</small></div>
     <div class="flow-step"><strong>Query</strong><small><code>CombatHitQuery</code> проверяет аналитическую фигуру и voxel occlusion — от глаз атакующего, а не от ступней, иначе цель на уступе закрыта первым же блоком.</small></div>

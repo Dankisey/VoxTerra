@@ -6,6 +6,18 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
+    /// <summary>По какой форме в бойца попадают — стоячей капсуле или лежачей вдоль корпуса.</summary>
+    /// <remarks>
+    /// У существа её ставит фабрика из вида, у игрока каждый тик пишет <c>ResolvePlayerHitboxesSystem</c> по позе
+    /// (вода, планер). Зрителю едет репликатором: косметика попаданий и прицел клиента меряют ту же форму.
+    /// Нет компонента — стоячая капсула формы движения.
+    /// </remarks>
+    [Game, Replicated]
+    public sealed class BodyHitboxComponent : IComponent
+    {
+        public BodyHitbox Value;
+    }
+
     /// <summary>Временно выбранное оружие до появления настоящего loadout.</summary>
     [Game, Replicated]
     public sealed class EquippedWeaponIdComponent : IComponent
