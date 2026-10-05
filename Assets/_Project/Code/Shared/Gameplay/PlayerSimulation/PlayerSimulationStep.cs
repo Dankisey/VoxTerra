@@ -157,7 +157,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// Что осталось от толчка, решается после перемещения — по тому, кончился тик на земле или
         /// в воздухе. Спроси опору раньше, и первый тик скачка потерял бы четверть разгона.
         /// Вода держит тело, как земля: толчок в ней гаснет, а не несёт пловца без конца.
-        /// Раскрытый планер тянет тело по своему курсу, и стена на пути ловится лазанием, как при беге в неё.
+        /// Раскрытый планер за стену не хватается: удар о неё — авария (<see cref="PlayerGliding"/>).
         /// </remarks>
         private static PlayerSimulationState MoveBody(
             PlayerSimulationState state,
@@ -170,13 +170,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         )
         {
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
-
-            float3 inputDirection = state.Movement.Direction;
-
-            if (state.Glide.IsOpen && capabilities.CanMove)
-                state.Movement.Direction = PlayerGliding.HeadingOf(state.Movement.Yaw);
-
-            bool isOnWall = PlayerClimbing.TryMove(state, input, body, world, settings, dodge, capabilities.CanMove, out PlayerSimulationState afterClimb);
+            PlayerSimulationState afterClimb = state;
+            bool isOnWall = state.Glide.IsOpen == false
+                && PlayerClimbing.TryMove(state, input, body, world, settings, dodge, capabilities.CanMove, out afterClimb);
             state = afterClimb;
 
             // На стене и при подтягивании из воды никто не плывёт и не планирует: поза и разрешения — от лазания.
@@ -191,9 +187,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (PlayerGliding.TryMove(state, input, body, world, settings, capabilities.CanMove, out PlayerSimulationState afterGlide))
                 return afterGlide;
 
-            // Сложенный в этом тике планер больше не тянет по курсу: тело слушается ввода.
             state = afterGlide;
-            state.Movement.Direction = inputDirection;
 
             MovementState movement = state.Movement;
             SwimSettings swim = settings.Swim;

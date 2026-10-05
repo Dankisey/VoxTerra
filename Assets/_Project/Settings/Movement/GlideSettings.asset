@@ -12,6 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e399d2f2bd2f4db4f817108484d6c2f0, type: 3}
   m_Name: GlideSettings
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Movement.GlideSettings
+  _openHoldTicks: 8
+  _crashSpeed: 4
+  _crashStaggerTicks: 30
   _levelSpeed: 9
   _sinkSpeed: 2
   _drag: 0.3
@@ -29,3 +32,5 @@ MonoBehaviour:
   _bankRateDegrees: 90
   _maxTurnRateDegrees: 90
   _turnDrag: 0.1
+  _updraftRiseSpeed: 6
+  _updraftAcceleration: 18

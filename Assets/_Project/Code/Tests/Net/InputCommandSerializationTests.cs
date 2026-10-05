@@ -24,8 +24,8 @@ namespace _Project.Code.Tests.Net
         // Номер боевого действия в состоянии — плюс два неупакованных байта.
         // Тик отпускания заряжаемого действия — плюс упакованный байт на этих данных.
         // Лазание: режим, сторона, отпускание пробела, два упакованных тика и две точки подтягивания — плюс 29 байт; сторона начала перехода — ещё байт; точка излома пути — ещё 12.
-        // Планер: четыре признака и четыре числа — плюс 20 байт.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 183;
+        // Планер: четыре признака, четыре числа и тики удержания пробела — плюс 21 байт.
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 184;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -128,6 +128,7 @@ namespace _Project.Code.Tests.Net
                 {
                     IsOpen = true,
                     HasReleasedJump = true,
+                    JumpHeldTicks = 5,
                     IsJumpLocked = true,
                     IsStalled = true,
                     Pitch = -0.4f,

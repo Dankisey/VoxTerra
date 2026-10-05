@@ -31,6 +31,7 @@ namespace _Project.Code.Tests.Movement
         private const float HIGH_UP = 45f;
 
         private const int JUMP_HOLD_TICKS = 10;
+        private const int GROUND_JUMP_HOLD_TICKS = 5;
         private const int LEVEL_FLIGHT_TICKS = 60;
         private const int DIVE_TICKS = 45;
         private const int PULL_UP_TICKS = 90;
@@ -109,47 +110,79 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void JumpFromTheGround_OnlyJumps_AndTheNextPressInTheAirOpens()
+        public void JumpFromTheGround_OnlyJumps_AndAHeldNewPressInTheAirOpens()
         {
             PlayerSimulationState state = Standing();
             bool hasOpenedWhileHeld = false;
 
-            for (int index = 0; index < JUMP_HOLD_TICKS; index++)
+            for (int index = 0; index < GROUND_JUMP_HOLD_TICKS; index++)
             {
                 state = Step(state, float2.zero, true);
                 hasOpenedWhileHeld |= state.Glide.IsOpen;
             }
 
             state = Step(state, float2.zero, false);
-            bool isStillInTheAir = state.Movement.IsGrounded == false;
-            state = Step(state, float2.zero, true);
+            state = StepMany(state, float2.zero, true, _glide.OpenHoldTicks);
 
             Assert.That(hasOpenedWhileHeld, Is.False, "пробел, которым прыгнули, планер не раскрывает");
-            Assert.That(isStillInTheAir, Is.True);
+            Assert.That(state.Movement.IsGrounded, Is.False);
             Assert.That(state.Glide.IsOpen, Is.True);
         }
 
         [Test]
-        public void ReleasedJump_FoldsTheGliderAndTheBodyFalls()
+        public void ShortTapInTheAir_DoesNotOpen()
         {
-            PlayerSimulationState state = StepMany(Falling(new float3(SPEED, 0f, 0f)), float2.zero, true, LEVEL_FLIGHT_TICKS / 2);
-            float sinkWhileGliding = state.Movement.Velocity.y;
-
-            state = StepMany(state, float2.zero, false, JUMP_HOLD_TICKS);
+            PlayerSimulationState state = StepMany(Falling(new float3(SPEED, 0f, 0f)), float2.zero, true, _glide.OpenHoldTicks - 1);
+            state = Step(state, float2.zero, false);
 
             Assert.That(state.Glide.IsOpen, Is.False);
+
+            state = StepMany(state, float2.zero, true, _glide.OpenHoldTicks);
+
+            Assert.That(state.Glide.IsOpen, Is.True, "отсчёт удержания начинается заново с нового нажатия");
+        }
+
+        [Test]
+        public void OpenGlider_FliesWithoutHolding_AndTheNextPressFoldsIt()
+        {
+            PlayerSimulationState state = StepMany(Falling(new float3(SPEED, 0f, 0f)), float2.zero, true, _glide.OpenHoldTicks);
+            state = StepMany(state, float2.zero, false, LEVEL_FLIGHT_TICKS / 2);
+
+            Assert.That(state.Glide.IsOpen, Is.True, "отпущенный пробел планер не складывает");
+
+            float sinkWhileGliding = state.Movement.Velocity.y;
+            state = Step(state, float2.zero, true);
+
+            Assert.That(state.Glide.IsOpen, Is.False, "новое нажатие складывает сразу");
+
+            state = StepMany(state, float2.zero, true, JUMP_HOLD_TICKS);
+
+            Assert.That(state.Glide.IsOpen, Is.False, "нажатие, которым сложили, снова не раскрывает");
             Assert.That(state.Movement.Velocity.y, Is.LessThan(sinkWhileGliding - 1f), "сложенный падает под гравитацией");
+        }
+
+        [Test]
+        public void FoldingPressHeldUntilLanding_DoesNotBounce()
+        {
+            PlayerSimulationState state = Gliding(new float3(_glide.LevelSpeed, 0f, 0f), MovementTestWorld.GROUND_HEIGHT + 3f);
+            state = Step(state, float2.zero, false);
+            state = StepMany(state, float2.zero, true, FALL_TO_GROUND_TICKS);
+            float landedFeet = state.Movement.Position.y;
+            state = StepMany(state, float2.zero, true, AFTER_LANDING_TICKS);
+
+            Assert.That(state.Movement.IsGrounded, Is.True);
+            Assert.That(state.Movement.Position.y, Is.EqualTo(landedFeet).Within(TOLERANCE));
         }
 
         [Test]
         public void LevelFlight_KeepsTheLevelSpeedAndSinksSlowly()
         {
-            PlayerSimulationState state = Falling(new float3(_glide.LevelSpeed, 0f, 0f));
+            PlayerSimulationState state = Gliding(new float3(_glide.LevelSpeed, 0f, 0f));
 
             for (int index = 0; index < LEVEL_FLIGHT_TICKS; index++)
             {
                 float3 before = state.Movement.Position;
-                state = Step(state, float2.zero, true);
+                state = Step(state, float2.zero, false);
                 float3 moved = state.Movement.Position - before;
 
                 Assert.That(moved.x, Is.EqualTo(_glide.LevelSpeed * SimulationTime.TICK_DELTA).Within(TOLERANCE), $"тик {index}");
@@ -162,7 +195,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void DiveSpeedsUp_AndPullingUpTradesTheSpeedForHeight()
         {
-            PlayerSimulationState state = StepMany(Falling(new float3(_glide.LevelSpeed, 0f, 0f)), Forward, true, DIVE_TICKS);
+            PlayerSimulationState state = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), Forward, false, DIVE_TICKS);
             float diveSpeed = state.Glide.Speed;
             float lowestFeet = state.Movement.Position.y;
             float largestRise = 0f;
@@ -170,7 +203,7 @@ namespace _Project.Code.Tests.Movement
             // Пока нос идёт вверх, тело ещё снижается; подъём меряется от нижней точки.
             for (int index = 0; index < PULL_UP_TICKS; index++)
             {
-                state = Step(state, Back, true);
+                state = Step(state, Back, false);
                 lowestFeet = math.min(lowestFeet, state.Movement.Position.y);
                 largestRise = math.max(largestRise, state.Movement.Position.y - lowestFeet);
             }
@@ -183,14 +216,14 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void SlowGlider_StallsWithTheNoseDown_AndRecovers()
         {
-            PlayerSimulationState state = Falling(float3.zero);
+            PlayerSimulationState state = Gliding(float3.zero);
             bool hasStalled = false;
             bool hasDroppedTheNose = false;
             bool hasRecovered = false;
 
             for (int index = 0; index < STALL_TICKS; index++)
             {
-                state = Step(state, Back, true);
+                state = Step(state, Back, false);
                 hasRecovered |= hasStalled && state.Glide.IsStalled == false;
                 hasStalled |= state.Glide.IsStalled;
                 hasDroppedTheNose |= state.Glide.IsStalled && state.Glide.Pitch < 0f;
@@ -215,8 +248,8 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void FullBank_CostsSpeed()
         {
-            PlayerSimulationState straight = StepMany(Falling(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, true, LEVEL_FLIGHT_TICKS);
-            PlayerSimulationState banked = StepMany(Falling(new float3(_glide.LevelSpeed, 0f, 0f)), Right, true, LEVEL_FLIGHT_TICKS);
+            PlayerSimulationState straight = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, false, LEVEL_FLIGHT_TICKS);
+            PlayerSimulationState banked = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), Right, false, LEVEL_FLIGHT_TICKS);
 
             Assert.That(banked.Glide.Speed, Is.LessThan(straight.Glide.Speed - BANK_SPEED_LOSS));
         }
@@ -224,7 +257,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Landing_FoldsTheGlider_AndTheHeldJumpDoesNotBounce()
         {
-            PlayerSimulationState state = Falling(new float3(_glide.LevelSpeed, 0f, 0f), MovementTestWorld.GROUND_HEIGHT + 1.5f);
+            PlayerSimulationState state = Gliding(new float3(_glide.LevelSpeed, 0f, 0f), MovementTestWorld.GROUND_HEIGHT + 1.5f);
             state = StepMany(state, Forward, true, FALL_TO_GROUND_TICKS);
 
             Assert.That(state.Movement.IsGrounded, Is.True);
@@ -248,38 +281,43 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
-        public void WallAhead_IsCaughtByClimbing()
+        public void FlyingIntoAWall_StaggersAndFalls()
         {
             _world.PlaceWall(
                 new int3(WALL_X, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -WALL_HALF_WIDTH),
                 new int3(WALL_X + 2, WALL_TOP, WALL_HALF_WIDTH),
                 BlockType.Stone
             );
-            PlayerSimulationState state = Falling(new float3(_glide.LevelSpeed, 0f, 0f));
-            bool hasGrabbed = false;
+            PlayerSimulationState state = Gliding(new float3(_glide.LevelSpeed, 0f, 0f));
+            bool hasCrashed = false;
 
-            for (int index = 0; index < LEVEL_FLIGHT_TICKS && hasGrabbed == false; index++)
+            for (int index = 0; index < LEVEL_FLIGHT_TICKS && hasCrashed == false; index++)
             {
                 state = Step(state, float2.zero, true);
-                hasGrabbed = state.Climb.Mode != ClimbMode.None;
+                hasCrashed = CombatActionStateMachine.IsStaggered(state.Action);
             }
 
-            Assert.That(hasGrabbed, Is.True, "влетев в стену с удержанным пробелом, игрок за неё хватается");
+            float feetAtCrash = state.Movement.Position.y;
+            state = StepMany(state, float2.zero, true, _glide.CrashStaggerTicks / 2);
+
+            Assert.That(hasCrashed, Is.True, "удар о стену прерывает игрока");
             Assert.That(state.Glide.IsOpen, Is.False);
+            Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.None), "за стену после аварии не хватается");
+            Assert.That(state.Movement.Position.y, Is.LessThan(feetAtCrash - 1f), "тело падает");
         }
 
         [Test]
         public void Updraft_LiftsTheOpenGliderUpToItsTop_NoFasterThanTheWind()
         {
             PlaceUpdraft();
-            PlayerSimulationState state = Falling(new float3(_glide.LevelSpeed, 0f, 0f), UPDRAFT_ENTRY_HEIGHT);
+            PlayerSimulationState state = Gliding(new float3(_glide.LevelSpeed, 0f, 0f), UPDRAFT_ENTRY_HEIGHT);
             float largestRise = 0f;
             float highestFeet = state.Movement.Position.y;
 
             for (int index = 0; index < LEVEL_FLIGHT_TICKS; index++)
             {
                 float feetBefore = state.Movement.Position.y;
-                state = Step(state, float2.zero, true);
+                state = Step(state, float2.zero, false);
                 largestRise = math.max(largestRise, state.Movement.Position.y - feetBefore);
                 highestFeet = math.max(highestFeet, state.Movement.Position.y);
             }
@@ -305,7 +343,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Stagger_FoldsTheGlider()
         {
-            PlayerSimulationState state = StepMany(Falling(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, true, JUMP_HOLD_TICKS);
+            PlayerSimulationState state = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, false, JUMP_HOLD_TICKS);
             state.Action = CombatActionStateMachine.Staggered(state.Action, _tick + 1u, STAGGER_TICKS);
 
             state = Step(state, float2.zero, true);
@@ -316,7 +354,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Glider_NeitherStrikesNorUsesAbilities()
         {
-            PlayerSimulationState state = StepMany(Falling(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, true, JUMP_HOLD_TICKS);
+            PlayerSimulationState state = StepMany(Gliding(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, false, JUMP_HOLD_TICKS);
             state.AbilityOneCharges = 1;
 
             PlayerSimulationState striking = Press(state, PlayerInputButtons.PrimaryAttack);
@@ -363,10 +401,10 @@ namespace _Project.Code.Tests.Movement
 
         private float TurnAfterBanking(float speed)
         {
-            PlayerSimulationState state = Falling(new float3(speed, 0f, 0f));
-            state = Step(state, float2.zero, true);
+            PlayerSimulationState state = Gliding(new float3(speed, 0f, 0f));
+            state = Step(state, float2.zero, false);
             float yawBefore = state.Movement.Yaw;
-            state = StepMany(state, Right, true, TURN_TICKS);
+            state = StepMany(state, Right, false, TURN_TICKS);
 
             return state.Movement.Yaw - yawBefore;
         }
@@ -375,11 +413,11 @@ namespace _Project.Code.Tests.Movement
         private PlayerSimulationState FlyAround()
         {
             _tick = 100u;
-            PlayerSimulationState state = Falling(new float3(_glide.LevelSpeed, -1f, 0f));
-            state = StepMany(state, Forward, true, DIVE_TICKS);
-            state = StepMany(state, new float2(0.5f, -1f), true, PULL_UP_TICKS);
+            PlayerSimulationState state = StepMany(Falling(new float3(_glide.LevelSpeed, -1f, 0f)), float2.zero, true, _glide.OpenHoldTicks);
+            state = StepMany(state, Forward, false, DIVE_TICKS);
+            state = StepMany(state, new float2(0.5f, -1f), false, PULL_UP_TICKS);
 
-            return StepMany(state, new float2(-1f, 0f), true, LONG_FLIGHT_TICKS - DIVE_TICKS - PULL_UP_TICKS);
+            return StepMany(state, new float2(-1f, 0f), false, LONG_FLIGHT_TICKS - DIVE_TICKS - PULL_UP_TICKS);
         }
 
         private PlayerSimulationState Press(PlayerSimulationState state, PlayerInputButtons button)
@@ -387,7 +425,7 @@ namespace _Project.Code.Tests.Movement
             _tick++;
             CombatCatalogData definitions = _catalog.Definitions;
             AbilitySlots abilities = AbilitySlots.FromCatalog(definitions, KICK_ABILITY_ID, NO_ABILITY, NO_ABILITY);
-            InputCommand input = new InputCommand(_tick, float2.zero, 0f, 0f, true, button, button, byte.MinValue, REQUEST_ID);
+            InputCommand input = new InputCommand(_tick, float2.zero, 0f, 0f, false, button, button, byte.MinValue, REQUEST_ID);
 
             return PlayerSimulationStep.Execute(
                 state,
@@ -417,7 +455,7 @@ namespace _Project.Code.Tests.Movement
             };
         }
 
-        /// <summary>Тело в воздухе с отпущенным пробелом: следующее нажатие раскрывает планер с этой скоростью.</summary>
+        /// <summary>Тело в воздухе с отпущенным пробелом: следующее удержанное нажатие раскрывает планер.</summary>
         private static PlayerSimulationState Falling(float3 velocity, float feetHeight = HIGH_UP)
         {
             return new PlayerSimulationState
@@ -432,6 +470,15 @@ namespace _Project.Code.Tests.Movement
                 Stamina = FULL_STAMINA,
                 Glide = new GlideState { HasReleasedJump = true }
             };
+        }
+
+        /// <summary>Уже раскрытый планер: нажатие, которым его раскрыли, потрачено и держать пробел не нужно.</summary>
+        private PlayerSimulationState Gliding(float3 velocity, float feetHeight = HIGH_UP)
+        {
+            PlayerSimulationState state = Falling(velocity, feetHeight);
+            state.Glide = GlideStep.Opened(default(GlideState), velocity, _glide);
+
+            return state;
         }
 
         private PlayerSimulationState StepMany(PlayerSimulationState state, float2 moveAxis, bool isJumpHeld, int ticks)

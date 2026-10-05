@@ -10,6 +10,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     [CreateAssetMenu(fileName = "GlideSettings", menuName = "CubePG/Glide Settings")]
     public sealed class GlideSettings : ScriptableObject
     {
+        [Header("Opening")]
+        [Tooltip("Ticks a new press of jump in the air must be held before the glider opens. Once open it stays open without holding; the next new press folds it.")]
+        [SerializeField, Range(1, 60)] private int _openHoldTicks = 8;
+
+        [Header("Crash")]
+        [Tooltip("Horizontal speed a wall must take away at once for a crash, in m/s. A crash staggers the player and folds the glider; a softer touch only folds it.")]
+        [SerializeField, Min(0f)] private float _crashSpeed = 4f;
+
+        [Tooltip("Ticks of stagger after crashing into a wall. The body falls meanwhile.")]
+        [SerializeField, Range(1, 120)] private int _crashStaggerTicks = 30;
+
         [Header("Speed")]
         [Tooltip("Speed along the path that a glider settles at with the nose level, in m/s.")]
         [SerializeField, Min(0.1f)] private float _levelSpeed = 9f;
@@ -72,6 +83,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("How fast the updraft lift builds up inside the wind and fades outside it, in m/s².")]
         [SerializeField, Min(0.1f)] private float _updraftAcceleration = 18f;
 
+        public int OpenHoldTicks => _openHoldTicks;
+        public float CrashSpeed => _crashSpeed;
+        public int CrashStaggerTicks => _crashStaggerTicks;
         public float LevelSpeed => _levelSpeed;
         public float SinkSpeed => _sinkSpeed;
         public float Drag => _drag;

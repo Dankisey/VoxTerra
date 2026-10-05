@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -8,9 +9,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
     /// <summary>Планер игрока внутри общего шага: раскрытие, полёт и складывание.</summary>
     /// <remarks>
-    /// Раскрывает новое нажатие пробела в воздухе — то, которым прыгнули, не считается; летит, пока пробел держат.
-    /// Складывается, когда пробел отпущен, тело коснулось земли или воды, схватилось за стену, его толкнули
-    /// или лишили управления. Сев с удержанным пробелом, тело не прыгает, пока пробел не отпустят.
+    /// Раскрывает новое нажатие пробела в воздухе — то, которым прыгнули, не считается, — удержанное
+    /// <see cref="GlideSettings.OpenHoldTicks"/>; дальше планер летит сам, держать пробел не нужно.
+    /// Складывает следующее новое нажатие, касание земли или воды, толчок или потеря управления. Удар о стену —
+    /// авария: стена гасит горизонтальную скорость не меньше <see cref="GlideSettings.CrashSpeed"/>, и шаг сам
+    /// прерывает игрока (Stagger), а тело падает. Шаг общий, поэтому сервер и предсказание владельца решают это одинаково.
+    /// Пробел, которым сложили или с которым сели, не подбрасывает тело, пока его не отпустят.
     /// Боя в полёте нет — это решают разрешения (<c>CharacterCapabilityRules</c>).
     /// </remarks>
     public static class PlayerGliding
@@ -28,6 +32,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         {
             glide.IsOpen = false;
             glide.HasReleasedJump = false;
+            glide.JumpHeldTicks = 0;
 
             return glide;
         }
@@ -54,26 +59,26 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             GlideState glide = WithJumpTracked(state.Glide, state.Movement, input);
             bool isPushed = math.lengthsq(state.PendingImpulse) > 0f;
             bool isHeldUp = IsHeldUp(state.Movement);
+            bool isNewPress = input.IsJumpHeld && glide.HasReleasedJump;
 
             if (glide.IsOpen)
             {
-                bool mustFold = input.IsJumpHeld == false || canMove == false || isHeldUp || isPushed;
+                bool mustFold = isNewPress || canMove == false || isHeldUp || isPushed;
 
                 if (mustFold)
                 {
-                    glide.IsOpen = false;
-                    glide.IsJumpLocked = isHeldUp && input.IsJumpHeld;
-                    result.Glide = glide;
+                    result.Glide = Folded(glide, input.IsJumpHeld);
 
                     return false;
                 }
             }
             else
             {
+                glide.JumpHeldTicks = isNewPress ? (byte)math.min(glide.JumpHeldTicks + 1, byte.MaxValue) : (byte)0;
                 bool isIdle = state.Action.ActionId == (ushort)CombatActionId.None;
-                bool canOpen = isHeldUp == false
-                    && glide.HasReleasedJump
-                    && input.IsJumpHeld
+                bool isHeldLongEnough = glide.JumpHeldTicks >= glideSettings.OpenHoldTicks;
+                bool canOpen = isNewPress
+                    && isHeldLongEnough
                     && canMove
                     && isIdle
                     && isPushed == false
@@ -88,6 +93,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
                 glide = GlideStep.Opened(glide, state.Movement.Velocity, glideSettings);
                 glide.HasReleasedJump = false;
+                glide.JumpHeldTicks = 0;
             }
 
             result = Fly(state, glide, input, body, world, settings, glideSettings);
@@ -119,15 +125,19 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (hasHit)
                 glide.Speed = GlideStep.SpeedAfterHit(glide, yaw, velocity);
 
+            float speedTakenByWall = math.length(velocityBeforeHit.xz - velocity.xz);
+            bool hasTouchedWall = speedTakenByWall > 0f;
+            bool hasCrashed = speedTakenByWall >= glideSettings.CrashSpeed;
+
+            if (hasCrashed)
+                state.Action = CombatActionStateMachine.Staggered(state.Action, input.ClaimedTick, glideSettings.CrashStaggerTicks);
+
             movement.IsGrounded = VoxelBox.IsSupported(world, movement.Position, body.Radius);
             movement.IsSwimming = SwimStep.IsSwimming(settings.Swim, WaterDepth.Of(world, movement.Position), body.Height);
 
-            // Касание складывает планер. Удержанный пробел не должен тут же подбросить севшее тело.
-            if (IsHeldUp(movement))
-            {
-                glide.IsOpen = false;
-                glide.IsJumpLocked = input.IsJumpHeld;
-            }
+            // Касание земли, воды или стены складывает планер. Удержанный пробел не должен тут же подбросить севшее тело.
+            if (IsHeldUp(movement) || hasTouchedWall)
+                glide = Folded(glide, input.IsJumpHeld);
 
             movement.Velocity = velocity;
             movement.Yaw = yaw;
@@ -141,16 +151,35 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
+        /// <summary>Складывает планер. Нажатие, которым сложили, потрачено: оно не раскроет снова и не подбросит при посадке.</summary>
+        private static GlideState Folded(GlideState glide, bool isJumpHeld)
+        {
+            glide.IsOpen = false;
+            glide.HasReleasedJump = false;
+            glide.JumpHeldTicks = 0;
+            glide.IsJumpLocked = isJumpHeld;
+
+            return glide;
+        }
+
         /// <remarks>На опоре пробел, которым прыгнули, ещё не «отпущен»: раскрывает только следующее нажатие.</remarks>
         private static GlideState WithJumpTracked(GlideState glide, MovementState movement, InputCommand input)
         {
             if (input.IsJumpHeld == false)
+            {
                 glide.IsJumpLocked = false;
+                glide.JumpHeldTicks = 0;
+            }
 
             if (IsHeldUp(movement))
+            {
                 glide.HasReleasedJump = false;
+                glide.JumpHeldTicks = 0;
+            }
             else if (input.IsJumpHeld == false)
+            {
                 glide.HasReleasedJump = true;
+            }
 
             return glide;
         }

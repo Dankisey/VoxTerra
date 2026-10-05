@@ -214,6 +214,7 @@ namespace _Project.Code.Shared.Net
         {
             return left.IsOpen == right.IsOpen
                 && left.HasReleasedJump == right.HasReleasedJump
+                && left.JumpHeldTicks == right.JumpHeldTicks
                 && left.IsJumpLocked == right.IsJumpLocked
                 && left.IsStalled == right.IsStalled
                 && left.Pitch.Equals(right.Pitch)
@@ -226,6 +227,7 @@ namespace _Project.Code.Shared.Net
         {
             writer.WriteBoolean(glide.IsOpen);
             writer.WriteBoolean(glide.HasReleasedJump);
+            writer.WriteUInt8Unpacked(glide.JumpHeldTicks);
             writer.WriteBoolean(glide.IsJumpLocked);
             writer.WriteBoolean(glide.IsStalled);
             writer.WriteSingle(glide.Pitch);
@@ -240,6 +242,7 @@ namespace _Project.Code.Shared.Net
             {
                 IsOpen = reader.ReadBoolean(),
                 HasReleasedJump = reader.ReadBoolean(),
+                JumpHeldTicks = reader.ReadUInt8Unpacked(),
                 IsJumpLocked = reader.ReadBoolean(),
                 IsStalled = reader.ReadBoolean(),
                 Pitch = reader.ReadSingle(),
