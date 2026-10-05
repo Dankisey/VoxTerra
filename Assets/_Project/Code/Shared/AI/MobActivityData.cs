@@ -1,4 +1,5 @@
 using System;
+using _Project.Code.Shared.Combat;
 
 namespace _Project.Code.Shared.AI
 {
@@ -14,8 +15,16 @@ namespace _Project.Code.Shared.AI
         /// <summary>Не замечает врагов и забывает того, за кем шло, — например, по дороге домой.</summary>
         public virtual bool IgnoresEnemies => false;
 
+        /// <summary>Статус, который кирпич накладывает: его обязан знать боевой каталог. Нет — <c>null</c>.</summary>
+        public virtual StatusDefinition UsedStatus => null;
+
         /// <summary>Один раз при входе в состояние, до первого <see cref="Act"/>.</summary>
         public virtual void Enter(in MobSituation situation, ref MobDecision decision)
+        {
+        }
+
+        /// <summary>Один раз при переходе из состояния в другое, до входа в новое.</summary>
+        public virtual void Exit(in MobSituation situation, ref MobDecision decision)
         {
         }
 

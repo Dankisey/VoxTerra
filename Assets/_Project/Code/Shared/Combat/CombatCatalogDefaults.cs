@@ -41,6 +41,16 @@ namespace _Project.Code.Shared.Combat
         private const ushort SLOW_STATUS_ID = 8;
         private const ushort DODGE_IFRAMES_STATUS_ID = 9;
         private const ushort SPAWN_PROTECTION_STATUS_ID = 10;
+        private const ushort RETURN_HOME_SHIELD_STATUS_ID = 11;
+
+        /// <summary>
+        /// Щит лагерного существа на дороге домой, тиков. Снимается по прибытии; срок — только страховка,
+        /// чтобы застрявшее по пути существо не осталось неуязвимым навсегда: минута бега — больше любой привязки.
+        /// </summary>
+        private const int RETURN_HOME_SHIELD_TICKS = 1800;
+
+        /// <summary>Имя статуса-щита на дороге домой: по нему меню контента мобов находит ассет.</summary>
+        public const string RETURN_HOME_SHIELD_NAME = "ReturnHomeShield";
 
         /// <summary>Период статуса, у которого нет периодических эффектов: поле обязано быть не меньше тика.</summary>
         private const int LASTING_ONLY_PERIOD_TICKS = 1;
@@ -467,6 +477,7 @@ namespace _Project.Code.Shared.Combat
             StatusDefinition slow = CreateSlow(moveSpeed);
             StatusDefinition dodgeIframes = CreateInvulnerability(DODGE_IFRAMES_STATUS_ID, DODGE_IFRAME_TICKS, KEPT_WHILE_ATTACKING, "DodgeIframes");
             StatusDefinition spawnProtection = CreateInvulnerability(SPAWN_PROTECTION_STATUS_ID, SPAWN_PROTECTION_TICKS, KEPT_WHILE_ATTACKING, "SpawnProtection");
+            StatusDefinition returnHomeShield = CreateInvulnerability(RETURN_HOME_SHIELD_STATUS_ID, RETURN_HOME_SHIELD_TICKS, KEPT_WHILE_ATTACKING, RETURN_HOME_SHIELD_NAME);
 
             ProjectileDefinition arrow = CreateArrow(physical);
             ProjectileDefinition knife = CreateKnife(physical);
@@ -503,7 +514,8 @@ namespace _Project.Code.Shared.Combat
                 parryWindow,
                 slow,
                 dodgeIframes,
-                spawnProtection
+                spawnProtection,
+                returnHomeShield
             };
 
             return new CombatCatalogData(

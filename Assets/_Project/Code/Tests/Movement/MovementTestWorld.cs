@@ -79,6 +79,7 @@ namespace _Project.Code.Tests.Movement
             _systems.Add(new ResolveCapsuleOverlapsSystem(Contexts, MovementSettings));
             _systems.Add(new MarkGroundedSystem(Contexts, this));
             _systems.Add(new MarkSwimmingSystem(Contexts, this, MovementSettings));
+            _systems.Add(new DecayPendingImpulsesSystem(Contexts, MovementSettings));
             _systems.Add(new RotateTowardsMoveDirectionSystem(Contexts, MovementSettings));
             _systems.Initialize();
         }

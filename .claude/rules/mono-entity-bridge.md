@@ -25,7 +25,7 @@ paths: ["**/Presentation/**", "**/*View.cs", "**/*Registrator.cs", "**/*Factory.
 
 - Кадры интерполируют симуляцию 30 Гц: прямого копирования позиции раз в тик недостаточно.
 - Удалённый объект на клиенте сглаживает `NetworkTransform`; своего владельца — предсказание `NetworkObject` на `Rig`.
-- Узкое исключение: на хосте чужого игрока сглаживает `RigSmoothing`, включаемый `CharacterView.SmoothRig` по `PlayerNetworkBridge.NeedsOwnSmoothing`. Условие не расширять.
+- Узкое исключение: на хосте чужого игрока и моба сглаживает `RigSmoothing` — `CharacterView.SmoothRig` по `PlayerNetworkBridge.NeedsOwnSmoothing`, `MobView` по `MobNetworkBridge.NeedsOwnSmoothing`: серверный `NetworkTransform` не интерполирует. Двигается графический объект (`Rig`, корень тела), не сетевой корень. Другим условиям не расширять.
 - Два сглаживателя на одном трансформе запрещены; свой `NetworkTickSmoother` на графический объект предсказания не добавлять.
 - Кадровый порядок задаётся `Container.BindExecutionOrder`; камера читает уже сглаженную позу текущего кадра.
 

@@ -164,7 +164,19 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
                     return false;
                 }
 
-                heading = math.normalizesafe(Flat(goal.Point - position));
+                float3 towardsGoal = Flat(goal.Point - position);
+
+                // Цель в воздухе путь опускает до земли под ней: стоящий под ней по горизонтали уже пришёл,
+                // иначе он ждал бы той же высоты вечно.
+                if (math.length(towardsGoal) <= goal.StopDistance)
+                {
+                    mob.isMobArrived = true;
+                    ResetProgress(mob, tick, ref steering);
+
+                    return false;
+                }
+
+                heading = math.normalizesafe(towardsGoal);
 
                 return true;
             }

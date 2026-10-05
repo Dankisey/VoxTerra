@@ -4,7 +4,11 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Health.Systems;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Mob.Systems;
+using _Project.Code.Shared.Gameplay.Features.Status.Systems;
 using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
 using _Project.Code.Shared.Gameplay.Features.Status;
 using _Project.Code.Shared.World;
@@ -49,7 +53,7 @@ namespace _Project.Code.Tests.AI
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
-            _behaviour = MobBehaviourDefaults.CreateWolf();
+            _behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
             _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBaselineAction(WOLF_BITE_NAME));
             _species.ApplyBehaviourForAuthoring(_behaviour);
             _settings = ScriptableObject.CreateInstance<MobSettings>();
@@ -205,6 +209,35 @@ namespace _Project.Code.Tests.AI
             Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.IDLE));
         }
 
+        [Test]
+        public void SelfRequests_BecomeTheShieldAndAFullHealNextTick()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            StatusDefinition shield = MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions);
+            wolf.ReplaceHealth(10f, wolf.health.Max);
+            Systems effects = new Systems()
+                .Add(new RequestMobStatusesAndHealsSystem(_world.Contexts))
+                .Add(new ApplyStatusRequestsSystem(_world.Contexts, _catalog))
+                .Add(new DispelStatusesSystem(_world.Contexts))
+                .Add(new ApplyHealSystem(_world.Contexts));
+
+            wolf.ReplaceMobStatusSelfRequest(shield.Id, 0);
+            SetTick(START_TICK);
+            effects.Execute();
+
+            Assert.That(CombatInvulnerability.IsInvulnerable(wolf, _catalog.Definitions, START_TICK + 1u), Is.True, "щит не наложился");
+            Assert.That(wolf.hasMobStatusSelfRequest, Is.False);
+
+            wolf.ReplaceMobStatusSelfRequest(0, shield.Id);
+            wolf.isMobFullHealSelfRequest = true;
+            SetTick(START_TICK + 2u);
+            effects.Execute();
+
+            Assert.That(CombatInvulnerability.IsInvulnerable(wolf, _catalog.Definitions, START_TICK + 3u), Is.False, "щит не снялся");
+            Assert.That(wolf.health.Current, Is.EqualTo(wolf.health.Max), "не вылечился до полного");
+            Assert.That(wolf.isMobFullHealSelfRequest, Is.False);
+        }
+
         private GameEntity Hit(GameEntity target, GameEntity source, bool isIndirect)
         {
             GameEntity hit = _world.Game.CreateEntity();
@@ -304,15 +337,19 @@ namespace _Project.Code.Tests.AI
 
         private void Tick(uint tick)
         {
+            SetTick(tick);
+            _systems.Execute();
+            _systems.Cleanup();
+        }
+
+        private void SetTick(uint tick)
+        {
             GameContext game = _world.Game;
 
             if (game.hasSimulationTick)
                 game.ReplaceSimulationTick((int)tick);
             else
                 game.SetSimulationTick((int)tick);
-
-            _systems.Execute();
-            _systems.Cleanup();
         }
 
         private CombatActionDefinition FindBaselineAction(string actionName)

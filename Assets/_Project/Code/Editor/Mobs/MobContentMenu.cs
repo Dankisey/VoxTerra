@@ -42,6 +42,7 @@ namespace _Project.Code.Editor.Mobs
         private const string WOLF_BEHAVIOUR_PATH = BEHAVIOURS_FOLDER + "/WolfBehaviour.asset";
         private const string PATH_SEARCH_SETTINGS_FILE = "PathSearchSettings.asset";
         private const string WOLF_BITE_PATH = SETTINGS_ROOT + "/Combat/Actions/WolfBite.asset";
+        private const string COMBAT_CATALOG_PATH = SETTINGS_ROOT + "/Combat/CombatCatalog.asset";
         private const string WEREWOLF_BODY_PATH = SETTINGS_ROOT + "/Creatures/Werewolf/Werewolf.asset";
         private const string BAT_BODY_PATH = SETTINGS_ROOT + "/Creatures/Winged/Winged.asset";
         private const string MOB_SETTINGS_FILE = "MobSettings.asset";
@@ -207,7 +208,13 @@ namespace _Project.Code.Editor.Mobs
             if (behaviour != null)
                 return behaviour;
 
-            behaviour = MobBehaviourDefaults.CreateWolf();
+            CombatCatalog catalog = LoadRequired<CombatCatalog>(COMBAT_CATALOG_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
+            StatusDefinition shield = MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions);
+
+            if (shield == null)
+                throw new InvalidOperationException("В боевом каталоге нет щита дороги домой: пересобери CubePG > Combat > Rebuild Combat Content.");
+
+            behaviour = MobBehaviourDefaults.CreateWolf(shield);
             AssetDatabase.CreateAsset(behaviour, WOLF_BEHAVIOUR_PATH);
 
             return behaviour;

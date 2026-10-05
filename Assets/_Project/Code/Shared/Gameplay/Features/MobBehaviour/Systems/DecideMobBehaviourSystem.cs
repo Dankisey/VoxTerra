@@ -154,6 +154,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
             if (decision.WantsAttack)
                 mob.ReplaceMobAttackSelfRequest(decision.AttackYaw);
+
+            bool changesStatuses = decision.ApplyStatusId != 0 || decision.DispelStatusId != 0;
+
+            if (changesStatuses)
+                mob.ReplaceMobStatusSelfRequest(decision.ApplyStatusId, decision.DispelStatusId);
+
+            if (decision.HealsFully)
+                mob.isMobFullHealSelfRequest = true;
         }
 
         private static void ApplyMove(GameEntity mob, MobDecision decision)

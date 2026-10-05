@@ -261,7 +261,7 @@ namespace _Project.Code.Tests.Combat
         public void MobSettingsValidator_AcceptsTheBaselineBite()
         {
             MobPathSettings paths = ScriptableObject.CreateInstance<MobPathSettings>();
-            MobBehaviourDefinition behaviour = MobBehaviourDefaults.CreateWolf();
+            MobBehaviourDefinition behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
             _species.ApplyPathSettingsForAuthoring(paths);
             _species.ApplyBehaviourForAuthoring(behaviour);
             MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();

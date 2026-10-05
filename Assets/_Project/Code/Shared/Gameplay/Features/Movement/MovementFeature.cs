@@ -20,6 +20,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             Add(systems.Get<ResolveCapsuleOverlapsSystem>());
             Add(systems.Get<MarkGroundedSystem>());
             Add(systems.Get<MarkSwimmingSystem>());
+            Add(systems.Get<DecayPendingImpulsesSystem>());
             Add(systems.Get<RotateTowardsMoveDirectionSystem>());
         }
     }

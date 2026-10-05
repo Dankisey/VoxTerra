@@ -36,6 +36,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly CreatureAssembler _assembler;
         private readonly MobAttackPoser _attackPoser;
         private readonly IWorld _world;
+        private readonly MobNetworkBridge _bridge;
+        private readonly RigSmoothing _smoothing = new RigSmoothing();
         private readonly CharacterHitReaction _hitReaction = new CharacterHitReaction();
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
         private readonly List<string> _errors = new List<string>();
@@ -55,6 +57,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         )
         {
             _replicator = replicator;
+            _bridge = replicator.GetComponent<MobNetworkBridge>();
             _game = game;
             _catalog = catalog;
             _assembler = assembler;
@@ -123,7 +126,8 @@ namespace _Project.Code.Client.Presentation.Mobs
             _hitReaction.StartWithFlash(direction, now, settings);
         }
 
-        public void Update(float deltaTime)
+        /// <param name="tick">Тик сети и доля <paramref name="alpha"/> внутри него — для сглаживания на хосте.</param>
+        public void Update(float deltaTime, uint tick, float alpha)
         {
             GameEntity mob = IsAlive ? Entity : null;
 
@@ -137,11 +141,16 @@ namespace _Project.Code.Client.Presentation.Mobs
 
             if (mob.isDead)
             {
+                StopSmoothing();
                 _body.ResetStaggerPose();
                 FallOnSide(deltaTime);
             }
             else
+            {
+                // Сглаживание первым: шагатель берёт скорость тела по сдвигу корня тела за кадр.
+                SmoothBody(tick, alpha);
                 Animate(mob, deltaTime);
+            }
 
             ApplyFlash(Time.unscaledTime);
         }
@@ -175,6 +184,28 @@ namespace _Project.Code.Client.Presentation.Mobs
             _body.Root.transform.localRotation = Quaternion.identity;
         }
 
+        /// <summary>На хосте рисует тело между тиками: сетевой корень там прыгает раз в тик.</summary>
+        /// <remarks>Двигается корень тела, а не сетевой корень: его читает <c>NetworkTransform</c> и разослал бы сдвиг всем.</remarks>
+        private void SmoothBody(uint tick, float alpha)
+        {
+            if (_bridge == null || _bridge.NeedsOwnSmoothing == false)
+            {
+                StopSmoothing();
+
+                return;
+            }
+
+            Transform root = _replicator.transform;
+            _smoothing.Sample(tick, root.position, root.rotation);
+            _body.Root.transform.SetPositionAndRotation(_smoothing.PositionAt(alpha), _smoothing.RotationAt(alpha));
+        }
+
+        private void StopSmoothing()
+        {
+            _smoothing.Reset();
+            _body.Root.transform.localPosition = Vector3.zero;
+        }
+
         private bool IsAssemblable(CreatureSpecies species)
         {
             _errors.Clear();
@@ -184,8 +215,8 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         /// <remarks>
         /// Поза атаки ставится до шагателя: её выпад сдвигает тело под корнем, и лапы переставляются
-        /// по этому смещению, как при настоящем рывке. Ходячее существо всегда на земле: прыжков
-        /// у него пока нет.
+        /// по этому смещению, как при настоящем рывке. Опору даёт реплицированный <c>Grounded</c>: волколак
+        /// прыгает через разрывы по пути, и в прыжке шагатель держит лапы в воздухе.
         /// </remarks>
         private void Animate(GameEntity mob, float deltaTime)
         {
@@ -197,7 +228,8 @@ namespace _Project.Code.Client.Presentation.Mobs
 
             _attackPoser.Advance(_body, action.DefinitionId, phase, action.PhaseStartedAtTick, deltaTime);
 
-            bool isGrounded = _body.HasWings == false || mob.isGrounded;
+            // Подъём на ступень — не полёт: лапы всходят своими шагами, а не поджимаются в воздухе.
+            bool isGrounded = mob.isGrounded || mob.hasSteppingUp;
             bool isStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
             _body.IsFlightRequested = _body.HasWings && isStaggered == false;
             CreaturePoser.Pose(_body, isGrounded, deltaTime, _world, isStaggered, _body.Species.Animation.Body.HeadStagger, mob.isSwimming);

@@ -66,6 +66,26 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     {
     }
 
+    /// <summary>Наложить на себя или снять свой статус — например, неуязвимость на дороге домой.</summary>
+    /// <remarks>
+    /// Отложенный путь: поведение решает после статусов и здоровья, и обычный запрос очистка сняла бы
+    /// до обработки. Этот переживает очистку; в начале следующего тика <c>RequestMobStatusesAndHealsSystem</c>
+    /// переводит его в обычные запросы и удаляет. Ноль — ничего.
+    /// </remarks>
+    [Game]
+    public sealed class MobStatusSelfRequestComponent : IComponent
+    {
+        public ushort ApplyStatusId;
+        public ushort DispelStatusId;
+    }
+
+    /// <summary>Вылечиться до полного — лагерное существо вернулось домой.</summary>
+    /// <remarks>Тот же отложенный путь, что у <see cref="MobStatusSelfRequestComponent"/>.</remarks>
+    [Game]
+    public sealed class MobFullHealSelfRequestComponent : IComponent
+    {
+    }
+
     /// <summary>Начать свою атаку с этим курсом.</summary>
     /// <remarks>Исполняет и удаляет <c>StartRequestedMobAttacksSystem</c> в том же тике.</remarks>
     [Game]

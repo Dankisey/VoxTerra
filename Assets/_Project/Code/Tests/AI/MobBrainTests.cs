@@ -3,6 +3,7 @@ using _Project.Code.Editor.Mobs;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.AI.Conditions;
+using _Project.Code.Shared.Combat;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -26,13 +27,18 @@ namespace _Project.Code.Tests.AI
         private const int IDLE_MIN_TICKS = 60;
         private const int IDLE_MAX_TICKS = 150;
 
+        private CombatCatalog _catalog;
+        private StatusDefinition _shield;
         private MobBehaviourDefinition _wolf;
         private MobBrain _brain;
 
         [SetUp]
         public void SetUp()
         {
-            _wolf = MobBehaviourDefaults.CreateWolf();
+            _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _shield = MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions);
+            _wolf = MobBehaviourDefaults.CreateWolf(_shield);
             _brain = new MobBrain();
         }
 
@@ -40,6 +46,7 @@ namespace _Project.Code.Tests.AI
         public void TearDown()
         {
             Object.DestroyImmediate(_wolf);
+            Object.DestroyImmediate(_catalog);
         }
 
         [Test]
@@ -156,6 +163,8 @@ namespace _Project.Code.Tests.AI
             Assert.That(decision.ForgetsTarget, Is.True);
             Assert.That(decision.Goal, Is.EqualTo(float3.zero));
             Assert.That(_brain.IgnoresEnemies(_wolf, decision.StateIndex), Is.True);
+            Assert.That(decision.ApplyStatusId, Is.EqualTo(_shield.Id), "по дороге домой — под щитом");
+            Assert.That(decision.HealsFully, Is.False);
         }
 
         [Test]
@@ -203,7 +212,11 @@ namespace _Project.Code.Tests.AI
             situation.HasHome = true;
             situation.HasArrived = true;
 
-            Assert.That(NameOf(DecideIn(MobBehaviourDefaults.RETURN_HOME, situation)), Is.EqualTo(MobBehaviourDefaults.IDLE));
+            MobDecision decision = DecideIn(MobBehaviourDefaults.RETURN_HOME, situation);
+
+            Assert.That(NameOf(decision), Is.EqualTo(MobBehaviourDefaults.IDLE));
+            Assert.That(decision.DispelStatusId, Is.EqualTo(_shield.Id), "дома щит снимается");
+            Assert.That(decision.HealsFully, Is.True, "дома — полное здоровье");
         }
 
         [Test]
@@ -214,6 +227,16 @@ namespace _Project.Code.Tests.AI
             situation.Home = new float3(20f, 0f, 0f);
 
             Assert.That(NameOf(DecideIn(MobBehaviourDefaults.RETURN_HOME, situation)), Is.EqualTo(MobBehaviourDefaults.RETURN_HOME));
+        }
+
+        [Test]
+        public void CreatureWithoutHome_NeitherShieldsNorHeals()
+        {
+            MobSituation situation = Hunting(new float3(LEASH * 3f, 0f, 0f));
+            MobDecision enter = _brain.Decide(_wolf, _wolf.IndexOfKey(MobBehaviourDefaults.RETURN_HOME), TICK, situation);
+
+            Assert.That(enter.ApplyStatusId, Is.Zero);
+            Assert.That(enter.HealsFully, Is.False);
         }
 
         [Test]

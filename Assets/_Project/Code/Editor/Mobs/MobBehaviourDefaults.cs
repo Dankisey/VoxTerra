@@ -1,6 +1,7 @@
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.AI.Conditions;
+using _Project.Code.Shared.Combat;
 
 namespace _Project.Code.Editor.Mobs
 {
@@ -36,7 +37,20 @@ namespace _Project.Code.Editor.Mobs
         private const float LEAVE_ATTACK_DISTANCE = 3f;
 
         /// <summary>Волколак: стоит и бродит у дома, гонится за замеченным, кусает в упор, за пределом привязки уходит домой.</summary>
-        public static MobBehaviourDefinition CreateWolf()
+        /// <summary>Статус-щит дороги домой из боевого каталога или <c>null</c>, если каталог собран без него.</summary>
+        public static StatusDefinition FindReturnHomeShield(CombatCatalogData definitions)
+        {
+            foreach (StatusDefinition status in definitions.Statuses)
+            {
+                if (status != null && status.name == CombatCatalogDefaults.RETURN_HOME_SHIELD_NAME)
+                    return status;
+            }
+
+            return null;
+        }
+
+        /// <param name="returnHomeShield">Неуязвимость на дороге домой — статус боевого каталога.</param>
+        public static MobBehaviourDefinition CreateWolf(StatusDefinition returnHomeShield)
         {
             return MobBehaviourDefinition.Create(
                 MobStateData.Create(
@@ -72,7 +86,7 @@ namespace _Project.Code.Editor.Mobs
                     .WithDecisionPeriodTicks(ATTACK_PERIOD_TICKS),
                 MobStateData.Create(
                     RETURN_HOME,
-                    new ReturnHomeActivityData(),
+                    ReturnHomeActivityData.Create(returnHomeShield),
                     MobTransitionData.To(IDLE, new ArrivedConditionData())
                 )
                     .WithDecisionPeriodTicks(RETURN_PERIOD_TICKS)

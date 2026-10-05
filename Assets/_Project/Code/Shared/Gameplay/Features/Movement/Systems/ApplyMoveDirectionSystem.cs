@@ -12,14 +12,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         {
         }
 
-        /// <remarks>Начатый подъём на ступень доводится до конца: отпущенный посреди, он ронял бы тело обратно.</remarks>
+        /// <remarks>
+        /// Начатый подъём на ступень доводится до конца: отпущенный посреди, он ронял бы тело обратно.
+        /// Толчок прибавляется поверх ходьбы каждый тик, пока не погаснет (<see cref="DecayPendingImpulsesSystem"/>),
+        /// как в шаге игрока: положенный в скорость один раз, он стирался бы ходьбой следующего тика.
+        /// </remarks>
         protected override void Execute(GameEntity entity)
         {
+            if (entity.isAlive == false)
+            {
+                entity.ReplaceVelocity(float3.zero);
+
+                return;
+            }
+
             float3 wanted = entity.hasSteppingUp ? entity.steppingUp.Direction : entity.direction.Value;
             float3 direction = entity.isCanMove ? wanted : float3.zero;
-            float3 velocity = entity.isAlive
-                ? MovementStep.WithHorizontalSpeed(entity.velocity.Value, direction, SpeedOf(entity))
-                : float3.zero;
+            float3 velocity = MovementStep.WithHorizontalSpeed(entity.velocity.Value, direction, SpeedOf(entity));
+
+            if (entity.hasPendingImpulse)
+                velocity += entity.pendingImpulse.Value;
 
             entity.ReplaceVelocity(velocity);
         }

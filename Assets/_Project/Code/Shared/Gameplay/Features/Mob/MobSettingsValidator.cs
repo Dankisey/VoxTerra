@@ -58,6 +58,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 ValidatePathLimits(species.ToPathAgent(), owner, errors);
 
             MobBehaviourValidator.Validate(species.Behaviour, owner, errors);
+            ValidateBehaviourStatuses(species.Behaviour, definitions, owner, errors);
 
             if (species.Attack == null)
             {
@@ -70,6 +71,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             if (isAttackKnown == false)
                 errors.Add(owner + ": атаки " + species.Attack.Id + " нет в боевом каталоге");
+        }
+
+        /// <remarks>Статус, которого нет в каталоге, не найдётся по номеру, и защита молча не наложится.</remarks>
+        private static void ValidateBehaviourStatuses(MobBehaviourDefinition behaviour, CombatCatalogData definitions, string owner, List<string> errors)
+        {
+            if (behaviour == null)
+                return;
+
+            foreach (MobStateData state in behaviour.States)
+            {
+                StatusDefinition status = state?.Activity?.UsedStatus;
+
+                if (status == null)
+                    continue;
+
+                bool isKnown = definitions != null && definitions.StatusById(status.Id) == status;
+
+                if (isKnown == false)
+                    errors.Add(owner + ", состояние «" + state.Name + "»: статуса " + status.Id + " нет в боевом каталоге");
+            }
         }
 
         private static void ValidateFlight(MobSpeciesDefinition species, string owner, List<string> errors)

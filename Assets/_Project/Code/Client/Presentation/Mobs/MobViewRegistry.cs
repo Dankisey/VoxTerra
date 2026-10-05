@@ -85,9 +85,11 @@ namespace _Project.Code.Client.Presentation.Mobs
         public void LateTick()
         {
             float deltaTime = Time.deltaTime;
+            uint tick = _network.TimeManager.Tick;
+            float alpha = (float)_network.TimeManager.GetTickPercentAsDouble();
 
             foreach (KeyValuePair<int, MobView> pair in _views)
-                pair.Value.Update(deltaTime);
+                pair.Value.Update(deltaTime, tick, alpha);
         }
 
         private void OnSpawnedAdd(int objectId, NetworkObject networkObject)

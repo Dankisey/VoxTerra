@@ -25,6 +25,10 @@ MonoBehaviour:
   _stepSpeed: 6
   _jumpSpeed: 0
   _canSwim: 1
+  _acceleration: 8
+  _brakingDistance: 2
+  _restartMargin: 0.75
+  _turningSpeedShare: 0.1
   _pathSettings: {fileID: 11400000, guid: 2f3b91fa5b9451d42b3dddd157475f27, type: 2}
   _maxHealth: 60
   _attack: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}

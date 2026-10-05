@@ -9,6 +9,7 @@ namespace _Project.Code.Shared.AI
     /// в одном месте. Своего состояния у него нет — всё приходит снимком и уходит решением, поэтому
     /// один экземпляр обслуживает всех существ, и решение повторяется по тем же данным.
     /// За одно решение — не больше одного перехода: цепочка переходов в одном тике могла бы зациклиться.
+    /// При переходе сначала выход из прежнего состояния, затем вход в новое и его первое действие.
     /// </remarks>
     public sealed class MobBrain
     {
@@ -38,8 +39,12 @@ namespace _Project.Code.Shared.AI
             }
 
             bool hasEntered = isStarting || nextIndex != stateIndex;
+            MobDecision decision = new MobDecision();
 
-            return DecisionIn(behaviour.StateAt(nextIndex), nextIndex, nextEnteredAtTick, hasEntered, situation);
+            if (hasEntered && isStarting == false)
+                behaviour.StateAt(stateIndex).Activity?.Exit(current, ref decision);
+
+            return DecisionIn(behaviour.StateAt(nextIndex), nextIndex, nextEnteredAtTick, hasEntered, situation, decision);
         }
 
         /// <summary>Не замечает ли существо врагов в этом состоянии. Не начавшее — смотрит по начальному.</summary>
@@ -71,16 +76,14 @@ namespace _Project.Code.Shared.AI
             int stateIndex,
             uint enteredAtTick,
             bool hasEntered,
-            in MobSituation situation
+            in MobSituation situation,
+            MobDecision decision
         )
         {
             MobSituation inState = situation.InStateSince(enteredAtTick);
-            MobDecision decision = new MobDecision
-            {
-                StateIndex = stateIndex,
-                EnteredAtTick = enteredAtTick,
-                NextDecisionTick = NextDecisionTick(situation.Tick, situation.NetworkId, state.DecisionPeriodTicks)
-            };
+            decision.StateIndex = stateIndex;
+            decision.EnteredAtTick = enteredAtTick;
+            decision.NextDecisionTick = NextDecisionTick(situation.Tick, situation.NetworkId, state.DecisionPeriodTicks);
 
             if (state.Activity == null)
                 return decision;

@@ -13,5 +13,12 @@ namespace _Project.Code.Shared.Net
     [RequireComponent(typeof(EntityReplicator))]
     public sealed class MobNetworkBridge : NetworkBehaviour
     {
+        /// <summary>Некому сгладить существо между тиками, кроме самого отображения.</summary>
+        /// <remarks>
+        /// Так на хосте: серверный <c>NetworkTransform</c> не интерполирует, и тело прыгало бы раз в тик.
+        /// У отдельного клиента его сглаживает <c>NetworkTransform</c>. То же правило, что у чужого игрока
+        /// (<c>PlayerNetworkBridge.NeedsOwnSmoothing</c>); владельца у существа нет.
+        /// </remarks>
+        public bool NeedsOwnSmoothing => IsServerStarted;
     }
 }

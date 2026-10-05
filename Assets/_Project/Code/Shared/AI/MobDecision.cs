@@ -31,6 +31,14 @@ namespace _Project.Code.Shared.AI
 
         public bool ForgetsTarget;
 
+        /// <summary>Свой статус, который наложить на себя; ноль — никакой.</summary>
+        public ushort ApplyStatusId;
+
+        /// <summary>Свой статус, который снять с себя; ноль — никакой.</summary>
+        public ushort DispelStatusId;
+
+        public bool HealsFully;
+
         public void GoTo(float3 goal, float speedShare, float stopDistance)
         {
             Move = MobMoveOrder.GoTo;
@@ -53,6 +61,21 @@ namespace _Project.Code.Shared.AI
         public void ForgetTarget()
         {
             ForgetsTarget = true;
+        }
+
+        public void ApplyStatus(ushort statusId)
+        {
+            ApplyStatusId = statusId;
+        }
+
+        public void DispelStatus(ushort statusId)
+        {
+            DispelStatusId = statusId;
+        }
+
+        public void HealFully()
+        {
+            HealsFully = true;
         }
     }
 }

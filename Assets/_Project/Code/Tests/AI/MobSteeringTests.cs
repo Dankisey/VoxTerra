@@ -150,6 +150,23 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.path.FoundAtTick, Is.EqualTo(firstFoundAtTick), "стоящий у края ищет путь заново");
         }
 
+        /// <remarks>
+        /// Путь опускает цель в воздухе до земли под ней; дойдя до конца пути, существо стоит под целью.
+        /// Требуй «дошёл» той же высоты — оно стояло бы там вечно, и возврат домой не кончался бы.
+        /// </remarks>
+        [Test]
+        public void GoalAboveTheGround_CountsAsReachedUnderIt()
+        {
+            _world.AddAirLayerAbove();
+            GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
+            wolf.AddMobMoveGoal(new float3(6.5f, GROUND + 5f, 0.5f), FULL_SPEED, STOP_DISTANCE);
+
+            RunTicks(WALK_TICKS);
+
+            Assert.That(wolf.isMobArrived, Is.True, "стоит под целью и не считает себя дошедшим");
+            Assert.That(math.distance(wolf.position.Value.xz, new float2(6.5f, 0.5f)), Is.LessThan(STOP_DISTANCE + 0.3f));
+        }
+
         [Test]
         public void Wolf_StandsWithoutAGoal()
         {
