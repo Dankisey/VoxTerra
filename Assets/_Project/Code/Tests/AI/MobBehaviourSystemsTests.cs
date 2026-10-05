@@ -60,6 +60,7 @@ namespace _Project.Code.Tests.AI
             MobBrain brain = new MobBrain();
             _systems = new Systems();
             _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts));
+            _systems.Add(new NoticeMobAttackersSystem(_world.Contexts));
             _systems.Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog));
             _systems.Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed()));
             _systems.Add(new StartRequestedMobAttacksSystem(_world.Contexts, _settings));
@@ -148,6 +149,87 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.hasMobSight, Is.False);
         }
 
+        [Test]
+        public void EnemyHittingFromBehind_BecomesTheTarget()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity player = CreatePlayer(0.5f, -6.5f);
+            RunTicks(1);
+            Assert.That(wolf.hasMobSight, Is.False, "со спины волколак не видит");
+
+            GameEntity hit = Hit(wolf, player, isIndirect: false);
+            RunTicks(1, START_TICK + 1u);
+            hit.Destroy();
+            RunTicks(TICKS_TO_REACT, START_TICK + 2u);
+
+            Assert.That(wolf.hasMobTarget, Is.True, "ударившего обязан запомнить");
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
+            Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.CHASE));
+        }
+
+        [Test]
+        public void IndirectDamage_DoesNotRevealAnyone()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity player = CreatePlayer(0.5f, -6.5f);
+
+            GameEntity hit = Hit(wolf, player, isIndirect: true);
+            RunTicks(1);
+            hit.Destroy();
+            RunTicks(TICKS_TO_REACT, START_TICK + 1u);
+
+            Assert.That(wolf.hasMobTarget, Is.False);
+        }
+
+        [Test]
+        public void LostEnemy_IsSoughtAtItsLastPlace_ThenForgotten()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity player = CreatePlayer(0.5f, 6.5f);
+            RunTicks(TICKS_TO_REACT);
+            Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.CHASE));
+            float3 lastSeen = player.position.Value;
+
+            PlaceWallAcrossZ(4, -3, 1);
+            player.ReplacePosition(MovementTestWorld.GroundPosition(0.5f, 9.5f));
+            uint lostAt = START_TICK + TICKS_TO_REACT;
+            RunTicks(TICKS_TO_REACT, lostAt);
+
+            Assert.That(wolf.hasMobSight, Is.False);
+            Assert.That(wolf.hasMobTarget, Is.True, "только что потерянного врага ещё помнит");
+            Assert.That(wolf.mobMoveGoal.Point, Is.EqualTo(lastSeen), "идёт к месту, где видел последний раз");
+
+            RunTicks(_behaviour.ForgetTargetAfterTicks, lostAt + TICKS_TO_REACT);
+
+            Assert.That(wolf.hasMobTarget, Is.False, "давно потерянного врага забывает");
+            Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.IDLE));
+        }
+
+        private GameEntity Hit(GameEntity target, GameEntity source, bool isIndirect)
+        {
+            GameEntity hit = _world.Game.CreateEntity();
+            hit.AddDamageRequest(
+                target.networkId.Value,
+                source.networkId.Value,
+                1f,
+                CombatSourceKind.Action,
+                (ushort)CombatActionId.Katana,
+                0,
+                0,
+                START_TICK,
+                0u,
+                isIndirect
+            );
+            hit.AddDamageApplied(1f, 1f);
+
+            return hit;
+        }
+
+        private string StateNameOf(GameEntity mob)
+        {
+            return _behaviour.StateAt(mob.mobBehaviourState.StateIndex).Name;
+        }
+
         private GameEntity CreateWolf(float x, float z)
         {
             return _mobs.Create(_species, MobSpawn.At(MovementTestWorld.GroundPosition(x, z), FACING_PLUS_Z).WithHome());
@@ -214,10 +296,10 @@ namespace _Project.Code.Tests.AI
             return TICKS_TO_REACT;
         }
 
-        private void RunTicks(int count)
+        private void RunTicks(int count, uint firstTick = START_TICK)
         {
             for (int ticks = 0; ticks < count; ticks++)
-                Tick(START_TICK + (uint)ticks);
+                Tick(firstTick + (uint)ticks);
         }
 
         private void Tick(uint tick)

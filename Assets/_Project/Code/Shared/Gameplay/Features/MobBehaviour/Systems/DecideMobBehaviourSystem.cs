@@ -61,7 +61,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             Apply(mob, decision);
         }
 
-        /// <summary>Видит — запоминает, где враг; давно не видел или враг мёртв — забывает.</summary>
+        /// <summary>Видит — запоминает, где враг; ударили — запоминает ударившего; давно не видел или враг мёртв — забывает.</summary>
         private void RememberTarget(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
             if (_brain.IgnoresEnemies(behaviour, mob.mobBehaviourState.StateIndex))
@@ -78,6 +78,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 return;
             }
 
+            if (TryRememberAttacker(mob, behaviour, tick))
+                return;
+
             if (mob.hasMobTarget == false)
                 return;
 
@@ -87,6 +90,28 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
             if (isTargetGone || isForgotten)
                 ForgetTarget(mob);
+        }
+
+        /// <remarks>
+        /// Удар берётся, только если он свежее последнего взгляда на врага и ещё не забыт: иначе давний удар
+        /// снова и снова возвращал бы забытого врага. Ударивший — цель с местом, где он стоял при ударе.
+        /// </remarks>
+        private bool TryRememberAttacker(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
+        {
+            if (mob.hasMobAttackedBy == false)
+                return false;
+
+            MobAttackedByComponent attack = mob.mobAttackedBy;
+            bool isFresh = tick - attack.Tick <= (uint)behaviour.ForgetTargetAfterTicks;
+            bool isNewer = mob.hasMobTarget == false || attack.Tick > mob.mobTarget.LastSeenTick;
+            bool isAttackerAlive = LivingEntityFinder.Find(_game, attack.NetworkId) != null;
+
+            if (isFresh == false || isNewer == false || isAttackerAlive == false)
+                return false;
+
+            mob.ReplaceMobTarget(attack.NetworkId, attack.Position, attack.Tick);
+
+            return true;
         }
 
         private MobSituation SituationOf(GameEntity mob, MobSpeciesDefinition species, uint tick)

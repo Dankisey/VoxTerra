@@ -36,6 +36,19 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         public float3 Position;
     }
 
+    /// <summary>Кто последним ударил существо: где он был и когда.</summary>
+    /// <remarks>
+    /// Ударивший становится целью и без взгляда — со спины, из-за угла, издалека. Пишет только
+    /// <c>NoticeMobAttackersSystem</c>; решение читает его, только пока удар свежее последнего взгляда на врага.
+    /// </remarks>
+    [Game]
+    public sealed class MobAttackedByComponent : IComponent
+    {
+        public uint NetworkId;
+        public float3 Position;
+        public uint Tick;
+    }
+
     /// <summary>Куда существо решило идти.</summary>
     /// <remarks>Нет компонента — стоит. Пишет поведение; как дойти, решает рулёжка.</remarks>
     [Game]
