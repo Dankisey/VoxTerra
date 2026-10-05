@@ -113,6 +113,9 @@ namespace _Project.Code.Shared.Net
             if (entity.hasClimb == false)
                 entity.AddClimb(default(ClimbState));
 
+            if (entity.hasGlide == false)
+                entity.AddGlide(default(GlideState));
+
             if (entity.hasMoveSpeed == false)
                 entity.AddMoveSpeed(body.Speed);
 

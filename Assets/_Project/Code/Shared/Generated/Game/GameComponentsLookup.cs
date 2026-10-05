@@ -74,27 +74,28 @@ public static class GameComponentsLookup {
     public const int CapsuleShape = 63;
     public const int Climb = 64;
     public const int Flight = 65;
-    public const int SteppingUp = 66;
-    public const int StepUp = 67;
-    public const int Swimmer = 68;
-    public const int Swimming = 69;
-    public const int FindPathSelfRequest = 70;
-    public const int PathAgent = 71;
-    public const int Path = 72;
-    public const int Projectile = 73;
-    public const int SimulationTick = 74;
-    public const int CombatStatModifiers = 75;
-    public const int CombatStats = 76;
-    public const int CombatStatsDirty = 77;
-    public const int MoveSpeed = 78;
-    public const int SwimSpeedShare = 79;
-    public const int CombatStatuses = 80;
-    public const int StatusApplyRequest = 81;
-    public const int StatusDispelRequest = 82;
-    public const int Zone = 83;
-    public const int ZoneSpawnRequest = 84;
+    public const int Glide = 66;
+    public const int SteppingUp = 67;
+    public const int StepUp = 68;
+    public const int Swimmer = 69;
+    public const int Swimming = 70;
+    public const int FindPathSelfRequest = 71;
+    public const int PathAgent = 72;
+    public const int Path = 73;
+    public const int Projectile = 74;
+    public const int SimulationTick = 75;
+    public const int CombatStatModifiers = 76;
+    public const int CombatStats = 77;
+    public const int CombatStatsDirty = 78;
+    public const int MoveSpeed = 79;
+    public const int SwimSpeedShare = 80;
+    public const int CombatStatuses = 81;
+    public const int StatusApplyRequest = 82;
+    public const int StatusDispelRequest = 83;
+    public const int Zone = 84;
+    public const int ZoneSpawnRequest = 85;
 
-    public const int TotalComponents = 85;
+    public const int TotalComponents = 86;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -163,6 +164,7 @@ public static class GameComponentsLookup {
         "CapsuleShape",
         "Climb",
         "Flight",
+        "Glide",
         "SteppingUp",
         "StepUp",
         "Swimmer",
@@ -251,6 +253,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.CapsuleShapeComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.ClimbComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.FlightComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Movement.GlideComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.SteppingUpComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.StepUpComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.SwimmerComponent),

@@ -155,6 +155,7 @@ namespace _Project.Code.Server.Features.Players
             entity.AddInput(default(InputCommand));
             entity.AddPendingImpulse(float3.zero);
             entity.AddClimb(default(ClimbState));
+            entity.AddGlide(default(GlideState));
             entity.isPredictedMovement = true;
             entity.isGrounded = false;
         }

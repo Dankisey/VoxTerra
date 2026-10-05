@@ -61,4 +61,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     {
         public ClimbState Value;
     }
+
+    /// <summary>Планер игрока: идёт в предсказании и reconcile, зрителю — ради позы с наклоном и креном.</summary>
+    [Game, Replicated]
+    public sealed class GlideComponent : IComponent
+    {
+        public GlideState Value;
+    }
 }

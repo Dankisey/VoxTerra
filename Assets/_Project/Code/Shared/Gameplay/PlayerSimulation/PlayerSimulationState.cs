@@ -69,5 +69,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         /// <summary>Лазание и подтягивание: на стене тело двигает не бег, а <see cref="PlayerClimbing"/>.</summary>
         public ClimbState Climb;
+
+        /// <summary>Планер: раскрытый, он двигает тело вместо бега (<see cref="PlayerGliding"/>).</summary>
+        public GlideState Glide;
     }
 }

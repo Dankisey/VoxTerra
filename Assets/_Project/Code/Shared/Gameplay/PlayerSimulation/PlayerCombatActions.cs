@@ -49,7 +49,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         {
             bool wantsSwitch = (input.PressedButtons & PlayerInputButtons.SwitchWeapon) != PlayerInputButtons.None;
             bool isNeutral = state.Action.ActionId == (ushort)CombatActionId.None;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             bool canSwitch = wantsSwitch && isNeutral && capabilities.CanPerformCombatActions;
 

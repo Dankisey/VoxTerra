@@ -33,7 +33,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
             }
 
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             if (capabilities.CanPerformCombatActions == false)
                 return state;
@@ -60,7 +60,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         public static bool CanStartDodge(PlayerSimulationState state)
         {
             CombatActionState action = state.Action;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, action, state.Climb, state.Movement.IsSwimming);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             if (capabilities.CanPerformLandOnlyActions == false)
                 return false;
@@ -193,7 +193,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// <summary>Пускает ли место, где стоит игрок, это действие: в воде — только годное для воды.</summary>
         private static bool CanStartHere(PlayerSimulationState state, CombatActionDefinition action)
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             return CharacterCapabilityRules.CanStart(capabilities, action);
         }

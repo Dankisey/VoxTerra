@@ -10,16 +10,18 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
         /// <remarks>
         /// На стене руки заняты: двигаться и прыгать (отскок) можно, а бить, стрелять и уклоняться — нет.
         /// Пловец бьёт и стреляет, но действия только для суши — рывок и большинство способностей — ему закрыты.
+        /// На планере руки держат перекладину: боя нет, как на стене.
         /// </remarks>
-        public static CharacterCapabilityState Resolve(bool isDead, CombatActionState action, ClimbState climb, bool isSwimming)
+        public static CharacterCapabilityState Resolve(bool isDead, CombatActionState action, ClimbState climb, bool isSwimming, bool isGliding)
         {
             bool isAlive = isDead == false && CombatActionStateMachine.IsDead(action) == false;
             bool canControl = isAlive && CombatActionStateMachine.IsStaggered(action) == false;
             bool isDodging = action.ActionId == (ushort)CombatActionId.Dodge;
             bool isOnWall = climb.Mode != ClimbMode.None;
-            bool canPerformCombatActions = canControl && isOnWall == false;
+            bool areHandsBusy = isOnWall || isGliding;
+            bool canPerformCombatActions = canControl && areHandsBusy == false;
             bool canJump = canControl && isDodging == false;
-            bool canBufferCombatInput = isAlive && isOnWall == false;
+            bool canBufferCombatInput = isAlive && areHandsBusy == false;
             bool canPerformLandOnlyActions = canPerformCombatActions && isSwimming == false;
 
             return new CharacterCapabilityState(isAlive, canControl, canPerformCombatActions, canJump, canBufferCombatInput, canPerformLandOnlyActions);

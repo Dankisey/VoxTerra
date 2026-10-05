@@ -24,7 +24,8 @@ namespace _Project.Code.Tests.Net
         // Номер боевого действия в состоянии — плюс два неупакованных байта.
         // Тик отпускания заряжаемого действия — плюс упакованный байт на этих данных.
         // Лазание: режим, сторона, отпускание пробела, два упакованных тика и две точки подтягивания — плюс 29 байт; сторона начала перехода — ещё байт; точка излома пути — ещё 12.
-        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 163;
+        // Планер: четыре признака и три числа — плюс 16 байт.
+        private const int PLAYER_RECONCILE_SNAPSHOT_BYTES = 179;
 
         [Test]
         public void InputCommand_SurvivesSerialization()
@@ -122,6 +123,16 @@ namespace _Project.Code.Tests.Net
                     TransitionFrom = new float3(0.5f, 11.5f, 1.6f),
                     TransitionVia = new float3(2.41f, 11.5f, 1.6f),
                     TransitionTo = new float3(0.5f, 13f, 2.45f)
+                },
+                Glide = new GlideState
+                {
+                    IsOpen = true,
+                    HasReleasedJump = true,
+                    IsJumpLocked = true,
+                    IsStalled = true,
+                    Pitch = -0.4f,
+                    Bank = 0.25f,
+                    Speed = 12.5f
                 }
             };
             PlayerReconcileSnapshot source = new PlayerReconcileSnapshot(99u, state);
@@ -141,6 +152,8 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.ToState().Movement.StepUpDirection, Is.EqualTo(state.Movement.StepUpDirection));
             Assert.That(received.ToState().Movement.IsSwimming, Is.True);
             Assert.That(received.ToState().SwimSpeedShare, Is.EqualTo(state.SwimSpeedShare));
+            Assert.That(received.ToState().Glide.IsOpen, Is.True);
+            Assert.That(received.ToState().Glide.Speed, Is.EqualTo(state.Glide.Speed));
             Assert.That(bytes.Count, Is.EqualTo(PLAYER_RECONCILE_SNAPSHOT_BYTES));
         }
     }

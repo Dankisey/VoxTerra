@@ -77,7 +77,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IAimTargetFilter aimTargets = null
         )
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             if (capabilities.IsAlive == false)
                 return StoppedDead(state);
@@ -105,6 +105,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             state.Movement = movement;
             state.PendingImpulse = float3.zero;
             state.Climb = default(ClimbState);
+            state.Glide = default(GlideState);
 
             return state;
         }
@@ -125,7 +126,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             IAimTargetFilter aimTargets
         )
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             // Нажатия не копятся, например на стене: ни удара, ни способности, ни рывка, ни смены оружия. Заряды копятся.
             if (capabilities.CanBufferCombatInput == false)
@@ -156,6 +157,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// Что осталось от толчка, решается после перемещения — по тому, кончился тик на земле или
         /// в воздухе. Спроси опору раньше, и первый тик скачка потерял бы четверть разгона.
         /// Вода держит тело, как земля: толчок в ней гаснет, а не несёт пловца без конца.
+        /// Раскрытый планер тянет тело по своему курсу, и стена на пути ловится лазанием, как при беге в неё.
         /// </remarks>
         private static PlayerSimulationState MoveBody(
             PlayerSimulationState state,
@@ -167,17 +169,31 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             CombatActionDefinition playingAction
         )
         {
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
+
+            float3 inputDirection = state.Movement.Direction;
+
+            if (state.Glide.IsOpen && capabilities.CanMove)
+                state.Movement.Direction = PlayerGliding.HeadingOf(state.Movement.Yaw);
+
             bool isOnWall = PlayerClimbing.TryMove(state, input, body, world, settings, dodge, capabilities.CanMove, out PlayerSimulationState afterClimb);
             state = afterClimb;
 
-            // На стене и при подтягивании из воды никто не плывёт: поза и разрешения — от лазания.
+            // На стене и при подтягивании из воды никто не плывёт и не планирует: поза и разрешения — от лазания.
             if (isOnWall)
             {
                 state.Movement.IsSwimming = false;
+                state.Glide = PlayerGliding.FoldedOnWall(state.Glide);
 
                 return state;
             }
+
+            if (PlayerGliding.TryMove(state, input, body, world, settings, capabilities.CanMove, out PlayerSimulationState afterGlide))
+                return afterGlide;
+
+            // Сложенный в этом тике планер больше не тянет по курсу: тело слушается ввода.
+            state = afterGlide;
+            state.Movement.Direction = inputDirection;
 
             MovementState movement = state.Movement;
             SwimSettings swim = settings.Swim;
@@ -189,7 +205,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             // Начатый подъём на ступень доводится до конца: отпущенный посреди, он ронял бы тело обратно.
             if (movement.IsSteppingUp && capabilities.CanMove)
                 movement.Direction = movement.StepUpDirection;
-            movement.IsJumpRequested = capabilities.CanJump && (movement.IsJumpRequested || input.IsJumpHeld);
+            bool isJumpHeld = input.IsJumpHeld && state.Glide.IsJumpLocked == false;
+            movement.IsJumpRequested = capabilities.CanJump && (movement.IsJumpRequested || isJumpHeld);
 
             float movementSpeed = MovementSpeedOf(state, body, playingAction, isSwimming);
             movement.Velocity = MovementStep.WithHorizontalSpeed(movement.Velocity, movement.Direction, movementSpeed);

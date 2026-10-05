@@ -79,6 +79,8 @@ namespace _Project.Code.Shared.Net
 
         public ClimbState Climb;
 
+        public GlideState Glide;
+
         public PlayerReconcileSnapshot(uint tick, PlayerSimulationState state)
         {
             Tick = tick;
@@ -114,6 +116,7 @@ namespace _Project.Code.Shared.Net
             SwimSpeedShare = state.SwimSpeedShare;
             PendingImpulse = state.PendingImpulse;
             Climb = state.Climb;
+            Glide = state.Glide;
         }
 
         /// <summary>Восстанавливает ровно то состояние, от которого считается следующий тик.</summary>
@@ -158,7 +161,8 @@ namespace _Project.Code.Shared.Net
                 MoveSpeed = MoveSpeed,
                 SwimSpeedShare = SwimSpeedShare,
                 PendingImpulse = PendingImpulse,
-                Climb = Climb
+                Climb = Climb,
+                Glide = Glide
             };
         }
 

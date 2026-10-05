@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e399d2f2bd2f4db4f817108484d6c2f0, type: 3}
+  m_Name: GlideSettings
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Movement.GlideSettings
+  _levelSpeed: 9
+  _sinkSpeed: 2
+  _drag: 0.3
+  _pathGravity: 9.8
+  _maxSpeed: 25
+  _openingSpeed: 6
+  _neutralPitchDegrees: 0
+  _divePitchDegrees: -45
+  _climbPitchDegrees: 30
+  _pitchRateDegrees: 90
+  _stallSpeed: 5
+  _stallRecoveryMargin: 1.5
+  _stallPitchDegrees: -35
+  _maxBankDegrees: 30
+  _bankRateDegrees: 90
+  _maxTurnRateDegrees: 90
+  _turnDrag: 0.1

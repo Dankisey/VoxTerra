@@ -50,7 +50,8 @@ namespace _Project.Code.Shared.Net
                 && left.PendingImpulse.x == right.PendingImpulse.x
                 && left.PendingImpulse.y == right.PendingImpulse.y
                 && left.PendingImpulse.z == right.PendingImpulse.z
-                && AreEqual(left.Climb, right.Climb);
+                && AreEqual(left.Climb, right.Climb)
+                && AreEqual(left.Glide, right.Glide);
         }
 
         public static void WritePlayerReconcileSnapshot(this Writer writer, PlayerReconcileSnapshot value)
@@ -94,6 +95,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(value.PendingImpulse.y);
             writer.WriteSingle(value.PendingImpulse.z);
             WriteClimb(writer, value.Climb);
+            WriteGlide(writer, value.Glide);
         }
 
         public static PlayerReconcileSnapshot ReadPlayerReconcileSnapshot(this Reader reader)
@@ -144,7 +146,8 @@ namespace _Project.Code.Shared.Net
                     reader.ReadSingle(),
                     reader.ReadSingle()
                 ),
-                Climb = ReadClimb(reader)
+                Climb = ReadClimb(reader),
+                Glide = ReadGlide(reader)
             };
         }
 
@@ -204,6 +207,42 @@ namespace _Project.Code.Shared.Net
                 TransitionFrom = ReadFloat3(reader),
                 TransitionVia = ReadFloat3(reader),
                 TransitionTo = ReadFloat3(reader)
+            };
+        }
+
+        private static bool AreEqual(GlideState left, GlideState right)
+        {
+            return left.IsOpen == right.IsOpen
+                && left.HasReleasedJump == right.HasReleasedJump
+                && left.IsJumpLocked == right.IsJumpLocked
+                && left.IsStalled == right.IsStalled
+                && left.Pitch.Equals(right.Pitch)
+                && left.Bank.Equals(right.Bank)
+                && left.Speed.Equals(right.Speed);
+        }
+
+        private static void WriteGlide(Writer writer, GlideState glide)
+        {
+            writer.WriteBoolean(glide.IsOpen);
+            writer.WriteBoolean(glide.HasReleasedJump);
+            writer.WriteBoolean(glide.IsJumpLocked);
+            writer.WriteBoolean(glide.IsStalled);
+            writer.WriteSingle(glide.Pitch);
+            writer.WriteSingle(glide.Bank);
+            writer.WriteSingle(glide.Speed);
+        }
+
+        private static GlideState ReadGlide(Reader reader)
+        {
+            return new GlideState
+            {
+                IsOpen = reader.ReadBoolean(),
+                HasReleasedJump = reader.ReadBoolean(),
+                IsJumpLocked = reader.ReadBoolean(),
+                IsStalled = reader.ReadBoolean(),
+                Pitch = reader.ReadSingle(),
+                Bank = reader.ReadSingle(),
+                Speed = reader.ReadSingle()
             };
         }
 

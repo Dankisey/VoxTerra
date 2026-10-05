@@ -54,7 +54,8 @@ namespace _Project.Code.Shared.Net
                 MoveSpeed = entity.moveSpeed.Value,
                 SwimSpeedShare = entity.swimSpeedShare.Value,
                 PendingImpulse = entity.pendingImpulse.Value,
-                Climb = ClimbOf(entity)
+                Climb = ClimbOf(entity),
+                Glide = GlideOf(entity)
             };
         }
 
@@ -92,6 +93,7 @@ namespace _Project.Code.Shared.Net
             entity.ReplaceSwimSpeedShare(state.SwimSpeedShare);
             entity.ReplacePendingImpulse(state.PendingImpulse);
             entity.ReplaceClimb(state.Climb);
+            entity.ReplaceGlide(state.Glide);
         }
 
         /// <summary>Номера компонентов, которые пишет <see cref="Write"/>: у своего персонажа их ведёт предсказание.</summary>
@@ -132,6 +134,12 @@ namespace _Project.Code.Shared.Net
 
             if (entity.hasSteppingUp)
                 entity.RemoveSteppingUp();
+        }
+
+        /// <remarks>Компонент появляется с первой записью шага: до неё планер сложен.</remarks>
+        private static GlideState GlideOf(GameEntity entity)
+        {
+            return entity.hasGlide ? entity.glide.Value : default(GlideState);
         }
 
         /// <remarks>Компонент появляется с первой записью шага: до неё игрок ни за что не держался.</remarks>

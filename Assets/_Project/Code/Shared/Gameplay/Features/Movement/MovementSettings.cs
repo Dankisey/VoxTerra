@@ -49,6 +49,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Swimming of players and of species that can swim. Empty turns swimming off: deep water is walked along the bottom.")]
         [SerializeField] private SwimSettings _swim;
 
+        [Header("Gliding")]
+        [Tooltip("Glider of the player. Empty turns gliding off.")]
+        [SerializeField] private GlideSettings _glide;
+
         public float Gravity => _gravity;
 
         public float MaxFallSpeed => _maxFallSpeed;
@@ -73,6 +77,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Плавание; <c>null</c> — плавания нет.</summary>
         public SwimSettings Swim => _swim;
 
+        /// <summary>Планер игрока; <c>null</c> — планера нет.</summary>
+        public GlideSettings Glide => _glide;
+
         /// <summary>Подключает числа лазания. Только для авторинга и тестов.</summary>
         public void ApplyClimbForAuthoring(ClimbSettings climb)
         {
@@ -83,6 +90,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public void ApplySwimForAuthoring(SwimSettings swim)
         {
             _swim = swim;
+        }
+
+        /// <summary>Подключает числа планера. Только для авторинга и тестов.</summary>
+        public void ApplyGlideForAuthoring(GlideSettings glide)
+        {
+            _glide = glide;
         }
     }
 }

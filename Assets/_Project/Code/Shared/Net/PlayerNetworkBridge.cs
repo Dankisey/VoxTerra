@@ -116,6 +116,11 @@ namespace _Project.Code.Shared.Net
             ? _entity.climb.Value
             : default(ClimbState);
 
+        /// <summary>Планер: предсказанный у владельца, реплицированный у зрителя, серверный на хосте.</summary>
+        public GlideState Glide => HasLiveEntity && _entity.hasGlide
+            ? _entity.glide.Value
+            : default(GlideState);
+
         /// <summary>Способности этого игрока по слотам. Пустой слот — обычное состояние.</summary>
         public AbilitySlots Abilities => _content.AbilitiesOf(_entity);
 
@@ -224,7 +229,7 @@ namespace _Project.Code.Shared.Net
             {
                 bool isDead = HasLiveEntity && _entity.isDead;
                 bool isSwimming = HasLiveEntity && _entity.isSwimming;
-                CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(isDead, VisibleActionState, Climb, isSwimming);
+                CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(isDead, VisibleActionState, Climb, isSwimming, Glide.IsOpen);
 
                 return HasLiveEntity && capabilities.CanPerformCombatActions;
             }

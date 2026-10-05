@@ -111,7 +111,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public static bool CanUse(PlayerSimulationState state, AbilitySlots slots, int slot)
         {
             AbilityDefinition ability = slots.At(slot);
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             return ability != null && CharacterCapabilityRules.CanStart(capabilities, ability) && Charges(state, slot) > 0;
         }
