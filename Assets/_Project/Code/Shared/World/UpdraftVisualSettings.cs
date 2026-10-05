@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.World
         [SerializeField, Min(1)] private int _verticalRadius = 24;
 
         [Tooltip("Speed of a streak up, in m/s. Close to the lift of the glider, so the wind reads as fast as it lifts.")]
-        [SerializeField, Min(0f)] private float _riseSpeed = 6f;
+        [SerializeField, Min(0f)] private float _riseSpeed = 12f;
 
         [Tooltip("Life of one streak, in seconds.")]
         [SerializeField, Min(0.05f)] private float _lifetimeSeconds = 1.2f;

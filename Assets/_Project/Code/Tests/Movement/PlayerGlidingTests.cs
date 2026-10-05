@@ -35,13 +35,13 @@ namespace _Project.Code.Tests.Movement
         private const int LEVEL_FLIGHT_TICKS = 60;
         private const int DIVE_TICKS = 45;
         private const int PULL_UP_TICKS = 90;
-        private const int STALL_TICKS = 90;
+        private const int STALL_TICKS = 150;
         private const int TURN_TICKS = 20;
         private const int FALL_TO_GROUND_TICKS = 120;
         private const int AFTER_LANDING_TICKS = 10;
         private const int LONG_FLIGHT_TICKS = 150;
 
-        private const float FAST_SPEED = 18f;
+        private const float FAST_SPEED = 24f;
         private const float DIVE_SPEED_GAIN = 3f;
         private const float PULL_UP_RISE = 4f;
         private const float BANK_SPEED_LOSS = 0.5f;
@@ -55,8 +55,8 @@ namespace _Project.Code.Tests.Movement
         private const int UPDRAFT_END_X = -5;
         private const int UPDRAFT_HALF_WIDTH = 4;
         private const float UPDRAFT_ENTRY_HEIGHT = 28f;
-        private const float OVERSHOOT_ABOVE_UPDRAFT = 1f;
-        private const int FALL_THROUGH_TICKS = 15;
+        private const float OVERSHOOT_ABOVE_UPDRAFT = 2f;
+        private const int FALL_THROUGH_TICKS = 20;
 
         private const ushort NO_ABILITY = 0;
         private const ushort KICK_ABILITY_ID = 1;

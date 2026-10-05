@@ -16,14 +16,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         [Header("Crash")]
         [Tooltip("Horizontal speed a wall must take away at once for a crash, in m/s. A crash staggers the player and folds the glider; a softer touch only folds it.")]
-        [SerializeField, Min(0f)] private float _crashSpeed = 4f;
+        [SerializeField, Min(0f)] private float _crashSpeed = 10f;
 
         [Tooltip("Ticks of stagger after crashing into a wall. The body falls meanwhile.")]
-        [SerializeField, Range(1, 120)] private int _crashStaggerTicks = 30;
+        [SerializeField, Range(1, 300)] private int _crashStaggerTicks = 150;
 
         [Header("Speed")]
         [Tooltip("Speed along the path that a glider settles at with the nose level, in m/s.")]
-        [SerializeField, Min(0.1f)] private float _levelSpeed = 9f;
+        [SerializeField, Min(0.1f)] private float _levelSpeed = 14f;
 
         [Tooltip("Speed down that is always added on top of the path, in m/s. With the nose level the glider covers level speed / sink speed meters forward per meter of height.")]
         [SerializeField, Min(0f)] private float _sinkSpeed = 2f;
@@ -35,10 +35,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [SerializeField, Min(0f)] private float _pathGravity = 9.8f;
 
         [Tooltip("Fastest speed along the path, in m/s.")]
-        [SerializeField, Min(0.1f)] private float _maxSpeed = 25f;
+        [SerializeField, Min(0.1f)] private float _maxSpeed = 35f;
 
         [Tooltip("Slowest speed right after opening, in m/s. Opening from a standing jump would otherwise stall at once.")]
-        [SerializeField, Min(0f)] private float _openingSpeed = 6f;
+        [SerializeField, Min(0f)] private float _openingSpeed = 10f;
 
         [Header("Nose up and down")]
         [Tooltip("Nose angle with no forward or back key, in degrees. Positive is nose up.")]
@@ -78,10 +78,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         [Header("Wind")]
         [Tooltip("Speed up an updraft adds to an open glider, in m/s. The glider still sinks by the sink speed on top.")]
-        [SerializeField, Min(0f)] private float _updraftRiseSpeed = 6f;
+        [SerializeField, Min(0f)] private float _updraftRiseSpeed = 12f;
 
         [Tooltip("How fast the updraft lift builds up inside the wind and fades outside it, in m/s².")]
-        [SerializeField, Min(0.1f)] private float _updraftAcceleration = 18f;
+        [SerializeField, Min(0.1f)] private float _updraftAcceleration = 30f;
 
         public int OpenHoldTicks => _openHoldTicks;
         public float CrashSpeed => _crashSpeed;

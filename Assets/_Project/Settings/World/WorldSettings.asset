@@ -28,7 +28,7 @@ MonoBehaviour:
     _samplesPerSecond: 5000
     _horizontalRadius: 40
     _verticalRadius: 24
-    _riseSpeed: 6
+    _riseSpeed: 12
     _lifetimeSeconds: 1.2
     _size: 0.08
     _color: {r: 1, g: 1, b: 1, a: 0.45}

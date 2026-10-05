@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: GlideSettings
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Movement.GlideSettings
   _openHoldTicks: 8
-  _crashSpeed: 4
-  _crashStaggerTicks: 30
-  _levelSpeed: 9
+  _crashSpeed: 10
+  _crashStaggerTicks: 150
+  _levelSpeed: 14
   _sinkSpeed: 2
   _drag: 0.3
   _pathGravity: 9.8
-  _maxSpeed: 25
-  _openingSpeed: 6
+  _maxSpeed: 35
+  _openingSpeed: 10
   _neutralPitchDegrees: 0
   _divePitchDegrees: -45
   _climbPitchDegrees: 30
@@ -32,5 +32,5 @@ MonoBehaviour:
   _bankRateDegrees: 90
   _maxTurnRateDegrees: 90
   _turnDrag: 0.1
-  _updraftRiseSpeed: 6
-  _updraftAcceleration: 18
+  _updraftRiseSpeed: 12
+  _updraftAcceleration: 30
