@@ -62,6 +62,7 @@ paths: ["**/World/**", "**/ChunkCache/**", "**/*Chunk*.cs", "**/*Voxel*.cs", "**
 - Поток не рисуется мешем: клиентский `UpdraftStreakEmitter` каждый кадр проверяет случайные блоки у камеры (5000 в секунду, ±40 по горизонтали, ±24 по вертикали; `WorldSettings.Updraft`) и в попавших в поток выпускает светлые штрихи вверх (12 м/с, как подъём планера; 1.2 с), Area-материал. Случайность — свой счётчик через `IntegerHash`.
 - Два сабмеша и материала из `WorldSettings`: непрозрачный `Chunk.mat` / `ChunkVertexColor.shader` и прозрачный `Water.mat` / `ChunkWaterVertexColor.shader`. Оба читают цвет вершины.
 - Варианты мягких теней: `_SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH`; сверяться с `Lit.shader` установленной URP.
+- Шейдеры чанка и воды получают основной свет через `GetMainLight(shadowCoord, positionWS, half4(1, 1, 1, 1))`, чтобы URP применяла затухание теней по дальности. Однопараметрический вызов читает только сырую realtime-тень; дальний fallback описан в граблях мира.
 - Принятые настройки `PC_RPAsset.asset`: shadow depth/normal bias `1/1`, 2 каскада, карта 4096, дальность 100 м; диагностика F5–F7 описана в граблях мира.
 
 ## Конвейер и память

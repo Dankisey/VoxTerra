@@ -115,7 +115,9 @@ Shader "CubePG/Character Vertex Color"
                 float3 normalWS = normalize(input.normalWS);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light mainLight = GetMainLight(shadowCoord);
+                // World position lets URP fade shadows outside their distance.
+                // Without it, the fallback cascade can sample a false shadow near world Z = 0.
+                Light mainLight = GetMainLight(shadowCoord, input.positionWS, half4(1, 1, 1, 1));
 
                 half diffuse = saturate(dot(normalWS, mainLight.direction));
                 half3 direct = mainLight.color * (diffuse * mainLight.shadowAttenuation);
@@ -181,8 +183,10 @@ Shader "CubePG/Character Vertex Color"
                 UNITY_TRANSFER_INSTANCE_ID(input, output);
 
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
-                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
-                float4 positionCS = TransformWorldToHClip(ApplyShadowBias(positionWS, normalWS, _LightDirection));
+                // Normal bias pulls separate voxel faces apart and opens gaps in the shadow.
+                // Keep depth bias without changing the character's shadow silhouette.
+                float3 biasedPositionWS = positionWS + _LightDirection * _ShadowBias.x;
+                float4 positionCS = TransformWorldToHClip(biasedPositionWS);
 
                 #if UNITY_REVERSED_Z
                     positionCS.z = min(positionCS.z, UNITY_NEAR_CLIP_VALUE);

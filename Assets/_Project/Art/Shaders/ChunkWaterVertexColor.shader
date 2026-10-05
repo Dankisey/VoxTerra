@@ -87,7 +87,9 @@ Shader "CubePG/Chunk Water Vertex Color"
                 float3 normalWS = normalize(input.normalWS);
 
                 float4 shadowCoord = TransformWorldToShadowCoord(input.positionWS);
-                Light mainLight = GetMainLight(shadowCoord);
+                // World position lets URP fade shadows outside their distance.
+                // Without it, the fallback cascade can sample a false shadow near world Z = 0.
+                Light mainLight = GetMainLight(shadowCoord, input.positionWS, half4(1, 1, 1, 1));
 
                 half diffuse = saturate(dot(normalWS, mainLight.direction));
                 half3 direct = mainLight.color * (diffuse * mainLight.shadowAttenuation);
