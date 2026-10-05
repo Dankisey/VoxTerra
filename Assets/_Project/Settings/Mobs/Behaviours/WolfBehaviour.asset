@@ -228,7 +228,7 @@ MonoBehaviour:
     - rid: 7081369576236908775
       type: {class: GiveUpActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
       data:
-        _ignoreTicks: 450
+        _ignoreTicks: 150
     - rid: 7081369576236908776
       type: {class: TimeInStateConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:

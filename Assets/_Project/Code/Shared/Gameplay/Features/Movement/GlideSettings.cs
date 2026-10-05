@@ -19,7 +19,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [SerializeField, Min(0f)] private float _crashSpeed = 10f;
 
         [Tooltip("Ticks of stagger after crashing into a wall. The body falls meanwhile.")]
-        [SerializeField, Range(1, 300)] private int _crashStaggerTicks = 150;
+        [SerializeField, Range(1, 300)] private int _crashStaggerTicks = 90;
 
         [Header("Speed")]
         [Tooltip("Speed along the path that a glider settles at with the nose level, in m/s.")]

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Movement.GlideSettings
   _openHoldTicks: 8
   _crashSpeed: 10
-  _crashStaggerTicks: 150
+  _crashStaggerTicks: 90
   _levelSpeed: 14
   _sinkSpeed: 2
   _drag: 0.3
@@ -34,3 +34,4 @@ MonoBehaviour:
   _turnDrag: 0.1
   _updraftRiseSpeed: 12
   _updraftAcceleration: 30
+  _lyingHitboxCenterHeight: 1.1
