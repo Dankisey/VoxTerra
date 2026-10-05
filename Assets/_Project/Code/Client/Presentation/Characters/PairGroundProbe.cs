@@ -44,7 +44,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 {
                     float3 point = root + math.mul(rotation, new float3(side * layout.GroundHalfWidth, 0f, along));
 
-                    if (FootStepper.TryFindGround(world, point, settings.Legs.GirdleProbeUp, settings.Legs.GroundProbeDown, out float ground))
+                    if (FootStepper.TryFindStandableGround(world, point, settings.Legs.GirdleProbeUp, settings.Legs.GroundProbeDown, out float ground))
                         highest = math.max(highest, ground);
                 }
             }

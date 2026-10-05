@@ -793,7 +793,7 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 desired = PairGroundProbe.SegmentGroundOf(root, rotation, layout, world, settings, pairRoot.y);
 
-                if (FootStepper.TryFindGround(world, pairRoot, legs.GirdleProbeUp, legs.GroundProbeDown, out float ground))
+                if (FootStepper.TryFindStandableGround(world, pairRoot, legs.GirdleProbeUp, legs.GroundProbeDown, out float ground))
                     local = ground;
             }
 

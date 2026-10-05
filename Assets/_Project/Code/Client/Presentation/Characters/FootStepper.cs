@@ -25,6 +25,9 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float HALVES_PER_STEP = 2f;
 
         private const float HALF = 0.5f;
+
+        /// <summary>Насколько опора может быть выше заданного подъёма: стопа на грани блока стоит на ней с ошибкой float.</summary>
+        private const float GROUND_HEIGHT_TOLERANCE = 0.05f;
         private const float WHOLE = 1f;
         private const float LEADING_FOOT_BACK = -1f;
         private const float TRAILING_FOOT_FORWARD = 1f;
@@ -46,6 +49,44 @@ namespace _Project.Code.Client.Presentation.Characters
             for (int y = top; y >= bottom; y--)
             {
                 if (world.IsSolid(new int3(column, y, depth)) == false)
+                    continue;
+
+                groundHeight = y + 1;
+
+                return true;
+            }
+
+            groundHeight = point.y;
+
+            return false;
+        }
+
+        /// <summary>
+        /// Опора, на которую можно встать: твёрдый блок со свободным блоком над ним, и её верх не выше
+        /// <paramref name="probeUp"/> над точкой. Для пояса зверя, ищущего уровень тела.
+        /// </summary>
+        /// <remarks>
+        /// <see cref="TryFindGround"/> берёт первый твёрдый блок сверху: у стены, где начало поиска уже в стене,
+        /// «полом» становился верх стены в 2 блока или грань блока в толще стены в 3, и зверь закидывал туда пояс
+        /// с лапами (отзыв КП3 2026-10-05). Сама <see cref="TryFindGround"/> остаётся прежней: на неё опираются стопы
+        /// и проверки, начинающие поиск от бедра.
+        /// </remarks>
+        public static bool TryFindStandableGround(IWorld world, float3 point, float probeUp, float probeDown, out float groundHeight)
+        {
+            int column = (int)math.floor(point.x);
+            int depth = (int)math.floor(point.z);
+            int top = (int)math.floor(point.y + probeUp);
+            int bottom = (int)math.floor(point.y - probeDown);
+            float highestGround = point.y + probeUp + GROUND_HEIGHT_TOLERANCE;
+            bool isFreeAbove = world.IsSolid(new int3(column, top + 1, depth)) == false;
+
+            for (int y = top; y >= bottom; y--)
+            {
+                bool isSolid = world.IsSolid(new int3(column, y, depth));
+                bool isSurface = isSolid && isFreeAbove && y + 1 <= highestGround;
+                isFreeAbove = isSolid == false;
+
+                if (isSurface == false)
                     continue;
 
                 groundHeight = y + 1;

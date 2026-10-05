@@ -252,31 +252,24 @@ namespace _Project.Code.Client.Presentation.Creatures
             return Quaternion.AngleAxis(degrees, Vector3.right);
         }
 
-        /// <remarks>Лапа, попавшая в стену, встаёт на её грань подошвой к стене (<see cref="WallPawPlacement"/>).</remarks>
+        /// <remarks>Лапа, попавшая в стену, выходит из неё к телу (<see cref="WallPawPlacement"/>).</remarks>
         private static void PlaceFeet(CreatureBody body, IWorld world)
         {
-            float bodyYaw = YawOf(body.Root.transform.rotation);
+            float3 bodyRoot = body.Root.transform.position;
 
             for (int leg = 0; leg < body.FootBones.Length; leg++)
             {
                 float3 foot = body.Feet.FootOf(leg);
                 float pitch = body.Feet.FootPitchOf(leg);
 
-                if (world != null && WallPawPlacement.TryLeanOnWall(world, foot, bodyYaw, out float3 onWall))
+                if (world != null && WallPawPlacement.TryMoveOutOfWall(world, foot, bodyRoot, out float3 placed, out bool isLeaning))
                 {
-                    foot = onWall;
-                    pitch = WallPawPlacement.WALL_PITCH;
+                    foot = placed;
+                    pitch = isLeaning ? WallPawPlacement.WALL_PITCH : pitch;
                 }
 
                 BonePlacement.PlaceInWorld(body.Rig, body.FootBones[leg], foot, body.Feet.FootYawOf(leg), pitch);
             }
-        }
-
-        private static float YawOf(quaternion rotation)
-        {
-            float3 forward = math.mul(rotation, math.forward());
-
-            return math.atan2(forward.x, forward.z);
         }
 
         private static bool IsAnyPairHopping(FootPlacement feet)
