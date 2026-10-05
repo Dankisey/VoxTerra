@@ -64,6 +64,9 @@ namespace _Project.Code.Editor.Mobs
         private const float NO_JUMP = 0f;
         private const int WALKER_FALL_BLOCKS = 3;
         private const int WALKER_JUMP_BLOCKS = 3;
+
+        /// <summary>Уступ, на который ходячий запрыгивает: 2 блока, как подтягивается игрок (пользователь 2026-10-05).</summary>
+        private const int WALKER_JUMP_UP_BLOCKS = 2;
         private const int FLYER_FALL_BLOCKS = 8;
         private const int FLYER_JUMP_BLOCKS = 4;
         private const int FLYER_CLIMB_BLOCKS = 4;
@@ -192,6 +195,7 @@ namespace _Project.Code.Editor.Mobs
             else
             {
                 paths.ApplyMovesForAuthoring(WALKER_FALL_BLOCKS, WALKER_JUMP_BLOCKS, 0);
+                paths.ApplyJumpUpBlocksForAuthoring(WALKER_JUMP_UP_BLOCKS);
             }
 
             AssetDatabase.CreateAsset(paths, path);

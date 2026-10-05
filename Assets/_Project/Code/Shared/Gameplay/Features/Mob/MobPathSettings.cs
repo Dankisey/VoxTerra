@@ -30,6 +30,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Tallest wall the creature climbs, in blocks. Not above its step height means it does not climb.")]
         [Min(0)] [SerializeField] private int _climbBlocks;
 
+        [Tooltip("Highest ledge the creature jumps onto from a standstill, in blocks. Not above its step height means it does not. Its jump speed must lift the feet above this with a margin.")]
+        [Min(0)] [SerializeField] private int _jumpUpBlocks;
+
         [Header("What the creature prefers to avoid")]
         [Tooltip("Extra cost of walking up a ledge, in meters of flat walking.")]
         [Min(0f)] [SerializeField] private float _stepUpCost = DEFAULT_STEP_UP_COST;
@@ -57,6 +60,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _climbBlocks = climbBlocks;
         }
 
+        /// <summary>Задаёт высоту прыжка на уступ в блоках. Только для авторинга и тестов.</summary>
+        public void ApplyJumpUpBlocksForAuthoring(int jumpUpBlocks)
+        {
+            _jumpUpBlocks = jumpUpBlocks;
+        }
+
         /// <summary>Задаёт все надбавки. Только для авторинга и тестов.</summary>
         public void ApplyCostsForAuthoring(PathCosts costs)
         {
@@ -79,6 +88,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 FallBlocks = _fallBlocks,
                 JumpBlocks = _jumpBlocks,
                 ClimbBlocks = _climbBlocks,
+                JumpUpBlocks = _jumpUpBlocks,
                 Costs = new PathCosts
                 {
                     StepUp = _stepUpCost,

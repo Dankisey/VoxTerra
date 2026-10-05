@@ -23,7 +23,7 @@ MonoBehaviour:
   _verticalAcceleration: 12
   _stepHeight: 1
   _stepSpeed: 6
-  _jumpSpeed: 8
+  _jumpSpeed: 10.5
   _canSwim: 1
   _acceleration: 8
   _brakingDistance: 2

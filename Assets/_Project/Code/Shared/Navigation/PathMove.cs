@@ -16,6 +16,9 @@ namespace _Project.Code.Shared.Navigation
         Jump = 3,
 
         /// <summary>Вскарабкиванием на стену выше ступени.</summary>
-        Climb = 4
+        Climb = 4,
+
+        /// <summary>Прыжком на уступ выше ступени: с места клетки перед ним.</summary>
+        JumpUp = 5
     }
 }

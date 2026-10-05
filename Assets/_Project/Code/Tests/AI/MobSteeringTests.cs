@@ -167,6 +167,35 @@ namespace _Project.Code.Tests.AI
             Assert.That(math.distance(wolf.position.Value.xz, new float2(6.5f, 0.5f)), Is.LessThan(STOP_DISTANCE + 0.3f));
         }
 
+        /// <remarks>Отзыв КП3 2026-10-05: волк стоял у уступа в 2 блока, на который игрок залезает подтягиванием.</remarks>
+        [Test]
+        public void Wolf_JumpsOntoATwoBlockLedge()
+        {
+            _world.PlaceWall(new int3(4, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
+            GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
+            float3 goal = new float3(7.5f, GROUND + 2, 0.5f);
+            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+
+            RunTicks(WALK_TICKS);
+
+            Assert.That(wolf.path.ReachesGoal, Is.True, "путь не знает прыжка на уступ");
+            Assert.That(wolf.isMobArrived, Is.True, "не забрался на уступ");
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f));
+        }
+
+        [Test]
+        public void ThreeBlockLedge_IsOutOfTheWolfsReach()
+        {
+            _world.PlaceWall(new int3(4, GROUND, -32), new int3(12, GROUND + 2, 63), BlockType.Stone);
+            GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
+            wolf.AddMobMoveGoal(new float3(7.5f, GROUND + 3, 0.5f), FULL_SPEED, STOP_DISTANCE);
+
+            RunTicks(WALK_TICKS);
+
+            Assert.That(wolf.path.ReachesGoal, Is.False);
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f), "залез туда, куда не должен");
+        }
+
         [Test]
         public void Wolf_StandsWithoutAGoal()
         {

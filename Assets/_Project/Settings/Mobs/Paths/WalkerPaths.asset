@@ -15,6 +15,7 @@ MonoBehaviour:
   _fallBlocks: 3
   _jumpBlocks: 3
   _climbBlocks: 0
+  _jumpUpBlocks: 2
   _stepUpCost: 0.5
   _fallCostPerBlock: 0.5
   _jumpCost: 2

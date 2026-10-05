@@ -184,14 +184,14 @@ namespace _Project.Code.Shared.Navigation
             PathAgent agent = cells.Agent;
             bool isDiagonal = direction.x != 0 && direction.z != 0;
             int stepBlocks = cells.IsAfloat(from) ? agent.StepBlocks + RISE_FROM_SURFACE : agent.StepBlocks;
-            int highestRise = math.max(stepBlocks, agent.CanClimb ? agent.ClimbBlocks : 0);
+            int highestRise = math.max(stepBlocks, agent.HighestRise);
 
             for (int rise = 1; rise <= highestRise; rise++)
             {
-                bool isClimb = rise > stepBlocks;
+                bool isAboveStep = rise > stepBlocks;
                 bool isLiftBlocked = cells.HasRoom(from + Up * rise) == false;
 
-                if (isLiftBlocked || (isClimb && isDiagonal))
+                if (isLiftBlocked || (isAboveStep && isDiagonal))
                     return;
 
                 int3 top = from + direction + Up * rise;
@@ -207,11 +207,36 @@ namespace _Project.Code.Shared.Navigation
 
                 float flatLength = FlatLengthOf(direction);
                 float length = math.sqrt(flatLength * flatLength + rise * rise);
-                float extra = isClimb ? agent.Costs.ClimbPerBlock * rise : agent.Costs.StepUp;
-                PathMove move = isClimb ? PathMove.Climb : PathMove.StepUp;
-                TryAdd(ref cells, top, move, length + extra, steps);
+                PathMove move = RiseMoveOf(agent, rise, stepBlocks);
+                TryAdd(ref cells, top, move, length + RiseCostOf(agent, move, rise), steps);
 
                 return;
+            }
+        }
+
+        /// <remarks>Прыжок на уступ быстрее вскарабкивания: если тело умеет оба и уступ в пределах прыжка — прыгает.</remarks>
+        private static PathMove RiseMoveOf(PathAgent agent, int rise, int stepBlocks)
+        {
+            if (rise <= stepBlocks)
+                return PathMove.StepUp;
+
+            bool canJumpThere = agent.CanJumpUp && rise <= agent.JumpUpBlocks;
+
+            return canJumpThere ? PathMove.JumpUp : PathMove.Climb;
+        }
+
+        private static float RiseCostOf(PathAgent agent, PathMove move, int rise)
+        {
+            switch (move)
+            {
+                case PathMove.StepUp:
+                    return agent.Costs.StepUp;
+
+                case PathMove.JumpUp:
+                    return agent.Costs.Jump;
+
+                default:
+                    return agent.Costs.ClimbPerBlock * rise;
             }
         }
 

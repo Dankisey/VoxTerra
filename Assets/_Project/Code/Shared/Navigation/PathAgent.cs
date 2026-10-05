@@ -28,6 +28,9 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Самая высокая стена, на которую тело вскарабкивается; не выше ступени — не лазает.</summary>
         public int ClimbBlocks;
 
+        /// <summary>Самый высокий уступ, на который тело запрыгивает с места; не выше ступени — не запрыгивает.</summary>
+        public int JumpUpBlocks;
+
         /// <summary>Плавает у поверхности глубокой воды; иначе вода выше головы для него закрыта.</summary>
         public bool CanSwim;
 
@@ -40,6 +43,11 @@ namespace _Project.Code.Shared.Navigation
 
         public bool CanClimb => ClimbBlocks > StepBlocks;
 
+        public bool CanJumpUp => JumpUpBlocks > StepBlocks;
+
+        /// <summary>Самый высокий подъём, доступный телу: ступенью, вскарабкиванием или прыжком.</summary>
+        public int HighestRise => math.max(StepBlocks, math.max(CanClimb ? ClimbBlocks : 0, CanJumpUp ? JumpUpBlocks : 0));
+
         /// <summary>Те же габариты, способности и цены: путь одного годится другому.</summary>
         public bool Equals(PathAgent other)
         {
@@ -49,6 +57,7 @@ namespace _Project.Code.Shared.Navigation
                 && FallBlocks == other.FallBlocks
                 && JumpBlocks == other.JumpBlocks
                 && ClimbBlocks == other.ClimbBlocks
+                && JumpUpBlocks == other.JumpUpBlocks
                 && CanSwim == other.CanSwim
                 && Costs.Equals(other.Costs);
         }

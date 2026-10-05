@@ -218,10 +218,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             return math.dot(segment, beyond) > 0f;
         }
 
-        /// <remarks>Прыжок — из середины клетки перед разрывом: с неё путь мерил дальность, с неё её проверяет тест прыжка.</remarks>
+        /// <remarks>
+        /// Прыжок — из середины клетки перед разрывом или уступом: с неё путь мерил дальность и высоту, с неё их
+        /// проверяют тесты прыжка.
+        /// </remarks>
         private static void JumpIfAtTakeoff(GameEntity mob, PathWaypoint[] waypoints, int index)
         {
-            bool isJumpAhead = waypoints[index].Move == PathMove.Jump && index > 0;
+            PathMove move = waypoints[index].Move;
+            bool isJumpAhead = (move == PathMove.Jump || move == PathMove.JumpUp) && index > 0;
 
             if (isJumpAhead == false || mob.isGrounded == false)
                 return;

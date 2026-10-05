@@ -21,8 +21,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         /// <summary>Рост тела волколака по холке с гривой — модель <c>Tools/Vox/build_werewolf_parts.py</c>.</summary>
         public const float DEFAULT_HEIGHT = 1.25f;
 
-        /// <summary>Скорость прыжка волколака: перелетает разрыв в два блока с запасом.</summary>
-        public const float DEFAULT_JUMP_SPEED = 8f;
+        /// <summary>Скорость прыжка волколака: при тяжести 25 м/с² поднимает ступни на 2.2 м — на уступ в 2 блока с запасом.</summary>
+        public const float DEFAULT_JUMP_SPEED = 10.5f;
 
         private const float DEFAULT_ACCELERATION = 8f;
         private const float DEFAULT_BRAKING_DISTANCE = 2f;
@@ -65,7 +65,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("How fast the creature rises onto such a ledge, in m/s. Too fast reads as a jump cut, too slow as getting stuck.")]
         [Min(0.1f)] [SerializeField] private float _stepSpeed = 6f;
 
-        [Tooltip("Upward speed at the start of a jump, in m/s. Zero means the creature does not jump. With the default gravity 8 m/s lifts the feet 1.28 m and, at 5 m/s running, carries the body about 3 m; the jump in its path settings must stay shorter than that.")]
+        [Tooltip("Upward speed at the start of a jump, in m/s. Zero means the creature does not jump. With the default gravity of 25 m/s² a speed of v lifts the feet v²/50 m: 10.5 m/s gives 2.2 m, enough for a 2-block ledge. The jumps in its path settings, across gaps and onto ledges, must stay within that.")]
         [Min(0f)] [SerializeField] private float _jumpSpeed = DEFAULT_JUMP_SPEED;
 
         [Tooltip("Whether the creature swims in deep water, holding its head above the surface. One that cannot walks along the bottom. A flying creature only needs it while knocked out of the air.")]

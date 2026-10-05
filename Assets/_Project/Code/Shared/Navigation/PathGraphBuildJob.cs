@@ -219,7 +219,7 @@ namespace _Project.Code.Shared.Navigation
                 move = PathGraphMove.Fall;
                 blocks = (byte)(-rise);
             }
-            else if (step.Move == PathMove.Climb)
+            else if (step.Move == PathMove.Climb || step.Move == PathMove.JumpUp)
             {
                 move = PathGraphMove.Rise;
                 blocks = (byte)rise;

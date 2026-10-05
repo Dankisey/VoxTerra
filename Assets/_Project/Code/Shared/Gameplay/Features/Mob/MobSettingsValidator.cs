@@ -129,7 +129,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (agent.JumpBlocks > PathGraphLimits.MAX_JUMP)
                 errors.Add(owner + ": прыжок длиннее " + PathGraphLimits.MAX_JUMP + " блоков граф не знает");
 
-            if (math.max(agent.StepBlocks, agent.ClimbBlocks) > PathGraphLimits.MAX_RISE)
+            if (math.max(agent.HighestRise, agent.ClimbBlocks) > PathGraphLimits.MAX_RISE)
                 errors.Add(owner + ": подъём выше " + PathGraphLimits.MAX_RISE + " блоков граф не знает");
 
             if (agent.Width > PathGraphLimits.MAX_WIDTH || PathGraphLimits.HeightBlocksOf(agent) > PathGraphLimits.MAX_HEIGHT)

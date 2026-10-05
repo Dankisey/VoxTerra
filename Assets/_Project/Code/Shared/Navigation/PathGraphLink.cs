@@ -42,7 +42,7 @@ namespace _Project.Code.Shared.Navigation
                     return Blocks <= agent.FallBlocks;
 
                 case PathGraphMove.Rise:
-                    return Blocks <= math.max(agent.StepBlocks, agent.CanClimb ? agent.ClimbBlocks : 0);
+                    return Blocks <= agent.HighestRise;
 
                 default:
                     return agent.CanJump && Blocks <= agent.JumpBlocks;
@@ -58,7 +58,7 @@ namespace _Project.Code.Shared.Navigation
 
         Fall = 1,
 
-        /// <summary>Ступень выше блока или вскарабкивание.</summary>
+        /// <summary>Ступень выше блока, вскарабкивание или прыжок на уступ.</summary>
         Rise = 2,
 
         Jump = 3
