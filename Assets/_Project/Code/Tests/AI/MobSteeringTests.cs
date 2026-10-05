@@ -27,6 +27,7 @@ namespace _Project.Code.Tests.AI
     public sealed class MobSteeringTests
     {
         private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
+        private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
         private const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
         private const int SURFACE = MovementTestWorld.FLAT_SURFACE_HEIGHT;
         private const uint FIRST_TICK = 100u;
@@ -196,6 +197,28 @@ namespace _Project.Code.Tests.AI
             RunTicks(WALK_TICKS);
 
             Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND + 2).Within(0.01f), "стоит под целью или подлетает вместо прыжка на уступ");
+        }
+
+        /// <remarks>
+        /// Отзыв 2026-10-05: мышь «забагалась и крутилась в одной точке», хотя путь был. Мышь держит постоянную высоту
+        /// от места появления (высота над рельефом — шаг 10), и над низиной точки пути оказывались глубже допуска «на уровне»:
+        /// не засчитывались, а направление к точке прямо под мышью дёргалось каждый тик.
+        /// </remarks>
+        [Test]
+        public void Bat_CrossesALowlandToAGoalBelowItsFlightHeight()
+        {
+            MobSpeciesDefinition bat = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(BAT_PATH);
+            _settings.AddSpeciesForAuthoring(bat);
+            _world.PlaceWall(new int3(3, SURFACE - 3, -32), new int3(12, SURFACE, 63), BlockType.Air);
+            GameEntity flyer = _mobs.Create(bat, MobSpawn.At(new float3(0.5f, GROUND, 0.5f), 0f));
+            RunTicks(2);
+            float3 goal = new float3(9.5f, GROUND - 4, 0.5f);
+            flyer.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+
+            RunTicks(WALK_TICKS);
+
+            Assert.That(math.distance(flyer.position.Value.xz, goal.xz), Is.LessThan(STOP_DISTANCE + 0.5f), "не долетела до точки над низиной");
+            Assert.That(flyer.isMobArrived, Is.True);
         }
 
         [Test]

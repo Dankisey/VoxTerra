@@ -31,8 +31,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         /// </summary>
         private const float GROUND_LEVEL_HEIGHT = 0.9f;
 
-        /// <summary>То же для летающего: он висит над точкой пути на высоте полёта.</summary>
-        private const float FLYING_LEVEL_HEIGHT = 2.5f;
+        /// <summary>
+        /// Летающий меряет точки и цель только по горизонтали: высоту он держит постоянной от места появления
+        /// (высота над рельефом — шаг 10 M7), и над низиной точки пути лежат глубоко под ним. С допуском 2.5 м мышь
+        /// их не засчитывала и вертелась над точкой (отзыв 2026-10-05).
+        /// </summary>
+        private const float FLYING_LEVEL_HEIGHT = float.PositiveInfinity;
 
         /// <summary>Доля скорости, которая остаётся у самой цели: без неё существо подползало бы вечно.</summary>
         private const float ARRIVAL_MIN_SHARE = 0.15f;
