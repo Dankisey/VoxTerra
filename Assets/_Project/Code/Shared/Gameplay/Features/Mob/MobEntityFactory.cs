@@ -92,8 +92,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         /// <remarks>Без поведения существо стоит; у настоящих видов его требует валидатор.</remarks>
         private static void AddBehaviour(GameEntity entity, MobSpeciesDefinition species)
         {
-            if (species.Behaviour != null)
-                entity.AddMobBehaviourState(MobBrain.NOT_STARTED, 0u, 0u);
+            if (species.Behaviour == null)
+                return;
+
+            entity.AddMobBehaviourState(MobBrain.NOT_STARTED, 0u, 0u);
+            entity.AddMobSteering(0f, 0, 0u, 0u, entity.position.Value, 0u);
         }
 
         /// <remarks>Скорость ложится в базу статов: владелец числа — статы, как у игрока.</remarks>

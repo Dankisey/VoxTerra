@@ -24,6 +24,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         /// <summary>Скорость прыжка волколака: перелетает разрыв в два блока с запасом.</summary>
         public const float DEFAULT_JUMP_SPEED = 8f;
 
+        private const float DEFAULT_ACCELERATION = 8f;
+        private const float DEFAULT_BRAKING_DISTANCE = 2f;
+        private const float DEFAULT_RESTART_MARGIN = 0.75f;
+        private const float DEFAULT_TURNING_SPEED_SHARE = 0.1f;
         private const ushort NO_ID = 0;
 
         [Tooltip("Stable number this kind of creature is known by on the wire. Set once when the asset is created and never changed.")]
@@ -67,6 +71,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Whether the creature swims in deep water, holding its head above the surface. One that cannot walks along the bottom. A flying creature only needs it while knocked out of the air.")]
         [SerializeField] private bool _canSwim = true;
 
+        [Header("Steering")]
+        [Tooltip("How fast the creature gains or loses speed, in m/s². Too high, and it starts and stops in jerks next to a slowly walking player.")]
+        [Min(0.1f)] [SerializeField] private float _acceleration = DEFAULT_ACCELERATION;
+
+        [Tooltip("From how far before its stop the creature starts slowing down, in meters.")]
+        [Min(0f)] [SerializeField] private float _brakingDistance = DEFAULT_BRAKING_DISTANCE;
+
+        [Tooltip("Once arrived, how much farther the goal has to move before the creature sets off again, in meters. Without it a player stepping a few centimeters wakes it every time.")]
+        [Min(0f)] [SerializeField] private float _restartMargin = DEFAULT_RESTART_MARGIN;
+
+        [Tooltip("Share of speed kept while facing away from where it wants to go, from 0 to 1. Low: it nearly stops and turns on the spot instead of running a loop.")]
+        [Range(0f, 1f)] [SerializeField] private float _turningSpeedShare = DEFAULT_TURNING_SPEED_SHARE;
+
         [Header("Paths")]
         [Tooltip("How the creature picks its way: drops, jumps, climbing and what it avoids. Several kinds of creatures may share one asset.")]
         [SerializeField] private MobPathSettings _pathSettings;
@@ -97,6 +114,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float JumpSpeed => _jumpSpeed;
         public bool CanJump => _jumpSpeed > 0f;
         public bool CanSwim => _canSwim;
+        public float Acceleration => _acceleration;
+        public float BrakingDistance => _brakingDistance;
+        public float RestartMargin => _restartMargin;
+        public float TurningSpeedShare => _turningSpeedShare;
         public MobPathSettings PathSettings => _pathSettings;
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;

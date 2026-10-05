@@ -1,0 +1,227 @@
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Mob.Systems;
+using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
+using _Project.Code.Shared.Gameplay.Features.MobSteering.Systems;
+using _Project.Code.Shared.Gameplay.Features.Navigation.Systems;
+using _Project.Code.Shared.Navigation;
+using _Project.Code.Shared.World;
+using _Project.Code.Tests.Movement;
+using Entitas;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEditor;
+using UnityEngine;
+
+namespace _Project.Code.Tests.AI
+{
+    /// <summary>Рулёжка: волколак идёт к точке поведения по найденному пути — в обход стен, через разрыв прыжком, без дёрганья у цели.</summary>
+    /// <remarks>
+    /// Волколак — настоящий <c>Wolf.asset</c> с его скоростью, прыжком и правилами пути; поведения здесь нет,
+    /// точку ставит тест так же, как её ставит решение. Порядок систем повторяет игровой тик:
+    /// разрешения, движение, поиск путей, рулёжка.
+    /// </remarks>
+    [TestFixture]
+    public sealed class MobSteeringTests
+    {
+        private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
+        private const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
+        private const int SURFACE = MovementTestWorld.FLAT_SURFACE_HEIGHT;
+        private const uint FIRST_TICK = 100u;
+        private const float FULL_SPEED = 1f;
+        private const float STOP_DISTANCE = 0.5f;
+        private const float CHASE_STOP_DISTANCE = 1.2f;
+        private const int MAX_VISITED_NODES = 1000;
+        private const int SEARCHES_PER_TICK = 8;
+        private const int WALK_TICKS = 300;
+
+        private MovementTestWorld _world;
+        private CombatCatalog _catalog;
+        private MobSettings _settings;
+        private PathSearchSettings _pathSearch;
+        private ParallelPathfinder _pathfinder;
+        private MobEntityFactory _mobs;
+        private MobSpeciesDefinition _wolf;
+        private Systems _systems;
+        private uint _tick;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _world = new MovementTestWorld();
+            _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
+            Assert.That(_wolf, Is.Not.Null, WOLF_PATH);
+
+            _settings = ScriptableObject.CreateInstance<MobSettings>();
+            _settings.AddSpeciesForAuthoring(_wolf);
+            _pathSearch = ScriptableObject.CreateInstance<PathSearchSettings>();
+            _pathSearch.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
+            _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
+            _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog);
+
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts);
+            _systems = new Systems();
+            _systems.Add(capabilities);
+            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog));
+            _systems.Add(capabilities);
+            _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
+            _systems.Add(new ApplyJumpSystem(_world.Contexts));
+            _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));
+            _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));
+            _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
+            _systems.Add(new RotateTowardsMoveDirectionSystem(_world.Contexts, _world.MovementSettings));
+            _systems.Add(new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _pathSearch));
+            _systems.Add(new SteerMobsAlongPathsSystem(_world.Contexts, _settings));
+            _systems.Initialize();
+            _tick = FIRST_TICK;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _systems.TearDown();
+            _pathfinder.Dispose();
+            _world.Dispose();
+            Object.DestroyImmediate(_settings);
+            Object.DestroyImmediate(_pathSearch);
+            Object.DestroyImmediate(_catalog);
+        }
+
+        [Test]
+        public void Wolf_WalksAroundAWallToItsGoal()
+        {
+            _world.PlaceWall(new int3(4, GROUND, -6), new int3(4, GROUND + 2, 6), BlockType.Stone);
+            GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
+            float3 goal = new float3(9.5f, GROUND, 0.5f);
+            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+
+            RunTicks(WALK_TICKS);
+
+            Assert.That(wolf.isMobArrived, Is.True, "волколак так и не дошёл");
+            Assert.That(math.distance(wolf.position.Value.xz, goal.xz), Is.LessThan(STOP_DISTANCE + 0.3f));
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f));
+        }
+
+        [Test]
+        public void Wolf_JumpsTheGapOnItsPath()
+        {
+            int jumpBlocks = _wolf.ToPathAgent().JumpBlocks;
+            const int takeoffX = 2;
+            int landingX = takeoffX + jumpBlocks;
+
+            // Прыжок пути меряется от клетки отрыва до клетки приземления: разрыв между ними на блок короче.
+            // Ров во всю тестовую сетку — обойти его негде, за краем сетки мир отвечает камнем.
+            _world.PlaceWall(new int3(takeoffX + 1, SURFACE - 4, -32), new int3(landingX - 1, SURFACE, 63), BlockType.Air);
+            GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
+            float3 goal = new float3(landingX + 4.5f, GROUND, 0.5f);
+            wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
+            float highest = wolf.position.Value.y;
+
+            for (int index = 0; index < WALK_TICKS; index++)
+            {
+                RunTicks(1);
+                highest = math.max(highest, wolf.position.Value.y);
+
+            }
+
+            Assert.That(highest, Is.GreaterThan(GROUND + 0.5f), "через разрыв перешёл без прыжка");
+            Assert.That(wolf.isMobArrived, Is.True, "волколак не дошёл до точки за разрывом");
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f), "упал в ров вместо прыжка");
+        }
+
+        [Test]
+        public void UnreachableGoal_StopsAtTheNearestPlace_WithoutSearchingAgainAndAgain()
+        {
+            _world.PlaceWall(new int3(3, SURFACE - 4, -32), new int3(8, SURFACE, 63), BlockType.Air);
+            GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
+            wolf.AddMobMoveGoal(new float3(12.5f, GROUND, 0.5f), FULL_SPEED, STOP_DISTANCE);
+
+            RunTicks(60);
+            uint firstFoundAtTick = wolf.path.FoundAtTick;
+            RunTicks(WALK_TICKS);
+
+            Assert.That(wolf.path.ReachesGoal, Is.False);
+            Assert.That(wolf.isMobArrived, Is.True, "ближе подойти нельзя — это и есть «дошёл»");
+            Assert.That(wolf.position.Value.y, Is.EqualTo(GROUND).Within(0.01f), "сорвался в ров");
+            Assert.That(wolf.path.FoundAtTick, Is.EqualTo(firstFoundAtTick), "стоящий у края ищет путь заново");
+        }
+
+        [Test]
+        public void Wolf_StandsWithoutAGoal()
+        {
+            GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
+            float3 start = wolf.position.Value;
+
+            RunTicks(30);
+
+            Assert.That(math.distance(wolf.position.Value.xz, start.xz), Is.LessThan(0.001f));
+            Assert.That(wolf.direction.Value, Is.EqualTo(float3.zero));
+        }
+
+        /// <remarks>
+        /// Та же жалоба, что у отладочного водителя (журнал локомоции, 2026-09-29): у медленной цели существо
+        /// без разгона и зазора стартовало и вставало десятки раз в секунду. Цель идёт 1 м/с, 12 с.
+        /// </remarks>
+        [Test]
+        public void FollowingASlowlyWalkingTarget_DoesNotStutter()
+        {
+            const float targetSpeed = 1f;
+            const int ticks = 360;
+            GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
+            float3 target = new float3(3.5f, GROUND, 0.5f);
+            wolf.AddMobMoveGoal(target, FULL_SPEED, CHASE_STOP_DISTANCE);
+            float maxShareChange = _wolf.Acceleration / _wolf.MoveSpeed * SimulationTime.TICK_DELTA + 0.0001f;
+            float previousShare = 0f;
+            bool wasMoving = false;
+            int startsAndStops = 0;
+
+            for (int index = 0; index < ticks; index++)
+            {
+                target.z += targetSpeed * SimulationTime.TICK_DELTA;
+                wolf.ReplaceMobMoveGoal(target, FULL_SPEED, CHASE_STOP_DISTANCE);
+                RunTicks(1);
+
+                float share = wolf.mobSteering.SpeedShare;
+                bool isMoving = share > 0f;
+
+                if (isMoving != wasMoving)
+                    startsAndStops++;
+
+                Assert.That(share - previousShare, Is.LessThanOrEqualTo(maxShareChange), "разгон резче настроенного");
+                previousShare = share;
+                wasMoving = isMoving;
+            }
+
+            Assert.That(startsAndStops, Is.LessThanOrEqualTo(4), "волколак дёргается за медленной целью");
+            Assert.That(math.distance(wolf.position.Value.xz, target.xz), Is.LessThan(CHASE_STOP_DISTANCE + _wolf.RestartMargin + 0.5f));
+        }
+
+        private GameEntity CreateWolf(float3 feet)
+        {
+            GameEntity wolf = _mobs.Create(_wolf, MobSpawn.At(feet, 0f));
+            RunTicks(2);
+
+            return wolf;
+        }
+
+        private void RunTicks(int ticks)
+        {
+            for (int index = 0; index < ticks; index++)
+            {
+                _tick++;
+
+                if (_world.Game.hasSimulationTick)
+                    _world.Game.ReplaceSimulationTick((int)_tick);
+                else
+                    _world.Game.SetSimulationTick((int)_tick);
+
+                _systems.Execute();
+                _systems.Cleanup();
+            }
+        }
+    }
+}

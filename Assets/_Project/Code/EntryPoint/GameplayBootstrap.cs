@@ -12,6 +12,7 @@ using _Project.Code.Shared.Gameplay.Features.Dodge;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
+using _Project.Code.Shared.Gameplay.Features.MobSteering;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Navigation;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
@@ -76,6 +77,7 @@ namespace _Project.Code.EntryPoint
                 _systems.Get<MobBehaviourFeature>(),
                 _systems.Get<MobServerFeature>(),
                 _systems.Get<NavigationFeature>(),
+                _systems.Get<MobSteeringFeature>(),
                 _systems.Get<NetworkSyncFeature>()
             };
         }

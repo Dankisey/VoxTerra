@@ -5,7 +5,7 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>F2 просит волколака перед игроком, Shift+F2 — летучую мышь.</summary>
+    /// <summary>F2 просит волколака перед игроком, Shift+F2 — летучую мышь. Ctrl+F2 занят показом путей (<c>MobDebugDisplay</c>).</summary>
     /// <remarks>
     /// Временная, до спавна лагерями на шаге 9 вехи M7. Клиент только просит: сущность создаёт
     /// сервер, и до всех она доезжает обычным спавном сетевого объекта.
@@ -27,6 +27,11 @@ namespace _Project.Code.Client.Features.Input
                 return;
 
             if (keyboard.f2Key.wasPressedThisFrame == false)
+                return;
+
+            bool isCtrlHeld = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+
+            if (isCtrlHeld)
                 return;
 
             bool isShiftHeld = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;

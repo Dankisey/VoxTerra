@@ -1,0 +1,210 @@
+using System;
+using System.Collections.Generic;
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Navigation;
+using Entitas;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using Zenject;
+using Object = UnityEngine.Object;
+
+namespace _Project.Code.Client.Presentation.Mobs
+{
+    /// <summary>Ctrl+F2: путь каждого существа линией и подпись над ним — состояние поведения, путь и причина отказа.</summary>
+    /// <remarks>
+    /// Только на хосте: путь и поведение живут в серверных сущностях и не реплицируются, отдельный клиент
+    /// их не видит, и подписей у него нет. Читает компоненты и ничего в них не пишет. Зелёный путь доходит
+    /// до цели, красный обрывается у ближайшего достижимого места.
+    /// </remarks>
+    public sealed class MobDebugDisplay : IInitializable, ILateTickable, IDisposable
+    {
+        private const string OBJECT_NAME = "MobDebugDisplay";
+        private const float LINE_WIDTH = 0.08f;
+        private const float LINE_LIFT = 0.15f;
+        private const float LABEL_HEIGHT = 0.6f;
+        private const int INITIAL_BUFFER_CAPACITY = 32;
+
+        private static readonly Color ReachingColor = new Color(0.3f, 1f, 0.4f, 0.9f);
+        private static readonly Color FailingColor = new Color(1f, 0.35f, 0.3f, 0.9f);
+
+        private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly Dictionary<uint, LineRenderer> _lines = new Dictionary<uint, LineRenderer>();
+        private readonly HashSet<uint> _shown = new HashSet<uint>();
+        private readonly List<uint> _gone = new List<uint>();
+        private readonly List<Vector3> _points = new List<Vector3>();
+        private readonly IGroup<GameEntity> _mobs;
+        private readonly Material _lineMaterial;
+        private readonly MobSettings _settings;
+
+        private GameObject _root;
+        private MobDebugLabels _labels;
+        private bool _isVisible;
+
+        public MobDebugDisplay(Contexts contexts, Material lineMaterial, [InjectOptional] MobSettings settings)
+        {
+            _mobs = contexts.game.GetGroup(GameMatcher.AllOf(GameMatcher.Mob, GameMatcher.NetworkId, GameMatcher.Position));
+            _lineMaterial = lineMaterial;
+            _settings = settings;
+        }
+
+        public void Initialize()
+        {
+            _root = new GameObject(OBJECT_NAME);
+            _labels = _root.AddComponent<MobDebugLabels>();
+            _root.SetActive(false);
+        }
+
+        public void LateTick()
+        {
+            if (IsTogglePressed())
+            {
+                _isVisible = _isVisible == false;
+                _root.SetActive(_isVisible);
+            }
+
+            if (_isVisible == false)
+                return;
+
+            _labels.Clear();
+            _shown.Clear();
+
+            foreach (GameEntity mob in _mobs.GetEntities(_buffer))
+                Show(mob);
+
+            HideGoneLines();
+        }
+
+        public void Dispose()
+        {
+            if (_root != null)
+                Object.Destroy(_root);
+        }
+
+        private static bool IsTogglePressed()
+        {
+            Keyboard keyboard = Keyboard.current;
+
+            if (keyboard == null || keyboard.f2Key.wasPressedThisFrame == false)
+                return false;
+
+            return keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+        }
+
+        /// <remarks>Существо без состояния поведения — зеркало отдельного клиента: показывать нечего.</remarks>
+        private void Show(GameEntity mob)
+        {
+            if (mob.hasMobBehaviourState == false)
+                return;
+
+            uint networkId = mob.networkId.Value;
+            Vector3 head = (Vector3)mob.position.Value + Vector3.up * (HeightOf(mob) + LABEL_HEIGHT);
+            _labels.Add(head, LabelOf(mob));
+
+            if (mob.hasPath == false || mob.path.Waypoints == null || mob.path.Waypoints.Length == 0)
+                return;
+
+            _shown.Add(networkId);
+            DrawPath(LineOf(networkId), mob);
+        }
+
+        private void DrawPath(LineRenderer line, GameEntity mob)
+        {
+            PathComponent path = mob.path;
+            _points.Clear();
+            _points.Add(Lifted(mob.position.Value));
+
+            int first = mob.hasMobSteering ? Math.Max(mob.mobSteering.WaypointIndex, 1) : 1;
+
+            for (int index = first; index < path.Waypoints.Length; index++)
+                _points.Add(Lifted(path.Waypoints[index].Feet));
+
+            Color color = path.ReachesGoal ? ReachingColor : FailingColor;
+            line.startColor = color;
+            line.endColor = color;
+            line.positionCount = _points.Count;
+            line.SetPositions(_points.ToArray());
+            line.enabled = true;
+        }
+
+        private string LabelOf(GameEntity mob)
+        {
+            string state = StateNameOf(mob);
+            string target = mob.hasMobTarget ? " → #" + mob.mobTarget.NetworkId + (mob.hasMobSight ? " seen" : " lost") : string.Empty;
+            string speed = mob.hasMobSteering ? " · speed " + mob.mobSteering.SpeedShare.ToString("0.00") : string.Empty;
+            string arrived = mob.isMobArrived ? " · arrived" : string.Empty;
+
+            return "#" + mob.networkId.Value + " " + state + target + speed + arrived + "\n" + PathTextOf(mob);
+        }
+
+        private string StateNameOf(GameEntity mob)
+        {
+            if (mob.hasMobBehaviourState == false || _settings == null)
+                return "?";
+
+            MobBehaviourDefinition behaviour = _settings.SpeciesById(mob.mobSpeciesId.Value)?.Behaviour;
+            int index = mob.mobBehaviourState.StateIndex;
+
+            return behaviour != null && behaviour.HasState(index) ? behaviour.StateAt(index).Name : "starting";
+        }
+
+        private static string PathTextOf(GameEntity mob)
+        {
+            if (mob.hasFindPathSelfRequest)
+                return "path: searching";
+
+            if (mob.hasPath == false)
+                return "path: none";
+
+            PathComponent path = mob.path;
+            string answer = path.ReachesGoal ? "reaches goal" : "stops short: " + path.Failure;
+
+            return "path: " + answer + ", " + path.Waypoints.Length + " points, " + path.VisitedNodes + " cells";
+        }
+
+        private LineRenderer LineOf(uint networkId)
+        {
+            if (_lines.TryGetValue(networkId, out LineRenderer line))
+                return line;
+
+            GameObject lineObject = new GameObject("Path " + networkId);
+            lineObject.transform.SetParent(_root.transform, false);
+            line = lineObject.AddComponent<LineRenderer>();
+            line.sharedMaterial = _lineMaterial;
+            line.widthMultiplier = LINE_WIDTH;
+            line.useWorldSpace = true;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            _lines[networkId] = line;
+
+            return line;
+        }
+
+        private void HideGoneLines()
+        {
+            _gone.Clear();
+
+            foreach (KeyValuePair<uint, LineRenderer> pair in _lines)
+            {
+                if (_shown.Contains(pair.Key) == false)
+                    _gone.Add(pair.Key);
+            }
+
+            foreach (uint networkId in _gone)
+            {
+                Object.Destroy(_lines[networkId].gameObject);
+                _lines.Remove(networkId);
+            }
+        }
+
+        private static float HeightOf(GameEntity mob)
+        {
+            return mob.hasCapsuleShape ? mob.capsuleShape.Height : 1f;
+        }
+
+        private static Vector3 Lifted(Unity.Mathematics.float3 feet)
+        {
+            return (Vector3)feet + Vector3.up * LINE_LIFT;
+        }
+    }
+}

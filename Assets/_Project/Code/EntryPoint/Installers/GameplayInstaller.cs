@@ -290,6 +290,11 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<MobVisualCatalog>().FromInstance(_mobVisualCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<MobViewRegistry>().AsSingle();
             Container.BindExecutionOrder<MobViewRegistry>(MOBS_ORDER);
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // Путь и поведение видны только хосту: они в серверных сущностях. Линия рисуется материалом зон.
+            Container.BindInterfacesAndSelfTo<MobDebugDisplay>().AsSingle().WithArguments(_areaMaterial);
+#endif
         }
 
         /// <remarks>

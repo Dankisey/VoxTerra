@@ -77,31 +77,32 @@ public static class GameComponentsLookup {
     public const int MobMoveGoal = 66;
     public const int MobSight = 67;
     public const int MobTarget = 68;
-    public const int CapsuleShape = 69;
-    public const int Climb = 70;
-    public const int Flight = 71;
-    public const int Glide = 72;
-    public const int SteppingUp = 73;
-    public const int StepUp = 74;
-    public const int Swimmer = 75;
-    public const int Swimming = 76;
-    public const int FindPathSelfRequest = 77;
-    public const int PathAgent = 78;
-    public const int Path = 79;
-    public const int Projectile = 80;
-    public const int SimulationTick = 81;
-    public const int CombatStatModifiers = 82;
-    public const int CombatStats = 83;
-    public const int CombatStatsDirty = 84;
-    public const int MoveSpeed = 85;
-    public const int SwimSpeedShare = 86;
-    public const int CombatStatuses = 87;
-    public const int StatusApplyRequest = 88;
-    public const int StatusDispelRequest = 89;
-    public const int Zone = 90;
-    public const int ZoneSpawnRequest = 91;
+    public const int MobSteering = 69;
+    public const int CapsuleShape = 70;
+    public const int Climb = 71;
+    public const int Flight = 72;
+    public const int Glide = 73;
+    public const int SteppingUp = 74;
+    public const int StepUp = 75;
+    public const int Swimmer = 76;
+    public const int Swimming = 77;
+    public const int FindPathSelfRequest = 78;
+    public const int PathAgent = 79;
+    public const int Path = 80;
+    public const int Projectile = 81;
+    public const int SimulationTick = 82;
+    public const int CombatStatModifiers = 83;
+    public const int CombatStats = 84;
+    public const int CombatStatsDirty = 85;
+    public const int MoveSpeed = 86;
+    public const int SwimSpeedShare = 87;
+    public const int CombatStatuses = 88;
+    public const int StatusApplyRequest = 89;
+    public const int StatusDispelRequest = 90;
+    public const int Zone = 91;
+    public const int ZoneSpawnRequest = 92;
 
-    public const int TotalComponents = 92;
+    public const int TotalComponents = 93;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -173,6 +174,7 @@ public static class GameComponentsLookup {
         "MobMoveGoal",
         "MobSight",
         "MobTarget",
+        "MobSteering",
         "CapsuleShape",
         "Climb",
         "Flight",
@@ -268,6 +270,7 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobMoveGoalComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobSightComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobTargetComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.MobSteering.MobSteeringComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.CapsuleShapeComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.ClimbComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Movement.FlightComponent),
