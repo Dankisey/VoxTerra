@@ -147,9 +147,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
             else
             {
-                // Сглаживание первым: шагатель берёт скорость тела по сдвигу корня тела за кадр.
-                SmoothBody(tick, alpha);
-                Animate(mob, deltaTime);
+                Animate(mob, deltaTime, tick, alpha);
             }
 
             ApplyFlash(Time.unscaledTime);
@@ -185,19 +183,28 @@ namespace _Project.Code.Client.Presentation.Mobs
         }
 
         /// <summary>На хосте рисует тело между тиками: сетевой корень там прыгает раз в тик.</summary>
-        /// <remarks>Двигается корень тела, а не сетевой корень: его читает <c>NetworkTransform</c> и разослал бы сдвиг всем.</remarks>
+        /// <remarks>
+        /// Двигается корень тела, а не сетевой корень: его читает <c>NetworkTransform</c> и разослал бы сдвиг всем.
+        /// Выпад атаки поза уже положила в <c>localPosition</c> корня тела — он переносится в сглаженную позу.
+        /// Писать мировую позу до позы атаки нельзя: та перезаписывала её, тело на хосте снова прыгало раз в тик,
+        /// и шагатель, берущий скорость по сдвигу корня тела, дёргал лапы.
+        /// </remarks>
         private void SmoothBody(uint tick, float alpha)
         {
             if (_bridge == null || _bridge.NeedsOwnSmoothing == false)
             {
-                StopSmoothing();
+                _smoothing.Reset();
 
                 return;
             }
 
             Transform root = _replicator.transform;
+            Vector3 lunge = _body.Root.transform.localPosition;
             _smoothing.Sample(tick, root.position, root.rotation);
-            _body.Root.transform.SetPositionAndRotation(_smoothing.PositionAt(alpha), _smoothing.RotationAt(alpha));
+
+            quaternion rotation = _smoothing.RotationAt(alpha);
+            float3 position = _smoothing.PositionAt(alpha) + math.mul(rotation, (float3)lunge);
+            _body.Root.transform.SetPositionAndRotation(position, rotation);
         }
 
         private void StopSmoothing()
@@ -218,7 +225,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         /// по этому смещению, как при настоящем рывке. Опору даёт реплицированный <c>Grounded</c>: волколак
         /// прыгает через разрывы по пути, и в прыжке шагатель держит лапы в воздухе.
         /// </remarks>
-        private void Animate(GameEntity mob, float deltaTime)
+        private void Animate(GameEntity mob, float deltaTime, uint tick, float alpha)
         {
             CombatActionState action = mob.hasCombatActionState
                 ? mob.combatActionState.Value
@@ -227,6 +234,9 @@ namespace _Project.Code.Client.Presentation.Mobs
             _body.IsPerformingAction = action.ActionId != (ushort)CombatActionId.None && phase != CombatActionPhase.Neutral;
 
             _attackPoser.Advance(_body, action.DefinitionId, phase, action.PhaseStartedAtTick, deltaTime);
+
+            // После позы атаки и до шагателя: он берёт скорость тела по сдвигу корня тела за кадр.
+            SmoothBody(tick, alpha);
 
             // Подъём на ступень — не полёт: лапы всходят своими шагами, а не поджимаются в воздухе.
             bool isGrounded = mob.isGrounded || mob.hasSteppingUp;

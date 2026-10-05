@@ -29,7 +29,7 @@ namespace _Project.Code.Editor.Mobs
         private const int WANDER_GIVE_UP_TICKS = 300;
         private const float WANDER_RADIUS = 8f;
         private const float WANDER_SPEED_SHARE = 0.4f;
-        private const float LEASH_DISTANCE = 32f;
+        private const float LEASH_DISTANCE = 128f;
         private const float BITE_REACH = 1.8f;
         private const float CLOSE_IN_DISTANCE = 1.2f;
 

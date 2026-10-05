@@ -127,7 +127,7 @@ MonoBehaviour:
       type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
         _isInverted: 0
-        _distance: 32
+        _distance: 128
     - rid: 7081369576236908745
       type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
@@ -146,7 +146,7 @@ MonoBehaviour:
       type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
         _isInverted: 0
-        _distance: 32
+        _distance: 128
     - rid: 7081369576236908749
       type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:

@@ -22,7 +22,7 @@ namespace _Project.Code.Tests.AI
         private const uint MOB_ID = 7u;
         private const int WORLD_SEED = 12345;
         private const float BITE_REACH = 1.8f;
-        private const float LEASH = 32f;
+        private const float LEASH = 128f;
         private const float WANDER_RADIUS = 8f;
         private const int IDLE_MIN_TICKS = 60;
         private const int IDLE_MAX_TICKS = 150;
