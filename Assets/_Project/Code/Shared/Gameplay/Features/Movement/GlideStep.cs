@@ -24,6 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
             glide.IsOpen = true;
             glide.IsStalled = false;
+            glide.Lift = 0f;
             glide.Pitch = math.clamp(pathPitch, lowestPitch, settings.ClimbPitch);
             glide.Bank = 0f;
             glide.Speed = math.clamp(math.length(velocity), settings.OpeningSpeed, settings.MaxSpeed);
@@ -51,6 +52,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return glide;
         }
 
+        /// <summary>Поток поднимает планер: подъём растёт к скорости потока, вне потока гаснет с тем же ускорением.</summary>
+        public static GlideState WithWind(GlideState glide, bool isInUpdraft, GlideSettings settings)
+        {
+            float wantedLift = isInUpdraft ? settings.UpdraftRiseSpeed : 0f;
+            glide.Lift = MovedToward(glide.Lift, wantedLift, settings.UpdraftAcceleration * SimulationTime.TICK_DELTA);
+
+            return glide;
+        }
+
         /// <summary>Насколько повернуть курс за тик, радианы; положительный — вправо.</summary>
         public static float TurnOf(GlideState glide, GlideSettings settings)
         {
@@ -61,12 +71,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return limitedRate * SimulationTime.TICK_DELTA;
         }
 
-        /// <summary>Скорость тела: вдоль пути по курсу и наклону плюс постоянное снижение.</summary>
+        /// <summary>Скорость тела: вдоль пути по курсу и наклону, постоянное снижение и подъём потока.</summary>
         public static float3 VelocityOf(GlideState glide, float yaw, GlideSettings settings)
         {
             float3 path = PathDirectionOf(glide.Pitch, yaw);
 
-            return path * glide.Speed + new float3(0f, -settings.SinkSpeed, 0f);
+            return path * glide.Speed + new float3(0f, glide.Lift - settings.SinkSpeed, 0f);
         }
 
         /// <summary>Скорость вдоль пути, оставшаяся после столкновения: стена гасит её, скольжение по ней — нет.</summary>

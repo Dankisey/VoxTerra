@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.World
     public static class BlockProperties
     {
         /// <summary>Число типов блоков. Задаёт длину всех таблиц.</summary>
-        public const int TYPE_COUNT = 6;
+        public const int TYPE_COUNT = 7;
 
         /// <summary>Участвует ли блок в столкновениях.</summary>
         public static readonly bool[] IsSolid =
@@ -28,7 +28,8 @@ namespace _Project.Code.Shared.World
             true,  // Dirt
             true,  // Grass
             true,  // Sand
-            false  // Water
+            false, // Water
+            false  // Updraft
         };
 
         /// <summary>Перекрывает ли блок обзор, то есть надо ли отбрасывать грань соседа.</summary>
@@ -39,7 +40,8 @@ namespace _Project.Code.Shared.World
             true,  // Dirt
             true,  // Grass
             true,  // Sand
-            false  // Water
+            false, // Water
+            false  // Updraft
         };
 
         /// <summary>
@@ -52,7 +54,8 @@ namespace _Project.Code.Shared.World
             new Color32(110, 80, 50, 0),     // Dirt
             new Color32(90, 150, 60, 0),     // Grass
             new Color32(200, 190, 140, 0),   // Sand
-            new Color32(60, 110, 200, 0)     // Water
+            new Color32(60, 110, 200, 0),    // Water
+            new Color32(0, 0, 0, 0)          // Updraft, никогда не рисуется
         };
     }
 }

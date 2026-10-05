@@ -2,7 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Generation
 {
-    /// <summary>Отладочный полигон у точки появления: ровная площадка, стены известной высоты, уступ грани, карниз и бассейн.</summary>
+    /// <summary>Отладочный полигон у точки появления: ровная площадка, стены известной высоты, уступ грани, карниз, бассейн и восходящий поток.</summary>
     /// <remarks>
     /// Плавный рельеф почти не даёт уступов выше блока, а ставить блоки игра ещё не умеет. Полигон
     /// поднимает высоту колонн генератором, поэтому сервер и клиент строят его одинаково из тех же
@@ -38,6 +38,14 @@ namespace _Project.Code.Shared.World.Generation
         private const int POOL_MIN_Z = -12;
         private const int POOL_MAX_Z = -8;
         private const int POOL_DEPTH = 4;
+
+        /// <summary>Столб восходящего потока за краем площадки со стороны +Z: от земли до высоты над площадкой.</summary>
+        /// <remarks>Широкий, чтобы медленный планер мог кружить в нём: на 6 м/с круг в полном крене — около 13 м.</remarks>
+        private const int UPDRAFT_MIN_X = 26;
+        private const int UPDRAFT_MAX_X = 40;
+        private const int UPDRAFT_MIN_Z = 14;
+        private const int UPDRAFT_MAX_Z = 28;
+        private const int UPDRAFT_TOP = 40;
 
         private const int SHALLOW_OVERHANG_DEPTH = 1;
         private const int DEEP_OVERHANG_DEPTH = 2;
@@ -90,6 +98,16 @@ namespace _Project.Code.Shared.World.Generation
             bool isInPoolDepth = worldPosition.y <= padHeight && worldPosition.y > padHeight - POOL_DEPTH;
 
             return isInPoolDepth && IsOverPool(worldPosition);
+        }
+
+        /// <summary>Поток полигона: генератор ставит его только на место воздуха, рельеф под ним прежний.</summary>
+        public static bool IsUpdraft(int3 worldPosition, int padHeight)
+        {
+            bool isAlongX = worldPosition.x >= UPDRAFT_MIN_X && worldPosition.x <= UPDRAFT_MAX_X;
+            bool isAlongZ = worldPosition.z >= UPDRAFT_MIN_Z && worldPosition.z <= UPDRAFT_MAX_Z;
+            bool isLowEnough = worldPosition.y <= padHeight + UPDRAFT_TOP;
+
+            return isAlongX && isAlongZ && isLowEnough;
         }
 
         /// <summary>Дно бассейна: камень под водой, чтобы пещера не открыла под ним пустоту.</summary>

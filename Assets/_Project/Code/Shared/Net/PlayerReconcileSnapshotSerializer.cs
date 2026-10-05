@@ -218,7 +218,8 @@ namespace _Project.Code.Shared.Net
                 && left.IsStalled == right.IsStalled
                 && left.Pitch.Equals(right.Pitch)
                 && left.Bank.Equals(right.Bank)
-                && left.Speed.Equals(right.Speed);
+                && left.Speed.Equals(right.Speed)
+                && left.Lift.Equals(right.Lift);
         }
 
         private static void WriteGlide(Writer writer, GlideState glide)
@@ -230,6 +231,7 @@ namespace _Project.Code.Shared.Net
             writer.WriteSingle(glide.Pitch);
             writer.WriteSingle(glide.Bank);
             writer.WriteSingle(glide.Speed);
+            writer.WriteSingle(glide.Lift);
         }
 
         private static GlideState ReadGlide(Reader reader)
@@ -242,7 +244,8 @@ namespace _Project.Code.Shared.Net
                 IsStalled = reader.ReadBoolean(),
                 Pitch = reader.ReadSingle(),
                 Bank = reader.ReadSingle(),
-                Speed = reader.ReadSingle()
+                Speed = reader.ReadSingle(),
+                Lift = reader.ReadSingle()
             };
         }
 

@@ -27,5 +27,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         /// <summary>Скорость вдоль пути, м/с; постоянное снижение сюда не входит.</summary>
         public float Speed;
+
+        /// <summary>Подъём от восходящего потока, м/с: набирается в потоке и гаснет вне его, а не включается скачком.</summary>
+        public float Lift;
     }
 }

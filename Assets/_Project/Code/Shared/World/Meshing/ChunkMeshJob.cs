@@ -58,7 +58,7 @@ namespace _Project.Code.Shared.World.Meshing
                         int3 local = new int3(x, y, z);
                         BlockType block = World.GetBlock(origin + local);
 
-                        if (block == BlockType.Air)
+                        if (IsEmpty(block))
                             continue;
 
                         for (int direction = 0; direction < ChunkFaces.DIRECTION_COUNT; direction++)
@@ -118,7 +118,13 @@ namespace _Project.Code.Shared.World.Meshing
             if (IsOpaque[(int)block])
                 return IsOpaque[(int)neighbor] == false;
 
-            return block == BlockType.Water && neighbor == BlockType.Air;
+            return block == BlockType.Water && IsEmpty(neighbor);
+        }
+
+        /// <summary>Поток — тот же воздух для глаза: граней у него нет, и вода рядом с ним видна.</summary>
+        private static bool IsEmpty(BlockType block)
+        {
+            return block == BlockType.Air || block == BlockType.Updraft;
         }
 
         private float OcclusionAt(int3 outward, int3 right, int3 up, int rightStep, int upStep)

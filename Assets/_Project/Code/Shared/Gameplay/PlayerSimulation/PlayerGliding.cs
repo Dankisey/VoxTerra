@@ -15,6 +15,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
     /// </remarks>
     public static class PlayerGliding
     {
+        private const float HALF = 0.5f;
+
         /// <summary>Куда смотрит раскрытый планер: курс тела по горизонтали.</summary>
         public static float3 HeadingOf(float yaw)
         {
@@ -105,6 +107,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         {
             MovementState movement = state.Movement;
             glide = GlideStep.Fly(glide, input.MoveAxis, glideSettings);
+            glide = GlideStep.WithWind(glide, IsInUpdraft(world, movement.Position, body.Height), glideSettings);
 
             float yaw = movement.Yaw + GlideStep.TurnOf(glide, glideSettings);
             float3 velocity = GlideStep.VelocityOf(glide, yaw, glideSettings);
@@ -150,6 +153,14 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 glide.HasReleasedJump = true;
 
             return glide;
+        }
+
+        /// <summary>Поток ловится серединой тела: так планер выходит из столба, когда над ним остаётся только голова.</summary>
+        private static bool IsInUpdraft(IWorld world, float3 feet, float bodyHeight)
+        {
+            float3 middle = feet + new float3(0f, bodyHeight * HALF, 0f);
+
+            return world.GetBlock((int3)math.floor(middle)) == BlockType.Updraft;
         }
 
         private static bool IsHeldUp(MovementState movement)

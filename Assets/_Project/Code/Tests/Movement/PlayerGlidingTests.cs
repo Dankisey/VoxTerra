@@ -49,6 +49,14 @@ namespace _Project.Code.Tests.Movement
         private const int WALL_TOP = 60;
         private const int STAGGER_TICKS = 10;
 
+        /// <summary>Столб потока поперёк пути по +X: верхний блок на этой высоте, верх его грани на блок выше.</summary>
+        private const int UPDRAFT_TOP = 35;
+        private const int UPDRAFT_END_X = -5;
+        private const int UPDRAFT_HALF_WIDTH = 4;
+        private const float UPDRAFT_ENTRY_HEIGHT = 28f;
+        private const float OVERSHOOT_ABOVE_UPDRAFT = 1f;
+        private const int FALL_THROUGH_TICKS = 15;
+
         private const ushort NO_ABILITY = 0;
         private const ushort KICK_ABILITY_ID = 1;
         private const ushort REQUEST_ID = 1;
@@ -261,6 +269,40 @@ namespace _Project.Code.Tests.Movement
         }
 
         [Test]
+        public void Updraft_LiftsTheOpenGliderUpToItsTop_NoFasterThanTheWind()
+        {
+            PlaceUpdraft();
+            PlayerSimulationState state = Falling(new float3(_glide.LevelSpeed, 0f, 0f), UPDRAFT_ENTRY_HEIGHT);
+            float largestRise = 0f;
+            float highestFeet = state.Movement.Position.y;
+
+            for (int index = 0; index < LEVEL_FLIGHT_TICKS; index++)
+            {
+                float feetBefore = state.Movement.Position.y;
+                state = Step(state, float2.zero, true);
+                largestRise = math.max(largestRise, state.Movement.Position.y - feetBefore);
+                highestFeet = math.max(highestFeet, state.Movement.Position.y);
+            }
+
+            float windLimit = (_glide.UpdraftRiseSpeed - _glide.SinkSpeed) * SimulationTime.TICK_DELTA;
+            Assert.That(highestFeet, Is.GreaterThan(UPDRAFT_TOP - 1f), "поток поднял планер к своему верху");
+            Assert.That(highestFeet, Is.LessThan(UPDRAFT_TOP + 1f + OVERSHOOT_ABOVE_UPDRAFT), "над потоком подъём гаснет");
+            Assert.That(largestRise, Is.LessThanOrEqualTo(windLimit + TOLERANCE));
+        }
+
+        [Test]
+        public void FoldedBody_FallsThroughTheUpdraft()
+        {
+            PlaceUpdraft();
+            PlayerSimulationState state = Falling(float3.zero, UPDRAFT_ENTRY_HEIGHT);
+
+            state = StepMany(state, float2.zero, false, FALL_THROUGH_TICKS);
+
+            Assert.That(state.Glide.IsOpen, Is.False);
+            Assert.That(state.Movement.Velocity.y, Is.LessThan(-_glide.UpdraftRiseSpeed), "сложенного поток не держит");
+        }
+
+        [Test]
         public void Stagger_FoldsTheGlider()
         {
             PlayerSimulationState state = StepMany(Falling(new float3(_glide.LevelSpeed, 0f, 0f)), float2.zero, true, JUMP_HOLD_TICKS);
@@ -308,6 +350,15 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState state = StepMany(Falling(new float3(SPEED, 0f, 0f)), float2.zero, true, JUMP_HOLD_TICKS);
 
             Assert.That(state.Glide.IsOpen, Is.False);
+        }
+
+        private void PlaceUpdraft()
+        {
+            _world.PlaceWall(
+                new int3((int)math.floor(START_X), MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -UPDRAFT_HALF_WIDTH),
+                new int3(UPDRAFT_END_X, UPDRAFT_TOP, UPDRAFT_HALF_WIDTH),
+                BlockType.Updraft
+            );
         }
 
         private float TurnAfterBanking(float speed)

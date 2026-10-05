@@ -65,6 +65,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Share of the speed lost per second in a full bank: the nose is pulled up to turn.")]
         [SerializeField, Min(0f)] private float _turnDrag = 0.1f;
 
+        [Header("Wind")]
+        [Tooltip("Speed up an updraft adds to an open glider, in m/s. The glider still sinks by the sink speed on top.")]
+        [SerializeField, Min(0f)] private float _updraftRiseSpeed = 6f;
+
+        [Tooltip("How fast the updraft lift builds up inside the wind and fades outside it, in m/s².")]
+        [SerializeField, Min(0.1f)] private float _updraftAcceleration = 18f;
+
         public float LevelSpeed => _levelSpeed;
         public float SinkSpeed => _sinkSpeed;
         public float Drag => _drag;
@@ -82,5 +89,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float BankRate => Mathf.Deg2Rad * _bankRateDegrees;
         public float MaxTurnRate => Mathf.Deg2Rad * _maxTurnRateDegrees;
         public float TurnDrag => _turnDrag;
+        public float UpdraftRiseSpeed => _updraftRiseSpeed;
+        public float UpdraftAcceleration => _updraftAcceleration;
     }
 }

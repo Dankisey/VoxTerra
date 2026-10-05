@@ -210,6 +210,23 @@ namespace _Project.Code.Tests.World
         }
 
         [Test]
+        public void Updraft_IsNeverDrawn_AndWaterBesideItKeepsItsFace()
+        {
+            StoreBlocks(new Dictionary<int3, BlockType>
+            {
+                { new int3(5, 5, 5), BlockType.Updraft },
+                { new int3(5, 6, 5), BlockType.Updraft },
+                { new int3(6, 5, 5), BlockType.Water }
+            });
+
+            Mesh();
+
+            // Пять граней воды, как у одиночного блока: поток для глаза — воздух.
+            Assert.That(FaceCount, Is.EqualTo(ChunkFaces.DIRECTION_COUNT - 1));
+            Assert.That(_indices.Length, Is.EqualTo(0));
+        }
+
+        [Test]
         public void SandUnderWater_KeepsItsTopFace()
         {
             StoreBlocks(new Dictionary<int3, BlockType>

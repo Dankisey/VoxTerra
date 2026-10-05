@@ -12,6 +12,9 @@ namespace _Project.Code.Shared.World
         Dirt = 2,
         Grass = 3,
         Sand = 4,
-        Water = 5
+        Water = 5,
+
+        /// <summary>Восходящий поток: невидимый нетвёрдый воздух, который поднимает раскрытый планер.</summary>
+        Updraft = 6
     }
 }

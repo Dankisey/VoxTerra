@@ -367,6 +367,33 @@ namespace _Project.Code.Tests.World
             Assert.That(IsSolidInCourse(new int3(53, overhangY - 1, -3), course), Is.False, "под карнизом пусто");
         }
 
+        [Test]
+        public void TestCourse_RaisesAnUpdraftFromTheGroundBesideThePad()
+        {
+            TerrainParams course = Terrain;
+            course.TestCourse = TestCourse.ON;
+            int pad = TerrainShape.TestCoursePadHeight(GOLDEN_SEED, Terrain);
+
+            Assert.That(BlockInCourse(new int3(33, pad + 20, 20), course), Is.EqualTo(BlockType.Updraft), "столб над землёй");
+            Assert.That(BlockInCourse(new int3(33, pad + 41, 20), course), Is.EqualTo(BlockType.Air), "выше столба воздух");
+            Assert.That(BlockInCourse(new int3(33, pad + 20, 0), course), Is.EqualTo(BlockType.Air), "над площадкой потока нет");
+        }
+
+        private static BlockType BlockInCourse(int3 worldPosition, TerrainParams course)
+        {
+            int3 chunk = ChunkCoordinates.ToChunk(worldPosition);
+            NativeArray<byte> blocks = GenerateChunk(chunk, GOLDEN_SEED, course);
+
+            try
+            {
+                return (BlockType)blocks[PackedVoxels.IndexOf(ChunkCoordinates.ToLocal(worldPosition))];
+            }
+            finally
+            {
+                blocks.Dispose();
+            }
+        }
+
         private static bool IsSolidInCourse(int3 worldPosition, TerrainParams course)
         {
             int3 chunk = ChunkCoordinates.ToChunk(worldPosition);

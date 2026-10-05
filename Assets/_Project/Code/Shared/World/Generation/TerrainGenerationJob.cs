@@ -46,7 +46,7 @@ namespace _Project.Code.Shared.World.Generation
             }
         }
 
-        /// <remarks>Карниз и бассейн полигона высотой колонны не задать: это отдельные блоки поверх неё.</remarks>
+        /// <remarks>Карниз, бассейн и поток полигона высотой колонны не задать: это отдельные блоки поверх неё.</remarks>
         private BlockType BlockAt(int3 worldPosition, int surfaceHeight, int padHeight)
         {
             bool isCourseOn = TestCourse.IsOn(Terrain);
@@ -60,6 +60,9 @@ namespace _Project.Code.Shared.World.Generation
                 return BlockType.Water;
 
             BlockType block = TerrainShape.BlockAt(worldPosition.y, surfaceHeight, Terrain);
+
+            if (block == BlockType.Air && isCourseOn && TestCourse.IsUpdraft(worldPosition, padHeight))
+                return BlockType.Updraft;
 
             if (block == BlockType.Air || block == BlockType.Water)
                 return block;
