@@ -22,12 +22,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         private readonly GameContext _game;
         private readonly NetworkIdAllocator _networkIds;
         private readonly CombatCatalog _catalog;
+        private readonly MobSettings _settings;
 
-        public MobEntityFactory(Contexts contexts, NetworkIdAllocator networkIds, CombatCatalog catalog)
+        public MobEntityFactory(Contexts contexts, NetworkIdAllocator networkIds, CombatCatalog catalog, MobSettings settings)
         {
             _game = contexts.game;
             _networkIds = networkIds;
             _catalog = catalog;
+            _settings = settings;
         }
 
         public GameEntity Create(MobSpeciesDefinition species, MobSpawn spawn)
@@ -42,6 +44,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddNetworkId(_networkIds.Allocate());
             entity.isMob = true;
             entity.AddMobSpeciesId(species.Id);
+            entity.AddMobFaction(species.Faction, _settings.FriendlyMaskOf(species.Faction), _settings.HostileMaskOf(species.Faction));
             entity.AddMobPackId(spawn.PackId);
 
             if (spawn.HasHome)
@@ -63,6 +66,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddVelocity(float3.zero);
             entity.AddDirection(float3.zero);
             entity.AddCapsuleShape(species.Radius, species.Height);
+            if (species.PersonalSpaceRadius > 0f)
+                entity.AddPersonalSpace(species.PersonalSpaceRadius);
+
             entity.AddBodyHitbox(species.Hitbox);
             entity.AddStepUp(species.StepHeight, species.StepSpeed);
 
@@ -80,7 +86,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 entity.AddFlight(feet.y, species.VerticalSpeed, species.VerticalAcceleration);
         }
 
-        /// <remarks>Все существа в одной команде: союзники друг другу и враги каждому игроку.</remarks>
+        /// <remarks>Отношения задаёт MobFaction; старый TeamId сохраняется отдельно от команд игроков.</remarks>
         private static void AddCombat(GameEntity entity, MobSpeciesDefinition species)
         {
             entity.AddHealth(species.MaxHealth, species.MaxHealth);

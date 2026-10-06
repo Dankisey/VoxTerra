@@ -24,10 +24,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         /// <summary>Скорость прыжка волколака: при тяжести 25 м/с² поднимает ступни на 2.2 м — на уступ в 2 блока с запасом.</summary>
         public const float DEFAULT_JUMP_SPEED = 10.5f;
 
+        private const int DEFAULT_TYPICAL_BOX_WIDTH = 1;
+        private const int DEFAULT_TYPICAL_BOX_HEIGHT = 2;
         private const float DEFAULT_ACCELERATION = 8f;
         private const float DEFAULT_BRAKING_DISTANCE = 2f;
         private const float DEFAULT_RESTART_MARGIN = 0.75f;
         private const float DEFAULT_TURNING_SPEED_SHARE = 0.1f;
+        private const float DEFAULT_PERSONAL_SPACE_RADIUS = 0.8f;
         // Волколак по модели: от хвоста −1.25 до морды +1.38 м вдоль курса, рост 1.38 м (замер 2026-10-05).
         private const float DEFAULT_HITBOX_RADIUS = 0.5f;
         private const float DEFAULT_HITBOX_LENGTH = 1.6f;
@@ -41,12 +44,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Name for the inspector and for debug output. Does not affect the game.")]
         [SerializeField] private string _speciesName;
 
+        [Tooltip("Faction used for mob friendships and hostility. All players share Players, regardless of their PvP team.")]
+        [SerializeField] private MobFaction _faction = MobFaction.Creatures;
+
         [Header("Body")]
+        [Tooltip("Whole-block box class used for pack compatibility. X is width and depth, Y is height. The physical body must fit inside it.")]
+        [SerializeField] private Vector2Int _typicalBox = new Vector2Int(DEFAULT_TYPICAL_BOX_WIDTH, DEFAULT_TYPICAL_BOX_HEIGHT);
+
         [Tooltip("Radius of the body, in meters. It is also half the width of the box that collides with blocks: keep it under 0.5 for the creature to fit through a gap one block wide.")]
         [Min(0.05f)] [SerializeField] private float _radius = DEFAULT_RADIUS;
 
         [Tooltip("Height of the body from the feet, in meters. The werewolf body stands 1.25 m at the withers with its mane.")]
         [Min(0.1f)] [SerializeField] private float _height = DEFAULT_HEIGHT;
+
+        [Tooltip("Preferred distance radius around this creature, in meters. Other creatures with personal space move apart gently; the physical capsule stays unchanged. Zero turns this off.")]
+        [Min(0f)] [SerializeField] private float _personalSpaceRadius = DEFAULT_PERSONAL_SPACE_RADIUS;
 
         [Tooltip("Running speed, in m/s. The behaviour walks it slower with a share of this speed.")]
         [Min(0f)] [SerializeField] private float _moveSpeed = 5f;
@@ -123,10 +135,28 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("How the creature sees, chases and attacks. Whether it guards a camp or roams is up to where it spawns, not to this asset.")]
         [SerializeField] private MobBehaviourDefinition _behaviour;
 
+        [Header("Pack")]
+        [Tooltip("How many compatible members in one pack can approach and attack at once. The shared pack uses the lowest limit among its members.")]
+        [Min(1)] [SerializeField] private int _packAttackLimit = 3;
+
+        [Tooltip("Distance from the enemy while waiting for a turn, in meters.")]
+        [Min(0.1f)] [SerializeField] private float _attackWaitDistance = 4f;
+
+        [Tooltip("Only members this close to the enemy take a turn, in meters. Keep it longer than the waiting distance.")]
+        [Min(0.1f)] [SerializeField] private float _attackApproachDistance = 6f;
+
+        [Tooltip("Ticks allowed to approach and begin an attack before giving the turn to someone else. An attack already running keeps its turn until it ends.")]
+        [Min(1)] [SerializeField] private int _attackTurnTicks = 90;
+
         public ushort Id => _id;
         public string SpeciesName => _speciesName;
+        public MobFaction Faction => _faction;
+
+        /// <summary>Типовая коробка в целых блоках: ширина/глубина по X, высота по Y; реальное тело отдельно.</summary>
+        public Vector2Int TypicalBox => _typicalBox;
         public float Radius => _radius;
         public float Height => _height;
+        public float PersonalSpaceRadius => _personalSpaceRadius;
         public float MoveSpeed => _moveSpeed;
         public MobLocomotion Locomotion => _locomotion;
         public bool IsFlying => _locomotion == MobLocomotion.Flying;
@@ -160,6 +190,34 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;
         public MobBehaviourDefinition Behaviour => _behaviour;
+        public int PackAttackLimit => _packAttackLimit;
+        public float AttackWaitDistance => _attackWaitDistance;
+        public float AttackApproachDistance => _attackApproachDistance;
+        public int AttackTurnTicks => _attackTurnTicks;
+
+        /// <summary>Задаёт типовую коробку, сохраняя реальные габариты. Только для авторинга и тестов.</summary>
+        public MobSpeciesDefinition WithTypicalBox(int width, int height)
+        {
+            _typicalBox = new Vector2Int(width, height);
+
+            return this;
+        }
+
+        /// <summary>Задаёт фракцию, отдельно от команды игроков в PvP. Только для авторинга и тестов.</summary>
+        public MobSpeciesDefinition WithFaction(MobFaction faction)
+        {
+            _faction = faction;
+
+            return this;
+        }
+
+        /// <summary>Задаёт очередь стаи. Только для авторинга и тестов.</summary>
+        public MobSpeciesDefinition WithPackAttackLimit(int limit)
+        {
+            _packAttackLimit = limit;
+
+            return this;
+        }
 
         /// <summary>Номер ссылки; пустая ссылка даёт ноль, и ноль значит «вида нет».</summary>
         public static ushort IdOf(MobSpeciesDefinition species)
@@ -198,6 +256,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         {
             _radius = radius;
             _height = height;
+        }
+
+        /// <summary>Задаёт мягкий радиус личной дистанции; ноль выключает её. Только для авторинга и тестов.</summary>
+        public void ApplyPersonalSpaceForAuthoring(float radius)
+        {
+            _personalSpaceRadius = radius;
         }
 
         /// <summary>Задаёт скорость прыжка; ноль — не прыгает. Только для авторинга и тестов.</summary>

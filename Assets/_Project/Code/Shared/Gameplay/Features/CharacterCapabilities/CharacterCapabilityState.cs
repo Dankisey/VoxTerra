@@ -5,6 +5,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
     {
         public readonly bool IsAlive;
         public readonly bool CanMove;
+        public readonly bool CanTurnToLookGoal;
         public readonly bool CanPerformCombatActions;
         public readonly bool CanJump;
 
@@ -23,6 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
         public CharacterCapabilityState(
             bool isAlive,
             bool canMove,
+            bool canTurnToLookGoal,
             bool canPerformCombatActions,
             bool canJump,
             bool canBufferCombatInput,
@@ -31,6 +33,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
         {
             IsAlive = isAlive;
             CanMove = canMove;
+            CanTurnToLookGoal = canTurnToLookGoal;
             CanPerformCombatActions = canPerformCombatActions;
             CanJump = canJump;
             CanBufferCombatInput = canBufferCombatInput;

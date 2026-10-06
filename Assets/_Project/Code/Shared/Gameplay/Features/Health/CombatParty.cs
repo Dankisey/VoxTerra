@@ -2,9 +2,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
 {
     /// <summary>Сторона участника боя так, как её знает тот, у кого нет его сущности: из полей моста.</summary>
     /// <remarks>
-    /// Нужна предсказанной косметике: у зрителя нет ни <c>TeamId</c>, ни флага игрока в чужих
-    /// сущностях, а правило «кто кого может ранить» обязано быть тем же, что на сервере
-    /// (<see cref="PlayerInteraction"/>).
+    /// Описывает правила ручного урона и PvP (<see cref="PlayerInteraction"/>). Подбор цели и отношения
+    /// фракций читают реплицированные компоненты через <see cref="TeamRelation"/>.
     /// </remarks>
     public readonly struct CombatParty
     {

@@ -60,7 +60,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
 
         private PathQuery QueryOf(GameEntity entity)
         {
-            return PathQuery.Create(entity.pathAgent.Value, entity.position.Value, entity.findPathSelfRequest.Goal, _settings.MaxVisitedNodes);
+            PathQuery query = PathQuery.Create(entity.pathAgent.Value, entity.position.Value, entity.findPathSelfRequest.Goal, _settings.MaxVisitedNodes);
+
+            return entity.hasFlight ? query.WithFlight(entity.flight.TargetHeight) : query;
         }
 
         private void WritePath(GameEntity entity, int index, uint tick)

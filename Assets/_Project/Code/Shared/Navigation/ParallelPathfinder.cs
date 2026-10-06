@@ -141,10 +141,11 @@ namespace _Project.Code.Shared.Navigation
         {
             int width = first.Agent.Width;
             bool isSameBody = first.Agent.Equals(second.Agent);
+            bool isSameMovement = first.IsFlying == second.IsFlying && first.FlightHeight == second.FlightHeight;
             int3 firstGoal = PathFootprint.CellOf(first.GoalFeet, width);
             int3 secondGoal = PathFootprint.CellOf(second.GoalFeet, width);
 
-            return isSameBody && math.all(firstGoal == secondGoal);
+            return isSameBody && isSameMovement && math.all(firstGoal == secondGoal);
         }
     }
 }

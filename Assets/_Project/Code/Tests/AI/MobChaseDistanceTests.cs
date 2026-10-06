@@ -1,0 +1,421 @@
+using System.Collections.Generic;
+using _Project.Code.Editor.Mobs;
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
+using _Project.Code.Shared.Gameplay.Features.Pack;
+using _Project.Code.Shared.Gameplay.Features.Pack.Systems;
+using _Project.Code.Shared.World;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace _Project.Code.Tests.AI
+{
+    /// <summary>Предел погони берётся по нынешнему XZ врага и не обходится старой памятью или очередью стаи.</summary>
+    [TestFixture]
+    public sealed class MobChaseDistanceTests
+    {
+        private const ushort SPECIES_ID = 1;
+        private const uint START_TICK = 100u;
+        private const uint DECISION_STEP = 10u;
+        private const float DEFAULT_CHASE_DISTANCE = 96f;
+        private const float OUTSIDE_CHASE_DISTANCE = 96.01f;
+        private const float CUSTOM_CHASE_DISTANCE = 32f;
+        private const float NEAR_DISTANCE = 6f;
+        private const float REMEMBERED_DISTANCE = 2f;
+        private const float GROUND_HEIGHT = 11f;
+        private const float HIGH_ABOVE = 200f;
+        private const float PLAYER_RADIUS = 0.4f;
+        private const float PLAYER_HEALTH = 100f;
+        private const float MOVE_SPEED_SHARE = 1f;
+        private const float STOP_DISTANCE = 1.2f;
+        private const byte PLAYER_TEAM = 0;
+        private const string BITE_NAME = "WolfBite";
+
+        private readonly IWorld _world = new OpenWorld();
+        private readonly MobBrain _brain = new MobBrain();
+
+        private Contexts _contexts;
+        private CombatCatalog _catalog;
+        private MobBehaviourDefinition _behaviour;
+        private MobSpeciesDefinition _species;
+        private MobSettings _settings;
+        private NetworkIdAllocator _networkIds;
+        private MobEntityFactory _mobs;
+        private PackEntityFactory _packs;
+        private ResolveCharacterCapabilitiesSystem _capabilities;
+        private SenseMobTargetsSystem _sense;
+        private DecideMobBehaviourSystem _decide;
+        private RegisterPackTargetsSystem _alerts;
+        private AssignPackAttackPermissionsSystem _permissions;
+
+        public enum TargetSource
+        {
+            Current,
+            Sight,
+            Attacker,
+            Pack
+        }
+
+        [SetUp]
+        public void SetUp()
+        {
+            _contexts = new Contexts();
+            _contexts.game.SetSimulationTick((int)START_TICK);
+            _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _behaviour = MobBehaviourDefaults.CreateWolf(null);
+            _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBite());
+            _species.ApplyBehaviourForAuthoring(_behaviour);
+            _settings = ScriptableObject.CreateInstance<MobSettings>();
+            _settings.AddSpeciesForAuthoring(_species);
+            _networkIds = new NetworkIdAllocator(_contexts);
+            _mobs = new MobEntityFactory(_contexts, _networkIds, _catalog, _settings);
+            _packs = new PackEntityFactory(_contexts, _networkIds);
+            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts);
+            _sense = new SenseMobTargetsSystem(_contexts, _world, _settings, _brain, _catalog);
+            _decide = new DecideMobBehaviourSystem(_contexts, _settings, _brain, new WorldSeed());
+            FactionPackGroupRelations relations = new FactionPackGroupRelations();
+            _alerts = new RegisterPackTargetsSystem(_contexts, _settings, _brain, relations);
+            _permissions = new AssignPackAttackPermissionsSystem(_contexts, _settings, _brain, relations);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_settings);
+            Object.DestroyImmediate(_species);
+            Object.DestroyImmediate(_behaviour);
+            Object.DestroyImmediate(_catalog);
+        }
+
+        [Test]
+        public void DefaultBehaviour_HasNinetySixMeterChaseDistance()
+        {
+            Assert.That(_behaviour.ChaseDistance, Is.EqualTo(DEFAULT_CHASE_DISTANCE));
+        }
+
+        [TestCase(0f)]
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        [TestCase(float.NegativeInfinity)]
+        public void InvalidChaseDistance_IsRejectedByTheBehaviourValidator(float distance)
+        {
+            List<string> baselineErrors = new List<string>();
+            MobBehaviourValidator.Validate(_behaviour, "Wolf", baselineErrors);
+            Assert.That(baselineErrors, Is.Empty, "исходный граф должен быть валиден");
+            _behaviour.WithChaseDistance(distance);
+            List<string> errors = new List<string>();
+
+            MobBehaviourValidator.Validate(_behaviour, "Wolf", errors);
+
+            Assert.That(errors, Is.Not.Empty);
+        }
+
+        [TestCase(0f, DEFAULT_CHASE_DISTANCE, true)]
+        [TestCase(DEFAULT_CHASE_DISTANCE, 0f, true)]
+        [TestCase(0f, OUTSIDE_CHASE_DISTANCE, false)]
+        [TestCase(60f, 60f, true)]
+        [TestCase(68f, 68f, false)]
+        public void KnownEnemy_UsesTheInclusiveHorizontalCircle(float offsetX, float offsetZ, bool remainsKnown)
+        {
+            GameEntity mob = SpawnMob();
+            GameEntity player = AcquireEnemy(mob);
+            player.ReplacePosition(mob.position.Value + new float3(offsetX, 0f, offsetZ));
+
+            TickWithSight(START_TICK + DECISION_STEP);
+
+            Assert.That(mob.hasMobSight, Is.EqualTo(remainsKnown));
+            Assert.That(mob.hasMobTarget, Is.EqualTo(remainsKnown));
+
+            if (remainsKnown == false)
+                AssertStopped(mob);
+        }
+
+        [TestCase(CUSTOM_CHASE_DISTANCE, true)]
+        [TestCase(32.01f, false)]
+        public void ConfiguredChaseDistance_ChangesTheLimitUsedByTheSystems(float distance, bool remainsKnown)
+        {
+            _behaviour.WithChaseDistance(CUSTOM_CHASE_DISTANCE);
+            Assert.That(_behaviour.ChaseDistance, Is.EqualTo(CUSTOM_CHASE_DISTANCE));
+            GameEntity mob = SpawnMob();
+            GameEntity player = AcquireEnemy(mob);
+            player.ReplacePosition(mob.position.Value + new float3(0f, 0f, distance));
+
+            TickWithSight(START_TICK + DECISION_STEP);
+
+            Assert.That(mob.hasMobSight, Is.EqualTo(remainsKnown));
+            Assert.That(mob.hasMobTarget, Is.EqualTo(remainsKnown));
+        }
+
+        [Test]
+        public void KnownEnemyMoreThanNinetySixMetersAbove_IsStillSeenAndRemembered()
+        {
+            GameEntity mob = SpawnMob();
+            GameEntity player = AcquireEnemy(mob);
+            player.ReplacePosition(mob.position.Value + new float3(0f, HIGH_ABOVE, NEAR_DISTANCE));
+
+            TickWithSight(START_TICK + DECISION_STEP);
+
+            Assert.That(mob.hasMobSight, Is.True);
+            Assert.That(mob.mobSight.NetworkId, Is.EqualTo(player.networkId.Value));
+            Assert.That(mob.hasMobTarget, Is.True);
+            Assert.That(mob.mobTarget.LastSeenPosition, Is.EqualTo(player.position.Value));
+        }
+
+        [TestCase(15f, true)]
+        [TestCase(17f, false)]
+        public void UnknownEnemy_StillNeedsTheInitialSixteenMeterSightRange(float distance, bool isDiscovered)
+        {
+            GameEntity mob = SpawnMob();
+            SpawnPlayer(mob.position.Value + new float3(0f, 0f, distance));
+
+            TickWithSight(START_TICK);
+
+            Assert.That(mob.hasMobSight, Is.EqualTo(isDiscovered));
+            Assert.That(mob.hasMobTarget, Is.EqualTo(isDiscovered));
+        }
+
+        [Test]
+        public void DistantCurrentEnemy_WithANearLastSeenPoint_IsForgottenWithoutANewSight()
+        {
+            GameEntity mob = SpawnMob();
+            GameEntity player = SpawnPlayer(mob.position.Value + new float3(0f, 0f, OUTSIDE_CHASE_DISTANCE));
+            PrepareChase(mob);
+            mob.ReplaceMobTarget(player.networkId.Value, RememberedPoint(mob), START_TICK - 1u);
+
+            TickDecisionOnly(START_TICK);
+
+            Assert.That(mob.hasMobTarget, Is.False, "реальное место врага важнее старой близкой точки");
+            AssertStopped(mob);
+        }
+
+        [TestCase(TargetSource.Sight)]
+        [TestCase(TargetSource.Attacker)]
+        [TestCase(TargetSource.Pack)]
+        public void NearSourceMemory_CannotAcquireOrReacquireAnActuallyDistantEnemy(TargetSource source)
+        {
+            GameEntity pack = _packs.Create();
+            GameEntity mob = SpawnMob(pack.packId.Value);
+            GameEntity player = SpawnPlayer(mob.position.Value + new float3(0f, 0f, OUTSIDE_CHASE_DISTANCE));
+            PrepareChase(mob);
+            RememberFrom(source, mob, player, pack);
+            _alerts.Execute();
+
+            TickDecisionOnly(START_TICK);
+            Assert.That(mob.hasMobTarget, Is.False, "источник " + source + " вернул врага за пределом погони");
+            AssertStopped(mob);
+            TickDecisionOnly(START_TICK + DECISION_STEP);
+
+            Assert.That(mob.hasMobTarget, Is.False, "сохранившаяся запись не должна запускать погоню снова");
+            Assert.That(mob.hasMobIgnoredTarget, Is.False, "дистанция не требует временного игнора");
+        }
+
+        [TestCase(TargetSource.Sight)]
+        [TestCase(TargetSource.Attacker)]
+        [TestCase(TargetSource.Pack)]
+        public void NearSourceMemory_StillAcquiresAnEnemyInsideTheChaseRange(TargetSource source)
+        {
+            GameEntity pack = _packs.Create();
+            GameEntity mob = SpawnMob(pack.packId.Value);
+            GameEntity player = SpawnPlayer(mob.position.Value + new float3(0f, 0f, NEAR_DISTANCE));
+            PrepareChase(mob);
+            RememberFrom(source, mob, player, pack);
+            _alerts.Execute();
+
+            TickDecisionOnly(START_TICK);
+
+            Assert.That(mob.hasMobTarget, Is.True, "допустимый источник " + source + " перестал работать");
+            Assert.That(mob.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
+        }
+
+        [TestCase(TargetSource.Current, false)]
+        [TestCase(TargetSource.Sight, false)]
+        [TestCase(TargetSource.Pack, false)]
+        [TestCase(TargetSource.Current, true)]
+        [TestCase(TargetSource.Sight, true)]
+        [TestCase(TargetSource.Pack, true)]
+        public void AttackQueue_UsesTheLiveEnemyDistanceDespiteANearStoredPoint(TargetSource source, bool isFar)
+        {
+            GameEntity pack = _packs.Create();
+            GameEntity mob = SpawnMob(pack.packId.Value);
+            float distance = isFar ? OUTSIDE_CHASE_DISTANCE : NEAR_DISTANCE;
+            GameEntity player = SpawnPlayer(mob.position.Value + new float3(0f, 0f, distance));
+            PrepareChase(mob);
+            RememberFrom(source, mob, player, pack);
+            _capabilities.Execute();
+
+            _permissions.Execute();
+
+            Assert.That(mob.hasPackAttackPermission, Is.EqualTo(isFar == false), "очередь судила по старой точке источника " + source);
+        }
+
+        [Test]
+        public void ExistingApproachPermission_IsRevokedWhenTheActualEnemyMovesBeyondTheLimit()
+        {
+            GameEntity pack = _packs.Create();
+            GameEntity mob = SpawnMob(pack.packId.Value);
+            GameEntity player = SpawnPlayer(mob.position.Value + new float3(0f, 0f, NEAR_DISTANCE));
+            PrepareChase(mob);
+            RememberFrom(TargetSource.Current, mob, player, pack);
+            _capabilities.Execute();
+            _permissions.Execute();
+            Assert.That(mob.hasPackAttackPermission, Is.True, "сначала было настоящее разрешение на подход");
+            player.ReplacePosition(mob.position.Value + new float3(0f, 0f, OUTSIDE_CHASE_DISTANCE));
+            _contexts.game.ReplaceSimulationTick((int)(START_TICK + 1u));
+
+            _permissions.Execute();
+
+            Assert.That(mob.hasPackAttackPermission, Is.False);
+        }
+
+        [Test]
+        public void DistantKnownEnemy_DoesNotHideANewNearbyEnemyFromSight()
+        {
+            GameEntity mob = SpawnMob();
+            GameEntity oldEnemy = AcquireEnemy(mob);
+            oldEnemy.ReplacePosition(mob.position.Value + new float3(0f, 0f, OUTSIDE_CHASE_DISTANCE));
+            GameEntity nearby = SpawnPlayer(mob.position.Value + new float3(0f, 0f, NEAR_DISTANCE));
+
+            TickWithSight(START_TICK + DECISION_STEP);
+
+            Assert.That(mob.mobSight.NetworkId, Is.EqualTo(nearby.networkId.Value));
+            Assert.That(mob.mobTarget.NetworkId, Is.EqualTo(nearby.networkId.Value));
+        }
+
+        private GameEntity SpawnMob(uint packId = MobSpawn.NO_PACK)
+        {
+            GameEntity mob = _mobs.Create(_species, MobSpawn.At(new float3(0f, GROUND_HEIGHT, 0f), 0f).WithPack(packId));
+            int idle = _behaviour.IndexOfKey(MobBehaviourDefaults.IDLE);
+            mob.ReplaceMobBehaviourState(idle, START_TICK, START_TICK);
+
+            return mob;
+        }
+
+        private GameEntity SpawnPlayer(float3 feet)
+        {
+            GameEntity player = _contexts.game.CreateEntity();
+            player.AddNetworkId(_networkIds.Allocate());
+            player.isPlayer = true;
+            player.AddPosition(feet);
+            player.AddRotation(quaternion.identity);
+            player.AddCapsuleShape(PLAYER_RADIUS, CharacterRigConstants.SHAPE_HEIGHT);
+            player.AddHealth(PLAYER_HEALTH, PLAYER_HEALTH);
+            player.AddTeamId(PLAYER_TEAM);
+            player.AddCombatActionState(CombatActionStateMachine.Idle);
+            player.AddCombatStatuses(default(CombatStatusBuffer));
+
+            return player;
+        }
+
+        private GameEntity AcquireEnemy(GameEntity mob)
+        {
+            GameEntity player = SpawnPlayer(mob.position.Value + new float3(0f, 0f, NEAR_DISTANCE));
+            TickWithSight(START_TICK);
+            Assert.That(mob.hasMobSight, Is.True, "сценарий должен начинаться с настоящего обнаружения");
+            Assert.That(mob.hasMobTarget, Is.True);
+            Assert.That(mob.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
+
+            return player;
+        }
+
+        private void PrepareChase(GameEntity mob)
+        {
+            int chase = _behaviour.IndexOfKey(MobBehaviourDefaults.CHASE);
+            mob.ReplaceMobBehaviourState(chase, START_TICK, START_TICK);
+            mob.ReplaceMobMoveGoal(RememberedPoint(mob), MOVE_SPEED_SHARE, STOP_DISTANCE);
+        }
+
+        private void RememberFrom(TargetSource source, GameEntity mob, GameEntity player, GameEntity pack)
+        {
+            float3 point = RememberedPoint(mob);
+
+            switch (source)
+            {
+                case TargetSource.Current:
+                    mob.ReplaceMobTarget(player.networkId.Value, point, START_TICK - 1u);
+                    break;
+
+                case TargetSource.Sight:
+                    mob.ReplaceMobSight(player.networkId.Value, point);
+                    break;
+
+                case TargetSource.Attacker:
+                    mob.ReplaceMobAttackedBy(player.networkId.Value, point, START_TICK);
+                    break;
+
+                case TargetSource.Pack:
+                    pack.ReplacePackTarget(player.networkId.Value, point, START_TICK);
+                    break;
+            }
+        }
+
+        private void TickWithSight(uint tick)
+        {
+            _contexts.game.ReplaceSimulationTick((int)tick);
+            _capabilities.Execute();
+            _sense.Execute();
+            _alerts.Execute();
+            _permissions.Execute();
+            _decide.Execute();
+            _permissions.Cleanup();
+        }
+
+        private void TickDecisionOnly(uint tick)
+        {
+            _contexts.game.ReplaceSimulationTick((int)tick);
+            _capabilities.Execute();
+            _decide.Execute();
+        }
+
+        private void AssertStopped(GameEntity mob)
+        {
+            Assert.That(mob.hasMobMoveGoal, Is.False, "решение оставило старую цель движения");
+            Assert.That(mob.hasMobLookGoal, Is.False);
+            Assert.That(mob.hasMobAttackSelfRequest, Is.False);
+        }
+
+        private float3 RememberedPoint(GameEntity mob)
+        {
+            return mob.position.Value + new float3(0f, 0f, REMEMBERED_DISTANCE);
+        }
+
+        private CombatActionDefinition FindBite()
+        {
+            foreach (CombatActionDefinition action in _catalog.Definitions.Actions)
+            {
+                if (action != null && action.name == BITE_NAME)
+                    return action;
+            }
+
+            Assert.Fail("в стартовом каталоге нет WolfBite");
+
+            return null;
+        }
+
+        private sealed class OpenWorld : IWorld
+        {
+            public BlockType GetBlock(int3 position)
+            {
+                return IsSolid(position) ? BlockType.Stone : BlockType.Air;
+            }
+
+            public bool IsSolid(int3 position)
+            {
+                return position.y < GROUND_HEIGHT;
+            }
+
+            public bool IsResident(int3 chunkCoordinate)
+            {
+                return true;
+            }
+        }
+    }
+}

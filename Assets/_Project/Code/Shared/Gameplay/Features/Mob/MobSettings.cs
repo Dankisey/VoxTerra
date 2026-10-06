@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Какие существа есть в сессии и как долго лежит мёртвое.</summary>
-    /// <remarks>Читает сервер; клиенту из этих чисел нужен только номер вида, и он едет полем моста.</remarks>
+    /// <summary>Виды существ, отношения фракций и общие настройки жизни и поиска пути.</summary>
+    /// <remarks>Сервер снимает фракцию и отношения в компоненты при появлении существа.</remarks>
     [CreateAssetMenu(fileName = "MobSettings", menuName = "CubePG/Mobs/Mob Settings")]
     public sealed class MobSettings : ScriptableObject
     {
@@ -18,7 +18,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Every kind of creature that exists this session. A kind missing from the list does not exist for the game.")]
         [SerializeField] private List<MobSpeciesDefinition> _species = new List<MobSpeciesDefinition>();
 
+        [Header("Mob factions")]
+        [Tooltip("Faction membership is separate from player PvP teams. Players share the Players faction for all mob relations.")]
+        [SerializeField] private List<MobFactionSettings> _factions = new List<MobFactionSettings>
+        {
+            MobFactionSettings.Create(MobFaction.Players),
+            MobFactionSettings.Create(MobFaction.Creatures),
+            MobFactionSettings.Create(MobFaction.Wildlife)
+        };
+
+        [Tooltip("Mutual relations between different factions. Unlisted pairs are neutral. Existing creatures are explicitly hostile to players.")]
+        [SerializeField] private List<MobFactionPair> _factionRelations = new List<MobFactionPair>
+        {
+            MobFactionPair.Create(MobFaction.Creatures, MobFaction.Players).WithRelation(MobFactionRelation.Hostile)
+        };
+
         [Tooltip("How long a dead creature stays in the world before it disappears for everybody, in ticks. 30 ticks are one second.")]
+        [Header("Life")]
         [Min(0)] [SerializeField] private int _corpseTicks = DEFAULT_CORPSE_TICKS;
 
         [Header("Following paths")]
@@ -39,6 +55,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Min(1f)] [SerializeField] private float _debugSpawnDistance = DEFAULT_DEBUG_SPAWN_DISTANCE;
 
         public IReadOnlyList<MobSpeciesDefinition> Species => _species;
+        public IReadOnlyList<MobFactionSettings> Factions => _factions;
+        public IReadOnlyList<MobFactionPair> FactionRelations => _factionRelations;
 
         /// <summary>Сколько тиков мёртвое существо лежит, прежде чем сервер его уберёт.</summary>
         public int CorpseTicks => _corpseTicks;
@@ -48,6 +66,55 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public int RepathTicks => _repathTicks;
         public int StuckTicks => _stuckTicks;
         public float StuckDistance => _stuckDistance;
+
+        public MobFactionSettings FactionById(MobFaction faction)
+        {
+            foreach (MobFactionSettings settings in _factions)
+            {
+                if (settings != null && settings.Faction == faction)
+                    return settings;
+            }
+
+            return null;
+        }
+
+        public MobFactionRelation RelationBetween(MobFaction first, MobFaction second)
+        {
+            MobFactionSettings firstSettings = FactionById(first);
+            MobFactionSettings secondSettings = FactionById(second);
+            bool haveFactions = firstSettings != null && secondSettings != null;
+
+            if (haveFactions == false)
+                return MobFactionRelation.Hostile;
+
+            if (first == second)
+                return firstSettings.WithinFactionRelation;
+
+            foreach (MobFactionPair pair in _factionRelations)
+            {
+                if (pair != null && pair.IsBetween(first, second))
+                    return pair.Relation;
+            }
+
+            return MobFactionRelation.Neutral;
+        }
+
+        public ulong FriendlyMaskOf(MobFaction faction)
+        {
+            return MaskOf(faction, MobFactionRelation.Friendly);
+        }
+
+        public ulong HostileMaskOf(MobFaction faction)
+        {
+            return MaskOf(faction, MobFactionRelation.Hostile);
+        }
+
+        /// <summary>Заменяет данные отношений. Только для авторинга и тестов.</summary>
+        public void ApplyFactionsForAuthoring(List<MobFactionSettings> factions, List<MobFactionPair> relations)
+        {
+            _factions = new List<MobFactionSettings>(factions);
+            _factionRelations = new List<MobFactionPair>(relations);
+        }
 
         /// <summary>Вид под этим номером, или null, если такого нет.</summary>
         public MobSpeciesDefinition SpeciesById(ushort id)
@@ -72,6 +139,19 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public void SetCorpseTicksForAuthoring(int corpseTicks)
         {
             _corpseTicks = corpseTicks;
+        }
+
+        private ulong MaskOf(MobFaction faction, MobFactionRelation relation)
+        {
+            ulong mask = 0UL;
+
+            foreach (MobFactionSettings other in _factions)
+            {
+                if (other != null && RelationBetween(faction, other.Faction) == relation)
+                    mask |= MobFactionRules.BitOf(other.Faction);
+            }
+
+            return mask;
         }
     }
 }

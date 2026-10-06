@@ -18,6 +18,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             Add(systems.Get<ApplyGravitySystem>());
             Add(systems.Get<MoveWithVoxelCollisionSystem>());
             Add(systems.Get<ResolveCapsuleOverlapsSystem>());
+            Add(systems.Get<SeparatePersonalSpacesSystem>());
             Add(systems.Get<MarkGroundedSystem>());
             Add(systems.Get<MarkSwimmingSystem>());
             Add(systems.Get<DecayPendingImpulsesSystem>());

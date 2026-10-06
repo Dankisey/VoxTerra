@@ -18,11 +18,12 @@
 <tr><td>Боец</td><td>Health, Dead, TeamId, PvPEnabled, Player, Mob</td><td>Полоска здоровья, смерть, отношение к цели, вид сущности.</td></tr>
 <tr><td>Действие</td><td>CombatActionState, EquippedWeaponId, CombatModeUntilTick</td><td>Поза действия и состояние оружия.</td></tr>
 <tr><td>Эффекты и движение</td><td>CombatStatuses, CombatStats, Velocity, Grounded, Climb, Swimming, Glide</td><td>Защита, невидимость, параметры, походка, опора Stagger-позы, поза на стене, в воде и на планере.</td></tr>
-<tr><td>Моб</td><td>MobSpeciesId, CapsuleShape</td><td>Выбор тела и его размер.</td></tr>
+<tr><td>Моб</td><td>MobSpeciesId, CapsuleShape, MobFaction</td><td>Выбор тела, его размер, фракция и маски дружественных и враждебных фракций. Незаданный бит означает нейтральность; PvP-команды игроков существуют отдельно.</td></tr>
 </tbody></table></div>
 <p>Положение и поворот идут через NetworkTransform. Ввод и полный снимок владельца, данные сессии и разовые эффекты используют <a href="networking.html#channels">свои потоки</a>. Внешность, взгляд и набор способностей игрока пока остаются в SyncVar его моста.</p>
 
 <p><code>Flight</code> не имеет <code>[Replicated]</code>: постоянную целевую высоту и подъёмную силу использует только серверный MovementFeature. Летучая мышь приходит зрителю тем же путём Transform и существующих компонентов; Grounded и CombatActionState дают <a href="client.html#stagger">падение, опору крыльев, покачивание головы и кубики</a>. Дополнительного косметического сообщения для этих слоёв нет.</p>
+<p><code>PersonalSpace</code> также остаётся только на сервере, без <code>[Replicated]</code>. Его <a href="ecs.html#personal-space">мягкую дистанцию</a> разрешает серверный MovementFeature; зритель получает итоговую позицию через существующий NetworkTransform. Физическая CapsuleShape продолжает передаваться для размера тела.</p>
 
 <h2 id="spawn">Первое появление и новый наблюдатель</h2>
 <ol><li>Серверная фабрика создаёт сущность и связывает её с EntityReplicator до спавна префаба. NetworkId передаётся SyncVar самого репликатора.</li><li>На удалённом клиенте ClientEntityMirror создаёт пустую сущность с флагом ClientMirror и связывает её с репликатором.</li><li>При показе объекта новому наблюдателю сервер отправляет полный набор последних разосланных компонентов через TargetRpc. Следующий пакет изменений продолжает тот же набор.</li></ol>

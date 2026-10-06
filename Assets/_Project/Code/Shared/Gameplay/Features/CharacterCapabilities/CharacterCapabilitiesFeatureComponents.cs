@@ -9,6 +9,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
     {
     }
 
+    /// <summary>Можно доворачивать корпус к цели взгляда: курс начатого боевого действия сохраняется.</summary>
+    [Game]
+    public sealed class CanTurnToLookGoalComponent : IComponent
+    {
+    }
+
     /// <summary>Можно запросить прыжок; опору проверяет исполнитель.</summary>
     [Game]
     public sealed class CanJumpComponent : IComponent

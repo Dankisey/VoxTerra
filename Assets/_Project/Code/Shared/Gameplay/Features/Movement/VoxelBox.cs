@@ -20,19 +20,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         {
             RangeOf(position, halfWidth, height, out blockMin, out blockMax);
 
-            for (int y = blockMin.y; y <= blockMax.y; y++)
-            {
-                for (int z = blockMin.z; z <= blockMax.z; z++)
-                {
-                    for (int x = blockMin.x; x <= blockMax.x; x++)
-                    {
-                        if (world.IsSolid(new int3(x, y, z)))
-                            return true;
-                    }
-                }
-            }
+            return IsBlockedInRange(world, blockMin, blockMax);
+        }
 
-            return false;
+        /// <summary>Коробка короткого перемещения: проверяются и края тела между концами отрезка.</summary>
+        /// <remarks>Охватывающий AABB слегка завышает занятое место на диагонали; короткие отрезки ограничивают эту погрешность.</remarks>
+        public static bool IsBlockedBetween<TBlocks>(in TBlocks world, float3 from, float3 to, float halfWidth, float height)
+            where TBlocks : IBlockReader
+        {
+            RangeOf(from, halfWidth, height, out int3 fromMin, out int3 fromMax);
+            RangeOf(to, halfWidth, height, out int3 toMin, out int3 toMax);
+
+            return IsBlockedInRange(world, math.min(fromMin, toMin), math.max(fromMax, toMax));
         }
 
         /// <remarks>Щупом вниз: признак из результата перемещения у стоящего персонажа мигал бы через тик.</remarks>
@@ -51,6 +50,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 {
                     if (world.IsSolid(new int3(x, probeY, z)))
                         return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsBlockedInRange<TBlocks>(in TBlocks world, int3 blockMin, int3 blockMax)
+            where TBlocks : IBlockReader
+        {
+            for (int y = blockMin.y; y <= blockMax.y; y++)
+            {
+                for (int z = blockMin.z; z <= blockMax.z; z++)
+                {
+                    for (int x = blockMin.x; x <= blockMax.x; x++)
+                    {
+                        if (world.IsSolid(new int3(x, y, z)))
+                            return true;
+                    }
                 }
             }
 

@@ -8,7 +8,7 @@ CubePG — кооперативная action-RPG в бесконечном из�
 
 Общий мир позволяет только разрушение блоков; строительство — на личном острове, отдельном инстансе. Инстансы требуются до MVP; их положение в M17 после MVP расходится с этим требованием. Срок требует согласования, см. [debts.md](.codex/docs/debts.md). Геймплейный замысел — [concept.md](.codex/docs/concept.md), стек и версии — [project-setup.md](.codex/rules/project-setup.md).
 
-M1–M6 приняты. M7 открыта: шаги 1–7 сделаны, контрольная точка 2 принята 2026-10-02; ручные проверки шага 5 ждут пользователя. Шаг 6а, плавание, принят 2026-10-04. Шаг 6б, планер, принят 2026-10-05. Шаг 7 и КП3 приняты 2026-10-06. Следующая работа — шаг 8, стая, [плана M7](.codex/docs/plan-11-mobs-and-ai.md). За M7 идёт M8, крупный монстр. История — [milestones-done.md](.codex/docs/milestones-done.md), остаток — [debts.md](.codex/docs/debts.md).
+M1–M6 приняты. M7 открыта: шаги 1–8 сделаны, контрольная точка 2 принята 2026-10-02; ручные проверки шага 5 ждут пользователя. Шаг 6а, плавание, принят 2026-10-04. Шаг 6б, планер, принят 2026-10-05. Шаг 7, КП3 и шаг 8, стая, приняты 2026-10-06. Следующая работа — шаг 9, спавн и жизнь, [плана M7](.codex/docs/plan-11-mobs-and-ai.md). За M7 идёт M8, крупный монстр. История — [milestones-done.md](.codex/docs/milestones-done.md), остаток — [debts.md](.codex/docs/debts.md).
 
 ## Обязательные ограничения
 
@@ -60,7 +60,7 @@ Codex не подгружает frontmatter paths автоматически. П
 | Settings, Definition, Catalog, генераторы контента | [content-configs.md](.codex/rules/content-configs.md) |
 | Movement, Capsule, VoxelBox, форма игрока | [movement.md](.codex/rules/movement.md) |
 | Navigation: поиск пути, граф связности, настройки пути мобов | [navigation.md](.codex/rules/navigation.md) |
-| AI мобов: граф поведения, зрение, память о враге, дом, инспектор кирпичей | [mob-behaviour.md](.codex/rules/mob-behaviour.md) |
+| AI мобов: граф поведения, зрение, память о враге, дом, стая и очередь атаки, инспектор кирпичей | [mob-behaviour.md](.codex/rules/mob-behaviour.md) |
 | World, Chunk/Voxel/Block, world art/settings | [voxel-world.md](.codex/rules/voxel-world.md) |
 | Characters/Creatures, арматуры, части, локомоция | [character-presentation.md](.codex/rules/character-presentation.md) |
 | Боевые позы, оружие, эффекты, камера/прицел | [combat-presentation.md](.codex/rules/combat-presentation.md) |

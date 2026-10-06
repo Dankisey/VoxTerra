@@ -15,6 +15,17 @@ MonoBehaviour:
   _species:
   - {fileID: 11400000, guid: be00056c6556fb047b74012b0aa68226, type: 2}
   - {fileID: 11400000, guid: 42e4453a547a26540852ca148a36bb52, type: 2}
+  _factions:
+  - _faction: 1
+    _withinFactionRelation: 0
+  - _faction: 2
+    _withinFactionRelation: 0
+  - _faction: 3
+    _withinFactionRelation: 0
+  _factionRelations:
+  - _first: 3
+    _second: 1
+    _relation: 2
   _corpseTicks: 60
   _repathDistance: 1.5
   _repathTicks: 10

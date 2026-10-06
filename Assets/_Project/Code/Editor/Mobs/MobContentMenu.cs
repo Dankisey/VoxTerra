@@ -56,12 +56,18 @@ namespace _Project.Code.Editor.Mobs
         private const string BAT_NAME = "Bat";
         private const ushort WOLF_SPECIES_ID = 1;
         private const ushort BAT_SPECIES_ID = 2;
+        private const int WOLF_TYPICAL_BOX_WIDTH = 1;
+        private const int WOLF_TYPICAL_BOX_HEIGHT = 2;
+        private const int BAT_TYPICAL_BOX_WIDTH = 1;
+        private const int BAT_TYPICAL_BOX_HEIGHT = 1;
         private const float BAT_RADIUS = 0.35f;
         private const float BAT_HEIGHT = 0.75f;
+        private const float BAT_PERSONAL_SPACE_RADIUS = 0.6f;
         private const float BAT_HOVER_HEIGHT = 1.5f;
         private const float BAT_VERTICAL_SPEED = 3f;
         private const float BAT_VERTICAL_ACCELERATION = 12f;
         private const float NO_JUMP = 0f;
+        private const int BAT_PACK_ATTACK_LIMIT = 5;
 
         // Мышь по модели: крылья ±1.53 м поперёк курса, тело на 0.03–0.56 м над ступнями (замер 2026-10-05).
         private const float BAT_HITBOX_RADIUS = 0.35f;
@@ -150,6 +156,8 @@ namespace _Project.Code.Editor.Mobs
             if (wolf == null)
             {
                 wolf = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
+                wolf.WithFaction(MobFaction.Creatures);
+                wolf.WithTypicalBox(WOLF_TYPICAL_BOX_WIDTH, WOLF_TYPICAL_BOX_HEIGHT);
                 AssetDatabase.CreateAsset(wolf, WOLF_PATH);
             }
 
@@ -167,9 +175,13 @@ namespace _Project.Code.Editor.Mobs
             if (bat == null)
             {
                 bat = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
+                bat.WithFaction(MobFaction.Creatures);
+                bat.WithTypicalBox(BAT_TYPICAL_BOX_WIDTH, BAT_TYPICAL_BOX_HEIGHT);
                 bat.ApplyBodyForAuthoring(BAT_RADIUS, BAT_HEIGHT);
+                bat.ApplyPersonalSpaceForAuthoring(BAT_PERSONAL_SPACE_RADIUS);
                 bat.ApplyFlightForAuthoring(BAT_HOVER_HEIGHT, BAT_VERTICAL_SPEED, BAT_VERTICAL_ACCELERATION);
                 bat.ApplyJumpSpeedForAuthoring(NO_JUMP);
+                bat.WithPackAttackLimit(BAT_PACK_ATTACK_LIMIT);
                 bat.ApplyLyingHitboxForAuthoring(BAT_HITBOX_RADIUS, BAT_HITBOX_LENGTH, BAT_HITBOX_CENTER_HEIGHT, BAT_HITBOX_FORWARD_OFFSET, ACROSS_BODY);
                 AssetDatabase.CreateAsset(bat, BAT_PATH);
             }

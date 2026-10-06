@@ -1,8 +1,9 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Союзники — одинаковый <c>TeamId</c>; сущность без команды не союзник никому.</summary>
+    /// <summary>Сторону моба определяют фракции, сторону двух игроков — их отдельные команды PvP.</summary>
     /// <remarks>
     /// Фильтр PvP считает край наоборот — без команды урон между игроками блокируется. Там умолчание
     /// «не бить, пока непонятно», здесь — «не считать союзником того, про кого ничего не известно».
@@ -17,7 +18,25 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             if (left == right)
                 return true;
 
+            bool isBetweenPlayers = left.isPlayer && right.isPlayer;
+
+            if (isBetweenPlayers == false && MobFactionRules.TryGetRelation(left, right, out MobFactionRelation relation))
+                return relation == MobFactionRelation.Friendly;
+
             return left.hasTeamId && right.hasTeamId && AreAllies(left.teamId.Value, right.teamId.Value);
+        }
+
+        public static bool AreEnemies(GameEntity source, GameEntity target)
+        {
+            if (source == target)
+                return false;
+
+            bool isBetweenPlayers = source != null && target != null && source.isPlayer && target.isPlayer;
+
+            if (isBetweenPlayers == false && MobFactionRules.TryGetRelation(source, target, out MobFactionRelation relation))
+                return relation == MobFactionRelation.Hostile;
+
+            return AreAllies(source, target) == false;
         }
 
         /// <summary>Та же проверка для тех, кто знает команды из полей моста, а не из сущностей.</summary>
@@ -31,9 +50,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             if (side == CombatTargetSide.Everyone)
                 return true;
 
-            bool areAllies = AreAllies(source, candidate);
-
-            return side == CombatTargetSide.Allies ? areAllies : areAllies == false;
+            return side == CombatTargetSide.Allies ? AreAllies(source, candidate) : AreEnemies(source, candidate);
         }
     }
 }

@@ -79,9 +79,10 @@
     <p><code>GameplayBootstrap</code> собирает фичи через <code>SystemsFactory</code>. Текущий порядок:</p>
     <pre><code>SimulationTick → CharacterCapabilities → Mob → CharacterCapabilities
 → Movement → Dodge → Ability → CombatAction → Projectile → Zone
-→ Status → Stats → CombatEffects → Health → CharacterCapabilities
-→ MobServer → NetworkSync</code></pre>
-    <p>Источники эффектов идут перед статусами и статами, процессоры эффектов — перед здоровьем. <code>Mob</code> двигает фазы уже начатого действия до движения тела; инструкции исполняются после него. <code>CharacterCapabilities</code> выводит разрешения трижды одним экземпляром системы: до фаз мобов, после них перед движением и после здоровья. Это позволяет двигаться сразу после истёкшего прерывания. <code>MobServer</code> принимает позднее решение о новом действии по обновлённым разрешениям и убирает истёкшие трупы. <code>NetworkSync</code> завершает проход: записывает Transform и отправляет косметические события. Репликация компонентов выполняется отдельной обёрткой после симуляции. Состав систем — <a href="ecs.html#features">на странице ECS</a>.</p>
+→ Breath → Status → Stats → CombatEffects → Health → CharacterCapabilities
+→ MobPerception → Pack → MobBehaviour → MobServer
+→ Navigation → MobSteering → NetworkSync</code></pre>
+    <p>Источники эффектов идут перед статусами и статами, процессоры эффектов — перед здоровьем. <code>Mob</code> двигает фазы уже начатого действия до движения тела; инструкции исполняются после него. <code>CharacterCapabilities</code> выводит разрешения трижды одним экземпляром системы: до фаз мобов, после них перед движением и после здоровья. Это позволяет двигаться сразу после истёкшего прерывания. Поздний проход <code>MobPerception → Pack → MobBehaviour</code> обновляет восприятие, оповещает стаю и выдаёт очередь атаки, затем принимает решение по свежим данным; <code>MobServer</code> убирает истёкшие трупы. Поиск пути и рулёжка исполняют намерение движения. <code>NetworkSync</code> завершает проход: записывает Transform и отправляет косметические события. Репликация компонентов выполняется отдельной обёрткой после симуляции. Состав систем — <a href="ecs.html#features">на странице ECS</a>, правила очереди — <a href="server.html#packs">в описании стаи</a>.</p>
 
     <p>Серверный <a href="ecs.html#flight">Flight моба</a> — часть движения при фиксированном тике: постоянная высота, ограниченное ускорение, гравитация при Stagger. Клиентское <a href="client.html#stagger">прерывание</a> — слои костей, кубики и следы по существующим действию, смерти и Grounded. Посадка персонажа и опоры мыши меняют модель; серверные корень и форма от позы не меняются. Headless не создаёт эти сервисы отображения.</p>
 

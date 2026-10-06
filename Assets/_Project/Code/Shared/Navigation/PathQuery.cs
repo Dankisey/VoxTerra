@@ -11,11 +11,16 @@ namespace _Project.Code.Shared.Navigation
 
         public float3 GoalFeet;
 
-        /// <summary>Сколько клеток поиск может просмотреть, прежде чем сдаться.</summary>
+        /// <summary>Бюджет клеток A* или проверок коротких отрезков воздушного хода.</summary>
         public int MaxVisitedNodes;
 
         /// <summary>Записывать просмотренные клетки — для отладки, в игре не нужно.</summary>
         public bool RecordsVisitedCells;
+
+        /// <summary>Летящее тело сначала ищет свободный ход к заданной высоте, без опоры.</summary>
+        public bool IsFlying;
+
+        public float FlightHeight;
 
         public static PathQuery Create(PathAgent agent, float3 startFeet, float3 goalFeet, int maxVisitedNodes)
         {
@@ -32,6 +37,15 @@ namespace _Project.Code.Shared.Navigation
         {
             PathQuery query = this;
             query.RecordsVisitedCells = true;
+
+            return query;
+        }
+
+        public PathQuery WithFlight(float height)
+        {
+            PathQuery query = this;
+            query.IsFlying = true;
+            query.FlightHeight = height;
 
             return query;
         }

@@ -5,7 +5,7 @@ namespace _Project.Code.Shared.AI
     /// <summary>Что существо решило: в каком оно теперь состоянии, куда идти, бить ли и помнить ли врага.</summary>
     /// <remarks>
     /// Решение — намерение, а не действие: его переводит в запросы система решений. Пустое решение
-    /// ничего не меняет — существо продолжает идти туда же, куда шло.
+    /// движения ничего не меняет — существо продолжает идти туда же, куда шло. Взгляд задаётся заново при каждом решении.
     /// </remarks>
     public struct MobDecision
     {
@@ -23,6 +23,10 @@ namespace _Project.Code.Shared.AI
 
         /// <summary>На каком расстоянии от цели можно остановиться, метры.</summary>
         public float StopDistance;
+
+        public bool HasLookGoal;
+        public float3 LookGoal;
+        public bool LooksWhileMoving;
 
         public bool WantsAttack;
 
@@ -55,6 +59,19 @@ namespace _Project.Code.Shared.AI
         public void Stop()
         {
             Move = MobMoveOrder.Stop;
+        }
+
+        public void LookAt(float3 point)
+        {
+            HasLookGoal = true;
+            LookGoal = point;
+            LooksWhileMoving = true;
+        }
+
+        public void LookAtWhenStopped(float3 point)
+        {
+            LookAt(point);
+            LooksWhileMoving = false;
         }
 
         public void Attack(float yaw)

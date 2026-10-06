@@ -58,6 +58,7 @@ public partial class Contexts {
 
     public const string NetworkId = "NetworkId";
     public const string OwnerConnectionId = "OwnerConnectionId";
+    public const string PackId = "PackId";
 
     [Entitas.CodeGeneration.Attributes.PostConstructor]
     public void InitializeEntityIndices() {
@@ -70,6 +71,11 @@ public partial class Contexts {
             OwnerConnectionId,
             game.GetGroup(GameMatcher.OwnerConnectionId),
             (e, c) => ((_Project.Code.Shared.EntitasCore.Common.OwnerConnectionIdComponent)c).Value));
+
+        game.AddEntityIndex(new Entitas.PrimaryEntityIndex<GameEntity, uint>(
+            PackId,
+            game.GetGroup(GameMatcher.PackId),
+            (e, c) => ((_Project.Code.Shared.Gameplay.Features.Pack.PackIdComponent)c).Value));
     }
 }
 
@@ -81,6 +87,10 @@ public static class ContextsExtensions {
 
     public static GameEntity GetEntityWithOwnerConnectionId(this GameContext context, int Value) {
         return ((Entitas.PrimaryEntityIndex<GameEntity, int>)context.GetEntityIndex(Contexts.OwnerConnectionId)).GetEntity(Value);
+    }
+
+    public static GameEntity GetEntityWithPackId(this GameContext context, uint Value) {
+        return ((Entitas.PrimaryEntityIndex<GameEntity, uint>)context.GetEntityIndex(Contexts.PackId)).GetEntity(Value);
     }
 }
 //------------------------------------------------------------------------------

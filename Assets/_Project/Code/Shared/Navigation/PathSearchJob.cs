@@ -62,6 +62,14 @@ namespace _Project.Code.Shared.Navigation
             Waypoints.Clear();
 
             PathSearchSummary summary = default(PathSearchSummary);
+
+            if (TryWriteFlightPath(ref summary))
+            {
+                Summary.Value = summary;
+
+                return;
+            }
+
             PathAgent agent = Query.Agent;
             PathCellFacts<ChunkBlockReader> cells = new PathCellFacts<ChunkBlockReader>(Blocks, agent, Facts);
 
@@ -97,6 +105,29 @@ namespace _Project.Code.Shared.Navigation
 
             PathSmoother.Smooth(Blocks, agent, Cells, Moves, Waypoints);
             Summary.Value = summary;
+        }
+
+        private bool TryWriteFlightPath(ref PathSearchSummary summary)
+        {
+            if (Query.IsFlying == false)
+                return false;
+
+            float lowerHeight = math.min(Query.StartFeet.y, Query.FlightHeight);
+            float3 from = new float3(Query.StartFeet.x, lowerHeight, Query.StartFeet.z);
+            float3 to = new float3(Query.GoalFeet.x, lowerHeight, Query.GoalFeet.z);
+            PathAgent clearanceAgent = Query.Agent;
+            clearanceAgent.Height += math.abs(Query.StartFeet.y - Query.FlightHeight);
+
+            if (FlightPath.TryFindEnd(Blocks, clearanceAgent, from, to, Query.MaxVisitedNodes, out float3 checkedEnd) == false)
+                return false;
+
+            float3 end = new float3(checkedEnd.x, Query.FlightHeight, checkedEnd.z);
+            Waypoints.Add(new PathWaypoint { Feet = Query.StartFeet, Move = PathMove.Walk });
+            Waypoints.Add(new PathWaypoint { Feet = end, Move = PathMove.Walk });
+            summary.ReachesGoal = math.all(checkedEnd.xz == to.xz);
+            summary.Failure = summary.ReachesGoal ? PathFailure.None : PathFailure.NodeLimit;
+
+            return true;
         }
 
         /// <remarks>

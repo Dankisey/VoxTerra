@@ -31,7 +31,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             GameEntity attacker = LivingEntityFinder.Find(_game, request.SourceNetworkId);
             bool canNotice = mob != null && mob.hasMobBehaviourState && attacker != null && attacker.hasPosition;
 
-            if (canNotice == false || TeamRelation.AreAllies(mob, attacker))
+            if (canNotice == false || TeamRelation.AreEnemies(mob, attacker) == false)
                 return;
 
             uint tick = (uint)_game.simulationTick.Value;

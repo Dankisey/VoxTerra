@@ -59,7 +59,7 @@ namespace _Project.Code.Tests.AI
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_species);
             _networkIds = new NetworkIdAllocator(_world.Contexts);
-            _mobs = new MobEntityFactory(_world.Contexts, _networkIds, _catalog);
+            _mobs = new MobEntityFactory(_world.Contexts, _networkIds, _catalog, _settings);
 
             MobBrain brain = new MobBrain();
             _systems = new Systems();
@@ -182,6 +182,23 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.hasMobTarget, Is.True, "ударившего обязан запомнить");
             Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
             Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.CHASE));
+        }
+
+        [TestCase(MobFactionRelation.Neutral)]
+        [TestCase(MobFactionRelation.Friendly)]
+        public void DamageFromAPeacefulFaction_DoesNotBecomeAnEnemy(MobFactionRelation relation)
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity player = CreatePlayer(0.5f, -6.5f);
+            ulong friendly = relation == MobFactionRelation.Friendly ? MobFactionRules.BitOf(MobFaction.Players) : 0UL;
+            wolf.ReplaceMobFaction(MobFaction.Creatures, friendly, 0UL);
+            GameEntity hit = Hit(wolf, player, isIndirect: false);
+            RunTicks(1);
+            hit.Destroy();
+            RunTicks(TICKS_TO_REACT, START_TICK + 1u);
+
+            Assert.That(wolf.hasMobAttackedBy, Is.False);
+            Assert.That(wolf.hasMobTarget, Is.False);
         }
 
         [Test]

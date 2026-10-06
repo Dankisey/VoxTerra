@@ -76,7 +76,8 @@ namespace _Project.Code.Tests.Movement
             _systems.Add(new ApplyJumpSystem(Contexts));
             _systems.Add(new ApplyGravitySystem(Contexts, this, MovementSettings));
             _systems.Add(new MoveWithVoxelCollisionSystem(Contexts, this, MovementSettings));
-            _systems.Add(new ResolveCapsuleOverlapsSystem(Contexts, MovementSettings));
+            _systems.Add(new ResolveCapsuleOverlapsSystem(Contexts, this, MovementSettings));
+            _systems.Add(new SeparatePersonalSpacesSystem(Contexts, this, MovementSettings));
             _systems.Add(new MarkGroundedSystem(Contexts, this));
             _systems.Add(new MarkSwimmingSystem(Contexts, this, MovementSettings));
             _systems.Add(new DecayPendingImpulsesSystem(Contexts, MovementSettings));

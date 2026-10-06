@@ -19,6 +19,7 @@ namespace _Project.Code.Editor.Mobs
         public const string RETURN_HOME = "Return Home";
         public const string FIND_WAY = "Look For A Way";
         public const string GIVE_UP = "Give Up";
+        public const string WAIT_ATTACK = "Wait For Attack";
 
         private const int IDLE_PERIOD_TICKS = 10;
         private const int WANDER_PERIOD_TICKS = 10;
@@ -27,6 +28,7 @@ namespace _Project.Code.Editor.Mobs
         private const int RETURN_PERIOD_TICKS = 10;
         private const int FIND_WAY_PERIOD_TICKS = 10;
         private const int GIVE_UP_PERIOD_TICKS = 10;
+        private const int WAIT_ATTACK_PERIOD_TICKS = 3;
 
         /// <summary>Сколько волк ищет путь к недостижимому врагу, прежде чем сдаться: 20 с (пользователь 2026-10-05).</summary>
         private const int FIND_WAY_TICKS = 600;
@@ -87,6 +89,7 @@ namespace _Project.Code.Editor.Mobs
                     ChaseActivityData.Create(CLOSE_IN_DISTANCE),
                     MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
                     MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
                     MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(BITE_REACH)),
                     MobTransitionData.To(FIND_WAY, new TargetOutOfReachConditionData())
                 )
@@ -96,6 +99,7 @@ namespace _Project.Code.Editor.Mobs
                     AttackActivityData.Create(BITE_REACH, CLOSE_IN_DISTANCE),
                     MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
                     MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
                     MobTransitionData.To(CHASE, TargetWithinConditionData.Create(LEAVE_ATTACK_DISTANCE).WithInvertedAnswer())
                 )
                     .WithDecisionPeriodTicks(ATTACK_PERIOD_TICKS),
@@ -104,6 +108,7 @@ namespace _Project.Code.Editor.Mobs
                     FindWayActivityData.Create(FIND_WAY_STEP_TICKS, FIND_WAY_RADIUS),
                     MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
                     MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
                     MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(BITE_REACH)),
                     MobTransitionData.To(CHASE, new TargetInReachConditionData()),
                     MobTransitionData.To(GIVE_UP, TimeInStateConditionData.Create(FIND_WAY_TICKS, FIND_WAY_TICKS))
@@ -120,7 +125,15 @@ namespace _Project.Code.Editor.Mobs
                     ReturnHomeActivityData.Create(returnHomeShield),
                     MobTransitionData.To(IDLE, new ArrivedConditionData())
                 )
-                    .WithDecisionPeriodTicks(RETURN_PERIOD_TICKS)
+                    .WithDecisionPeriodTicks(RETURN_PERIOD_TICKS),
+                MobStateData.Create(
+                    WAIT_ATTACK,
+                    new WaitForAttackActivityData(),
+                    MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
+                    MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                    MobTransitionData.To(CHASE, new HasAttackPermissionConditionData())
+                )
+                    .WithDecisionPeriodTicks(WAIT_ATTACK_PERIOD_TICKS)
             );
         }
     }

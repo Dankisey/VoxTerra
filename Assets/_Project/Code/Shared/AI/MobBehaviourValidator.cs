@@ -26,6 +26,13 @@ namespace _Project.Code.Shared.AI
                 return;
             }
 
+            bool hasValidChaseDistance = behaviour.ChaseDistance > 0f
+                && float.IsNaN(behaviour.ChaseDistance) == false
+                && float.IsInfinity(behaviour.ChaseDistance) == false;
+
+            if (hasValidChaseDistance == false)
+                errors.Add(owner + ": дальность погони должна быть положительным конечным числом");
+
             HashSet<string> keys = new HashSet<string>();
 
             for (int i = 0; i < behaviour.StateCount; i++)

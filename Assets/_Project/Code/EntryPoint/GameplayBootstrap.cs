@@ -15,6 +15,7 @@ using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 using _Project.Code.Shared.Gameplay.Features.MobSteering;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Navigation;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.Features.SimulationTick;
 using _Project.Code.Shared.Gameplay.Features.Stats;
@@ -74,6 +75,8 @@ namespace _Project.Code.EntryPoint
                 _systems.Get<CombatEffectsFeature>(),
                 _systems.Get<HealthFeature>(),
                 capabilities,
+                _systems.Get<MobPerceptionFeature>(),
+                _systems.Get<PackFeature>(),
                 _systems.Get<MobBehaviourFeature>(),
                 _systems.Get<MobServerFeature>(),
                 _systems.Get<NavigationFeature>(),

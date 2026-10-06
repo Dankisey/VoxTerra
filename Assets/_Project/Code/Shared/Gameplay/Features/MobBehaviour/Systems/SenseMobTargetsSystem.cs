@@ -12,8 +12,10 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
     /// <summary>Смотрит глазами существ, которым пора решать: кого из врагов видно.</summary>
     /// <remarks>
-    /// Враг виден, если он в пределах дальности, в конусе обзора по курсу корпуса и между глазами
-    /// нет твёрдого блока. Невидимого не видно вовсе — проверка до выбора (<see cref="CombatInvisibility.IsHidden"/>).
+    /// Нового врага замечает в пределах дальности и конуса обзора. Текущую цель удерживает открытым лучом
+    /// до головы, груди или ног, без конуса, в пределах горизонтальной дальности погони.
+    /// Невидимого не видно вовсе — проверка до выбора
+    /// (<see cref="CombatInvisibility.IsHidden"/>).
     /// Того, на кого существо уже охотится, оно предпочитает ближайшему: иначе прыгало бы между
     /// двумя игроками. Остальных берёт ближайшего, равные расстояния — меньший <c>NetworkId</c>.
     /// Смотрит только к сроку решения: луч по вокселям — самое дорогое в поведении.
@@ -62,16 +64,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                     GameMatcher.MobBehaviourState,
                     GameMatcher.Position,
                     GameMatcher.Rotation,
-                    GameMatcher.CapsuleShape,
-                    GameMatcher.TeamId
+                    GameMatcher.CapsuleShape
                 )
                 .NoneOf(GameMatcher.Dead)
             );
             _candidates = _game.GetGroup(GameMatcher.AllOf(
                     GameMatcher.NetworkId,
                     GameMatcher.Position,
-                    GameMatcher.CapsuleShape,
-                    GameMatcher.TeamId
+                    GameMatcher.CapsuleShape
                 )
                 .NoneOf(GameMatcher.Dead)
             );
@@ -149,20 +149,28 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
         private bool IsSeen(GameEntity mob, GameEntity candidate, MobBehaviourDefinition behaviour, uint tick)
         {
-            bool isEnemy = candidate != mob && TeamRelation.AreAllies(mob, candidate) == false;
+            bool isEnemy = TeamRelation.AreEnemies(mob, candidate);
 
             if (isEnemy == false || CombatInvisibility.IsHidden(candidate, _definitions, tick))
                 return false;
 
+            if (MobChaseRange.IsWithinDistance(mob, candidate, behaviour) == false)
+                return false;
+
             float3 eye = EyeOf(mob);
-            float3 towardsMiddle = PointOn(candidate, BODY_MIDDLE_SHARE) - eye;
-            float distance = math.length(towardsMiddle);
+            bool isKnownTarget = mob.hasMobTarget && candidate.networkId.Value == mob.mobTarget.NetworkId;
 
-            if (distance > behaviour.SightDistance)
-                return false;
+            if (isKnownTarget == false)
+            {
+                float3 towardsMiddle = PointOn(candidate, BODY_MIDDLE_SHARE) - eye;
+                float distance = math.length(towardsMiddle);
 
-            if (IsInView(mob, towardsMiddle, distance, behaviour.SightAngleDegrees) == false)
-                return false;
+                if (distance > behaviour.SightDistance)
+                    return false;
+
+                if (IsInView(mob, towardsMiddle, distance, behaviour.SightAngleDegrees) == false)
+                    return false;
+            }
 
             foreach (float share in LookHeightShares)
             {

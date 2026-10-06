@@ -4,7 +4,7 @@
 <title>Карта проекта — CubePG</title><link rel="stylesheet" href="assets/styles.css"><script defer src="assets/site.js"></script></head>
 <body><div class="shell"><aside class="sidebar"><a class="brand" href="index.html"><strong>CubePG</strong><span>техническая документация</span></a><nav id="site-nav" aria-label="Разделы документации"></nav></aside>
 <main class="content"><article class="page">
-  <section class="hero"><p class="eyebrow">Код, сцена и ассеты</p><h1>Карта проекта</h1><p class="lead">Стек, точки входа, сборки и маршруты к конкретному поведению. Состояние сверено с кодом и ассетами на 2026-10-02.</p><div class="meta-row"><span class="tag">Unity 6000.3.22f1</span><span class="tag warn">M7 открыта</span><span class="tag">Сайт: <span data-updated></span></span></div></section>
+  <section class="hero"><p class="eyebrow">Код, сцена и ассеты</p><h1>Карта проекта</h1><p class="lead">Стек, точки входа, сборки и маршруты к конкретному поведению. Состояние сверено с кодом и ассетами на 2026-10-06.</p><div class="meta-row"><span class="tag">Unity 6000.3.22f1</span><span class="tag warn">M7 открыта</span><span class="tag">Сайт: <span data-updated></span></span></div></section>
 
   <h2>Технологии</h2>
   <div class="table-wrap"><table><thead><tr><th>Область</th><th>Решение</th><th>Версия / роль</th></tr></thead><tbody>
@@ -92,11 +92,11 @@
   </tbody></table></div>
 
   <h2>Проверки и инструменты</h2>
-  <div class="status-line"><strong>Тесты</strong><span>Последний зафиксированный полный прогон — 826/826 edit-mode, 31.59 с, 2026-10-02; failed/skipped/inconclusive = 0.</span></div>
-  <div class="status-line"><strong>Windows-сборка</strong><span>Windows Development x64: <code>Builds/CubePG.exe</code> успешно собрана 2026-10-02, <strong>190212443 байт</strong>, ошибок сборки 0. Два предупреждения: пустой id профиля Addressables (ProfileValueReference) и отсутствие RuntimePipelineConfig у моста Pipeline. Вид двух Stagger-поз принят; второй клиент и сложный рельеф ещё не проверены.</span></div>
+  <div class="status-line"><strong>Тесты</strong><span>Полный Unity EditMode — 1189/1189, failed/skipped = 0, 23.55 с, 2026-10-06.</span></div>
+  <div class="status-line"><strong>Windows-сборка</strong><span>Windows Development x64: <code>Builds/CubePG.exe</code> успешно собрана 2026-10-06, <strong>191340650 байт</strong>, свежие Shared/Server DLL от 18:57:28 МСК с правками размещения и личной дистанции. Ошибок 0; два прежних предупреждения: Addressables ProfileValueReference и NoRuntimePipelineConfig. На живом хосте у 12 волков исходно занятых форм и заблокированных образцов 0 за 120 тиков (119 наблюдений), максимум K — 3. Проверка стаи глазами и отдельный клиент ещё требуются; полноценный бой мышей ждёт подстройки высоты на шаге 10.</span></div>
   <div class="status-line"><strong>Jenny</strong><span><code>./Jenny-Gen.bat doctor</code> и <code>./Jenny-Gen.bat gen</code> после первой Unity-компиляции компонентов.</span></div>
   <div class="status-line"><strong>Editor control</strong><span>Unity CLI 1.0.0-beta.8, пакет <code>com.unity.pipeline</code> 0.8.0-exp.1; CoplayDev Unity MCP 10.0.0 через stdio.</span></div>
-  <div class="status-line"><strong>Текущая веха</strong><span>M7 открыта: шаги 1–6 сделаны, КП2 принята 2026-10-02. Волколак и Bat в симуляции и сети; F2 ставит наземного, Shift+F2 — летающего моба перед игроком; временная система кусает ближайшего живого врага в досягаемости, пропуская невидимых. Поиск пути и граф связности (<code>Shared/Navigation/</code>, <code>NavigationFeature</code>) готовы; движение по пути, поведение, стаи и лагеря запланированы.</span></div>
+  <div class="status-line"><strong>Текущая веха</strong><span>M7 открыта: шаги 1–8 сделаны, КП3 принята 2026-10-06. Мобы живут в серверной симуляции и сети; восприятие, <a href="server.html#packs">стая</a> и граф поведения решают о движении и атаках. F1 запрашивает 12 волков, Shift+F1 — 12 мышей; Ctrl+F2 показывает путь и очередь. Стая ещё требует ручной проверки: <a href="server.html#spawn-placement">появление у ступеней</a>, отсутствие скачков и <a href="ecs.html#personal-space">мягкая дистанция</a> на площадке и в узком проходе. Остаток шага 5 также открыт. Следующий шаг 9 — спавн и жизнь; естественных лагерей и памяти выбитого пока нет.</span></div>
 
   <h2>Что пока не решено</h2>
   <p>Открыты полный набор классов и контента, числа прогрессии, структуры POI на границах чанков, источник строительных блоков острова, ограничения телепорта, размер региона и карта, дальний LOD, серверные бюджеты, доставка билдов, NAT/matchmaking и хранение мира. Текущая частота — 30 Гц; возможный пересмотр зависит от нагрузки. Состав MVP расходится с порядком POI/чекпойнта в M15 и островов в M17; развилки ещё не согласованы.</p>

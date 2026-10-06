@@ -71,6 +71,15 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         public float StopDistance;
     }
 
+    /// <summary>Куда существо смотрит независимо от направления своего шага.</summary>
+    /// <remarks>Пишет только <c>DecideMobBehaviourSystem</c>; поворот остаётся у системы движения.</remarks>
+    [Game]
+    public sealed class MobLookGoalComponent : IComponent
+    {
+        public float3 Point;
+        public bool WhileMoving;
+    }
+
     /// <summary>Существо дошло до точки, куда шло, или ближе подойти нельзя.</summary>
     /// <remarks>Флаг рулёжки: его ставит и снимает она, поведение только читает.</remarks>
     [Game]

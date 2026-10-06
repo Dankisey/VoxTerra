@@ -1,0 +1,47 @@
+using Entitas;
+using Entitas.CodeGeneration.Attributes;
+using Unity.Mathematics;
+
+namespace _Project.Code.Shared.Gameplay.Features.Pack
+{
+    /// <summary>Серверная сущность стаи; номер берётся из общего серверного счётчика.</summary>
+    [Game]
+    public sealed class PackIdComponent : IComponent
+    {
+        [PrimaryEntityIndex] public uint Value;
+    }
+
+    /// <summary>Последнее настоящее наблюдение врага участником стаи.</summary>
+    [Game]
+    public sealed class PackTargetComponent : IComponent
+    {
+        public uint NetworkId;
+        public float3 Position;
+        public uint SeenAtTick;
+    }
+
+    /// <summary>Исходная стая моба при изменении состава этого тика; её память ещё доступна до Cleanup.</summary>
+    /// <remarks>Value — прежний PackId. Ставит и снимает только AssignMobPacksSystem.</remarks>
+    [Game]
+    public sealed class MobPackChangedEventComponent : IComponent
+    {
+        public uint Value;
+    }
+
+    /// <summary>Общая очередь стаи; следующий круг начинается после Value, последнего NetworkId.</summary>
+    [Game]
+    public sealed class PackAttackCursorComponent : IComponent
+    {
+        public uint Value;
+        public uint PackId;
+    }
+
+    /// <summary>Место моба в очереди: подход и всё действие удерживают одно разрешение.</summary>
+    [Game]
+    public sealed class PackAttackPermissionComponent : IComponent
+    {
+        public uint TargetNetworkId;
+        public uint GrantedAtTick;
+        public bool HasStarted;
+    }
+}

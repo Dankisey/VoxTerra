@@ -46,6 +46,7 @@ namespace _Project.Code.Tests.Combat
         private CombatActionDefinition _bite;
         private MobSpeciesDefinition _species;
         private NetworkIdAllocator _networkIds;
+        private MobSettings _mobSettings;
         private MobEntityFactory _mobs;
         private ResolveCharacterCapabilitiesSystem _capabilities;
         private Systems _systems;
@@ -60,7 +61,8 @@ namespace _Project.Code.Tests.Combat
             _bite = FindBaselineAction(WOLF_BITE_NAME);
             _species = MobSpeciesDefinition.Create(SPECIES_ID, _bite);
             _networkIds = new NetworkIdAllocator(_contexts);
-            _mobs = new MobEntityFactory(_contexts, _networkIds, _catalog);
+            _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
+            _mobs = new MobEntityFactory(_contexts, _networkIds, _catalog, _mobSettings);
 
             _systems = new Systems();
             _systems.Add(_capabilities);
@@ -81,6 +83,7 @@ namespace _Project.Code.Tests.Combat
         public void TearDown()
         {
             _systems.TearDown();
+            Object.DestroyImmediate(_mobSettings);
             Object.DestroyImmediate(_species);
             Object.DestroyImmediate(_catalog);
         }
@@ -175,9 +178,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(PlayerInteraction.CanAffect(playerParty, mobParty), Is.True);
         }
 
-        [Test]
-        public void MobsOfTheWild_AreAlliesAndTheBiteSkipsThem()
+        [TestCase(MobFactionRelation.Neutral, false)]
+        [TestCase(MobFactionRelation.Friendly, true)]
+        public void PeacefulFactionMembers_AreSkippedByTheBite(MobFactionRelation relation, bool areAllies)
         {
+            _mobSettings.FactionById(_species.Faction).WithWithinFactionRelation(relation);
             GameEntity biter = CreateMob(float3.zero);
             GameEntity packmate = CreateMob(new float3(0f, 0f, WITHIN_BITE));
             float packmateHealth = packmate.health.Current;
@@ -185,7 +190,8 @@ namespace _Project.Code.Tests.Combat
             TryStartBite(biter, START_TICK);
             RunWholeBite();
 
-            Assert.That(TeamRelation.AreAllies(biter, packmate), Is.True);
+            Assert.That(TeamRelation.AreAllies(biter, packmate), Is.EqualTo(areAllies));
+            Assert.That(TeamRelation.AreEnemies(biter, packmate), Is.False);
             Assert.That(packmate.health.Current, Is.EqualTo(packmateHealth));
         }
 

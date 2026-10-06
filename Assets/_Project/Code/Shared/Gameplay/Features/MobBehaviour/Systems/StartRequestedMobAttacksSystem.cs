@@ -1,5 +1,7 @@
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
@@ -25,7 +27,10 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             uint tick = (uint)_game.simulationTick.Value;
             MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
 
-            if (species != null)
+            GameEntity target = mob.hasMobTarget ? LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
+            bool canAttack = species != null && target != null && PackAttackPermissionRules.HasPermission(mob) && TeamRelation.AreEnemies(mob, target);
+
+            if (canAttack)
                 MobAttackStarter.TryStart(mob, species.Attack, tick, mob.mobAttackSelfRequest.Yaw);
 
             mob.RemoveMobAttackSelfRequest();

@@ -375,7 +375,8 @@ namespace _Project.Code.Tests.AI
                 NetworkId = MOB_ID,
                 Position = float3.zero,
                 HealthShare = 1f,
-                CanStartAttack = true
+                CanStartAttack = true,
+                HasAttackPermission = true
             };
         }
 

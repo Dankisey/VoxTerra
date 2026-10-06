@@ -292,6 +292,108 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
+        /// Ждущий очереди волк отступает от врага, сохраняя курс корпуса. Скорость проходит через ноль после
+        /// галопа: лапы должны сменить рисунок и направление шага, а у стены сзади сохранить обычную опору.
+        /// </remarks>
+        [Test]
+        public void WalkingBackwardsAfterRunning_KeepsTrotAndPlantedPaws()
+        {
+            const int RUN_FRAMES = 120;
+            const int FRAMES = 720;
+            const int STEADY_FROM_FRAME = 210;
+            const int STEADY_TO_FRAME = 510;
+            const int MIN_PLANTED_PAWS = 2;
+            const int MIN_LIFTS_PER_PAW = 4;
+            const int ALLOWED_RHYTHM_SPREAD_FRAMES = 4;
+            const float BACKWARD_SPEED = 2f;
+            const float ALLOWED_SLIDE = 0.01f;
+            const float ALLOWED_PAW_HEIGHT = 0.5f;
+            const int WALL_FROM_Z = -5;
+            const int WALL_TO_Z = -4;
+            const int WALL_BLOCKS = 3;
+
+            MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
+
+            Assert.IsNotNull(wolf, WOLF_PATH);
+
+            int ground = (int)MovementTestWorld.GROUND_HEIGHT;
+            _world.PlaceWall(new int3(-4, ground, WALL_FROM_Z), new int3(4, ground + WALL_BLOCKS - 1, WALL_TO_Z), BlockType.Stone);
+
+            float wallStop = WALL_TO_Z + 1f + wolf.Radius;
+            float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0.5f);
+            CreatureBody body = Assemble(root);
+            float3[] before = new float3[body.FootBones.Length];
+            bool[] wasPlanted = new bool[body.FootBones.Length];
+            int[] lifts = new int[body.FootBones.Length];
+            LiftRhythm rhythm = new LiftRhythm(body.FootBones.Length);
+            float speed = wolf.MoveSpeed;
+            float worstSlide = 0f;
+
+            for (int frame = 0; frame < FRAMES; frame++)
+            {
+                bool isAfterRun = frame >= RUN_FRAMES;
+                bool isSteady = frame >= STEADY_FROM_FRAME && frame < STEADY_TO_FRAME;
+
+                if (isAfterRun)
+                    speed = math.max(speed - wolf.Acceleration * FRAME, -BACKWARD_SPEED);
+
+                // Как в проверке передней стены: корень останавливается у грани, здесь проверяются лапы.
+                root.z = math.max(root.z + speed * FRAME, wallStop);
+
+                for (int leg = 0; leg < before.Length; leg++)
+                    before[leg] = body.Feet.FootOf(leg);
+
+                body.Root.transform.SetPositionAndRotation(root, Quaternion.identity);
+                CreaturePoser.Pose(body, true, FRAME, _world);
+
+                if (frame == RUN_FRAMES - 1)
+                    Assert.AreEqual(1, body.Feet.GaitIndex, "до отхода волк не успел перейти в галоп");
+
+                if (isAfterRun)
+                    AssertLegRules(body, "кадр " + frame);
+
+                int planted = 0;
+
+                for (int leg = 0; leg < before.Length; leg++)
+                {
+                    bool isPlanted = body.Feet.IsPlanted(leg);
+                    bool hasLifted = wasPlanted[leg] && isPlanted == false;
+                    bool hasKeptSupport = wasPlanted[leg] && isPlanted;
+
+                    if (isPlanted)
+                        planted++;
+
+                    if (isSteady && hasLifted)
+                        lifts[leg]++;
+
+                    if (isAfterRun && hasKeptSupport)
+                        worstSlide = math.max(worstSlide, math.distance(before[leg].xz, body.Feet.FootOf(leg).xz));
+
+                    Vector3 paw = body.Rig.BoneOf(body.FootBones[leg]).position;
+
+                    Assert.Less(paw.y - root.y, ALLOWED_PAW_HEIGHT, "кадр " + frame + ": лапа " + leg + " задрана у задней стены");
+                    wasPlanted[leg] = isPlanted;
+                }
+
+                if (isSteady)
+                {
+                    Assert.AreEqual(-BACKWARD_SPEED, body.Feet.BodyVelocity.z, 0.001f, "ровный участок отхода оборвался");
+                    Assert.AreEqual(0, body.Feet.GaitIndex, "на отходе 2 м/с остался галоп");
+                    Assert.GreaterOrEqual(planted, MIN_PLANTED_PAWS, "кадр " + frame + ": на отходе потеряны две опоры");
+                }
+
+                rhythm.Record(body.Feet, frame, isSteady);
+            }
+
+            for (int leg = 0; leg < lifts.Length; leg++)
+                Assert.GreaterOrEqual(lifts[leg], MIN_LIFTS_PER_PAW, "лапа " + leg + " почти не шагала назад");
+
+            Assert.LessOrEqual(rhythm.Spread, ALLOWED_RHYTHM_SPREAD_FRAMES, "ритм отхода разошёлся на " + rhythm.Spread + " кадров");
+            Assert.LessOrEqual(worstSlide, ALLOWED_SLIDE, "опорная лапа на отходе уехала на " + worstSlide.ToString("F3") + " м за кадр");
+            Assert.AreEqual(wallStop, root.z, POSITION_TOLERANCE, "волк не дошёл задним поясом до стены");
+        }
+
+        /// <remarks>
         /// Быстрая походка четвероногого — передние лапы вместе, потом задние вместе.
         /// Правило двуногого «соседки по поясу не отрываются разом» её бы разорвало.
         /// </remarks>

@@ -32,6 +32,7 @@ namespace _Project.Code.Tests.Navigation
 
         private MovementTestWorld _world;
         private CombatCatalog _catalog;
+        private MobSettings _mobSettings;
         private MobEntityFactory _mobs;
         private Systems _systems;
         private uint _tick;
@@ -42,7 +43,8 @@ namespace _Project.Code.Tests.Navigation
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
-            _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog);
+            _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
+            _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 
             ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts);
             _systems = new Systems();

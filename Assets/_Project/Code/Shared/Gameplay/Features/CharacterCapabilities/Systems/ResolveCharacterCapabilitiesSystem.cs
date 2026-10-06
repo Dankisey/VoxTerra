@@ -22,6 +22,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(entity.isDead, action, climb, entity.isSwimming, isGliding);
 
             entity.isCanMove = capabilities.CanMove;
+            entity.isCanTurnToLookGoal = capabilities.CanTurnToLookGoal;
             entity.isCanPerformCombatActions = capabilities.CanPerformCombatActions;
             entity.isCanPerformLandOnlyActions = capabilities.CanPerformLandOnlyActions;
             entity.isCanJump = capabilities.CanJump;

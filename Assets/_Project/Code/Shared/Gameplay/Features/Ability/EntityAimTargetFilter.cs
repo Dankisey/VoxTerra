@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
@@ -8,7 +9,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
     /// На сервере спрашиваются серверные сущности, у владельца — зеркала: команду, PvP, смерть и сам
     /// признак игрока туда кладёт репликатор. Правила те же, что у эмиттера эффектов и серверной
     /// проверки цели: сторону решает <c>TeamRelation</c>, ляжет ли эффект на чужого игрока —
-    /// <c>PlayerInteraction</c>. Сущность без команды союзником не бывает, и цель без неё не выбирается.
+    /// <c>PlayerInteraction</c>. Для пары с мобом принадлежность задаёт MobFaction, для двух игроков — TeamId.
     /// </remarks>
     public sealed class EntityAimTargetFilter : IAimTargetFilter
     {
@@ -24,7 +25,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public bool Accepts(uint targetNetworkId, CombatTargetSide side)
         {
             GameEntity target = LivingEntityFinder.Find(_game, targetNetworkId);
-            bool areSidesKnown = target != null && target != _owner && target.hasTeamId && _owner.hasTeamId;
+            bool haveTarget = target != null && target != _owner && _owner != null;
+
+            if (haveTarget == false)
+                return false;
+
+            bool haveTeams = target.hasTeamId && _owner.hasTeamId;
+            bool haveFactions = MobFactionRules.TryGetRelation(_owner, target, out _);
+            bool areSidesKnown = haveTeams || haveFactions;
 
             if (areSidesKnown == false)
                 return false;

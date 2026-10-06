@@ -22,6 +22,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public ushort Value;
     }
 
+    /// <summary>Фракция и её отношения: бит по номеру фракции; отсутствующий бит означает нейтральность.</summary>
+    /// <remarks>Фабрика снимает строку настроек при появлении; зритель получает ту же строку для косметики боя.</remarks>
+    [Game, Replicated]
+    public sealed class MobFactionComponent : IComponent
+    {
+        public MobFaction Value;
+        public ulong FriendlyFactions;
+        public ulong HostileFactions;
+    }
+
     /// <summary>Место, к которому существо привязано: вокруг него оно живёт и сюда возвращается.</summary>
     [Game]
     public sealed class MobHomeComponent : IComponent

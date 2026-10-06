@@ -35,6 +35,7 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
+            decision.LookAtWhenStopped(situation.TargetPosition);
             decision.GoTo(situation.TargetPosition, _speedShare, _stopDistance);
         }
     }

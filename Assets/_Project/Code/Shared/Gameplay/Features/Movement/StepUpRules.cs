@@ -140,7 +140,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             }
 
             float3 nextFeet = feet + currentStep * (horizontalSpeed * SimulationTime.TICK_DELTA);
-            bool isAboutToStand = VoxelBox.IsSupported(world, nextFeet, body.Radius);
+            // Блок под ступнями может одновременно занимать тело у угла стены: такая опора не даёт посадки.
+            bool isFreeAhead = VoxelBox.IsBlocked(world, nextFeet, body.Radius, body.Height, out _, out _) == false;
+            bool isAboutToStand = isFreeAhead && VoxelBox.IsSupported(world, nextFeet, body.Radius);
 
             if (isAboutToStand)
                 return true;

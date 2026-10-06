@@ -13,6 +13,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float Height;
     }
 
+    /// <summary>Мягкий радиус личной дистанции: тело старается разойтись с другими носителями.</summary>
+    /// <remarks>Физическую капсулу не увеличивает; у моба задаётся видом при появлении.</remarks>
+    [Game]
+    public sealed class PersonalSpaceComponent : IComponent
+    {
+        public float Value;
+    }
+
     /// <summary>Высота, которую живое тело держит полётом, и пределы его вертикального движения.</summary>
     /// <remarks>При запрете движения подъём выключен; цель остаётся для возврата после прерывания.</remarks>
     [Game]

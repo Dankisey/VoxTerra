@@ -2,6 +2,8 @@ using _Project.Code.Shared.AI;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Pack;
+using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 
@@ -62,8 +64,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         }
 
         /// <summary>
-        /// Видит — запоминает, где враг; ударили — запоминает ударившего; только что потерял — ещё чует, где враг;
-        /// давно не видел или враг мёртв — забывает.
+        /// Видит — запоминает, где враг; ударили — запоминает ударившего; стая оповестила — помнит её врага;
+        /// только что потерял — ещё чует, где враг;
+        /// давно не видел, враг мёртв или вышел за горизонтальную дальность погони — забывает.
         /// </summary>
         private void RememberTarget(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
@@ -74,7 +77,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 return;
             }
 
-            if (mob.hasMobSight)
+            GameEntity seen = mob.hasMobSight ? LivingEntityFinder.Find(_game, mob.mobSight.NetworkId) : null;
+            bool hasHostileSight = seen != null && TeamRelation.AreEnemies(mob, seen)
+                && MobChaseRange.IsWithinDistance(mob, seen, behaviour);
+
+            if (hasHostileSight)
             {
                 mob.ReplaceMobTarget(mob.mobSight.NetworkId, mob.mobSight.Position, tick);
 
@@ -84,6 +91,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             if (TryRememberAttacker(mob, behaviour, tick))
                 return;
 
+            if (TryRememberPackTarget(mob, behaviour, tick))
+                return;
+
             if (mob.hasMobTarget == false)
                 return;
 
@@ -91,8 +101,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             GameEntity hunted = LivingEntityFinder.Find(_game, target.NetworkId);
             uint ticksUnseen = tick - target.LastSeenTick;
             bool isForgotten = ticksUnseen > (uint)behaviour.ForgetTargetAfterTicks;
+            bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, hunted, behaviour);
 
-            if (hunted == null || isForgotten)
+            if (hunted == null || isForgotten || isInChaseRange == false || TeamRelation.AreEnemies(mob, hunted) == false)
             {
                 ForgetTarget(mob);
 
@@ -119,9 +130,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             MobAttackedByComponent attack = mob.mobAttackedBy;
             bool isFresh = tick - attack.Tick <= (uint)behaviour.ForgetTargetAfterTicks;
             bool isNewer = mob.hasMobTarget == false || attack.Tick > mob.mobTarget.LastSeenTick;
-            bool isAttackerAlive = LivingEntityFinder.Find(_game, attack.NetworkId) != null;
+            GameEntity attacker = LivingEntityFinder.Find(_game, attack.NetworkId);
+            bool isAttackerAlive = attacker != null && TeamRelation.AreEnemies(mob, attacker);
+            bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, attacker, behaviour);
 
-            if (isFresh == false || isNewer == false || isAttackerAlive == false)
+            if (isFresh == false || isNewer == false || isAttackerAlive == false || isInChaseRange == false)
                 return false;
 
             mob.ReplaceMobTarget(attack.NetworkId, attack.Position, attack.Tick);
@@ -131,6 +144,37 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
             if (wasIgnored)
                 mob.RemoveMobIgnoredTarget();
+
+            return true;
+        }
+
+        /// <remarks>Оповещение сохраняет тик исходного взгляда: чтение соседями не продлевает память всей стаи.</remarks>
+        private bool TryRememberPackTarget(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
+        {
+            bool hasPack = mob.hasMobPackId && mob.mobPackId.Value != MobSpawn.NO_PACK;
+
+            if (hasPack == false)
+                return false;
+
+            GameEntity pack = _game.GetEntityWithPackId(mob.mobPackId.Value);
+            bool hasAlert = pack != null && pack.isEnabled && pack.hasPackTarget;
+
+            if (hasAlert == false)
+                return false;
+
+            PackTargetComponent alert = pack.packTarget;
+            bool isFresh = tick - alert.SeenAtTick <= (uint)behaviour.ForgetTargetAfterTicks;
+            bool isNewer = mob.hasMobTarget == false || alert.SeenAtTick > mob.mobTarget.LastSeenTick;
+            bool isIgnored = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == alert.NetworkId
+                && tick < mob.mobIgnoredTarget.UntilTick;
+            GameEntity target = LivingEntityFinder.Find(_game, alert.NetworkId);
+            bool isTargetAlive = target != null && TeamRelation.AreEnemies(mob, target);
+            bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, target, behaviour);
+
+            if (isFresh == false || isNewer == false || isIgnored || isTargetAlive == false || isInChaseRange == false)
+                return false;
+
+            mob.ReplaceMobTarget(alert.NetworkId, alert.Position, alert.SeenAtTick);
 
             return true;
         }
@@ -162,6 +206,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 TargetReach = hasTarget ? ReachOf(mob, targetPosition) : MobTargetReach.Unknown,
                 StateEnteredAtTick = mob.mobBehaviourState.EnteredAtTick,
                 CanStartAttack = MobAttackStarter.CanStart(mob, species.Attack),
+                HasAttackPermission = PackAttackPermissionRules.HasPermission(mob),
+                AttackWaitDistance = species.AttackWaitDistance,
                 HasArrived = mob.isMobArrived
             };
         }
@@ -172,6 +218,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             bool isPathToTarget = mob.hasPath && math.distance(mob.path.Goal, targetPosition) <= _settings.RepathDistance;
 
             if (isPathToTarget == false)
+                return MobTargetReach.Unknown;
+
+            bool isFlightSearchLimited = mob.hasFlight && mob.path.Failure == PathFailure.NodeLimit;
+
+            if (isFlightSearchLimited)
                 return MobTargetReach.Unknown;
 
             return mob.path.ReachesGoal ? MobTargetReach.Reachable : MobTargetReach.Unreachable;
@@ -185,6 +236,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 ForgetTarget(mob);
 
             ApplyMove(mob, decision);
+            ApplyLook(mob, decision);
 
             if (decision.WantsAttack)
                 mob.ReplaceMobAttackSelfRequest(decision.AttackYaw);
@@ -216,6 +268,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
                     break;
             }
+        }
+
+        private static void ApplyLook(GameEntity mob, MobDecision decision)
+        {
+            if (decision.HasLookGoal)
+                mob.ReplaceMobLookGoal(decision.LookGoal, decision.LooksWhileMoving);
+            else if (mob.hasMobLookGoal)
+                mob.RemoveMobLookGoal();
         }
 
         private static void ForgetTarget(GameEntity mob)

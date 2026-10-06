@@ -23,6 +23,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
     {
         /// <summary>Ближе этого по горизонтали точка пути считается пройденной, метры.</summary>
         private const float WAYPOINT_REACH = 0.35f;
+        private const float PARTIAL_FLIGHT_END_REACH = 0.01f;
 
         /// <summary>Насколько ближе к точке отрыва существо прыгает, метры: ступни в середине клетки перед разрывом.</summary>
         private const float TAKEOFF_REACH = 0.4f;
@@ -50,6 +51,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         private const float WAY_CHECK_STEP = 0.1f;
 
         private const int FIRST_STEP = 1;
+        private const float FULL_SPEED_SHARE = 1f;
 
         private readonly GameContext _game;
         private readonly IWorld _world;
@@ -89,6 +91,10 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
 
             // Без направления существо стоит: остаток разгона иначе бросил бы его с места рывком при следующем старте.
             steering.SpeedShare = hasHeading ? MovedTowards(steering.SpeedShare, wantedShare, speedChange) : 0f;
+            bool hasSeparateLook = mob.hasMobLookGoal && mob.mobLookGoal.WhileMoving && mob.hasMobMoveGoal;
+
+            if (hasSeparateLook)
+                steering.SpeedShare = math.min(steering.SpeedShare, mob.mobMoveGoal.SpeedShare);
 
             float alignedShare = steering.SpeedShare * AlignedShareOf(mob, heading, species.TurningSpeedShare);
             mob.ReplaceDirection(heading * alignedShare);
@@ -182,7 +188,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             }
 
             float3 position = mob.position.Value;
-            steering.WaypointIndex = PassedWaypointsFrom(path.Waypoints, steering.WaypointIndex, position, LevelHeightOf(mob));
+            bool isPartialFlight = mob.hasFlight && path.ReachesGoal == false && path.Failure == PathFailure.NodeLimit;
+            float endReach = isPartialFlight ? PARTIAL_FLIGHT_END_REACH : WAYPOINT_REACH;
+            steering.WaypointIndex = PassedWaypointsFrom(path.Waypoints, steering.WaypointIndex, position, LevelHeightOf(mob), endReach);
 
             if (steering.WaypointIndex >= path.Waypoints.Length)
             {
@@ -190,6 +198,10 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
                 // пока цель не сдвинется. Путь есть — последний отрезок прямо к цели, она могла сдвинуться.
                 if (path.ReachesGoal == false)
                 {
+                    // Короткий воздушный путь ограничен бюджетом, а не непроходимостью: нужен следующий поиск.
+                    if (mob.hasFlight && path.Failure == PathFailure.NodeLimit)
+                        return false;
+
                     mob.isMobArrived = true;
                     ResetProgress(mob, tick, ref steering);
 
@@ -266,13 +278,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         /// Точка пройдена, если ступни рядом с ней, или если существо уже за ней по ходу отрезка: на повороте
         /// разгон проносит его мимо, и без этого оно возвращалось бы к точке за спиной.
         /// </remarks>
-        private static int PassedWaypointsFrom(PathWaypoint[] waypoints, int index, float3 position, float levelHeight)
+        private static int PassedWaypointsFrom(PathWaypoint[] waypoints, int index, float3 position, float levelHeight, float endReach)
         {
             while (index < waypoints.Length)
             {
                 float3 feet = waypoints[index].Feet;
                 bool isLevel = math.abs(feet.y - position.y) <= levelHeight;
-                bool isNear = math.length(Flat(feet - position)) <= WAYPOINT_REACH;
+                float reach = index == waypoints.Length - 1 ? endReach : WAYPOINT_REACH;
+                bool isNear = math.length(Flat(feet - position)) <= reach;
                 bool isBehind = waypoints[index].Move == PathMove.Walk && IsPast(waypoints, index, position);
 
                 if (isLevel == false || (isNear == false && isBehind == false))
@@ -370,11 +383,16 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         }
 
         /// <summary>Доля скорости при взгляде под углом к нужному направлению: косинус угла, но не меньше остатка на разворот.</summary>
-        /// <remarks>Существо, которому надо назад, почти стоит и разворачивается на месте, а не описывает петлю.</remarks>
+        /// <remarks>Обычный разворот тормозит шаг. Намеренный шаг спиной или боком с отдельным взглядом этого не требует.</remarks>
         private static float AlignedShareOf(GameEntity mob, float3 heading, float turningShare)
         {
             if (math.lengthsq(heading) <= math.EPSILON)
                 return 0f;
+
+            bool looksWhileMoving = mob.hasMobLookGoal && mob.mobLookGoal.WhileMoving;
+
+            if (looksWhileMoving)
+                return FULL_SPEED_SHARE;
 
             float3 forward = Flat(math.mul(mob.rotation.Value, math.forward()));
             float alignment = math.dot(math.normalizesafe(forward), heading);

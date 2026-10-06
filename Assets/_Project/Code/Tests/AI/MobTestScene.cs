@@ -11,6 +11,8 @@ using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
 using _Project.Code.Shared.Gameplay.Features.MobSteering.Systems;
 using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.Gameplay.Features.Navigation.Systems;
+using _Project.Code.Shared.Gameplay.Features.Pack;
+using _Project.Code.Shared.Gameplay.Features.Pack.Systems;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Generation;
@@ -26,14 +28,15 @@ namespace _Project.Code.Tests.AI
     /// <summary>Мир с полом, настоящий волколак и все системы его тика в игровом порядке.</summary>
     /// <remarks>
     /// Для проверок поведения целиком: разрешения, фазы, движение, поведение, поиск путей, рулёжка — как в
-    /// <c>GameplayBootstrap</c>. Волколак — настоящий <c>Wolf.asset</c> со своим поведением; игрок — голая сущность
-    /// бойца, его двигает тест.
+    /// <c>GameplayBootstrap</c>. Тела и графы — из настоящих ассетов; тестовые копии принадлежат Creatures,
+    /// чтобы проверка погони не зависела от авторинга фракций. Игрок — голая сущность бойца, его двигает тест.
     /// </remarks>
     public sealed class MobTestScene : IDisposable
     {
         public const int GROUND = (int)MovementTestWorld.GROUND_HEIGHT;
 
         private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
+        private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
         private const uint FIRST_TICK = 1000u;
         private const float PLAYER_RADIUS = 0.4f;
         private const float PLAYER_HEIGHT = 1.9375f;
@@ -47,6 +50,7 @@ namespace _Project.Code.Tests.AI
         private readonly MobSettings _settings = ScriptableObject.CreateInstance<MobSettings>();
         private readonly PathSearchSettings _pathSearch = ScriptableObject.CreateInstance<PathSearchSettings>();
         private readonly MobSpeciesDefinition _wolf;
+        private readonly MobSpeciesDefinition _bat;
         private readonly NetworkIdAllocator _networkIds;
         private readonly MobEntityFactory _mobs;
         private readonly ParallelPathfinder _pathfinder;
@@ -57,11 +61,13 @@ namespace _Project.Code.Tests.AI
         public MobTestScene(int seed)
         {
             _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
-            _wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
+            _wolf = TestSpeciesFrom(WOLF_PATH);
+            _bat = TestSpeciesFrom(BAT_PATH);
             _settings.AddSpeciesForAuthoring(_wolf);
+            _settings.AddSpeciesForAuthoring(_bat);
             _pathSearch.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
             _networkIds = new NetworkIdAllocator(_world.Contexts);
-            _mobs = new MobEntityFactory(_world.Contexts, _networkIds, _catalog);
+            _mobs = new MobEntityFactory(_world.Contexts, _networkIds, _catalog, _settings);
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
 
             WorldSeed worldSeed = new WorldSeed();
@@ -73,9 +79,36 @@ namespace _Project.Code.Tests.AI
         public MobBehaviourDefinition Behaviour => _wolf.Behaviour;
         public uint Tick => _tick;
 
+        public MobTestScene WithPathSearchLimit(int maxVisitedNodes)
+        {
+            _pathSearch.ApplyForAuthoring(maxVisitedNodes, SEARCHES_PER_TICK);
+
+            return this;
+        }
+
         public GameEntity SpawnWolf(float3 feet, float yaw)
         {
             return _mobs.Create(_wolf, MobSpawn.At(feet, yaw).WithHome());
+        }
+
+        public GameEntity SpawnBat(float3 feet, float yaw)
+        {
+            return _mobs.Create(_bat, MobSpawn.At(feet, yaw).WithHome());
+        }
+
+        public GameEntity CreatePack()
+        {
+            return new PackEntityFactory(_world.Contexts, _networkIds).Create();
+        }
+
+        public GameEntity SpawnPackWolf(float3 feet, float yaw, uint packId)
+        {
+            return _mobs.Create(_wolf, MobSpawn.At(feet, yaw).WithHome().WithPack(packId));
+        }
+
+        public GameEntity SpawnPackBat(float3 feet, float yaw, uint packId)
+        {
+            return _mobs.Create(_bat, MobSpawn.At(feet, yaw).WithHome().WithPack(packId));
         }
 
         /// <summary>Волколаки в ряд мордой к −Z; лагерные: дом — место появления.</summary>
@@ -143,6 +176,16 @@ namespace _Project.Code.Tests.AI
             Object.DestroyImmediate(_settings);
             Object.DestroyImmediate(_pathSearch);
             Object.DestroyImmediate(_catalog);
+            Object.DestroyImmediate(_wolf);
+            Object.DestroyImmediate(_bat);
+        }
+
+        private static MobSpeciesDefinition TestSpeciesFrom(string path)
+        {
+            MobSpeciesDefinition asset = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(path);
+            MobSpeciesDefinition species = Object.Instantiate(asset);
+
+            return species.WithFaction(MobFaction.Creatures);
         }
 
         private void AddSystems(WorldSeed worldSeed)
@@ -159,13 +202,17 @@ namespace _Project.Code.Tests.AI
             _systems.Add(new ApplyJumpSystem(contexts));
             _systems.Add(new ApplyGravitySystem(contexts, _world, _world.MovementSettings));
             _systems.Add(new MoveWithVoxelCollisionSystem(contexts, _world, _world.MovementSettings));
-            _systems.Add(new ResolveCapsuleOverlapsSystem(contexts, _world.MovementSettings));
+            _systems.Add(new ResolveCapsuleOverlapsSystem(contexts, _world, _world.MovementSettings));
+            _systems.Add(new SeparatePersonalSpacesSystem(contexts, _world, _world.MovementSettings));
             _systems.Add(new MarkGroundedSystem(contexts, _world));
             _systems.Add(new DecayPendingImpulsesSystem(contexts, _world.MovementSettings));
             _systems.Add(new RotateTowardsMoveDirectionSystem(contexts, _world.MovementSettings));
             _systems.Add(capabilities);
             _systems.Add(new NoticeMobAttackersSystem(contexts));
             _systems.Add(new SenseMobTargetsSystem(contexts, _world, _settings, brain, _catalog));
+            _systems.Add(new AssignMobPacksSystem(contexts, _settings, new PackEntityFactory(contexts, _networkIds), new FactionPackGroupRelations()));
+            _systems.Add(new RegisterPackTargetsSystem(contexts, _settings, brain, new FactionPackGroupRelations()));
+            _systems.Add(new AssignPackAttackPermissionsSystem(contexts, _settings, brain, new FactionPackGroupRelations()));
             _systems.Add(new DecideMobBehaviourSystem(contexts, _settings, brain, worldSeed));
             _systems.Add(new StartRequestedMobAttacksSystem(contexts, _settings));
             _systems.Add(new FindRequestedPathsSystem(contexts, _pathfinder, _pathSearch));

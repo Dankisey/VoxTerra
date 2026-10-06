@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Navigation;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 using Entitas;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -133,8 +134,21 @@ namespace _Project.Code.Client.Presentation.Mobs
             string target = mob.hasMobTarget ? " → #" + mob.mobTarget.NetworkId + (mob.hasMobSight ? " seen" : " lost") : string.Empty;
             string speed = mob.hasMobSteering ? " · speed " + mob.mobSteering.SpeedShare.ToString("0.00") : string.Empty;
             string arrived = mob.isMobArrived ? " · arrived" : string.Empty;
+            string pack = PackTextOf(mob);
 
-            return "#" + mob.networkId.Value + " " + state + target + speed + arrived + "\n" + PathTextOf(mob);
+            return "#" + mob.networkId.Value + " " + state + target + speed + arrived + pack + "\n" + PathTextOf(mob);
+        }
+
+        private string PackTextOf(GameEntity mob)
+        {
+            bool hasPack = mob.hasMobPackId && mob.mobPackId.Value != MobSpawn.NO_PACK;
+
+            if (hasPack == false)
+                return string.Empty;
+
+            string turn = PackAttackPermissionRules.HasPermission(mob) ? "turn" : "wait";
+
+            return " · pack #" + mob.mobPackId.Value + " · " + turn;
         }
 
         private string StateNameOf(GameEntity mob)

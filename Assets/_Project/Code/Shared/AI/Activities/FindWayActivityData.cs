@@ -55,6 +55,7 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
+            decision.LookAtWhenStopped(situation.TargetPosition);
             int step = (int)(situation.TicksInState / (uint)_stepTicks);
             bool triesTheEnemy = step % EVERY_OTHER == 0;
             float3 spot = triesTheEnemy ? situation.TargetPosition : SpotNear(situation, step);

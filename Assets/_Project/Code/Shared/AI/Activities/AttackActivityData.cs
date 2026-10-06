@@ -24,6 +24,9 @@ namespace _Project.Code.Shared.AI.Activities
         [Tooltip("How close it steps to an enemy that is out of reach, in meters. Keep it shorter than the reach.")]
         [Min(0f)] [SerializeField] private float _stopDistance = DEFAULT_STOP_DISTANCE;
 
+        /// <summary>Дистанция начала атаки между ступнями; тот же порог читает действие и совместимость стаи.</summary>
+        public float Reach => _reach;
+
         public static AttackActivityData Create(float reach, float stopDistance)
         {
             return new AttackActivityData
@@ -42,9 +45,10 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
+            decision.LookAtWhenStopped(situation.TargetPosition);
             float3 towardsTarget = situation.TargetPosition - situation.Position;
             bool isInReach = math.lengthsq(towardsTarget) <= _reach * _reach;
-            bool canStrike = isInReach && situation.SeesTarget && situation.CanStartAttack;
+            bool canStrike = isInReach && situation.SeesTarget && situation.CanStartAttack && situation.HasAttackPermission;
 
             if (canStrike)
             {

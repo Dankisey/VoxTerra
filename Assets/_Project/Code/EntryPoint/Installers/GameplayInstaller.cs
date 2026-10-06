@@ -22,6 +22,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
@@ -179,6 +180,8 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<MobSettings>().FromInstance(_mobSettings).AsSingle();
             Container.Bind<PathSearchSettings>().FromInstance(_pathSearchSettings).AsSingle();
             Container.BindInterfacesAndSelfTo<ParallelPathfinder>().AsSingle();
+            Container.Bind<PackEntityFactory>().AsSingle();
+            Container.Bind<IPackGroupRelations>().To<FactionPackGroupRelations>().AsSingle();
             Container.Bind<MobBrain>().AsSingle();
             Container.Bind<MobEntityFactory>().AsSingle();
             Container.Bind<MobFactory>().AsSingle();

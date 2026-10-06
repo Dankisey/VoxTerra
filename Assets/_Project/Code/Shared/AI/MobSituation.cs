@@ -45,6 +45,12 @@ namespace _Project.Code.Shared.AI
         /// <summary>Может ли начать атаку прямо сейчас: жив, не прерван, действие свободно.</summary>
         public bool CanStartAttack;
 
+        /// <summary>Разрешила ли стая атаковать нынешнего врага. Существо без стаи всегда имеет разрешение.</summary>
+        public bool HasAttackPermission;
+
+        /// <summary>На каком расстоянии по горизонтали ждёт очереди на атаку, метры.</summary>
+        public float AttackWaitDistance;
+
         /// <summary>Дошло ли до точки, куда шло, или дальше пути нет.</summary>
         public bool HasArrived;
 

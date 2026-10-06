@@ -14,6 +14,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
     public static class MobSettingsValidator
     {
         private const ushort NO_ID = 0;
+        private const float DIAMETER_PER_RADIUS = 2f;
 
         public static bool TryValidate(MobSettings settings, CombatCatalogData definitions, List<string> errors)
         {
@@ -27,14 +28,73 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             }
 
             HashSet<ushort> ids = new HashSet<ushort>();
+            ValidateFactions(settings, errors);
 
             foreach (MobSpeciesDefinition species in settings.Species)
-                Validate(species, definitions, ids, errors);
+                Validate(species, settings, definitions, ids, errors);
 
             return errors.Count == errorCountBefore;
         }
 
-        private static void Validate(MobSpeciesDefinition species, CombatCatalogData definitions, HashSet<ushort> ids, List<string> errors)
+        private static void ValidateFactions(MobSettings settings, List<string> errors)
+        {
+            HashSet<MobFaction> factions = new HashSet<MobFaction>();
+
+            foreach (MobFactionSettings faction in settings.Factions)
+            {
+                if (faction == null || MobFactionRules.IsKnown(faction.Faction) == false)
+                {
+                    errors.Add("Фракция мобов потеряна или неизвестна");
+
+                    continue;
+                }
+
+                if (factions.Add(faction.Faction) == false)
+                    errors.Add("Фракция мобов " + faction.Faction + ": повторяется в настройках");
+
+                if (MobFactionRules.IsKnownRelation(faction.WithinFactionRelation) == false)
+                    errors.Add("Фракция мобов " + faction.Faction + ": неизвестное отношение внутри фракции");
+            }
+
+            if (factions.Contains(MobFaction.Players) == false)
+                errors.Add("Общая фракция Players для всех игроков не задана");
+
+            HashSet<int> pairs = new HashSet<int>();
+
+            foreach (MobFactionPair pair in settings.FactionRelations)
+                ValidateFactionPair(pair, factions, pairs, errors);
+        }
+
+        private static void ValidateFactionPair(MobFactionPair pair, HashSet<MobFaction> factions, HashSet<int> pairs, List<string> errors)
+        {
+            if (pair == null)
+            {
+                errors.Add("Отношение между фракциями потеряно");
+
+                return;
+            }
+
+            bool haveFactions = factions.Contains(pair.First) && factions.Contains(pair.Second);
+
+            if (haveFactions == false)
+                errors.Add("Отношение между фракциями ссылается на неизвестную фракцию");
+
+            if (pair.First == pair.Second)
+                errors.Add("Отношение внутри фракции задаётся в её настройках, отдельно от пар");
+
+            int first = (int)pair.First;
+            int second = (int)pair.Second;
+            const int FACTION_KEY_WIDTH = 256;
+            int key = System.Math.Min(first, second) * FACTION_KEY_WIDTH + System.Math.Max(first, second);
+
+            if (pairs.Add(key) == false)
+                errors.Add("Пара фракций повторяется, в том числе в обратном порядке");
+
+            if (MobFactionRules.IsKnownRelation(pair.Relation) == false)
+                errors.Add("Неизвестное отношение между фракциями");
+        }
+
+        private static void Validate(MobSpeciesDefinition species, MobSettings settings, CombatCatalogData definitions, HashSet<ushort> ids, List<string> errors)
         {
             if (species == null)
             {
@@ -44,13 +104,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             }
 
             string owner = "Вид существа " + species.Id;
+            bool hasMobFaction = MobFactionRules.IsKnown(species.Faction)
+                && settings.FactionById(species.Faction) != null;
+
+            if (hasMobFaction == false)
+                errors.Add(owner + ": фракция моба неизвестна или отсутствует в настройках");
 
             if (species.Id == NO_ID)
                 errors.Add(owner + ": номер ноль зарезервирован под «вида нет»");
             else if (ids.Add(species.Id) == false)
                 errors.Add(owner + ": номер повторяется");
 
+            ValidateBody(species, owner, errors);
             ValidateFlight(species, owner, errors);
+            ValidatePack(species, owner, errors);
+            bool hasValidPersonalSpace = species.PersonalSpaceRadius >= 0f && species.PersonalSpaceRadius < float.PositiveInfinity;
+
+            if (hasValidPersonalSpace == false)
+                errors.Add(owner + ": радиус личной дистанции должен быть неотрицательным конечным числом");
 
             if (species.PathSettings == null)
                 errors.Add(owner + ": настройки пути не заданы — существо не найдёт дорогу");
@@ -91,6 +162,42 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 if (isKnown == false)
                     errors.Add(owner + ", состояние «" + state.Name + "»: статуса " + status.Id + " нет в боевом каталоге");
             }
+        }
+
+        private static void ValidatePack(MobSpeciesDefinition species, string owner, List<string> errors)
+        {
+            if (species.PackAttackLimit < 1 || species.AttackTurnTicks < 1)
+                errors.Add(owner + ": размер очереди и срок подхода должны быть положительными");
+
+            bool hasValidDistances = IsPositiveFinite(species.AttackWaitDistance)
+                && IsPositiveFinite(species.AttackApproachDistance)
+                && species.AttackApproachDistance > species.AttackWaitDistance;
+
+            if (hasValidDistances == false)
+                errors.Add(owner + ": дистанция подхода должна быть больше положительной дистанции ожидания");
+        }
+
+        private static void ValidateBody(MobSpeciesDefinition species, string owner, List<string> errors)
+        {
+            bool hasTypicalBox = species.TypicalBox.x > 0 && species.TypicalBox.y > 0;
+
+            if (hasTypicalBox == false)
+                errors.Add(owner + ": типовая коробка должна иметь положительные ширину и высоту в целых блоках");
+
+            bool hasValidBody = IsPositiveFinite(species.Radius) && IsPositiveFinite(species.Height);
+
+            if (hasValidBody == false)
+            {
+                errors.Add(owner + ": реальные радиус и высота должны быть положительными конечными числами");
+
+                return;
+            }
+
+            bool fitsTypicalBox = species.Radius * DIAMETER_PER_RADIUS <= species.TypicalBox.x
+                && species.Height <= species.TypicalBox.y;
+
+            if (hasTypicalBox && fitsTypicalBox == false)
+                errors.Add(owner + ": реальное тело не помещается в типовую коробку");
         }
 
         private static void ValidateFlight(MobSpeciesDefinition species, string owner, List<string> errors)

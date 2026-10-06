@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.AI.Activities;
 using UnityEngine;
 
 namespace _Project.Code.Shared.AI
@@ -17,17 +18,21 @@ namespace _Project.Code.Shared.AI
 
         private const float DEFAULT_SIGHT_DISTANCE = 16f;
         private const float DEFAULT_SIGHT_ANGLE_DEGREES = 120f;
+        private const float DEFAULT_CHASE_DISTANCE = 96f;
         private const int DEFAULT_FORGET_TARGET_AFTER_TICKS = 300;
         private const int DEFAULT_TRACK_LOST_TARGET_TICKS = 90;
 
         [Header("Senses")]
-        [Tooltip("How far the creature sees an enemy, in meters.")]
+        [Tooltip("How far the creature first notices an enemy, in meters.")]
         [Min(0f)] [SerializeField] private float _sightDistance = DEFAULT_SIGHT_DISTANCE;
 
         [Tooltip("Full width of the view in front of the creature, in degrees. An enemy outside it is not seen, so one can sneak up from behind. 360 sees all around.")]
         [Range(0f, 360f)] [SerializeField] private float _sightAngleDegrees = DEFAULT_SIGHT_ANGLE_DEGREES;
 
         [Header("Memory")]
+        [Tooltip("How far the creature keeps hunting a known enemy, in blocks along the ground. Height difference does not count. A visible enemy within this distance is still checked by sight rays.")]
+        [Min(0f)] [SerializeField] private float _chaseDistance = DEFAULT_CHASE_DISTANCE;
+
         [Tooltip("How long the creature keeps hunting an enemy it lost from sight, in ticks. 30 ticks are one second. After the tracking time below it goes to the last place it knew and searches there.")]
         [Min(0)] [SerializeField] private int _forgetTargetAfterTicks = DEFAULT_FORGET_TARGET_AFTER_TICKS;
 
@@ -42,10 +47,28 @@ namespace _Project.Code.Shared.AI
 
         public float SightDistance => _sightDistance;
         public float SightAngleDegrees => _sightAngleDegrees;
+        public float ChaseDistance => _chaseDistance;
         public int ForgetTargetAfterTicks => _forgetTargetAfterTicks;
         public int TrackLostTargetTicks => _trackLostTargetTicks;
         public IReadOnlyList<MobStateData> States => _states;
         public int StateCount => _states.Count;
+
+        /// <summary>Самая дальняя настроенная атака графа; ноль, если граф не содержит атак.</summary>
+        public float AttackReach
+        {
+            get
+            {
+                float reach = 0f;
+
+                foreach (MobStateData state in _states)
+                {
+                    if (state?.Activity is AttackActivityData attack)
+                        reach = Mathf.Max(reach, attack.Reach);
+                }
+
+                return reach;
+            }
+        }
 
         public MobStateData StateAt(int index)
         {
@@ -81,6 +104,13 @@ namespace _Project.Code.Shared.AI
         {
             _sightDistance = distance;
             _sightAngleDegrees = angleDegrees;
+
+            return this;
+        }
+
+        public MobBehaviourDefinition WithChaseDistance(float distance)
+        {
+            _chaseDistance = distance;
 
             return this;
         }

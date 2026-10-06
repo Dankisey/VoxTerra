@@ -184,12 +184,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             if (amount == 0f)
                 return;
 
+            float before = position[axis];
             position[axis] += amount;
 
             if (VoxelBox.IsBlocked(world, position, halfWidth, height, out int3 blockMin, out int3 blockMax) == false)
                 return;
 
-            position[axis] = ResolvedCoordinateOf(axis, amount, halfWidth, height, blockMin, blockMax);
+            float wanted = position[axis];
+            float resolved = ResolvedCoordinateOf(axis, amount, halfWidth, height, blockMin, blockMax);
+            // Исходно занятая форма не даёт столкновению вытолкнуть тело против шага к другой грани блока.
+            position[axis] = math.clamp(resolved, math.min(before, wanted), math.max(before, wanted));
             velocity[axis] = 0f;
         }
 

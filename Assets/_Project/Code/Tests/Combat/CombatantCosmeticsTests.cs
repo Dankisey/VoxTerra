@@ -39,6 +39,7 @@ namespace _Project.Code.Tests.Combat
         private CombatCatalog _catalog;
         private MobSpeciesDefinition _species;
         private NetworkIdAllocator _networkIds;
+        private MobSettings _mobSettings;
         private MobEntityFactory _mobs;
         private Systems _health;
 
@@ -51,7 +52,8 @@ namespace _Project.Code.Tests.Combat
             _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
             _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBaselineAction(WOLF_BITE_NAME));
             _networkIds = new NetworkIdAllocator(_server);
-            _mobs = new MobEntityFactory(_server, _networkIds, _catalog);
+            _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
+            _mobs = new MobEntityFactory(_server, _networkIds, _catalog, _mobSettings);
 
             _health = new Systems();
             _health.Add(new ValidateDamageRequestsSystem(_server));
@@ -66,6 +68,7 @@ namespace _Project.Code.Tests.Combat
         public void TearDown()
         {
             _health.TearDown();
+            Object.DestroyImmediate(_mobSettings);
             Object.DestroyImmediate(_species);
             Object.DestroyImmediate(_catalog);
         }

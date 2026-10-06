@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using FishNet.Connection;
@@ -14,21 +15,26 @@ using Zenject;
 
 namespace _Project.Code.Server.Features.Mobs
 {
-    /// <summary>Ставит существо в нескольких метрах перед игроком по его отладочному запросу.</summary>
+    /// <summary>Ставит существо или стаю в нескольких метрах перед игроком по его отладочному запросу.</summary>
     /// <remarks>
     /// <b>Временный</b>: существует, чтобы проверить моба до спавна лагерями на шаге 9 вехи M7.
-    /// Ставит первый подходящий вид из настроек, на поверхность рельефа, мордой к игроку. Номер стаи — ноль:
-    /// стай ещё нет. Существо лагерное — дом в точке появления, — чтобы проверить привязку и возврат домой.
+    /// Ставит первый подходящий вид из настроек на поверхность рельефа, мордой к игроку. Стая из 12
+    /// начинает сеткой 4×3; после спавна её движение решает поведение. Дом — место появления каждого.
     /// </remarks>
     public sealed class MobDebugSpawner : IInitializable, IDisposable
     {
         private const float LEVEL_PITCH = 0f;
+        private const int PACK_COLUMNS = 4;
+        private const int PACK_ROWS = 3;
+        private const float PACK_SPACING = 2f;
+        private const float CENTER_SHARE = 0.5f;
 
         private readonly NetworkManager _network;
         private readonly GameContext _game;
         private readonly MobFactory _mobs;
         private readonly MobSettings _settings;
         private readonly SpawnPointFinder _surface;
+        private readonly IWorld _world;
 
         public MobDebugSpawner(
             NetworkManager network,
@@ -36,7 +42,8 @@ namespace _Project.Code.Server.Features.Mobs
             MobFactory mobs,
             MobSettings settings,
             WorldSeed seed,
-            SpawnSettings spawn
+            SpawnSettings spawn,
+            IWorld world
         )
         {
             _network = network;
@@ -44,6 +51,7 @@ namespace _Project.Code.Server.Features.Mobs
             _mobs = mobs;
             _settings = settings;
             _surface = new SpawnPointFinder(seed, spawn);
+            _world = world;
         }
 
         public void Initialize()
@@ -65,12 +73,13 @@ namespace _Project.Code.Server.Features.Mobs
             if (canSpawn == false)
                 return;
 
-            bool isKnownRequest = message.Request == MobDebugRequest.SpawnInFront || message.Request == MobDebugRequest.SpawnFlyingInFront;
+            bool needsPack = message.Request == MobDebugRequest.SpawnPackInFront || message.Request == MobDebugRequest.SpawnFlyingPackInFront;
+            bool isKnownRequest = needsPack || message.Request == MobDebugRequest.SpawnInFront || message.Request == MobDebugRequest.SpawnFlyingInFront;
 
             if (isKnownRequest == false)
                 return;
 
-            bool needsFlight = message.Request == MobDebugRequest.SpawnFlyingInFront;
+            bool needsFlight = message.Request == MobDebugRequest.SpawnFlyingInFront || message.Request == MobDebugRequest.SpawnFlyingPackInFront;
 
             foreach (MobSpeciesDefinition candidate in species)
             {
@@ -79,7 +88,10 @@ namespace _Project.Code.Server.Features.Mobs
                 if (isWantedSpecies == false)
                     continue;
 
-                SpawnInFrontOf(player, candidate);
+                if (needsPack)
+                    SpawnPackInFrontOf(player, candidate);
+                else
+                    SpawnInFrontOf(player, candidate);
 
                 return;
             }
@@ -91,10 +103,43 @@ namespace _Project.Code.Server.Features.Mobs
             float yaw = player.hasInput ? player.input.Value.Yaw : 0f;
             float3 forward = LookDirection.Of(yaw, LEVEL_PITCH);
             float3 spot = player.position.Value + forward * _settings.DebugSpawnDistance;
-            float3 feet = _surface.FeetOnSurfaceAt(spot.xz);
             float yawTowardsPlayer = yaw + math.PI;
 
-            _mobs.Create(species, MobSpawn.At(feet, yawTowardsPlayer).WithHome());
+            TryCreateAt(species, spot, yawTowardsPlayer);
+        }
+
+        private void SpawnPackInFrontOf(GameEntity player, MobSpeciesDefinition species)
+        {
+            float yaw = player.hasInput ? player.input.Value.Yaw : 0f;
+            float3 forward = LookDirection.Of(yaw, LEVEL_PITCH);
+            float3 right = new float3(forward.z, 0f, -forward.x);
+            float halfWidth = (PACK_COLUMNS - 1) * PACK_SPACING * CENTER_SHARE;
+            float3 first = player.position.Value + forward * _settings.DebugSpawnDistance - right * halfWidth;
+            float yawTowardsPlayer = yaw + math.PI;
+
+            for (int row = 0; row < PACK_ROWS; row++)
+            {
+                for (int column = 0; column < PACK_COLUMNS; column++)
+                {
+                    float3 spot = first + forward * (row * PACK_SPACING) + right * (column * PACK_SPACING);
+                    TryCreateAt(species, spot, yawTowardsPlayer);
+                }
+            }
+        }
+
+        private bool TryCreateAt(MobSpeciesDefinition species, float3 spot, float yaw)
+        {
+            float3 feet = _surface.FeetOnSurfaceAt(spot.xz);
+            MovementBody body = new() { Radius = species.Radius, Height = species.Height };
+
+            if (GroundSpawnPlacement.TryAt(_world, feet, body, out float3 safeFeet) == false)
+                return false;
+
+            MobSpawn spawn = MobSpawn.At(safeFeet, yaw).WithHome();
+
+            _mobs.Create(species, spawn);
+
+            return true;
         }
     }
 }

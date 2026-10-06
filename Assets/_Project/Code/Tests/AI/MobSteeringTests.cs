@@ -62,7 +62,7 @@ namespace _Project.Code.Tests.AI
             _pathSearch = ScriptableObject.CreateInstance<PathSearchSettings>();
             _pathSearch.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
-            _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog);
+            _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _settings);
 
             ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts);
             _systems = new Systems();
@@ -337,6 +337,42 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(startsAndStops, Is.LessThanOrEqualTo(4), "волколак дёргается за медленной целью");
             Assert.That(math.distance(wolf.position.Value.xz, target.xz), Is.LessThan(CHASE_STOP_DISTANCE + _wolf.RestartMargin + 0.5f));
+        }
+
+        [Test]
+        public void RetreatAfterRunning_KeepsTheEnemyAheadAndLimitsBackwardSpeed()
+        {
+            const float RETREAT_SHARE = 0.4f;
+            const float FAR_DISTANCE = 20f;
+            const float ENEMY_DISTANCE = 5f;
+            const float TOLERANCE = 0.0001f;
+            const int RUN_TICKS = 30;
+            const int RETREAT_TICKS = 90;
+            GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
+            wolf.AddMobMoveGoal(wolf.position.Value + new float3(0f, 0f, FAR_DISTANCE), FULL_SPEED, STOP_DISTANCE);
+            RunTicks(RUN_TICKS);
+            Assert.That(math.length(wolf.direction.Value), Is.GreaterThan(FULL_SPEED - TOLERANCE), "до отхода волк действительно бежал");
+            float3 enemy = wolf.position.Value + new float3(0f, 0f, ENEMY_DISTANCE);
+            wolf.AddMobLookGoal(enemy, true);
+            wolf.ReplaceMobMoveGoal(wolf.position.Value - new float3(0f, 0f, FAR_DISTANCE), RETREAT_SHARE, STOP_DISTANCE);
+            int retreatTicks = 0;
+
+            for (int tick = 0; tick < RETREAT_TICKS; tick++)
+            {
+                RunTicks(1);
+                bool isRetreating = wolf.direction.Value.z < -TOLERANCE;
+
+                if (isRetreating == false)
+                    continue;
+
+                retreatTicks++;
+                Assert.That(math.length(wolf.direction.Value), Is.LessThanOrEqualTo(RETREAT_SHARE + TOLERANCE), "отход не должен сохранять скорость прежнего бега");
+                float3 forward = math.mul(wolf.rotation.Value, math.forward());
+                Assert.That(forward.z, Is.GreaterThan(FULL_SPEED - TOLERANCE), "волк не подставляет спину врагу");
+            }
+
+            Assert.That(retreatTicks, Is.GreaterThan(0), "волк действительно отступал");
+            Assert.That(math.length(wolf.direction.Value), Is.GreaterThan(RETREAT_SHARE - TOLERANCE), "отход не режется остатком скорости для разворота");
         }
 
         private GameEntity CreateWolf(float3 feet)

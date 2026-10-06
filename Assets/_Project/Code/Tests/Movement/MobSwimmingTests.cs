@@ -32,6 +32,7 @@ namespace _Project.Code.Tests.Movement
         private SwimSettings _swim;
         private CombatCatalog _catalog;
         private MobSpeciesDefinition _species;
+        private MobSettings _mobSettings;
         private MobEntityFactory _mobs;
         private Systems _systems;
         private uint _tick;
@@ -45,7 +46,8 @@ namespace _Project.Code.Tests.Movement
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
             _species = MobSpeciesDefinition.Create(WOLF_SPECIES_ID, FindBite(_catalog.Definitions));
-            _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog);
+            _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
+            _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 
             _systems = new Systems();
             _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts));
@@ -64,6 +66,7 @@ namespace _Project.Code.Tests.Movement
         {
             _systems.TearDown();
             _world.Dispose();
+            Object.DestroyImmediate(_mobSettings);
             Object.DestroyImmediate(_species);
             Object.DestroyImmediate(_catalog);
             Object.DestroyImmediate(_swim);

@@ -16,6 +16,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
         {
             bool isAlive = isDead == false && CombatActionStateMachine.IsDead(action) == false;
             bool canControl = isAlive && CombatActionStateMachine.IsStaggered(action) == false;
+            bool hasNoAction = action.ActionId == (ushort)CombatActionId.None;
+            bool canTurnToLookGoal = canControl && hasNoAction;
             bool isDodging = action.ActionId == (ushort)CombatActionId.Dodge;
             bool isOnWall = climb.Mode != ClimbMode.None;
             bool areHandsBusy = isOnWall || isGliding;
@@ -24,7 +26,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
             bool canBufferCombatInput = isAlive && areHandsBusy == false;
             bool canPerformLandOnlyActions = canPerformCombatActions && isSwimming == false;
 
-            return new CharacterCapabilityState(isAlive, canControl, canPerformCombatActions, canJump, canBufferCombatInput, canPerformLandOnlyActions);
+            return new CharacterCapabilityState(isAlive, canControl, canTurnToLookGoal, canPerformCombatActions, canJump, canBufferCombatInput, canPerformLandOnlyActions);
         }
 
         /// <summary>Разрешено ли начать это действие: в воде — только помеченное как годное для воды.</summary>
