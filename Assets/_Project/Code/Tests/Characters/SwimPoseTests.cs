@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Infrastructure;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using UnityEditor;
@@ -48,6 +50,7 @@ namespace _Project.Code.Tests.Characters
         private readonly List<GameObject> _created = new List<GameObject>();
 
         private CreatureRigView _rig;
+        private GameObjectFactory _objects;
         private CharacterAnimationSettings _animation;
         private CharacterSwimPoseSettings _settings;
         private CharacterSwimPose _pose;
@@ -57,6 +60,7 @@ namespace _Project.Code.Tests.Characters
         [SetUp]
         public void SetUp()
         {
+            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
             GameObject root = new GameObject("Swim pose test");
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
             CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);
@@ -83,6 +87,7 @@ namespace _Project.Code.Tests.Characters
                 Object.DestroyImmediate(created);
 
             _created.Clear();
+            _objects.Dispose();
             _world.Dispose();
         }
 
@@ -289,7 +294,7 @@ namespace _Project.Code.Tests.Characters
             Assert.IsNotNull(species, WEREWOLF_PATH);
 
             Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT + 3f, 0f);
-            CreatureBody wolf = new CreatureAssembler(null).Assemble(species, feet, Quaternion.identity);
+            CreatureBody wolf = new CreatureAssembler(null, _objects).Assemble(species, feet, Quaternion.identity);
             _created.Add(wolf.Root);
             Transform frontPaw = wolf.Rig.BoneOf(wolf.FootBones[0]);
             float lowest = float.MaxValue;

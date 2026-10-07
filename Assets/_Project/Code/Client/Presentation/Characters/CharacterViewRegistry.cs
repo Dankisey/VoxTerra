@@ -107,6 +107,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (rig == null)
                 return;
 
+            _assembler.BindRig(rig);
             CharacterView view = new CharacterView(
                 rig,
                 bridge,

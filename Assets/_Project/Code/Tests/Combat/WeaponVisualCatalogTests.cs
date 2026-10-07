@@ -28,6 +28,7 @@ namespace _Project.Code.Tests.Combat
         private const string CHARACTER_MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";
 
         private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";
+        private const string CHARACTER_RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
 
         /// <summary>Насколько цуба выше точки хвата правой руки. Четыре вокселя модели.</summary>
         private const float TSUBA_ABOVE_GRIP = 0.125f;
@@ -516,9 +517,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Кости берутся по описанию арматуры прямо из префаба на диске: инстанцировать его
-        /// незачем, поза покоя у ассета та же самая, а <c>Awake</c> тут всё равно не отработал
-        /// бы. Тем же поиском пользуется вью в игре — см. <see cref="CreatureRigBinder"/>.
+        /// Геометрия остаётся в сетевом префабе, описание арматуры приходит из загруженного
+        /// конфига. Поиск не меняет префаб на диске или его кэш в AssetDatabase.
         /// </remarks>
         private static Transform[] LoadRig()
         {
@@ -529,9 +529,10 @@ namespace _Project.Code.Tests.Combat
             CreatureRigView view = prefab.GetComponentInChildren<CreatureRigView>();
 
             Assert.That(view, Is.Not.Null, "в префабе игрока нет вью арматуры");
-            Assert.That(view.Definition, Is.Not.Null, "вью арматуры не знает своего описания");
+            CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(CHARACTER_RIG_PATH);
+            Assert.That(definition, Is.Not.Null, CHARACTER_RIG_PATH);
 
-            return CreatureRigBinder.Bind(view.transform, view.Definition);
+            return CreatureRigBinder.Bind(view.transform, definition);
         }
 
         private static WeaponVisualCatalog LoadCatalog()

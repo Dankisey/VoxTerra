@@ -15,13 +15,13 @@ MonoBehaviour:
   m_DefaultGroup: eb13de38e7bd65545b44be5bcec46e23
   m_currentHash:
     serializedVersion: 2
-    Hash: 4e542420e183f4fa8d75c3cdc4b8295a
+    Hash: 00000000000000000000000000000000
   m_DisableWriteTypeTree: 0
   m_OptimizeCatalogSize: 0
   m_BuildRemoteCatalog: 0
   m_BundleLocalCatalog: 0
   m_CatalogRequestsTimeout: 0
-  m_DisableCatalogUpdateOnStart: 0
+  m_DisableCatalogUpdateOnStart: 1
   m_InternalIdNamingMode: 0
   m_InternalBundleIdMode: 1
   m_AssetLoadMode: 0
@@ -58,15 +58,16 @@ MonoBehaviour:
   m_CheckForContentUpdateRestrictionsOption: 0
   m_MonoScriptBundleCustomNaming: 
   m_RemoteCatalogBuildPath:
-    m_Id: 
+    m_Id: bbf91ffb4e5cc204cadff2ec390511b0
   m_RemoteCatalogLoadPath:
-    m_Id: 
+    m_Id: a7c8b05d29ca5f24f84996d85cbd9e52
   m_ContentStateBuildPathProfileVariableName: 
   m_CustomContentStateBuildPath: 
   m_ContentStateBuildPath: 
-  m_BuildAddressablesWithPlayerBuild: 0
+  m_BuildAddressablesWithPlayerBuild: 1
   m_overridePlayerVersion: '[UnityEditor.PlayerSettings.bundleVersion]'
   m_GroupAssets:
+  - {fileID: 11400000, guid: 748b4c89c5d5cd64a8d7cfa0223bec5d, type: 2}
   - {fileID: 11400000, guid: 559690a9840e08844a0440d2774e0f15, type: 2}
   m_BuildSettings:
     m_LogResourceManagerExceptions: 1
@@ -107,6 +108,9 @@ MonoBehaviour:
   m_LabelTable:
     m_LabelNames:
     - default
+    - configs
+    - scenes
+    - materials
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: afe0bcfe3d36c474aa0dfb621d06ea21, type: 2}

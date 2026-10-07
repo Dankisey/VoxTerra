@@ -5,6 +5,8 @@ using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Infrastructure;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -63,12 +65,14 @@ namespace _Project.Code.Tests.Characters
 
         private MovementTestWorld _world;
         private CreatureSpecies _species;
+        private GameObjectFactory _objects;
         private CombatActionDefinition _bite;
         private MobAttackPoser _poser;
 
         [SetUp]
         public void SetUp()
         {
+            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
             _world = new MovementTestWorld();
             _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
             _bite = AssetDatabase.LoadAssetAtPath<CombatActionDefinition>(BITE_PATH);
@@ -91,6 +95,7 @@ namespace _Project.Code.Tests.Characters
                 Object.DestroyImmediate(_created[index]);
 
             _created.Clear();
+            _objects.Dispose();
             _world.Dispose();
         }
 
@@ -328,7 +333,7 @@ namespace _Project.Code.Tests.Characters
         {
             Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
             GameObject networkRoot = new GameObject("Network root");
-            CreatureBody body = new CreatureAssembler(null).Assemble(_species, feet, Quaternion.identity);
+            CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, Quaternion.identity);
 
             _created.Add(networkRoot);
             networkRoot.transform.position = feet;

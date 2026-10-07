@@ -138,3 +138,11 @@ Default сериализуемого mutable-класса всегда созд�
 **Исправление:** Hide/Destroy выдерживают уже уничтоженный Unity-объект; Dispose освобождает оставшиеся объекты, общий меш и материал. Корень не переподчиняется сетевому телу ради порядка уничтожения.
 
 **Проверка 2026-10-02:** два lifecycle-теста сначала воспроизвели ошибку, после защиты оба прошли. Реальный повтор ExitPlay с активными Stars / Seat / GroundWings после baseline Console seq 310 не дал новых ошибок: errors 0, warnings 0. Прежняя NullReferenceException ContextObserverBehaviour.OnDestroy относится к Entitas VisualDebugging; в этом повторе она не воспроизвелась и не является той же ошибкой StaggerStars.
+
+## Addressables предупреждает о последней сцене при Stop Play
+
+Симптом, 2026-10-07, Addressables 4.0.1: Stop Play даёт `Unloading the last loaded scene ... is not supported`; стек начинается в `EditorApplication.Internal_PlayModeStateChanged` и проходит через `Addressables.PlayModeStateChangedCleanup` → `AddressablesImpl.Dispose`. Причина: Single-переход заменял Bootstrap адресуемой Gameplay, и очистка пакета пыталась выгрузить единственную сцену Unity.
+
+Исправление: Bootstrap остаётся обычной опорной сценой без игровых ресурсов. В Gameplay `SceneContext._autoRun = false`; ContentStartup ожидает Additive-загрузку, активирует уже загруженную сцену, затем вызывает `SceneContext.Run()` и `Resolve<SceneKernel>().Initialize()`. Пакет и ISceneLoader могут выгрузить Gameplay при оставшейся Bootstrap; пакет и фильтры консоли не меняются.
+
+Проверка 2026-10-07: два последовательных цикла Play → хост → Stop Play дали errors 0 / warnings 0 (nativeConsole seq 289→296 и 296→303). Gameplay активна и Initialize завершён; Chunks, DebugUI и игрок находятся в Gameplay, оба соединения запущены и риги готовы. Единственный корень Bootstrap — SceneContext. В третьем Play после `ISceneLoader.UnloadAllAsync` загружена и активна только Bootstrap, реестр содержит только её SceneContext; Stop Play также errors 0 / warnings 0.

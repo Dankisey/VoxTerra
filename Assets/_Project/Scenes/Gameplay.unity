@@ -310,7 +310,7 @@ MonoBehaviour:
   _changeFrameRate: 1
   _frameRate: 500
   _shareIds: 1
-  _startOnHeadless: 1
+  _startOnHeadless: 0
 --- !u!114 &637304412
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -488,25 +488,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72c832ba334232641b0f47315a0c3d25, type: 3}
   m_Name: 
   m_EditorClassIdentifier: _Project.EntryPoint::_Project.Code.EntryPoint.Installers.GameplayInstaller
-  _worldSettings: {fileID: 11400000, guid: a3614637c7de3424a82ed16e1a2e2584, type: 2}
-  _terrainSettings: {fileID: 11400000, guid: b5d025fdd14927b458f7e9d67e81961d, type: 2}
-  _movementSettings: {fileID: 11400000, guid: 768bb5f3ac09eb94687e11d7c191a768, type: 2}
-  _playerSettings: {fileID: 11400000, guid: 06afa8a5aa52dca4ca4c34bc9a464fc9, type: 2}
-  _spawnSettings: {fileID: 11400000, guid: 6b1a3402873a424d8999498d3578f2d7, type: 2}
-  _combatCatalog: {fileID: 11400000, guid: 547178e6a66afd249b4c566803028bad, type: 2}
-  _characterCatalog: {fileID: 11400000, guid: 3c9268f19efafb04bb01c2c0208464af, type: 2}
-  _weaponVisualCatalog: {fileID: 11400000, guid: 714924ffcf0b4f65aae0c3ba43ce4b76, type: 2}
-  _actionPresentationCatalog: {fileID: 11400000, guid: 4b0f1c6d2e8a4d3fb1c7a95d6e3f2a10, type: 2}
-  _combatVisualCatalog: {fileID: 11400000, guid: cef24bd10515e3d4694b386ff539eaca, type: 2}
-  _characterMaterial: {fileID: 2100000, guid: cd1b213033cf70f44beb35df6b8b1325, type: 2}
-  _areaMaterial: {fileID: 2100000, guid: 25a459410d5ba5541bbeb923418fddd5, type: 2}
-  _outlineMaterial: {fileID: 2100000, guid: 41ac281ac46c0714a98c12c5bdbd4382, type: 2}
-  _characterAnimation: {fileID: 11400000, guid: 3cbf68dc8db980246849b73af10c4a91, type: 2}
-  _cameraSettings: {fileID: 11400000, guid: 9d27d6a58b3a23c4c8e66c16b6c3bf66, type: 2}
-  _creatureDebugSettings: {fileID: 11400000, guid: 2e4f46c586f959243861a55b212f2901, type: 2}
-  _mobSettings: {fileID: 11400000, guid: 2ccae6572bc27604a851164fb915c753, type: 2}
-  _mobVisualCatalog: {fileID: 11400000, guid: 8640dceda31c8ee46a72554af6c2e985, type: 2}
-  _pathSearchSettings: {fileID: 11400000, guid: d4dc31f4fffd2e04186f3a838ed5ee87, type: 2}
 --- !u!114 &1010886990
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -523,7 +504,7 @@ MonoBehaviour:
   _monoInstallers:
   - {fileID: 1010886989}
   _installerPrefabs: []
-  _autoRun: 1
+  _autoRun: 0
   OnPreInstall:
     m_PersistentCalls:
       m_Calls: []

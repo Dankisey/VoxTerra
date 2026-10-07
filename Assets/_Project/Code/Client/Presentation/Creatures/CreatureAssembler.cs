@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Infrastructure;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
@@ -19,20 +22,43 @@ namespace _Project.Code.Client.Presentation.Creatures
         private static readonly int TintId = Shader.PropertyToID("_Tint");
 
         private readonly Material _material;
+        private readonly GameObjectFactory _objects;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
 
-        public CreatureAssembler(Material material)
+        public CreatureAssembler(Material material, GameObjectFactory objects)
         {
             _material = material;
+            _objects = objects ?? throw new ArgumentNullException(nameof(objects));
         }
 
         public CreatureBody Assemble(CreatureSpecies species, Vector3 feetPosition, Quaternion rotation)
         {
             GameObject root = new GameObject(species.SpeciesName);
             root.transform.SetPositionAndRotation(feetPosition, rotation);
+            GameObjectLease model = null;
 
+            try
+            {
+                model = _objects.Create(species.Model, root.transform);
+
+                return AssembleBody(species, root).WithModel(model);
+            }
+            catch
+            {
+                model?.Dispose();
+
+                if (Application.isPlaying)
+                    Object.Destroy(root);
+                else
+                    Object.DestroyImmediate(root);
+
+                throw;
+            }
+        }
+
+        private CreatureBody AssembleBody(CreatureSpecies species, GameObject root)
+        {
             CreatureRigView rig = root.AddComponent<CreatureRigView>();
-            Object.Instantiate(species.Model, root.transform, false);
             rig.Bind(species.Rig);
 
             List<MeshRenderer> renderers = new List<MeshRenderer>();

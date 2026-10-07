@@ -11,6 +11,9 @@ paths:
   - "Jenny.properties"
   - "Jenny-Gen.bat"
   - "Assets/_Project/Scenes/**"
+  - "Assets/AddressableAssetsData/**"
+  - "Assets/_Project/Code/Shared/Infrastructure/**"
+  - "Assets/_Project/Code/Editor/Content/**"
   - "Assets/_Project/Resources/ProjectContext.prefab"
 ---
 
@@ -64,8 +67,11 @@ paths:
 - Хост содержит Client и Server. Выделенный сервер отделяется UNITY_SERVER.
 - Плагину исходниками под Assets/Plugins/ нужен asmdef; Entitas подключается DLL. Zenject и FishNet уже имеют asmdef.
 - AddressablesResources/ — загружаемый контент, Settings/ — настройки, Art/ — модели, материалы и шейдеры, Prefabs/ — префабы, Scenes/ — сцены.
-- Gameplay.unity первая в build settings. В ней SceneContext с GameplayInstaller, FishNet NetworkManager с Tugboat (порт 7770), камера FollowCamera и направленный свет; земля — воксельный мир.
-- Инсталлер получает настройки World, Movement, Players, Camera, CombatCatalog, ActionPresentationCatalog и CombatVisualCatalog ссылками на ассеты. Сквозной контекст — Resources/ProjectContext.prefab.
+- Bootstrap.unity — первая сцена сборки и точка входа Play. Это обычная опорная сцена без игровых ресурсов: она остаётся загруженной на срок приложения. `ContentStartup` готовит каталоги и зависимости, ожидает загрузку адресуемой Gameplay.unity через `LoadSceneMode.Additive`, затем делает её активной и запускает SceneContext и SceneKernel. В игровой сцене — SceneContext с GameplayInstaller, FishNet NetworkManager с Tugboat (порт 7770), камера FollowCamera и направленный свет; земля — воксельный мир.
+- `GameplayAssets` собирает настройки и материалы игры ссылками на ассеты; `ConfigLoader` загружает и удерживает этот корень до создания GameplayInstaller. Прямых ссылок на конфиги в инсталлере нет. Сквозной контекст — Resources/ProjectContext.prefab.
+- В Gameplay сохранены `SceneContext._autoRun = false` и FishNet `_startOnHeadless = false`: запуск DI и сети ведётся после загрузки и активации сцены. В `UNITY_SERVER && !UNITY_EDITOR` без аргументов `-host`/`-connect` сервер автоматически запускает NetworkLauncher.Initialize; явные аргументы сохраняют свои режимы.
+- ScriptableObject из Settings/ адресуемы, общий лейбл — `configs`; обычный профиль локальный. Удалённая доставка требует заданного CDN URL и remote catalog, см. [debts.md](../docs/debts.md). Настройки Addressables — Assets/AddressableAssetsData/.
+- Настройка контента: `CubePG > Content > Configure Addressables`; отдельная сборка bundles — `Build Addressables`. Корень — Settings/Content/GameplayAssets.asset (`configs/gameplay`), сцена — `scenes/gameplay`; генератор убирает прямые SO-ссылки из игровой сцены и арматуры Player.prefab.
 
 ## Editor bridge
 

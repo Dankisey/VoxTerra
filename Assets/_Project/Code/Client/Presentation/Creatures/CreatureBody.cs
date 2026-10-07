@@ -1,8 +1,11 @@
+using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Infrastructure;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
@@ -13,6 +16,8 @@ namespace _Project.Code.Client.Presentation.Creatures
     /// </remarks>
     public sealed class CreatureBody
     {
+        private GameObjectLease _model;
+
         public CreatureBody(
             CreatureSpecies species,
             GameObject root,
@@ -101,6 +106,16 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public bool HasTail => Tail != null;
 
+        public CreatureBody WithModel(GameObjectLease model)
+        {
+            if (_model != null)
+                throw new InvalidOperationException("The creature already owns a model instance.");
+
+            _model = model ?? throw new ArgumentNullException(nameof(model));
+
+            return this;
+        }
+
         public CreatureBody WithWings(WingMotion wings, FlightAttitude flight)
         {
             Wings = wings;
@@ -131,8 +146,16 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public void Destroy()
         {
-            if (Root != null)
+            _model?.Dispose();
+            _model = null;
+
+            if (Root == null)
+                return;
+
+            if (Application.isPlaying)
                 Object.Destroy(Root);
+            else
+                Object.DestroyImmediate(Root);
         }
     }
 }

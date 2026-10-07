@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.Net;
 using FishNet.Managing;
 using UnityEngine;
@@ -32,13 +33,14 @@ namespace _Project.Code.Client.Presentation.Combat
             NetworkManager network,
             CharacterViewRegistry characters,
             ActionPresentationCatalog presentationCatalog,
-            Material burstMaterial
+            Material burstMaterial,
+            GameObjectPool prefabPool
         )
         {
             _network = network;
             _characters = characters;
             _presentationCatalog = presentationCatalog;
-            _player = new ActionVisualPlayer(burstMaterial);
+            _player = new ActionVisualPlayer(burstMaterial, prefabPool);
         }
 
         public void LateTick()

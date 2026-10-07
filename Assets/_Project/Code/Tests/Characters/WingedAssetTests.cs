@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World.Generation;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -32,10 +34,12 @@ namespace _Project.Code.Tests.Characters
 
         private readonly List<Object> _created = new List<Object>();
         private CreatureSpecies _species;
+        private GameObjectFactory _objects;
 
         [SetUp]
         public void SetUp()
         {
+            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
             _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
 
             Assert.IsNotNull(_species, SPECIES_PATH);
@@ -48,6 +52,7 @@ namespace _Project.Code.Tests.Characters
                 Object.DestroyImmediate(_created[index]);
 
             _created.Clear();
+            _objects.Dispose();
         }
 
         [Test]
@@ -276,7 +281,7 @@ namespace _Project.Code.Tests.Characters
 
         private CreatureBody Assemble(float3 feet)
         {
-            CreatureBody body = new CreatureAssembler(null).Assemble(_species, feet, Quaternion.identity);
+            CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, Quaternion.identity);
 
             _created.Add(body.Root);
 

@@ -216,7 +216,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3e37b24138ba97645828c8a9c120a8ce, type: 3}
   m_Name: 
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.CreatureRigView
-  _rig: {fileID: 11400000, guid: 2587ae2cde404c8e2d03ace8c48b3a56, type: 2}
+  _rig: {fileID: 0}
 --- !u!1001 &7604786873078034655
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -3,6 +3,8 @@ using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Infrastructure;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using UnityEditor;
@@ -28,11 +30,13 @@ namespace _Project.Code.Tests.Creatures
         private readonly StaggerHeadSettings _headSettings = new StaggerHeadSettings();
 
         private CreatureSpecies _species;
+        private GameObjectFactory _objects;
         private MovementTestWorld _world;
 
         [SetUp]
         public void SetUp()
         {
+            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
             _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
             Assert.That(_species, Is.Not.Null);
             _world = new MovementTestWorld();
@@ -45,6 +49,7 @@ namespace _Project.Code.Tests.Creatures
                 Object.DestroyImmediate(created);
 
             _created.Clear();
+            _objects.Dispose();
             _world.Dispose();
         }
 
@@ -314,7 +319,7 @@ namespace _Project.Code.Tests.Creatures
             Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT + (isAirborne ? FLIGHT_HEIGHT : 0f), 0f);
             GameObject networkRoot = new GameObject("Flying stagger network root");
             networkRoot.transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, 35f, 0f));
-            CreatureBody body = new CreatureAssembler(null).Assemble(_species, feet, networkRoot.transform.rotation);
+            CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, networkRoot.transform.rotation);
             body.Root.transform.SetParent(networkRoot.transform, false);
             body.Root.transform.localPosition = Vector3.zero;
             body.Root.transform.localRotation = Quaternion.identity;

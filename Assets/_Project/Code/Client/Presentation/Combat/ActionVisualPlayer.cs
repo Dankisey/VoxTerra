@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Shared.Infrastructure;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
@@ -12,13 +15,15 @@ namespace _Project.Code.Client.Presentation.Combat
     public sealed class ActionVisualPlayer
     {
         private readonly Material _burstMaterial;
+        private readonly GameObjectPool _prefabPool;
         private readonly List<SparkBurst> _bursts = new List<SparkBurst>();
         private readonly List<ShownPrefab> _prefabs = new List<ShownPrefab>();
         private readonly Dictionary<float, Mesh> _burstCubes = new Dictionary<float, Mesh>();
 
-        public ActionVisualPlayer(Material burstMaterial)
+        public ActionVisualPlayer(Material burstMaterial, GameObjectPool prefabPool)
         {
             _burstMaterial = burstMaterial;
+            _prefabPool = prefabPool ?? throw new ArgumentNullException(nameof(prefabPool));
         }
 
         public void Show(ActionVisualData visual, CharacterView character, uint seed)
@@ -47,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 burst.Destroy();
 
             foreach (ShownPrefab prefab in _prefabs)
-                Object.Destroy(prefab.Instance);
+                _prefabPool.Return(prefab.Lease);
 
             foreach (Mesh cube in _burstCubes.Values)
                 Object.Destroy(cube);
@@ -67,8 +72,9 @@ namespace _Project.Code.Client.Presentation.Combat
             if (character.TryGetPointNearBone(visual.Point.Bone, visual.Point.Offset, out Vector3 position, out Quaternion rotation) == false)
                 return;
 
-            GameObject instance = Object.Instantiate(visual.Prefab, position, rotation);
-            _prefabs.Add(new ShownPrefab(instance, visual.LifetimeSeconds));
+            GameObjectLease lease = _prefabPool.Rent(visual.Prefab);
+            lease.Instance.transform.SetPositionAndRotation(position, rotation);
+            _prefabs.Add(new ShownPrefab(lease, visual.LifetimeSeconds));
         }
 
         private void ShowBurst(VoxelBurstActionVisualData visual, CharacterView character, uint seed)
@@ -118,26 +124,28 @@ namespace _Project.Code.Client.Presentation.Combat
                 ShownPrefab prefab = _prefabs[index];
                 prefab.RemainingSeconds -= deltaTime;
 
-                if (prefab.RemainingSeconds > 0f)
+                bool isAlive = prefab.Lease.IsValid && prefab.RemainingSeconds > 0f;
+
+                if (isAlive)
                 {
                     _prefabs[index] = prefab;
 
                     continue;
                 }
 
-                Object.Destroy(prefab.Instance);
+                _prefabPool.Return(prefab.Lease);
                 _prefabs.RemoveAt(index);
             }
         }
 
         private struct ShownPrefab
         {
-            public readonly GameObject Instance;
+            public readonly GameObjectLease Lease;
             public float RemainingSeconds;
 
-            public ShownPrefab(GameObject instance, float remainingSeconds)
+            public ShownPrefab(GameObjectLease lease, float remainingSeconds)
             {
-                Instance = instance;
+                Lease = lease;
                 RemainingSeconds = remainingSeconds;
             }
         }

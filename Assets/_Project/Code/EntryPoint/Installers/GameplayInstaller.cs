@@ -14,6 +14,7 @@ using _Project.Code.Client.UI.Crosshair;
 using _Project.Code.Client.UI.Vitals;
 using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Client.World;
+using _Project.Code.EntryPoint.Content;
 using _Project.Code.Server.Features.Combat;
 using _Project.Code.Server.Features.Mobs;
 using _Project.Code.Server.Features.Players;
@@ -27,6 +28,7 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Navigation;
+using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;
@@ -63,25 +65,13 @@ namespace _Project.Code.EntryPoint.Installers
         private const int WORLD_OVERLAY_ORDER = 1000;
         private const int COMBAT_OVERLAY_ORDER = 1001;
 
-        [SerializeField] private WorldSettings _worldSettings;
-        [SerializeField] private TerrainSettings _terrainSettings;
-        [SerializeField] private MovementSettings _movementSettings;
-        [SerializeField] private PlayerSettings _playerSettings;
-        [SerializeField] private SpawnSettings _spawnSettings;
-        [SerializeField] private CombatCatalog _combatCatalog;
-        [SerializeField] private CharacterPartCatalog _characterCatalog;
-        [SerializeField] private WeaponVisualCatalog _weaponVisualCatalog;
-        [SerializeField] private ActionPresentationCatalog _actionPresentationCatalog;
-        [SerializeField] private CombatVisualCatalog _combatVisualCatalog;
-        [SerializeField] private Material _characterMaterial;
-        [SerializeField] private Material _areaMaterial;
-        [SerializeField] private Material _outlineMaterial;
-        [SerializeField] private CharacterAnimationSettings _characterAnimation;
-        [SerializeField] private CameraSettings _cameraSettings;
-        [SerializeField] private CreatureDebugSettings _creatureDebugSettings;
-        [SerializeField] private MobSettings _mobSettings;
-        [SerializeField] private MobVisualCatalog _mobVisualCatalog;
-        [SerializeField] private PathSearchSettings _pathSearchSettings;
+        private GameplayAssets _assets;
+
+        [Inject]
+        public void Construct(ConfigLoader configs)
+        {
+            _assets = configs.GetLoaded<GameplayAssets>(GameplayAssets.ADDRESS);
+        }
 
         public override void InstallBindings()
         {
@@ -113,7 +103,7 @@ namespace _Project.Code.EntryPoint.Installers
         {
             Container.Bind<Contexts>().AsSingle();
             Container.Bind<SystemsFactory>().AsSingle();
-            Container.Bind<MovementSettings>().FromInstance(_movementSettings).AsSingle();
+            Container.Bind<MovementSettings>().FromInstance(_assets.MovementSettings).AsSingle();
             Container.Bind<NetworkIdAllocator>().AsSingle();
             Container.Bind<ECSRunner>().AsSingle();
             Container.Bind<NetworkManager>().FromMethod(_ => InstanceFinder.NetworkManager).AsSingle();
@@ -132,10 +122,10 @@ namespace _Project.Code.EntryPoint.Installers
         /// </remarks>
         private void BindWorld()
         {
-            Container.Bind<WorldSettings>().FromInstance(_worldSettings).AsSingle();
+            Container.Bind<WorldSettings>().FromInstance(_assets.WorldSettings).AsSingle();
             Container.Bind<WorldSeed>().AsSingle();
             Container.BindInterfacesAndSelfTo<ChunkStore>()
-                .FromMethod(_ => new ChunkStore(_worldSettings.ChunkSlotCapacity))
+                .FromMethod(_ => new ChunkStore(_assets.WorldSettings.ChunkSlotCapacity))
                 .AsSingle();
             Container.BindInterfacesAndSelfTo<BlockPropertyTables>().AsSingle();
             Container.BindInterfacesAndSelfTo<PathGraph>().AsSingle();
@@ -158,11 +148,11 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindServer()
         {
             Container.Bind<NetworkObjectRegistry>().AsSingle();
-            Container.Bind<CharacterPartCatalog>().FromInstance(_characterCatalog).AsSingle();
-            Container.Bind<TerrainSettings>().FromInstance(_terrainSettings).AsSingle();
-            Container.Bind<PlayerSettings>().FromInstance(_playerSettings).AsSingle();
-            Container.Bind<SpawnSettings>().FromInstance(_spawnSettings).AsSingle();
-            Container.Bind<CombatCatalog>().FromInstance(_combatCatalog).AsSingle();
+            Container.Bind<CharacterPartCatalog>().FromInstance(_assets.CharacterCatalog).AsSingle();
+            Container.Bind<TerrainSettings>().FromInstance(_assets.TerrainSettings).AsSingle();
+            Container.Bind<PlayerSettings>().FromInstance(_assets.PlayerSettings).AsSingle();
+            Container.Bind<SpawnSettings>().FromInstance(_assets.SpawnSettings).AsSingle();
+            Container.Bind<CombatCatalog>().FromInstance(_assets.CombatCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<CombatHistory>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatHistoryCleaner>().AsSingle();
             Container.Bind<IAppearanceStorage>().To<EmptyAppearanceStorage>().AsSingle();
@@ -181,8 +171,8 @@ namespace _Project.Code.EntryPoint.Installers
         /// </remarks>
         private void BindServerMobs()
         {
-            Container.Bind<MobSettings>().FromInstance(_mobSettings).AsSingle();
-            Container.Bind<PathSearchSettings>().FromInstance(_pathSearchSettings).AsSingle();
+            Container.Bind<MobSettings>().FromInstance(_assets.MobSettings).AsSingle();
+            Container.Bind<PathSearchSettings>().FromInstance(_assets.PathSearchSettings).AsSingle();
             Container.BindInterfacesAndSelfTo<ParallelPathfinder>().AsSingle();
             Container.Bind<PackEntityFactory>().AsSingle();
             Container.Bind<IPackGroupRelations>().To<FactionPackGroupRelations>().AsSingle();
@@ -197,7 +187,7 @@ namespace _Project.Code.EntryPoint.Installers
 
         private void BindInput()
         {
-            Container.Bind<CameraSettings>().FromInstance(_cameraSettings).AsSingle();
+            Container.Bind<CameraSettings>().FromInstance(_assets.CameraSettings).AsSingle();
             Container.Bind<CombatCameraInputState>().AsSingle();
             Container.BindInterfacesAndSelfTo<MouseLook>().AsSingle();
             Container.BindInterfacesAndSelfTo<DesktopInputSource>().AsSingle();
@@ -238,18 +228,18 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindCharacters()
         {
             Container.Bind<CharacterAssembler>()
-                .FromMethod(_ => new CharacterAssembler(_characterCatalog, _characterMaterial))
+                .FromMethod(_ => new CharacterAssembler(_assets.CharacterCatalog, _assets.CharacterMaterial, _assets.CharacterRig))
                 .AsSingle();
             Container.Bind<WeaponAssembler>()
-                .FromMethod(_ => new WeaponAssembler(_weaponVisualCatalog, _characterMaterial))
+                .FromMethod(_ => new WeaponAssembler(_assets.WeaponVisualCatalog, _assets.CharacterMaterial))
                 .AsSingle();
             Container.BindInterfacesAndSelfTo<GliderWingAssembler>()
                 .AsSingle()
-                .WithArguments(_characterMaterial, _characterAnimation);
+                .WithArguments(_assets.CharacterMaterial, _assets.CharacterAnimation);
             Container.BindInterfacesAndSelfTo<UpdraftStreakEmitter>()
                 .AsSingle()
-                .WithArguments(_areaMaterial);
-            Container.Bind<CharacterAnimationSettings>().FromInstance(_characterAnimation).AsSingle();
+                .WithArguments(_assets.AreaMaterial);
+            Container.Bind<CharacterAnimationSettings>().FromInstance(_assets.CharacterAnimation).AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterViewRegistry>().AsSingle();
             Container.BindInterfacesAndSelfTo<CharacterRigDriver>().AsSingle();
             Container.BindExecutionOrder<CharacterRigDriver>(CHARACTER_RIG_ORDER);
@@ -263,21 +253,21 @@ namespace _Project.Code.EntryPoint.Installers
         /// </remarks>
         private void BindCombatPresentation()
         {
-            Container.Bind<ActionPresentationCatalog>().FromInstance(_actionPresentationCatalog).AsSingle();
-            Container.Bind<CombatVisualCatalog>().FromInstance(_combatVisualCatalog).AsSingle();
+            Container.Bind<ActionPresentationCatalog>().FromInstance(_assets.ActionPresentationCatalog).AsSingle();
+            Container.Bind<CombatVisualCatalog>().FromInstance(_assets.CombatVisualCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<ProjectilePresentationService>()
                 .AsSingle()
-                .WithArguments(_combatVisualCatalog, _characterMaterial);
+                .WithArguments(_assets.CombatVisualCatalog, _assets.CharacterMaterial);
             Container.BindInterfacesAndSelfTo<ZonePresentationService>()
                 .AsSingle()
-                .WithArguments(_combatVisualCatalog, _areaMaterial, _characterMaterial);
+                .WithArguments(_assets.CombatVisualCatalog, _assets.AreaMaterial, _assets.CharacterMaterial);
             Container.BindInterfacesAndSelfTo<CombatFeedbackPresentationService>().AsSingle();
             Container.BindInterfacesAndSelfTo<ParrySparkPresentationService>()
                 .AsSingle()
-                .WithArguments(_combatVisualCatalog, _actionPresentationCatalog, _areaMaterial);
+                .WithArguments(_assets.CombatVisualCatalog, _assets.ActionPresentationCatalog, _assets.AreaMaterial);
             Container.BindInterfacesAndSelfTo<ActionVisualPresentationService>()
                 .AsSingle()
-                .WithArguments(_areaMaterial);
+                .WithArguments(_assets.AreaMaterial);
             Container.BindExecutionOrder<ActionVisualPresentationService>(ACTION_VISUALS_ORDER);
         }
 
@@ -285,9 +275,9 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindCreatures()
         {
             Container.Bind<CreatureAssembler>()
-                .FromMethod(_ => new CreatureAssembler(_characterMaterial))
+                .FromMethod(_ => new CreatureAssembler(_assets.CharacterMaterial, Container.Resolve<GameObjectFactory>()))
                 .AsSingle();
-            Container.Bind<CreatureDebugSettings>().FromInstance(_creatureDebugSettings).AsSingle();
+            Container.Bind<CreatureDebugSettings>().FromInstance(_assets.CreatureDebugSettings).AsSingle();
             Container.BindInterfacesAndSelfTo<CreatureDebugDriver>().AsSingle();
             Container.BindExecutionOrder<CreatureDebugDriver>(CREATURES_ORDER);
         }
@@ -295,13 +285,13 @@ namespace _Project.Code.EntryPoint.Installers
         /// <remarks>Тела существ ставятся после персонажей и их отладочного водителя, на том же сборщике тел.</remarks>
         private void BindMobs()
         {
-            Container.Bind<MobVisualCatalog>().FromInstance(_mobVisualCatalog).AsSingle();
+            Container.Bind<MobVisualCatalog>().FromInstance(_assets.MobVisualCatalog).AsSingle();
             Container.BindInterfacesAndSelfTo<MobViewRegistry>().AsSingle();
             Container.BindExecutionOrder<MobViewRegistry>(MOBS_ORDER);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // Путь и поведение видны только хосту: они в серверных сущностях. Линия рисуется материалом зон.
-            Container.BindInterfacesAndSelfTo<MobDebugDisplay>().AsSingle().WithArguments(_areaMaterial);
+            Container.BindInterfacesAndSelfTo<MobDebugDisplay>().AsSingle().WithArguments(_assets.AreaMaterial);
 #endif
         }
 
@@ -316,19 +306,19 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<CombatantViews>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatantBodyStatePresentationService>()
                 .AsSingle()
-                .WithArguments(_outlineMaterial);
+                .WithArguments(_assets.OutlineMaterial);
             Container.BindExecutionOrder<CombatantBodyStatePresentationService>(COMBATANT_STATE_ORDER);
             Container.BindInterfacesAndSelfTo<CombatantHealthBarPresentationService>()
                 .AsSingle()
-                .WithArguments(_areaMaterial);
+                .WithArguments(_assets.AreaMaterial);
             Container.BindExecutionOrder<CombatantHealthBarPresentationService>(COMBATANT_STATE_ORDER);
             Container.BindInterfacesAndSelfTo<StaggerStarsPresentationService>()
                 .AsSingle()
-                .WithArguments(_areaMaterial);
+                .WithArguments(_assets.AreaMaterial);
             Container.BindExecutionOrder<StaggerStarsPresentationService>(STAGGER_STARS_ORDER);
             Container.BindInterfacesAndSelfTo<DeathShatterPresentationService>()
                 .AsSingle()
-                .WithArguments(_characterMaterial);
+                .WithArguments(_assets.CharacterMaterial);
             Container.BindExecutionOrder<DeathShatterPresentationService>(DEATH_SHATTER_ORDER);
         }
 
@@ -336,7 +326,7 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindDebugUI()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            Container.BindInterfacesAndSelfTo<ChunkBoundaryDisplay>().AsSingle().WithArguments(_areaMaterial);
+            Container.BindInterfacesAndSelfTo<ChunkBoundaryDisplay>().AsSingle().WithArguments(_assets.AreaMaterial);
             Container.BindExecutionOrder<ChunkBoundaryDisplay>(CHUNK_BOUNDARIES_ORDER);
 #endif
             Container.BindInterfacesAndSelfTo<WorldDebugOverlay>().AsSingle();

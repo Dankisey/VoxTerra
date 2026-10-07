@@ -3,7 +3,9 @@ using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -53,10 +55,12 @@ namespace _Project.Code.Tests.Characters
 
         private MovementTestWorld _world;
         private CreatureSpecies _species;
+        private GameObjectFactory _objects;
 
         [SetUp]
         public void SetUp()
         {
+            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
             _world = new MovementTestWorld();
             _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
 
@@ -70,6 +74,7 @@ namespace _Project.Code.Tests.Characters
                 Object.DestroyImmediate(_created[index]);
 
             _created.Clear();
+            _objects.Dispose();
             _world.Dispose();
         }
 
@@ -789,7 +794,7 @@ namespace _Project.Code.Tests.Characters
 
         private CreatureBody Assemble(float3 feet)
         {
-            CreatureBody body = new CreatureAssembler(null).Assemble(_species, feet, Quaternion.identity);
+            CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, Quaternion.identity);
 
             _created.Add(body.Root);
 

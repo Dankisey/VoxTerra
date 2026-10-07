@@ -34,14 +34,13 @@
 ├── AddressablesResources/
 ├── Resources/       только обязательное синхронное startup-содержимое
 ├── Settings/        ScriptableObject-конфиги
-├── Scenes/Gameplay.unity
+├── Scenes/         Bootstrap.unity, Gameplay.unity
 ├── Prefabs/         Player.prefab, Mob.prefab
 └── Art/             materials, shaders, voxel parts, creature rigs</code></pre>
 
   <h2>Стартовая сцена</h2>
-  <p>Фактическая игровая сцена — <code>Assets/_Project/Scenes/Gameplay.unity</code>, первая в Build Settings. В ней есть <code>SceneContext</code> с <code>GameplayInstaller</code>, <code>NetworkManager</code>, камера с <code>FollowCamera</code> и свет.</p>
-  <p><code>Assets/Scenes/SampleScene.unity</code> также включена второй в Build Settings; рабочая стартовая сцена — Gameplay.</p>
-  <p><code>ProjectContext.prefab</code> из <code>Resources</code> создаёт сквозной контекст и <code>AssetProvider</code>. SceneContext собирает session-scoped мир, ECS, network roles и presentation.</p>
+  <p>Сборка и Play начинают с <code>Assets/_Project/Scenes/Bootstrap.unity</code>, первой сцены в Build Settings. <code>ContentStartup</code> готовит Addressables и конфиги, затем <code>ISceneLoader</code> загружает адресуемую <code>Gameplay.unity</code>. В игровой сцене есть <code>SceneContext</code> с <code>GameplayInstaller</code>, <code>NetworkManager</code>, камера с <code>FollowCamera</code> и свет.</p>
+  <p><code>ProjectContext.prefab</code> из <code>Resources</code> создаёт сервисы приложения: загрузчик ассетов, обновления, сцены, ConfigLoader, фабрику и пулы. SceneContext собирает мир сессии, ECS, сеть и отображение из уже загруженного <code>GameplayAssets</code>. Порядок и владение описаны в <a href="architecture.html#startup">загрузке контента</a>.</p>
 
   <h2>NetworkManager и сетевые префабы</h2>
   <p>NetworkManager содержит FishNet managers, <code>TimeManager</code> на 30 Гц и Tugboat 7770. Код получает его через <code>InstanceFinder</code>: FishNet переносит объект в DontDestroyOnLoad раньше, чем SceneContext успевает обычным образом найти его.</p>
@@ -52,7 +51,9 @@
   <p>Оба префаба зарегистрированы в <code>Assets/DefaultPrefabObjects.asset</code>. Сервер создаёт сущность и связывает её с репликатором до FishNet Spawn. На отдельном клиенте <code>ClientEntityMirror</code> создаёт зеркало для любого объекта с репликатором; хост использует серверную сущность. Сетевые каналы разделены на <a href="architecture.html#startup">предсказание, Transform, компоненты и события</a>; механизм компонентов разобран в <a href="replication.html">репликации</a>.</p>
 
   <h2>Главные конфиги</h2>
+  <p>Конфиги из <code>Settings/</code> адресуемы с лейблом <code>configs</code>; ссылки игровой сцены объединены в <code>GameplayAssets</code>. Локальные bundles используются по умолчанию, облачная доставка ещё требует CDN URL и настройки remote catalog.</p>
   <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Содержимое</th></tr></thead><tbody>
+    <tr><td><code>Settings/Content/GameplayAssets.asset</code></td><td>Корень конфигов, материалов и арматуры игрока; адрес <code>configs/gameplay</code>, загружается до игровой сцены.</td></tr>
     <tr><td><code>Settings/World/WorldSettings.asset</code></td><td>Радиусы, budgets, capacity, материалы чанков.</td></tr>
     <tr><td><code>Settings/World/TerrainSettings.asset</code></td><td>Авторитетные параметры генерации.</td></tr>
     <tr><td><code>Settings/Movement/MovementSettings.asset</code></td><td>Скорости и movement tuning.</td></tr>

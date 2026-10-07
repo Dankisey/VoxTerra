@@ -3,6 +3,8 @@ using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Infrastructure;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using UnityEditor;
@@ -26,11 +28,13 @@ namespace _Project.Code.Tests.Characters
         private readonly List<GameObject> _created = new List<GameObject>();
 
         private CreatureSpecies _species;
+        private GameObjectFactory _objects;
         private MovementTestWorld _world;
 
         [SetUp]
         public void SetUp()
         {
+            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
             _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
             _world = new MovementTestWorld();
 
@@ -45,6 +49,7 @@ namespace _Project.Code.Tests.Characters
                 Object.DestroyImmediate(created);
 
             _created.Clear();
+            _objects.Dispose();
             _world.Dispose();
         }
 
@@ -239,7 +244,7 @@ namespace _Project.Code.Tests.Characters
         {
             Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
             GameObject networkRoot = new GameObject("Idle test network root");
-            CreatureBody body = new CreatureAssembler(null).Assemble(_species, feet, Quaternion.identity);
+            CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, Quaternion.identity);
 
             _created.Add(networkRoot);
             networkRoot.transform.position = feet;

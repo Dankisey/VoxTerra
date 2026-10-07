@@ -5,6 +5,8 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Infrastructure;
+using _Project.Code.Tests.Infrastructure;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -63,9 +65,10 @@ namespace _Project.Code.Tests.Combat
             MobVisualCatalog visuals = Load<MobVisualCatalog>(VISUALS_PATH);
             Assert.That(visuals.TryGetBody(speciesId, out CreatureSpecies body), Is.True);
 
-            CreatureBody assembled = new CreatureAssembler(null).Assemble(body, Vector3.zero, Quaternion.identity);
+            using GameObjectFactory objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
+            CreatureBody assembled = new CreatureAssembler(null, objects).Assemble(body, Vector3.zero, Quaternion.identity);
             Bounds model = ModelBoundsOf(assembled.Root);
-            Object.DestroyImmediate(assembled.Root);
+            assembled.Destroy();
             species.Hitbox.BoundsOf(float3.zero, quaternion.identity, out float3 minimum, out float3 maximum);
 
             Assert.That(minimum.x, Is.LessThanOrEqualTo(model.min.x + MODEL_OVERHANG), "левый край модели вне формы");

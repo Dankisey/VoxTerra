@@ -1,6 +1,9 @@
 ---
 paths:
   - "Assets/_Project/Settings/**"
+  - "Assets/AddressableAssetsData/**"
+  - "**/Infrastructure/ConfigLoader.cs"
+  - "**/EntryPoint/Content/GameplayAssets.cs"
   - "Assets/_Project/Code/Shared/Combat/**"
   - "**/*Settings.cs"
   - "**/*Definition.cs"
@@ -12,6 +15,13 @@ paths:
 # Конфиги и каталоги
 
 Правила действуют для новых конфигов и правок существующих.
+
+## Загрузка и срок жизни
+
+- ScriptableObject из Settings/ регистрируются в Addressables с лейблом `configs`. `GameplayAssets` — корень ссылок сцены; `ConfigLoader` загружает его через IAssetsLoader и удерживает lease. GameplayInstaller читает только подготовленный корень.
+- Каталоги обновляются до первой загрузки ассета или сцены. После начала загрузки `AddressablesUpdateService` запрещает обновление каталогов и очистку кэша; конфиги текущей сессии не подменяются.
+- Баланс, движение и каталоги идентификаторов должны совпадать у сервера и предсказания. Наличие CDN не заменяет проверку combat hash и передачу авторитетных параметров рельефа; новый контент вступает в силу при следующем запуске приложения.
+- Локальный профиль обеспечивает запуск без облака. Remote.BuildPath/Remote.LoadPath используются только с явно заданным CDN URL; доставку нового каталога и bundles проверяй отдельно в билде.
 
 ## Ссылки и идентификаторы
 

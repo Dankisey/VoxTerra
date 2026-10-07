@@ -10,6 +10,7 @@
         "FishNet.Runtime",
         "UniTask",
         "Unity.Addressables",
+        "Unity.Addressables.Editor",
         "Unity.ResourceManager",
         "Unity.Collections",
         "Unity.Mathematics"

@@ -36,6 +36,10 @@ namespace _Project.Code.EntryPoint
                 StartHost();
             else if (wantsConnect)
                 Join(AddressAfter(arguments, connectIndex));
+#if UNITY_SERVER && !UNITY_EDITOR
+            else
+                _network.ServerManager.StartConnection();
+#endif
         }
 
         /// <remarks>Повторные нажатия игнорируются: FishNet на повторный запуск ругается в консоль.</remarks>

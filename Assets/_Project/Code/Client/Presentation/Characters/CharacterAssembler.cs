@@ -16,12 +16,23 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private readonly CharacterPartCatalog _catalog;
         private readonly Material _material;
+        private readonly CreatureRigDefinition _rig;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
 
-        public CharacterAssembler(CharacterPartCatalog catalog, Material material)
+        public CharacterAssembler(CharacterPartCatalog catalog, Material material, CreatureRigDefinition rig = null)
         {
             _catalog = catalog;
             _material = material;
+            _rig = rig;
+        }
+
+        /// <summary>Привязывает загруженное описание до первого кадрового движения и получения внешности по сети.</summary>
+        public void BindRig(CreatureRigView view)
+        {
+            bool needsBinding = view.Definition == null && _rig != null;
+
+            if (needsBinding)
+                view.Bind(_rig);
         }
 
         /// <summary>Строит персонажа по набору внешности. Сборку надо уничтожить при смене.</summary>
@@ -31,6 +42,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         public CharacterAssembly Assemble(CreatureRigView view, AppearanceSet appearance)
         {
+            BindRig(view);
             List<GameObject> objects = new List<GameObject>();
             List<MeshRenderer> renderers = new List<MeshRenderer>();
             Transform torso = null;

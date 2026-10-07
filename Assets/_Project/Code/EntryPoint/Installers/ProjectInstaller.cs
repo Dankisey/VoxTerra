@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Infrastructure;
+using _Project.Code.EntryPoint.Content;
 using Zenject;
 
 namespace _Project.Code.EntryPoint.Installers
@@ -8,7 +9,21 @@ namespace _Project.Code.EntryPoint.Installers
     {
         public override void InstallBindings()
         {
-            Container.BindInterfacesAndSelfTo<AssetProvider>().AsSingle();
+            Container.BindInterfacesAndSelfTo<AddressablesUpdateService>().AsSingle();
+            Container.BindInterfacesAndSelfTo<AssetsLoader>().AsSingle();
+            Container.BindInterfacesAndSelfTo<ConfigLoader>().AsSingle();
+            Container.BindInterfacesAndSelfTo<AddressableSceneLoader>().AsSingle();
+            Container.BindInterfacesAndSelfTo<GameObjectFactory>().AsSingle();
+            Container.BindInterfacesAndSelfTo<GameObjectPool>().AsSingle();
+            Container.BindInterfacesAndSelfTo<ContentStartup>().AsSingle();
+
+            // Сначала отменяется запуск и уходят экземпляры/сцены, затем конфиги и их handles.
+            Container.BindDisposableExecutionOrder<ContentStartup>(50);
+            Container.BindDisposableExecutionOrder<GameObjectPool>(40);
+            Container.BindDisposableExecutionOrder<GameObjectFactory>(40);
+            Container.BindDisposableExecutionOrder<AddressableSceneLoader>(30);
+            Container.BindDisposableExecutionOrder<ConfigLoader>(20);
+            Container.BindDisposableExecutionOrder<AssetsLoader>(10);
         }
     }
 }
