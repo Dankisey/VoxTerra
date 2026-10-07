@@ -8,8 +8,8 @@ namespace _Project.Code.Client.Presentation.Mobs
     public sealed class MobDebugLabels : MonoBehaviour
     {
         private const int FONT_SIZE = 13;
-        private const float WIDTH = 360f;
-        private const float HEIGHT = 60f;
+        private const float WIDTH = 180f;
+        private const float HEIGHT = 24f;
 
         private readonly List<Vector3> _points = new List<Vector3>();
         private readonly List<string> _texts = new List<string>();
@@ -30,6 +30,9 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         private void OnGUI()
         {
+            if (Event.current.type != EventType.Repaint)
+                return;
+
             UnityEngine.Camera camera = UnityEngine.Camera.main;
 
             if (camera == null)

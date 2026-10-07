@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Server.Features.Mobs;
 using _Project.Code.Server.Net;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
@@ -18,6 +17,7 @@ using _Project.Code.Shared.Gameplay.Features.Navigation;
 using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.Features.SimulationTick;
+using _Project.Code.Shared.Gameplay.Features.Spawn;
 using _Project.Code.Shared.Gameplay.Features.Stats;
 using _Project.Code.Shared.Gameplay.Features.Status;
 using _Project.Code.Shared.Gameplay.Features.Zone;
@@ -78,7 +78,7 @@ namespace _Project.Code.EntryPoint
                 _systems.Get<MobPerceptionFeature>(),
                 _systems.Get<PackFeature>(),
                 _systems.Get<MobBehaviourFeature>(),
-                _systems.Get<MobServerFeature>(),
+                _systems.Get<MobSpawnFeature>(),
                 _systems.Get<NavigationFeature>(),
                 _systems.Get<MobSteeringFeature>(),
                 _systems.Get<NetworkSyncFeature>()

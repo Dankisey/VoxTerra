@@ -85,6 +85,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
             foreach (GameEntity mob in mobs)
             {
+                ForgetInvalidSight(mob);
                 bool isDue = tick >= mob.mobBehaviourState.NextDecisionTick;
 
                 if (isDue == false)
@@ -98,6 +99,19 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
                 Look(mob, tick);
             }
+        }
+
+        private void ForgetInvalidSight(GameEntity mob)
+        {
+            if (mob.hasMobSight == false)
+                return;
+
+            GameEntity seen = LivingEntityFinder.Find(_game, mob.mobSight.NetworkId);
+            bool hasTargetMemory = mob.hasMobTarget && mob.mobTarget.NetworkId == mob.mobSight.NetworkId;
+            bool isPreviousLife = hasTargetMemory && MobTargetMemory.CanRemember(seen, mob.mobTarget.LastSeenTick) == false;
+
+            if (seen == null || isPreviousLife)
+                mob.RemoveMobSight();
         }
 
         private void Look(GameEntity mob, uint tick)
@@ -158,7 +172,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 return false;
 
             float3 eye = EyeOf(mob);
-            bool isKnownTarget = mob.hasMobTarget && candidate.networkId.Value == mob.mobTarget.NetworkId;
+            bool isKnownTarget = mob.hasMobTarget && candidate.networkId.Value == mob.mobTarget.NetworkId
+                && MobTargetMemory.CanRemember(candidate, mob.mobTarget.LastSeenTick);
 
             if (isKnownTarget == false)
             {

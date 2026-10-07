@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
+using _Project.Code.Client.UI.DebugOverlay;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Navigation;
 using _Project.Code.Shared.Gameplay.Features.Pack;
 using Entitas;
+using FishNet.Managing;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Zenject;
@@ -12,7 +15,7 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Ctrl+F2: путь каждого существа линией и подпись над ним — состояние поведения, путь и причина отказа.</summary>
+    /// <summary>Ctrl+F2: пути, короткие подписи и компактные данные ближайших существ и лагеря у края экрана.</summary>
     /// <remarks>
     /// Только на хосте: путь и поведение живут в серверных сущностях и не реплицируются, отдельный клиент
     /// их не видит, и подписей у него нет. Читает компоненты и ничего в них не пишет. Зелёный путь доходит
@@ -25,6 +28,13 @@ namespace _Project.Code.Client.Presentation.Mobs
         private const float LINE_LIFT = 0.15f;
         private const float LABEL_HEIGHT = 0.6f;
         private const int INITIAL_BUFFER_CAPACITY = 32;
+        private const int MAX_PANEL_MOBS = 4;
+        private const int SMALL_PANEL_MOBS = 2;
+        private const int SMALL_SCREEN_HEIGHT = 650;
+        private const int PANEL_LINES = 13;
+        private const int PANEL_WIDTH = 430;
+        private const float VITALS_SPACE = 60f;
+        private const float REFRESH_INTERVAL_SECONDS = 0.1f;
 
         private static readonly Color ReachingColor = new Color(0.3f, 1f, 0.4f, 0.9f);
         private static readonly Color FailingColor = new Color(1f, 0.35f, 0.3f, 0.9f);
@@ -34,26 +44,39 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly HashSet<uint> _shown = new HashSet<uint>();
         private readonly List<uint> _gone = new List<uint>();
         private readonly List<Vector3> _points = new List<Vector3>();
+        private readonly StringBuilder _text = new();
         private readonly IGroup<GameEntity> _mobs;
         private readonly Material _lineMaterial;
         private readonly MobSettings _settings;
+        private readonly NetworkManager _network;
+        private readonly MobCampDebugText _campText;
 
         private GameObject _root;
         private MobDebugLabels _labels;
+        private DebugOverlayView _panel;
         private bool _isVisible;
+        private float _refreshCountdown;
+        private Vector3 _cameraPosition;
+        private int _page;
 
-        public MobDebugDisplay(Contexts contexts, Material lineMaterial, [InjectOptional] MobSettings settings)
+        public MobDebugDisplay(Contexts contexts, NetworkManager network, Material lineMaterial, [InjectOptional] MobSettings settings)
         {
             _mobs = contexts.game.GetGroup(GameMatcher.AllOf(GameMatcher.Mob, GameMatcher.NetworkId, GameMatcher.Position));
             _lineMaterial = lineMaterial;
             _settings = settings;
+            _network = network;
+            _campText = new MobCampDebugText(contexts.game);
         }
+
+        private int MobsPerPage => Screen.height < SMALL_SCREEN_HEIGHT ? SMALL_PANEL_MOBS : MAX_PANEL_MOBS;
 
         public void Initialize()
         {
             _root = new GameObject(OBJECT_NAME);
             _labels = _root.AddComponent<MobDebugLabels>();
             _root.SetActive(false);
+            _panel = DebugOverlayView.Create(OBJECT_NAME + "Panel", PANEL_LINES, PANEL_WIDTH, DebugOverlayCorner.BottomLeft)
+                .WithVerticalOffset(VITALS_SPACE);
         }
 
         public void LateTick()
@@ -62,6 +85,8 @@ namespace _Project.Code.Client.Presentation.Mobs
             {
                 _isVisible = _isVisible == false;
                 _root.SetActive(_isVisible);
+                _panel.Toggle();
+                _refreshCountdown = 0f;
             }
 
             if (_isVisible == false)
@@ -74,12 +99,17 @@ namespace _Project.Code.Client.Presentation.Mobs
                 Show(mob);
 
             HideGoneLines();
+            HandlePageKeys();
+            RefreshPanel();
         }
 
         public void Dispose()
         {
             if (_root != null)
                 Object.Destroy(_root);
+
+            if (_panel != null)
+                Object.Destroy(_panel.gameObject);
         }
 
         private static bool IsTogglePressed()
@@ -100,7 +130,7 @@ namespace _Project.Code.Client.Presentation.Mobs
 
             uint networkId = mob.networkId.Value;
             Vector3 head = (Vector3)mob.position.Value + Vector3.up * (HeightOf(mob) + LABEL_HEIGHT);
-            _labels.Add(head, LabelOf(mob));
+            _labels.Add(head, "#" + networkId + " " + StateNameOf(mob));
 
             if (mob.hasPath == false || mob.path.Waypoints == null || mob.path.Waypoints.Length == 0)
                 return;
@@ -136,7 +166,68 @@ namespace _Project.Code.Client.Presentation.Mobs
             string arrived = mob.isMobArrived ? " · arrived" : string.Empty;
             string pack = PackTextOf(mob);
 
-            return "#" + mob.networkId.Value + " " + state + target + speed + arrived + pack + "\n" + PathTextOf(mob);
+            return "#" + mob.networkId.Value + " " + state + target + pack + "\n" + PathTextOf(mob) + speed + arrived;
+        }
+
+        private void RefreshPanel()
+        {
+            _refreshCountdown -= Time.unscaledDeltaTime;
+
+            if (_refreshCountdown > 0f)
+                return;
+
+            _refreshCountdown = REFRESH_INTERVAL_SECONDS;
+
+            if (_network.IsServerStarted == false)
+            {
+                _panel.SetText("Mobs · Ctrl+F2\nAI, paths, camp bounds and timers: server only");
+
+                return;
+            }
+
+            UnityEngine.Camera camera = UnityEngine.Camera.main;
+            _cameraPosition = camera != null ? camera.transform.position : Vector3.zero;
+            _buffer.Sort(CompareDistance);
+            int mobsPerPage = MobsPerPage;
+            int pages = Math.Max((_buffer.Count + mobsPerPage - 1) / mobsPerPage, 1);
+            _page = Math.Min(_page, pages - 1);
+            int first = _page * mobsPerPage;
+            int shownCount = Math.Min(_buffer.Count - first, mobsPerPage);
+            _text.Clear();
+            _text.AppendLine($"Mobs · Ctrl+F2 · {_page + 1}/{pages} · PgUp/PgDn · ←/→");
+
+            for (int index = 0; index < shownCount; index++)
+                _text.AppendLine(LabelOf(_buffer[first + index]));
+
+            _text.Append(_campText.Build(_cameraPosition));
+            _panel.SetText(_text.ToString());
+        }
+
+        private void HandlePageKeys()
+        {
+            Keyboard keyboard = Keyboard.current;
+
+            if (keyboard == null)
+                return;
+
+            bool isPrevious = keyboard.pageUpKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame;
+            bool isNext = keyboard.pageDownKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame;
+
+            if (isPrevious == false && isNext == false)
+                return;
+
+            int lastPage = Math.Max((_buffer.Count - 1) / MobsPerPage, 0);
+            _page = Math.Max(0, Math.Min(_page + (isNext ? 1 : -1), lastPage));
+            _refreshCountdown = 0f;
+        }
+
+        private int CompareDistance(GameEntity first, GameEntity second)
+        {
+            float firstDistance = ((Vector3)first.position.Value - _cameraPosition).sqrMagnitude;
+            float secondDistance = ((Vector3)second.position.Value - _cameraPosition).sqrMagnitude;
+            int comparison = firstDistance.CompareTo(secondDistance);
+
+            return comparison != 0 ? comparison : first.networkId.Value.CompareTo(second.networkId.Value);
         }
 
         private string PackTextOf(GameEntity mob)
@@ -173,7 +264,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             PathComponent path = mob.path;
             string answer = path.ReachesGoal ? "reaches goal" : "stops short: " + path.Failure;
 
-            return "path: " + answer + ", " + path.Waypoints.Length + " points, " + path.VisitedNodes + " cells";
+            return "path " + answer + " · " + path.Waypoints.Length + " points · " + path.VisitedNodes + " cells";
         }
 
         private LineRenderer LineOf(uint networkId)

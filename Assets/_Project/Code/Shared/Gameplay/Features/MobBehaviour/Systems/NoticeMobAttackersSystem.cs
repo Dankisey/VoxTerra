@@ -1,5 +1,7 @@
-using _Project.Code.Shared.EntitasCore;
+using System.Collections.Generic;
+using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Gameplay.Features.Health;
+using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
@@ -9,18 +11,39 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
     /// ещё не сняла их. Непрямой урон (ловушка, утопление) никого не выдаёт — ударившего нет; урон от союзника
     /// врагом его не делает. Существо, которое сейчас никого не замечает (по дороге домой), запомнит удар,
     /// но решение его не возьмёт.
+    /// Владелец сначала очищает память прежней жизни, затем читает новые попадания в отдельном проходе.
     /// </remarks>
-    public sealed class NoticeMobAttackersSystem : IteratingSystem
+    public sealed class NoticeMobAttackersSystem : IExecuteSystem
     {
+        private readonly List<GameEntity> _damageBuffer = new List<GameEntity>();
+        private readonly List<GameEntity> _memoryBuffer = new List<GameEntity>();
         private readonly GameContext _game;
+        private readonly IGroup<GameEntity> _damages;
+        private readonly IGroup<GameEntity> _memories;
 
         public NoticeMobAttackersSystem(Contexts contexts)
-            : base(contexts.game, GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageApplied))
         {
             _game = contexts.game;
+            _damages = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageApplied));
+            _memories = _game.GetGroup(GameMatcher.AllOf(GameMatcher.MobBehaviourState, GameMatcher.MobAttackedBy));
         }
 
-        protected override void Execute(GameEntity damage)
+        public void Execute()
+        {
+            foreach (GameEntity mob in _memories.GetEntities(_memoryBuffer))
+            {
+                MobAttackedByComponent memory = mob.mobAttackedBy;
+                GameEntity attacker = _game.GetEntityWithNetworkId(memory.NetworkId);
+
+                if (MobTargetMemory.CanRemember(attacker, memory.Tick) == false)
+                    mob.RemoveMobAttackedBy();
+            }
+
+            foreach (GameEntity damage in _damages.GetEntities(_damageBuffer))
+                Notice(damage);
+        }
+
+        private void Notice(GameEntity damage)
         {
             DamageRequestComponent request = damage.damageRequest;
 

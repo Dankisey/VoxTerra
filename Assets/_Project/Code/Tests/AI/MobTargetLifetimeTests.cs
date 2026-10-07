@@ -1,0 +1,335 @@
+using _Project.Code.Editor.Mobs;
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health.Systems;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
+using _Project.Code.Shared.Gameplay.Features.Pack;
+using _Project.Code.Shared.Gameplay.Features.Pack.Systems;
+using _Project.Code.Shared.World;
+using _Project.Code.Tests.Movement;
+using Entitas;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace _Project.Code.Tests.AI
+{
+    /// <summary>Память о прежней жизни игрока не заменяет новое обнаружение после возрождения.</summary>
+    [TestFixture]
+    public sealed class MobTargetLifetimeTests
+    {
+        private const ushort SPECIES_ID = 1;
+        private const uint FIRST_TICK = 100u;
+        private const uint DEATH_TICK = FIRST_TICK + 1u;
+        private const uint POSTPONED_DECISION_TICK = FIRST_TICK + 30u;
+        private const int TICKS_AFTER_RESPAWN = 40;
+        private const float ORIGIN = 0.5f;
+        private const float NEAR_DISTANCE = 8f;
+        private const float FAR_DISTANCE = 28f;
+        private const float APPROACH_DISTANCE = 4f;
+        private const float PLAYER_HEALTH = 100f;
+        private const byte PLAYER_TEAM = 0;
+        private const float YAW_PLUS_Z = 0f;
+
+        private MovementTestWorld _world;
+        private CombatCatalog _catalog;
+        private MobBehaviourDefinition _behaviour;
+        private MobSpeciesDefinition _species;
+        private MobSettings _settings;
+        private NetworkIdAllocator _ids;
+        private MobEntityFactory _mobs;
+        private Systems _systems;
+        private MarkDeadSystem _markDead;
+        private RespawnDeadSystem _respawn;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _world = new MovementTestWorld();
+            _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
+            _species = MobSpeciesDefinition.Create(SPECIES_ID, null);
+            _species.ApplyBehaviourForAuthoring(_behaviour);
+            _settings = ScriptableObject.CreateInstance<MobSettings>();
+            _settings.AddSpeciesForAuthoring(_species);
+            _ids = new NetworkIdAllocator(_world.Contexts);
+            _mobs = new MobEntityFactory(_world.Contexts, _ids, _catalog, _settings);
+            _markDead = new MarkDeadSystem(_world.Contexts, _catalog);
+            _respawn = new RespawnDeadSystem(_world.Contexts, _catalog);
+
+            MobBrain brain = new MobBrain();
+            _systems = new Systems()
+                .Add(new NoticeMobAttackersSystem(_world.Contexts))
+                .Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog))
+                .Add(new RegisterPackTargetsSystem(_world.Contexts, _settings, brain, new FactionPackGroupRelations()))
+                .Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed()));
+            _systems.Initialize();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _systems.TearDown();
+            _world.Dispose();
+            Object.DestroyImmediate(_settings);
+            Object.DestroyImmediate(_species);
+            Object.DestroyImmediate(_behaviour);
+            Object.DestroyImmediate(_catalog);
+        }
+
+        [Test]
+        public void DeathBetweenDecisions_ClearsPersonalTargetImmediately()
+        {
+            GameEntity wolf = CreateWolf();
+            GameEntity player = CreatePlayer(NEAR_DISTANCE, FAR_DISTANCE);
+            Tick(FIRST_TICK);
+            Assert.That(wolf.hasMobTarget, Is.True, "контроль: живой игрок сначала обнаружен");
+            PostponeDecision(wolf);
+            player.ReplaceHealth(0f, PLAYER_HEALTH);
+
+            Tick(DEATH_TICK);
+
+            Assert.That(player.isDead, Is.True);
+            Assert.That(wolf.hasMobTarget, Is.False, "смерть нельзя ждать до очередного решения");
+        }
+
+        [Test]
+        public void DeathBetweenDecisions_ClearsSavedSightImmediately()
+        {
+            GameEntity wolf = CreateWolf();
+            GameEntity player = CreatePlayer(NEAR_DISTANCE, FAR_DISTANCE);
+            Tick(FIRST_TICK);
+            Assert.That(wolf.hasMobSight, Is.True, "контроль: живой игрок сначала виден");
+            PostponeDecision(wolf);
+            player.ReplaceHealth(0f, PLAYER_HEALTH);
+
+            Tick(DEATH_TICK);
+
+            Assert.That(wolf.hasMobSight, Is.False, "старый взгляд не должен переживать смерть");
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void FormerAttackerRespawnsOutsideSight_DoesNotRestoreAggression(bool hasPack)
+        {
+            GameEntity pack = hasPack ? new PackEntityFactory(_world.Contexts, _ids).Create() : null;
+            uint packId = pack == null ? MobSpawn.NO_PACK : pack.packId.Value;
+            GameEntity wolf = CreateWolf(packId);
+            GameEntity player = CreatePlayer(-NEAR_DISTANCE, FAR_DISTANCE);
+            uint playerId = player.networkId.Value;
+            GameEntity damage = Hit(wolf, player);
+            Tick(FIRST_TICK);
+            damage.Destroy();
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(playerId), "контроль: удар сзади вызывает агрессию");
+            player.ReplaceHealth(0f, PLAYER_HEALTH);
+            Tick(DEATH_TICK);
+            uint respawnTick = player.respawnAtTick.Value;
+
+            RunTicks(DEATH_TICK + 1u, respawnTick + (uint)TICKS_AFTER_RESPAWN);
+
+            Assert.That(player.isDead, Is.False, "исполнен настоящий RespawnDeadSystem");
+            Assert.That(player.networkId.Value, Is.EqualTo(playerId));
+            Assert.That(wolf.hasMobTarget, Is.False, "давний удар не выдаёт живого игрока вне дальности нового обнаружения");
+            Assert.That(wolf.hasMobSight, Is.False);
+
+            if (hasPack)
+                Assert.That(pack.hasPackTarget, Is.False, "личная память не должна снова поднять старую агрессию стаи");
+        }
+
+        [Test]
+        public void RespawnInSight_CanBeDiscoveredAgain()
+        {
+            GameEntity wolf = CreateWolf();
+            GameEntity player = CreatePlayer(NEAR_DISTANCE, NEAR_DISTANCE);
+            Tick(FIRST_TICK);
+            player.ReplaceHealth(0f, PLAYER_HEALTH);
+            Tick(DEATH_TICK);
+            uint respawnTick = player.respawnAtTick.Value;
+
+            RunTicks(DEATH_TICK + 1u, respawnTick + (uint)TICKS_AFTER_RESPAWN);
+
+            Assert.That(player.isDead, Is.False);
+            Assert.That(wolf.hasMobSight, Is.True, "новая жизнь не делает игрока невидимым");
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
+        }
+
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void RespawnBeforeNextAiPass_RequiresNewDiscovery(bool hasPack, bool isNearby)
+        {
+            GameEntity pack = hasPack ? new PackEntityFactory(_world.Contexts, _ids).Create() : null;
+            uint packId = pack == null ? MobSpawn.NO_PACK : pack.packId.Value;
+            GameEntity wolf = CreateWolf(packId);
+            float respawnDistance = isNearby ? NEAR_DISTANCE : FAR_DISTANCE;
+            GameEntity player = CreatePlayer(NEAR_DISTANCE, respawnDistance);
+            Tick(FIRST_TICK);
+            Assert.That(wolf.hasMobTarget, Is.True);
+
+            uint respawnTick = KillAndRespawnWithoutAi(player, DEATH_TICK);
+            RunTicks(respawnTick, respawnTick + (uint)TICKS_AFTER_RESPAWN);
+
+            Assert.That(wolf.hasMobSight, Is.EqualTo(isNearby), "первый взгляд после смерти использует обычную дальность");
+            Assert.That(wolf.hasMobTarget, Is.EqualTo(isNearby));
+
+            if (hasPack)
+                Assert.That(pack.hasPackTarget, Is.EqualTo(isNearby));
+
+            if (isNearby)
+                Assert.That(wolf.mobTarget.LastSeenTick, Is.GreaterThanOrEqualTo(respawnTick));
+        }
+
+        [Test]
+        public void AttackFromTheTickOfDeath_DoesNotSurviveRespawn()
+        {
+            GameEntity wolf = CreateWolf();
+            GameEntity player = CreatePlayer(-NEAR_DISTANCE, FAR_DISTANCE);
+            GameEntity damage = Hit(wolf, player);
+            Tick(FIRST_TICK);
+            damage.Destroy();
+            uint respawnTick = KillAndRespawnWithoutAi(player, FIRST_TICK);
+
+            RunTicks(respawnTick, respawnTick + (uint)TICKS_AFTER_RESPAWN);
+
+            Assert.That(wolf.hasMobAttackedBy, Is.False, "удар, а затем смерть в том же тике — тоже прежняя жизнь");
+            Assert.That(wolf.hasMobTarget, Is.False);
+        }
+
+        [Test]
+        public void NewAttackAfterRespawn_CanRevealPlayerOutsideSight()
+        {
+            GameEntity wolf = CreateWolf();
+            GameEntity player = CreatePlayer(-NEAR_DISTANCE, FAR_DISTANCE);
+            GameEntity formerDamage = Hit(wolf, player);
+            Tick(FIRST_TICK);
+            formerDamage.Destroy();
+            uint respawnTick = KillAndRespawnWithoutAi(player, DEATH_TICK);
+            Tick(respawnTick);
+            Assert.That(wolf.hasMobTarget, Is.False, "сначала прежняя память снята");
+
+            uint newAttackTick = respawnTick + 1u;
+            GameEntity newDamage = Hit(wolf, player, newAttackTick);
+            Tick(newAttackTick);
+            newDamage.Destroy();
+            RunTicks(newAttackTick + 1u, newAttackTick + (uint)TICKS_AFTER_RESPAWN);
+
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
+            Assert.That(wolf.mobTarget.LastSeenTick, Is.GreaterThanOrEqualTo(newAttackTick));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AttackQueue_DoesNotUseMemoryOfThePreviousLife(bool usesPackMemory)
+        {
+            GameEntity pack = new PackEntityFactory(_world.Contexts, _ids).Create();
+            GameEntity wolf = CreateWolf(pack.packId.Value);
+            GameEntity player = CreatePlayer(APPROACH_DISTANCE, APPROACH_DISTANCE);
+            Tick(FIRST_TICK);
+            KillAndRespawnWithoutAi(player, DEATH_TICK);
+            wolf.RemoveMobSight();
+            wolf.isCanPerformCombatActions = true;
+
+            if (usesPackMemory)
+                wolf.RemoveMobTarget();
+            else
+                pack.RemovePackTarget();
+
+            AssignPackAttackPermissionsSystem permissions = new AssignPackAttackPermissionsSystem(
+                _world.Contexts, _settings, new MobBrain(), new FactionPackGroupRelations()
+            );
+            permissions.Execute();
+
+            Assert.That(wolf.hasPackAttackPermission, Is.False, "близкая старая точка не выдаёт очередь новой жизни");
+        }
+
+        private GameEntity CreateWolf(uint packId = MobSpawn.NO_PACK)
+        {
+            MobSpawn spawn = MobSpawn.At(MovementTestWorld.GroundPosition(ORIGIN, ORIGIN), YAW_PLUS_Z).WithPack(packId);
+
+            return _mobs.Create(_species, spawn);
+        }
+
+        private GameEntity CreatePlayer(float distance, float respawnDistance)
+        {
+            GameEntity player = _world.Game.CreateEntity();
+            player.isPlayer = true;
+            player.AddNetworkId(_ids.Allocate());
+            player.AddPosition(MovementTestWorld.GroundPosition(ORIGIN, ORIGIN + distance));
+            player.AddSpawnPosition(MovementTestWorld.GroundPosition(ORIGIN, ORIGIN + respawnDistance));
+            player.AddRotation(Unity.Mathematics.quaternion.identity);
+            player.AddCapsuleShape(MovementTestWorld.CHARACTER_RADIUS, MovementTestWorld.CHARACTER_HEIGHT);
+            player.AddHealth(PLAYER_HEALTH, PLAYER_HEALTH);
+            player.AddDeathTick(0u);
+            player.AddTeamId(PLAYER_TEAM);
+            player.AddCombatActionState(CombatActionStateMachine.Idle);
+            player.AddCombatStatuses(default(CombatStatusBuffer));
+
+            return player;
+        }
+
+        private GameEntity Hit(GameEntity target, GameEntity source, uint tick = FIRST_TICK)
+        {
+            GameEntity damage = _world.Game.CreateEntity();
+            damage.AddDamageRequest(
+                target.networkId.Value,
+                source.networkId.Value,
+                1f,
+                CombatSourceKind.Action,
+                (ushort)CombatActionId.Katana,
+                0,
+                0,
+                tick,
+                0u,
+                false
+            );
+            damage.AddDamageApplied(1f, 1f);
+
+            return damage;
+        }
+
+        private void PostponeDecision(GameEntity mob)
+        {
+            mob.ReplaceMobBehaviourState(mob.mobBehaviourState.StateIndex, mob.mobBehaviourState.EnteredAtTick, POSTPONED_DECISION_TICK);
+        }
+
+        private uint KillAndRespawnWithoutAi(GameEntity player, uint deathTick)
+        {
+            SetTick(deathTick);
+            player.ReplaceHealth(0f, PLAYER_HEALTH);
+            _markDead.Execute();
+            uint respawnTick = player.respawnAtTick.Value;
+            SetTick(respawnTick);
+            _respawn.Execute();
+            Assert.That(player.isDead, Is.False);
+
+            return respawnTick;
+        }
+
+        private void RunTicks(uint firstTick, uint lastTick)
+        {
+            for (uint tick = firstTick; tick <= lastTick; tick++)
+                Tick(tick);
+        }
+
+        private void Tick(uint tick)
+        {
+            SetTick(tick);
+            _markDead.Execute();
+            _respawn.Execute();
+            _systems.Execute();
+            _systems.Cleanup();
+        }
+
+        private void SetTick(uint tick)
+        {
+            if (_world.Game.hasSimulationTick)
+                _world.Game.ReplaceSimulationTick((int)tick);
+            else
+                _world.Game.SetSimulationTick((int)tick);
+        }
+    }
+}

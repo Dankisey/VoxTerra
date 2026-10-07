@@ -198,14 +198,21 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <remarks>Видимость — от глаз, той же функцией, что у сервера: иначе косметика разойдётся с уроном у уступа.</remarks>
         private bool TryHit(in StrikeContext strike, ICombatantView target, out CombatHitResult hit)
         {
+            hit = default;
+            GameEntity targetEntity = _game.GetEntityWithNetworkId(target.NetworkId);
+
+            if (targetEntity == null)
+                return false;
+
             _targetBody.Clear();
-            _targetBody.Add(CombatHitShape.Capsule(
+            BodyHitbox body = BodyHitboxFinder.Of(targetEntity);
+            body.AddZonesTo(
+                _targetBody,
                 target.FeetPosition,
-                target.Shape.Radius,
-                target.Shape.Height,
+                BodyHitboxFinder.RotationOf(targetEntity),
                 WHOLE_BODY_ZONE,
                 WHOLE_BODY_MULTIPLIER
-            ));
+            );
 
             HitboxPose pose = new HitboxPose(target.NetworkId, _targetBody);
 

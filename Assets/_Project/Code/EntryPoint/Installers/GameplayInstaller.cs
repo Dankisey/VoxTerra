@@ -6,6 +6,9 @@ using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using _Project.Code.Client.Presentation.WorldDebug;
+#endif
 using _Project.Code.Client.UI.CombatDebug;
 using _Project.Code.Client.UI.Crosshair;
 using _Project.Code.Client.UI.Vitals;
@@ -56,6 +59,7 @@ namespace _Project.Code.EntryPoint.Installers
         private const int ACTION_VISUALS_ORDER = 70;
         private const int CAMERA_ORDER = 100;
         private const int STAGGER_STARS_ORDER = 110;
+        private const int CHUNK_BOUNDARIES_ORDER = 120;
         private const int WORLD_OVERLAY_ORDER = 1000;
         private const int COMBAT_OVERLAY_ORDER = 1001;
 
@@ -172,7 +176,7 @@ namespace _Project.Code.EntryPoint.Installers
         }
 
         /// <remarks>
-        /// Отладочный спавн по F2 — временный, до лагерей шага 9 вехи M7. Только в редакторе и dev-сборке:
+        /// Отладочный спавн по F2 существует рядом с лагерями только в редакторе и dev-сборке:
         /// запрос не ограничен, и в релизе любой клиент засыпал бы сервер мобами.
         /// </remarks>
         private void BindServerMobs()
@@ -184,7 +188,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<IPackGroupRelations>().To<FactionPackGroupRelations>().AsSingle();
             Container.Bind<MobBrain>().AsSingle();
             Container.Bind<MobEntityFactory>().AsSingle();
-            Container.Bind<MobFactory>().AsSingle();
+            Container.BindInterfacesAndSelfTo<MobFactory>().AsSingle();
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Container.BindInterfacesAndSelfTo<MobDebugSpawner>().AsSingle();
@@ -331,6 +335,10 @@ namespace _Project.Code.EntryPoint.Installers
         /// <remarks>Оверлей мира идёт последним в кадре, иначе показывал бы состояние до работы конвейера чанков.</remarks>
         private void BindDebugUI()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Container.BindInterfacesAndSelfTo<ChunkBoundaryDisplay>().AsSingle().WithArguments(_areaMaterial);
+            Container.BindExecutionOrder<ChunkBoundaryDisplay>(CHUNK_BOUNDARIES_ORDER);
+#endif
             Container.BindInterfacesAndSelfTo<WorldDebugOverlay>().AsSingle();
             Container.BindExecutionOrder<WorldDebugOverlay>(WORLD_OVERLAY_ORDER);
             Container.BindInterfacesAndSelfTo<Crosshair>().AsSingle();

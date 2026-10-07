@@ -45,6 +45,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         {
             uint tick = (uint)_game.simulationTick.Value;
             MobBehaviourStateComponent state = mob.mobBehaviourState;
+            ForgetInvalidTarget(mob);
 
             if (tick < state.NextDecisionTick)
                 return;
@@ -61,6 +62,18 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             MobDecision decision = _brain.Decide(behaviour, state.StateIndex, state.EnteredAtTick, situation);
 
             Apply(mob, decision, tick);
+        }
+
+        private void ForgetInvalidTarget(GameEntity mob)
+        {
+            if (mob.hasMobTarget == false)
+                return;
+
+            MobTargetComponent memory = mob.mobTarget;
+            GameEntity target = _game.GetEntityWithNetworkId(memory.NetworkId);
+
+            if (MobTargetMemory.CanRemember(target, memory.LastSeenTick) == false)
+                ForgetTarget(mob);
         }
 
         /// <summary>
@@ -131,7 +144,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             bool isFresh = tick - attack.Tick <= (uint)behaviour.ForgetTargetAfterTicks;
             bool isNewer = mob.hasMobTarget == false || attack.Tick > mob.mobTarget.LastSeenTick;
             GameEntity attacker = LivingEntityFinder.Find(_game, attack.NetworkId);
-            bool isAttackerAlive = attacker != null && TeamRelation.AreEnemies(mob, attacker);
+            bool isAttackerAlive = MobTargetMemory.CanRemember(attacker, attack.Tick) && TeamRelation.AreEnemies(mob, attacker);
             bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, attacker, behaviour);
 
             if (isFresh == false || isNewer == false || isAttackerAlive == false || isInChaseRange == false)
@@ -168,7 +181,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             bool isIgnored = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == alert.NetworkId
                 && tick < mob.mobIgnoredTarget.UntilTick;
             GameEntity target = LivingEntityFinder.Find(_game, alert.NetworkId);
-            bool isTargetAlive = target != null && TeamRelation.AreEnemies(mob, target);
+            bool isTargetAlive = MobTargetMemory.CanRemember(target, alert.SeenAtTick) && TeamRelation.AreEnemies(mob, target);
             bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, target, behaviour);
 
             if (isFresh == false || isNewer == false || isIgnored || isTargetAlive == false || isInChaseRange == false)

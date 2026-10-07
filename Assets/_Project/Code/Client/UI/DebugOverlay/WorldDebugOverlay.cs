@@ -25,8 +25,8 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private const float REFRESH_INTERVAL_SECONDS = 0.25f;
         private const float MILLISECONDS_PER_SECOND = 1000f;
         private const string OBJECT_NAME = "WorldDebugOverlay";
-        private const int LINE_COUNT = 9;
-        private const int WIDTH = 820;
+        private const int LINE_COUNT = 13;
+        private const int WIDTH = 400;
 
         private readonly WorstFrameTracker _worstFrame = new();
         private readonly GameContext _game;
@@ -42,6 +42,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private ShadowSettingsTuner _shadows;
         private DebugOverlayView _view;
         private float _refreshCountdown;
+        private bool _wasF3UsedForChord;
 
         public WorldDebugOverlay(
             Contexts contexts,
@@ -105,6 +106,17 @@ namespace _Project.Code.Client.UI.DebugOverlay
                 return;
 
             if (keyboard.f3Key.wasPressedThisFrame)
+                _wasF3UsedForChord = keyboard.gKey.isPressed;
+
+            bool isChunkBoundaryChord = keyboard.f3Key.isPressed && keyboard.gKey.wasPressedThisFrame;
+
+            if (isChunkBoundaryChord)
+                _wasF3UsedForChord = true;
+
+            // Одиночный F3 переключает панель при отпускании: F3+G не меняет её видимость.
+            bool isWorldTogglePressed = keyboard.f3Key.wasReleasedThisFrame && _wasF3UsedForChord == false;
+
+            if (isWorldTogglePressed)
                 RefreshAfter(_view.Toggle);
 
             if (keyboard.f4Key.wasPressedThisFrame)
@@ -133,7 +145,8 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
         private string BuildText()
         {
-            return FrameLine() + "\n"
+            return "World · F3 · chunk borders F3+G\n"
+                + FrameLine() + "\n"
                 + TickLine() + "\n"
                 + ChunksLine() + "\n"
                 + JobsLine() + "\n"
@@ -151,7 +164,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
             string worstMilliseconds = DebugNumberFormatter.OneDecimal(_worstFrame.WorstSeconds * MILLISECONDS_PER_SECOND);
             int framesPerSecond = frameSeconds > 0f ? Mathf.RoundToInt(1f / frameSeconds) : 0;
 
-            return $"frame {frameMilliseconds} ms ({framesPerSecond} fps), worst 1s {worstMilliseconds} ms";
+            return $"{framesPerSecond} fps · frame {frameMilliseconds} ms · worst {worstMilliseconds} ms";
         }
 
         private string TickLine()
@@ -159,19 +172,19 @@ namespace _Project.Code.Client.UI.DebugOverlay
             string simulation = DebugNumberFormatter.Milliseconds(_runner.TickMilliseconds);
             string world = DebugNumberFormatter.Milliseconds(_world.TickMilliseconds);
 
-            return $"sim tick {simulation}, world tick {world}";
+            return $"tick: sim {simulation} · world {world}";
         }
 
         private string ChunksLine()
         {
-            return $"chunks: resident {_world.ResidentChunkCount}, meshed {_world.MeshedChunkCount}, drawn {_views.ShownCount}, pool {_views.CreatedCount}";
+            return $"chunks {_world.ResidentChunkCount} · meshed {_world.MeshedChunkCount} · drawn {_views.ShownCount}\npool {_views.CreatedCount} · view {_settings.VisualRadiusChunks} chunks";
         }
 
         private string JobsLine()
         {
             int usedSlots = _store.SlotCapacity - _store.FreeSlotCount;
 
-            return $"jobs running: gen {_world.GenerationJobCount}, mesh {_world.MeshJobCount}, store {usedSlots}/{_store.SlotCapacity} slots";
+            return $"jobs: gen {_world.GenerationJobCount} · mesh {_world.MeshJobCount}\nstore {usedSlots}/{_store.SlotCapacity} slots";
         }
 
         private string MemoryLine()
@@ -180,14 +193,14 @@ namespace _Project.Code.Client.UI.DebugOverlay
             string meshes = DebugNumberFormatter.Megabytes(_views.MeshMemoryBytes);
             string process = DebugNumberFormatter.Memory(_systemMemoryRecorder);
 
-            return $"memory: voxels {voxels}, meshes {meshes}, process {process}";
+            return $"memory: voxels {voxels} · mesh {meshes}\nprocess {process}";
         }
 
         private string RenderLine()
         {
             string drawCalls = DebugNumberFormatter.Count(_drawCallsRecorder);
 
-            return $"draw calls {drawCalls}, view distance {_settings.VisualRadiusChunks} chunks";
+            return $"draw calls {drawCalls}";
         }
 
         /// <remarks>Снаряды считаются по сущностям симуляции, а не по нарисованным стрелам.</remarks>
@@ -196,7 +209,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
             int projectileCount = _game.GetGroup(GameMatcher.Projectile).count;
             string allocation = DebugNumberFormatter.CompactBytes(_allocationRecorder);
 
-            return $"projectiles {projectileCount}, alloc/frame {allocation}";
+            return $"projectiles {projectileCount} · alloc/frame {allocation}";
         }
 
         private string ChunkShadowsLine()
@@ -204,7 +217,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
             string chunkShadows = _views.IsShadowCastingEnabled ? "on" : "off";
             string cascades = _shadows.IsAvailable ? _shadows.CascadeCount.ToString() : DebugNumberFormatter.NO_VALUE;
 
-            return $"F4 chunk shadows: {chunkShadows}, F5 cascades: {cascades}";
+            return $"F4 shadows {chunkShadows} · F5 cascades {cascades}";
         }
 
         private string ShadowMapLine()
@@ -212,7 +225,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
             string distance = _shadows.IsAvailable ? DebugNumberFormatter.OneDecimal(_shadows.ShadowDistance) : DebugNumberFormatter.NO_VALUE;
             string resolution = _shadows.IsAvailable ? _shadows.ShadowmapResolution.ToString() : DebugNumberFormatter.NO_VALUE;
 
-            return $"F6 shadow distance: {distance} m, F7 shadowmap: {resolution}";
+            return $"F6 shadows {distance} m · F7 map {resolution}";
         }
     }
 }

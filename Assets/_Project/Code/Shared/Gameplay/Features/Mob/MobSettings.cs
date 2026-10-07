@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Gameplay.Features.Spawn;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
@@ -37,6 +38,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Header("Life")]
         [Min(0)] [SerializeField] private int _corpseTicks = DEFAULT_CORPSE_TICKS;
 
+        [Header("Spawning")]
+        [SerializeField] private MobSpawnSettings _spawning = new MobSpawnSettings();
+
         [Header("Following paths")]
         [Tooltip("How far the goal may move away from the end of the current path before the creature asks for a new one, in meters.")]
         [Min(0.1f)] [SerializeField] private float _repathDistance = DEFAULT_REPATH_DISTANCE;
@@ -60,6 +64,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         /// <summary>Сколько тиков мёртвое существо лежит, прежде чем сервер его уберёт.</summary>
         public int CorpseTicks => _corpseTicks;
+
+        public MobSpawnSettings Spawning => _spawning;
 
         public float DebugSpawnDistance => _debugSpawnDistance;
         public float RepathDistance => _repathDistance;
@@ -139,6 +145,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public void SetCorpseTicksForAuthoring(int corpseTicks)
         {
             _corpseTicks = corpseTicks;
+        }
+
+        /// <summary>Задаёт правила появления. Только для авторинга и тестов.</summary>
+        public void SetSpawningForAuthoring(MobSpawnSettings spawning)
+        {
+            _spawning = spawning;
         }
 
         private ulong MaskOf(MobFaction faction, MobFactionRelation relation)

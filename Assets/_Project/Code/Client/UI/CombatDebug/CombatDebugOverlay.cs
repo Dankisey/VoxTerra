@@ -24,7 +24,8 @@ namespace _Project.Code.Client.UI.CombatDebug
     public sealed class CombatDebugOverlay : IInitializable, ITickable, IDisposable
     {
         private const string OBJECT_NAME = "CombatDebugOverlay";
-        private const int WIDTH = 700;
+        private const string MOVEMENT_OBJECT_NAME = "MovementDebugOverlay";
+        private const int WIDTH = 400;
         private const float REFRESH_INTERVAL_SECONDS = 0.1f;
         private const uint NO_TICK = 0u;
         private const byte NO_TEAM = 0;
@@ -36,6 +37,7 @@ namespace _Project.Code.Client.UI.CombatDebug
         private readonly CombatCatalogData _definitions;
 
         private DebugOverlayView _view;
+        private DebugOverlayView _movementView;
         private PlayerNetworkBridge _bridge;
         private float _refreshCountdown;
 
@@ -49,7 +51,8 @@ namespace _Project.Code.Client.UI.CombatDebug
 
         public void Initialize()
         {
-            _view = DebugOverlayView.Create(OBJECT_NAME, CombatDebugText.LINE_COUNT, WIDTH, DebugOverlayCorner.TopRight);
+            _view = DebugOverlayView.Create(OBJECT_NAME, CombatDebugText.COMBAT_LINE_COUNT, WIDTH, DebugOverlayCorner.TopRight);
+            _movementView = DebugOverlayView.Create(MOVEMENT_OBJECT_NAME, CombatDebugText.MOVEMENT_LINE_COUNT, WIDTH, DebugOverlayCorner.BottomRight);
         }
 
         public void Tick()
@@ -65,13 +68,16 @@ namespace _Project.Code.Client.UI.CombatDebug
                 return;
 
             _refreshCountdown = REFRESH_INTERVAL_SECONDS;
-            _view.SetText(BuildText());
+            RefreshText();
         }
 
         public void Dispose()
         {
             if (_view != null)
                 Object.Destroy(_view.gameObject);
+
+            if (_movementView != null)
+                Object.Destroy(_movementView.gameObject);
         }
 
         private void ToggleOnKey()
@@ -83,20 +89,37 @@ namespace _Project.Code.Client.UI.CombatDebug
                 return;
 
             _view.Toggle();
+            _movementView.Toggle();
             _refreshCountdown = 0f;
         }
 
-        private string BuildText()
+        private void RefreshText()
         {
             bool hasBridge = _bridge != null || OwnedNetworkObjects.TryFind(_network, out _bridge);
 
             if (hasBridge == false)
-                return "waiting for the player object";
+            {
+                SetWaitingText("waiting for the player object");
+
+                return;
+            }
 
             if (_bridge.TryGetSimulationState(out PlayerSimulationState state) == false)
-                return "player object has no entity yet";
+            {
+                SetWaitingText("player object has no entity yet");
 
-            return CombatDebugText.Build(state, CollectContext());
+                return;
+            }
+
+            CombatDebugContext context = CollectContext();
+            _view.SetText(CombatDebugText.BuildCombat(state, context));
+            _movementView.SetText(CombatDebugText.BuildMovement(state, context));
+        }
+
+        private void SetWaitingText(string text)
+        {
+            _view.SetText(text);
+            _movementView.SetText(text);
         }
 
         /// <remarks>

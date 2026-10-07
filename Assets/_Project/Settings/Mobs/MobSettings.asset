@@ -27,6 +27,18 @@ MonoBehaviour:
     _second: 1
     _relation: 2
   _corpseTicks: 60
+  _spawning:
+    _enabled: 1
+    _campChance: 0.0625
+    _minCampMobs: 6
+    _maxCampMobs: 8
+    _mobSpacing: 3
+    _respawnTicks: 5400
+    _wandererChance: 0.0078125
+    _minWandererDistance: 24
+    _viewAngleDegrees: 160
+    _checkIntervalTicks: 30
+    _maxSpawnsPerCheck: 2
   _repathDistance: 1.5
   _repathTicks: 10
   _stuckTicks: 30

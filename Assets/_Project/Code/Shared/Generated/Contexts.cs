@@ -56,12 +56,30 @@ public partial class Contexts : Entitas.IContexts {
 //------------------------------------------------------------------------------
 public partial class Contexts {
 
+    public const string DefeatedMobSpawnKey = "DefeatedMobSpawnKey";
+    public const string MobSpawnGroupKey = "MobSpawnGroupKey";
+    public const string MobSpawnKey = "MobSpawnKey";
     public const string NetworkId = "NetworkId";
     public const string OwnerConnectionId = "OwnerConnectionId";
     public const string PackId = "PackId";
 
     [Entitas.CodeGeneration.Attributes.PostConstructor]
     public void InitializeEntityIndices() {
+        game.AddEntityIndex(new Entitas.PrimaryEntityIndex<GameEntity, _Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKey>(
+            DefeatedMobSpawnKey,
+            game.GetGroup(GameMatcher.DefeatedMobSpawnKey),
+            (e, c) => ((_Project.Code.Shared.Gameplay.Features.Spawn.DefeatedMobSpawnKeyComponent)c).Value));
+
+        game.AddEntityIndex(new Entitas.PrimaryEntityIndex<GameEntity, _Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKey>(
+            MobSpawnGroupKey,
+            game.GetGroup(GameMatcher.MobSpawnGroupKey),
+            (e, c) => ((_Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnGroupKeyComponent)c).Value));
+
+        game.AddEntityIndex(new Entitas.PrimaryEntityIndex<GameEntity, _Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKey>(
+            MobSpawnKey,
+            game.GetGroup(GameMatcher.MobSpawnKey),
+            (e, c) => ((_Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKeyComponent)c).Value));
+
         game.AddEntityIndex(new Entitas.PrimaryEntityIndex<GameEntity, uint>(
             NetworkId,
             game.GetGroup(GameMatcher.NetworkId),
@@ -80,6 +98,18 @@ public partial class Contexts {
 }
 
 public static class ContextsExtensions {
+
+    public static GameEntity GetEntityWithDefeatedMobSpawnKey(this GameContext context, _Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKey Value) {
+        return ((Entitas.PrimaryEntityIndex<GameEntity, _Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKey>)context.GetEntityIndex(Contexts.DefeatedMobSpawnKey)).GetEntity(Value);
+    }
+
+    public static GameEntity GetEntityWithMobSpawnGroupKey(this GameContext context, _Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKey Value) {
+        return ((Entitas.PrimaryEntityIndex<GameEntity, _Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKey>)context.GetEntityIndex(Contexts.MobSpawnGroupKey)).GetEntity(Value);
+    }
+
+    public static GameEntity GetEntityWithMobSpawnKey(this GameContext context, _Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKey Value) {
+        return ((Entitas.PrimaryEntityIndex<GameEntity, _Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKey>)context.GetEntityIndex(Contexts.MobSpawnKey)).GetEntity(Value);
+    }
 
     public static GameEntity GetEntityWithNetworkId(this GameContext context, uint Value) {
         return ((Entitas.PrimaryEntityIndex<GameEntity, uint>)context.GetEntityIndex(Contexts.NetworkId)).GetEntity(Value);

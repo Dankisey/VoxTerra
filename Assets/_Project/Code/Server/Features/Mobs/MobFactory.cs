@@ -4,6 +4,7 @@ using _Project.Code.Server.Net;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Spawn;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
@@ -22,7 +23,7 @@ namespace _Project.Code.Server.Features.Mobs
     /// Владельца у объекта нет: существом правит сервер. Сервер с испорченными видами не поднимается,
     /// как и с невалидным боевым каталогом.
     /// </remarks>
-    public sealed class MobFactory
+    public sealed class MobFactory : IMobSpawnFactory
     {
         private readonly NetworkManager _network;
         private readonly NetworkObjectRegistry _objects;

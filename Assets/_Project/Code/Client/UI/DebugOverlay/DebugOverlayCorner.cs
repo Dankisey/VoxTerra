@@ -5,6 +5,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
     {
         TopLeft,
         TopRight,
-        BottomLeft
+        BottomLeft,
+        BottomRight
     }
 }

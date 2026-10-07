@@ -331,6 +331,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
         {
             targetId = 0u;
             position = float3.zero;
+            uint observedAtTick = tick;
             MobBehaviourDefinition behaviour = _settings.SpeciesById(mob.mobSpeciesId.Value)?.Behaviour;
 
             if (mob.hasMobSight)
@@ -342,6 +343,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             {
                 targetId = mob.mobTarget.NetworkId;
                 position = mob.mobTarget.LastSeenPosition;
+                observedAtTick = mob.mobTarget.LastSeenTick;
             }
             else
             {
@@ -357,11 +359,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 
                 targetId = pack.packTarget.NetworkId;
                 position = pack.packTarget.Position;
+                observedAtTick = pack.packTarget.SeenAtTick;
             }
 
             bool isIgnored = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == targetId && tick < mob.mobIgnoredTarget.UntilTick;
             GameEntity target = LivingEntityFinder.Find(_game, targetId);
-            bool isHostile = target != null && PackGroupRules.IsHostile(mob, target, _relations);
+            bool isHostile = MobTargetMemory.CanRemember(target, observedAtTick) && PackGroupRules.IsHostile(mob, target, _relations);
             bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, target, behaviour);
 
             return isIgnored == false && isHostile && isInChaseRange;

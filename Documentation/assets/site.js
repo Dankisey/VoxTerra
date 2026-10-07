@@ -15,6 +15,7 @@
       ["combat.html", "Бой"]
     ]],
     ["Связи и справка", [
+      ["debugging.html", "Отладка и сочетания"],
       ["flows.html", "Сквозные процессы"],
       ["adding-feature.html", "Устройство фичи"],
       ["decisions.html", "Принятые решения"],
@@ -37,6 +38,6 @@
   }
 
   document.querySelectorAll("[data-updated]").forEach(node => {
-    node.textContent = "5 октября 2026";
+    node.textContent = "7 октября 2026";
   });
 })();

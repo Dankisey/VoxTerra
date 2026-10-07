@@ -23,7 +23,8 @@ namespace _Project.Code.Client.Presentation.Creatures
     {
         private const string OVERLAY_NAME = "CreatureDebugOverlay";
         private const int OVERLAY_LINES = 6;
-        private const int OVERLAY_WIDTH = 460;
+        private const int OVERLAY_WIDTH = 400;
+        private const float VITALS_SPACE = 60f;
         private const int NO_SPECIES = -1;
 
         /// <summary>Во сколько раз шире обычного шага ищется земля под новым существом.</summary>
@@ -65,7 +66,8 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public void Initialize()
         {
-            _overlay = DebugOverlayView.Create(OVERLAY_NAME, OVERLAY_LINES, OVERLAY_WIDTH, DebugOverlayCorner.BottomLeft);
+            _overlay = DebugOverlayView.Create(OVERLAY_NAME, OVERLAY_LINES, OVERLAY_WIDTH, DebugOverlayCorner.BottomLeft)
+                .WithVerticalOffset(VITALS_SPACE);
         }
 
         public void Tick()
@@ -269,9 +271,9 @@ namespace _Project.Code.Client.Presentation.Creatures
             string blockedLine = _motion.IsBlocked ? "Blocked by a wall or a cliff" : string.Empty;
 
             _text.Clear();
-            _text.AppendLine("Creature: " + _body.Species.SpeciesName + "   (F11 next / remove)");
-            _text.AppendLine("Mode: " + Mode + "   (F12 next)");
-            _text.AppendLine("Speed: " + speed + " m/s   (- and = change)");
+            _text.AppendLine("Creature " + _body.Species.SpeciesName + " · F11 next / remove");
+            _text.AppendLine("Mode " + Mode + " · F12 next");
+            _text.AppendLine("Speed " + speed + " m/s · - / = change");
             _text.AppendLine(_motion.IsFlying ? FlightLineOf() : "Gait: " + gait.Name);
             _text.AppendLine(blockedLine);
 

@@ -105,18 +105,24 @@ public static class GameComponentsLookup {
     public const int PackTarget = 94;
     public const int Projectile = 95;
     public const int SimulationTick = 96;
-    public const int CombatStatModifiers = 97;
-    public const int CombatStats = 98;
-    public const int CombatStatsDirty = 99;
-    public const int MoveSpeed = 100;
-    public const int SwimSpeedShare = 101;
-    public const int CombatStatuses = 102;
-    public const int StatusApplyRequest = 103;
-    public const int StatusDispelRequest = 104;
-    public const int Zone = 105;
-    public const int ZoneSpawnRequest = 106;
+    public const int DefeatedMobSpawnKey = 97;
+    public const int MobRespawnCountdown = 98;
+    public const int MobSpawnBounds = 99;
+    public const int MobSpawnDeathRecorded = 100;
+    public const int MobSpawnGroupKey = 101;
+    public const int MobSpawnKey = 102;
+    public const int CombatStatModifiers = 103;
+    public const int CombatStats = 104;
+    public const int CombatStatsDirty = 105;
+    public const int MoveSpeed = 106;
+    public const int SwimSpeedShare = 107;
+    public const int CombatStatuses = 108;
+    public const int StatusApplyRequest = 109;
+    public const int StatusDispelRequest = 110;
+    public const int Zone = 111;
+    public const int ZoneSpawnRequest = 112;
 
-    public const int TotalComponents = 107;
+    public const int TotalComponents = 113;
 
     public static readonly string[] componentNames = {
         "Appearance",
@@ -216,6 +222,12 @@ public static class GameComponentsLookup {
         "PackTarget",
         "Projectile",
         "SimulationTick",
+        "DefeatedMobSpawnKey",
+        "MobRespawnCountdown",
+        "MobSpawnBounds",
+        "MobSpawnDeathRecorded",
+        "MobSpawnGroupKey",
+        "MobSpawnKey",
         "CombatStatModifiers",
         "CombatStats",
         "CombatStatsDirty",
@@ -326,6 +338,12 @@ public static class GameComponentsLookup {
         typeof(_Project.Code.Shared.Gameplay.Features.Pack.PackTargetComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.SimulationTick.SimulationTickComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Spawn.DefeatedMobSpawnKeyComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Spawn.MobRespawnCountdownComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnBoundsComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnDeathRecordedComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnGroupKeyComponent),
+        typeof(_Project.Code.Shared.Gameplay.Features.Spawn.MobSpawnKeyComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatModifiersComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsComponent),
         typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsDirtyComponent),

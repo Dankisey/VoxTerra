@@ -105,9 +105,20 @@
   <p><strong>«Оружие убрано в стойке» — свойство оружия</strong> (<code>StowsInGuard</code>), а не следствие того, что действия нет. У катаны стойка означает клинок в ножнах, у лука ножен не существует. Пока ответ выводился из позы действия, её отсутствие читалось как «убрано», и лук не попадал в руку никогда — даже в натяжении, вместе со стрелой на тетиве.</p>
   <p><strong>Убранное оружие висит на спине плашмя.</strong> Точные смещения лука и колчана авторятся в <code>WeaponVisualCatalog</code> и не переписываются процедурной позой. Тесты держат только смысловые границы: модели снаружи тела, лук справа и плоскостью вдоль спины; авторские числа остаются свободными.</p>
 
+  <h2 id="body-shapes">Форма движения и форма попадания</h2>
+  <table>
+    <thead><tr><th>Данные</th><th>Назначение</th></tr></thead>
+    <tbody>
+      <tr><td><code>CapsuleShape</code> / <code>MovementBody</code></td><td>Компактная физическая форма: движение и размещение используют AABB по радиусу и высоте; сервер разводит пересекающиеся тела по кругам XZ и интервалам Y, без расчёта скруглённых торцов.</td></tr>
+      <tr><td><code>BodyHitbox</code></td><td>Форма боевого попадания по телу и позе. Сервер, история и клиентская косметика используют её зоны; прицел — описывающую коробку.</td></tr>
+      <tr><td><code>TypicalBox</code></td><td>Явный типовой класс формы движения для совместимости стаи. Валидатор проверяет вмещение физических размеров; боевые крылья и морда могут выходить за эту коробку.</td></tr>
+    </tbody>
+  </table>
+  <p>Физическая ширина мыши — 0.7 м, типовая коробка — 1×1×1 блок, а боевая форма крыльев занимает 3.1 м. Разделение позволяет существу проходить в узкий проём и получать удар по крылу. Замена формы движения боевой формой изменит проходимость и расталкивание; для попаданий капсула движения служит запасной только при отсутствии <code>BodyHitbox</code>.</p>
+
   <h2>Ближний бой и lag compensation</h2>
   <div class="flow">
-    <div class="flow-step"><strong>Record</strong><small><code>RecordCombatHistorySystem</code> сохраняет позы живых targets по server tick вместе с формой попадания <code>BodyHitbox</code>: у зверя лежачая капсула вдоль корпуса, у игрока в воде и на планере — лежачая, иначе стоячая.</small></div>
+    <div class="flow-step"><strong>Record</strong><small><code>RecordCombatHistorySystem</code> сохраняет позы живых targets по server tick вместе с формой попадания <code>BodyHitbox</code>: у волка вдоль корпуса, у мыши поперёк курса, у игрока в воде и на планере — лежачая, иначе стоячая.</small></div>
     <div class="flow-step"><strong>Active phase</strong><small>Katana action входит в окно удара.</small></div>
     <div class="flow-step"><strong>Rewind</strong><small>Сервер выбирает разрешённый historical tick по claimed input tick.</small></div>
     <div class="flow-step"><strong>Query</strong><small><code>CombatHitQuery</code> проверяет аналитическую фигуру и voxel occlusion — от глаз атакующего, а не от ступней, иначе цель на уступе закрыта первым же блоком.</small></div>
@@ -136,7 +147,7 @@
   <h2>Hit feedback</h2>
   <p>Цифра показывает <code>CombatDamage.FullAmount</code> с множителями DamageDealt и DamageTaken, даже если у цели осталось меньше здоровья. Подтверждение ошибочной цифры меняет только текст, без второй вспышки и hit-stop.</p>
   <p><code>SynchronizeCombatFeedbackSystem</code> стоит после gameplay-фич и видит только запрос с маркером <code>DamageApplied</code>. Он не проверяет попадание повторно, а упаковывает источник, цель, action/effect, исходный тик, величину, точку и направление в <code>CombatFeedbackMessage</code>. Session broadcast доставляет событие всем клиентам и не зависит от observer-set атакующего.</p>
-  <p>Владелец катаны показывает косметику раньше по общей геометрии <code>CombatHitQuery</code>. Команды, PvP, смерть, статусы и множители берутся из реплицированных компонентов зеркала. Ключ <code>(source, target, sourceKind, definition, effect, originalTick)</code> оставляет одну цифру при любом порядке prediction и подтверждения. Урон пока без искр; hit-stop замораживает локальную позу атакующего, camera kick относится только к локальной жертве и не меняет симуляцию.</p>
+  <p>Владелец катаны показывает косметику раньше по общей геометрии <code>CombatHitQuery</code>. <code>KatanaHitPredictor</code> строит зоны реплицированной <code>BodyHitbox</code> с курсом тела: крылья мыши, морда волка и лежащий игрок имеют ту же форму, по которой судит сервер. Цифра предсказывается; полоска здоровья появляется только по подтверждённому <code>LastDamagedTick</code>. Команды, PvP, смерть, статусы и множители берутся из реплицированных компонентов зеркала. Ключ <code>(source, target, sourceKind, definition, effect, originalTick)</code> оставляет одну цифру при любом порядке prediction и подтверждения. Урон пока без искр; hit-stop замораживает локальную позу атакующего, camera kick относится только к локальной жертве и не меняет симуляцию.</p>
   <p>Вид источника входит в ключ отдельным полем (<code>CombatSourceKind</code>) не для красоты: номера действий, снарядов, способностей и статусов живут в независимых пространствах и пересекаются — у катаны это единица, и у стрелы тоже. Без вида источника попадание стрелой в тот же тик по той же цели схлопывалось бы с ударом катаны и не показывалось вовсе. Предсказанной парой считается ровно одно событие — удар катаны у её владельца; попадание стрелой клиент не считает, и помечать его предсказуемым значит просить клиент подавить единственное событие, которое у него есть.</p>
   <p>Считает предсказание не каждый кадр, а раз в тик и не более одного раза на цель за запуск действия: в кадрах одного тика геометрия не меняется, и пересчёт давал тот же ответ только затем, чтобы его отбросил дедупликатор.</p>
 
@@ -161,7 +172,7 @@
     <tr><td>Мобы и серверные решения</td><td><code>Shared/Gameplay/Features/Mob/</code>, <code>Server/Features/Mobs/</code></td></tr>
     <tr><td>Репликация компонентов</td><td><code>Shared/Net/EntityReplicator.cs</code>, <code>Shared/Net/Replication/</code></td></tr>
     <tr><td>Projectile server systems</td><td><code>Shared/Gameplay/Features/Projectile/</code></td></tr>
-    <tr><td>Damage/death/respawn</td><td><code>Shared/Gameplay/Features/Health/</code></td></tr>
+    <tr><td>Damage/death/respawn</td><td><code>Shared/Gameplay/Features/Health/</code>; <a href="server.html#spawning">память смерти и жизнь мобов</a> — <code>Shared/Gameplay/Features/Spawn/</code>.</td></tr>
     <tr><td>Client visuals</td><td><code>Client/Presentation/Combat/</code></td></tr>
     <tr><td>Отладочный HUD и клавиши</td><td><code>Client/UI/CombatDebug/</code>, <code>Client/Features/Input/CombatDebugKeys.cs</code>, <code>Server/Features/Combat/</code></td></tr>
     <tr><td>Config</td><td><code>Settings/Combat/CombatCatalog.asset</code></td></tr>

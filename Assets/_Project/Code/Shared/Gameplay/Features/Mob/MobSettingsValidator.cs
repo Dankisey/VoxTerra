@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Spawn;
 using _Project.Code.Shared.Navigation;
 using Unity.Mathematics;
 
@@ -29,11 +30,57 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             HashSet<ushort> ids = new HashSet<ushort>();
             ValidateFactions(settings, errors);
+            ValidateSpawning(settings.Spawning, errors);
 
             foreach (MobSpeciesDefinition species in settings.Species)
                 Validate(species, settings, definitions, ids, errors);
 
             return errors.Count == errorCountBefore;
+        }
+
+        private static void ValidateSpawning(MobSpawnSettings spawning, List<string> errors)
+        {
+            if (spawning == null)
+            {
+                errors.Add("Настройки появления мобов не заданы");
+
+                return;
+            }
+
+            bool hasValidChances = IsInFiniteRange(spawning.CampChance, 0f, 1f)
+                && IsInFiniteRange(spawning.WandererChance, 0f, 1f);
+
+            if (hasValidChances == false)
+                errors.Add("Спавн мобов: вероятности должны быть конечными числами от 0 до 1");
+
+            bool hasValidCampSize = spawning.MinCampMobs >= 1
+                && spawning.MaxCampMobs >= spawning.MinCampMobs
+                && spawning.MaxCampMobs <= ushort.MaxValue;
+
+            if (hasValidCampSize == false)
+                errors.Add("Спавн мобов: границы размера лагеря должны идти по возрастанию от 1 до " + ushort.MaxValue);
+
+            bool hasValidDistances = IsPositiveFinite(spawning.MobSpacing)
+                && IsInFiniteRange(spawning.MinWandererDistance, 0f, float.MaxValue);
+
+            if (hasValidDistances == false)
+                errors.Add("Спавн мобов: шаг размещения должен быть положительным, минимальная дистанция — неотрицательной; оба числа конечные");
+
+            if (IsInFiniteRange(spawning.ViewAngleDegrees, 0f, 360f) == false)
+                errors.Add("Спавн мобов: угол зрения должен быть конечным числом от 0 до 360 градусов");
+
+            bool hasValidTicks = spawning.RespawnTicks >= 1 && spawning.CheckIntervalTicks >= 1;
+
+            if (hasValidTicks == false)
+                errors.Add("Спавн мобов: сроки восстановления и проверки должны быть положительными целыми тиками");
+
+            if (spawning.MaxSpawnsPerCheck < 1)
+                errors.Add("Спавн мобов: бюджет появления за проверку должен быть положительным");
+        }
+
+        private static bool IsInFiniteRange(float value, float minimum, float maximum)
+        {
+            return math.isfinite(value) && value >= minimum && value <= maximum;
         }
 
         private static void ValidateFactions(MobSettings settings, List<string> errors)

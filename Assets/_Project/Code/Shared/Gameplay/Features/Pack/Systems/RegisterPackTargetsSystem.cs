@@ -65,7 +65,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 
                     if (TryFindAlert(mob, tick, out uint targetId, out float3 position, out uint seenAtTick))
                     {
-                        if (CanRemember(pack.packId.Value, targetId, mobs) == false)
+                        if (CanRemember(pack.packId.Value, targetId, seenAtTick, mobs) == false)
                             continue;
 
                         bool hasNewerAlert = pack.hasPackTarget && pack.packTarget.SeenAtTick >= seenAtTick;
@@ -107,7 +107,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             {
                 bool isInherited = alert.PackId == packId || HasChangedMember(packId, alert.PackId, mobs);
 
-                if (isInherited == false || CanRemember(packId, alert.TargetId, mobs) == false)
+                if (isInherited == false || CanRemember(packId, alert.TargetId, alert.SeenAtTick, mobs) == false)
                     continue;
 
                 if (hasMemory && IsBetter(alert, best) == false)
@@ -123,11 +123,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 pack.RemovePackTarget();
         }
 
-        private bool CanRemember(uint packId, uint targetId, List<GameEntity> mobs)
+        private bool CanRemember(uint packId, uint targetId, uint seenAtTick, List<GameEntity> mobs)
         {
             GameEntity target = LivingEntityFinder.Find(_game, targetId);
 
-            if (target == null)
+            if (MobTargetMemory.CanRemember(target, seenAtTick) == false)
                 return false;
 
             bool hasMembers = false;
