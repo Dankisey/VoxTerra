@@ -46,7 +46,7 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyM5BaselineForAuthoring();
-            _arrow = _catalog.Definitions.ProjectileById(ARROW_ID);
+            _arrow = _catalog.Definitions.ProjectileById(ARROW_ID).WithRestTicks(0);
             _world = new WaterWorld();
         }
 
@@ -62,11 +62,11 @@ namespace _Project.Code.Tests.Combat
             float3 position = new float3(0f, -5f, 0f);
             float3 velocity = new float3(ARROW_SPEED, 0f, 0f);
 
-            ProjectileMotion.MoveThroughVoxels(_world, _arrow, ref position, ref velocity, out _);
+            ProjectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
             float afterOneTick = velocity.x;
 
             for (int tick = 1; tick < TICKS_TO_ALMOST_STOP; tick++)
-                ProjectileMotion.MoveThroughVoxels(_world, _arrow, ref position, ref velocity, out _);
+                ProjectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
 
             Assert.That(afterOneTick, Is.EqualTo(ARROW_SPEED * _arrow.WaterSpeedKeptPerTick).Within(TOLERANCE));
             Assert.That(velocity.x, Is.LessThan(ARROW_SPEED * ALMOST_STOPPED_SHARE), "как в Minecraft: стрела в воде почти останавливается");
@@ -79,7 +79,7 @@ namespace _Project.Code.Tests.Combat
             float3 position = new float3(0f, -5f, 0f);
             float3 velocity = new float3(5f, 0f, 0f);
 
-            ProjectileMotion.MoveThroughVoxels(_world, _arrow, ref position, ref velocity, out _);
+            ProjectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
 
             Assert.That(velocity.y, Is.EqualTo(_arrow.Gravity * SimulationTime.TICK_DELTA).Within(TOLERANCE));
         }
@@ -90,7 +90,7 @@ namespace _Project.Code.Tests.Combat
             float3 position = new float3(0f, 5f, 0f);
             float3 velocity = new float3(ARROW_SPEED, 0f, 0f);
 
-            ProjectileMotion.MoveThroughVoxels(_world, _arrow, ref position, ref velocity, out _);
+            ProjectileMotion.MoveThroughVoxels(_world, _arrow, isFalling: true, ref position, ref velocity, out _);
 
             Assert.That(velocity.x, Is.EqualTo(ARROW_SPEED).Within(TOLERANCE));
         }
@@ -118,7 +118,8 @@ namespace _Project.Code.Tests.Combat
             float damageInAir = DamageOfAHitAt(new float3(0f, 5f, 0f), flight, launchSpeed);
             float damageInWater = DamageOfAHitAt(new float3(0f, -5f, 0f), flight, launchSpeed);
 
-            Assert.That(damageInWater, Is.EqualTo(damageInAir * math.length(slowed) / launchSpeed).Within(TOLERANCE));
+            // В воздухе первый тик — прямой участок (ProjectileFall): скорость не меняется. В воде стрела падает всегда.
+            Assert.That(damageInWater, Is.EqualTo(damageInAir * math.length(slowed) / math.length(flight)).Within(TOLERANCE));
             Assert.That(damageInWater, Is.LessThan(damageInAir));
         }
 
@@ -129,7 +130,7 @@ namespace _Project.Code.Tests.Combat
             float3 position = new float3(0f, -5f, 0f);
             float3 velocity = new float3(10f, 0f, 0f);
 
-            ProjectileMotion.MoveThroughVoxels(_world, harpoon, ref position, ref velocity, out _);
+            ProjectileMotion.MoveThroughVoxels(_world, harpoon, isFalling: true, ref position, ref velocity, out _);
 
             Assert.That(velocity.x, Is.EqualTo(10f).Within(TOLERANCE));
             Object.DestroyImmediate(harpoon);
@@ -146,6 +147,7 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             Systems systems = new Systems();
             systems.Add(new AdvanceProjectilesSystem(_contexts, _world, _catalog));
+            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog));
             systems.Initialize();
 
             GameEntity projectile = _contexts.game.CreateEntity();

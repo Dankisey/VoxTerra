@@ -3,7 +3,7 @@ using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <summary>Отложенный ответ парирования — первый источник эффектов после движения.</summary>
+    /// <summary>Отложенные ответы — парирования и попадания по планеру — первые источники эффектов после движения.</summary>
     /// <remarks>
     /// Эффекты самих способностей выпускает общая система боевых действий (<c>CombatActionFeature</c>):
     /// способность — такое же боевое действие, как удар. Здесь остался ответ парирования: он пойман
@@ -14,6 +14,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
         public AbilityFeature(SystemsFactory systems) : base(nameof(AbilityFeature))
         {
             Add(systems.Get<EmitParryRepliesSystem>());
+            Add(systems.Get<EmitGliderHitRepliesSystem>());
         }
     }
 }

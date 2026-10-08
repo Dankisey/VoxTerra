@@ -54,6 +54,9 @@ namespace _Project.Code.Shared.Combat
 
             CombatTargetingValidator.Validate(instruction.Targeting, owner, errors);
 
+            if (instruction.Targeting is TrackedProjectileCombatTargetingData tracked)
+                ValidateTrackedProjectile(instruction, tracked, owner, knownIds, errors);
+
             if (ChargedShots.AreIn(instruction))
                 ValidateChargedShotInstruction(action, instruction, owner, knownIds, errors);
             else
@@ -61,6 +64,21 @@ namespace _Project.Code.Shared.Combat
 
             if (instruction.Targeting is StrikeVolumeCombatTargetingData strike)
                 CombatHitShapeValidator.ValidateStrike(strike.Volume, instruction.Effects, owner, errors);
+        }
+
+        private static void ValidateTrackedProjectile(ActionInstructionData instruction, TrackedProjectileCombatTargetingData tracked, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
+        {
+            ushort projectileId = CombatDefinition.IdOf(tracked.Projectile);
+            bool hasMatchingEffect = false;
+
+            foreach (CombatEffectData effect in instruction.Effects)
+            {
+                if (effect is SpawnProjectileCombatEffectData spawn && spawn.Projectile == tracked.Projectile)
+                    hasMatchingEffect = true;
+            }
+
+            if (knownIds.Projectiles.Contains(projectileId) == false || hasMatchingEffect == false)
+                errors.Add(owner + ": упреждение должно использовать тот же снаряд каталога, что выпускает инструкция");
         }
 
         /// <remarks>

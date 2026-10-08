@@ -27,6 +27,8 @@ namespace _Project.Code.Shared.AI.Activities
         /// <summary>Дистанция начала атаки между ступнями; тот же порог читает действие и совместимость стаи.</summary>
         public float Reach => _reach;
 
+        public override float AttackReach => _reach;
+
         public static AttackActivityData Create(float reach, float stopDistance)
         {
             return new AttackActivityData

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using _Project.Code.Shared.Characters;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
@@ -13,16 +12,10 @@ namespace _Project.Code.Client.Presentation.Characters
     /// </remarks>
     public sealed class CharacterAssembly
     {
-        private const float HALF = 0.5f;
-        private const float UNSTRETCHED = 1f;
-
         private readonly CreatureRigView _view;
         private readonly List<GameObject> _objects;
         private readonly List<MeshRenderer> _renderers;
-        private readonly Transform _torso;
-        private readonly Transform _hips;
-        private readonly Transform _upperChest;
-        private readonly float _torsoRestLength;
+        private readonly HumanoidTorsoBinding _torso;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
 
         public CharacterAssembly(
@@ -35,10 +28,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _view = view;
             _objects = objects;
             _renderers = renderers;
-            _torso = torso;
-            _hips = view.BoneOf(CreatureBone.Hips);
-            _upperChest = view.BoneOf(CreatureBone.UpperChest);
-            _torsoRestLength = HumanRestSizes.Of(view).TorsoLength;
+            _torso = new HumanoidTorsoBinding(view, torso);
         }
 
         public CreatureRigView View => _view;
@@ -47,32 +37,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Ставит торс на отрезок между тазом и верхом груди и тянет его по длине отрезка.</summary>
         public void FitTorso()
         {
-            bool canFit = _torso != null && _hips != null && _upperChest != null && _torsoRestLength > 0f;
-
-            if (canFit == false)
-                return;
-
-            Transform rig = _view.transform;
-            Vector3 from = rig.InverseTransformPoint(_hips.position);
-            Vector3 to = rig.InverseTransformPoint(_upperChest.position);
-            Vector3 delta = to - from;
-            float length = delta.magnitude;
-
-            if (length <= Mathf.Epsilon)
-                return;
-
-            Vector3 up = delta / length;
-            Quaternion rigInverse = Quaternion.Inverse(rig.rotation);
-            Quaternion average = Quaternion.Slerp(rigInverse * _hips.rotation, rigInverse * _upperChest.rotation, HALF);
-            Vector3 forward = Vector3.ProjectOnPlane(average * Vector3.forward, up);
-
-            // Корпус наклонён вдоль оси растяжения — «вперёд» вырождается, берём любое перпендикулярное.
-            if (forward.sqrMagnitude <= Mathf.Epsilon)
-                forward = Vector3.ProjectOnPlane(Vector3.forward, up);
-
-            _torso.localPosition = from;
-            _torso.localRotation = Quaternion.LookRotation(forward.normalized, up);
-            _torso.localScale = new Vector3(UNSTRETCHED, length / _torsoRestLength, UNSTRETCHED);
+            _torso.Fit();
         }
 
         /// <summary>Добавляет к тонировке краткую вспышку, не создавая материалов.</summary>

@@ -24,6 +24,14 @@ MonoBehaviour:
   _hoverHeight: 1.5
   _verticalSpeed: 3
   _verticalAcceleration: 12
+  _flightNavigation:
+    SurfaceRiseBlocks: 6
+    SurfaceDropBlocks: 8
+    SurfaceSearchDepth: 64
+    GroundClearance: 0.25
+    GoalHeightOffset: 0.5
+    LocalRadius: 6
+    LevelTolerance: 0.25
   _stepHeight: 1
   _stepSpeed: 6
   _jumpSpeed: 10.5
@@ -33,12 +41,24 @@ MonoBehaviour:
   _restartMargin: 0.75
   _turningSpeedShare: 0.1
   _pathSettings: {fileID: 11400000, guid: 44b828190e329104fb5f01cfdba75910, type: 2}
-  _hasLyingHitbox: 1
-  _hitboxRadius: 0.5
-  _hitboxLength: 1.6
-  _hitboxCenterHeight: 0.7
-  _hitboxForwardOffset: 0.1
-  _isHitboxAcrossBody: 0
+  _torsoBox:
+    Center:
+      x: 0
+      y: 0.875
+      z: 0
+    Size:
+      x: 0.625
+      y: 0.75
+      z: 1.375
+  _headBox:
+    Center:
+      x: 0
+      y: 1
+      z: 1.03125
+    Size:
+      x: 0.625
+      y: 0.75
+      z: 0.6875
   _maxHealth: 60
   _attack: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
   _behaviour: {fileID: 11400000, guid: f39831193ad10de4d8324825908c7bec, type: 2}

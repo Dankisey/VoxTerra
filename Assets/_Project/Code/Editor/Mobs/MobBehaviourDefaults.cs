@@ -2,6 +2,7 @@ using _Project.Code.Shared.AI;
 using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.AI.Conditions;
 using _Project.Code.Shared.Combat;
+using System.Collections.Generic;
 
 namespace _Project.Code.Editor.Mobs
 {
@@ -29,6 +30,9 @@ namespace _Project.Code.Editor.Mobs
         private const int FIND_WAY_PERIOD_TICKS = 10;
         private const int GIVE_UP_PERIOD_TICKS = 10;
         private const int WAIT_ATTACK_PERIOD_TICKS = 3;
+        private const float ARCHER_MIN_DISTANCE = 6f;
+        private const float ARCHER_PREFERRED_DISTANCE = 10f;
+        private const float ARCHER_MAX_DISTANCE = 16f;
 
         /// <summary>Сколько волк ищет путь к недостижимому врагу, прежде чем сдаться: 20 с (пользователь 2026-10-05).</summary>
         private const int FIND_WAY_TICKS = 600;
@@ -135,6 +139,36 @@ namespace _Project.Code.Editor.Mobs
                 )
                     .WithDecisionPeriodTicks(WAIT_ATTACK_PERIOD_TICKS)
             );
+        }
+
+        /// <summary>Тот же патруль, память, очередь и возврат; боевые состояния держат дистанцию для стрельбы.</summary>
+        public static MobBehaviourDefinition CreateArcher(StatusDefinition returnHomeShield)
+        {
+            MobBehaviourDefinition behaviour = CreateWolf(returnHomeShield);
+            List<MobStateData> states = new List<MobStateData>(behaviour.States);
+
+            states[behaviour.IndexOfKey(CHASE)] = MobStateData.Create(
+                CHASE,
+                RangedAttackActivityData.Create(ARCHER_MIN_DISTANCE, ARCHER_PREFERRED_DISTANCE, ARCHER_MAX_DISTANCE),
+                MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
+                MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
+                MobTransitionData.To(ATTACK, new SeesTargetConditionData()),
+                MobTransitionData.To(FIND_WAY, new TargetOutOfReachConditionData().WithOnlyWhenUnseen())
+            ).WithDecisionPeriodTicks(CHASE_PERIOD_TICKS);
+
+            states[behaviour.IndexOfKey(ATTACK)] = MobStateData.Create(
+                ATTACK,
+                RangedAttackActivityData.Create(ARCHER_MIN_DISTANCE, ARCHER_PREFERRED_DISTANCE, ARCHER_MAX_DISTANCE),
+                MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
+                MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
+                MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
+                MobTransitionData.To(CHASE, new SeesTargetConditionData().WithInvertedAnswer())
+            ).WithDecisionPeriodTicks(CHASE_PERIOD_TICKS);
+
+            behaviour.ApplyStatesForAuthoring(states);
+
+            return behaviour;
         }
     }
 }

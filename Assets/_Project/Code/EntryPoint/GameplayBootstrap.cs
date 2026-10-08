@@ -74,6 +74,7 @@ namespace _Project.Code.EntryPoint
                 _systems.Get<StatsFeature>(),
                 _systems.Get<CombatEffectsFeature>(),
                 _systems.Get<HealthFeature>(),
+                _systems.Get<ProjectileRestFeature>(),
                 capabilities,
                 _systems.Get<MobPerceptionFeature>(),
                 _systems.Get<PackFeature>(),

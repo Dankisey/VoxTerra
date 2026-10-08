@@ -4,6 +4,8 @@ paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "
 
 # Сетевой слой
 
+- Отражённый снаряд передаёт `ProjectileVisualMessage.StartsAtContact` из серверного `ProjectileReflected`: клиент начинает дугу в точке контакта. Обычный выстрел сохраняет косметический старт из видимой кисти; старший бит prediction key этот выбор не определяет.
+
 Грабли: `.codex/pitfalls/fishnet.md`. Решения: `.codex/decisions/architecture.md` и `.codex/decisions/combat.md`.
 
 ## Граница и размещение
@@ -51,6 +53,7 @@ paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "
 - SwimmingComponent — признак плавания по тому же образцу: владельцу reconcile (MovementState.IsSwimming), зрителю репликатор ради позы; у мобов его пишет MarkSwimmingSystem.
 - GlideComponent — планер игрока по образцу ClimbComponent: владельцу reconcile, зрителю репликатор ради позы с наклоном и креном. В полёте меняется каждый тик.
 - FlightComponent — только серверная цель вертикального движения, без [Replicated] и reconcile владельца. Моб летит через серверный Transform; Grounded и CombatActionState уже реплицируются и ведут клиентскую позу падения/посадки. Нового сообщения о визуальном Stagger нет.
+- MobAimPointComponent передаёт серверный float3 для позы лука и TargetNetworkId цели для взгляда головы: обновление при натяжении и фиксация на выпуске. Это состояние зрителя, без ввода или предсказания моба на клиенте; удаление компонента снимает прицел.
 - Разрешены числа, bool, enum, структуры из них (`float3`, `quaternion`, `CombatActionState`), фиксированные буферы примитивов (кроме bool) внутри структур. Ссылки, строки, массивы и `[Unique]` отклоняет каталог с именем поля.
 - Меняющийся каждый тик компонент уходит надёжным RPC каждый тик; при росте трафика первым проверяется этот путь.
 - Сообщение об уроне (`CombatFeedbackMessage`) уходит и без источника — утопление: иначе у жертвы нет вспышки и цифры.
@@ -70,6 +73,10 @@ paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "
 - Сетевые префабы — `Assets/DefaultPrefabObjects.asset` FishNet. Addressables создаёт в билде отдельную копию ассета, непригодную для сетевого спавна.
 - После правки сетевого префаба кодом: `Tools > Fish-Networking > Utility > Reserialize NetworkObjects > Reserialize Prefabs`. Проверяется фактический состав `NetworkBehaviour` и спавн в билде, не только результат меню.
 - Предсказание `NetworkObject` получает графический `Rig` и `NetworkTransform`; второй сглаживатель запрещён. Исключение хоста — `mono-entity-bridge.md`.
-- Зона не имеет сетевого объекта и не движется. `SynchronizeZoneVisualsSystem` отправляет появление/исчезновение через мост хозяина; `SendZonesToNewPlayersSystem` досылает живые зоны с остаточным сроком.
+- Снаряды и зоны не имеют сетевого объекта. `SynchronizeProjectileVisualsSystem` и `SynchronizeZoneVisualsSystem` вызывают `ICombatVisualSender`; `CombatVisualBroadcaster` рассылает spawn/cancel/rest снаряда и spawn/remove зоны через session broadcast с `Channel.Reliable`. Жизнь и вид источника, наличие PlayerNetworkBridge и observer-set не ограничивают обычную рассылку.
+- Ключ снаряда — пара `SourceNetworkId + PredictionKey`. Отражение отменяет прежнюю пару и создаёт новую с владельцем-парировавшим; серверное направление по его текущему прицелу и сниженная скорость передаются существующим `ProjectileVisualMessage.Velocity`, `StartsAtContact = true`. Исходная сила, `LaunchSpeed` и конец срока сохраняются, новый ключ непредсказываемый. Клиент не пересчитывает отражение по стрелку. Правила боя — [combat.md](combat.md); клиентская дуга повторяет общий шаг 30 Гц воды/потоков, кадр интерполирует положения.
+- `ProjectileRestMessage` самодостаточен: пара ключа, DefinitionId, мировые Position/Direction, UntilTick, SurfaceNetworkId и локальные Position/Direction. Получатель может создать застрявшую стрелу без предшествующего spawn или объекта источника. На блоке визуал остаётся в мировой точке; запоздалый spawn не возобновляет полёт после rest. Голову или торс клиент выбирает сам по реплицированной BodyHitbox и локальной точке; поля зоны в сообщении нет. В теле место, наклон и поворот стрелы — косметика BodyRestPlacer от пары ключа ([combat-presentation.md](combat-presentation.md)), одинаковая у всех зрителей.
+- `CombatParryMessage` подтверждает одну вспышку и при раннем отражении до запроса урона, и при позднем фильтре урона. OriginalTick — тот же тик решения ParryWindowRules.JudgedTickOf; для снаряда это текущий серверный тик. Флаг ReactsOnSource сериализуется отдельно: Action/Ability разрешают косметическую отдачу атакующего, Projectile её запрещает; старые вызовы предсказания ближнего удара по умолчанию передают true. Внутренний ProjectileParriedEvent не реплицируется компонентом; состояние защиты приходит отдельно в статусах. Два пути и Cleanup события — [combat.md](combat.md).
+- `SendZonesToNewPlayersSystem` досылает живые зоны и застрявшие стрелы с остаточным сроком. Только адресат досылки ищется через готовый PlayerNetworkBridge/Owner: неготовый мост или неудачная отправка откладывает попытку, ушедший игрок забывается и при переподключении получает снимок снова. Живые летящие снаряды эта досылка не включает.
 - Ключ зоны — серверный `creationIndex` только внутри этого косметического канала: связывает spawn/remove и не адресует сущность симуляции.
 - Каталог боя передаёт hash и `CombatAimParams` до разрешения боевого ввода. Мир получает сид, версию генератора и параметры рельефа (`voxel-world.md`).

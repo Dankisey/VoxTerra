@@ -1,3 +1,4 @@
+using _Project.Code.Shared.Combat;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
@@ -20,6 +21,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         [Tooltip("Ticks of stagger after crashing into a wall. The body falls meanwhile.")]
         [SerializeField, Range(1, 300)] private int _crashStaggerTicks = 90;
+
+        [Header("Hit")]
+        [Tooltip("Effects a pilot receives a tick after direct damage lands while the glider is open. Its stagger folds the glider. Empty turns this off.")]
+        [SerializeField] private EffectSetDefinition _hitEffects;
 
         [Header("Speed")]
         [Tooltip("Speed along the path that a glider settles at with the nose level, in m/s.")]
@@ -84,12 +89,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [SerializeField, Min(0.1f)] private float _updraftAcceleration = 30f;
 
         [Header("Hitbox")]
-        [Tooltip("A glider hangs face down under the wing, so hits land on a capsule lying along the body. Height of its axis above the feet, in meters.")]
+        [Tooltip("A glider hangs face down under the wing, so the torso and head hit boxes tip forward around this height above the feet, in meters.")]
         [SerializeField, Min(0f)] private float _lyingHitboxCenterHeight = 1.1f;
 
         public int OpenHoldTicks => _openHoldTicks;
         public float CrashSpeed => _crashSpeed;
         public int CrashStaggerTicks => _crashStaggerTicks;
+        public EffectSetDefinition HitEffects => _hitEffects;
         public float LevelSpeed => _levelSpeed;
         public float SinkSpeed => _sinkSpeed;
         public float Drag => _drag;

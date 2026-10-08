@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using Unity.Mathematics;
 using UnityEngine;
@@ -28,6 +29,12 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <summary>Корень всего, что нарисовано на бойце: частей, оружия, навесного. <c>null</c>, пока тело не собрано.</summary>
         Transform VisibleBody { get; }
 
+        /// <summary>Кость головы: застрявшее в голове поворачивается вместе с ней. <c>null</c> без арматуры.</summary>
+        Transform HeadBone { get; }
+
+        /// <summary>Кость груди или спины, с которой двигается торс: застрявшее в торсе поворачивается вместе с ней.</summary>
+        Transform TorsoBone { get; }
+
         /// <summary>Видимая макушка в текущей позе, включая части головы и головной убор.</summary>
         Vector3 VisibleHeadTop { get; }
 
@@ -36,6 +43,10 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Форма столкновений от сервера.</summary>
         MovementBody Shape { get; }
+
+        /// <summary>Кладёт в список меши видимых частей зоны тела (<c>BodyHitbox.HEAD_ZONE</c> или торс) в текущей позе.</summary>
+        /// <remarks>По ним застрявший снаряд садится наконечником в саму модель, а не в коробку зоны.</remarks>
+        void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes);
 
         /// <summary>Вспышка и короткий наклон жертвы — без игрового прерывания.</summary>
         void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings);

@@ -62,8 +62,8 @@ namespace _Project.Code.Shared.AI
 
                 foreach (MobStateData state in _states)
                 {
-                    if (state?.Activity is AttackActivityData attack)
-                        reach = Mathf.Max(reach, attack.Reach);
+                    if (state?.Activity != null)
+                        reach = Mathf.Max(reach, state.Activity.AttackReach);
                 }
 
                 return reach;

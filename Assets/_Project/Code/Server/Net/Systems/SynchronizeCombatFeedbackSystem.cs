@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Net;
 using Entitas;
 using FishNet.Managing;
@@ -18,18 +19,22 @@ namespace _Project.Code.Server.Net.Systems
     /// видел бы одно число, а жертва и зрители — другое. Урон без источника — утопление — тоже
     /// рассылается: без сообщения у жертвы не было ни вспышки, ни цифры.
     /// </remarks>
-    public sealed class SynchronizeCombatFeedbackSystem : IExecuteSystem
+    public sealed class SynchronizeCombatFeedbackSystem : IExecuteSystem, ICleanupSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
         private const float IMPACT_HEIGHT_SHARE = 0.55f;
 
         private readonly List<GameEntity> _appliedBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _parriedBuffer = new(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _projectileParryBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _byFeedbackKey = CompareFeedbackKeys;
+        private readonly Comparison<GameEntity> _byProjectileParryKey = CompareProjectileParryKeys;
+        private readonly HashSet<(uint Source, uint Target, uint Batch)> _announcedParries = new();
         private readonly GameContext _game;
         private readonly NetworkManager _network;
         private readonly IGroup<GameEntity> _appliedDamage;
         private readonly IGroup<GameEntity> _parriedDamage;
+        private readonly IGroup<GameEntity> _projectileParries;
 
         public SynchronizeCombatFeedbackSystem(Contexts contexts, NetworkManager network)
         {
@@ -37,20 +42,57 @@ namespace _Project.Code.Server.Net.Systems
             _network = network;
             _appliedDamage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageApplied));
             _parriedDamage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageParried));
+            _projectileParries = _game.GetGroup(GameMatcher.ProjectileParriedEvent);
         }
 
         public void Execute()
         {
             List<GameEntity> applied = _appliedDamage.GetEntities(_appliedBuffer);
             List<GameEntity> parried = _parriedDamage.GetEntities(_parriedBuffer);
+            List<GameEntity> projectileParries = _projectileParries.GetEntities(_projectileParryBuffer);
             applied.Sort(_byFeedbackKey);
             parried.Sort(_byFeedbackKey);
+            projectileParries.Sort(_byProjectileParryKey);
+            _announcedParries.Clear();
 
             foreach (GameEntity request in applied)
                 AnnounceDamage(request);
 
-            foreach (GameEntity request in parried)
-                AnnounceParry(request);
+            foreach (GameEntity entity in parried)
+            {
+                DamageRequestComponent request = entity.damageRequest;
+                bool isFirstEffectOfContact = _announcedParries.Add((request.SourceNetworkId, request.TargetNetworkId, request.EffectBatchId));
+
+                if (isFirstEffectOfContact)
+                    AnnounceParry(entity);
+            }
+
+            foreach (GameEntity projectileParry in projectileParries)
+                AnnounceProjectileParry(projectileParry.projectileParriedEvent);
+        }
+
+        public void Cleanup()
+        {
+            foreach (GameEntity entity in _projectileParries.GetEntities(_projectileParryBuffer))
+                entity.Destroy();
+        }
+
+        private void AnnounceProjectileParry(ProjectileParriedEventComponent parry)
+        {
+            CombatParryMessage message = new(parry.TargetNetworkId, parry.SourceNetworkId, (Vector3)parry.Position, parry.Tick, reactsOnSource: false);
+            _network.ServerManager.Broadcast(message);
+        }
+
+        private static int CompareProjectileParryKeys(GameEntity left, GameEntity right)
+        {
+            int byTarget = left.projectileParriedEvent.TargetNetworkId.CompareTo(right.projectileParriedEvent.TargetNetworkId);
+
+            if (byTarget != 0)
+                return byTarget;
+
+            int bySource = left.projectileParriedEvent.SourceNetworkId.CompareTo(right.projectileParriedEvent.SourceNetworkId);
+
+            return bySource != 0 ? bySource : left.projectileParriedEvent.Tick.CompareTo(right.projectileParriedEvent.Tick);
         }
 
         private void AnnounceDamage(GameEntity entity)
@@ -80,7 +122,11 @@ namespace _Project.Code.Server.Net.Systems
         {
             DamageRequestComponent request = entity.damageRequest;
             Vector3 impactPosition = ImpactPositionOn(request.TargetNetworkId);
-            CombatParryMessage message = new(request.TargetNetworkId, request.SourceNetworkId, impactPosition, request.OriginalTick);
+            GameEntity attacker = _game.GetEntityWithNetworkId(request.SourceNetworkId);
+            uint tick = (uint)_game.simulationTick.Value;
+            uint judgedTick = ParryWindowRules.JudgedTickOf(request, attacker, tick);
+            bool reactsOnSource = request.SourceKind == CombatSourceKind.Action || request.SourceKind == CombatSourceKind.Ability;
+            CombatParryMessage message = new(request.TargetNetworkId, request.SourceNetworkId, impactPosition, judgedTick, reactsOnSource);
 
             _network.ServerManager.Broadcast(message);
         }

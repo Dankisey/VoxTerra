@@ -1,3 +1,5 @@
+using _Project.Code.Shared.Combat;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
@@ -53,6 +55,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [Tooltip("Glider of the player. Empty turns gliding off.")]
         [SerializeField] private GlideSettings _glide;
 
+        [Header("Player Hitbox")]
+        [Tooltip("Torso and head boxes of a standing player, matching Torso.vox and Head.vox in the rest pose. In water and on the glider they tip forward around the lying height of the pose.")]
+        [SerializeField] private BodyHitbox _playerHitbox = new BodyHitbox(
+            new BodyBox(new float3(0f, 0.875f, 0f), new float3(0.5625f, 0.75f, 0.375f)),
+            new BodyBox(new float3(0f, 1.59375f, 0f), new float3(0.75f, 0.6875f, 0.6875f))
+        );
+
         public float Gravity => _gravity;
 
         public float MaxFallSpeed => _maxFallSpeed;
@@ -79,6 +88,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         /// <summary>Планер игрока; <c>null</c> — планера нет.</summary>
         public GlideSettings Glide => _glide;
+
+        public BodyHitbox PlayerHitbox => _playerHitbox;
 
         /// <summary>Подключает числа лазания. Только для авторинга и тестов.</summary>
         public void ApplyClimbForAuthoring(ClimbSettings climb)

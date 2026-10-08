@@ -15,6 +15,7 @@ MonoBehaviour:
   _openHoldTicks: 8
   _crashSpeed: 10
   _crashStaggerTicks: 90
+  _hitEffects: {fileID: 11400000, guid: e85dc36bca0ed71458ae9030135fe7e8, type: 2}
   _levelSpeed: 14
   _sinkSpeed: 2
   _drag: 0.3

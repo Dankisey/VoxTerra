@@ -54,6 +54,9 @@ namespace _Project.Code.Shared.AI
         /// <summary>Дошло ли до точки, куда шло, или дальше пути нет.</summary>
         public bool HasArrived;
 
+        /// <summary>Летает ли существо: высоту его цели задаёт решение, а не земля под ней.</summary>
+        public bool IsFlying;
+
         public uint TicksInState => Tick - StateEnteredAtTick;
 
         /// <summary>Тот же снимок, но в состоянии с другим тиком входа: им смотрит только что начатое состояние.</summary>

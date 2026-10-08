@@ -9,7 +9,8 @@ namespace _Project.Code.Shared.Combat
     {
         Sphere = 0,
         Capsule = 1,
-        YawSector = 2
+        YawSector = 2,
+        YawBox = 3
     }
 
     /// <summary>Одна фигура в мировых координатах; индекс зоны и множитель принадлежат данным, не ригу.</summary>
@@ -23,6 +24,9 @@ namespace _Project.Code.Shared.Combat
         public readonly float HalfAngleRadians;
         public readonly byte ZoneIndex;
         public readonly float DamageMultiplier;
+
+        /// <summary>Полуразмеры коробки в её осях; у других форм нули.</summary>
+        public readonly float3 HalfSize;
 
         public CombatHitShape(
             CombatHitShapeType type,
@@ -43,6 +47,27 @@ namespace _Project.Code.Shared.Combat
             HalfAngleRadians = halfAngleRadians;
             ZoneIndex = zoneIndex;
             DamageMultiplier = damageMultiplier;
+            HalfSize = float3.zero;
+        }
+
+        private CombatHitShape(float3 center, float yaw, float3 halfSize, byte zoneIndex, float damageMultiplier)
+        {
+            Type = CombatHitShapeType.YawBox;
+            Position = center;
+            Yaw = yaw;
+            Radius = 0f;
+            Height = 0f;
+            HalfAngleRadians = 0f;
+            ZoneIndex = zoneIndex;
+            DamageMultiplier = damageMultiplier;
+            HalfSize = halfSize;
+        }
+
+        /// <summary>Коробка цели с центром <paramref name="center"/>, повёрнутая вокруг вертикали на <paramref name="yaw"/>.</summary>
+        /// <remarks>Только форма цели: удары и объёмы остаются шаром, капсулой и сектором.</remarks>
+        public static CombatHitShape YawBox(float3 center, float yaw, float3 halfSize, byte zoneIndex, float damageMultiplier)
+        {
+            return new CombatHitShape(center, yaw, halfSize, zoneIndex, damageMultiplier);
         }
 
         public static CombatHitShape Capsule(float3 feet, float radius, float height, byte zoneIndex, float damageMultiplier)
@@ -93,6 +118,29 @@ namespace _Project.Code.Shared.Combat
         }
     }
 
+    /// <summary>Самое раннее касание летящего шара с зоной цели на отрезке его пути.</summary>
+    public readonly struct CombatSweepHit
+    {
+        public readonly uint TargetNetworkId;
+        public readonly byte ZoneIndex;
+        public readonly float DamageMultiplier;
+
+        /// <summary>Доля отрезка от начала до касания: 0 — шар касался зоны уже в начале.</summary>
+        public readonly float Fraction;
+
+        /// <summary>Точка входа на поверхности зоны; если шар начал внутри — его центр.</summary>
+        public readonly float3 ContactPoint;
+
+        public CombatSweepHit(uint targetNetworkId, byte zoneIndex, float damageMultiplier, float fraction, float3 contactPoint)
+        {
+            TargetNetworkId = targetNetworkId;
+            ZoneIndex = zoneIndex;
+            DamageMultiplier = damageMultiplier;
+            Fraction = fraction;
+            ContactPoint = contactPoint;
+        }
+    }
+
     /// <summary>Чистая проверка попадания, одинаковая для сервера и клиентской косметики.</summary>
     public static class CombatHitQuery
     {
@@ -100,6 +148,15 @@ namespace _Project.Code.Shared.Combat
         private const float VISIBILITY_EPSILON = 0.001f;
         private const float HALF = 0.5f;
         private const uint NO_TARGET = 0u;
+
+        /// <summary>Шагов поиска ближайшего к зоне места на отрезке: сужение в 1.5 раза за шаг, до долей миллиметра на метре.</summary>
+        private const int CLOSEST_SEARCH_STEPS = 40;
+
+        /// <summary>Шагов поиска точки входа делением пополам.</summary>
+        private const int ENTRY_SEARCH_STEPS = 30;
+
+        private const float THIRD = 1f / 3f;
+        private const float NO_ZONE_GAP = float.MaxValue;
 
         /// <remarks>Из нескольких задетых зон берётся с большим множителем, при равных — с меньшим индексом.</remarks>
         public static bool TryHit(CombatHitShape attack, HitboxPose target, out CombatHitResult result)
@@ -134,6 +191,57 @@ namespace _Project.Code.Shared.Combat
                 return false;
 
             result = new CombatHitResult(target.NetworkId, bestZone.ZoneIndex, bestZone.DamageMultiplier, CenterOf(bestZone));
+
+            return true;
+        }
+
+        /// <summary>Шар радиуса <paramref name="radius"/>, летящий от <paramref name="start"/> к <paramref name="end"/>, против зон цели.</summary>
+        /// <remarks>
+        /// Снаряд судится по всему пути подшага, а не по шару в его конце: иначе тонкое тело между концами
+        /// подшага пролетало насквозь (торс мыши 0.25 м при подшаге стрелы до 0.5 м). Берётся самое раннее
+        /// касание; при равной доле — зона с большим множителем, затем с меньшим индексом.
+        /// Зоны выпуклые, и зазор до зоны вдоль отрезка — выпуклая функция: сначала ищется самое близкое
+        /// к зоне место, затем делением пополам — первое касание до него. Шагов поиска фиксированное число,
+        /// поэтому сервер и повтор получают одно и то же.
+        /// </remarks>
+        public static bool TrySweepSphere(float3 start, float3 end, float radius, HitboxPose target, out CombatSweepHit hit)
+        {
+            hit = default;
+
+            bool hasTarget = target.NetworkId != NO_TARGET && target.Zones != null;
+
+            if (hasTarget == false)
+                return false;
+
+            float sphereRadius = math.max(MIN_RADIUS, radius);
+            bool hasHit = false;
+            float bestFraction = 0f;
+            CombatHitShape bestZone = default;
+
+            for (int index = 0; index < target.Zones.Count; index++)
+            {
+                CombatHitShape zone = target.Zones[index];
+
+                if (TryEnterZone(start, end, sphereRadius, zone, out float fraction) == false)
+                    continue;
+
+                bool isEarlier = hasHit == false || fraction < bestFraction;
+                bool isBetterAtTheSameMoment = hasHit && fraction == bestFraction && IsBetterZone(zone, bestZone);
+
+                if (isEarlier == false && isBetterAtTheSameMoment == false)
+                    continue;
+
+                hasHit = true;
+                bestFraction = fraction;
+                bestZone = zone;
+            }
+
+            if (hasHit == false)
+                return false;
+
+            float3 center = math.lerp(start, end, bestFraction);
+            float3 contact = SurfacePointOf(center, bestZone);
+            hit = new CombatSweepHit(target.NetworkId, bestZone.ZoneIndex, bestZone.DamageMultiplier, bestFraction, contact);
 
             return true;
         }
@@ -186,6 +294,9 @@ namespace _Project.Code.Shared.Combat
 
         private static bool SphereIntersects(CombatHitShape sphere, CombatHitShape target)
         {
+            if (target.Type == CombatHitShapeType.YawBox)
+                return SphereTouchesBox(sphere, target);
+
             float3 closest = ClosestPointOnVerticalVolume(sphere.Position, target);
             float radius = math.max(MIN_RADIUS, sphere.Radius) + HorizontalRadiusOf(target);
 
@@ -194,6 +305,9 @@ namespace _Project.Code.Shared.Combat
 
         private static bool CapsuleIntersects(CombatHitShape capsule, CombatHitShape target)
         {
+            if (target.Type == CombatHitShapeType.YawBox)
+                return CapsuleTouchesBox(capsule, target);
+
             float3 center = CenterOf(target);
             float targetRadius = HorizontalRadiusOf(target);
             float horizontalDistanceSquared = math.lengthsq(new float2(center.x - capsule.Position.x, center.z - capsule.Position.z));
@@ -212,6 +326,9 @@ namespace _Project.Code.Shared.Combat
 
         private static bool SectorIntersects(CombatHitShape sector, CombatHitShape target)
         {
+            if (target.Type == CombatHitShapeType.YawBox)
+                return SectorTouchesBox(sector, target);
+
             float3 center = CenterOf(target);
             float2 offset = new float2(center.x - sector.Position.x, center.z - sector.Position.z);
             float targetRadius = HorizontalRadiusOf(target);
@@ -240,6 +357,259 @@ namespace _Project.Code.Shared.Combat
             return delta <= math.max(0f, sector.HalfAngleRadians) + angularPadding;
         }
 
+        private static bool SphereTouchesBox(CombatHitShape sphere, CombatHitShape box)
+        {
+            float3 local = ToBoxAxes(sphere.Position, box);
+            float3 closest = math.clamp(local, -box.HalfSize, box.HalfSize);
+            float radius = math.max(MIN_RADIUS, sphere.Radius);
+
+            return math.lengthsq(local - closest) <= radius * radius;
+        }
+
+        /// <remarks>Капсула удара вертикальна: круг по горизонтали и перекрытие по высоте, как у прежних целей.</remarks>
+        private static bool CapsuleTouchesBox(CombatHitShape capsule, CombatHitShape box)
+        {
+            if (OverlapsBoxHeight(capsule, box) == false)
+                return false;
+
+            float2 local = ToBoxAxes(capsule.Position, box).xz;
+            float2 closest = math.clamp(local, -box.HalfSize.xz, box.HalfSize.xz);
+            float radius = math.max(MIN_RADIUS, capsule.Radius);
+
+            return math.lengthsq(local - closest) <= radius * radius;
+        }
+
+        /// <remarks>
+        /// Горизонтальный сектор против прямоугольника: попадание, если в сектор входит ближайшая точка или угол
+        /// прямоугольника либо прямоугольник пересекает луч края или середины сектора.
+        /// </remarks>
+        private static bool SectorTouchesBox(CombatHitShape sector, CombatHitShape box)
+        {
+            if (OverlapsBoxHeight(sector, box) == false)
+                return false;
+
+            float2 half = box.HalfSize.xz;
+            float2 origin = ToBoxAxes(sector.Position, box).xz;
+            bool isOriginInside = math.all(math.abs(origin) <= half);
+
+            if (isOriginInside)
+                return true;
+
+            float reach = math.max(MIN_RADIUS, sector.Radius);
+            float2 closest = math.clamp(origin, -half, half);
+
+            if (math.lengthsq(closest - origin) > reach * reach)
+                return false;
+
+            float yaw = sector.Yaw - box.Yaw;
+            float halfAngle = math.max(0f, sector.HalfAngleRadians);
+            bool hasPointInside = IsInSector(closest, origin, yaw, halfAngle, reach)
+                || IsInSector(new float2(-half.x, -half.y), origin, yaw, halfAngle, reach)
+                || IsInSector(new float2(-half.x, half.y), origin, yaw, halfAngle, reach)
+                || IsInSector(new float2(half.x, -half.y), origin, yaw, halfAngle, reach)
+                || IsInSector(new float2(half.x, half.y), origin, yaw, halfAngle, reach);
+
+            if (hasPointInside)
+                return true;
+
+            return RayTouchesRectangle(origin, yaw, reach, half)
+                || RayTouchesRectangle(origin, yaw - halfAngle, reach, half)
+                || RayTouchesRectangle(origin, yaw + halfAngle, reach, half);
+        }
+
+        private static bool OverlapsBoxHeight(CombatHitShape attack, CombatHitShape box)
+        {
+            float attackBottom = attack.Position.y;
+            float attackTop = attackBottom + math.max(0f, attack.Height);
+            float boxBottom = box.Position.y - box.HalfSize.y;
+            float boxTop = box.Position.y + box.HalfSize.y;
+
+            return attackBottom <= boxTop && boxBottom <= attackTop;
+        }
+
+        private static bool IsInSector(float2 point, float2 origin, float yaw, float halfAngle, float reach)
+        {
+            float2 offset = point - origin;
+            float distanceSquared = math.lengthsq(offset);
+
+            if (distanceSquared > reach * reach)
+                return false;
+
+            if (distanceSquared <= MIN_RADIUS * MIN_RADIUS)
+                return true;
+
+            float angle = math.atan2(offset.x, offset.y);
+
+            return math.abs(WrapRadians(angle - yaw)) <= halfAngle;
+        }
+
+        /// <summary>Отрезок из начала по курсу <paramref name="yaw"/> длиной <paramref name="reach"/> против прямоугольника — метод плит.</summary>
+        private static bool RayTouchesRectangle(float2 origin, float yaw, float reach, float2 half)
+        {
+            float2 direction = new float2(math.sin(yaw), math.cos(yaw));
+            float enter = 0f;
+            float exit = reach;
+
+            for (int axis = 0; axis < 2; axis++)
+            {
+                if (math.abs(direction[axis]) < MIN_RADIUS)
+                {
+                    bool isOutsideSlab = math.abs(origin[axis]) > half[axis];
+
+                    if (isOutsideSlab)
+                        return false;
+
+                    continue;
+                }
+
+                float near = (-half[axis] - origin[axis]) / direction[axis];
+                float far = (half[axis] - origin[axis]) / direction[axis];
+                enter = math.max(enter, math.min(near, far));
+                exit = math.min(exit, math.max(near, far));
+
+                if (enter > exit)
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>Доля отрезка, на которой шар впервые касается зоны.</summary>
+        private static bool TryEnterZone(float3 start, float3 end, float radius, CombatHitShape zone, out float fraction)
+        {
+            fraction = 0f;
+
+            if (GapAt(start, end, 0f, radius, zone) <= 0f)
+                return true;
+
+            if (IsSegmentFarFrom(start, end, radius, zone))
+                return false;
+
+            float low = 0f;
+            float high = 1f;
+
+            for (int step = 0; step < CLOSEST_SEARCH_STEPS; step++)
+            {
+                float third = (high - low) * THIRD;
+                float left = low + third;
+                float right = high - third;
+                bool isLeftCloser = GapAt(start, end, left, radius, zone) <= GapAt(start, end, right, radius, zone);
+
+                if (isLeftCloser)
+                    high = right;
+                else
+                    low = left;
+            }
+
+            float closest = (low + high) * HALF;
+
+            if (GapAt(start, end, closest, radius, zone) > 0f)
+                return false;
+
+            float outside = 0f;
+            float inside = closest;
+
+            for (int step = 0; step < ENTRY_SEARCH_STEPS; step++)
+            {
+                float middle = (outside + inside) * HALF;
+
+                if (GapAt(start, end, middle, radius, zone) <= 0f)
+                    inside = middle;
+                else
+                    outside = middle;
+            }
+
+            fraction = inside;
+
+            return true;
+        }
+
+        /// <summary>Зазор между шаром в точке отрезка и зоной; ноль и меньше — касание.</summary>
+        private static float GapAt(float3 start, float3 end, float fraction, float radius, CombatHitShape zone)
+        {
+            float3 center = math.lerp(start, end, fraction);
+
+            return DistanceToZone(center, zone) - radius;
+        }
+
+        /// <summary>Расстояние от точки до объёма зоны; внутри — ноль.</summary>
+        /// <remarks>Шар и капсула цели — вертикальные объёмы, как в <see cref="SphereIntersects"/>.</remarks>
+        private static float DistanceToZone(float3 point, CombatHitShape zone)
+        {
+            switch (zone.Type)
+            {
+                case CombatHitShapeType.YawBox:
+                    float3 local = ToBoxAxes(point, zone);
+                    float3 outside = math.max(math.abs(local) - zone.HalfSize, float3.zero);
+
+                    return math.length(outside);
+
+                case CombatHitShapeType.Sphere:
+                case CombatHitShapeType.Capsule:
+                    float3 axisPoint = ClosestPointOnVerticalVolume(point, zone);
+
+                    return math.max(0f, math.distance(point, axisPoint) - HorizontalRadiusOf(zone));
+
+                default:
+                    return NO_ZONE_GAP;
+            }
+        }
+
+        /// <summary>Точка поверхности зоны, ближайшая к центру шара; внутри зоны — сам центр.</summary>
+        private static float3 SurfacePointOf(float3 center, CombatHitShape zone)
+        {
+            if (zone.Type == CombatHitShapeType.YawBox)
+            {
+                float3 local = ToBoxAxes(center, zone);
+                float3 closest = math.clamp(local, -zone.HalfSize, zone.HalfSize);
+
+                return zone.Position + math.mul(quaternion.RotateY(zone.Yaw), closest);
+            }
+
+            float3 axisPoint = ClosestPointOnVerticalVolume(center, zone);
+            float3 offset = center - axisPoint;
+            float distance = math.length(offset);
+            float zoneRadius = HorizontalRadiusOf(zone);
+            bool isInside = distance <= zoneRadius;
+
+            return isInside ? center : axisPoint + offset / distance * zoneRadius;
+        }
+
+        /// <summary>Дешёвый отсев: отрезок не подходит к описанному шару зоны ближе радиуса снаряда.</summary>
+        private static bool IsSegmentFarFrom(float3 start, float3 end, float radius, CombatHitShape zone)
+        {
+            BoundingSphereOf(zone, out float3 center, out float boundRadius);
+            float3 segment = end - start;
+            float lengthSquared = math.lengthsq(segment);
+            bool hasLength = lengthSquared > MIN_RADIUS * MIN_RADIUS;
+            float share = hasLength ? math.saturate(math.dot(center - start, segment) / lengthSquared) : 0f;
+            float reach = boundRadius + radius;
+
+            return math.distancesq(center, start + segment * share) > reach * reach;
+        }
+
+        private static void BoundingSphereOf(CombatHitShape zone, out float3 center, out float radius)
+        {
+            if (zone.Type == CombatHitShapeType.YawBox)
+            {
+                center = zone.Position;
+                radius = math.length(zone.HalfSize);
+
+                return;
+            }
+
+            float bottom = BottomOf(zone);
+            float top = TopOf(zone);
+            float3 axis = CenterOf(zone);
+            center = new float3(axis.x, (bottom + top) * HALF, axis.z);
+            radius = (top - bottom) * HALF + HorizontalRadiusOf(zone);
+        }
+
+        private static float3 ToBoxAxes(float3 point, CombatHitShape box)
+        {
+            return math.mul(quaternion.RotateY(-box.Yaw), point - box.Position);
+        }
+
         private static bool IsBetterZone(CombatHitShape candidate, CombatHitShape current)
         {
             if (candidate.DamageMultiplier != current.DamageMultiplier)
@@ -259,13 +629,18 @@ namespace _Project.Code.Shared.Combat
 
         private static float3 CenterOf(CombatHitShape shape)
         {
-            return shape.Type == CombatHitShapeType.Sphere
+            bool isCentered = shape.Type == CombatHitShapeType.Sphere || shape.Type == CombatHitShapeType.YawBox;
+
+            return isCentered
                 ? shape.Position
                 : shape.Position + new float3(0f, math.max(0f, shape.Height) * HALF, 0f);
         }
 
         private static float BottomOf(CombatHitShape shape)
         {
+            if (shape.Type == CombatHitShapeType.YawBox)
+                return shape.Position.y - shape.HalfSize.y;
+
             return shape.Type == CombatHitShapeType.Sphere
                 ? shape.Position.y - math.max(MIN_RADIUS, shape.Radius)
                 : shape.Position.y;
@@ -273,6 +648,9 @@ namespace _Project.Code.Shared.Combat
 
         private static float TopOf(CombatHitShape shape)
         {
+            if (shape.Type == CombatHitShapeType.YawBox)
+                return shape.Position.y + shape.HalfSize.y;
+
             return shape.Type == CombatHitShapeType.Sphere
                 ? shape.Position.y + math.max(MIN_RADIUS, shape.Radius)
                 : shape.Position.y + math.max(0f, shape.Height);

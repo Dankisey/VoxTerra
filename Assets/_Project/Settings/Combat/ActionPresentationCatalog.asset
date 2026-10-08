@@ -55,6 +55,9 @@ MonoBehaviour:
   - _action: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
     _pose: {fileID: 11400000, guid: 41eeeb459c541bf419fa42e0fcd29516, type: 2}
     _visuals: []
+  - _action: {fileID: 11400000, guid: ca2e6e0d28a02094fa3f4358d75826a1, type: 2}
+    _pose: {fileID: 11400000, guid: c90194c129f8497b83d329a0783a4625, type: 2}
+    _visuals: []
   _feedback:
     _hitStopSeconds: 0.05
     _cameraKickDegrees: 1.75

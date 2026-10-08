@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Net;
 using FishNet.Managing;
+using FishNet.Transporting;
 using UnityEngine;
 using Zenject;
 
@@ -15,10 +16,10 @@ namespace _Project.Code.Client.Presentation.Combat
     /// </remarks>
     public sealed class ZonePresentationService : IInitializable, IDisposable, ITickable
     {
+        private readonly NetworkManager _network;
         private readonly CombatVisualCatalog _catalog;
         private readonly Material _material;
         private readonly Material _propMaterial;
-        private readonly SpawnedBridgeTracker _bridges;
         private readonly Dictionary<uint, ZoneArea> _areas = new Dictionary<uint, ZoneArea>();
         private readonly List<uint> _expiredKeys = new List<uint>();
 
@@ -29,20 +30,24 @@ namespace _Project.Code.Client.Presentation.Combat
             Material propMaterial
         )
         {
+            _network = network;
             _catalog = catalog;
             _material = material;
             _propMaterial = propMaterial;
-            _bridges = new SpawnedBridgeTracker(network, Subscribe, Unsubscribe, DestroyAll);
         }
 
         public void Initialize()
         {
-            _bridges.Start();
+            _network.ClientManager.RegisterBroadcast<ZoneVisualMessage>(OnZoneSpawned);
+            _network.ClientManager.RegisterBroadcast<ZoneRemovedMessage>(OnZoneRemoved);
+            _network.ClientManager.Objects.OnSpawnedClear += DestroyAll;
         }
 
         public void Dispose()
         {
-            _bridges.Stop();
+            _network.ClientManager.UnregisterBroadcast<ZoneVisualMessage>(OnZoneSpawned);
+            _network.ClientManager.UnregisterBroadcast<ZoneRemovedMessage>(OnZoneRemoved);
+            _network.ClientManager.Objects.OnSpawnedClear -= DestroyAll;
             DestroyAll();
         }
 
@@ -67,19 +72,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 RemoveArea(key);
         }
 
-        private void Subscribe(PlayerNetworkBridge bridge)
-        {
-            bridge.ZoneSpawned += OnZoneSpawned;
-            bridge.ZoneRemoved += OnZoneRemoved;
-        }
-
-        private void Unsubscribe(PlayerNetworkBridge bridge)
-        {
-            bridge.ZoneSpawned -= OnZoneSpawned;
-            bridge.ZoneRemoved -= OnZoneRemoved;
-        }
-
-        private void OnZoneSpawned(ZoneVisualMessage message)
+        private void OnZoneSpawned(ZoneVisualMessage message, Channel channel)
         {
             if (_areas.ContainsKey(message.Key))
                 return;
@@ -90,9 +83,9 @@ namespace _Project.Code.Client.Presentation.Combat
             _areas.Add(message.Key, new ZoneArea(message, visual, _material, _propMaterial));
         }
 
-        private void OnZoneRemoved(uint key)
+        private void OnZoneRemoved(ZoneRemovedMessage message, Channel channel)
         {
-            RemoveArea(key);
+            RemoveArea(message.Key);
         }
 
         private void RemoveArea(uint key)

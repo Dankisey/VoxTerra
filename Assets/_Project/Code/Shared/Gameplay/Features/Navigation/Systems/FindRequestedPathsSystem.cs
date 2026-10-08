@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Navigation;
 using Entitas;
 
@@ -21,13 +22,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
         private readonly GameContext _game;
         private readonly ParallelPathfinder _pathfinder;
         private readonly PathSearchSettings _settings;
+        private readonly MobSettings _mobs;
         private readonly IGroup<GameEntity> _requests;
 
-        public FindRequestedPathsSystem(Contexts contexts, ParallelPathfinder pathfinder, PathSearchSettings settings)
+        public FindRequestedPathsSystem(Contexts contexts, ParallelPathfinder pathfinder, PathSearchSettings settings, MobSettings mobs)
         {
             _game = contexts.game;
             _pathfinder = pathfinder;
             _settings = settings;
+            _mobs = mobs;
             _requests = _game.GetGroup(GameMatcher.AllOf(
                     GameMatcher.FindPathSelfRequest,
                     GameMatcher.PathAgent,
@@ -62,7 +65,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
         {
             PathQuery query = PathQuery.Create(entity.pathAgent.Value, entity.position.Value, entity.findPathSelfRequest.Goal, _settings.MaxVisitedNodes);
 
-            return entity.hasFlight ? query.WithFlight(entity.flight.TargetHeight) : query;
+            if (entity.hasFlight == false)
+                return query;
+
+            MobSpeciesDefinition species = entity.hasMobSpeciesId ? _mobs.SpeciesById(entity.mobSpeciesId.Value) : null;
+
+            if (species == null)
+                return query.WithFlight(entity.flight.TargetHeight);
+
+            GameEntity target = entity.hasMobTarget ? _game.GetEntityWithNetworkId(entity.mobTarget.NetworkId) : null;
+            bool followsLivingTarget = target != null && target.isDead == false && target.hasPosition;
+
+            PathQuery flightQuery = query.WithFlightNavigation(species.HoverHeight, species.FlightNavigation, followsLivingTarget);
+            bool isGoalAtEnemy = followsLivingTarget && FlightGoalRules.IsGoalAtEnemy(entity, entity.findPathSelfRequest.Goal, _mobs.RepathDistance);
+
+            return isGoalAtEnemy ? flightQuery.WithGoalAtEnemy() : flightQuery;
         }
 
         private void WritePath(GameEntity entity, int index, uint tick)

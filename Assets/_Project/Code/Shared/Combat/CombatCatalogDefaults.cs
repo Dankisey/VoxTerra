@@ -66,6 +66,7 @@ namespace _Project.Code.Shared.Combat
         private const bool KEPT_WHILE_ATTACKING = false;
 
         private const ushort PARRY_STAGGER_EFFECT_SET_ID = 1;
+        private const ushort GLIDER_HIT_EFFECT_SET_ID = 2;
 
         private const ushort KICK_ABILITY_ID = 1;
         private const ushort KNIFE_THROW_ABILITY_ID = 2;
@@ -90,6 +91,15 @@ namespace _Project.Code.Shared.Combat
 
         /// <summary>Атаки существ — боевые действия в своей сотне, по тому же правилу.</summary>
         private const ushort WOLF_BITE_ID = 301;
+        private const ushort GOBLIN_BOW_SHOT_ID = 302;
+        private const int GOBLIN_DRAW_TICKS = 36;
+        private const int GOBLIN_RELEASE_TICKS = 3;
+        private const int GOBLIN_RECOVERY_TICKS = 30;
+        private const int GOBLIN_FINISH_TICKS = 21;
+        private const float GOBLIN_HEAD_AIM_CHANCE = 0.5f;
+        private const float GOBLIN_AIM_OFFSET_SHARE = 0.7f;
+        private const float GOBLIN_LEAD_SHARE = 1f;
+        private const int GOBLIN_MAX_LEAD_TICKS = 60;
 
         /// <remarks>
         /// <b>Укус рядового зверя — «приятная зачистка», а не дуэль</b> (решение по телеграфам, план 11).
@@ -204,23 +214,32 @@ namespace _Project.Code.Shared.Combat
         private const int BOW_ARROW_DELAY_TICKS = 0;
         private const int BOW_RECOVERY_TICKS = 8;
         private const float BOW_MOVEMENT_MULTIPLIER = 0.5f;
-        private const float BOW_MIN_SPEED = 16f;
-        private const float BOW_MAX_SPEED = 30f;
+        /// <summary>Пользователь 2026-10-08: на прямом участке 16–30 м/с стрела выглядела плывущей (было 16 / 30).</summary>
+        private const float BOW_MIN_SPEED = 40f;
+        private const float BOW_MAX_SPEED = 60f;
         private const float BOW_MIN_DAMAGE_MULTIPLIER = 0.5f;
         private const float BOW_MAX_DAMAGE_MULTIPLIER = 1f;
 
         private const float ARROW_DAMAGE = 15f;
-        private const float ARROW_SPEED = 30f;
-        private const float GRAVITY = -25f;
+        /// <summary>Скорость стрелы гоблина, как полный заряд лука игрока (было 30).</summary>
+        private const float ARROW_SPEED = 60f;
+        /// <summary>Как у обычных луков BotW (пользователь, 2026-10-08): 20 м прямо, затем земная тяжесть.</summary>
+        private const float ARROW_GRAVITY = -9.8f;
+        private const float ARROW_STRAIGHT_DISTANCE = 20f;
         private const float ARROW_RADIUS = 0.05f;
-        private const int ARROW_LIFETIME_TICKS = 90;
+        /// <summary>Пользователь 2026-10-08 продлил срок снарядов втрое (было 90).</summary>
+        private const int ARROW_LIFETIME_TICKS = 270;
+        private const int ARROW_REST_TICKS = 600;
+        private const int ARROW_MAX_RESTING_ON_BODY = 3;
         private const float ARROW_MAX_SUBSTEP = 0.5f;
 
         private const float KNIFE_DAMAGE = 18f;
-        private const float KNIFE_SPEED = 24f;
-        private const float KNIFE_GRAVITY = -9f;
+        /// <summary>Пользователь 2026-10-08: вылет прямой, без поправки, поэтому быстрый и почти плоский нож — 0.22 м падения на 10 м, 0.5 м на 15 м.</summary>
+        private const float KNIFE_SPEED = 30f;
+        private const float KNIFE_GRAVITY = -4f;
         private const float KNIFE_RADIUS = 0.05f;
-        private const int KNIFE_LIFETIME_TICKS = 60;
+        /// <summary>Пользователь 2026-10-08 продлил срок снарядов втрое (было 48): 144 м пути.</summary>
+        private const int KNIFE_LIFETIME_TICKS = 144;
         private const float KNIFE_MAX_SUBSTEP = 0.5f;
 
         private const int BURN_DURATION_TICKS = 90;
@@ -400,10 +419,12 @@ namespace _Project.Code.Shared.Combat
         /// Дальность targeting нужна лишь ради направления и на полёт не влияет.
         /// </remarks>
         private const float TRAP_THROW_DISTANCE = 10f;
-        private const float TRAP_DART_SPEED = 16f;
-        private const float TRAP_DART_GRAVITY = -16f;
+        /// <summary>Пользователь 2026-10-08: вылет прямой, поэтому падение на всю дальность броска (10 м) — не больше 0.5 м.</summary>
+        private const float TRAP_DART_SPEED = 20f;
+        private const float TRAP_DART_GRAVITY = -4f;
         private const float TRAP_DART_RADIUS = 0.1f;
-        private const int TRAP_DART_LIFETIME_TICKS = 90;
+        /// <summary>Пользователь 2026-10-08 продлил срок снарядов втрое (было 90).</summary>
+        private const int TRAP_DART_LIFETIME_TICKS = 270;
         private const float TRAP_DART_MAX_SUBSTEP = 0.5f;
         private const bool TRAP_DART_HITS_CHARACTERS = false;
 
@@ -432,6 +453,9 @@ namespace _Project.Code.Shared.Combat
         private const int PARRY_WINDOW_TICKS = 30;
         private const int PARRY_STAGGER_TICKS = 30;
 
+        /// <summary>Прерывание пилота после прямого попадания по раскрытому планеру: складывает его, тело падает.</summary>
+        private const int GLIDER_HIT_STAGGER_TICKS = 30;
+
         /// <remarks>
         /// Кадры рывка — статус длиной в семь тиков, наложенный на первом тике рывка: ровно прежнее
         /// окно с первого по восьмой тик (<c>IframeStartTick</c> 1, конец 8).
@@ -443,6 +467,13 @@ namespace _Project.Code.Shared.Combat
         private const float HALF = 0.5f;
         private const byte SINGLE_HIT_ZONE = 0;
         private const float NEUTRAL_DAMAGE_MULTIPLIER = 1f;
+
+        /// <summary>Сторона лука: середина кистей на полном натяжении от точки груди, вправо/вверх/вперёд, м.</summary>
+        /// <remarks>
+        /// Снята 2026-10-07 с позы лука (BowMotion, начало удержания) штатного персонажа 1.9375 м:
+        /// (0.4206, −0.2094, 0.3050). Поза изменится — перемерь <c>BowLaunchOffsetMeasurementTests</c>.
+        /// </remarks>
+        private static readonly Unity.Mathematics.float3 _arrowLaunchOffset = new Unity.Mathematics.float3(0.421f, -0.209f, 0.305f);
 
         /// <summary>Собирает весь боевой контент в памяти и связывает его ссылками.</summary>
         /// <remarks>
@@ -465,6 +496,10 @@ namespace _Project.Code.Shared.Combat
             EffectSetDefinition parryStagger = Named(
                 EffectSetDefinition.Create(PARRY_STAGGER_EFFECT_SET_ID, new StaggerCombatEffectData(PARRY_STAGGER_TICKS)),
                 "ParryStagger"
+            );
+            EffectSetDefinition gliderHitStagger = Named(
+                EffectSetDefinition.Create(GLIDER_HIT_EFFECT_SET_ID, new StaggerCombatEffectData(GLIDER_HIT_STAGGER_TICKS)),
+                "GliderHitStagger"
             );
 
             StatusDefinition burn = CreateBurn(physical);
@@ -502,6 +537,7 @@ namespace _Project.Code.Shared.Combat
             CombatActionDefinition bowShot = CreateBowShot(arrow);
             BowWeaponDefinition bow = CreateBow(bowShot);
             CombatActionDefinition wolfBite = CreateWolfBite(physical);
+            CombatActionDefinition goblinBowShot = CreateGoblinBowShot(arrow);
 
             StatusDefinition[] statuses =
             {
@@ -529,8 +565,8 @@ namespace _Project.Code.Shared.Combat
                 new DodgeDefinition().WithIframeStatus(dodgeIframes),
                 new HealthDefinition().WithSpawnProtectionStatus(spawnProtection)
             )
-                .WithEffectSets(parryStagger)
-                .WithActions(firstStrike, secondStrike, thirdStrike, bowShot, wolfBite);
+                .WithEffectSets(parryStagger, gliderHitStagger)
+                .WithActions(firstStrike, secondStrike, thirdStrike, bowShot, wolfBite, goblinBowShot);
         }
 
         private static StatDefinition CreateStat(ushort id, CombatStatKind kind, float baseValue, string name)
@@ -543,12 +579,16 @@ namespace _Project.Code.Shared.Combat
             ProjectileDefinition arrow = ProjectileDefinition.Create(
                 ARROW_ID,
                 ARROW_SPEED,
-                GRAVITY,
+                ARROW_GRAVITY,
                 ARROW_RADIUS,
                 new DamageCombatEffectData(ARROW_DAMAGE, physical)
             )
+                .WithStraightDistance(ARROW_STRAIGHT_DISTANCE)
                 .WithLifetimeTicks(ARROW_LIFETIME_TICKS)
-                .WithMaxSubstep(ARROW_MAX_SUBSTEP);
+                .WithRestTicks(ARROW_REST_TICKS)
+                .WithMaxRestingOnBody(ARROW_MAX_RESTING_ON_BODY)
+                .WithMaxSubstep(ARROW_MAX_SUBSTEP)
+                .WithLaunchOffset(_arrowLaunchOffset);
 
             return Named(arrow, "Arrow");
         }
@@ -990,6 +1030,26 @@ namespace _Project.Code.Shared.Combat
                 .WithUsableInWater();
 
             return Named(bite, "WolfBite");
+        }
+
+        private static CombatActionDefinition CreateGoblinBowShot(ProjectileDefinition arrow)
+        {
+            CombatActionDefinition shot = CombatActionDefinition.Create(
+                GOBLIN_BOW_SHOT_ID,
+                new ActionInstructionData(
+                    new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, 0),
+                    new TrackedProjectileCombatTargetingData(arrow)
+                        .WithLead(GOBLIN_LEAD_SHARE, GOBLIN_MAX_LEAD_TICKS)
+                        .WithBodyAim(GOBLIN_HEAD_AIM_CHANCE, GOBLIN_AIM_OFFSET_SHARE),
+                    new SpawnProjectileCombatEffectData(arrow)
+                )
+            )
+                .WithWindupTicks(GOBLIN_DRAW_TICKS)
+                .WithActiveTicks(GOBLIN_RELEASE_TICKS)
+                .WithRecoveryTicks(GOBLIN_RECOVERY_TICKS)
+                .WithFinishTicks(GOBLIN_FINISH_TICKS);
+
+            return Named(shot, "GoblinBowShot");
         }
 
         private static BowWeaponDefinition CreateBow(CombatActionDefinition shot)

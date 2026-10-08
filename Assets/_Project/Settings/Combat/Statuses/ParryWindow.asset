@@ -22,11 +22,11 @@ MonoBehaviour:
   _periodTicks: 1
   _periodicEffects: []
   _lastingEffects:
-  - rid: 4283932162211184785
+  - rid: 7081369620390608973
   references:
     version: 2
     RefIds:
-    - rid: 4283932162211184785
+    - rid: 7081369620390608973
       type: {class: ParryWindowLastingEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _reply: {fileID: 11400000, guid: 27fb8a87945ae1c4ca9e24d478eb34e2, type: 2}

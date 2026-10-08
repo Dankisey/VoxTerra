@@ -13,19 +13,26 @@ MonoBehaviour:
   m_Name: Arrow
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.ProjectileDefinition
   _id: 1
-  _speed: 30
-  _gravity: -25
+  _speed: 60
+  _gravity: -9.8
+  _straightDistance: 20
   _radius: 0.05
-  _lifetimeTicks: 90
+  _lifetimeTicks: 270
+  _launchOffset: {x: 0.421, y: -0.209, z: 0.305}
   _maxSubstep: 0.5
+  _restTicks: 600
+  _maxRestingOnBody: 3
+  _parrySpeedShare: 0.65
+  _updraftAcceleration: 30
+  _updraftRiseSpeed: 9
   _hitsCharacters: 1
   _waterSpeedKeptPerTick: 0.711
   _impactEffects:
-  - rid: 4283932111408201832
+  - rid: 7081369620390608979
   references:
     version: 2
     RefIds:
-    - rid: 4283932111408201832
+    - rid: 7081369620390608979
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 15

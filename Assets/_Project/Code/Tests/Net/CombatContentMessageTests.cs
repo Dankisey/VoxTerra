@@ -57,8 +57,9 @@ namespace _Project.Code.Tests.Net
             }
         }
 
-        [Test]
-        public void ProjectileVisualMessage_SurvivesSerialization()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ProjectileVisualMessage_SurvivesSerialization(bool startsAtContact)
         {
             ProjectileVisualMessage message = new ProjectileVisualMessage(
                 14u,
@@ -67,7 +68,8 @@ namespace _Project.Code.Tests.Net
                 new Vector3(1.25f, 2.5f, -3.75f),
                 new Vector3(-4.5f, 6.25f, 7.5f),
                 -9.81f,
-                2.75f
+                2.75f,
+                startsAtContact
             );
 
             Writer writer = new Writer();
@@ -84,6 +86,68 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.Velocity, Is.EqualTo(message.Velocity));
             Assert.That(received.Gravity, Is.EqualTo(message.Gravity));
             Assert.That(received.LifetimeSeconds, Is.EqualTo(message.LifetimeSeconds));
+            Assert.That(received.StartsAtContact, Is.EqualTo(startsAtContact));
+        }
+
+        [Test]
+        public void ProjectileCancelMessage_SurvivesSerializationWithItsFullKey()
+        {
+            const uint SOURCE_NETWORK_ID = 0xf1234567u;
+            const uint PREDICTION_KEY = 0x87654321u;
+            ProjectileCancelMessage message = new(SOURCE_NETWORK_ID, PREDICTION_KEY);
+            Writer writer = new();
+            writer.WriteProjectileCancelMessage(message);
+            Reader reader = new(writer.GetArraySegment(), null);
+
+            ProjectileCancelMessage received = reader.ReadProjectileCancelMessage();
+
+            Assert.That(received.SourceNetworkId, Is.EqualTo(SOURCE_NETWORK_ID));
+            Assert.That(received.PredictionKey, Is.EqualTo(PREDICTION_KEY));
+        }
+
+        [Test]
+        public void ProjectileRestMessage_SurvivesSerializationWithItsBodyAnchor()
+        {
+            ProjectileRestMessage message = new(
+                0xf1234567u,
+                0x87654321u,
+                0xf123,
+                new Vector3(1.25f, -2.5f, 3.75f),
+                new Vector3(-0.5f, 0.25f, 0.75f),
+                0xf8765432u,
+                0xe1234567u,
+                new Vector3(-0.125f, 1.625f, 0.875f),
+                new Vector3(0.25f, -0.5f, 0.75f)
+            );
+            Writer writer = new();
+            writer.WriteProjectileRestMessage(message);
+            Reader reader = new(writer.GetArraySegment(), null);
+
+            ProjectileRestMessage received = reader.ReadProjectileRestMessage();
+
+            Assert.That(received.SourceNetworkId, Is.EqualTo(message.SourceNetworkId));
+            Assert.That(received.PredictionKey, Is.EqualTo(message.PredictionKey));
+            Assert.That(received.DefinitionId, Is.EqualTo(message.DefinitionId));
+            Assert.That(received.Position, Is.EqualTo(message.Position));
+            Assert.That(received.Direction, Is.EqualTo(message.Direction));
+            Assert.That(received.UntilTick, Is.EqualTo(message.UntilTick));
+            Assert.That(received.SurfaceNetworkId, Is.EqualTo(message.SurfaceNetworkId));
+            Assert.That(received.LocalPosition, Is.EqualTo(message.LocalPosition));
+            Assert.That(received.LocalDirection, Is.EqualTo(message.LocalDirection));
+        }
+
+        [Test]
+        public void ZoneRemovedMessage_SurvivesSerialization()
+        {
+            const uint ZONE_KEY = 0xf8765432u;
+            ZoneRemovedMessage message = new(ZONE_KEY);
+            Writer writer = new();
+            writer.WriteZoneRemovedMessage(message);
+            Reader reader = new(writer.GetArraySegment(), null);
+
+            ZoneRemovedMessage received = reader.ReadZoneRemovedMessage();
+
+            Assert.That(received.Key, Is.EqualTo(ZONE_KEY));
         }
 
         /// <remarks>
@@ -122,10 +186,11 @@ namespace _Project.Code.Tests.Net
         /// вспышку, которую атакующий уже показал сам. Потеряйся он в формате — и владелец
         /// получал бы вторую вспышку поверх своей.
         /// </remarks>
-        [Test]
-        public void CombatParryMessage_SurvivesSerialization()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CombatParryMessage_SurvivesSerialization(bool reactsOnSource)
         {
-            CombatParryMessage message = new CombatParryMessage(7u, 12u, new Vector3(1.5f, 2.25f, -3f), 812u);
+            CombatParryMessage message = new CombatParryMessage(7u, 12u, new Vector3(1.5f, 2.25f, -3f), 812u, reactsOnSource);
             Writer writer = new Writer();
             writer.WriteCombatParryMessage(message);
 
@@ -137,6 +202,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.SourceNetworkId, Is.EqualTo(message.SourceNetworkId));
             Assert.That(received.Position, Is.EqualTo(message.Position));
             Assert.That(received.OriginalTick, Is.EqualTo(message.OriginalTick));
+            Assert.That(received.ReactsOnSource, Is.EqualTo(reactsOnSource));
         }
 
         [Test]

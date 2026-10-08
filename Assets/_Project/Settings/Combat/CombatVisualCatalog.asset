@@ -16,13 +16,41 @@ MonoBehaviour:
   - _projectile: {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
     _name: Arrow
     _mesh: {fileID: -8670151273213183110, guid: 0019bd45590544b5a8866be253312f90, type: 3}
+    _restEmbedDepth: 0.38
+    _bodyRest:
+      _spotShare: 0.8
+      _minDepth: 0.16
+      _maxDepth: 0.3
+      _outwardShare: 0.45
+      _maxRollDegrees: 360
+      _tipInset: 0.05
+      _modelMargin: 0.15
   - _projectile: {fileID: 11400000, guid: 865d15873d0949efa9a72c7bfe855d97, type: 2}
     _name: Thrown dagger
     _mesh: {fileID: -8670151273213183110, guid: 5ec70cb6a9ec4ea0a4d586e283c47a2f, type: 3}
+    _restEmbedDepth: 0.35
+    _bodyRest:
+      _spotShare: 0.8
+      _minDepth: 0.16
+      _maxDepth: 0.3
+      _outwardShare: 0.45
+      _maxRollDegrees: 360
+      _tipInset: 0.05
+      _modelMargin: 0.15
   - _projectile: {fileID: 11400000, guid: 73a0ae4d4d910ec4bba4c09b0ad5ef24, type: 2}
     _name: Trap body in flight
     _mesh: {fileID: -8670151273213183110, guid: 3b4c009b72b74ddbbdb9062b3d3cca45, type: 3}
+    _restEmbedDepth: 0.35
+    _bodyRest:
+      _spotShare: 0.8
+      _minDepth: 0.16
+      _maxDepth: 0.3
+      _outwardShare: 0.45
+      _maxRollDegrees: 360
+      _tipInset: 0.05
+      _modelMargin: 0.15
   _launchCatchUpSeconds: 0.18
+  _predictedHitWaitSeconds: 0.3
   _zones:
   - _zone: {fileID: 11400000, guid: 23e96f896b69bc34c8df6e45738c9b36, type: 2}
     _name: Trap ring on the ground

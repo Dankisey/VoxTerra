@@ -18,29 +18,29 @@ MonoBehaviour:
   _recoveryTicks: 12
   _finishTicks: 18
   _pressRules:
-  - rid: 7081369484278366357
+  - rid: 7081369620390609045
   _holdRules: []
   _releaseRules: []
   _isUsableInWater: 1
   _instructions:
   - _trigger:
-      rid: 7081369484278366358
+      rid: 7081369620390609046
     _targeting:
-      rid: 7081369484278366359
+      rid: 7081369620390609047
     _effects:
-    - rid: 7081369484278366360
+    - rid: 7081369620390609048
   references:
     version: 2
     RefIds:
-    - rid: 7081369484278366357
+    - rid: 7081369620390609045
       type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 7081369484278366358
+    - rid: 7081369620390609046
       type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _phase: 2
         _delayTicks: 0
-    - rid: 7081369484278366359
+    - rid: 7081369620390609047
       type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _volume:
@@ -54,7 +54,7 @@ MonoBehaviour:
         _maxTargets: 1
         _side: 0
         _includesSelf: 0
-    - rid: 7081369484278366360
+    - rid: 7081369620390609048
       type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _amount: 12

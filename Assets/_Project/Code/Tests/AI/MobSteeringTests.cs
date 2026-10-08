@@ -75,7 +75,7 @@ namespace _Project.Code.Tests.AI
             _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));
             _systems.Add(new MarkGroundedSystem(_world.Contexts, _world));
             _systems.Add(new RotateTowardsMoveDirectionSystem(_world.Contexts, _world.MovementSettings));
-            _systems.Add(new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _pathSearch));
+            _systems.Add(new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _pathSearch, _settings));
             _systems.Add(new SteerMobsAlongPathsSystem(_world.Contexts, _world, _settings));
             _systems.Initialize();
             _tick = FIRST_TICK;

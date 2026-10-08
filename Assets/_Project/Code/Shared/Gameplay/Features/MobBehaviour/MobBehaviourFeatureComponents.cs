@@ -1,4 +1,5 @@
 using Entitas;
+using _Project.Code.Shared.EntitasCore;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
@@ -113,5 +114,17 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     public sealed class MobAttackSelfRequestComponent : IComponent
     {
         public float Yaw;
+    }
+
+    /// <summary>Точка выстрела с упреждением; зрители направляют в неё лук той же формулой, что сервер.</summary>
+    /// <remarks>
+    /// Пишет только AimMobRangedAttacksSystem во время натяжения; после выпуска точка фиксирована.
+    /// TargetNetworkId — сама цель: голова смотрит на неё, а не в точку упреждения с разбросом.
+    /// </remarks>
+    [Game, Replicated]
+    public sealed class MobAimPointComponent : IComponent
+    {
+        public float3 Value;
+        public uint TargetNetworkId;
     }
 }

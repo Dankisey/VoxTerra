@@ -33,6 +33,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0dcb876c712f8954f916bb3a99762514
+    m_Address: Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 128b3a60c5764324b23f6a7b2a91c08e
     m_Address: Assets/_Project/Settings/Combat/Animations/SecondWind.asset
     m_ReadOnly: 0
@@ -95,6 +101,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2ccae6572bc27604a851164fb915c753
     m_Address: Assets/_Project/Settings/Mobs/MobSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2cddd69b07a7fb84497ecf53572dc85b
+    m_Address: Assets/_Project/Settings/Mobs/Behaviours/GoblinArcherBehaviour.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -185,6 +197,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4b0f1c6d2e8a4d3fb1c7a95d6e3f2a10
     m_Address: Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4f43bded89e9de647a07206ebdad2ff3
+    m_Address: Assets/_Project/Settings/Creatures/Goblin/Goblin.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -453,6 +471,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b3877719402c3224289aab2015c1a40a
+    m_Address: Assets/_Project/Settings/Creatures/Goblin/GoblinBowVisual.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b5d025fdd14927b458f7e9d67e81961d
     m_Address: Assets/_Project/Settings/World/TerrainSettings.asset
     m_ReadOnly: 0
@@ -519,6 +543,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ca2e6e0d28a02094fa3f4358d75826a1
+    m_Address: Assets/_Project/Settings/Combat/Actions/GoblinBowShot.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: cb503e4b42171f842809b4e27310a96f
     m_Address: Assets/_Project/Settings/Combat/Stats/MaxBreath.asset
     m_ReadOnly: 0
@@ -575,6 +605,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e72b15d6870df3a4388d5cb361a22a2a
     m_Address: Assets/_Project/Settings/Creatures/Werewolf/Werewolf.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e85dc36bca0ed71458ae9030135fe7e8
+    m_Address: Assets/_Project/Settings/Combat/EffectSets/GliderHitStagger.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

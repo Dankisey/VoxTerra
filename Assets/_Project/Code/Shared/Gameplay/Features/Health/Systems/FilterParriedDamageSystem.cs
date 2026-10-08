@@ -1,7 +1,9 @@
+using System;
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
-using _Project.Code.Shared.Gameplay.Features.Status;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
+using _Project.Code.Shared.World;
+using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
@@ -14,53 +16,83 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
     /// снимает статус с окном целиком, а тик удара остаётся на цели — по нему предсказание,
     /// опоздавшее к закрытию окна, узнаёт отбитый удар.
     /// </remarks>
-    public sealed class FilterParriedDamageSystem : IteratingSystem
+    public sealed class FilterParriedDamageSystem : IExecuteSystem
     {
         private const uint NO_SOURCE = 0u;
-        private const ushort NO_REPLY = 0;
+        private const int INITIAL_BUFFER_CAPACITY = 16;
 
         private readonly GameContext _game;
-        private readonly CombatCatalog _catalog;
+        private readonly ParryGuard _guard;
+        private readonly ProjectileParry _projectileParry;
+        private readonly IGroup<GameEntity> _damage;
+        private readonly IGroup<GameEntity> _acceptedDamage;
+        private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _batchBuffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly Comparison<GameEntity> _byTargetThenSourceThenBatch = CompareRequests;
 
-        public FilterParriedDamageSystem(Contexts contexts, CombatCatalog catalog)
-            : base(contexts.game, GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted).NoneOf(GameMatcher.DamageParried))
+        public FilterParriedDamageSystem(Contexts contexts, IWorld world, CombatCatalog catalog)
         {
             _game = contexts.game;
-            _catalog = catalog;
+            _guard = new ParryGuard(catalog.Definitions);
+            _projectileParry = new ProjectileParry(_game, world, catalog);
+            _damage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted).NoneOf(GameMatcher.DamageParried));
+            _acceptedDamage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamagePvPAccepted));
         }
 
-        protected override void Execute(GameEntity entity)
+        public void Execute()
         {
+            List<GameEntity> damage = _damage.GetEntities(_buffer);
+            damage.Sort(_byTargetThenSourceThenBatch);
+
+            foreach (GameEntity entity in damage)
+                FilterIfOpen(entity);
+        }
+
+        private void FilterIfOpen(GameEntity entity)
+        {
+            if (entity.isDamageParried)
+                return;
+
             DamageRequestComponent request = entity.damageRequest;
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
             GameEntity attacker = request.SourceNetworkId == NO_SOURCE ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
             uint tick = (uint)_game.simulationTick.Value;
             uint judgedTick = ParryWindowRules.JudgedTickOf(request, attacker, tick);
-            int windowIndex = ParryWindowRules.OpenWindowAt(target, _catalog.Definitions, judgedTick);
 
-            if (windowIndex == ParryWindowRules.NO_WINDOW)
+            if (_guard.TryCatch(target, judgedTick, tick, out ushort replyEffectSetId) == false)
                 return;
 
-            ushort replyEffectSetId = ReplyOf(target.combatStatuses.Value.EntryAt(windowIndex));
-
             entity.isDamageParried = true;
-            StatusRemover.RemoveAt(target, windowIndex);
-            target.ReplaceParryCaughtAtTick(judgedTick);
-            EndGuard(target, tick);
 
-            if (attacker != null)
+            if (request.SourceKind == CombatSourceKind.Projectile)
+            {
+                ParryProjectileBatch(request);
+                GameEntity projectile = _game.GetEntityWithProjectileImpact(request.EffectBatchId);
+
+                if (projectile != null)
+                    _projectileParry.ReflectCaught(projectile, target);
+
+                return;
+            }
+
+            bool isMeleeAttack = request.SourceKind == CombatSourceKind.Action || request.SourceKind == CombatSourceKind.Ability;
+
+            if (attacker != null && isMeleeAttack)
                 DeferReply(target, attacker, replyEffectSetId);
         }
 
-        /// <remarks>Ответ берётся из того статуса, чьё окно поймало удар, а не из первого попавшегося.</remarks>
-        private ushort ReplyOf(CombatStatusEntry window)
+        private void ParryProjectileBatch(DamageRequestComponent caught)
         {
-            StatusDefinition definition = _catalog.Definitions.StatusById(window.StatusId);
+            foreach (GameEntity damage in _acceptedDamage.GetEntities(_batchBuffer))
+            {
+                DamageRequestComponent request = damage.damageRequest;
+                bool isSameContact = request.SourceKind == CombatSourceKind.Projectile
+                    && request.EffectBatchId == caught.EffectBatchId
+                    && request.TargetNetworkId == caught.TargetNetworkId;
 
-            if (definition == null || definition.TryGetLastingEffect(out ParryWindowLastingEffectData parry) == false)
-                return NO_REPLY;
-
-            return CombatDefinition.IdOf(parry.Reply);
+                if (isSameContact)
+                    damage.isDamageParried = true;
+            }
         }
 
         private void DeferReply(GameEntity parrier, GameEntity attacker, ushort replyEffectSetId)
@@ -72,21 +104,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             );
         }
 
-        /// <remarks>
-        /// Стойка защиты кончается вместе с окном, иначе персонаж показывает защиту, которой уже нет.
-        /// Кончается само действие, а не фаза, и не прерыванием — прерывают атакующего.
-        /// </remarks>
-        private static void EndGuard(GameEntity target, uint tick)
+        private static int CompareRequests(GameEntity left, GameEntity right)
         {
-            if (target.hasCombatActionState == false)
-                return;
+            DamageRequestComponent leftRequest = left.damageRequest;
+            DamageRequestComponent rightRequest = right.damageRequest;
+            int byTarget = leftRequest.TargetNetworkId.CompareTo(rightRequest.TargetNetworkId);
 
-            CombatActionState action = target.combatActionState.Value;
+            if (byTarget != 0)
+                return byTarget;
 
-            if (action.ActionId != (ushort)CombatActionId.Ability)
-                return;
+            int bySource = leftRequest.SourceNetworkId.CompareTo(rightRequest.SourceNetworkId);
 
-            target.ReplaceCombatActionState(CombatActionStateMachine.EndedEarly(action, tick));
+            return bySource != 0 ? bySource : leftRequest.EffectBatchId.CompareTo(rightRequest.EffectBatchId);
         }
     }
 }

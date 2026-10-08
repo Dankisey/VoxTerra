@@ -24,6 +24,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         private const ushort NO_ACTION_DEFINITION = 0;
 
         private readonly GameContext _game;
+        private readonly IWorld _world;
         private readonly CombatCatalog _catalog;
         private readonly ICombatHistory _history;
         private readonly ProjectileFlight _flight;
@@ -38,6 +39,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         public SpawnRequestedProjectilesSystem(Contexts contexts, IWorld world, CombatCatalog catalog, ICombatHistory history)
         {
             _game = contexts.game;
+            _world = world;
             _catalog = catalog;
             _history = history;
             _flight = new ProjectileFlight(_game, world, catalog);
@@ -81,8 +83,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             if (hasNoDirection)
                 return;
 
-            float3 position = LaunchPositionOf(source, request.Origin);
-            ProjectileLaunch launch = ProjectileLaunch.From(position, request.Origin, request.Direction, definition.Speed, definition.Gravity);
+            ProjectileLaunch launch = LaunchOf(source, request, definition);
             uint spawnTick = isFromPlayerCommand && CanCatchUp(request.Tick, tick) ? request.Tick : tick;
 
             GameEntity projectile = _game.CreateEntity();
@@ -146,21 +147,34 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             return _history == null || _history.CanRewindTo(tick, launchTick);
         }
 
-        /// <summary>Снаряд вылетает из груди того, кто его выпустил, а не из точки прицела.</summary>
+        /// <summary>Снаряд вылетает со стороны оружия того, кто его выпустил, а не из точки прицела.</summary>
         /// <remarks>
         /// Точку берём у самого источника, а не из запроса: <c>Origin</c> запроса приходит
         /// из targeting способности, и у направленного targeting это точка в нескольких
-        /// метрах впереди — брошенный нож рождался бы уже за спиной у цели. Точка запроса
-        /// остаётся запасной на случай, когда источника в мире больше нет.
+        /// метрах впереди — брошенный нож рождался бы уже за спиной у цели. Источник без тела
+        /// выпускает из своих ступней, а пропавший — из точки запроса.
         /// </remarks>
-        private static float3 LaunchPositionOf(GameEntity source, float3 origin)
+        private ProjectileLaunch LaunchOf(GameEntity source, ProjectileSpawnRequestComponent request, ProjectileDefinition definition)
         {
-            if (source == null)
-                return origin;
+            bool hasBody = source != null && source.hasPosition && source.hasCapsuleShape;
 
-            float3 feet = source.hasPosition ? source.position.Value : origin;
+            if (hasBody)
+            {
+                return ProjectileLaunch.FromBody(
+                    _world,
+                    definition,
+                    source.position.Value,
+                    source.capsuleShape.Height,
+                    request.Origin,
+                    request.Direction,
+                    definition.Speed
+                );
+            }
 
-            return source.hasCapsuleShape ? ProjectileLaunchPoint.AtChestOf(feet, source.capsuleShape.Height) : feet;
+            bool hasPosition = source != null && source.hasPosition;
+            float3 position = hasPosition ? source.position.Value : request.Origin;
+
+            return ProjectileLaunch.Toward(position, request.Origin, request.Direction, definition.Speed);
         }
     }
 }

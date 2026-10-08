@@ -5,9 +5,9 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>F2 просит волколака, Shift+F2 — мышь; F1 / Shift+F1 — стаю из 12. Ctrl+F2 показывает пути (<c>MobDebugDisplay</c>).</summary>
+    /// <summary>F2 / Shift+F2 — волколак / мышь; F1 / Shift+F1 — стая. Ctrl+F1 / Ctrl+Shift+F1 — стрелок / стая стрелков.</summary>
     /// <remarks>
-    /// Временная, до спавна лагерями на шаге 9 вехи M7. Клиент только просит: сущность создаёт
+    /// Клиент только просит: сущность создаёт
     /// сервер, и до всех она доезжает обычным спавном сетевого объекта.
     /// </remarks>
     public sealed class MobDebugKeys : ITickable
@@ -26,16 +26,17 @@ namespace _Project.Code.Client.Features.Input
             if (keyboard == null || _network.ClientManager.Started == false)
                 return;
 
-            bool isPackPressed = keyboard.f1Key.wasPressedThisFrame;
+            bool isCtrlHeld = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
+            bool isPackPressed = keyboard.f1Key.wasPressedThisFrame && isCtrlHeld == false;
             bool isSoloPressed = keyboard.f2Key.wasPressedThisFrame;
-            bool hasSpawnRequest = isPackPressed || isSoloPressed;
+            bool isRangedPressed = keyboard.f1Key.wasPressedThisFrame && isCtrlHeld;
+            bool hasSpawnRequest = isPackPressed || isSoloPressed || isRangedPressed;
 
             if (hasSpawnRequest == false)
                 return;
 
-            bool isCtrlHeld = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
             bool isAltHeld = keyboard.leftAltKey.isPressed || keyboard.rightAltKey.isPressed;
-            bool isOtherShortcut = isCtrlHeld || isAltHeld;
+            bool isOtherShortcut = (isCtrlHeld && isRangedPressed == false) || isAltHeld;
 
             if (isOtherShortcut)
                 return;
@@ -45,6 +46,9 @@ namespace _Project.Code.Client.Features.Input
 
             if (isPackPressed)
                 request = isShiftHeld ? MobDebugRequest.SpawnFlyingPackInFront : MobDebugRequest.SpawnPackInFront;
+
+            if (isRangedPressed)
+                request = isShiftHeld ? MobDebugRequest.SpawnRangedPackInFront : MobDebugRequest.SpawnRangedInFront;
 
             _network.ClientManager.Broadcast(new MobDebugRequestMessage(request));
         }

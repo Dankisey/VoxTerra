@@ -18,53 +18,53 @@ MonoBehaviour:
   _recoveryTicks: 8
   _finishTicks: 0
   _pressRules:
-  - rid: 4283932186107969804
+  - rid: 7081369620390609038
   _holdRules:
-  - rid: 4283932186107969805
+  - rid: 7081369620390609039
   _releaseRules:
-  - rid: 4283932186107969806
-  - rid: 4283932186107969807
+  - rid: 7081369620390609040
+  - rid: 7081369620390609041
   _isUsableInWater: 1
   _instructions:
   - _trigger:
-      rid: 4283932186107969808
+      rid: 7081369620390609042
     _targeting:
-      rid: 4283932186107969809
+      rid: 7081369620390609043
     _effects:
-    - rid: 4283932186107969810
+    - rid: 7081369620390609044
   references:
     version: 2
     RefIds:
-    - rid: 4283932186107969804
+    - rid: 7081369620390609038
       type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932186107969805
+    - rid: 7081369620390609039
       type: {class: ChargeHoldRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _minChargeTicks: 6
         _maxChargeTicks: 30
         _movementMultiplier: 0.5
-    - rid: 4283932186107969806
+    - rid: 7081369620390609040
       type: {class: CancelBelowChargeReleaseRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _minChargeTicks: 6
-    - rid: 4283932186107969807
+    - rid: 7081369620390609041
       type: {class: GoToPhaseReleaseRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _phase: 2
-    - rid: 4283932186107969808
+    - rid: 7081369620390609042
       type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _phase: 2
         _delayTicks: 0
-    - rid: 4283932186107969809
+    - rid: 7081369620390609043
       type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932186107969810
+    - rid: 7081369620390609044
       type: {class: ChargedShotCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _projectile: {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
-        _minSpeed: 16
-        _maxSpeed: 30
+        _minSpeed: 40
+        _maxSpeed: 60
         _minDamageMultiplier: 0.5
         _maxDamageMultiplier: 1

@@ -22,19 +22,19 @@ MonoBehaviour:
   _periodTicks: 1
   _periodicEffects: []
   _lastingEffects:
-  - rid: 4283932162211184779
-  - rid: 4283932162211184780
+  - rid: 7081369620390608967
+  - rid: 7081369620390608968
   references:
     version: 2
     RefIds:
-    - rid: 4283932162211184779
+    - rid: 7081369620390608967
       type: {class: ModifyStatLastingEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _stat: {fileID: 11400000, guid: b6682abad0bd4c419ca021e3b9c52e21, type: 2}
         _add: 0
         _multiply: 1.2
         _stackPolicy: 0
-    - rid: 4283932162211184780
+    - rid: 7081369620390608968
       type: {class: ModifyStatLastingEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _stat: {fileID: 11400000, guid: 5e0da4567c08c8e408a5f2b3a90ada3b, type: 2}

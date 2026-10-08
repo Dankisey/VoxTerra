@@ -62,6 +62,7 @@ public partial class Contexts {
     public const string NetworkId = "NetworkId";
     public const string OwnerConnectionId = "OwnerConnectionId";
     public const string PackId = "PackId";
+    public const string ProjectileImpact = "ProjectileImpact";
 
     [Entitas.CodeGeneration.Attributes.PostConstructor]
     public void InitializeEntityIndices() {
@@ -94,6 +95,11 @@ public partial class Contexts {
             PackId,
             game.GetGroup(GameMatcher.PackId),
             (e, c) => ((_Project.Code.Shared.Gameplay.Features.Pack.PackIdComponent)c).Value));
+
+        game.AddEntityIndex(new Entitas.PrimaryEntityIndex<GameEntity, uint>(
+            ProjectileImpact,
+            game.GetGroup(GameMatcher.ProjectileImpact),
+            (e, c) => ((_Project.Code.Shared.Gameplay.Features.Projectile.ProjectileImpactComponent)c).Value));
     }
 }
 
@@ -121,6 +127,10 @@ public static class ContextsExtensions {
 
     public static GameEntity GetEntityWithPackId(this GameContext context, uint Value) {
         return ((Entitas.PrimaryEntityIndex<GameEntity, uint>)context.GetEntityIndex(Contexts.PackId)).GetEntity(Value);
+    }
+
+    public static GameEntity GetEntityWithProjectileImpact(this GameContext context, uint Value) {
+        return ((Entitas.PrimaryEntityIndex<GameEntity, uint>)context.GetEntityIndex(Contexts.ProjectileImpact)).GetEntity(Value);
     }
 }
 //------------------------------------------------------------------------------

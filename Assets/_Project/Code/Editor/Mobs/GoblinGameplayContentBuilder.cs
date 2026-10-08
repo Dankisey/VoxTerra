@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Creatures;
+using _Project.Code.Client.Presentation.Mobs;
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Navigation;
+using Unity.Mathematics;
+using UnityEditor;
+using UnityEngine;
+
+namespace _Project.Code.Editor.Mobs
+{
+    /// <summary>Связывает готовую модель гоблина с дальним поведением, общим луком и боевым каталогом.</summary>
+    public static class GoblinGameplayContentBuilder
+    {
+        private const ushort SPECIES_ID = 3;
+        private const ushort SHOT_ID = 302;
+        private const ushort BOW_ID = 2;
+        private const int TYPICAL_WIDTH = 1;
+        private const int TYPICAL_HEIGHT = 2;
+        private const int PACK_ATTACK_LIMIT = 2;
+        private const float MOVEMENT_RADIUS = 0.28f;
+        private const float MOVEMENT_HEIGHT = 1.32f;
+        // Коробки гоблина по модели в позе покоя (замер 2026-10-07): торс и череп с рылом, без ушей.
+        private static readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
+        private static readonly BodyBox _headBox = new BodyBox(new float3(0f, 1.08f, 0.045f), new float3(0.54f, 0.54f, 0.54f));
+        private const float ATTACK_WAIT_DISTANCE = 12f;
+        private const float ATTACK_APPROACH_DISTANCE = 18f;
+        private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
+        private const string BEHAVIOUR_PATH = "Assets/_Project/Settings/Mobs/Behaviours/GoblinArcherBehaviour.asset";
+        private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
+        private const string WEAPONS_PATH = "Assets/_Project/Settings/Combat/WeaponModels/WeaponVisualCatalog.asset";
+        private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
+
+        public static void Create(MobSettings settings, MobVisualCatalog visuals, MobPathSettings paths)
+        {
+            CombatCatalog catalog = Required<CombatCatalog>(COMBAT_PATH);
+            CombatActionDefinition shot = catalog.Definitions.ActionById(SHOT_ID);
+            BowWeaponDefinition bow = catalog.Definitions.BowWeaponById(BOW_ID);
+
+            if (shot == null || bow == null)
+                throw new InvalidOperationException("Rebuild combat content before creating the goblin archer.");
+
+            MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH);
+
+            if (species == null)
+            {
+                species = ScriptableObject.CreateInstance<MobSpeciesDefinition>();
+                species.WithTypicalBox(TYPICAL_WIDTH, TYPICAL_HEIGHT).WithFaction(MobFaction.Creatures).WithPackAttackLimit(PACK_ATTACK_LIMIT);
+                species.ApplyBodyForAuthoring(MOVEMENT_RADIUS, MOVEMENT_HEIGHT);
+                species.ApplyHitboxForAuthoring(_torsoBox, _headBox);
+                species.ApplyAttackDistancesForAuthoring(ATTACK_WAIT_DISTANCE, ATTACK_APPROACH_DISTANCE);
+                AssetDatabase.CreateAsset(species, SPECIES_PATH);
+            }
+
+            MobBehaviourDefinition behaviour = AssetDatabase.LoadAssetAtPath<MobBehaviourDefinition>(BEHAVIOUR_PATH);
+
+            if (behaviour == null)
+            {
+                behaviour = MobBehaviourDefaults.CreateArcher(MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions));
+                AssetDatabase.CreateAsset(behaviour, BEHAVIOUR_PATH);
+            }
+
+            species.ApplyForAuthoring(SPECIES_ID, "Goblin Archer", shot);
+            species.ApplyBehaviourForAuthoring(behaviour);
+            species.ApplyPathSettingsForAuthoring(paths);
+            CreatureSpecies body = GoblinContentBuilder.Create();
+            MobBowVisual bowVisual = GoblinContentBuilder.CreateBowVisual(Required<WeaponVisualCatalog>(WEAPONS_PATH), bow);
+            visuals.ApplyVisualForAuthoring(species, body, bowVisual);
+            settings.AddSpeciesForAuthoring(species);
+            AddPlayerRelationIfMissing(settings, species.Faction);
+            ActionPresentationCatalog presentation = Required<ActionPresentationCatalog>(PRESENTATION_PATH);
+
+            if (presentation.TryGetPose(bow.Shot, out BowAnimation bowDraw) == false)
+                throw new InvalidOperationException("The existing bow needs its procedural BowAnimation.");
+
+            presentation.ApplyPoseForAuthoring(shot, bowDraw);
+            EditorUtility.SetDirty(species);
+            EditorUtility.SetDirty(settings);
+            EditorUtility.SetDirty(visuals);
+            EditorUtility.SetDirty(presentation);
+            AssetDatabase.SaveAssetIfDirty(species);
+            AssetDatabase.SaveAssetIfDirty(settings);
+            AssetDatabase.SaveAssetIfDirty(visuals);
+            AssetDatabase.SaveAssetIfDirty(presentation);
+        }
+
+        private static void AddPlayerRelationIfMissing(MobSettings settings, MobFaction faction)
+        {
+            if (faction == MobFaction.Players)
+                return;
+
+            foreach (MobFactionPair pair in settings.FactionRelations)
+            {
+                bool isExplicit = pair != null && pair.IsBetween(faction, MobFaction.Players);
+
+                if (isExplicit)
+                    return;
+            }
+
+            List<MobFactionPair> relations = new(settings.FactionRelations);
+            relations.Add(MobFactionPair.Create(faction, MobFaction.Players).WithRelation(MobFactionRelation.Hostile));
+            settings.ApplyFactionsForAuthoring(new List<MobFactionSettings>(settings.Factions), relations);
+        }
+
+        private static T Required<T>(string path) where T : UnityEngine.Object
+        {
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+
+            return asset != null ? asset : throw new InvalidOperationException("Missing content: " + path);
+        }
+    }
+}

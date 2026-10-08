@@ -221,7 +221,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 CanStartAttack = MobAttackStarter.CanStart(mob, species.Attack),
                 HasAttackPermission = PackAttackPermissionRules.HasPermission(mob),
                 AttackWaitDistance = species.AttackWaitDistance,
-                HasArrived = mob.isMobArrived
+                HasArrived = mob.isMobArrived,
+                IsFlying = mob.hasFlight
             };
         }
 

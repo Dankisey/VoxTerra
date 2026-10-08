@@ -18,17 +18,17 @@ MonoBehaviour:
   _recoveryTicks: 12
   _finishTicks: 0
   _pressRules:
-  - rid: 4283932186107969780
+  - rid: 7081369620390609015
   _holdRules: []
   _releaseRules: []
   _isUsableInWater: 0
   _instructions:
   - _trigger:
-      rid: 4283932186107969781
+      rid: 7081369620390609016
     _targeting:
-      rid: 4283932186107969782
+      rid: 7081369620390609017
     _effects:
-    - rid: 4283932186107969783
+    - rid: 7081369620390609018
   _cooldownTicks: 300
   _maxCharges: 2
   _selfImpulse:
@@ -38,19 +38,19 @@ MonoBehaviour:
   references:
     version: 2
     RefIds:
-    - rid: 4283932186107969780
+    - rid: 7081369620390609015
       type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data: 
-    - rid: 4283932186107969781
+    - rid: 7081369620390609016
       type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _phase: 2
         _delayTicks: 0
-    - rid: 4283932186107969782
+    - rid: 7081369620390609017
       type: {class: DirectionCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _distance: 10
-    - rid: 4283932186107969783
+    - rid: 7081369620390609018
       type: {class: SpawnProjectileCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _projectile: {fileID: 11400000, guid: 73a0ae4d4d910ec4bba4c09b0ad5ef24, type: 2}

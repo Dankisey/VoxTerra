@@ -6,7 +6,6 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.World;
-using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Prediction;
 using FishNet.Object.Synchronizing;
@@ -38,20 +37,8 @@ namespace _Project.Code.Shared.Net
     [RequireComponent(typeof(EntityReplicator))]
     public sealed class PlayerNetworkBridge : NetworkBehaviour
     {
-        /// <summary>Снаряд, который подтвердил сервер.</summary>
-        public event System.Action<ProjectileVisualMessage> ProjectileSpawned;
-
         /// <summary>Свой снаряд, показанный владельцу до ответа сервера.</summary>
         public event System.Action<ProjectileVisualMessage> PredictedProjectileSpawned;
-
-        public event System.Action<uint, uint> ProjectileCancelled;
-
-        /// <remarks>
-        /// Предсказанного варианта у зоны нет: ловушку ставит серверная зона по упавшему снаряду,
-        /// и рисовать область заранее значило бы показать её там, где снаряд ещё не упал.
-        /// </remarks>
-        public event System.Action<ZoneVisualMessage> ZoneSpawned;
-        public event System.Action<uint> ZoneRemoved;
 
         private readonly SyncVar<MovementBody> _body = new SyncVar<MovementBody>();
 
@@ -403,59 +390,6 @@ namespace _Project.Code.Shared.Net
             _appearance.Value = appearance;
         }
 
-        /// <remarks>Зовёт серверный sync-слой, когда сущность стрелы уже создана симуляцией.</remarks>
-        public void BroadcastProjectileSpawn(ProjectileVisualMessage message)
-        {
-            if (IsServerStarted == false)
-                return;
-
-            ReceiveAuthoritativeProjectileSpawn(message);
-        }
-
-        /// <summary>Убирает стрелу после попадания, стены, истечения или отказа сервера.</summary>
-        public void BroadcastProjectileCancel(uint sourceNetworkId, uint predictionKey)
-        {
-            if (IsServerStarted == false)
-                return;
-
-            ReceiveAuthoritativeProjectileCancel(sourceNetworkId, predictionKey);
-        }
-
-        /// <remarks>
-        /// Своего сетевого объекта у зоны нет, поэтому она едет через мост хозяина: его обзервёры —
-        /// ровно те, кому она интересна.
-        /// </remarks>
-        public void BroadcastZoneSpawn(ZoneVisualMessage message)
-        {
-            if (IsServerStarted == false)
-                return;
-
-            ReceiveAuthoritativeZoneSpawn(message);
-        }
-
-        public void BroadcastZoneRemoved(uint key)
-        {
-            if (IsServerStarted == false)
-                return;
-
-            ReceiveAuthoritativeZoneRemoved(key);
-        }
-
-        /// <summary>Досылает уже стоящую зону тому, чей это мост.</summary>
-        /// <remarks>
-        /// Подключившийся позже разового сообщения не застал. Шлёт его собственный мост, потому что
-        /// свой объект наблюдает каждый, а объект поставившего зону — не всякий.
-        /// </remarks>
-        public void SendZoneSnapshot(ZoneVisualMessage message)
-        {
-            bool hasValidOwner = Owner != null && Owner.IsValid;
-
-            if (IsServerStarted == false || hasValidOwner == false)
-                return;
-
-            ReceiveZoneSnapshot(Owner, message);
-        }
-
         public override void OnStartNetwork()
         {
             base.OnStartNetwork();
@@ -560,44 +494,6 @@ namespace _Project.Code.Shared.Net
             PlayerEntityStateCopier.Write(_entity, state);
 
             WriteTransform(state.Movement.Position, state.Movement.Rotation);
-        }
-
-        [ObserversRpc(RunLocally = true)]
-        private void ReceiveAuthoritativeProjectileSpawn(ProjectileVisualMessage message, Channel channel = Channel.Reliable)
-        {
-            ProjectileSpawned?.Invoke(message);
-        }
-
-        [ObserversRpc(RunLocally = true)]
-        private void ReceiveAuthoritativeProjectileCancel(
-            uint sourceNetworkId,
-            uint predictionKey,
-            Channel channel = Channel.Reliable
-        )
-        {
-            ProjectileCancelled?.Invoke(sourceNetworkId, predictionKey);
-        }
-
-        [ObserversRpc(RunLocally = true)]
-        private void ReceiveAuthoritativeZoneSpawn(ZoneVisualMessage message, Channel channel = Channel.Reliable)
-        {
-            ZoneSpawned?.Invoke(message);
-        }
-
-        [ObserversRpc(RunLocally = true)]
-        private void ReceiveAuthoritativeZoneRemoved(uint key, Channel channel = Channel.Reliable)
-        {
-            ZoneRemoved?.Invoke(key);
-        }
-
-        [TargetRpc(RunLocally = true)]
-        private void ReceiveZoneSnapshot(
-            NetworkConnection connection,
-            ZoneVisualMessage message,
-            Channel channel = Channel.Reliable
-        )
-        {
-            ZoneSpawned?.Invoke(message);
         }
 
         private void OnTick()

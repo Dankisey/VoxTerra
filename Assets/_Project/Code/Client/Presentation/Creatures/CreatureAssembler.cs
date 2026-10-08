@@ -62,13 +62,19 @@ namespace _Project.Code.Client.Presentation.Creatures
             rig.Bind(species.Rig);
 
             List<MeshRenderer> renderers = new List<MeshRenderer>();
+            Transform torso = null;
 
             foreach (CreaturePart part in species.Parts)
             {
                 MeshRenderer renderer = CreatePart(rig, part);
 
                 if (renderer != null)
+                {
                     renderers.Add(renderer);
+
+                    if (part.Binding == CreaturePartBinding.FittedHumanoidTorso)
+                        torso = renderer.transform;
+                }
             }
 
             LegPairLayout[] pairs = CreatureLegLayout.PairsOf(
@@ -85,6 +91,13 @@ namespace _Project.Code.Client.Presentation.Creatures
             int rearPair = pairs.Length - 1;
             Vector3 rearJoint = CreatureLegLayout.JointRestOf(rig, rearPair);
             CreatureBody body = new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint, renderers);
+
+            if (torso != null)
+            {
+                body.WithTorso(new HumanoidTorsoBinding(rig, torso));
+                body.FitTorso();
+            }
+
             List<CreatureLimb> wings = WingsOf(species.Rig);
             bool hasTail = rig.BoneOf(CreatureBone.Tail) != null;
 
@@ -143,7 +156,10 @@ namespace _Project.Code.Client.Presentation.Creatures
             _properties.SetColor(TintId, part.Tint);
             renderer.SetPropertyBlock(_properties);
 
-            BonePlacement.Apply(partObject.transform, bone, rig.RestRotationOf(part.Bone), part.Offset, part.Rotation);
+            if (part.Binding == CreaturePartBinding.FittedHumanoidTorso)
+                partObject.transform.SetParent(rig.transform, false);
+            else
+                BonePlacement.Apply(partObject.transform, bone, rig.RestRotationOf(part.Bone), part.Offset, part.Rotation);
 
             return renderer;
         }

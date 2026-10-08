@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Gameplay.Features.Navigation.Systems;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Movement;
@@ -22,6 +23,7 @@ namespace _Project.Code.Tests.Navigation
 
         private MovementTestWorld _world;
         private PathSearchSettings _settings;
+        private MobSettings _mobs;
         private ParallelPathfinder _pathfinder;
         private FindRequestedPathsSystem _system;
 
@@ -30,9 +32,10 @@ namespace _Project.Code.Tests.Navigation
         {
             _world = new MovementTestWorld();
             _settings = ScriptableObject.CreateInstance<PathSearchSettings>();
+            _mobs = ScriptableObject.CreateInstance<MobSettings>();
             _settings.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
-            _system = new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _settings);
+            _system = new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _settings, _mobs);
             _world.Game.SetSimulationTick(SEARCH_TICK);
         }
 
@@ -42,6 +45,7 @@ namespace _Project.Code.Tests.Navigation
             _pathfinder.Dispose();
             _world.Dispose();
             Object.DestroyImmediate(_settings);
+            Object.DestroyImmediate(_mobs);
         }
 
         [Test]

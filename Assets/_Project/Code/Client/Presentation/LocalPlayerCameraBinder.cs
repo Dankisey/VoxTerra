@@ -1,5 +1,6 @@
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Features.Input;
+using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
@@ -43,6 +44,8 @@ namespace _Project.Code.Client.Presentation
         /// <remarks>
         /// На стене камера всегда свободная: боевая у плеча мешает видеть стену над собой.
         /// На планере тоже: боя в полёте нет, а свободная камера даёт оглядеться, не меняя курса.
+        /// Натянутый лук подводит боевую камеру к плечу; состояние действия у владельца предсказанное,
+        /// поэтому камера подходит в тот же кадр, что и поза.
         /// </remarks>
         private void UpdateCombatMode()
         {
@@ -51,8 +54,9 @@ namespace _Project.Code.Client.Presentation
             bool isOnWall = PlayerClimbing.IsOnWall(_bridge.Climb);
             bool isGliding = _bridge.Glide.IsOpen;
             bool isCombatMode = _bridge.CombatModeUntilTick > tick && isOnWall == false && isGliding == false;
+            bool isAiming = isCombatMode && BowDrawRule.IsDrawn(_bridge.ActionState);
 
-            _combatCamera.SetMode(isCombatMode, tick, tickPercent);
+            _combatCamera.SetMode(isCombatMode, isAiming, tick, tickPercent);
         }
 
         private void TryBindCamera()

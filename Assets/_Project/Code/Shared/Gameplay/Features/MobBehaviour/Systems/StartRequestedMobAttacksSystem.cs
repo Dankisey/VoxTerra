@@ -30,8 +30,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             GameEntity target = mob.hasMobTarget ? LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
             bool canAttack = species != null && target != null && PackAttackPermissionRules.HasPermission(mob) && TeamRelation.AreEnemies(mob, target);
 
-            if (canAttack)
-                MobAttackStarter.TryStart(mob, species.Attack, tick, mob.mobAttackSelfRequest.Yaw);
+            if (canAttack && MobAttackStarter.TryStart(mob, species.Attack, tick, mob.mobAttackSelfRequest.Yaw))
+                mob.ReplaceCombatActionTarget(target.networkId.Value);
 
             mob.RemoveMobAttackSelfRequest();
         }

@@ -7,6 +7,7 @@ using _Project.Code.Shared.Gameplay.Features.Dodge;
 using _Project.Code.Shared.Gameplay.Features.Status;
 using _Project.Code.Shared.Gameplay.Features.Status.Systems;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -493,7 +494,7 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new ApplyStatusRequestsSystem(_contexts, _catalog));
             systems.Add(new ValidateDamageRequestsSystem(_contexts));
             systems.Add(new FilterDamageByPvPSystem(_contexts));
-            systems.Add(new FilterParriedDamageSystem(_contexts, _catalog));
+            systems.Add(new FilterParriedDamageSystem(_contexts, new EmptyWorld(), _catalog));
             systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
             systems.Add(new ApplyDamageSystem(_contexts, _catalog));
             systems.Add(new CleanupDamageRequestsSystem(_contexts));
@@ -626,6 +627,24 @@ namespace _Project.Code.Tests.Combat
 
             _systems.Execute();
             _systems.Cleanup();
+        }
+
+        private sealed class EmptyWorld : IWorld
+        {
+            public BlockType GetBlock(int3 worldPosition)
+            {
+                return BlockType.Air;
+            }
+
+            public bool IsSolid(int3 worldPosition)
+            {
+                return false;
+            }
+
+            public bool IsResident(int3 chunkCoordinate)
+            {
+                return true;
+            }
         }
     }
 }

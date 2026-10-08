@@ -22,6 +22,15 @@ namespace _Project.Code.Shared.Navigation
 
         public float FlightHeight;
 
+        public bool FollowsFlightSurface;
+        public bool FollowsLivingTarget;
+
+        /// <summary>Цель — само тело врага: летун поднимает её от ступней на <c>GoalHeightOffset</c>.</summary>
+        public bool IsGoalAtEnemy;
+
+        public float HoverHeight;
+        public FlightNavigationSettings FlightNavigation;
+
         public static PathQuery Create(PathAgent agent, float3 startFeet, float3 goalFeet, int maxVisitedNodes)
         {
             return new PathQuery
@@ -46,6 +55,26 @@ namespace _Project.Code.Shared.Navigation
             PathQuery query = this;
             query.IsFlying = true;
             query.FlightHeight = height;
+
+            return query;
+        }
+
+        public PathQuery WithFlightNavigation(float hoverHeight, FlightNavigationSettings settings, bool followsLivingTarget)
+        {
+            PathQuery query = this;
+            query.IsFlying = true;
+            query.FollowsFlightSurface = true;
+            query.FollowsLivingTarget = followsLivingTarget;
+            query.HoverHeight = hoverHeight;
+            query.FlightNavigation = settings;
+
+            return query;
+        }
+
+        public PathQuery WithGoalAtEnemy()
+        {
+            PathQuery query = this;
+            query.IsGoalAtEnemy = true;
 
             return query;
         }

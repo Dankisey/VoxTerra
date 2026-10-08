@@ -16,6 +16,21 @@ namespace _Project.Code.Shared.Combat
                 case SelfCombatTargetingData _:
                     break;
 
+                case TrackedProjectileCombatTargetingData tracked:
+                    bool hasValidLead = tracked.Projectile != null && tracked.LeadShare >= 0f
+                        && tracked.LeadShare <= 1f && tracked.MaxLeadTicks >= 0;
+
+                    if (hasValidLead == false)
+                        errors.Add(owner + ": снаряд упреждения не задан или его доля/срок некорректны");
+
+                    bool hasValidBodyAim = tracked.HeadAimChance >= 0f && tracked.HeadAimChance <= 1f
+                        && tracked.AimOffsetShare >= 0f && tracked.AimOffsetShare <= 1f;
+
+                    if (hasValidBodyAim == false)
+                        errors.Add(owner + ": шанс выстрела в голову и доля сдвига прицела должны быть от 0 до 1");
+
+                    break;
+
                 case AimPointCombatTargetingData aimPoint:
                     if (aimPoint.MaxDistance <= 0f)
                         errors.Add(owner + ": aim distance должен быть положительным");

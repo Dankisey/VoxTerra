@@ -47,7 +47,7 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyM5BaselineForAuthoring();
-            _arrow = _catalog.Definitions.ProjectileById(1);
+            _arrow = _catalog.Definitions.ProjectileById(1).WithRestTicks(0);
             _bow = _catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow);
             _arrowShot = ArrowShotOf(_bow.Shot);
         }
@@ -65,7 +65,7 @@ namespace _Project.Code.Tests.Combat
             float3 position = new float3(0.5f, 1.5f, 0.5f);
             float3 velocity = new float3(0f, 0f, _arrow.Speed);
 
-            bool hit = ProjectileMotion.MoveThroughVoxels(world, _arrow, ref position, ref velocity, out float3 impact);
+            bool hit = ProjectileMotion.MoveThroughVoxels(world, _arrow, isFalling: true, ref position, ref velocity, out float3 impact);
 
             Assert.That(hit, Is.True);
             Assert.That(impact.z, Is.EqualTo(1f).Within(0.0001f));
@@ -77,6 +77,7 @@ namespace _Project.Code.Tests.Combat
         {
             Systems systems = new Systems();
             systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog));
+            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog));
             systems.Initialize();
 
             CreateProjectile(new float3(0f, 1f, 0f), float3.zero);
@@ -99,6 +100,7 @@ namespace _Project.Code.Tests.Combat
         {
             Systems systems = new Systems();
             systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(), _catalog));
+            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog));
             systems.Initialize();
 
             CreateProjectile(new float3(0f, 1f, 0f), new float3(0f, 0f, 30f));
@@ -161,13 +163,8 @@ namespace _Project.Code.Tests.Combat
             systems.Execute();
 
             GameEntity projectile = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
-            float3 expectedPosition = new float3(0f, TARGET_HEIGHT * 0.65f, 0f);
             InputCommand input = source.input.Value;
-            float maximumDistance = ProjectileAim.SightDistance(
-                _arrowShot.MinSpeed,
-                _arrow.Gravity,
-                _arrowShot.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA
-            );
+            float maximumDistance = _arrowShot.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA;
             float3 aimPoint = ProjectileAim.PointOf(
                 new TestWorld(),
                 _catalog.Aim,
@@ -175,16 +172,22 @@ namespace _Project.Code.Tests.Combat
                 input,
                 maximumDistance
             );
-            float3 expectedVelocity = ProjectileAim.VelocityToward(
-                expectedPosition,
+            ProjectileLaunch launch = ProjectileLaunch.FromBody(
+                new TestWorld(),
+                _arrow,
+                float3.zero,
+                TARGET_HEIGHT,
                 aimPoint,
-                _arrowShot.MinSpeed,
-                _arrow.Gravity
+                LookDirection.Of(input.Yaw, input.Pitch),
+                _arrowShot.MinSpeed
             );
+            float3 expectedPosition = launch.Position;
+            float3 expectedVelocity = launch.Velocity;
 
-            ProjectileMotion.MoveThroughVoxels(new TestWorld(), _arrow, ref expectedPosition, ref expectedVelocity, out _);
-            ProjectileMotion.MoveThroughVoxels(new TestWorld(), _arrow, ref expectedPosition, ref expectedVelocity, out _);
-            ProjectileMotion.MoveThroughVoxels(new TestWorld(), _arrow, ref expectedPosition, ref expectedVelocity, out _);
+            int straightTicks = ProjectileFall.StraightTicksOf(_arrow, math.length(launch.Velocity));
+
+            for (int tick = 0; tick < 3; tick++)
+                ProjectileMotion.MoveThroughVoxels(new TestWorld(), _arrow, tick >= straightTicks, ref expectedPosition, ref expectedVelocity, out _);
 
             Assert.That(projectile.position.Value, Is.EqualTo(expectedPosition));
             Assert.That(projectile.velocity.Value, Is.EqualTo(expectedVelocity));
@@ -213,8 +216,7 @@ namespace _Project.Code.Tests.Combat
             systems.Execute();
 
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
-            float3 launch = ProjectileLaunchPoint.AtChestOf(float3.zero, TARGET_HEIGHT);
-            float3 expected = ProjectileAim.VelocityToward(launch, seenTarget, _arrowShot.MinSpeed, _arrow.Gravity);
+            float3 expected = math.normalize(seenTarget - arrow.position.Value) * _arrowShot.MinSpeed;
 
             AssertClose(arrow.velocity.Value, expected, VELOCITY_TOLERANCE);
             systems.TearDown();
@@ -281,9 +283,20 @@ namespace _Project.Code.Tests.Combat
             systems.Execute();
 
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
-            float3 expected = ProjectileLaunchPoint.AtChestOf(float3.zero, TARGET_HEIGHT);
+            GameEntity shooter = _contexts.game.GetEntityWithNetworkId(SHOOTER_ID);
+            float charge = ChargedShots.ChargeAtRelease(_bow.Shot, shooter.combatActionState.Value);
+            ProjectileLaunch fromCommandFeet = ProjectileLaunch.OfChargedShot(
+                new TestWorld(),
+                _catalog.Aim,
+                _arrowShot,
+                charge,
+                float3.zero,
+                TARGET_HEIGHT,
+                shooter.input.Value
+            );
 
-            Assert.That(arrow.position.Value, Is.EqualTo(expected));
+            Assert.That(arrow.position.Value, Is.EqualTo(fromCommandFeet.Position));
+            Assert.That(arrow.position.Value.x, Is.LessThan(1f), "вылет не из позы истории в x = 3");
             systems.TearDown();
         }
 
@@ -394,15 +407,14 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Камера стоит у правого плеча, поэтому снаряд из руки обязан уходить чуть вправо:
-        /// иначе он летит параллельно лучу прицела и всегда мимо перекрестия влево. Положение
+        /// Камера стоит у правого плеча, дальше стороны лука, поэтому стрела обязана уходить чуть вправо:
+        /// иначе она летит параллельно лучу прицела и всегда мимо перекрестия влево. Положение
         /// камеры приходит в самой команде — считать его по формуле нельзя, пока камера
         /// едет к плечу.
         /// </remarks>
         [Test]
-        public void VelocityToward_CorrectsShoulderCameraOffset()
+        public void PlayerArrow_CorrectsShoulderCameraOffset()
         {
-            float3 launchPosition = new float3(0f, TARGET_HEIGHT * 0.65f, 0f);
             InputCommand input = new InputCommand(
                 1u,
                 float2.zero,
@@ -416,91 +428,116 @@ namespace _Project.Code.Tests.Combat
                 0u,
                 new float3(0.75f, 1.48f, -2f)
             );
-            float3 aimPoint = ProjectileAim.PointOf(
-                new TestWorld(),
-                _catalog.Aim,
-                float3.zero,
-                input,
-                _arrowShot.MinSpeed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA
-            );
-            float3 velocity = ProjectileAim.VelocityToward(launchPosition, aimPoint, _arrowShot.MinSpeed, _arrow.Gravity);
+            ProjectileLaunch launch = ProjectileLaunch.OfChargedShot(new TestWorld(), _catalog.Aim, _arrowShot, 0f, float3.zero, TARGET_HEIGHT, input);
 
-            Assert.That(velocity.x, Is.GreaterThan(0f));
-            Assert.That(velocity.z, Is.GreaterThan(0f));
+            Assert.That(launch.Velocity.x, Is.GreaterThan(0f));
+            Assert.That(launch.Velocity.z, Is.GreaterThan(0f));
         }
 
         /// <summary>
-        /// Луч, не попавший ни во что, даёт точку, до которой снаряд долетает.
+        /// В пределах прямого участка стрела приходит ровно в точку прицела — как у луков BotW.
         /// </summary>
         /// <remarks>
-        /// Иначе баллистического решения нет вовсе и выстрел сваливается в прямую линию без
-        /// поправки — то есть ровно в то поведение, из-за которого перекрестие и не совпадало.
-        /// У стрелы предел дальности 36 м, а «сколько она пролетит за срок жизни» даёт 90.
+        /// Отзыв 2026-10-08: при прямом вылете и тяжести с первого тика стрела на 2 м уже шла ниже перекрестия,
+        /// а дальше, пролетая под целью, уходила влево — она сходилась с лучом камеры со стороны лука.
+        /// Проверка гоняет настоящий интегратор полёта тик за тиком.
         /// </remarks>
-        [Test]
-        public void SightDistance_StaysInsideWhatTheProjectileCanReach()
+        [TestCase(2f, 0f)]
+        [TestCase(10f, 0f)]
+        [TestCase(19f, 0f)]
+        [TestCase(12f, 5f)]
+        [TestCase(12f, -4f)]
+        public void ArrowWithinItsStraightDistance_ArrivesExactlyAtTheAimPoint(float distance, float height)
         {
-            float lifetimeDistance = _arrow.Speed * _arrow.LifetimeTicks * SimulationTime.TICK_DELTA;
-            float sight = ProjectileAim.SightDistance(_arrow.Speed, _arrow.Gravity, lifetimeDistance);
-            float maximumRange = _arrow.Speed * _arrow.Speed / -_arrow.Gravity;
+            float3 aimPoint = new float3(0f, TARGET_HEIGHT + height, distance);
+            ProjectileLaunch launch = ProjectileLaunch.FromBody(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, aimPoint, math.forward(), _arrow.Speed);
 
-            Assert.That(lifetimeDistance, Is.GreaterThan(maximumRange), "срок жизни обещает больше, чем стрела может");
-            Assert.That(sight, Is.LessThan(maximumRange), "прицел обязан лежать внутри предельной дальности");
+            float closest = ClosestApproachOf(_arrow, launch, aimPoint);
 
-            float3 launch = new float3(0f, 1.26f, 0f);
-            float3 target = launch + new float3(0f, 0f, sight);
-            float3 velocity = ProjectileAim.VelocityToward(launch, target, _arrow.Speed, _arrow.Gravity);
-            float3 position = launch;
-            float closest = float.MaxValue;
-            TestWorld world = new TestWorld();
-
-            for (int tick = 0; tick < _arrow.LifetimeTicks; tick++)
-            {
-                float3 previous = position;
-                ProjectileMotion.MoveThroughVoxels(world, _arrow, ref position, ref velocity, out _);
-                closest = math.min(closest, DistanceToSegment(target, previous, position));
-            }
-
-            Assert.That(closest, Is.LessThan(0.15f), "дуга обязана дойти до точки прицела");
-        }
-
-        /// <summary>Без тяжести предел дальности не считается: снаряд летит прямо.</summary>
-        [Test]
-        public void SightDistance_KeepsTheWholeRangeForAStraightProjectile()
-        {
-            Assert.That(ProjectileAim.SightDistance(30f, 0f, 90f), Is.EqualTo(90f));
+            Assert.That(_arrow.StraightDistance, Is.GreaterThanOrEqualTo(distance), "тест рассчитан на дальность в пределах прямого участка");
+            Assert.That(closest, Is.LessThan(0.01f), "стрела обязана прийти в перекрестие, а не под него");
         }
 
         /// <summary>
-        /// Дуга снаряда проходит через точку прицела, а не под ней.
+        /// За прямым участком стрела падает, и прицел существа поднимает точку так, что дуга проходит через цель.
         /// </summary>
-        /// <remarks>
-        /// Это и есть жалоба «снаряды летят сильно ниже перекрестия»: прямая линия от руки
-        /// к точке — это линия полёта без тяжести, и стрела падала тем ниже, чем дальше цель.
-        /// Проверка гоняет настоящий интегратор полёта тик за тиком, а не формулу: в него
-        /// входит и поправка на полушаговый метод.
-        /// </remarks>
+        /// <remarks>Навес — ум стрелка, а не физика снаряда: вылет у существа тот же прямой, что у игрока.</remarks>
         [TestCase(6f, 0f)]
-        [TestCase(18f, 0f)]
-        [TestCase(30f, 2f)]
-        [TestCase(12f, -3f)]
-        public void VelocityToward_ArcPassesThroughTheAimPoint(float distance, float height)
+        [TestCase(30f, 0f)]
+        [TestCase(45f, 3f)]
+        [TestCase(35f, -6f)]
+        public void CreatureArcAim_LiftsThePointSoTheArcPassesThroughTheTarget(float distance, float height)
         {
-            float3 launch = new float3(0f, 1.26f, 0f);
-            float3 target = launch + new float3(0f, height, distance);
-            float3 velocity = ProjectileAim.VelocityToward(launch, target, _arrow.Speed, _arrow.Gravity);
-            float3 position = launch;
+            float3 target = new float3(0f, TARGET_HEIGHT + height, distance);
+            float3 aimPoint = ProjectileArcAim.PointFor(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, target);
+            float3 chest = ProjectileLaunchPoint.AtChestOf(float3.zero, TARGET_HEIGHT);
+            ProjectileLaunch launch = ProjectileLaunch.FromBody(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, aimPoint, aimPoint - chest, _arrow.Speed);
+
+            float closest = ClosestApproachOf(_arrow, launch, target);
+
+            Assert.That(closest, Is.LessThan(0.15f), "дуга обязана пройти через цель");
+        }
+
+        [Test]
+        public void StraightTicks_CoverTheStraightDistanceAtLaunchSpeed()
+        {
+            ProjectileDefinition straight = ProjectileDefinition.Create(97, 30f, -9.8f, 0.05f).WithStraightDistance(20f);
+
+            try
+            {
+                Assert.That(ProjectileFall.StraightTicksOf(straight, 30f), Is.EqualTo(20));
+                Assert.That(ProjectileFall.StraightTicksOf(straight, 16f), Is.EqualTo(37));
+                Assert.That(ProjectileFall.StraightTicksOf(straight, 0f), Is.EqualTo(0));
+                Assert.That(ProjectileFall.VerticalShiftAfter(straight, 30f, 0.5f), Is.EqualTo(0f));
+                Assert.That(ProjectileFall.VerticalShiftAfter(straight, 30f, 1f), Is.LessThan(0f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(straight);
+            }
+        }
+
+        /// <summary>Отражённая парированием стрела падает с первого тика: медленная прямая выглядела плывущей.</summary>
+        [Test]
+        public void ReflectedArrow_FallsFromItsFirstTick()
+        {
+            const uint SPAWN_TICK = 10u;
+            ProjectileDefinition straight = ProjectileDefinition.Create(97, 30f, -9.8f, 0.05f).WithStraightDistance(20f);
+            GameEntity arrow = new Contexts().game.CreateEntity();
+            arrow.AddProjectile(straight.Id, 1u, 1u, SPAWN_TICK, SPAWN_TICK + 90u, 1f, 30f);
+
+            try
+            {
+                uint flownStart = ProjectileFall.StartTickOf(straight, arrow);
+                arrow.isProjectileReflected = true;
+                uint reflectedStart = ProjectileFall.StartTickOf(straight, arrow);
+
+                Assert.That(flownStart, Is.EqualTo(SPAWN_TICK + 20u));
+                Assert.That(reflectedStart, Is.EqualTo(SPAWN_TICK));
+            }
+            finally
+            {
+                Object.DestroyImmediate(straight);
+            }
+        }
+
+        /// <summary>Ближе всего к точке, куда подходит полёт снаряда за срок жизни, с прямым участком как у сервера.</summary>
+        private static float ClosestApproachOf(ProjectileDefinition projectile, ProjectileLaunch launch, float3 point)
+        {
+            float3 position = launch.Position;
+            float3 velocity = launch.Velocity;
+            int straightTicks = ProjectileFall.StraightTicksOf(projectile, math.length(velocity));
             float closest = float.MaxValue;
             TestWorld world = new TestWorld();
 
-            for (int tick = 0; tick < _arrow.LifetimeTicks; tick++)
+            for (int tick = 0; tick < projectile.LifetimeTicks; tick++)
             {
                 float3 previous = position;
-                ProjectileMotion.MoveThroughVoxels(world, _arrow, ref position, ref velocity, out _);
-                closest = math.min(closest, DistanceToSegment(target, previous, position));
+                ProjectileMotion.MoveThroughVoxels(world, projectile, tick >= straightTicks, ref position, ref velocity, out _);
+                closest = math.min(closest, DistanceToSegment(point, previous, position));
             }
 
-            Assert.That(closest, Is.LessThan(0.15f), "дуга обязана пройти через точку прицела");
+            return closest;
         }
 
         /// <summary>
@@ -522,6 +559,7 @@ namespace _Project.Code.Tests.Combat
 
             Systems systems = new Systems();
             systems.Add(new AdvanceProjectilesSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
+            systems.Add(new ExpireRestingProjectilesSystem(_contexts, _catalog));
             systems.Initialize();
 
             GameEntity projectile = _contexts.game.CreateEntity();
@@ -689,6 +727,7 @@ namespace _Project.Code.Tests.Combat
             Systems systems = new Systems();
             systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             systems.Add(new LaunchChargedShotsSystem(_contexts, world, catalog, history));
+            systems.Add(new ExpireRestingProjectilesSystem(_contexts, catalog));
             systems.Initialize();
 
             return systems;

@@ -13,19 +13,26 @@ MonoBehaviour:
   m_Name: TrapDart
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.ProjectileDefinition
   _id: 3
-  _speed: 16
-  _gravity: -16
+  _speed: 20
+  _gravity: -4
+  _straightDistance: 0
   _radius: 0.1
-  _lifetimeTicks: 90
+  _lifetimeTicks: 270
+  _launchOffset: {x: 0, y: 0, z: 0}
   _maxSubstep: 0.5
+  _restTicks: 0
+  _maxRestingOnBody: 3
+  _parrySpeedShare: 0.65
+  _updraftAcceleration: 30
+  _updraftRiseSpeed: 9
   _hitsCharacters: 0
   _waterSpeedKeptPerTick: 0.711
   _impactEffects:
-  - rid: 4283932111408201834
+  - rid: 7081369620390608981
   references:
     version: 2
     RefIds:
-    - rid: 4283932111408201834
+    - rid: 7081369620390608981
       type: {class: SpawnZoneCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _zone: {fileID: 11400000, guid: 23e96f896b69bc34c8df6e45738c9b36, type: 2}

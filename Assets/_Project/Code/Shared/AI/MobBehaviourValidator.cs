@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.AI.Activities;
 
 namespace _Project.Code.Shared.AI
 {
@@ -64,6 +65,9 @@ namespace _Project.Code.Shared.AI
             if (state.Activity == null)
                 errors.Add(named + ": не выбрано, что делать в состоянии");
 
+            if (state.Activity is RangedAttackActivityData ranged)
+                ValidateRanged(ranged, named, errors);
+
             if (state.DecisionPeriodTicks < 1)
                 errors.Add(named + ": период решений должен быть не меньше тика");
 
@@ -87,6 +91,17 @@ namespace _Project.Code.Shared.AI
 
             if (behaviour.HasState(targetIndex) == false)
                 errors.Add(owner + ": ведёт в состояние, которого нет в этом поведении");
+        }
+
+        private static void ValidateRanged(RangedAttackActivityData ranged, string owner, List<string> errors)
+        {
+            bool hasValidBand = ranged.MinimumDistance >= 0f
+                && ranged.PreferredDistance > ranged.MinimumDistance
+                && ranged.MaximumDistance > ranged.PreferredDistance
+                && float.IsInfinity(ranged.MaximumDistance) == false;
+
+            if (hasValidBand == false)
+                errors.Add(owner + ": дистанции стрелка должны задавать конечную полосу min < preferred < max");
         }
     }
 }

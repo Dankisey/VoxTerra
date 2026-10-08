@@ -18,4 +18,7 @@ MonoBehaviour:
   _freeZoomStep: 30
   _combatTransitionTicks: 6
   _combatZoomStep: 30
+  _aimDistance: 1.5
+  _aimShoulderOffset: {x: 0.8, y: 0.35, z: 0}
+  _aimTransitionTicks: 6
   _followResponsiveness: 12

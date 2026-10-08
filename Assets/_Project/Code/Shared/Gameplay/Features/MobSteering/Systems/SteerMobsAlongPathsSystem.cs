@@ -35,9 +35,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         private const float GROUND_LEVEL_HEIGHT = 0.9f;
 
         /// <summary>
-        /// Летающий меряет точки и цель только по горизонтали: высоту он держит постоянной от места появления
-        /// (высота над рельефом — шаг 10 M7), и над низиной точки пути лежат глубоко под ним. С допуском 2.5 м мышь
-        /// их не засчитывала и вертелась над точкой (отзыв 2026-10-05).
+        /// Старый явный запрос фиксированной высоты использует точки наземного fallback только по XZ.
+        /// Воздушные точки PathMove.Fly всегда требуют своей высоты.
         /// </summary>
         private const float FLYING_LEVEL_HEIGHT = float.PositiveInfinity;
 
@@ -133,12 +132,16 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             float3 position = mob.position.Value;
             float distanceToGoal = math.length(Flat(goal.Point - position));
             float stopDistance = mob.isMobArrived ? goal.StopDistance + species.RestartMargin : goal.StopDistance;
-            float levelHeight = LevelHeightOf(mob);
+            float levelHeight = LevelHeightOf(mob, species);
+            float goalHeight = GoalHeightOf(mob, species, goal.Point);
 
             // В прыжке не «пришёл»: на взлёте к уступу волк оказывался на уровне цели, останавливался в воздухе,
             // падал обратно и прыгал снова — «подлетал» раз за разом (отзыв 2026-10-05).
             bool isStanding = mob.isGrounded || mob.isSwimming || mob.hasFlight;
-            bool isAtGoal = isStanding && distanceToGoal <= stopDistance && math.abs(goal.Point.y - position.y) <= levelHeight;
+            // Частичная высота ещё не цель дома: ранний «пришёл» выключал следующий запрос и оставлял тело наверху.
+            // До первого воздушного пути текущая TargetHeight тоже не доказывает высоту новой цели.
+            bool canFinishFlight = mob.hasFlight == false || (mob.hasPath && mob.path.Failure != PathFailure.NodeLimit);
+            bool isAtGoal = isStanding && canFinishFlight && distanceToGoal <= stopDistance && math.abs(goalHeight - position.y) <= levelHeight;
 
             if (isAtGoal)
             {
@@ -149,7 +152,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             }
 
             mob.isMobArrived = false;
-            RequestPathIfNeeded(mob, goal, tick, ref steering);
+            RequestPathIfNeeded(mob, species, goal, tick, ref steering);
 
             if (TryHeadingAlongPath(mob, species, goal, tick, ref steering, out heading, out bool needsRunUp) == false)
                 return;
@@ -190,7 +193,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             float3 position = mob.position.Value;
             bool isPartialFlight = mob.hasFlight && path.ReachesGoal == false && path.Failure == PathFailure.NodeLimit;
             float endReach = isPartialFlight ? PARTIAL_FLIGHT_END_REACH : WAYPOINT_REACH;
-            steering.WaypointIndex = PassedWaypointsFrom(path.Waypoints, steering.WaypointIndex, position, LevelHeightOf(mob), endReach);
+            steering.WaypointIndex = PassedWaypointsFrom(mob, species, path.Waypoints, steering.WaypointIndex, LevelHeightOf(mob, species), endReach);
 
             if (steering.WaypointIndex >= path.Waypoints.Length)
             {
@@ -209,16 +212,26 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
                 }
 
                 float3 towardsGoal = Flat(goal.Point - position);
+                float flatDistance = math.length(towardsGoal);
+                bool isWithinStop = flatDistance <= goal.StopDistance;
+                bool isFlightAtGoalHeight = mob.hasFlight == false || math.abs(GoalHeightOf(mob, species, goal.Point) - position.y) <= species.FlightNavigation.LevelTolerance;
 
                 // Цель в воздухе путь опускает до земли под ней: стоящий под ней по горизонтали уже пришёл,
                 // иначе он ждал бы той же высоты вечно.
-                if (math.length(towardsGoal) <= goal.StopDistance)
+                if (isWithinStop && isFlightAtGoalHeight)
                 {
                     mob.isMobArrived = true;
                     ResetProgress(mob, tick, ref steering);
 
                     return false;
                 }
+
+                // Летун над точкой, но не на её высоте, меняет только высоту: у ожидания остановка нулевая, и
+                // нормированный остаток в сантиметры разворачивал корпус каждый тик (отзыв 2026-10-07).
+                bool holdsAboveGoal = mob.hasFlight && isFlightAtGoalHeight == false && flatDistance <= math.max(goal.StopDistance, WAYPOINT_REACH);
+
+                if (isWithinStop || holdsAboveGoal)
+                    return false;
 
                 heading = math.normalizesafe(towardsGoal);
 
@@ -227,7 +240,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
 
             int index = steering.WaypointIndex;
             float3 aim = AimAlongPath(mob, species, path.Waypoints, index);
-            heading = math.normalizesafe(Flat(aim - position));
+
+            if (mob.hasFlight && path.Waypoints[index].Move == PathMove.Fly)
+                mob.ReplaceFlight(aim.y, mob.flight.VerticalSpeed, mob.flight.VerticalAcceleration);
+
+            bool isOverVerticalLeg = IsOverVerticalLeg(mob, species, path.Waypoints, index);
+            heading = isOverVerticalLeg ? float3.zero : math.normalizesafe(Flat(aim - position));
             needsRunUp = IsJumpAhead(path.Waypoints, index) && IsAtTakeoffLevel(mob, path.Waypoints, index);
             JumpIfAtTakeoff(mob, path.Waypoints, index);
 
@@ -245,11 +263,15 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             PathWaypoint next = waypoints[index];
             PathWaypoint passed = waypoints[index - 1];
             float3 position = mob.position.Value;
-            bool isPassedOnOurLevel = math.abs(passed.Feet.y - position.y) <= GROUND_LEVEL_HEIGHT;
-            bool canCatchOnCorner = next.Move == PathMove.Walk && mob.isGrounded && mob.hasSteppingUp == false
-                && mob.hasFlight == false && isPassedOnOurLevel;
+            float levelHeight = mob.hasFlight ? species.FlightNavigation.LevelTolerance : GROUND_LEVEL_HEIGHT;
+            bool isPassedOnOurLevel = math.abs(passed.Feet.y - position.y) <= levelHeight;
+            bool walksAroundCorner = next.Move == PathMove.Walk && mob.isGrounded && mob.hasSteppingUp == false && mob.hasFlight == false;
+            bool fliesAroundCorner = next.Move == PathMove.Fly && mob.hasFlight;
+            bool canCatchOnCorner = (walksAroundCorner || fliesAroundCorner) && isPassedOnOurLevel;
+            float radius = mob.hasCapsuleShape ? mob.capsuleShape.Radius : species.Radius;
+            float height = mob.hasCapsuleShape ? mob.capsuleShape.Height : species.Height;
 
-            if (canCatchOnCorner == false || IsWayClear(position, next.Feet, species.Radius, species.Height))
+            if (canCatchOnCorner == false || IsWayClear(position, next.Feet, radius, height))
                 return next.Feet;
 
             return passed.Feet;
@@ -278,23 +300,97 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         /// Точка пройдена, если ступни рядом с ней, или если существо уже за ней по ходу отрезка: на повороте
         /// разгон проносит его мимо, и без этого оно возвращалось бы к точке за спиной.
         /// </remarks>
-        private static int PassedWaypointsFrom(PathWaypoint[] waypoints, int index, float3 position, float levelHeight, float endReach)
+        private int PassedWaypointsFrom(
+            GameEntity mob,
+            MobSpeciesDefinition species,
+            PathWaypoint[] waypoints,
+            int index,
+            float levelHeight,
+            float endReach
+        )
         {
+            float3 position = mob.position.Value;
+
             while (index < waypoints.Length)
             {
                 float3 feet = waypoints[index].Feet;
                 bool isLevel = math.abs(feet.y - position.y) <= levelHeight;
                 float reach = index == waypoints.Length - 1 ? endReach : WAYPOINT_REACH;
-                bool isNear = math.length(Flat(feet - position)) <= reach;
-                bool isBehind = waypoints[index].Move == PathMove.Walk && IsPast(waypoints, index, position);
+                float flatDistance = math.length(Flat(feet - position));
+                bool isNear = flatDistance <= reach;
+                bool isStraight = waypoints[index].Move == PathMove.Walk || waypoints[index].Move == PathMove.Fly;
+                bool isBehind = isStraight && IsPast(waypoints, index, position);
+                bool isBesideVerticalLeg = IsBesideVerticalLeg(mob, species, waypoints, index, flatDistance);
+                bool isPassed = isLevel && (isNear || isBehind || isBesideVerticalLeg);
 
-                if (isLevel == false || (isNear == false && isBehind == false))
+                if (isPassed == false)
                     break;
 
                 index++;
             }
 
             return index;
+        }
+
+        /// <remarks>
+        /// Вертикальный ход полёта начинается и кончается над одной точкой; личная дистанция держала соседей дальше
+        /// 0.35 м от неё, и к врагу спускалась одна мышь из стаи (отзыв 2026-10-07). У вертикали точку засчитывает
+        /// радиус личной дистанции, если собственный вертикальный ход тела свободен с зазором над землёй. Угол стены
+        /// так не срезается: вертикаль проверена из места тела, горизонталь после неё проверяет <see cref="AimAlongPath"/>.
+        /// </remarks>
+        private bool IsBesideVerticalLeg(GameEntity mob, MobSpeciesDefinition species, PathWaypoint[] waypoints, int index, float flatDistance)
+        {
+            float verticalReach = math.max(WAYPOINT_REACH, species.PersonalSpaceRadius);
+            bool isFlightPoint = mob.hasFlight && waypoints[index].Move == PathMove.Fly;
+
+            if (isFlightPoint == false || flatDistance > verticalReach)
+                return false;
+
+            bool endsVerticalLeg = index > 0 && IsVerticalLeg(waypoints[index - 1], waypoints[index]);
+
+            if (endsVerticalLeg)
+                return true;
+
+            bool startsVerticalLeg = index + 1 < waypoints.Length && IsVerticalLeg(waypoints[index], waypoints[index + 1]);
+
+            return startsVerticalLeg && HasVerticalRoom(mob, species, waypoints[index + 1].Feet.y);
+        }
+
+        /// <remarks>
+        /// Вертикаль стоит над XZ старта пути, а личная дистанция и капсулы сдвигают тело на сантиметры: нормированный
+        /// остаток разворачивал корпус каждый тик, и мышь крутилась на спуске и подъёме (отзыв 2026-10-07). Ближе
+        /// <see cref="WAYPOINT_REACH"/> при свободном ходе из места тела меняется только высота; корпус держит курс
+        /// или смотрит на <c>MobLookGoal</c>. Дальше тело подлетает к вертикали ровным курсом: стоя у колонки соседней
+        /// клетки, оно начинало каждый новый путь с отхода назад и не поднималось на уступ при частых поисках.
+        /// </remarks>
+        private bool IsOverVerticalLeg(GameEntity mob, MobSpeciesDefinition species, PathWaypoint[] waypoints, int index)
+        {
+            bool isFlightPoint = mob.hasFlight && waypoints[index].Move == PathMove.Fly;
+
+            if (isFlightPoint == false || IsVerticalLeg(waypoints[index - 1], waypoints[index]) == false)
+                return false;
+
+            float flatDistance = math.length(Flat(waypoints[index].Feet - mob.position.Value));
+
+            return flatDistance <= WAYPOINT_REACH && HasVerticalRoom(mob, species, waypoints[index].Feet.y);
+        }
+
+        private bool HasVerticalRoom(GameEntity mob, MobSpeciesDefinition species, float toHeight)
+        {
+            float radius = mob.hasCapsuleShape ? mob.capsuleShape.Radius : species.Radius;
+            float height = mob.hasCapsuleShape ? mob.capsuleShape.Height : species.Height;
+            float clearance = species.FlightNavigation.GroundClearance;
+
+            return FlightStepRules.HasVerticalRoom(_world, mob.position.Value, toHeight, radius, height, clearance);
+        }
+
+        private static bool IsVerticalLeg(PathWaypoint from, PathWaypoint to)
+        {
+            bool isFlight = from.Move == PathMove.Fly && to.Move == PathMove.Fly;
+            bool isOverOnePoint = math.lengthsq(Flat(to.Feet - from.Feet)) <= math.EPSILON;
+            bool changesHeight = math.abs(to.Feet.y - from.Feet.y) > math.EPSILON;
+
+            return isFlight && isOverOnePoint && changesHeight;
         }
 
         private static bool IsPast(PathWaypoint[] waypoints, int index, float3 position)
@@ -344,16 +440,17 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         }
 
         /// <summary>Просит путь, если его нет, цель ушла от конца пути или существо застряло, — но не чаще периода.</summary>
-        private void RequestPathIfNeeded(GameEntity mob, MobMoveGoalComponent goal, uint tick, ref MobSteeringComponent steering)
+        private void RequestPathIfNeeded(GameEntity mob, MobSpeciesDefinition species, MobMoveGoalComponent goal, uint tick, ref MobSteeringComponent steering)
         {
             if (mob.hasFindPathSelfRequest || mob.hasPathAgent == false)
                 return;
 
             bool hasPath = mob.hasPath;
             bool isPathStale = hasPath && math.distance(mob.path.Goal, goal.Point) > _settings.RepathDistance;
+            bool needsHeightPath = NeedsTargetHeightPath(mob, species, goal.Point);
             bool isStuck = IsStuck(mob, tick, ref steering);
             bool isWaitOver = tick - steering.LastRequestTick >= (uint)_settings.RepathTicks;
-            bool needsPath = hasPath == false || ((isPathStale || isStuck) && isWaitOver);
+            bool needsPath = hasPath == false || ((isPathStale || isStuck || needsHeightPath) && isWaitOver);
 
             if (needsPath == false)
                 return;
@@ -400,9 +497,53 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             return math.max(alignment, turningShare);
         }
 
-        private static float LevelHeightOf(GameEntity mob)
+        private bool NeedsTargetHeightPath(GameEntity mob, MobSpeciesDefinition species, float3 goal)
         {
-            return mob.hasFlight ? FLYING_LEVEL_HEIGHT : GROUND_LEVEL_HEIGHT;
+            bool hasTargetPath = mob.hasFlight && HasLivingTarget(mob) && mob.hasPath && mob.path.Waypoints != null && mob.path.Waypoints.Length > 0;
+
+            if (hasTargetPath == false)
+                return false;
+
+            bool isNearTarget = math.distance(mob.position.Value.xz, goal.xz) <= species.FlightNavigation.LocalRadius;
+            float lastHeight = mob.path.Waypoints[mob.path.Waypoints.Length - 1].Feet.y;
+            float goalHeight = GoalHeightOf(mob, species, goal);
+
+            return isNearTarget && math.abs(lastHeight - goalHeight) > species.FlightNavigation.LevelTolerance;
+        }
+
+        private float GoalHeightOf(GameEntity mob, MobSpeciesDefinition species, float3 goal)
+        {
+            if (mob.hasFlight == false)
+                return goal.y;
+
+            if (HasLivingTarget(mob))
+            {
+                bool isGoalAtEnemy = FlightGoalRules.IsGoalAtEnemy(mob, goal, _settings.RepathDistance);
+
+                return isGoalAtEnemy ? goal.y + species.FlightNavigation.GoalHeightOffset : goal.y;
+            }
+
+            bool hasEnd = mob.hasPath && mob.path.Waypoints != null && mob.path.Waypoints.Length > 0;
+
+            return hasEnd ? mob.path.Waypoints[mob.path.Waypoints.Length - 1].Feet.y : mob.flight.TargetHeight;
+        }
+
+        private bool HasLivingTarget(GameEntity mob)
+        {
+            GameEntity target = mob.hasMobTarget ? _game.GetEntityWithNetworkId(mob.mobTarget.NetworkId) : null;
+
+            return target != null && target.isDead == false && target.hasPosition;
+        }
+
+        private static float LevelHeightOf(GameEntity mob, MobSpeciesDefinition species)
+        {
+            if (mob.hasFlight == false)
+                return GROUND_LEVEL_HEIGHT;
+
+            bool usesFixedHeightPath = mob.hasPath && mob.path.Waypoints != null
+                && mob.path.Waypoints.Length > 0 && mob.path.Waypoints[0].Move != PathMove.Fly;
+
+            return usesFixedHeightPath ? FLYING_LEVEL_HEIGHT : species.FlightNavigation.LevelTolerance;
         }
 
         private static float MovedTowards(float current, float wanted, float maxChange)

@@ -102,7 +102,9 @@ namespace _Project.Code.Client.Presentation.Combat
             if (_deduplicator.IsNew(message) == false)
                 return;
 
-            PushAttackerBack(message);
+            if (message.ReactsOnSource)
+                PushAttackerBack(message);
+
             ShowSparks(message);
         }
 

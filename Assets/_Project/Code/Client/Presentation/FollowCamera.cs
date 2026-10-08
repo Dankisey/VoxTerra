@@ -21,13 +21,14 @@ namespace _Project.Code.Client.Presentation
     public sealed class FollowCamera : MonoBehaviour, ILateTickable
     {
         private readonly CameraKick _kick = new();
+        private readonly CameraModeTransition _combatTransition = new();
+        private readonly CameraModeTransition _aimTransition = new();
 
         private CameraSettings _settings;
         private ICameraLook _look;
         private IWorld _world;
         private CombatContentState _combatContent;
         private CombatCameraInputState _combatInput;
-        private CombatCameraTransition _transition;
         private Transform _target;
         private Vector3 _pivot;
         private float _freeDistance;
@@ -48,7 +49,6 @@ namespace _Project.Code.Client.Presentation
             _combatContent = combatContent;
             _combatInput = combatInput;
             _settings = settings;
-            _transition = new CombatCameraTransition(settings);
         }
 
         public void SetTarget(Transform target)
@@ -129,15 +129,15 @@ namespace _Project.Code.Client.Presentation
         private void ApplyCombatPose(Vector3 freePosition, Quaternion freeRotation)
         {
             CombatAimParams aim = _combatContent.Aim;
-            float combatWeight = _transition.WeightAt(_combatInput);
-
-            CombatCameraPose desiredCombat = CombatCameraMath.DesiredPose(
-                _target.position,
-                _look.Yaw,
-                _look.Pitch,
-                _combatInput.Zoom,
-                aim
+            float combatWeight = _combatTransition.WeightAt(
+                _combatInput.IsCombatMode,
+                _combatInput.ChangedAtTick,
+                _combatInput.CurrentTick,
+                _combatInput.TickPercent,
+                _settings.CombatTransitionTicks
             );
+
+            CombatCameraPose desiredCombat = DesiredShoulderPose(aim);
             CombatCameraPose combat = ResolveCollision(desiredCombat, aim);
 
             Quaternion combatRotation = Quaternion.LookRotation(combat.Forward, Vector3.up);
@@ -148,6 +148,41 @@ namespace _Project.Code.Client.Presentation
             Vector3 position = ResolveCollision(transition, aim).Position;
 
             PlaceCamera(position, rotation);
+        }
+
+        /// <summary>Боевая камера за плечом: по зуму, а пока лук натянут — вплотную к плечу.</summary>
+        /// <remarks>
+        /// Обе позы смотрят из одной точки вращения в одну сторону, поэтому смешивается только положение.
+        /// Плавный разгон и торможение веса убирают рывок на краях перелёта. Столкновение с миром
+        /// проверяется уже у смешанной позы, так что камера и у плеча не заходит в блоки.
+        /// </remarks>
+        private CombatCameraPose DesiredShoulderPose(CombatAimParams aim)
+        {
+            float3 feet = _target.position;
+            CombatCameraPose zoomed = CombatCameraMath.DesiredPose(feet, _look.Yaw, _look.Pitch, _combatInput.Zoom, aim);
+            float aimWeight = _aimTransition.WeightAt(
+                _combatInput.IsAiming,
+                _combatInput.AimChangedAtTick,
+                _combatInput.CurrentTick,
+                _combatInput.TickPercent,
+                _settings.AimTransitionTicks
+            );
+
+            if (aimWeight <= 0f)
+                return zoomed;
+
+            CombatCameraPose aimed = CombatCameraMath.PoseBehind(
+                feet,
+                _look.Yaw,
+                _look.Pitch,
+                _settings.AimDistance,
+                _settings.AimShoulderOffset,
+                aim
+            );
+            float easedWeight = math.smoothstep(0f, 1f, aimWeight);
+            float3 position = math.lerp(zoomed.Position, aimed.Position, easedWeight);
+
+            return new CombatCameraPose(zoomed.Pivot, position, zoomed.Forward);
         }
 
         private CombatCameraPose ResolveCollision(CombatCameraPose pose, CombatAimParams aim)

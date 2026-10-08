@@ -1,6 +1,7 @@
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Navigation;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
@@ -31,11 +32,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         private const float DEFAULT_RESTART_MARGIN = 0.75f;
         private const float DEFAULT_TURNING_SPEED_SHARE = 0.1f;
         private const float DEFAULT_PERSONAL_SPACE_RADIUS = 0.8f;
-        // Волколак по модели: от хвоста −1.25 до морды +1.38 м вдоль курса, рост 1.38 м (замер 2026-10-05).
-        private const float DEFAULT_HITBOX_RADIUS = 0.5f;
-        private const float DEFAULT_HITBOX_LENGTH = 1.6f;
-        private const float DEFAULT_HITBOX_CENTER_HEIGHT = 0.7f;
-        private const float DEFAULT_HITBOX_FORWARD_OFFSET = 0.1f;
         private const ushort NO_ID = 0;
 
         [Tooltip("Stable number this kind of creature is known by on the wire. Set once when the asset is created and never changed.")]
@@ -76,6 +72,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Vertical flight acceleration and braking, in m/s².")]
         [Min(0.05f)] [SerializeField] private float _verticalAcceleration = 12f;
 
+        [Tooltip("Surface flight corridor and short air movement near a living target.")]
+        [SerializeField] private FlightNavigationSettings _flightNavigation = FlightNavigationSettings.Default;
+
         [Tooltip("Highest ledge the creature walks up without jumping, in meters. One block by default.")]
         [Min(0f)] [SerializeField] private float _stepHeight = 1f;
 
@@ -106,23 +105,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [SerializeField] private MobPathSettings _pathSettings;
 
         [Header("Hitbox")]
-        [Tooltip("Whether hits land on a capsule lying along the body instead of the upright movement capsule. A long beast needs it: its head and rump stick out of the narrow movement capsule.")]
-        [SerializeField] private bool _hasLyingHitbox = true;
+        [Tooltip("Box around the torso in the rest pose, from the feet in body axes. Wings, legs and tail are not hit on purpose: the server does not know their pose.")]
+        [SerializeField] private BodyBox _torsoBox = new BodyBox(new float3(0f, 0.875f, 0f), new float3(0.625f, 0.75f, 1.375f));
 
-        [Tooltip("Radius of the lying hitbox, in meters.")]
-        [Min(0.05f)] [SerializeField] private float _hitboxRadius = DEFAULT_HITBOX_RADIUS;
-
-        [Tooltip("Length of the lying hitbox between the centers of its end spheres, in meters. The whole hitbox is two radii longer.")]
-        [Min(0f)] [SerializeField] private float _hitboxLength = DEFAULT_HITBOX_LENGTH;
-
-        [Tooltip("Height of the lying hitbox axis above the feet, in meters.")]
-        [Min(0f)] [SerializeField] private float _hitboxCenterHeight = DEFAULT_HITBOX_CENTER_HEIGHT;
-
-        [Tooltip("How far ahead of the feet along the heading the middle of the lying hitbox is, in meters.")]
-        [SerializeField] private float _hitboxForwardOffset = DEFAULT_HITBOX_FORWARD_OFFSET;
-
-        [Tooltip("Lay the hitbox across the body instead of along it: for wings.")]
-        [SerializeField] private bool _isHitboxAcrossBody;
+        [Tooltip("Box around the head in the rest pose, from the feet in body axes. A zero size leaves the creature with the torso only.")]
+        [SerializeField] private BodyBox _headBox = new BodyBox(new float3(0f, 1f, 1.03125f), new float3(0.625f, 0.75f, 0.6875f));
 
         [Header("Combat")]
         [Tooltip("Health of a freshly spawned creature.")]
@@ -163,6 +150,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float HoverHeight => _hoverHeight;
         public float VerticalSpeed => _verticalSpeed;
         public float VerticalAcceleration => _verticalAcceleration;
+        public FlightNavigationSettings FlightNavigation => _flightNavigation;
         public float StepHeight => _stepHeight;
         public float StepSpeed => _stepSpeed;
         public float JumpSpeed => _jumpSpeed;
@@ -174,19 +162,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float TurningSpeedShare => _turningSpeedShare;
         public MobPathSettings PathSettings => _pathSettings;
 
-        /// <summary>Форма, по которой в существо попадают.</summary>
-        public BodyHitbox Hitbox
-        {
-            get
-            {
-                if (_hasLyingHitbox == false)
-                    return BodyHitbox.Standing(_radius, _height);
-
-                BodyHitbox lying = BodyHitbox.Lying(_hitboxRadius, _hitboxLength, _hitboxCenterHeight).WithForwardOffset(_hitboxForwardOffset);
-
-                return _isHitboxAcrossBody ? lying.WithAcrossBody() : lying;
-            }
-        }
+        /// <summary>Коробки торса и головы, по которым в существо попадают.</summary>
+        public BodyHitbox Hitbox => new BodyHitbox(_torsoBox, _headBox);
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;
         public MobBehaviourDefinition Behaviour => _behaviour;
@@ -258,6 +235,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _height = height;
         }
 
+        public void ApplyAttackDistancesForAuthoring(float waitDistance, float approachDistance)
+        {
+            _attackWaitDistance = waitDistance;
+            _attackApproachDistance = approachDistance;
+        }
+
         /// <summary>Задаёт мягкий радиус личной дистанции; ноль выключает её. Только для авторинга и тестов.</summary>
         public void ApplyPersonalSpaceForAuthoring(float radius)
         {
@@ -276,15 +259,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _canSwim = canSwim;
         }
 
-        /// <summary>Задаёт лежачую форму попадания. Только для авторинга и тестов.</summary>
-        public void ApplyLyingHitboxForAuthoring(float radius, float length, float centerHeight, float forwardOffset, bool isAcrossBody)
+        /// <summary>Задаёт коробки торса и головы по модели в позе покоя. Только для авторинга и тестов.</summary>
+        public void ApplyHitboxForAuthoring(BodyBox torso, BodyBox head)
         {
-            _hasLyingHitbox = true;
-            _hitboxRadius = radius;
-            _hitboxLength = length;
-            _hitboxCenterHeight = centerHeight;
-            _hitboxForwardOffset = forwardOffset;
-            _isHitboxAcrossBody = isAcrossBody;
+            _torsoBox = torso;
+            _headBox = head;
         }
 
         /// <summary>Задаёт поведение. Только для авторинга и тестов.</summary>
@@ -306,6 +285,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _hoverHeight = hoverHeight;
             _verticalSpeed = verticalSpeed;
             _verticalAcceleration = verticalAcceleration;
+        }
+
+        /// <summary>Задаёт коридор полёта и ближний доводчик. Только для авторинга и тестов.</summary>
+        public void ApplyFlightNavigationForAuthoring(FlightNavigationSettings settings)
+        {
+            _flightNavigation = settings;
         }
     }
 }

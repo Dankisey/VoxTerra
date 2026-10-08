@@ -100,6 +100,8 @@ namespace _Project.Code.Client.Presentation.Creatures
                 body.GroundWings.Apply(body, isGrounded);
                 body.FlyingStagger.KeepTransitionAboveGround(body);
             }
+
+            body.FitTorso();
         }
 
         private static void AdvanceIdle(CreatureBody body, bool isGrounded, bool isStaggered, float deltaTime)

@@ -15,8 +15,8 @@ namespace _Project.Code.Tests.Combat
         private const float HEIGHT = 1.9375f;
         private const float WALL_DISTANCE = 8f;
         private const float TOLERANCE = 0.0001f;
-        private const float OPEN_SKY_MIN_RAISE_DEGREES = 15f;
-        private const float CHARGE_DIFFERENCE_DEGREES = 10f;
+        /// <summary>Сколько параллакс камеры у плеча оставляет между луком и взглядом на открытом небе.</summary>
+        private const float OPEN_SKY_MAX_PARALLAX_DEGREES = 2f;
         private const float FULL_CHARGE = 1f;
         private const float NO_CHARGE = 0f;
 
@@ -41,8 +41,12 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
+        /// <remarks>
+        /// До 2026-10-07 стрела поднималась на дальность, и в небо лук уходил на ~22° выше взгляда.
+        /// Пользователь отменил поправку: стрела летит прямо в точку прицела, и лук смотрит почти по взгляду.
+        /// </remarks>
         [Test]
-        public void OpenSkyShot_RaisesTheBowWellAboveTheLook()
+        public void OpenSkyShot_KeepsTheBowAlongTheLook()
         {
             bool isFound = BowLaunchPitch.TryOf(
                 new WallWorld(float.MaxValue),
@@ -56,7 +60,7 @@ namespace _Project.Code.Tests.Combat
             );
 
             Assert.That(isFound, Is.True);
-            Assert.That(math.degrees(-pitch), Is.GreaterThan(OPEN_SKY_MIN_RAISE_DEGREES), "стрела в небо уходит заметно выше взгляда");
+            Assert.That(math.abs(math.degrees(pitch)), Is.LessThan(OPEN_SKY_MAX_PARALLAX_DEGREES), "без поправки на дальность стрела уходит по взгляду");
         }
 
         [Test]
@@ -80,10 +84,9 @@ namespace _Project.Code.Tests.Combat
             BowLaunchPitch.TryOf(world, _catalog.Aim, _shotAction, released, float3.zero, HEIGHT, LevelLook(), out float pitch);
 
             float weakestPitch = LaunchPitch(world, NO_CHARGE);
-            float fullPitch = LaunchPitch(world, FULL_CHARGE);
 
+            // Разницы «слабый круче полного» больше нет: без поправки на дальность заряд меняет только скорость.
             Assert.That(pitch, Is.EqualTo(weakestPitch).Within(TOLERANCE));
-            Assert.That(math.degrees(fullPitch - weakestPitch), Is.GreaterThan(CHARGE_DIFFERENCE_DEGREES), "слабый выстрел в близкую стену идёт круче полного");
         }
 
         private float LaunchPitch(IWorld world, float charge)

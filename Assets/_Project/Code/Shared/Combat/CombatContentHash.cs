@@ -23,6 +23,7 @@ namespace _Project.Code.Shared.Combat
         private const byte TARGETS_IN_VOLUME_TARGETING = 6;
         private const byte AIMED_TARGET_TARGETING = 7;
         private const byte STRIKE_VOLUME_TARGETING = 8;
+        private const byte TRACKED_PROJECTILE_TARGETING = 9;
 
         private const byte UNKNOWN_TRIGGER = 0;
         private const byte PHASE_DELAY_TRIGGER = 1;
@@ -364,9 +365,18 @@ namespace _Project.Code.Shared.Combat
                 writer.AddUshort(projectile.Id);
                 writer.AddFloat(projectile.Speed);
                 writer.AddFloat(projectile.Gravity);
+                writer.AddFloat(projectile.StraightDistance);
                 writer.AddFloat(projectile.Radius);
                 writer.AddInt(projectile.LifetimeTicks);
+                writer.AddInt(projectile.RestTicks);
+                writer.AddInt(projectile.MaxRestingOnBody);
+                writer.AddFloat(projectile.ParrySpeedShare);
+                writer.AddFloat(projectile.UpdraftAcceleration);
+                writer.AddFloat(projectile.UpdraftRiseSpeed);
                 writer.AddFloat(projectile.MaxSubstep);
+                writer.AddFloat(projectile.LaunchOffset.x);
+                writer.AddFloat(projectile.LaunchOffset.y);
+                writer.AddFloat(projectile.LaunchOffset.z);
                 writer.AddBool(projectile.HitsCharacters);
                 writer.AddFloat(projectile.WaterSpeedKeptPerTick);
                 AddEffects(writer, projectile.ImpactEffects);
@@ -433,6 +443,15 @@ namespace _Project.Code.Shared.Combat
             {
                 case SelfCombatTargetingData _:
                     writer.AddByte(SELF_TARGETING);
+                    break;
+
+                case TrackedProjectileCombatTargetingData tracked:
+                    writer.AddByte(TRACKED_PROJECTILE_TARGETING);
+                    writer.AddDefinition(tracked.Projectile);
+                    writer.AddFloat(tracked.LeadShare);
+                    writer.AddInt(tracked.MaxLeadTicks);
+                    writer.AddFloat(tracked.HeadAimChance);
+                    writer.AddFloat(tracked.AimOffsetShare);
                     break;
 
                 case AimPointCombatTargetingData aimPoint:

@@ -17,6 +17,7 @@ namespace _Project.Code.Client.Presentation.Creatures
     public sealed class CreatureBody
     {
         private GameObjectLease _model;
+        private HumanoidTorsoBinding _torso;
 
         public CreatureBody(
             CreatureSpecies species,
@@ -114,6 +115,19 @@ namespace _Project.Code.Client.Presentation.Creatures
             _model = model ?? throw new ArgumentNullException(nameof(model));
 
             return this;
+        }
+
+        public CreatureBody WithTorso(HumanoidTorsoBinding torso)
+        {
+            _torso = torso;
+
+            return this;
+        }
+
+        /// <summary>Обновляет цельный гуманоидный торс после окончательной кадровой позы костей.</summary>
+        public void FitTorso()
+        {
+            _torso?.Fit();
         }
 
         public CreatureBody WithWings(WingMotion wings, FlightAttitude flight)

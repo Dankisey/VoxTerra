@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using _Project.Code.Shared.Combat;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace _Project.Code.Tests.Combat
+{
+    /// <summary>Доли прицела по телу валидируются до боя и участвуют в рукопожатии контента.</summary>
+    [TestFixture]
+    public sealed class TrackedProjectileTargetingContractTests
+    {
+        private const ushort PROJECTILE_ID = 1;
+        private const ushort ACTION_ID = 302;
+        private const float PROJECTILE_SPEED = 30f;
+        private const float PROJECTILE_GRAVITY = -16f;
+        private const float PROJECTILE_RADIUS = 0.03f;
+        private const float HEAD_CHANCE = 0.5f;
+        private const float OFFSET_SHARE = 0.7f;
+        private const float SHARE_CHANGE = 0.05f;
+        private const string OWNER = "Tracked projectile contract";
+
+        private ProjectileDefinition _projectile;
+        private CombatActionDefinition _action;
+        private TrackedProjectileCombatTargetingData _targeting;
+        private CombatCatalogData _catalog;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _projectile = ProjectileDefinition.Create(PROJECTILE_ID, PROJECTILE_SPEED, PROJECTILE_GRAVITY, PROJECTILE_RADIUS);
+            _targeting = new TrackedProjectileCombatTargetingData(_projectile);
+            ActionInstructionData shot = new ActionInstructionData(
+                new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, 0),
+                _targeting,
+                new SpawnProjectileCombatEffectData(_projectile)
+            );
+            _action = CombatActionDefinition.Create(ACTION_ID, shot);
+            _catalog = new CombatCatalogData(null, null, null, null, null, new[] { _projectile }).WithActions(_action);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_action);
+            Object.DestroyImmediate(_projectile);
+        }
+
+        [Test]
+        public void DefaultBodyAim_IsTheMiddleOfTheTorsoAndValid()
+        {
+            Assert.That(_targeting.HeadAimChance, Is.Zero);
+            Assert.That(_targeting.AimOffsetShare, Is.Zero);
+            Assert.That(ValidationErrors(), Is.Empty);
+        }
+
+        [TestCase(HEAD_CHANCE, OFFSET_SHARE)]
+        [TestCase(0f, OFFSET_SHARE)]
+        [TestCase(1f, 1f)]
+        public void BodyAimShares_FromZeroToOne_AreValid(float headChance, float offsetShare)
+        {
+            _targeting.WithBodyAim(headChance, offsetShare);
+
+            Assert.That(ValidationErrors(), Is.Empty);
+        }
+
+        [TestCase(-0.1f)]
+        [TestCase(1.1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void InvalidHeadAimChance_IsRejected(float headChance)
+        {
+            _targeting.WithBodyAim(headChance, OFFSET_SHARE);
+
+            Assert.That(ValidationErrors(), Is.Not.Empty);
+        }
+
+        [TestCase(-0.1f)]
+        [TestCase(1.1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.NegativeInfinity)]
+        public void InvalidAimOffsetShare_IsRejected(float offsetShare)
+        {
+            _targeting.WithBodyAim(HEAD_CHANCE, offsetShare);
+
+            Assert.That(ValidationErrors(), Is.Not.Empty);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void CombatHash_ChangesWhenEitherBodyAimShareChanges(bool changesHeadChance)
+        {
+            _targeting.WithBodyAim(HEAD_CHANCE, OFFSET_SHARE);
+            ulong before = CombatContentHash.Compute(_catalog, CombatAimParams.Default);
+
+            float headChance = changesHeadChance ? HEAD_CHANCE + SHARE_CHANGE : HEAD_CHANCE;
+            float offsetShare = changesHeadChance ? OFFSET_SHARE : OFFSET_SHARE + SHARE_CHANGE;
+            _targeting.WithBodyAim(headChance, offsetShare);
+            ulong after = CombatContentHash.Compute(_catalog, CombatAimParams.Default);
+
+            Assert.That(after, Is.Not.EqualTo(before));
+        }
+
+        private List<string> ValidationErrors()
+        {
+            List<string> errors = new List<string>();
+            CombatTargetingValidator.Validate(_targeting, OWNER, errors);
+
+            return errors;
+        }
+    }
+}

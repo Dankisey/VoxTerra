@@ -28,6 +28,7 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Navigation;
+using _Project.Code.Shared.Net;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
@@ -58,6 +59,7 @@ namespace _Project.Code.EntryPoint.Installers
         private const int MOBS_ORDER = 65;
         private const int COMBATANT_STATE_ORDER = 67;
         private const int DEATH_SHATTER_ORDER = 68;
+        private const int RESTING_PROJECTILES_ORDER = 69;
         private const int ACTION_VISUALS_ORDER = 70;
         private const int CAMERA_ORDER = 100;
         private const int STAGGER_STARS_ORDER = 110;
@@ -148,6 +150,7 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindServer()
         {
             Container.Bind<NetworkObjectRegistry>().AsSingle();
+            Container.Bind<ICombatVisualSender>().To<CombatVisualBroadcaster>().AsSingle();
             Container.Bind<CharacterPartCatalog>().FromInstance(_assets.CharacterCatalog).AsSingle();
             Container.Bind<TerrainSettings>().FromInstance(_assets.TerrainSettings).AsSingle();
             Container.Bind<PlayerSettings>().FromInstance(_assets.PlayerSettings).AsSingle();
@@ -250,6 +253,7 @@ namespace _Project.Code.EntryPoint.Installers
         /// Каталоги отображения боя — косметика и в хэш контента не входят. Области и искры
         /// рисуются unlit-материалом: подсветка не должна уходить в тень вместе с миром.
         /// Визуальные инструкции действий показываются после того, как кости уже стоят в позе кадра.
+        /// Застрявшие стрелы следуют телам тоже после их позы (LateTick 69, после существ 65 и до камеры 100).
         /// </remarks>
         private void BindCombatPresentation()
         {
@@ -258,6 +262,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<ProjectilePresentationService>()
                 .AsSingle()
                 .WithArguments(_assets.CombatVisualCatalog, _assets.CharacterMaterial);
+            Container.BindExecutionOrder<ProjectilePresentationService>(RESTING_PROJECTILES_ORDER);
             Container.BindInterfacesAndSelfTo<ZonePresentationService>()
                 .AsSingle()
                 .WithArguments(_assets.CombatVisualCatalog, _assets.AreaMaterial, _assets.CharacterMaterial);

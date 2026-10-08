@@ -86,6 +86,13 @@ namespace _Project.Code.Tests.AI
             return this;
         }
 
+        public MobTestScene WithBatPackAttackLimit(int limit)
+        {
+            _bat.WithPackAttackLimit(limit);
+
+            return this;
+        }
+
         public GameEntity SpawnWolf(float3 feet, float yaw)
         {
             return _mobs.Create(_wolf, MobSpawn.At(feet, yaw).WithHome());
@@ -215,7 +222,7 @@ namespace _Project.Code.Tests.AI
             _systems.Add(new AssignPackAttackPermissionsSystem(contexts, _settings, brain, new FactionPackGroupRelations()));
             _systems.Add(new DecideMobBehaviourSystem(contexts, _settings, brain, worldSeed));
             _systems.Add(new StartRequestedMobAttacksSystem(contexts, _settings));
-            _systems.Add(new FindRequestedPathsSystem(contexts, _pathfinder, _pathSearch));
+            _systems.Add(new FindRequestedPathsSystem(contexts, _pathfinder, _pathSearch, _settings));
             _systems.Add(new SteerMobsAlongPathsSystem(contexts, _world, _settings));
             _systems.Initialize();
         }

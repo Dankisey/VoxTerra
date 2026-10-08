@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Удавшееся парирование — только для искр на экране.</summary>
+    /// <summary>Удавшееся парирование: искры и разрешённый отклик атакующего на экране.</summary>
     /// <remarks>
-    /// Урон уже погашен общей симуляцией, прерывание уже выдано атакующему. Сообщение ничего
+    /// Урон уже погашен общей симуляцией: ближняя атака получает ответ, снаряд отражён. Сообщение ничего
     /// не решает: без него парирование выглядит точно так же, как промах атакующего, и выучить
     /// механику нечем.
     ///
@@ -17,10 +17,10 @@ namespace _Project.Code.Shared.Net
         /// <summary>Кто парировал.</summary>
         public readonly uint TargetNetworkId;
 
-        /// <summary>Кто получил сдачу. Ноль означает «источник уже исчез».</summary>
+        /// <summary>Источник пойманной атаки; стрелок не получает прерывание от отражения.</summary>
         public readonly uint SourceNetworkId;
 
-        /// <summary>Где вспыхнуло: точка встречи клинков.</summary>
+        /// <summary>Точка контакта пойманной атаки.</summary>
         public readonly Vector3 Position;
 
         /// <summary>Тик удара, который погасили.</summary>
@@ -31,12 +31,16 @@ namespace _Project.Code.Shared.Net
         /// </remarks>
         public readonly uint OriginalTick;
 
-        public CombatParryMessage(uint targetNetworkId, uint sourceNetworkId, Vector3 position, uint originalTick)
+        /// <summary>Ближняя атака получает косметическую отдачу; отражение снаряда не толкает стрелка.</summary>
+        public readonly bool ReactsOnSource;
+
+        public CombatParryMessage(uint targetNetworkId, uint sourceNetworkId, Vector3 position, uint originalTick, bool reactsOnSource = true)
         {
             TargetNetworkId = targetNetworkId;
             SourceNetworkId = sourceNetworkId;
             Position = position;
             OriginalTick = originalTick;
+            ReactsOnSource = reactsOnSource;
         }
     }
 }

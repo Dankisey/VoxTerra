@@ -14,22 +14,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
     public static class ProjectileMotion
     {
         private const float MIN_SUBSTEP = 0.0001f;
+        private const float MAX_SUBSTEP = 0.9f;
 
         /// <summary>Переносит снаряд на тик целиком или останавливает у первого твёрдого блока.</summary>
+        /// <param name="isFalling">Действует ли в этом тике тяжесть (<see cref="ProjectileFall"/>).</param>
         /// <returns><c>true</c>, если снаряд упёрся в блок; точка упора — в <paramref name="impactPosition"/>.</returns>
         public static bool MoveThroughVoxels(
             IWorld world,
             ProjectileDefinition definition,
+            bool isFalling,
             ref float3 position,
             ref float3 velocity,
             out float3 impactPosition
         )
         {
             bool isInWater = IsInWater(world, position);
-            int substeps = PrepareSubsteps(definition, isInWater, ref velocity, out float3 substep, out float substepDistance);
+            int substeps = BeginSubsteps(definition, isInWater, isFalling, ref velocity, out float substepTicks);
 
             for (int index = 0; index < substeps; index++)
             {
+                float3 substep = CalculateSubstep(world, position, definition, ref velocity, substepTicks);
+                float substepDistance = math.length(substep);
                 bool hasMovedFreely = TryMoveFreely(world, ref position, substep, substepDistance);
 
                 if (hasMovedFreely == false)
@@ -45,31 +50,54 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return false;
         }
 
-        /// <summary>Применяет гравитацию и разбивает смещение на отрезки не длиннее лимита.</summary>
+        /// <summary>Начинает целый симуляционный тик: вода и гравитация, затем безопасное разбиение времени полёта.</summary>
+        /// <param name="isFalling">Кончился ли прямой участок полёта или снаряд в воде (<see cref="ProjectileFall.IsFallingAt"/>).</param>
+        /// <param name="substepTicks">Доля одного тика на подшаг, не секунды.</param>
         /// <remarks>
-        /// Этим же разбиением пользуются проверки живых и исторических hitbox в системах,
-        /// иначе стена была бы защищена от tunnelling, а маленькая цель — нет.
+        /// Верхняя граница скорости учитывает весь возможный подъём внутри потока за этот тик.
+        /// Поэтому последующее ускорение не удлиняет сдвиг сверх настройки; чтений мира столько,
+        /// сколько коротких подшагов, без отдельного поиска столбцов воздуха.
         /// </remarks>
-        public static int PrepareSubsteps(
+        public static int BeginSubsteps(
             ProjectileDefinition definition,
             bool isInWater,
+            bool isFalling,
             ref float3 velocity,
-            out float3 substep,
-            out float substepDistance
+            out float substepTicks
         )
         {
             if (isInWater)
                 velocity *= definition.WaterSpeedKeptPerTick;
 
-            velocity.y += definition.Gravity * SimulationTime.TICK_DELTA;
-            float3 displacement = velocity * SimulationTime.TICK_DELTA;
-            float distance = math.length(displacement);
-            float maximumSubstep = math.max(MIN_SUBSTEP, definition.MaxSubstep);
-            int substeps = math.max(1, (int)math.ceil(distance / maximumSubstep));
-            substep = displacement / substeps;
-            substepDistance = math.length(substep);
+            if (isFalling)
+                velocity.y += definition.Gravity * SimulationTime.TICK_DELTA;
+
+            float possibleChange = definition.UpdraftAcceleration * SimulationTime.TICK_DELTA;
+            float possibleVerticalSpeed = math.clamp(definition.UpdraftRiseSpeed, velocity.y - possibleChange, velocity.y + possibleChange);
+            float3 speedBound = velocity;
+            speedBound.y = math.max(math.abs(velocity.y), math.abs(possibleVerticalSpeed));
+            float distanceBound = math.length(speedBound) * SimulationTime.TICK_DELTA;
+            float maximumSubstep = math.clamp(definition.MaxSubstep, MIN_SUBSTEP, MAX_SUBSTEP);
+            int substeps = math.max(1, (int)math.ceil(distanceBound / maximumSubstep));
+            substepTicks = 1f / substeps;
 
             return substeps;
+        }
+
+        /// <summary>Спрашивает поток в нынешней точке и получает сдвиг одного короткого подшага.</summary>
+        /// <param name="substepTicks">Доля симуляционного тика из <see cref="BeginSubsteps"/>, не секунды.</param>
+        /// <remarks>Один и тот же цикл нужен живому полёту, догону и клиентскому отображению.</remarks>
+        public static float3 CalculateSubstep(
+            IWorld world,
+            float3 position,
+            ProjectileDefinition definition,
+            ref float3 velocity,
+            float substepTicks
+        )
+        {
+            ProjectileAirflow.Apply(world, position, definition, ref velocity, substepTicks);
+
+            return velocity * (substepTicks * SimulationTime.TICK_DELTA);
         }
 
         public static bool IsInWater(IWorld world, float3 position)

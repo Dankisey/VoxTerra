@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 
@@ -46,6 +48,21 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             {
                 case SelfCombatTargetingData _:
                     targets.TryAdd(firing.SourceNetworkId);
+                    break;
+
+                case TrackedProjectileCombatTargetingData _:
+                    GameEntity target = LivingEntityFinder.Find(_game, firing.ClaimedTargetNetworkId);
+                    bool hasAim = target != null && firing.Source.hasMobAimPoint;
+                    targets.Direction = float3.zero;
+
+                    if (hasAim)
+                    {
+                        targets.Point = firing.Source.mobAimPoint.Value;
+                        float height = firing.Source.hasCapsuleShape ? firing.Source.capsuleShape.Height : 0f;
+                        float3 launchPoint = ProjectileLaunchPoint.AtChestOf(origin, height);
+                        targets.Direction = math.normalizesafe(targets.Point - launchPoint);
+                    }
+
                     break;
 
                 case DirectionCombatTargetingData direction:

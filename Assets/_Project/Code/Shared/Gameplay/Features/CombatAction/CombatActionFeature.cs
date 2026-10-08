@@ -17,6 +17,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             Add(systems.Get<ResolvePlayerHitboxesSystem>());
             Add(systems.Get<RecordCombatHistorySystem>());
             Add(systems.Get<TrackActionGroundContactSystem>());
+            Add(systems.Get<AimMobRangedAttacksSystem>());
             Add(systems.Get<FireActionInstructionsSystem>());
             Add(systems.Get<DestroyExpiredActionHitRecordsSystem>());
         }

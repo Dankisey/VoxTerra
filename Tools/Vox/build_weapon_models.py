@@ -148,14 +148,27 @@ def quiver():
 def arrow():
     # Стрела длиной 0.8125 м: при полном натяжении проходит через середину лука и
     # выходит наконечником дальше кисти с луком. Длинная ось — Z файла, то есть Y Unity.
+    # Кратность Quadruple (0.015625 м), вдвое мельче остального оружия: стрела видна вблизи
+    # и застревает в телах. Длина 52 и наконечник 6 вокселей сохраняют прежние 0.8125 и 0.09375 м.
     voxels = {}
 
-    fill(voxels, range(1, 2), range(1, 2), range(0, 23), WOOD)
-    fill(voxels, range(0, 3), range(0, 3), range(23, 26), STEEL)    # наконечник
-    fill(voxels, range(0, 3), range(1, 2), range(1, 6), DARK)       # оперение
-    fill(voxels, range(1, 2), range(0, 3), range(1, 6), DARK)
+    fill(voxels, range(3, 5), range(3, 5), range(0, 46), WOOD)      # древко
+    fill(voxels, range(3, 5), range(3, 5), range(0, 2), DARK)       # хвостовик
+    fill(voxels, range(3, 5), range(3, 5), range(44, 46), STEEL)    # втулка
 
-    return (3, 3, 26), voxels
+    # Две скрещенные лопасти оперения, скошенные к острию.
+    for z in range(3, 15):
+        reach = 3 if z < 10 else 3 - (z - 9) // 2
+        fill(voxels, range(3 - reach, 3), range(3, 5), range(z, z + 1), DARK)
+        fill(voxels, range(5, 5 + reach), range(3, 5), range(z, z + 1), DARK)
+        fill(voxels, range(3, 5), range(3 - reach, 3), range(z, z + 1), DARK)
+        fill(voxels, range(3, 5), range(5, 5 + reach), range(z, z + 1), DARK)
+
+    # Плоский наконечник сужается к острию.
+    for z, half_width in zip(range(46, 52), (3, 3, 2, 2, 1, 1)):
+        fill(voxels, range(4 - half_width, 4 + half_width), range(3, 5), range(z, z + 1), STEEL)
+
+    return (8, 8, 52), voxels
 
 
 def dagger():
@@ -201,14 +214,17 @@ def trap():
     return (8, 8, 4), voxels
 
 
+# Размер вокселя каждой модели обязан совпадать с кратностью _detail в её .vox.meta.
+FINE_VOXEL = 0.015625
+
 MODELS = {
-    "Katana": katana,
-    "Sheath": sheath,
-    "Bow": bow,
-    "Quiver": quiver,
-    "Arrow": arrow,
-    "Dagger": dagger,
-    "Trap": trap,
+    "Katana": (katana, VOXEL),
+    "Sheath": (sheath, VOXEL),
+    "Bow": (bow, VOXEL),
+    "Quiver": (quiver, VOXEL),
+    "Arrow": (arrow, FINE_VOXEL),
+    "Dagger": (dagger, VOXEL),
+    "Trap": (trap, VOXEL),
 }
 
 
@@ -216,14 +232,14 @@ def main():
     if os.path.isdir(OUTPUT_DIR) is False:
         os.makedirs(OUTPUT_DIR)
 
-    for name, builder in MODELS.items():
+    for name, (builder, voxel) in MODELS.items():
         size, voxels = builder()
         path = os.path.join(OUTPUT_DIR, name + ".vox")
         packed = [(x, y, z, color) for (x, y, z), color in sorted(voxels.items())]
         count = write_vox(path, size, packed)
 
         print("WEAPON %s size=%s voxels=%d meters=%.4f x %.4f x %.4f"
-              % (name, size, count, size[0] * VOXEL, size[2] * VOXEL, size[1] * VOXEL))
+              % (name, size, count, size[0] * voxel, size[2] * voxel, size[1] * voxel))
 
 
 main()

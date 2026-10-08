@@ -13,11 +13,17 @@ namespace _Project.Code.Shared.AI.Activities
         private const float MOVE_SPEED_SHARE = 1f;
         private const float RETREAT_SPEED_SHARE = 0.4f;
         private const float STOP_DISTANCE = 0f;
-        private const uint DIRECTION_COUNT = 4u;
         private const float DEFAULT_DISTANCE_MARGIN = 0.5f;
+        private const float DEFAULT_FLYING_WAIT_HEIGHT = 1.5f;
 
-        [Tooltip("How far from the waiting distance it may stand without stepping again, in meters.")]
+        [Tooltip("How far from the waiting distance, and for a flying creature from the waiting height, it may stay without moving again, in meters.")]
         [Min(0f)] [SerializeField] private float _distanceMargin = DEFAULT_DISTANCE_MARGIN;
+
+        [Tooltip("How high above the enemy's feet a flying creature waits for its turn, in meters. Walking creatures ignore it.")]
+        [Min(0f)] [SerializeField] private float _flyingWaitHeight = DEFAULT_FLYING_WAIT_HEIGHT;
+
+        /// <summary>Высота ожидания летуна над ступнями врага, метры.</summary>
+        public float FlyingWaitHeight => _flyingWaitHeight;
 
         public override void Act(in MobSituation situation, ref MobDecision decision)
         {
@@ -31,23 +37,23 @@ namespace _Project.Code.Shared.AI.Activities
             decision.LookAtWhenStopped(situation.TargetPosition);
             float3 away = situation.Position - situation.TargetPosition;
             away.y = 0f;
-            float distanceSquared = math.lengthsq(away);
-            float distance = math.sqrt(distanceSquared);
+            float distance = math.length(away);
             float waitDistance = situation.AttackWaitDistance;
+            float waitHeight = situation.TargetPosition.y + _flyingWaitHeight;
             bool isAtWaitDistance = math.abs(distance - waitDistance) <= _distanceMargin;
+            bool isAtWaitHeight = situation.IsFlying == false || math.abs(situation.Position.y - waitHeight) <= _distanceMargin;
 
-            if (isAtWaitDistance)
+            if (isAtWaitDistance && isAtWaitHeight)
             {
                 decision.Stop();
 
                 return;
             }
 
-            float3 direction = distanceSquared > 0f
-                ? away / distance
-                : DirectionOf(situation.NetworkId);
-            float3 goal = situation.TargetPosition + direction * waitDistance;
-            goal.y = situation.Position.y;
+            float3 goal = situation.TargetPosition + EnemySideFinder.DirectionOf(situation) * waitDistance;
+
+            // Летуну высоту задаёт враг: своя высота как цель поднимала мышь на надбавку тела за каждый путь (отзыв 2026-10-07).
+            goal.y = situation.IsFlying ? waitHeight : situation.Position.y;
             bool isRetreating = distance < waitDistance;
 
             if (isRetreating)
@@ -55,24 +61,6 @@ namespace _Project.Code.Shared.AI.Activities
 
             float speedShare = isRetreating ? RETREAT_SPEED_SHARE : MOVE_SPEED_SHARE;
             decision.GoTo(goal, speedShare, STOP_DISTANCE);
-        }
-
-        private static float3 DirectionOf(uint networkId)
-        {
-            switch (networkId % DIRECTION_COUNT)
-            {
-                case 0u:
-                    return new float3(1f, 0f, 0f);
-
-                case 1u:
-                    return new float3(0f, 0f, 1f);
-
-                case 2u:
-                    return new float3(-1f, 0f, 0f);
-
-                default:
-                    return new float3(0f, 0f, -1f);
-            }
         }
     }
 }

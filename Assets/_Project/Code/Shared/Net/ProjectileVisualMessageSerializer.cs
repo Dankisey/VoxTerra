@@ -14,6 +14,8 @@ namespace _Project.Code.Shared.Net
             writer.WriteVector3(value.Velocity);
             writer.WriteSingle(value.Gravity);
             writer.WriteSingle(value.LifetimeSeconds);
+            writer.WriteBoolean(value.StartsAtContact);
+            writer.WriteInt32(value.StraightTicks);
         }
 
         public static ProjectileVisualMessage ReadProjectileVisualMessage(this Reader reader)
@@ -25,6 +27,8 @@ namespace _Project.Code.Shared.Net
             Vector3 velocity = reader.ReadVector3();
             float gravity = reader.ReadSingle();
             float lifetimeSeconds = reader.ReadSingle();
+            bool startsAtContact = reader.ReadBoolean();
+            int straightTicks = reader.ReadInt32();
 
             return new ProjectileVisualMessage(
                 sourceNetworkId,
@@ -33,7 +37,9 @@ namespace _Project.Code.Shared.Net
                 position,
                 velocity,
                 gravity,
-                lifetimeSeconds
+                lifetimeSeconds,
+                startsAtContact,
+                straightTicks
             );
         }
     }

@@ -6,6 +6,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.World;
+using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net
 {
@@ -165,6 +166,7 @@ namespace _Project.Code.Shared.Net
         )
         {
             float lifetimeSeconds = projectile.LifetimeTicks * SimulationTime.TICK_DELTA;
+            int straightTicks = ProjectileFall.StraightTicksOf(projectile, math.length(launch.Velocity));
 
             return new ProjectileVisualMessage(
                 sourceNetworkId,
@@ -173,7 +175,8 @@ namespace _Project.Code.Shared.Net
                 launch.Position,
                 launch.Velocity,
                 projectile.Gravity,
-                lifetimeSeconds
+                lifetimeSeconds,
+                straightTicks: straightTicks
             );
         }
 

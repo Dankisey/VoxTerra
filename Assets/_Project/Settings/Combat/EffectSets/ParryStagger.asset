@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.EffectSetDefinition
   _id: 1
   _effects:
-  - rid: 4283932162211184745
+  - rid: 7081369620390608978
   references:
     version: 2
     RefIds:
-    - rid: 4283932162211184745
+    - rid: 7081369620390608978
       type: {class: StaggerCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
       data:
         _durationTicks: 30

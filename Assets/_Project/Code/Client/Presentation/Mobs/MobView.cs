@@ -42,6 +42,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly List<string> _errors = new List<string>();
 
         private CreatureBody _body;
+        private MobBowPose _bowPose;
         private bool _hasFailedToAssemble;
         private bool _hasAppliedFlash;
 
@@ -85,6 +86,10 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
+        public Transform HeadBone => _body?.Rig.BoneOf(CreatureBone.Head);
+
+        public Transform TorsoBone => _body != null ? CombatantTorsoBone.Of(_body.Rig) : null;
+
         public Vector3 VisibleHeadTop
         {
             get
@@ -96,8 +101,10 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
-        /// <remarks>Стреляющих существ ещё нет: снаряд выходит из той же точки груди, что у симуляции.</remarks>
-        public Vector3 VisibleLaunchPoint => ProjectileLaunchPoint.AtChestOf(VisibleFeetPosition, Shape.Height);
+        /// <remarks>У стрелка визуал выходит между кистями и затем сходится с серверной дугой от груди.</remarks>
+        public Vector3 VisibleLaunchPoint => _bowPose != null
+            ? _bowPose.VisibleLaunchPoint
+            : (Vector3)ProjectileLaunchPoint.AtChestOf(VisibleFeetPosition, Shape.Height);
 
         public MovementBody Shape
         {
@@ -130,6 +137,12 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
+        public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes)
+        {
+            if (_body != null)
+                BodyZoneMeshes.AddTo(zone, _body.Rig, _body.Renderers, meshes);
+        }
+
         public void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
         {
             _hitReaction.StartWithFlash(direction, now, settings);
@@ -152,6 +165,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (mob.isDead)
             {
                 StopSmoothing();
+                _bowPose?.Reset();
                 _body.ResetStaggerPose();
             }
             else
@@ -164,6 +178,8 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         public void Destroy()
         {
+            _bowPose?.Destroy();
+            _bowPose = null;
             _body?.Destroy();
             _body = null;
         }
@@ -189,6 +205,14 @@ namespace _Project.Code.Client.Presentation.Mobs
             _body.Root.transform.SetParent(root, false);
             _body.Root.transform.localPosition = Vector3.zero;
             _body.Root.transform.localRotation = Quaternion.identity;
+
+            if (_catalog.TryGetBow(speciesId, out MobBowVisual bow))
+            {
+                if (bow.IsValid == false)
+                    Debug.LogError("Существу вида " + speciesId + " не задан корректный лук отображения.");
+                else
+                    _bowPose = new MobBowPose(_body, bow, _attackPoser);
+            }
         }
 
         /// <summary>На хосте рисует тело между тиками: сетевой корень там прыгает раз в тик.</summary>
@@ -250,8 +274,52 @@ namespace _Project.Code.Client.Presentation.Mobs
             // Подъём на ступень — не полёт: лапы всходят своими шагами, а не поджимаются в воздухе.
             bool isGrounded = mob.isGrounded || mob.hasSteppingUp;
             bool isStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
+
+            if (_bowPose != null)
+            {
+                float3 stepDirection = mob.hasSteppingUp ? mob.steppingUp.Direction : float3.zero;
+                float3 aimPoint = AimPointOf(mob);
+                float3 lookPoint = LookPointOf(mob, aimPoint);
+                _bowPose.Advance(action, aimPoint, lookPoint, Shape.Height, isGrounded, isStaggered, stepDirection, tick, alpha, deltaTime, _world);
+                _body.FitTorso();
+
+                return;
+            }
+
             _body.IsFlightRequested = _body.HasWings && isStaggered == false;
             CreaturePoser.Pose(_body, isGrounded, deltaTime, _world, isStaggered, _body.Species.Animation.Body.HeadStagger, mob.isSwimming);
+        }
+
+        private float3 AimPointOf(GameEntity mob)
+        {
+            const float FALLBACK_AIM_DISTANCE = 16f;
+
+            if (mob.hasMobAimPoint)
+                return mob.mobAimPoint.Value;
+
+            float3 chest = ProjectileLaunchPoint.AtChestOf(FeetPosition, Shape.Height);
+
+            return chest + (float3)_body.Root.transform.forward * FALLBACK_AIM_DISTANCE;
+        }
+
+        /// <remarks>Цель берётся по реплицированному номеру; без её формы голова смотрит в точку выстрела.</remarks>
+        private float3 LookPointOf(GameEntity mob, float3 aimPoint)
+        {
+            const float FACE_HEIGHT_SHARE = 0.85f;
+
+            if (mob.hasMobAimPoint == false)
+                return aimPoint;
+
+            uint targetNetworkId = mob.mobAimPoint.TargetNetworkId;
+            GameEntity target = targetNetworkId == NO_NETWORK_ID ? null : _game.GetEntityWithNetworkId(targetNetworkId);
+            bool canSeeTarget = target != null && target.hasPosition && target.hasCapsuleShape;
+
+            if (canSeeTarget == false)
+                return aimPoint;
+
+            float faceHeight = target.capsuleShape.Height * FACE_HEIGHT_SHARE;
+
+            return target.position.Value + new float3(0f, faceHeight, 0f);
         }
 
         private void ApplyFlash(float now)

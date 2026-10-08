@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
@@ -118,6 +119,10 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <remarks>Арматура: на ней висят части, оружие и крыло планера.</remarks>
         public Transform VisibleBody => IsAlive ? _rig.transform : null;
+
+        public Transform HeadBone => IsAlive ? _rig.BoneOf(CreatureBone.Head) : null;
+
+        public Transform TorsoBone => IsAlive ? CombatantTorsoBone.Of(_rig) : null;
 
         public Vector3 VisibleHeadTop
         {
@@ -454,6 +459,12 @@ namespace _Project.Code.Client.Presentation.Characters
         public bool IsHitStopped(float now)
         {
             return _hitReaction.IsHitStopped(now);
+        }
+
+        public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes)
+        {
+            if (IsAlive)
+                BodyZoneMeshes.AddTo(zone, _rig, _assembly?.Renderers, meshes);
         }
 
         /// <summary>Вспышка и короткий наклон жертвы — без игрового прерывания.</summary>

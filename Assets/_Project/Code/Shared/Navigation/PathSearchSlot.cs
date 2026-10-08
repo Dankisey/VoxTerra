@@ -20,6 +20,7 @@ namespace _Project.Code.Shared.Navigation
         private NativeHashMap<int3, int> _nodeByCell = new NativeHashMap<int3, int>(INITIAL_NODE_CAPACITY, Allocator.Persistent);
         private NativeList<PathOpenEntry> _openEntries = new NativeList<PathOpenEntry>(INITIAL_NODE_CAPACITY, Allocator.Persistent);
         private NativeHashMap<int3, PathCellFact> _facts = new NativeHashMap<int3, PathCellFact>(INITIAL_NODE_CAPACITY, Allocator.Persistent);
+        private NativeHashMap<int3, int> _flightSurfaces = new NativeHashMap<int3, int>(INITIAL_NODE_CAPACITY, Allocator.Persistent);
         private NativeList<PathStep> _steps = new NativeList<PathStep>(INITIAL_STEP_CAPACITY, Allocator.Persistent);
         private NativeList<int3> _cells = new NativeList<int3>(INITIAL_PATH_CAPACITY, Allocator.Persistent);
         private NativeList<PathMove> _moves = new NativeList<PathMove>(INITIAL_PATH_CAPACITY, Allocator.Persistent);
@@ -112,6 +113,7 @@ namespace _Project.Code.Shared.Navigation
             _nodeByCell.Dispose();
             _openEntries.Dispose();
             _facts.Dispose();
+            _flightSurfaces.Dispose();
             _steps.Dispose();
             _cells.Dispose();
             _moves.Dispose();
@@ -160,6 +162,7 @@ namespace _Project.Code.Shared.Navigation
                 NodeByCell = _nodeByCell,
                 OpenEntries = _openEntries,
                 Facts = _facts,
+                FlightSurfaces = _flightSurfaces,
                 Steps = _steps,
                 Cells = _cells,
                 Moves = _moves,

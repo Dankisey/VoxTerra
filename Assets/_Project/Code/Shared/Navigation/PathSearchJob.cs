@@ -43,6 +43,7 @@ namespace _Project.Code.Shared.Navigation
         public NativeHashMap<int3, int> NodeByCell;
         public NativeList<PathOpenEntry> OpenEntries;
         public NativeHashMap<int3, PathCellFact> Facts;
+        public NativeHashMap<int3, int> FlightSurfaces;
         public NativeList<PathStep> Steps;
 
         public NativeList<int3> Cells;
@@ -51,17 +52,33 @@ namespace _Project.Code.Shared.Navigation
         public NativeList<PathWaypoint> Waypoints;
         public NativeReference<PathSearchSummary> Summary;
 
+        private FlightSearchBudget _flightBudget;
+        private bool _isLocalFlight;
+        private bool _isLocalGoalLimited;
+        private int3 _flightMinimum;
+        private int3 _flightMaximum;
+        private float3 _flightGoal;
+
         public void Execute()
         {
             Nodes.Clear();
             NodeByCell.Clear();
             Facts.Clear();
+            FlightSurfaces.Clear();
             Cells.Clear();
             Moves.Clear();
             VisitedCells.Clear();
             Waypoints.Clear();
 
             PathSearchSummary summary = default(PathSearchSummary);
+
+            if (Query.FollowsFlightSurface)
+            {
+                FindFlightPath(ref summary);
+                Summary.Value = summary;
+
+                return;
+            }
 
             if (TryWriteFlightPath(ref summary))
             {
@@ -105,6 +122,237 @@ namespace _Project.Code.Shared.Navigation
 
             PathSmoother.Smooth(Blocks, agent, Cells, Moves, Waypoints);
             Summary.Value = summary;
+        }
+
+        private void FindFlightPath(ref PathSearchSummary summary)
+        {
+            _flightBudget = new FlightSearchBudget { Limit = math.max(1, Query.MaxVisitedNodes) };
+            _flightBudget.TrySpend();
+            bool hasStartRoom = FlightStepRules.HasRoom(Blocks, Query.Agent, Query.StartFeet, 0f);
+
+            if (hasStartRoom == false)
+            {
+                summary.Failure = PathFailure.StartNotStandable;
+
+                return;
+            }
+
+            float flatDistance = math.distance(Query.StartFeet.xz, Query.GoalFeet.xz);
+            _isLocalFlight = Query.FollowsLivingTarget && flatDistance <= Query.FlightNavigation.LocalRadius;
+            int3 start;
+            int3 goal;
+            bool hasStart = _isLocalFlight
+                ? PrepareLocalFlight(out start, out goal)
+                : PrepareSurfaceFlight(out start, out goal);
+
+            if (hasStart == false)
+            {
+                summary.Failure = _flightBudget.IsLimited ? PathFailure.NodeLimit : PathFailure.StartNotStandable;
+                summary.VisitedNodes = _flightBudget.Used;
+
+                return;
+            }
+
+            bool hasDirect = _isLocalFlight
+                ? TryWriteDirectAirPath(ref summary)
+                : TryWriteDirectSurfacePath(start, goal, ref summary);
+
+            if (hasDirect == false)
+            {
+                Waypoints.Clear();
+                PathOpenList open = new PathOpenList(OpenEntries);
+                PathEstimate estimate = new PathEstimate { GuideCell = goal, HasFlightMoves = true, UsesAxisFlightMoves = _isLocalFlight };
+                PathCellFacts<ChunkBlockReader> unusedGround = new PathCellFacts<ChunkBlockReader>(Blocks, Query.Agent, Facts);
+                AddNode(ref open, start, NO_PARENT, 0f, PathMove.Fly, estimate);
+                Search(ref unusedGround, ref open, goal, estimate, ref summary);
+                bool keepsStartHeight = _isLocalFlight == false && CanKeepStartHeight();
+                FlightPathWriter.Write(Query, Cells, Waypoints, _isLocalFlight, keepsStartHeight);
+
+                if (_isLocalFlight && summary.ReachesGoal)
+                    AppendLocalGoal(ref summary);
+            }
+
+            summary.VisitedNodes = _flightBudget.Used;
+        }
+
+        private bool PrepareLocalFlight(out int3 start, out int3 goal)
+        {
+            start = PathFootprint.CellOf(Query.StartFeet, Query.Agent.Width);
+            int radius = (int)math.floor(Query.FlightNavigation.LocalRadius);
+            _flightMinimum = start - radius;
+            _flightMaximum = start + radius;
+            float bodyLift = Query.IsGoalAtEnemy ? Query.FlightNavigation.GoalHeightOffset : 0f;
+            float3 wanted = Query.GoalFeet + new float3(0f, bodyLift, 0f);
+            _flightGoal = math.clamp(wanted, Query.StartFeet - radius, Query.StartFeet + radius);
+            _isLocalGoalLimited = math.distancesq(wanted, _flightGoal) > math.EPSILON;
+            float3 startGridFeet = PathFootprint.FeetOf(start, Query.Agent.Width);
+            float3 gridGoal = _flightGoal - (Query.StartFeet - startGridFeet);
+            goal = PathFootprint.CellOf(gridGoal, Query.Agent.Width);
+
+            return true;
+        }
+
+        private bool PrepareSurfaceFlight(out int3 start, out int3 goal)
+        {
+            int3 startColumn = PathFootprint.CellOf(Query.StartFeet, Query.Agent.Width);
+            int top = (int)math.floor(Query.StartFeet.y);
+            bool hasSurface = FlightStepRules.TryFindReachableSurface(
+                Blocks, Query, startColumn, top, Query.FlightNavigation.SurfaceSearchDepth,
+                Query.StartFeet, 0f, FlightSurfaces, ref _flightBudget, out start, out float3 checkedEnd
+            );
+            goal = PathFootprint.CellOf(Query.GoalFeet, Query.Agent.Width);
+
+            if (hasSurface == false)
+            {
+                if (_flightBudget.IsLimited)
+                {
+                    Waypoints.Add(new PathWaypoint { Feet = Query.StartFeet, Move = PathMove.Fly });
+                    FlightPathWriter.AddLeg(checkedEnd, Waypoints);
+                }
+
+                return false;
+            }
+
+            int goalTop = (int)math.floor(Query.GoalFeet.y);
+            bool hasGoal = FlightStepRules.TryFindSurface(
+                Blocks, Query, goal, goalTop, Query.FlightNavigation.SurfaceSearchDepth,
+                FlightSurfaces, ref _flightBudget, out int3 goalSurface
+            );
+
+            if (hasGoal)
+                goal = goalSurface;
+
+            return true;
+        }
+
+        private bool TryWriteDirectAirPath(ref PathSearchSummary summary)
+        {
+            if (_flightBudget.TrySpend() == false)
+                return WriteLimitedAirStart(ref summary);
+
+            float clearance = FlightStepRules.HasRoom(Blocks, Query.Agent, Query.StartFeet, Query.FlightNavigation.GroundClearance)
+                ? Query.FlightNavigation.GroundClearance
+                : 0f;
+
+            if (_flightBudget.TrySpend() == false)
+                return WriteLimitedAirStart(ref summary);
+
+            bool hasGoalRoom = FlightStepRules.HasRoom(Blocks, Query.Agent, _flightGoal, Query.FlightNavigation.GroundClearance);
+
+            if (hasGoalRoom == false)
+                return false;
+
+            bool reachesEnd = FlightStepRules.TryTravel(Blocks, Query.Agent, Query.StartFeet, _flightGoal, clearance, ref _flightBudget, out float3 end);
+
+            if (reachesEnd == false && _flightBudget.IsLimited == false)
+                return false;
+
+            Waypoints.Add(new PathWaypoint { Feet = Query.StartFeet, Move = PathMove.Fly });
+            FlightPathWriter.AddLeg(end, Waypoints);
+            summary.ReachesGoal = reachesEnd && _isLocalGoalLimited == false;
+            summary.Failure = summary.ReachesGoal ? PathFailure.None : PathFailure.NodeLimit;
+
+            return true;
+        }
+
+        private bool WriteLimitedAirStart(ref PathSearchSummary summary)
+        {
+            Waypoints.Add(new PathWaypoint { Feet = Query.StartFeet, Move = PathMove.Fly });
+            summary.Failure = PathFailure.NodeLimit;
+
+            return true;
+        }
+
+        private bool TryWriteDirectSurfacePath(int3 start, int3 goal, ref PathSearchSummary summary)
+        {
+            Waypoints.Add(new PathWaypoint { Feet = Query.StartFeet, Move = PathMove.Fly });
+            float3 from = StartColumnFeetOf(start);
+            FlightPathWriter.AddLeg(from, Waypoints);
+            float3 to = PathFootprint.FeetOf(goal, Query.Agent.Width);
+            int checks = math.max(1, (int)math.ceil(math.distance(from.xz, to.xz)));
+            int3 previous = start;
+
+            for (int index = 1; index <= checks; index++)
+            {
+                float3 sample = math.lerp(from, to, (float)index / checks);
+                int3 column = PathFootprint.CellOf(sample, Query.Agent.Width);
+                int top = previous.y + Query.FlightNavigation.SurfaceRiseBlocks;
+                int depth = Query.FlightNavigation.SurfaceRiseBlocks + Query.FlightNavigation.SurfaceDropBlocks;
+                float3 last = Waypoints[Waypoints.Length - 1].Feet;
+                bool hasSurface = FlightStepRules.TryFindReachableSurface(
+                    Blocks, Query, column, top, depth, last, Query.FlightNavigation.GroundClearance,
+                    FlightSurfaces, ref _flightBudget, out int3 surface, out float3 end
+                );
+
+                if (hasSurface == false)
+                {
+                    if (_flightBudget.IsLimited)
+                        FlightPathWriter.AddLeg(end, Waypoints);
+
+                    return FinishLimitedDirectFlight(ref summary);
+                }
+
+                FlightPathWriter.AddLeg(FlightStepRules.SurfaceFeetOf(surface, Query), Waypoints);
+                previous = surface;
+            }
+
+            summary.ReachesGoal = true;
+
+            return true;
+        }
+
+        /// <remarks>
+        /// Летящее выше своей колонки тело не снижается до её высоты над опорой: новый путь посреди подъёма к уступу
+        /// начинался со спуска, и мышь при частых поисках снова и снова теряла набранную высоту (отзыв 2026-10-07).
+        /// Ход от старта до этой точки — горизонталь на высоте старта, её проверил поиск опоры старта.
+        /// </remarks>
+        private float3 StartColumnFeetOf(int3 start)
+        {
+            float3 feet = FlightStepRules.SurfaceFeetOf(start, Query);
+            feet.y = math.max(feet.y, Query.StartFeet.y);
+
+            return feet;
+        }
+
+        /// <summary>Можно ли обходному пути начаться на высоте старта: A* проверял соседей от высоты над опорой.</summary>
+        private bool CanKeepStartHeight()
+        {
+            const int SECOND_CELL = 1;
+
+            if (Cells.Length <= SECOND_CELL)
+                return false;
+
+            float3 startColumn = StartColumnFeetOf(Cells[0]);
+            bool isAboveColumn = startColumn.y > FlightStepRules.SurfaceFeetOf(Cells[0], Query).y;
+
+            if (isAboveColumn == false)
+                return false;
+
+            float3 next = FlightStepRules.SurfaceFeetOf(Cells[SECOND_CELL], Query);
+
+            return FlightStepRules.CanTravel(Blocks, Query.Agent, startColumn, next, Query.FlightNavigation.GroundClearance, ref _flightBudget);
+        }
+
+        private bool FinishLimitedDirectFlight(ref PathSearchSummary summary)
+        {
+            if (_flightBudget.IsLimited == false)
+                return false;
+
+            summary.Failure = PathFailure.NodeLimit;
+
+            return true;
+        }
+
+        private void AppendLocalGoal(ref PathSearchSummary summary)
+        {
+            float3 from = Waypoints[Waypoints.Length - 1].Feet;
+            bool canReach = FlightStepRules.CanTravel(Blocks, Query.Agent, from, _flightGoal, Query.FlightNavigation.GroundClearance, ref _flightBudget);
+
+            if (canReach)
+                FlightPathWriter.AddLeg(_flightGoal, Waypoints);
+
+            summary.ReachesGoal = canReach && _isLocalGoalLimited == false;
+            summary.Failure = summary.ReachesGoal ? PathFailure.None : PathFailure.NodeLimit;
         }
 
         private bool TryWriteFlightPath(ref PathSearchSummary summary)
@@ -188,6 +436,14 @@ namespace _Project.Code.Shared.Navigation
                 if (isOutdated)
                     continue;
 
+                if (Query.FollowsFlightSurface && _flightBudget.TrySpend() == false)
+                {
+                    summary.Failure = PathFailure.NodeLimit;
+                    WritePath(closest);
+
+                    return;
+                }
+
                 node.IsVisited = true;
                 Nodes[nodeIndex] = node;
                 summary.VisitedNodes++;
@@ -206,7 +462,7 @@ namespace _Project.Code.Shared.Navigation
                     return;
                 }
 
-                if (TrailIndex.TryGetValue(node.Cell, out int trailIndex))
+                if (Query.FollowsFlightSurface == false && TrailIndex.TryGetValue(node.Cell, out int trailIndex))
                 {
                     WritePath(nodeIndex);
                     AppendTrailAfter(trailIndex);
@@ -225,7 +481,12 @@ namespace _Project.Code.Shared.Navigation
                     return;
                 }
 
-                PathStepRules.FindSteps(ref cells, node.Cell, Steps);
+                if (Query.FollowsFlightSurface == false)
+                    PathStepRules.FindSteps(ref cells, node.Cell, Steps);
+                else if (_isLocalFlight)
+                    FlightStepRules.FindAirSteps(Blocks, Query, node.Cell, _flightMinimum, _flightMaximum, Steps, ref _flightBudget);
+                else
+                    FlightStepRules.FindSurfaceSteps(Blocks, Query, node.Cell, FlightSurfaces, Steps, ref _flightBudget);
 
                 for (int index = 0; index < Steps.Length; index++)
                 {
@@ -234,7 +495,7 @@ namespace _Project.Code.Shared.Navigation
                 }
             }
 
-            summary.Failure = PathFailure.Unreachable;
+            summary.Failure = Query.FollowsFlightSurface && _flightBudget.IsLimited ? PathFailure.NodeLimit : PathFailure.Unreachable;
             WritePath(closest);
         }
 

@@ -46,8 +46,12 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        [TestCase(BAT_PATH, 1.2f, 0.3f, 0f, 0f, true)]
-        [TestCase(BAT_PATH, 0f, 0.3f, -1.2f, 90f, true)]
+        // Крыло мыши больше не попадается (коробки только торса и головы, отзыв 2026-10-07), и предсказание обязано промахнуться так же.
+        [TestCase(BAT_PATH, 1.2f, 0.3f, 0f, 0f, false)]
+        [TestCase(BAT_PATH, 0f, 0.3f, -1.2f, 90f, false)]
+        [TestCase(BAT_PATH, 0f, 0.3f, 0f, 0f, true)]
+        [TestCase(BAT_PATH, 0.45f, 0.4f, 0f, 90f, true)]
+        [TestCase(BAT_PATH, 0.3f, 0.6f, 0f, 0f, false)]
         [TestCase(WOLF_PATH, 0f, 0.9f, 1.25f, 0f, true)]
         public void PredictedHit_MatchesTheServerBody(string path, float x, float y, float z, float yawDegrees, bool expectedHit)
         {
@@ -135,6 +139,8 @@ namespace _Project.Code.Tests.Combat
 
         private sealed class TargetView : ICombatantView
         {
+            public Transform HeadBone => null;
+            public Transform TorsoBone => null;
             public TargetView(float radius, float height, float3 feet = default)
             {
                 Shape = new MovementBody { Radius = radius, Height = height };
@@ -150,6 +156,8 @@ namespace _Project.Code.Tests.Combat
             public Vector3 VisibleHeadTop => Vector3.zero;
             public Vector3 VisibleLaunchPoint => Vector3.zero;
             public MovementBody Shape { get; }
+
+            public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes) { }
 
             public void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings) { }
         }

@@ -50,11 +50,30 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Строит желаемую камеру из серверных параметров и байта zoom.</summary>
         public static CombatCameraPose DesiredPose(float3 feet, float yaw, float pitch, byte zoom, CombatAimParams aim)
         {
-            quaternion yawRotation = quaternion.RotateY(yaw);
+            float distance = ZoomDistance(zoom, aim.MinZoom, aim.MaxZoom);
+            float3 shoulderOffset = ToFloat3(aim.ShoulderOffset) * ShoulderScale(distance, aim.MinZoom);
+
+            return PoseBehind(feet, yaw, pitch, distance, shoulderOffset, aim);
+        }
+
+        /// <summary>Камера на заданном расстоянии позади глаз, сдвинутая к плечу в осях курса.</summary>
+        /// <remarks>
+        /// Прицел лука ставит камеру вплотную к плечу, и смещение там задано метрами: зум на него не влияет.
+        /// Точка вращения и направление взгляда те же, что у обычной боевой камеры, поэтому две позы смешиваются
+        /// одним сдвигом положения.
+        /// </remarks>
+        public static CombatCameraPose PoseBehind(
+            float3 feet,
+            float yaw,
+            float pitch,
+            float distance,
+            float3 shoulderOffset,
+            CombatAimParams aim
+        )
+        {
             float3 pivot = CombatAimOrigin.EyeOf(feet, yaw, aim);
             float3 forward = LookDirection.Of(yaw, pitch);
-            float distance = ZoomDistance(zoom, aim.MinZoom, aim.MaxZoom);
-            float3 shoulder = math.mul(yawRotation, ToFloat3(aim.ShoulderOffset) * ShoulderScale(distance, aim.MinZoom));
+            float3 shoulder = math.mul(quaternion.RotateY(yaw), shoulderOffset);
             float3 position = pivot + shoulder - forward * distance;
 
             return new CombatCameraPose(pivot, position, forward);

@@ -18,6 +18,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             Add(systems.Get<FilterInvulnerableDamageSystem>());
             Add(systems.Get<ApplyDamageSystem>());
             Add(systems.Get<ApplyLifestealSystem>());
+            Add(systems.Get<RequestGliderHitRepliesSystem>());
             Add(systems.Get<ApplyHealSystem>());
             Add(systems.Get<MarkDeadSystem>());
             Add(systems.Get<RegenerateHealthSystem>());

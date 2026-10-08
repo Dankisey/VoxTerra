@@ -1,3 +1,4 @@
+using FishNet.Broadcast;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Net
@@ -8,7 +9,7 @@ namespace _Project.Code.Shared.Net
     /// нужен лишь затем, чтобы владелец связал немедленный предсказанный след со стрелой
     /// сервера, а зрители увидели её после подтверждённого выпуска.
     /// </remarks>
-    public readonly struct ProjectileVisualMessage
+    public readonly struct ProjectileVisualMessage : IBroadcast
     {
         public readonly uint SourceNetworkId;
         public readonly uint PredictionKey;
@@ -25,6 +26,12 @@ namespace _Project.Code.Shared.Net
         public readonly float Gravity;
         public readonly float LifetimeSeconds;
 
+        /// <summary>Отражение начинается в точке контакта, без косметического вылета из руки.</summary>
+        public readonly bool StartsAtContact;
+
+        /// <summary>Сколько ещё тиков от этого снимка снаряд летит без тяжести (<c>ProjectileFall</c>).</summary>
+        public readonly int StraightTicks;
+
         public ProjectileVisualMessage(
             uint sourceNetworkId,
             uint predictionKey,
@@ -32,7 +39,9 @@ namespace _Project.Code.Shared.Net
             Vector3 position,
             Vector3 velocity,
             float gravity,
-            float lifetimeSeconds
+            float lifetimeSeconds,
+            bool startsAtContact = false,
+            int straightTicks = 0
         )
         {
             SourceNetworkId = sourceNetworkId;
@@ -42,6 +51,8 @@ namespace _Project.Code.Shared.Net
             Velocity = velocity;
             Gravity = gravity;
             LifetimeSeconds = lifetimeSeconds;
+            StartsAtContact = startsAtContact;
+            StraightTicks = straightTicks;
         }
     }
 }

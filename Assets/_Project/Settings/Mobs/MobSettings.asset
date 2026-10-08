@@ -15,6 +15,7 @@ MonoBehaviour:
   _species:
   - {fileID: 11400000, guid: be00056c6556fb047b74012b0aa68226, type: 2}
   - {fileID: 11400000, guid: 42e4453a547a26540852ca148a36bb52, type: 2}
+  - {fileID: 11400000, guid: 0dcb876c712f8954f916bb3a99762514, type: 2}
   _factions:
   - _faction: 1
     _withinFactionRelation: 0
@@ -26,6 +27,9 @@ MonoBehaviour:
   - _first: 3
     _second: 1
     _relation: 2
+  - _first: 2
+    _second: 1
+    _relation: 2
   _corpseTicks: 60
   _spawning:
     _enabled: 1
@@ -33,7 +37,7 @@ MonoBehaviour:
     _minCampMobs: 6
     _maxCampMobs: 8
     _mobSpacing: 3
-    _respawnTicks: 5400
+    _respawnTicks: 27000
     _wandererChance: 0.0078125
     _minWandererDistance: 24
     _viewAngleDegrees: 160

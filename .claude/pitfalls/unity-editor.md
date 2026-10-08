@@ -67,6 +67,18 @@ Getting control 0 / NullReference через SearchTextField: инспектор
 
 Без фокуса Unity eval и play mode видят разные буферы устройства. True у Keyboard.current в eval не доказывает живой ввод. Проверяй IInputSource.ReadCommand edit-mode тестом, сеть — серверной сущностью; реальный ввод в двух окнах проверяет пользователь.
 
+## Test_status показал 0 тестов после полного прогона
+
+2026-10-07: `run_tests` без `--mode` выполнил EditMode (Console: Run finished 1761/1761), затем запустил пустой PlayMode; test_status вернул completed с total 0. Запускай `run_tests --mode EditMode`; результат прошлого набора есть в Console и `%USERPROFILE%/AppData/LocalLow/DefaultCompany/CubePG/TestResults.xml`.
+
+## Save_all открыл модальное «Save Scene»
+
+2026-10-08: после агентского превью камеры в редакторе осталась безымянная сцена Untitled; `save_all` открыл диалог «Save Scene» (сохранить как), основной поток встал, `build` и статус-команды падали по таймауту 30 с при Responding = True. Диалог закрыл пользователь, Gameplay вернулась. Перед долгими операциями проверяй `list_open_scenes`: безымянную сцену не сохраняй, открой нужную через `EditorSceneManager.OpenScene`. Временную диагностику веди в PreviewScene, а не в новой сцене.
+
+## Перезапуск редактора очистил Temp
+
+Unity стирает `Temp/` при новом запуске: пропали скрипты проверки bundles и превью. Рабочие скрипты и отчёты агента держи в `.claude/otherFiles/` (проверка билда — `verify-build-content.cs`), в `Temp/` — только одноразовое.
+
 ## Completed относится к прошлой компиляции
 
 Unity могла ещё не заметить файл; тесты зелёные на прежней DLL. Найди новый тип/метод в собранных байтах:
@@ -85,6 +97,12 @@ False — обновление не подтверждено. Refresh, комп�
 ## Временные объекты оказались сохранены в сцене
 
 В диагностическом цикле после SaveAssets временный объект попал в .unity, отдельного SaveScene не вызывали. **Не выводи из этого универсальную гарантию API**; проверяй диск после редакторских сохранений. Удали временные объекты, SaveScene, `rg '<имя>' <сцена>.unity`. ClearSceneDirtiness (internal/reflection) снимает флаг, не чинит сохранённый файл.
+
+## Тесты ждут Save Gameplay после eval-диагностики
+
+2026-10-07: модальный Save Gameplay остановил `SaveModifiedSceneTask`; main-thread timeout пришёл при Pipeline Ready и процессе Responding. Ручной вызов NUnit-фикстуры через eval обходит изоляцию Test Runner: SetUp в parry-cosmetic-red создаёт обычные GameObjects в активной сцене; goblin-preview переносит тело через AddSingleGO в Preview Scene только после сборки. DestroyImmediate не гарантирует снятия dirty. Изменение флага до/после не измерялось, поэтому конкретный источник диалога не установлен; после Save проверены чистый Git diff Gameplay и четыре штатных корня.
+
+Создавай диагностику сразу в Preview Scene/с HideAndDontSave либо фиксируй `scene.isDirty` до и после. Перенос в preview и очистка в finally сами по себе не доказывают изоляцию. Не устраняй модалку общим SaveAssets/SaveScene: сначала проверь изменения в памяти, сохраняй только согласованный авторинг.
 
 ## Capture_scene_view записал файл в Assets
 
@@ -146,3 +164,11 @@ Default сериализуемого mutable-класса всегда созд�
 Исправление: Bootstrap остаётся обычной опорной сценой без игровых ресурсов. В Gameplay `SceneContext._autoRun = false`; ContentStartup ожидает Additive-загрузку, активирует уже загруженную сцену, затем вызывает `SceneContext.Run()` и `Resolve<SceneKernel>().Initialize()`. Пакет и ISceneLoader могут выгрузить Gameplay при оставшейся Bootstrap; пакет и фильтры консоли не меняются.
 
 Проверка 2026-10-07: два последовательных цикла Play → хост → Stop Play дали errors 0 / warnings 0 (nativeConsole seq 289→296 и 296→303). Gameplay активна и Initialize завершён; Chunks, DebugUI и игрок находятся в Gameplay, оба соединения запущены и риги готовы. Единственный корень Bootstrap — SceneContext. В третьем Play после `ISceneLoader.UnloadAllAsync` загружена и активна только Bootstrap, реестр содержит только её SceneContext; Stop Play также errors 0 / warnings 0.
+
+## Диагностическое чтение player bundles загрязнило следующий Play
+
+2026-10-07: временная проверка билда в Editor загрузила player bundles и вызвала `AssetBundle.Unload(false)`. Загруженные ScriptableObject остались в памяти; при следующем Play/domain reload появились `No script asset for ...`, хотя одноимённые файлы классов существовали.
+
+Проверку bundles выполняй вне Play; в `finally` вызывай `Unload(true)` только для bundles, загруженных этой проверкой, включая зависимости. Для уже оставшихся копий после выхода из Play и сохранения изменений вызови `EditorUtility.UnloadUnusedAssetsImmediate()`, затем снимай новый baseline и повторяй Play. Массовое удаление ScriptableObject и `UnloadAllAssetBundles` для этой диагностики не нужны.
+
+Проверка: прежние старты дали 28 и 20 предупреждений. После очистки, повторного чтения bundles с `Unload(true)` и нового Play — errors 0 / warnings 0, compilationFailed false (Console seq 668→669).

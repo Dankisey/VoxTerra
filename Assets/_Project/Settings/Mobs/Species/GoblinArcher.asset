@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 114b16170a7ee3b4eadea4c8587bfa81, type: 3}
+  m_Name: GoblinArcher
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Mob.MobSpeciesDefinition
+  _id: 3
+  _speciesName: Goblin Archer
+  _faction: 2
+  _typicalBox: {x: 1, y: 2}
+  _radius: 0.28
+  _height: 1.32
+  _personalSpaceRadius: 0.8
+  _moveSpeed: 5
+  _locomotion: 0
+  _hoverHeight: 1.5
+  _verticalSpeed: 3
+  _verticalAcceleration: 12
+  _flightNavigation:
+    SurfaceRiseBlocks: 6
+    SurfaceDropBlocks: 8
+    SurfaceSearchDepth: 64
+    GroundClearance: 0.25
+    GoalHeightOffset: 0.5
+    LocalRadius: 6
+    LevelTolerance: 0.25
+  _stepHeight: 1
+  _stepSpeed: 6
+  _jumpSpeed: 10.5
+  _canSwim: 1
+  _acceleration: 8
+  _brakingDistance: 2
+  _restartMargin: 0.75
+  _turningSpeedShare: 0.1
+  _pathSettings: {fileID: 11400000, guid: 44b828190e329104fb5f01cfdba75910, type: 2}
+  _torsoBox:
+    Center:
+      x: 0
+      y: 0.63
+      z: 0
+    Size:
+      x: 0.36
+      y: 0.54
+      z: 0.36
+  _headBox:
+    Center:
+      x: 0
+      y: 1.08
+      z: 0.045
+    Size:
+      x: 0.54
+      y: 0.54
+      z: 0.54
+  _maxHealth: 60
+  _attack: {fileID: 11400000, guid: ca2e6e0d28a02094fa3f4358d75826a1, type: 2}
+  _behaviour: {fileID: 11400000, guid: 2cddd69b07a7fb84497ecf53572dc85b, type: 2}
+  _packAttackLimit: 2
+  _attackWaitDistance: 12
+  _attackApproachDistance: 18
+  _attackTurnTicks: 90

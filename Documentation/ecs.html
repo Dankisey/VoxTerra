@@ -52,6 +52,7 @@ StatusFeature
 StatsFeature
 CombatEffectsFeature
 HealthFeature
+ProjectileRestFeature
 CharacterCapabilitiesFeature
 MobPerceptionFeature
 PackFeature
@@ -127,10 +128,10 @@ NetworkSyncFeature</code></pre>
     <p>Серверный <code>PersonalSpace</code> задаёт желаемый радиус вокруг моба из <code>MobSpeciesDefinition.PersonalSpaceRadius</code>. У Wolf он 0.8 м, у Bat — 0.6 м: центры одного вида стремятся к 1.6 м и 1.2 м. Физическая <code>CapsuleShape</code> сохраняет прежние габариты: Wolf 0.45 м радиуса / 1.25 м высоты, Bat 0.35 / 0.75 м. Габариты тела продолжают определять проходимость узких мест.</p>
     <p><code>SeparatePersonalSpacesSystem</code> выполняет один проход пар по NetworkId сразу после физического расталкивания. Пары состоят только из живых носителей PersonalSpace на пересекающейся высоте. Каждое тело получает общий бюджет 0.05 м за весь тик (1.5 м/с), а стены и все третьи живые капсулы ограничивают смещение. Velocity не меняется. В узком проходе личная дистанция может сжаться; отдельного назначения мест вокруг врага нет. <a href="replication.html#components">Клиент получает итоговое положение</a>.</p>
 
-    <h3 id="flight">Полёт к постоянной высоте</h3>
+    <h3 id="flight">Полёт на высоте пути</h3>
     <p><code>Flight</code> — серверный компонент обычной сущности моба: <code>TargetHeight</code>, <code>VerticalSpeed</code> и <code>VerticalAcceleration</code>. <code>MobSpeciesDefinition.Locomotion</code> выбирает Ground или Flying. При создании летающий моб поднимается на <code>HoverHeight</code> (у Bat 1.5 м); <code>FlyingSpawnPlacement</code> проверяет весь начальный путь воксельными столкновениями, включая потолок.</p>
-    <p>При <code>Flight &amp;&amp; CanMove</code> тот же <code>ApplyGravitySystem</code> вызывает <code>FlightStep.CalculateVerticalSpeed</code> (общий <code>HeightSeeker</code>): скорость и ускорение ограничены, торможение ведёт к постоянной высоте. Во время Stagger или смерти подъёмная сила отсутствует; живое прерванное тело падает через обычную гравитацию, <code>MoveWithVoxelCollisionSystem</code> и <code>MarkGroundedSystem</code>. Урона от падения пока нет. На тике конца Stagger CanMove возвращает подъём; Grounded может ещё оставаться true первый тик из-за щупа 0.02 м.</p>
-    <p>Полёт моба не входит в предсказание игрока и не реплицирует Flight. Зритель получает Transform, Grounded и действие; <a href="client.html#stagger">поза падения и опоры</a> использует их. По горизонтали обычная рулёжка ведёт моба по <a href="#navigation">воздушным отрезкам</a>. Высота пока фиксирована; следование изменяемому рельефу и обход препятствий в 3D остаются шагом 10 M7.</p>
+    <p>Рулёжка меняет <code>Flight.TargetHeight</code> по очередной воздушной точке. При <code>Flight &amp;&amp; CanMove</code> <code>ApplyGravitySystem</code> вызывает <code>FlightStep.CalculateVerticalSpeed</code> (общий <code>HeightSeeker</code>): скорость и ускорение ограничены, торможение ведёт к высоте пути. Во время Stagger или смерти подъёмная сила отсутствует; живое прерванное тело падает через обычную гравитацию и воксельные столкновения. Урона от падения пока нет. На тике конца Stagger CanMove возвращает подъём.</p>
+    <p>Путь следует доступной поверхности с <code>HoverHeight</code>, а рядом с живой целью доводится в локальном объёме; надбавку тела получает только цель у самого врага, ожидание задаёт свою высоту над врагом. Под навесом выбирается достижимый нижний уровень; частичный путь продолжается, а совпадение XZ ещё не означает прибытие. Полёт моба не входит в предсказание игрока и не реплицирует Flight. Зритель получает Transform, Grounded и действие; <a href="client.html#stagger">поза падения и опоры</a> использует их. Алгоритм и бюджет — <a href="server.html#mobs">воздушная навигация</a>.</p>
 
     <h3 id="swimming">Плавание</h3>
     <p><code>WaterDepth</code> считает воду над ступнями в столбе под серединой тела. Глубже 0.6 высоты тела (<code>SwimSettings.SwimDepthShare</code>) тело плывёт, мельче — идёт вброд как по суше. Состояние выводится из мира каждый тик; флаг <code>Swimming</code> — итог после перемещения: у моба его ставит <code>MarkSwimmingSystem</code> (только виду с <code>Swimmer</code>, неплавающий идёт по дну), у игрока — шаг владельца, и зрителю он едет репликатором.</p>
@@ -152,6 +153,7 @@ NetworkSyncFeature</code></pre>
     <div class="table-wrap"><table><thead><tr><th>Фича</th><th>Система</th><th>Что делает</th></tr></thead><tbody>
       <tr><td>Dodge</td><td><code>ApplyDodgeIframesSystem</code></td><td>Вешает статус кадров рывка на тике <code>ActionStartedAtTick + IframeStartTick</code>, до записи истории того же тика.</td></tr>
       <tr><td>Ability</td><td><code>EmitParryRepliesSystem</code></td><td>Выпускает отложенный на тик ответ парирования — набор эффектов атакующему.</td></tr>
+      <tr><td>Ability</td><td><code>EmitGliderHitRepliesSystem</code></td><td>Выпускает пилоту, задетому прямым уроном на раскрытом планере, набор <code>GlideSettings.HitEffects</code> (Stagger складывает планер).</td></tr>
     </tbody></table></div>
 
     <h3>StatusFeature и StatsFeature</h3>
@@ -172,18 +174,19 @@ NetworkSyncFeature</code></pre>
     <h3>CombatActionFeature</h3>
     <p>Удар катаны и способность — одно и то же боевое действие (<code>CombatActionDefinition</code>): фазы и инструкции «триггер + выбор целей + эффекты». Выпускает их одна система для всех.</p>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
-      <tr><td>0</td><td><code>ResolvePlayerHitboxesSystem</code></td><td>Player, CapsuleShape, Swimming, Glide</td><td><code>BodyHitbox</code> игрока: в воде и на планере лежачая форма, иначе стоячая</td></tr>
+      <tr><td>0</td><td><code>ResolvePlayerHitboxesSystem</code></td><td>Player, CapsuleShape, Swimming, Glide</td><td><code>BodyHitbox</code> игрока: коробки торса и головы, в воде и на планере опрокинутые вперёд</td></tr>
       <tr><td>1</td><td><code>RecordCombatHistorySystem</code></td><td>NetworkId, Position, Rotation, BodyHitbox (нет — CapsuleShape), Health, Dead, неуязвимость из статусов</td><td><code>CombatHistory</code> текущего тика с формой попадания</td></tr>
       <tr><td>2</td><td><code>TrackActionGroundContactSystem</code></td><td>Grounded, текущий запуск действия</td><td><code>ActionEventMemory</code>: отрыв и событие «приземлился»</td></tr>
-      <tr><td>3</td><td><code>FireActionInstructionsSystem</code></td><td>состояние действия (номер боевого действия), тик шага, триггеры инструкций, история поз, IWorld</td><td>эффекты через общий эмиттер; объём удара судит <code>StrikeVolumeJudge</code> с лаг-компенсацией, прочие выборы — <code>ActionTargetResolver</code>; <code>ActionHitRecord</code> для триггера «вся фаза»; событийные инструкции — после фазовых, «приземлился», затем «попал»</td></tr>
-      <tr><td>4</td><td><code>DestroyExpiredActionHitRecordsSystem</code></td><td>ActionHitRecord, текущий запуск действия источника</td><td>уничтожает устаревшие записи</td></tr>
+      <tr><td>3</td><td><code>AimMobRangedAttacksSystem</code></td><td>зафиксированная живая цель, BodyHitbox, Velocity, настройка упреждения и прицела по телу</td><td>MobAimPoint (точка и номер цели) на замахе и первом активном тике; выпущенная стрела больше не доводится</td></tr>
+      <tr><td>4</td><td><code>FireActionInstructionsSystem</code></td><td>состояние действия (номер боевого действия), тик шага, триггеры инструкций, история поз, IWorld</td><td>эффекты через общий эмиттер; объём удара судит <code>StrikeVolumeJudge</code> с лаг-компенсацией, прочие выборы — <code>ActionTargetResolver</code>; <code>ActionHitRecord</code> для триггера «вся фаза»; событийные инструкции — после фазовых, «приземлился», затем «попал»</td></tr>
+      <tr><td>5</td><td><code>DestroyExpiredActionHitRecordsSystem</code></td><td>ActionHitRecord, текущий запуск действия источника</td><td>уничтожает устаревшие записи</td></tr>
     </tbody></table></div>
 
     <h3>ProjectileFeature</h3>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Читает</th><th>Пишет</th></tr></thead><tbody>
       <tr><td>1</td><td><code>LaunchChargedShotsSystem</code></td><td>ActionState с ReleasedAtTick, инструкция с эффектом заряженного выстрела, Input, catalog, IWorld</td><td>Projectile-entity; при fast-forward — эффекты попадания</td></tr>
       <tr><td>2</td><td><code>SpawnRequestedProjectilesSystem</code></td><td>ProjectileSpawnRequest от эффекта боевого действия</td><td>Projectile-entity; снаряд игрока рождается в заявленном тике и догоняет историю</td></tr>
-      <tr><td>3</td><td><code>AdvanceProjectilesSystem</code></td><td>Projectile, Position, Velocity, цели, IWorld</td><td>Position/Velocity, эффекты попадания; уничтожает стрелу</td></tr>
+      <tr><td>3</td><td><code>AdvanceProjectilesSystem</code></td><td>Projectile, Position, Velocity, цели, IWorld</td><td>общий шаг воды, гравитации и потоков; раннее отражение либо эффекты контакта и ProjectileResting</td></tr>
     </tbody></table></div>
 
     <h3>ZoneFeature</h3>
@@ -196,10 +199,11 @@ NetworkSyncFeature</code></pre>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Условие/данные</th><th>Результат</th></tr></thead><tbody>
       <tr><td>1</td><td><code>ValidateDamageRequestsSystem</code></td><td>валидная величина, существующая живая цель, не будущий tick</td><td>ставит DamageValidated</td></tr>
       <tr><td>2</td><td><code>FilterDamageByPvPSystem</code></td><td>оба PvPEnabled, разные TeamId для player→player</td><td>ставит DamagePvPAccepted</td></tr>
-      <tr><td>2a</td><td><code>FilterParriedDamageSystem</code></td><td>окно парирования на тике удара</td><td>снимает пойманное окно, создаёт ответ, ставит DamageParried</td></tr>
+      <tr><td>2a</td><td><code>FilterParriedDamageSystem</code></td><td>окно парирования на тике удара</td><td>снимает пойманное окно; ближней атаке откладывает ответ, поздний контакт снаряда отражает целиком по batch; ставит DamageParried</td></tr>
       <tr><td>3</td><td><code>FilterInvulnerableDamageSystem</code></td><td>неуязвимость из статусов или уже проверенная история</td><td>ставит DamageAllowed</td></tr>
       <tr><td>4</td><td><code>ApplyDamageSystem</code></td><td>DamageAllowed, Health цели</td><td>Health, LastDamagedTick, combat mode, DamageApplied</td></tr>
       <tr><td>4a</td><td><code>ApplyLifestealSystem</code></td><td>применённый урон и открытое окно вампиризма источника</td><td>возвращает источнику долю нанесённого урона</td></tr>
+      <tr><td>4a</td><td><code>RequestGliderHitRepliesSystem</code></td><td>прямой применённый урон по пилоту раскрытого планера</td><td>один GliderHitReplyRequest на пилота; ответ выпускается следующим тиком</td></tr>
       <tr><td>4b</td><td><code>ApplyHealSystem</code></td><td>HealRequest и живая цель</td><td>Health, не поднимая мёртвых</td></tr>
       <tr><td>5</td><td><code>MarkDeadSystem</code></td><td>Health ≤ 0, нет Dead</td><td>Dead, death/respawn tick, нулевое движение/action</td></tr>
       <tr><td>6</td><td><code>RegenerateHealthSystem</code></td><td>жив, вне боя, прошла задержка</td><td>увеличивает Health</td></tr>
@@ -207,12 +211,15 @@ NetworkSyncFeature</code></pre>
       <tr><td>8</td><td><code>CleanupDamageRequestsSystem</code></td><td>все DamageRequest</td><td>уничтожает request-entities в Cleanup</td></tr>
     </tbody></table></div>
 
+    <h3>ProjectileRestFeature</h3>
+    <p><code>ExpireRestingProjectilesSystem</code> стоит после здоровья: завершает контакт, удаляет стрелы без срока покоя, истёкшие и лишние на теле. Смерть или удаление носителя также снимает его стрелы. Лимит влияет на картинку после каждого уже посчитанного попадания; <a href="combat.html#projectile-rest">срок и прикрепление</a> описаны в боевом контракте.</p>
+
     <h3>NetworkSyncFeature</h3>
     <div class="table-wrap"><table><thead><tr><th>#</th><th>Система</th><th>Из ECS</th><th>Во внешний мир</th></tr></thead><tbody>
       <tr><td>1</td><td><code>WriteEntityStateToTransformSystem</code></td><td>NetworkId, Position, Rotation</td><td>Transform сетевого объекта для NetworkTransform</td></tr>
-      <tr><td>2</td><td><code>SynchronizeProjectileVisualsSystem</code></td><td>Projectile-entities и bow release</td><td>ObserversRpc spawn/cancel косметической стрелы</td></tr>
+      <tr><td>2</td><td><code>SynchronizeProjectileVisualsSystem</code></td><td>Projectile-entities и bow release</td><td>reliable broadcast spawn/rest/cancel косметического снаряда через CombatVisualBroadcaster</td></tr>
       <tr><td>3</td><td><code>SynchronizeZoneVisualsSystem</code></td><td>Zone-entities</td><td>появление и исчезновение зоны</td></tr>
-      <tr><td>4</td><td><code>SendZonesToNewPlayersSystem</code></td><td>живые зоны, новые игроки</td><td>зона с остаточным сроком подключившемуся</td></tr>
+      <tr><td>4</td><td><code>SendZonesToNewPlayersSystem</code></td><td>живые зоны, застрявшие стрелы, новые игроки</td><td>самодостаточные снимки с остаточным сроком подключившемуся</td></tr>
       <tr><td>5</td><td><code>SynchronizeCombatFeedbackSystem</code></td><td>подтверждённый урон и парирование</td><td>разовые сообщения косметики</td></tr>
     </tbody></table></div>
     <p>Состояние сущностей для зрителей переносит отдельный <code>EntityReplicator</code> по компонентам с <code>[Replicated]</code>. После тика он отправляет изменившиеся значения и удаления, новому зрителю — полный набор. Системы и вью читают компоненты и не вызывают репликатор. Transform передаётся отдельно через NetworkTransform — см. <a href="replication.html">доставку состояния</a>.</p>

@@ -20,8 +20,9 @@ namespace _Project.Code.Server.Net.Systems
         {
             ZoneComponent state = zone.zone;
             ZoneDefinition definition = catalog.Definitions.ZoneById(state.DefinitionId);
+            bool isAlive = state.ExpiresAtTick > tick;
 
-            if (definition == null)
+            if (definition == null || isAlive == false)
             {
                 message = default;
 

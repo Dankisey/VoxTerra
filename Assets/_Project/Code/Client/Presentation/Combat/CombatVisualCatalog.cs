@@ -14,6 +14,7 @@ namespace _Project.Code.Client.Presentation.Combat
     {
         private const float MIN_LAUNCH_CATCH_UP_SECONDS = 0.05f;
         private const float MAX_LAUNCH_CATCH_UP_SECONDS = 0.5f;
+        private const float MAX_PREDICTED_HIT_WAIT_SECONDS = 1f;
 
         [Tooltip("Model of every projectile of the combat catalog.")]
         [SerializeField] private List<ProjectileVisual> _projectiles = new List<ProjectileVisual>();
@@ -21,6 +22,10 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("Seconds for a projectile to fly from the visible hand onto its arc.")]
         [Range(MIN_LAUNCH_CATCH_UP_SECONDS, MAX_LAUNCH_CATCH_UP_SECONDS)]
         [SerializeField] private float _launchCatchUpSeconds = 0.18f;
+
+        [Tooltip("Seconds your own arrow waits on the body it touched for the server to confirm the hit. Without an answer it flies on through that body.")]
+        [Range(0f, MAX_PREDICTED_HIT_WAIT_SECONDS)]
+        [SerializeField] private float _predictedHitWaitSeconds = 0.3f;
 
         [Tooltip("Look of every zone of the combat catalog.")]
         [SerializeField] private List<ZoneVisual> _zones = new List<ZoneVisual>();
@@ -38,6 +43,9 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>За сколько снаряд, вылетевший из видимой руки, садится на серверную дугу.</summary>
         public float LaunchCatchUpSeconds => _launchCatchUpSeconds;
+
+        /// <summary>Сколько своя стрела стоит у задетого на экране тела, ожидая серверного попадания.</summary>
+        public float PredictedHitWaitSeconds => _predictedHitWaitSeconds;
         public IReadOnlyList<ZoneVisual> Zones => _zones;
 
         /// <summary>Искры удавшегося парирования. Одни на всех: своего номера у парирования нет.</summary>

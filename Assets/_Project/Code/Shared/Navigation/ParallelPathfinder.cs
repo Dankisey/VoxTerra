@@ -86,8 +86,9 @@ namespace _Project.Code.Shared.Navigation
                 for (int earlier = 0; earlier < index && leader == NO_LEADER; earlier++)
                 {
                     bool isEarlierLeader = _leaders[earlier] == NO_LEADER;
+                    bool canShareTrail = queries[index].FollowsFlightSurface == false;
 
-                    if (isEarlierLeader && IsSameGroup(queries[earlier], queries[index]))
+                    if (canShareTrail && isEarlierLeader && IsSameGroup(queries[earlier], queries[index]))
                         leader = earlier;
                 }
 

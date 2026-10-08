@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
@@ -17,7 +19,7 @@ namespace _Project.Code.Server.Features.Mobs
 {
     /// <summary>Ставит существо или стаю в нескольких метрах перед игроком по его отладочному запросу.</summary>
     /// <remarks>
-    /// <b>Временный</b>: существует, чтобы проверить моба до спавна лагерями на шаге 9 вехи M7.
+    /// Проверяет отдельный тип моба вне естественного лагеря.
     /// Ставит первый подходящий вид из настроек на поверхность рельефа, мордой к игроку. Стая из 12
     /// начинает сеткой 4×3; после спавна её движение решает поведение. Дом — место появления каждого.
     /// </remarks>
@@ -73,8 +75,11 @@ namespace _Project.Code.Server.Features.Mobs
             if (canSpawn == false)
                 return;
 
-            bool needsPack = message.Request == MobDebugRequest.SpawnPackInFront || message.Request == MobDebugRequest.SpawnFlyingPackInFront;
-            bool isKnownRequest = needsPack || message.Request == MobDebugRequest.SpawnInFront || message.Request == MobDebugRequest.SpawnFlyingInFront;
+            bool needsPack = message.Request == MobDebugRequest.SpawnPackInFront
+                || message.Request == MobDebugRequest.SpawnFlyingPackInFront
+                || message.Request == MobDebugRequest.SpawnRangedPackInFront;
+            bool needsRanged = message.Request == MobDebugRequest.SpawnRangedInFront || message.Request == MobDebugRequest.SpawnRangedPackInFront;
+            bool isKnownRequest = needsPack || needsRanged || message.Request == MobDebugRequest.SpawnInFront || message.Request == MobDebugRequest.SpawnFlyingInFront;
 
             if (isKnownRequest == false)
                 return;
@@ -83,7 +88,7 @@ namespace _Project.Code.Server.Features.Mobs
 
             foreach (MobSpeciesDefinition candidate in species)
             {
-                bool isWantedSpecies = candidate != null && candidate.IsFlying == needsFlight;
+                bool isWantedSpecies = candidate != null && candidate.IsFlying == needsFlight && HasRangedAttack(candidate) == needsRanged;
 
                 if (isWantedSpecies == false)
                     continue;
@@ -95,6 +100,20 @@ namespace _Project.Code.Server.Features.Mobs
 
                 return;
             }
+        }
+
+        private static bool HasRangedAttack(MobSpeciesDefinition species)
+        {
+            if (species.Behaviour == null)
+                return false;
+
+            foreach (MobStateData state in species.Behaviour.States)
+            {
+                if (state.Activity is RangedAttackActivityData)
+                    return true;
+            }
+
+            return false;
         }
 
         /// <remarks>Перед игроком — по курсу взгляда: туда он смотрит и там ждёт существо.</remarks>

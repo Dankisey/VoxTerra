@@ -19,6 +19,9 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Tooltip("Bone the part is attached to.")]
         [SerializeField] private CreatureBone _bone = CreatureBone.Hips;
 
+        [Tooltip("Bone follows one bone. Fitted Humanoid Torso stretches one complete torso, including its belt and collar, between Hips and UpperChest.")]
+        [SerializeField] private CreaturePartBinding _binding;
+
         [Tooltip("Mesh drawn for this part. Its colour comes from the vertex colour times the tint.")]
         [SerializeField] private Mesh _mesh;
 
@@ -46,6 +49,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public string Name => _name;
         public CreatureBone Bone => _bone;
+        public CreaturePartBinding Binding => _binding;
         public Mesh Mesh => _mesh;
 
         /// <summary>Смещение от кости в осях существа, метры.</summary>
@@ -55,5 +59,12 @@ namespace _Project.Code.Client.Presentation.Creatures
         public Vector3 Rotation => _rotation;
 
         public Color Tint => _tint;
+
+        public CreaturePart WithBinding(CreaturePartBinding binding)
+        {
+            _binding = binding;
+
+            return this;
+        }
     }
 }

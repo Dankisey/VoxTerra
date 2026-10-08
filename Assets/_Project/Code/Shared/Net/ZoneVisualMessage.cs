@@ -1,3 +1,4 @@
+using FishNet.Broadcast;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Net
@@ -19,7 +20,7 @@ namespace _Project.Code.Shared.Net
     /// почему-то нет, всё равно нарисуется. Номер определения при этом тоже едет — по нему
     /// клиентский каталог выбирает, как область выглядит.
     /// </remarks>
-    public readonly struct ZoneVisualMessage
+    public readonly struct ZoneVisualMessage : IBroadcast
     {
         /// <summary>Номер, которым сервер различает свои зоны. Для отображения это просто ключ.</summary>
         public readonly uint Key;

@@ -936,7 +936,7 @@ namespace _Project.Code.Tests.Combat
             systems.Add(new CleanupCombatEffectRequestsSystem(_contexts));
             systems.Add(new ValidateDamageRequestsSystem(_contexts));
             systems.Add(new FilterDamageByPvPSystem(_contexts));
-            systems.Add(new FilterParriedDamageSystem(_contexts, _catalog));
+            systems.Add(new FilterParriedDamageSystem(_contexts, _world, _catalog));
             systems.Add(new FilterInvulnerableDamageSystem(_contexts, _catalog));
             systems.Add(new ApplyDamageSystem(_contexts, _catalog));
             systems.Add(new ApplyLifestealSystem(_contexts, _catalog));

@@ -21,7 +21,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
     {
         public const uint NO_TARGET = 0u;
 
-        public static void Emit(
+        public static uint Emit(
             GameContext game,
             CombatCatalogData definitions,
             ProjectileComponent projectile,
@@ -34,11 +34,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         )
         {
             float3 flightDirection = math.normalizesafe(velocity);
+            uint batchId = CombatEffectEmitter.NextBatchId(game);
             CombatEffectContext context = new CombatEffectContext(
                 projectile.SourceNetworkId,
                 CombatSourceKind.Projectile,
                 projectile.DefinitionId,
-                CombatEffectEmitter.NextBatchId(game),
+                batchId,
                 projectile.SpawnTick,
                 damageMultiplier,
                 position,
@@ -47,6 +48,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             );
 
             CombatEffectEmitter.Emit(game, definitions, definition.ImpactEffects, context, targetNetworkId);
+
+            return batchId;
         }
     }
 }

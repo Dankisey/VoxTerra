@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbd70e2d7c011264097c37e4dd67cdbb, type: 3}
+  m_Name: GoblinBowShot
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.CombatActionDefinition
+  _id: 302
+  _windupTicks: 36
+  _activeTicks: 3
+  _recoveryTicks: 30
+  _finishTicks: 21
+  _pressRules:
+  - rid: 7081369620390609050
+  _holdRules: []
+  _releaseRules: []
+  _isUsableInWater: 0
+  _instructions:
+  - _trigger:
+      rid: 7081369620390609051
+    _targeting:
+      rid: 7081369620390609052
+    _effects:
+    - rid: 7081369620390609053
+  references:
+    version: 2
+    RefIds:
+    - rid: 7081369620390609050
+      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data: 
+    - rid: 7081369620390609051
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 7081369620390609052
+      type: {class: TrackedProjectileCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _projectile: {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
+        _leadShare: 1
+        _maxLeadTicks: 60
+        _headAimChance: 0.5
+        _aimOffsetShare: 0.7
+    - rid: 7081369620390609053
+      type: {class: SpawnProjectileCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      data:
+        _projectile: {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}

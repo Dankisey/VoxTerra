@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Net;
 
@@ -19,19 +18,20 @@ namespace _Project.Code.Server.Net.Systems
         private readonly List<GameEntity> _shooterBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly HashSet<ulong> _currentKeys = new();
         private readonly HashSet<ulong> _knownKeys = new();
+        private readonly HashSet<ulong> _knownRestingKeys = new();
         private readonly List<ulong> _removedKeys = new(INITIAL_BUFFER_CAPACITY);
-        private readonly Comparison<GameEntity> _byProjectileKey = CompareProjectileKeys;
+        private readonly Comparison<GameEntity> _byProjectileKey = ProjectileVisualMessageBuilder.CompareKeys;
         private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
         private readonly GameContext _game;
-        private readonly NetworkObjectRegistry _objects;
+        private readonly ICombatVisualSender _sender;
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _projectiles;
         private readonly IGroup<GameEntity> _shooters;
 
-        public SynchronizeProjectileVisualsSystem(Contexts contexts, NetworkObjectRegistry objects, CombatCatalog catalog)
+        public SynchronizeProjectileVisualsSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog)
         {
             _game = contexts.game;
-            _objects = objects;
+            _sender = sender;
             _catalog = catalog;
             _projectiles = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Projectile, GameMatcher.Position, GameMatcher.Velocity));
             _shooters = _game.GetGroup(GameMatcher.AllOf(GameMatcher.NetworkId, GameMatcher.CombatActionState, GameMatcher.Input));
@@ -47,7 +47,10 @@ namespace _Project.Code.Server.Net.Systems
             _currentKeys.Clear();
 
             foreach (GameEntity projectile in projectiles)
+            {
                 AnnounceIfNew(projectile, tick);
+                AnnounceRestIfNew(projectile, tick);
+            }
 
             foreach (GameEntity shooter in shooters)
                 CancelPredictedWithoutProjectile(shooter);
@@ -63,22 +66,28 @@ namespace _Project.Code.Server.Net.Systems
 
             bool isNew = _knownKeys.Add(key);
 
-            if (isNew == false || _objects.TryGetBridge(state.SourceNetworkId, out PlayerNetworkBridge bridge) == false)
+            if (isNew == false)
                 return;
 
-            float gravity = GravityOf(state.DefinitionId);
-            float lifetimeSeconds = RemainingSeconds(state.LifetimeEndsAtTick, tick);
-            ProjectileVisualMessage message = new(
-                state.SourceNetworkId,
-                state.PredictionKey,
-                state.DefinitionId,
-                projectile.position.Value,
-                projectile.velocity.Value,
-                gravity,
-                lifetimeSeconds
-            );
+            ProjectileVisualMessage message = ProjectileVisualMessageBuilder.Build(projectile, _catalog, tick);
 
-            bridge.BroadcastProjectileSpawn(message);
+            _sender.BroadcastProjectile(message);
+        }
+
+        private void AnnounceRestIfNew(GameEntity projectile, uint tick)
+        {
+            ProjectileComponent state = projectile.projectile;
+            ulong key = KeyOf(state.SourceNetworkId, state.PredictionKey);
+            bool isKnown = _knownRestingKeys.Contains(key);
+
+            if (isKnown)
+                return;
+
+            if (ProjectileVisualMessageBuilder.TryBuildRest(_game, projectile, tick, out ProjectileRestMessage message) == false)
+                return;
+
+            _knownRestingKeys.Add(key);
+            _sender.RestProjectile(message);
         }
 
         /// <remarks>
@@ -103,8 +112,8 @@ namespace _Project.Code.Server.Net.Systems
             uint shooterNetworkId = shooter.networkId.Value;
             bool hasProjectile = _currentKeys.Contains(KeyOf(shooterNetworkId, predictionKey));
 
-            if (hasProjectile == false && _objects.TryGetBridge(shooterNetworkId, out PlayerNetworkBridge bridge))
-                bridge.BroadcastProjectileCancel(shooterNetworkId, predictionKey);
+            if (hasProjectile == false)
+                _sender.CancelProjectile(new ProjectileCancelMessage(shooterNetworkId, predictionKey));
         }
 
         private void CancelRemovedProjectiles()
@@ -124,34 +133,11 @@ namespace _Project.Code.Server.Net.Systems
                 uint sourceNetworkId = (uint)(key >> SOURCE_KEY_SHIFT);
                 uint predictionKey = (uint)key;
 
-                if (_objects.TryGetBridge(sourceNetworkId, out PlayerNetworkBridge bridge))
-                    bridge.BroadcastProjectileCancel(sourceNetworkId, predictionKey);
+                _sender.CancelProjectile(new ProjectileCancelMessage(sourceNetworkId, predictionKey));
 
                 _knownKeys.Remove(key);
+                _knownRestingKeys.Remove(key);
             }
-        }
-
-        private float GravityOf(ushort definitionId)
-        {
-            ProjectileDefinition definition = _catalog.Definitions.ProjectileById(definitionId);
-
-            return definition?.Gravity ?? 0f;
-        }
-
-        private static float RemainingSeconds(uint lifetimeEndsAtTick, uint tick)
-        {
-            bool isAlive = lifetimeEndsAtTick > tick;
-
-            return isAlive ? (lifetimeEndsAtTick - tick) * SimulationTime.TICK_DELTA : 0f;
-        }
-
-        private static int CompareProjectileKeys(GameEntity left, GameEntity right)
-        {
-            ProjectileComponent leftState = left.projectile;
-            ProjectileComponent rightState = right.projectile;
-            int bySource = leftState.SourceNetworkId.CompareTo(rightState.SourceNetworkId);
-
-            return bySource != 0 ? bySource : leftState.PredictionKey.CompareTo(rightState.PredictionKey);
         }
 
         private static ulong KeyOf(uint sourceNetworkId, uint predictionKey)

@@ -11,6 +11,7 @@ using _Project.Code.Shared.Net;
 using FishNet.Component.Transforming;
 using FishNet.Managing.Object;
 using FishNet.Object;
+using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -69,12 +70,9 @@ namespace _Project.Code.Editor.Mobs
         private const float NO_JUMP = 0f;
         private const int BAT_PACK_ATTACK_LIMIT = 5;
 
-        // Мышь по модели: крылья ±1.53 м поперёк курса, тело на 0.03–0.56 м над ступнями (замер 2026-10-05).
-        private const float BAT_HITBOX_RADIUS = 0.35f;
-        private const float BAT_HITBOX_LENGTH = 2.4f;
-        private const float BAT_HITBOX_CENTER_HEIGHT = 0.3f;
-        private const float BAT_HITBOX_FORWARD_OFFSET = 0f;
-        private const bool ACROSS_BODY = true;
+        // Коробки мыши по модели Winged в позе покоя (замер 2026-10-07); крылья в попадание не входят.
+        private static readonly BodyBox _batTorsoBox = new BodyBox(new float3(0f, 0.3125f, 0f), new float3(0.28125f, 0.25f, 0.5f));
+        private static readonly BodyBox _batHeadBox = new BodyBox(new float3(0f, 0.40625f, 0.375f), new float3(0.34375f, 0.3125f, 0.28125f));
         private const int WALKER_FALL_BLOCKS = 3;
         private const int WALKER_JUMP_BLOCKS = 3;
 
@@ -112,6 +110,7 @@ namespace _Project.Code.Editor.Mobs
             MobBehaviourDefinition wolfBehaviour = LoadOrCreateWolfBehaviour();
             wolf.ApplyBehaviourForAuthoring(wolfBehaviour);
             bat.ApplyBehaviourForAuthoring(wolfBehaviour);
+            GoblinGameplayContentBuilder.Create(settings, visuals, wolf.PathSettings);
 
             // Создание ассета поведения сохраняет изменённые ассеты: виды надо пометить заново, иначе ссылка не запишется.
             EditorUtility.SetDirty(wolf);
@@ -180,9 +179,10 @@ namespace _Project.Code.Editor.Mobs
                 bat.ApplyBodyForAuthoring(BAT_RADIUS, BAT_HEIGHT);
                 bat.ApplyPersonalSpaceForAuthoring(BAT_PERSONAL_SPACE_RADIUS);
                 bat.ApplyFlightForAuthoring(BAT_HOVER_HEIGHT, BAT_VERTICAL_SPEED, BAT_VERTICAL_ACCELERATION);
+                bat.ApplyFlightNavigationForAuthoring(FlightNavigationSettings.Default);
                 bat.ApplyJumpSpeedForAuthoring(NO_JUMP);
                 bat.WithPackAttackLimit(BAT_PACK_ATTACK_LIMIT);
-                bat.ApplyLyingHitboxForAuthoring(BAT_HITBOX_RADIUS, BAT_HITBOX_LENGTH, BAT_HITBOX_CENTER_HEIGHT, BAT_HITBOX_FORWARD_OFFSET, ACROSS_BODY);
+                bat.ApplyHitboxForAuthoring(_batTorsoBox, _batHeadBox);
                 AssetDatabase.CreateAsset(bat, BAT_PATH);
             }
 

@@ -18,18 +18,18 @@ namespace _Project.Code.Server.Net.Systems
 
         private readonly List<GameEntity> _zoneBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly HashSet<uint> _currentKeys = new();
-        private readonly Dictionary<uint, uint> _ownersByKey = new();
+        private readonly HashSet<uint> _knownKeys = new();
         private readonly List<uint> _removedKeys = new(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _byCreationIndex = (left, right) => left.creationIndex.CompareTo(right.creationIndex);
         private readonly GameContext _game;
-        private readonly NetworkObjectRegistry _objects;
+        private readonly ICombatVisualSender _sender;
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _zones;
 
-        public SynchronizeZoneVisualsSystem(Contexts contexts, NetworkObjectRegistry objects, CombatCatalog catalog)
+        public SynchronizeZoneVisualsSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog)
         {
             _game = contexts.game;
-            _objects = objects;
+            _sender = sender;
             _catalog = catalog;
             _zones = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Zone, GameMatcher.Position));
         }
@@ -50,23 +50,22 @@ namespace _Project.Code.Server.Net.Systems
         private void AnnounceIfNew(GameEntity zone, uint tick)
         {
             uint key = ZoneVisualMessageBuilder.KeyOf(zone);
-            uint ownerNetworkId = zone.zone.OwnerNetworkId;
             _currentKeys.Add(key);
 
-            if (_ownersByKey.TryAdd(key, ownerNetworkId) == false)
+            bool isKnown = _knownKeys.Contains(key);
+
+            if (isKnown || ZoneVisualMessageBuilder.TryBuild(zone, _catalog, tick, out ZoneVisualMessage message) == false)
                 return;
 
-            bool hasOwnerBridge = _objects.TryGetBridge(ownerNetworkId, out PlayerNetworkBridge bridge);
-
-            if (hasOwnerBridge && ZoneVisualMessageBuilder.TryBuild(zone, _catalog, tick, out ZoneVisualMessage message))
-                bridge.BroadcastZoneSpawn(message);
+            _knownKeys.Add(key);
+            _sender.BroadcastZone(message);
         }
 
         private void AnnounceRemovedZones()
         {
             _removedKeys.Clear();
 
-            foreach (uint key in _ownersByKey.Keys)
+            foreach (uint key in _knownKeys)
             {
                 if (_currentKeys.Contains(key) == false)
                     _removedKeys.Add(key);
@@ -76,10 +75,8 @@ namespace _Project.Code.Server.Net.Systems
 
             foreach (uint key in _removedKeys)
             {
-                if (_objects.TryGetBridge(_ownersByKey[key], out PlayerNetworkBridge bridge))
-                    bridge.BroadcastZoneRemoved(key);
-
-                _ownersByKey.Remove(key);
+                _sender.RemoveZone(new ZoneRemovedMessage(key));
+                _knownKeys.Remove(key);
             }
         }
     }

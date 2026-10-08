@@ -10,6 +10,7 @@ paths:
   - "**/*Catalog*.cs"
   - "Assets/_Project/Code/Editor/Combat/**"
   - "Assets/_Project/Code/Editor/Characters/**"
+  - "Assets/_Project/Code/Editor/Mobs/GoblinGameplayContentBuilder.cs"
 ---
 
 # Конфиги и каталоги

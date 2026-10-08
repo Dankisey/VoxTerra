@@ -143,8 +143,10 @@ namespace _Project.Code.Tests.Combat
             float3 position = launch.Position;
             float3 velocity = launch.Velocity;
 
+            int straightTicks = ProjectileFall.StraightTicksOf(_knife, math.length(velocity));
+
             for (uint tick = 0u; tick < lateTicks; tick++)
-                ProjectileMotion.MoveThroughVoxels(_world, _knife, ref position, ref velocity, out _);
+                ProjectileMotion.MoveThroughVoxels(_world, _knife, tick >= straightTicks, ref position, ref velocity, out _);
 
             Assert.That(serverKnife.projectile.SpawnTick, Is.EqualTo(COMMAND_TICK));
             Assert.That(serverKnife.position.Value, Is.EqualTo(position));

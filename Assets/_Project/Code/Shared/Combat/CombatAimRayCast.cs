@@ -43,11 +43,40 @@ namespace _Project.Code.Shared.Combat
             return TryHitBox(ray, minimum, maximum, maxDistance, out distance);
         }
 
+        /// <summary>Отрезок луча внутри коробки зоны, повёрнутой вокруг вертикали (<see cref="CombatHitShape.YawBox"/>).</summary>
+        /// <remarks>
+        /// Луч переводится в оси коробки и проходит обычный slab-тест: так прицел упирается в ту же
+        /// коробку, по которой судят попадание, а не в описанную вокруг неё коробку по осям мира,
+        /// у которой у повёрнутого тела пустые углы. Луч, начавшийся внутри, входит на нулевом расстоянии.
+        /// </remarks>
+        public static bool TryCrossYawBox(CombatAimRay ray, CombatHitShape box, float maxDistance, out float entry, out float exit)
+        {
+            quaternion toBox = quaternion.RotateY(-box.Yaw);
+            float3 origin = math.mul(toBox, ray.Origin - box.Position);
+            float3 direction = math.mul(toBox, ray.Direction);
+            CombatAimRay localRay = new CombatAimRay(origin, direction);
+
+            return TryCrossBox(localRay, -box.HalfSize, box.HalfSize, maxDistance, out entry, out exit);
+        }
+
         /// <summary>Пересечение луча с коробкой по осям мира, заданной углами: slab-тест.</summary>
         /// <remarks>Коробка лежачей формы попадания вписывает её целиком — для выбора точки прицела этого хватает.</remarks>
         public static bool TryHitBox(CombatAimRay ray, float3 minimum, float3 maximum, float maxDistance, out float distance)
         {
-            distance = 0f;
+            return TryCrossBox(ray, minimum, maximum, maxDistance, out distance, out _);
+        }
+
+        private static bool TryCrossBox(
+            CombatAimRay ray,
+            float3 minimum,
+            float3 maximum,
+            float maxDistance,
+            out float entry,
+            out float exit
+        )
+        {
+            entry = 0f;
+            exit = 0f;
 
             float near = 0f;
             float far = maxDistance;
@@ -69,20 +98,21 @@ namespace _Project.Code.Shared.Combat
                 }
 
                 float inverse = 1f / direction;
-                float entry = (minimum[axis] - origin) * inverse;
-                float exit = (maximum[axis] - origin) * inverse;
+                float slabEntry = (minimum[axis] - origin) * inverse;
+                float slabExit = (maximum[axis] - origin) * inverse;
 
-                if (entry > exit)
-                    (entry, exit) = (exit, entry);
+                if (slabEntry > slabExit)
+                    (slabEntry, slabExit) = (slabExit, slabEntry);
 
-                near = math.max(near, entry);
-                far = math.min(far, exit);
+                near = math.max(near, slabEntry);
+                far = math.min(far, slabExit);
 
                 if (near > far)
                     return false;
             }
 
-            distance = near;
+            entry = near;
+            exit = far;
 
             return true;
         }

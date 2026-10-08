@@ -62,6 +62,18 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public ushort EffectSetId;
     }
 
+    /// <summary>Пилота раскрытого планера задело прямым уроном: следующим тиком он получает эффекты попадания планера.</summary>
+    /// <remarks>
+    /// Урон списывается ниже процессоров эффектов, поэтому ответ откладывается, как ответ парирования.
+    /// Набор эффектов задаёт GlideSettings; прерывание само складывает планер. Уничтожает запрос тот, кто выпускает.
+    /// </remarks>
+    [Game]
+    public sealed class GliderHitReplyRequestComponent : IComponent
+    {
+        public uint PilotNetworkId;
+        public uint AttackerNetworkId;
+    }
+
     /// <summary>Тик удара, который поймало окно парирования; ноль — не ловило ни разу.</summary>
     /// <remarks>
     /// Пойманный удар снимает окно, и срок в мосту обнуляется тем же тиком. Предсказание, которое

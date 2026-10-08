@@ -163,6 +163,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 errors.Add(owner + ": номер повторяется");
 
             ValidateBody(species, owner, errors);
+            ValidateHitbox(species, owner, errors);
             ValidateFlight(species, owner, errors);
             ValidatePack(species, owner, errors);
             bool hasValidPersonalSpace = species.PersonalSpaceRadius >= 0f && species.PersonalSpaceRadius < float.PositiveInfinity;
@@ -247,6 +248,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 errors.Add(owner + ": реальное тело не помещается в типовую коробку");
         }
 
+        private static void ValidateHitbox(MobSpeciesDefinition species, string owner, List<string> errors)
+        {
+            BodyHitbox hitbox = species.Hitbox;
+            bool isHeadOff = hitbox.Head.Size.Equals(float3.zero);
+
+            if (IsValidBox(hitbox.Torso) == false)
+                errors.Add(owner + ": коробка торса должна иметь конечный центр и положительные размеры");
+
+            if (isHeadOff == false && IsValidBox(hitbox.Head) == false)
+                errors.Add(owner + ": коробка головы должна иметь конечный центр и положительные размеры либо нулевой размер");
+        }
+
+        private static bool IsValidBox(BodyBox box)
+        {
+            bool hasFiniteCenter = math.all(math.isfinite(box.Center));
+            bool hasPositiveSize = IsPositiveFinite(box.Size.x) && IsPositiveFinite(box.Size.y) && IsPositiveFinite(box.Size.z);
+
+            return hasFiniteCenter && hasPositiveSize;
+        }
+
         private static void ValidateFlight(MobSpeciesDefinition species, string owner, List<string> errors)
         {
             bool isKnownLocomotion = species.Locomotion == MobLocomotion.Ground || species.Locomotion == MobLocomotion.Flying;
@@ -265,6 +286,28 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
             if (IsPositiveFinite(species.VerticalAcceleration) == false)
                 errors.Add(owner + ": вертикальное ускорение полёта должно быть положительным конечным числом");
+
+            FlightNavigationSettings flight = species.FlightNavigation;
+            bool hasSurfaceLimits = flight.SurfaceRiseBlocks > 0 && flight.SurfaceDropBlocks > 0 && flight.SurfaceSearchDepth > 0;
+
+            if (hasSurfaceLimits == false)
+                errors.Add(owner + ": пределы поиска поверхности полёта должны быть положительными");
+
+            bool hasClearance = IsPositiveFinite(flight.GroundClearance) && flight.GroundClearance <= species.HoverHeight;
+
+            if (hasClearance == false)
+                errors.Add(owner + ": зазор полёта должен быть положительным и не превышать высоту зависания");
+
+            bool hasLocalRadius = IsPositiveFinite(flight.LocalRadius) && flight.LocalRadius >= 1f;
+
+            if (hasLocalRadius == false)
+                errors.Add(owner + ": радиус ближнего полёта должен быть конечным и не меньше блока");
+
+            bool hasHeightOffset = math.isfinite(flight.GoalHeightOffset);
+            bool hasTolerance = IsPositiveFinite(flight.LevelTolerance) && flight.LevelTolerance <= flight.GroundClearance;
+
+            if (hasHeightOffset == false || hasTolerance == false)
+                errors.Add(owner + ": высота у цели должна быть конечной, допуск положительным и не больше зазора полёта");
         }
 
         /// <remarks>

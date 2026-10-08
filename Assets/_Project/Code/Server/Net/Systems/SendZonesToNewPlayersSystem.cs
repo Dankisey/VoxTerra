@@ -6,7 +6,7 @@ using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Server.Net.Systems
 {
-    /// <summary>Досылает уже стоящие зоны игрокам, подключившимся после их появления.</summary>
+    /// <summary>Досылает уже стоящие зоны и застрявшие снаряды подключившимся игрокам.</summary>
     /// <remarks>
     /// Новый — тот, кого система не видела раньше. Мост может быть ещё не готов: тогда игрок
     /// не запоминается и получит досылку следующим тиком. Ушедшие вычёркиваются, чтобы
@@ -18,23 +18,29 @@ namespace _Project.Code.Server.Net.Systems
 
         private readonly List<GameEntity> _zoneBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly List<GameEntity> _playerBuffer = new(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _projectileBuffer = new(INITIAL_BUFFER_CAPACITY);
         private readonly HashSet<uint> _knownPlayers = new();
         private readonly List<uint> _leftPlayers = new(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _byCreationIndex = (left, right) => left.creationIndex.CompareTo(right.creationIndex);
         private readonly Comparison<GameEntity> _byNetworkId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
+        private readonly Comparison<GameEntity> _byProjectileKey = ProjectileVisualMessageBuilder.CompareKeys;
         private readonly GameContext _game;
-        private readonly NetworkObjectRegistry _objects;
+        private readonly ICombatVisualSender _sender;
         private readonly CombatCatalog _catalog;
         private readonly IGroup<GameEntity> _zones;
         private readonly IGroup<GameEntity> _players;
+        private readonly IGroup<GameEntity> _restingProjectiles;
 
-        public SendZonesToNewPlayersSystem(Contexts contexts, NetworkObjectRegistry objects, CombatCatalog catalog)
+        public SendZonesToNewPlayersSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog)
         {
             _game = contexts.game;
-            _objects = objects;
+            _sender = sender;
             _catalog = catalog;
             _zones = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Zone, GameMatcher.Position));
             _players = _game.GetGroup(GameMatcher.AllOf(GameMatcher.Player, GameMatcher.NetworkId));
+            _restingProjectiles = _game.GetGroup(GameMatcher.AllOf(
+                GameMatcher.Projectile, GameMatcher.ProjectileResting, GameMatcher.Position, GameMatcher.Velocity
+            ));
         }
 
         public void Execute()
@@ -42,28 +48,44 @@ namespace _Project.Code.Server.Net.Systems
             uint tick = (uint)_game.simulationTick.Value;
             List<GameEntity> zones = _zones.GetEntities(_zoneBuffer);
             List<GameEntity> players = _players.GetEntities(_playerBuffer);
+            List<GameEntity> projectiles = _restingProjectiles.GetEntities(_projectileBuffer);
             zones.Sort(_byCreationIndex);
             players.Sort(_byNetworkId);
+            projectiles.Sort(_byProjectileKey);
             ForgetLeftPlayers();
 
             foreach (GameEntity player in players)
-                SendZonesIfNew(player.networkId.Value, zones, tick);
+                SendVisualsIfNew(player.networkId.Value, zones, projectiles, tick);
         }
 
-        private void SendZonesIfNew(uint networkId, List<GameEntity> zones, uint tick)
+        private void SendVisualsIfNew(uint networkId, List<GameEntity> zones, List<GameEntity> projectiles, uint tick)
         {
             bool isKnown = _knownPlayers.Contains(networkId);
 
-            if (isKnown || _objects.TryGetBridge(networkId, out PlayerNetworkBridge bridge) == false)
-                return;
+            bool canSend = _sender.CanSendToPlayer(networkId);
 
-            _knownPlayers.Add(networkId);
+            if (isKnown || canSend == false)
+                return;
 
             foreach (GameEntity zone in zones)
             {
-                if (ZoneVisualMessageBuilder.TryBuild(zone, _catalog, tick, out ZoneVisualMessage message))
-                    bridge.SendZoneSnapshot(message);
+                if (ZoneVisualMessageBuilder.TryBuild(zone, _catalog, tick, out ZoneVisualMessage message) == false)
+                    continue;
+
+                if (_sender.TrySendZoneSnapshot(networkId, message) == false)
+                    return;
             }
+
+            foreach (GameEntity projectile in projectiles)
+            {
+                if (ProjectileVisualMessageBuilder.TryBuildRest(_game, projectile, tick, out ProjectileRestMessage rest) == false)
+                    continue;
+
+                if (_sender.TrySendProjectileRestSnapshot(networkId, rest) == false)
+                    return;
+            }
+
+            _knownPlayers.Add(networkId);
         }
 
         private void ForgetLeftPlayers()
@@ -72,7 +94,7 @@ namespace _Project.Code.Server.Net.Systems
 
             foreach (uint networkId in _knownPlayers)
             {
-                bool hasLeft = _objects.TryGetBridge(networkId, out PlayerNetworkBridge _) == false;
+                bool hasLeft = _sender.CanSendToPlayer(networkId) == false;
 
                 if (hasLeft)
                     _leftPlayers.Add(networkId);

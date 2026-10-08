@@ -25,6 +25,7 @@ namespace _Project.Code.Client.Presentation.Camera
 
         private readonly List<VisibleCharacter> _characters = new(INITIAL_CAPACITY);
         private readonly List<ICombatantView> _combatants = new(INITIAL_CAPACITY);
+        private readonly CrosshairTargetFinder _targets = new();
         private readonly Comparison<VisibleCharacter> _byNetworkId = (left, right) => left.NetworkId.CompareTo(right.NetworkId);
         private readonly IWorld _world;
         private readonly CombatantViews _views;
@@ -48,7 +49,7 @@ namespace _Project.Code.Client.Presentation.Camera
             CombatAimRay ray = new CombatAimRay(cameraPosition, LookDirection.Of(yaw, pitch));
             CollectVisibleCharacters();
 
-            return CrosshairTargetFinder.Find(_world, ray, ClaimedAimPoint.MAX_DISTANCE, _characters);
+            return _targets.Find(_world, ray, ClaimedAimPoint.MAX_DISTANCE, _characters);
         }
 
         /// <remarks>
@@ -71,8 +72,7 @@ namespace _Project.Code.Client.Presentation.Camera
                 GameEntity entity = _game.GetEntityWithNetworkId(view.NetworkId);
                 float3 feet = view.VisibleFeetPosition;
                 BodyHitbox hitbox = HitboxOf(entity, view.Shape);
-                hitbox.BoundsOf(feet, BodyHitboxFinder.RotationOf(entity), out float3 minimum, out float3 maximum);
-                _characters.Add(new VisibleCharacter(view.NetworkId, minimum, maximum));
+                _characters.Add(new VisibleCharacter(view.NetworkId, hitbox, feet, BodyHitboxFinder.RotationOf(entity)));
             }
 
             _characters.Sort(_byNetworkId);

@@ -42,11 +42,28 @@ namespace _Project.Code.Client.Presentation.Mobs
             return false;
         }
 
+        public bool TryGetBow(ushort speciesId, out MobBowVisual bow)
+        {
+            foreach (MobVisual visual in _visuals)
+            {
+                if (visual == null || MobSpeciesDefinition.IdOf(visual.Species) != speciesId)
+                    continue;
+
+                bow = visual.Bow;
+
+                return bow != null;
+            }
+
+            bow = null;
+
+            return false;
+        }
+
         /// <summary>Надевает виду тело, заменяя прежнее. Только для авторинга.</summary>
-        public void ApplyVisualForAuthoring(MobSpeciesDefinition species, CreatureSpecies body)
+        public void ApplyVisualForAuthoring(MobSpeciesDefinition species, CreatureSpecies body, MobBowVisual bow = null)
         {
             _visuals.RemoveAll(visual => visual == null || visual.Species == species);
-            _visuals.Add(new MobVisual(species, body));
+            _visuals.Add(new MobVisual(species, body, bow));
         }
     }
 
@@ -59,18 +76,23 @@ namespace _Project.Code.Client.Presentation.Mobs
         [Tooltip("Body this kind wears: rig, parts and gaits.")]
         [SerializeField] private CreatureSpecies _body;
 
+        [Tooltip("Optional bow for a humanoid archer. Empty for creatures that attack with their body.")]
+        [SerializeField] private MobBowVisual _bow;
+
         public MobVisual()
         {
         }
 
-        public MobVisual(MobSpeciesDefinition species, CreatureSpecies body)
+        public MobVisual(MobSpeciesDefinition species, CreatureSpecies body, MobBowVisual bow = null)
         {
             _species = species;
             _body = body;
+            _bow = bow;
         }
 
         public MobSpeciesDefinition Species => _species;
         public CreatureSpecies Body => _body;
+        public MobBowVisual Bow => _bow;
     }
 
     /// <remarks>

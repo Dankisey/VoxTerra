@@ -53,6 +53,8 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         private static void ValidateParts(CreatureSpecies species, string title, List<string> errors)
         {
+            int fittedTorsos = 0;
+
             foreach (CreaturePart part in species.Parts)
             {
                 string partTitle = title + ", часть " + part.Name;
@@ -62,7 +64,26 @@ namespace _Project.Code.Client.Presentation.Creatures
 
                 if (species.Rig.HasSlot(part.Bone) == false)
                     errors.Add(partTitle + ": кости " + part.Bone + " у арматуры нет");
+
+                if (part.Binding == CreaturePartBinding.FittedHumanoidTorso)
+                {
+                    fittedTorsos++;
+                    bool hasTorsoBones = part.Bone == CreatureBone.Hips && species.Rig.HasSlot(CreatureBone.UpperChest);
+
+                    if (hasTorsoBones == false)
+                        errors.Add(partTitle + ": цельному гуманоидному торсу нужны Hips и UpperChest");
+
+                    bool hasBoneOffset = part.Offset != UnityEngine.Vector3.zero || part.Rotation != UnityEngine.Vector3.zero;
+
+                    if (hasBoneOffset)
+                        errors.Add(partTitle + ": цельный торс задаётся от Hips без смещения и поворота кости");
+                }
+                else if (part.Binding != CreaturePartBinding.Bone)
+                    errors.Add(partTitle + ": неизвестное крепление части");
             }
+
+            if (fittedTorsos > 1)
+                errors.Add(title + ": цельный гуманоидный торс должен быть один");
         }
 
         /// <remarks>Крылья без настроек взмаха просто висят расправленными, а настройки без крыльев не делают ничего.</remarks>

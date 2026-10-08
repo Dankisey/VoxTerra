@@ -19,6 +19,9 @@ namespace _Project.Code.Shared.Navigation
         Climb = 4,
 
         /// <summary>Прыжком на уступ выше ступени: с места клетки перед ним.</summary>
-        JumpUp = 5
+        JumpUp = 5,
+
+        /// <summary>Воздушная точка: высота проверяется вместе с горизонталью.</summary>
+        Fly = 6
     }
 }

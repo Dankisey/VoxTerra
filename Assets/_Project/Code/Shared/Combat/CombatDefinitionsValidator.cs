@@ -82,6 +82,16 @@ namespace _Project.Code.Shared.Combat
             if (hasInvalidFlight)
                 errors.Add(owner + ": скорость и радиус не могут быть отрицательными, а срок жизни и подшаг обязаны быть больше нуля");
 
+            bool hasInvalidRest = projectile.RestTicks < 0 || projectile.MaxRestingOnBody < 1;
+            bool hasInvalidAirflow = projectile.UpdraftAcceleration < 0f || projectile.UpdraftRiseSpeed < 0f
+                || float.IsFinite(projectile.UpdraftAcceleration) == false || float.IsFinite(projectile.UpdraftRiseSpeed) == false;
+
+            if (hasInvalidRest || hasInvalidAirflow)
+                errors.Add(owner + ": неверный срок, лимит застрявших снарядов или реакция на поток");
+
+            if (float.IsFinite(projectile.ParrySpeedShare) == false || projectile.ParrySpeedShare <= 0f || projectile.ParrySpeedShare > 1f)
+                errors.Add(owner + ": доля скорости после парирования должна быть больше нуля и не больше единицы");
+
             CombatEffectsValidator.ValidateRequired(projectile.ImpactEffects, owner, knownIds, errors);
         }
 

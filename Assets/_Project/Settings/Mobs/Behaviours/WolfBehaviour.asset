@@ -182,6 +182,7 @@ MonoBehaviour:
       data:
         _speedShare: 1
         _stopDistance: 1.2
+        _flyingStopDistance: 0.3
     - rid: 7081369576236908761
       type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
@@ -200,6 +201,7 @@ MonoBehaviour:
       type: {class: TargetOutOfReachConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
         _isInverted: 0
+        _onlyWhenUnseen: 0
     - rid: 7081369576236908765
       type: {class: AttackActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
       data:
@@ -286,6 +288,7 @@ MonoBehaviour:
       type: {class: WaitForAttackActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
       data:
         _distanceMargin: 0.5
+        _flyingWaitHeight: 1.5
     - rid: 7081369601810890826
       type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
