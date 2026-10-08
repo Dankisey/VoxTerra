@@ -1,0 +1,444 @@
+# План реворка кода CubePG
+
+**Статус: R01 реализован и автоматически проверен 2026-10-09; остальные пункты — для обсуждения перед правками.** Аудит 2026-10-09, исходный commit eb23c70213bf9b4baab9db9243e1ac0a851830ec. Рабочее дерево перед аудитом чистое. При аудите код, ассеты, настройки и принятые решения не изменялись.
+
+## Главный вывод
+
+Наибольшая цена изменений сосредоточена в ручных схемах prediction, нескольких источниках данных отображения, больших конвейерах локомоции и повторной композиции поведения игрока/моба. Есть и конкретные несовместимости: Editor-команды обращаются к удалённым полям инсталлера, а серверная ветка DI регистрирует клиентские объекты без их зависимостей.
+
+Оснований переписывать весь проект или заменять Entitas/FishNet по этому аудиту нет. Нужны отдельные исправления контрактов и несколько последовательных разрезов. Перенос папок и повторный стилевой проход сами по себе эти проблемы не решат.
+
+## Охват и границы доказательств
+
+Проход охватывает всё дерево пользовательского C#, его сборки, тесты, шейдеры и общие части инструментов генерации. Для всех C# выполнены инвентаризация, проверка namespace/путей и поиск структурных сигналов; подозрительные участки и их потребители прочитаны подробно. Это широкий статический аудит, а не построчная экспертная проверка каждого из 1026 файлов.
+
+| Область | C# без Generated | Физические строки |
+|---|---:|---:|
+| Shared | 534 | 46588 |
+| Client | 238 | 28137 |
+| Server | 27 | 2155 |
+| EntryPoint | 7 | 753 |
+| Editor | 32 | 3303 |
+| Tests, включая RuntimeSupport | 188 | 51197 |
+| **Всего** | **1026** | **132133** |
+
+Также проверены 7 asmdef, структура 5 shader + 1 hlsl и повторение инфраструктуры в 7 Python-генераторах Tools/Vox и Tools/Blender. 128 файлов Generated и сторонние библиотеки исключены из оценки долга. Из стороннего кода рассматривалась только граница интеграции.
+
+Unity 6000.3.22f1 подтверждена ProjectVersion.txt. Editor, Play Mode, компиляция, тесты, билд и профилирование в этом аудите не запускались. Приведённые проверки — критерии будущих задач; размеры файлов — сигнал для чтения, не доказательство плохого кода. Статический путь лишних выделений не означает доказанного превышения принятого бюджета M7.
+
+Обозначения:
+
+- **Факт** — непосредственно видимое дублирование, несовместимость или расхождение с правилом.
+- **Риск** — правдоподобное последствие, не воспроизведённое в этом аудите.
+- **Запах** — высокая цена сопровождения, без утверждения о функциональной ошибке.
+- **P1** — сначала исправить/зафиксировать контракт; **P2** — существенное сопровождение; **P3** — локальное улучшение или работа по условию.
+- Масштаб **S/M/L** — небольшой / средний / отдельный крупный этап. Это сравнительная оценка, без обещания срока.
+
+В ссылках ниже пути идут от корня проекта, номера строк относятся к указанному commit.
+
+## Очередь обсуждения
+
+| Этап | Содержание | Пункты | Масштаб |
+|---|---|---|---|
+| A | Исправить устаревшие Editor-привязки и серверную композицию | R01–R02 | S–M |
+| B | Зафиксировать защитные сценарии и завершить согласованный контекст боя | R04–R05 | M |
+| C | Уточнить lifecycle сессии, порядок и владельца здоровья | R03, R06 | L |
+| D | Одна схема состояния игрока, чтение отображения, тонкий мост и lifecycle сетевого представления | R07–R10 | L |
+| E | Общая поза попадания; понятные расчёты AI, рулёжки и лазания | R11–R15 | M–L |
+| F | Разрез шагателя и поз; общий исполнитель гуманоида | R17–R20 | L |
+| G | Lifecycle вью, состав частей, локальные дубли репликации/мира/инструментов | R21–R23, R25–R26 | M |
+| H | Расширяемость контента/поиска, папки, стиль и сверка документации | R16, R24, R27–R28 | M–L |
+
+Это зависимости, а не предложение остановить M8 до выполнения всей таблицы. A и небольшой B полезны сразу. Перед конкретным содержанием M8 выбрать только те разрезы E/F/H, которые действительно понадобятся. R03 нужен до полноценного меню/повторных подключений M9. Генераторы кодеков, перестройка сборок и оптимизация стаи требуют отдельного решения или замера.
+
+## Конкретные задачи
+
+### R01. Editor-команды назначают настройки в удалённые поля
+
+**P1 · S · реализован; автоматические проверки пройдены 2026-10-09.**
+
+В исходном commit InstallerFieldAssigner.Assign искал поля настроек на GameplayInstaller. Живой Editor подтвердил отсутствие _cameraSettings/_combatCatalog на инсталлере и наличие этих полей в GameplayAssets. Та же несовместимость затрагивала _mobSettings, _mobVisualCatalog, _pathSearchSettings.
+
+**Реализация:** [GameplayAssetsAssigner.cs](../../Assets/_Project/Code/Editor/Content/GameplayAssetsAssigner.cs) проверяет все целевые поля и типы до назначения ссылок корню. [CameraSettingsAssetMenu.cs](../../Assets/_Project/Code/Editor/Combat/CameraSettingsAssetMenu.cs), [CombatCatalogAssetMenu.cs](../../Assets/_Project/Code/Editor/Combat/CombatCatalogAssetMenu.cs) и [MobContentMenu.cs](../../Assets/_Project/Code/Editor/Mobs/MobContentMenu.cs) используют корень вместо сцены. Отдельная регистрация configs не вызывает Configure Addressables и не сохраняет сцены.
+
+**Поведение:** новые команды — CubePG > Camera > Create or Link Settings и CubePG > Combat > Link Combat Catalog; старые Install M5 удалены. Подключение каталога не сбрасывает его баланс и прицеливание; создание отсутствующего каталога остаётся явной Rebuild Combat Content. Генератор мобов заранее проверяет внешние зависимости модели, поведения, лука и сетевого префаба. Остальные этапы реворка не начаты.
+
+**Проверка:** Unity 6000.3.22f1 скомпилировала код без ошибок; [GameplayAssetsAssignmentTests.cs](../../Assets/_Project/Code/Tests/Infrastructure/GameplayAssetsAssignmentTests.cs) — 3/3. Каждая команда запускалась повторно, в том числе с временной несохранённой сценой: она осталась изменённой, Gameplay — чистой, коллекция FishNet сохранила 2 уникальных префаба. Поочерёдное отсутствие GameplayAssets, CharacterAnimationSettings и CombatCatalog дало 3 ожидаемых отказа; контрольные суммы исходных ассетов после отказов совпали. GUID и авторские числа сохранены. Служебная ресериализация Mob.prefab, порядок визуальных записей и запись отсутствующих нулевых полей после успешных запусков восстановлены до исходного состояния; итоговые ассеты не изменены. Bootstrap загрузил GameplayAssets и Gameplay; listen-server: server/client Started = true, 12 сущностей, 1 игрок, ошибок Console нет. При генерации остаются прежние предупреждения имён мешей гоблина и deprecated API FishNet; Player build для Editor-команд не выполнялся.
+
+### R02. Разделить клиентскую и серверную композицию
+
+**P1 · M · факт несовместимого графа зависимостей UNITY_SERVER; headless-запуск не воспроизведён.**
+
+GameplayInstaller всегда вызывает BindInput/BindCamera, но CombatContentState и CombatantViews регистрирует только без UNITY_SERVER. DesktopInputSource требует обе зависимости; FollowCamera требует CombatContentState. Дополнительно общий NetworkLauncher читает desktop-клавиатуру.
+
+**Доказательства:** [GameplayInstaller.cs](../../Assets/_Project/Code/EntryPoint/Installers/GameplayInstaller.cs):78–95, 191–215, 311; [DesktopInputSource.cs](../../Assets/_Project/Code/Client/Features/Input/DesktopInputSource.cs):27–35; [FollowCamera.cs](../../Assets/_Project/Code/Client/Presentation/FollowCamera.cs):38–44; [NetworkLauncher.cs](../../Assets/_Project/Code/EntryPoint/NetworkLauncher.cs):46.
+
+**Сделать:** общий состав + явные клиентский/серверный модули; desktop launch/debug подключать клиентским модулем. Не создавать installer на каждый Bind-метод. Различать запуск dedicated-сервера и фактическое исключение Client из его сборки: последнее сейчас не гарантируется ссылками asmdef.
+
+**Приёмка:** Bootstrap в host/client/dedicated; dedicated без камеры и desktop-ввода, серверный тик 30 Гц; обычные и development-сборки сохраняют свои инструменты.
+
+### R03. Явный жизненный цикл сессии
+
+**P1 до M9 · L · факты сроков жизни, риск повторного подключения.**
+
+WorldSeed после первого назначения держит прежний seed/terrain; другой seed лишь логируется, изменение terrain при том же seed игнорируется. Receiver не завершает мир при disconnect. CombatContentState сбрасывается при Dispose/ошибке, зеркало — по разрыву. Launcher позволяет снова подключиться из idle.
+
+**Доказательства:** [WorldSeed.cs](../../Assets/_Project/Code/Shared/World/WorldSeed.cs):40–52; [WorldSeedReceiver.cs](../../Assets/_Project/Code/Client/Net/WorldSeedReceiver.cs):28–47; [CombatContentReceiver.cs](../../Assets/_Project/Code/Client/Net/CombatContentReceiver.cs):30–47; [ClientEntityMirror.cs](../../Assets/_Project/Code/Client/Net/ClientEntityMirror.cs):98.
+
+**Сделать:** координатор фаз подключения/handshake/игры/выхода и владелец gameplay scope. Выход дожидается jobs, освобождает мир/зеркала/кэши и только потом разрешает новую сессию. Одного WorldSeed.Reset недостаточно.
+
+**Приёмка:** reconnect к тому же серверу, другой seed, тот же seed с другим terrain, разрыв во время handshake, host start/stop/start; отсутствие оставшихся native allocations и состояния предыдущей сессии.
+
+### R04. Завершить контекст боевого контента владельца
+
+**P1 · S–M · факт несоответствия стилю; уже согласованный долг.**
+
+PlayerSimulationStep имеет пять перегрузок Execute с постепенным добавлением dodge/katana/bow/abilities; основной вызов — 11 параметров. Та же связка идёт через PlayerCombatActions и PlayerActionStarter.
+
+**Доказательства:** [PlayerSimulationStep.cs](../../Assets/_Project/Code/Shared/Gameplay/PlayerSimulation/PlayerSimulationStep.cs):16–78; [PlayerCombatActions.cs](../../Assets/_Project/Code/Shared/Gameplay/PlayerSimulation/PlayerCombatActions.cs):65–113; [журнал согласованного прохода](code-style-rewrite.md).
+
+**Сделать:** неизменяемый PlayerCombatContent: оружие, dodge, слоты, aimTargets, inputBufferTicks. State/input/body/world/movement settings оставить самостоятельными. Контекст не хранит игровой state и не ищет сервисы. Обновить вызовы и тесты вместе, убрать цепочку частичных перегрузок.
+
+**Приёмка:** прежние replay/input/combo/charge/aimed-target сценарии. Запись долга закрывать только после реализации, сейчас она остаётся.
+
+### R05. Тестовые сборки различают unit и integration
+
+**P1 как опора реворка · M · факт повторения композиции; неполное покрытие не равно сломанным тестам.**
+
+MovementTestWorld вручную повторяет MovementFeature; MobTestScene, RangedMovementTests и MobCombatTests имеют собственные варианты порядка систем. MobBehaviourDeterminismTests повторяет одинаковый порядок создания и ограниченный snapshot, поэтому не доказывает независимость всего состояния от перестановки источников.
+
+**Доказательства:** [MovementTestWorld.cs](../../Assets/_Project/Code/Tests/Movement/MovementTestWorld.cs):35, 73–85; [MobTestScene.cs](../../Assets/_Project/Code/Tests/AI/MobTestScene.cs):202–226; [RangedMovementTests.cs](../../Assets/_Project/Code/Tests/AI/RangedMovementTests.cs):284–313; [MobBehaviourDeterminismTests.cs](../../Assets/_Project/Code/Tests/AI/MobBehaviourDeterminismTests.cs):26–36, 96–158.
+
+**Сделать:** integration fixtures используют production Features; unit fixtures явно показывают сокращённый состав. Небольшие builders мира/бойца/контента и владельцы Unity-объектов заменяют повторение setup/teardown. Сценарий и asserts остаются в тесте. Не делать универсальную тестовую DSL.
+
+**Приёмка:** смысловые результаты при разных порядках создания с одинаковыми NetworkId; HP/status/pack outcomes в затронутых сценариях; прежние тесты без подмены ожидаемого поведения. Покрытие добавлять по риску задачи, не ради количества.
+
+### R06. Владелец здоровья и порядок однотиковых запросов
+
+**P1 обсуждение контракта · L · факт расхождения с правилом одного владельца; текущий runtime-недетерминизм не доказан.**
+
+Health пишут ApplyDamage, ApplyHeal, ApplyLifesteal, RegenerateHealth, MarkDead и RespawnDead. HealthFeature намеренно задаёт их порядок, но правила не описывают исключение «владелец — вся фича». ApplyDamage использует обычный IteratingSystem; lifesteal зависит от реально списанного остатка HP.
+
+**Доказательства:** [HealthFeature.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/Health/HealthFeature.cs):15–27; [ApplyDamageSystem.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/Health/Systems/ApplyDamageSystem.cs):27–51; [ApplyLifestealSystem.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/Health/Systems/ApplyLifestealSystem.cs):29–38; [IteratingSystem.cs](../../Assets/_Project/Code/Shared/EntitasCore/IteratingSystem.cs):9–26.
+
+При HP цели 10 два удара по 10 делят фактический урон по порядку: источник с lifesteal 0.5 получает +5 первым или 0 вторым. Это вывод из кода, не запущенный тест. Штатные action/projectile/status/zone эмиттеры уже стабилизируют upstream; проблема — зависимость обработчика от гарантий всех производителей.
+
+**Сделать:** сначала зафиксировать нынешнюю семантику damage/heal/lifesteal/overkill. Затем единый ResolveHealthSystem с чистыми внутренними этапами либо явное пересмотренное правило владения стадиями. Ключ порядка запроса включает NetworkId и устойчивый номер события, не creationIndex; не менять принятую очередность источников попутно.
+
+**Приёмка:** одновременные lethal hits, heal/lifesteal/parry, источник погибает в том же тике, indirect damage, respawn. Снятие защиты/невидимости, lifesteal и death сохраняют нынешние моменты.
+
+### R07. Одна проверяемая схема prediction/reconcile
+
+**P2 · M–L · факт ручного повторения, риск пропуска нового поля.**
+
+Состояние повторено в PlayerEntityStateCopier, PlayerReconcileSnapshot и его serializer: поля, mapping, сравнение, write/read. CombatActionState/ClimbState/GlideState повторяются внутри serializer отдельными списками. Round-trip тест уже есть; сломанная сериализация не заявляется.
+
+**Доказательства:** [PlayerEntityStateCopier.cs](../../Assets/_Project/Code/Shared/Net/PlayerEntityStateCopier.cs):16, 62; [PlayerReconcileSnapshot.cs](../../Assets/_Project/Code/Shared/Net/PlayerReconcileSnapshot.cs); [PlayerReconcileSnapshotSerializer.cs](../../Assets/_Project/Code/Shared/Net/PlayerReconcileSnapshotSerializer.cs):11, 56, 101, 155–283.
+
+**Сделать:** сгруппировать state по роли; snapshot оставить явным FishNet-адаптером; проверить покрытие mapping/compare/serialization одним описанием или тестом схемы. Генерация — отдельная альтернатива. PredictedStatusCount намеренно не равен полному буферу статусов, это различие сохранить.
+
+**Приёмка:** entity → state → snapshot → bytes → state → entity; отличительные значения каждого поля, compare на изменение каждого поля; сохранён wire-порядок и поведение replay.
+
+### R08. Единый источник данных отображения
+
+**P2 · M · факт расхождения правила и реализации.**
+
+CharacterView читает форму/внешность через PlayerNetworkBridge, где Body/Appearance возвращают SyncVar; MobView читает ECS. Предсказание владельца и зрительские данные выбираются в нескольких местах. Правило «вью читают компоненты» и запись о завершённом переносе внешности не совпадают с этим путём.
+
+**Доказательства:** [CharacterView.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterView.cs):103–214, 532–545; [PlayerNetworkBridge.cs](../../Assets/_Project/Code/Shared/Net/PlayerNetworkBridge.cs):131, 149–155; [MobView.cs](../../Assets/_Project/Code/Client/Presentation/Mobs/MobView.cs):109–128, 263.
+
+**Сделать:** узкий reader согласованного состояния одного кадра; компоненты — основной источник; один адаптер для owner prediction/remote mirror и явной готовности данных. Ранний spawn до готового зеркала требует политики ожидания/fallback. Не удалить SyncVar слепо: сначала найти всех потребителей и проверить bootstrap.
+
+**Приёмка:** разный порядок формы/внешности/loadout, host/client/remote, reconcile во время позы, смена внешности и способностей; правильная ось времени чужого действия.
+
+### R09. PlayerNetworkBridge оставляет транспорт и callbacks
+
+**P2 · L · запах нескольких ролей.**
+
+615 строк объединяют presentation API (75–325), связывание/SyncVar (334–443), prediction/reconcile (450–549), предсказанные снаряды и зеркало (553–612).
+
+**Доказательство:** [PlayerNetworkBridge.cs](../../Assets/_Project/Code/Shared/Net/PlayerNetworkBridge.cs).
+
+**Сделать после R04/R07/R08:** выделить адаптер исполнения prediction и состояние связывания; мост оставляет FishNet callback и необходимый transport state. Не размазывать callback между независимыми MonoBehaviour. Отдельно сверить общую инициализацию игрока в PlayerFactory/PredictedEntityCompleter: вынести совпадающие стартовые данные, сохранить разные authoritative/predicted обязанности.
+
+**Приёмка:** owner/server/replay/remote/host, movement/aim/reconcile, свой снаряд ровно один раз, раннее связывание; после изменения сетевого компонента проверить ресериализованный prefab и билд.
+
+### R10. Общий lifecycle сетевого представления
+
+**P2 · M · факт дублирования; риск частичного spawn.**
+
+PlayerFactory и MobFactory повторяют Instantiate → поиск bridge/replicator → registry → Spawn и обратный Despawn/Unregister/Destroy. Общего rollback при исключении между шагами нет.
+
+**Доказательства:** [PlayerFactory.cs](../../Assets/_Project/Code/Server/Features/Players/PlayerFactory.cs):75–109; [MobFactory.cs](../../Assets/_Project/Code/Server/Features/Mobs/MobFactory.cs):57–87.
+
+**Сделать:** небольшой сервис сетевого представления с владельцем регистрации/освобождения; доменные фабрики по-прежнему создают разные ECS-данные. Без общего CombatantFactory с флагами всех видов.
+
+**Приёмка:** spawn/despawn/disconnect и остановка сцены для обоих видов; ошибка префаба не оставляет entity/Transform в реестре. Редкий MissingReferenceException уже находится в debts и здесь не объявляется новой воспроизведённой ошибкой.
+
+### R11. Общая сборка позы попадания, явные политики истории
+
+**P2 · M · факт повторения; разные fallback нельзя стирать.**
+
+GameEntity → CombatHistoryPose → зоны повторяется в CombatTargetPicker, StrikeVolumeJudge, ProjectileTargetFinder, RecordCombatHistorySystem и AimedTargetFinder. BodyHitboxFinder уже есть, но Position/Rotation/Alive/Invulnerable собираются заново. Strict strike и общий targeting сознательно по-разному используют отсутствующую историю.
+
+**Доказательства:** [CombatTargetPicker.cs](../../Assets/_Project/Code/Shared/Combat/CombatTargetPicker.cs):95–120; [StrikeVolumeJudge.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/CombatAction/StrikeVolumeJudge.cs):120–143; [ProjectileTargetFinder.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/Projectile/ProjectileTargetFinder.cs):134–171.
+
+**Сделать:** CombatPoseReader и общая геометрическая конверсия; RequiredPastPose/PastOrPresentPose — явные политики вызывающего. Не вводить общий изменяемый список зон для конкурентных читателей.
+
+**Приёмка:** повёрнутая голова/торс, dead/missing-hitbox/missing-history, swimming/gliding; сравнение server и owner hit prediction, включая KatanaHitPredictionTests.
+
+### R12. Разрез рулёжки моба
+
+**P2 перед расширением движения · L · запах.**
+
+SteerMobsAlongPathsSystem (564 строки) совмещает необходимость поиска, прогресс/прибытие, ground/flight follow, jump/takeoff, застревание и выбор скорости/высоты.
+
+**Доказательство:** [SteerMobsAlongPathsSystem.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/MobSteering/Systems/SteerMobsAlongPathsSystem.cs):77–258, 308–552.
+
+**Сделать:** чистые расчёты политики запроса, сопровождения ground/flight пути и нужной скорости возвращают один результат намерения. Система сохраняет единственное применение Direction/MobArrived/MobSteering/Flight.TargetHeight. Не заводить ECS-компонент для каждого внутреннего условия.
+
+**Приёмка:** MobSteering/BatFlightNavigation/RangedMovement/MobJump; углы, уступы, вертикаль, partial flight, отход спиной; глазами — прежнее движение.
+
+### R13. Выбор памяти цели отдельно от применения решения
+
+**P2 · M · запах смешанных ролей.**
+
+DecideMobBehaviourSystem (423 строки) одновременно выбирает vision/attacker/pack/smell, фильтрует коллекцию нападавших, обрабатывает провокацию, собирает MobSituation и применяет цели/состояние. MobTargetMemory/MobChaseRange/MobProvocation уже решают часть общих вопросов.
+
+**Доказательство:** [DecideMobBehaviourSystem.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/MobBehaviour/Systems/DecideMobBehaviourSystem.cs):88–408.
+
+**Сделать:** MobTargetSelector с явным источником памяти и reader MobSituation. Система остаётся владельцем target/state/goals. Личная провокация до полного лечения и обычный срок памяти стаи сохраняют разные правила.
+
+**Приёмка:** priority/ties одного тика, attacker priority, stale alert после лечения, give-up/ignore, chase distance, hostility и pack memory.
+
+### R14. Стая: производный снимок участников
+
+**P2 по сложности, P3 по оптимизации · M–L · факт повторных сканирований; бюджет не нарушен доказанно.**
+
+AssignMobPacksSystem делает пары и межгрупповые пары, IndexOf/keeper searches; RegisterPackTargetsSystem многократно фильтрует общий список; AssignPackAttackPermissionsSystem повторно считает turns/members.
+
+**Доказательства:** [AssignMobPacksSystem.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/Pack/Systems/AssignMobPacksSystem.cs):58, 114–204; [RegisterPackTargetsSystem.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/Pack/Systems/RegisterPackTargetsSystem.cs):57–124; [AssignPackAttackPermissionsSystem.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/Pack/Systems/AssignPackAttackPermissionsSystem.cs):164–308.
+
+**Сделать:** локальный производный PackMembershipSnapshot из текущей ECS, участники по PackId/NetworkId, рассчитанные лимиты/занятые места. Владельцы состава/сигналов/очереди сохраняются. Spatial partitioning только после замера; snapshot не становится сервисным хранилищем игровой памяти.
+
+**Приёмка:** split/merge в один тик, neutral intermediary, inherited cursor/memory, короткая незавершённая атака; сравнить M7 CPU/GC на том же сценарии.
+
+### R15. Лазание без мутаций внутри boolean-цепочки
+
+**P2 · M · факт тяжёлой читаемости.**
+
+PlayerClimbing.TryClimb смешивает input, stamina, геометрию углов и изменение climb. Четыре Try-вызова с ref climb в цепочке условий выбирают переход через порядок short circuit. У моба похожий mantle, но другая политика хватания.
+
+**Доказательства:** [PlayerClimbing.cs](../../Assets/_Project/Code/Shared/Gameplay/PlayerSimulation/PlayerClimbing.cs):191–363, особенно 336–342; [ApplyMobClimbSystem.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/Movement/Systems/ApplyMobClimbSystem.cs):123–193.
+
+**Сделать:** явный ordered selector → ClimbTransitionChoice → применение перехода. Общая геометрия/перемещение там, где совпадает смысл; stamina/input игрока отдельно. Сначала сохранить точный порядок попыток.
+
+**Приёмка:** ClimbCorners/PlayerClimbing/MobClimb/PlayerSwimming и регрессии [журнала локомоции](locomotion-debug-log.md).
+
+### R16. Три режима навигации и общее A*-ядро
+
+**P2 по расширению · L · запах, не требование переписывать поиск.**
+
+PathSearchJob (675 строк) ведёт ground/legacy-flight/surface-flight, local/surface fallback и разные budgets внутри общей структуры. unusedGround создаётся ради общей сигнатуры.
+
+**Доказательство:** [PathSearchJob.cs](../../Assets/_Project/Code/Shared/Navigation/PathSearchJob.cs):62–383, 420–503; особенно 165–167.
+
+**Сделать при необходимости нового режима:** тонкий Burst entry point, отдельные unmanaged подготовка/запись результата Ground/SurfaceFlight/LocalFlight и общее ядро open/nodes/relaxation. Managed Strategy/виртуальную dispatch в Burst не вводить.
+
+**Приёмка:** прежние path/failure/visited результаты, лимиты поиска, Burst/safety checks и повтор замеров M7. Эвристика, offer-порядок и арифметика остаются прежними.
+
+### R17. FootPlacement: роли вместо параллельных массивов
+
+**P2 · L · сильный запах, не доказанный баг.**
+
+2007 строк соединяют состояние ног/поясов, выбор походки, очередь отрыва, старт/остановку, воздух/посадку, уступы, прогноз и ограничения. FootMotion/FootStepper/FootState/PairGroundProbe уже дают хорошие точки продолжения.
+
+**Доказательство:** [FootPlacement.cs](../../Assets/_Project/Code/Client/Presentation/Characters/FootPlacement.cs):76–117, 280, 365–526, 561–909, 1069–1580, 1582–1804.
+
+**Сделать отдельными шагами:** LegPairState вместо параллельных массивов; GaitStepScheduler; LedgeFootPlacement; FootPlacementConstraints. Фасад остаётся владельцем состояния и последовательности стадий.
+
+**Приёмка:** FootPlacement/CreatureGait/WerewolfLegs/StepUpFootPlacement; сравнение траекторий и моментов отрыва на одинаковом входе. Глазами — стены/повороты/склоны/уступы. Числа, каденс и анатомические ограничения не менять в разрезе.
+
+### R18. Общая инфраструктура снимка костей и разрез ClimbPose
+
+**P2 · M–L · доказанный дубль + риск композиции.**
+
+Climb/Swim/Glide/Stagger повторяют набор костей, local/world массивы, capture/restore и blend. CharacterClimbPose (1004 строки) дополнительно ведёт опоры, перехваты, стену, mantle и потолок. Восстановление и применение слоёв вручную имеют сложный порядок.
+
+**Доказательства:** [CharacterClimbPose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterClimbPose.cs):101–116, 193, 922–945; [CharacterSwimPose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterSwimPose.cs):49–65, 329; [CharacterGlidePose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterGlidePose.cs):36–52, 245; [CharacterStaggerPose.cs](../../Assets/_Project/Code/Client/Presentation/Combat/CharacterStaggerPose.cs):33–52, 145.
+
+**Сделать:** композиционный BonePoseSnapshot; отдельно ClimbLimbPlacement/ClimbHoldMemory/MantlePosePlacer. Без универсальной наследуемой иерархии Pose. Полный BonePoseBuffer — отдельный архитектурный вариант ниже.
+
+**Приёмка:** прежние pose tests и пересечение затухающих слоёв: вода → стена → mantle, glide → stagger, смерть/удаление во время перехода.
+
+### R19. Общий кадровый исполнитель гуманоида
+
+**P2 до нового вооружённого гуманоида · L · факт повторения последовательности.**
+
+CharacterRigDriver.Drive и MobBowPose.Advance заново восстанавливают слои, ведут feet/body, ставят bow/hands/feet и накладывают climb/swim/stagger/head. MobBowPose принимает 13 параметров; постановка лука повторяет часть ActionPosePlacer.
+
+**Доказательства:** [CharacterRigDriver.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterRigDriver.cs):81–154; [MobBowPose.cs](../../Assets/_Project/Code/Client/Presentation/Mobs/MobBowPose.cs):82–167, 332–380.
+
+**Сделать после R18:** HumanoidPoseFrame и общий исполнитель с именованными стадиями; разные адаптеры данных и прицеливания игрока/моба. Сетевая внешность и видовой контент остаются отдельными.
+
+**Приёмка:** GoblinPresentation/MobBowIdle/BowMotion/BowLaunchPitch/SwimPose; выпуск из видимой руки, голова/корпус при отходе, масштаб гоблина не применяется второй раз; глазами — игрок и гоблин.
+
+### R20. Узкий CharacterView и владельцы его ресурсов
+
+**P2 · M · запах; утечка планера не доказана.**
+
+720 строк включают identity, изменяемые pose-объекты, внешний вид, weapon/grips/sheath, smoothing, feedback и планер. ApplyAppearance использует общий Destroy; пересборка внешности и полное закрытие отображения имеют разные задачи. GliderWing.Destroy отдельно не вызывается, но крыло является ребёнком Rig и может корректно уйти вместе с ним.
+
+**Доказательство:** [CharacterView.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterView.cs):82–100, 487–563.
+
+**Сделать:** CharacterAppearanceBinding, CharacterEquipment, CharacterActionPresentation владеют своей сборкой и Reset/Destroy; CharacterView оставляет identity/ICombatantView. Явно описать порядок уничтожения экземпляров и общих mesh/material.
+
+**Приёмка:** смена внешности с раскрытым планером/вынутым оружием, despawn/respawn, выход из сцены с активными эффектами; нет ссылок на уничтоженные общие ресурсы.
+
+### R21. Общее наблюдение spawn и удаление косметики
+
+**P2 · M · доказанный дубль, поздняя инициализация — риск.**
+
+CharacterViewRegistry/MobViewRegistry/ClientEntityMirror повторяют подписки OnSpawnedAdd/Remove/Clear. View registries не обходят уже появившиеся объекты в Initialize; SpawnedBridgeTracker такой обход уже делает. Health bars/Stagger stars повторяют сбор присутствующих и удаление исчезнувших вью.
+
+**Доказательства:** [CharacterViewRegistry.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterViewRegistry.cs):73–155; [MobViewRegistry.cs](../../Assets/_Project/Code/Client/Presentation/Mobs/MobViewRegistry.cs):69–127; [SpawnedBridgeTracker.cs](../../Assets/_Project/Code/Client/Presentation/Combat/SpawnedBridgeTracker.cs):35–43.
+
+**Сделать:** переиспользовать композиционный tracker; CombatantViews даёт Added/Removed и lookup по NetworkId; малый учёт lifetime эффекта. Разные сборщики остаются отдельными. ObjectId допустим для инфраструктуры spawn, NetworkId обязателен для симуляции.
+
+**Приёмка:** Initialize после spawn, повторный Dispose, clear/despawn/reconnect, активные stars/health/outline; экземпляры уходят до общих mesh/material.
+
+### R22. Явный состав частей вместо повторного обхода иерархии
+
+**P3 по замеру · M · факт кадровых обходов; текущая производительность не признана плохой.**
+
+BodyStatePainter каждый кадр ищет дочерние MeshRenderer ради поздней сборки/замены внешности. CombatantBodyStatePresentationService отдельно проходит FishNet Spawned; death/embedded-hit/outline получают набор частей разными способами.
+
+**Доказательства:** [BodyStatePainter.cs](../../Assets/_Project/Code/Client/Presentation/Combat/BodyStatePainter.cs):44–61; [CombatantBodyStatePresentationService.cs](../../Assets/_Project/Code/Client/Presentation/Combat/CombatantBodyStatePresentationService.cs):64–86.
+
+**Сделать, если окупается:** CombatantRenderParts с ревизией состава. Сборщики обновляют набор частей/оружия/зон, эффекты обновляют кэши по ревизии. Риск альтернативы — забытая регистрация нового renderer, поэтому нужны сценарии динамической сборки.
+
+**Приёмка:** CPU/GC до/после на принятом сценарии M7; внешность/оружие/планер/смерть/первый кадр моба; ghost/outline охватывают правильные части.
+
+### R23. Репликатор: skip без построения компонента
+
+**P2 · S · факт лишней работы и незавершённого пути component pool; размер GC неизвестен.**
+
+ReplicatedChangeApplier создаёт и декодирует компонент даже для isSkipped; затем такой экземпляр не устанавливается в entity и не возвращается в её пул.
+
+**Доказательство:** [ReplicatedChangeApplier.cs](../../Assets/_Project/Code/Shared/Net/Replication/ReplicatedChangeApplier.cs):45–50.
+
+**Сделать:** codec.Skip(reader) или другой путь чтения без создания компонента. Сначала узкое исправление; исключение owner-данных из общей observer-рассылки — отдельная задача. Runtime reflection/fixed buffers/schema совместимость разобраны ниже.
+
+**Приёмка:** skip перед следующим обычным компонентом, flags/fixed buffers, усечённый пакет; owner-state не перезаписывается; сравнение выделений последовательности пакетов.
+
+### R24. Расширяемость контента и источник баланса
+
+**P2 перед новыми механиками · M–L · запах расширения, unknown-types сейчас отклоняются валидатором.**
+
+Новый тип данных надо помнить в hash/validation/runtime/prediction. CombatContentHash — 653 строки с несколькими switch; defaults — 1098 строк констант, builders и зависимостей, имя CreateM5Baseline уже включает M7-контент.
+
+**Доказательства:** [CombatContentHash.cs](../../Assets/_Project/Code/Shared/Combat/CombatContentHash.cs):152–594; [CombatEffectsValidator.cs](../../Assets/_Project/Code/Shared/Combat/CombatEffectsValidator.cs):79–137; [CombatEffectEmitter.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/CombatEffects/CombatEffectEmitter.cs):68–132; [CombatCatalogDefaults.cs](../../Assets/_Project/Code/Shared/Combat/CombatCatalogDefaults.cs):484–1095; [CombatContentBuilder.cs](../../Assets/_Project/Code/Editor/Combat/CombatContentBuilder.cs):106–119, 163–170.
+
+**Сделать сначала:** coverage-test всех concrete SerializeReference типов для соответствующих операций; defaults разделить по Stats/Statuses/Weapons/Abilities/Creatures с одной сборкой зависимостей и ID. Затем обсуждать typed handlers по операции. Execute в data-классах запрещён.
+
+**Отдельная цена принятого авторинга:** боевые ассеты производны от кода, а RemoveOrphans удаляет любые CombatDefinition под Combat, не вошедшие в defaults. Это мешает независимому расширению ассетами и может удалить вручную добавленное определение при Rebuild; запуск такого сценария не проверен. До новых авторских ассетов определить ownership генератора и preview изменений.
+
+**Приёмка:** прежний combat hash, unknown-type rejection, catalog/reference tests; GUID и ручные визуальные ассеты сохраняются. Переименование SerializeReference-типа требует миграции, например MovedFrom, и проверки реальных ассетов.
+
+### R25. Editor-инфраструктура и генераторы
+
+**P3, защита разрушительной команды — P2 · S–M · доказанные дубли + локальные риски.**
+
+MobContentMenu/EntityReplicatorMenu повторяют reflection ресериализации FishNet — уже известный долг. LoadRequired/LoadOrCreate/EnsureFolder повторяются в MobContentMenu/WerewolfContentMenu/GoblinContentBuilder; общий SettingsAssetCreator лежит в Combat, хотя используется шире. Четыре Vox-генератора повторяют chunk/палитру/запись VOX; Blender-виды уже используют общий build_character_rig, это сохранять.
+
+**Доказательства:** [MobContentMenu.cs](../../Assets/_Project/Code/Editor/Mobs/MobContentMenu.cs):138, 302–359; [EntityReplicatorMenu.cs](../../Assets/_Project/Code/Editor/Net/EntityReplicatorMenu.cs):64–89; [WerewolfContentMenu.cs](../../Assets/_Project/Code/Editor/Creatures/WerewolfContentMenu.cs):302–340; [SettingsAssetCreator.cs](../../Assets/_Project/Code/Editor/Combat/SettingsAssetCreator.cs); [build_character_parts.py](../../Tools/Vox/build_character_parts.py):62–85; [build_winged_parts.py](../../Tools/Vox/build_winged_parts.py):59–77.
+
+**Сделать:** узкие ContentAssetStore/FishNetPrefabAuthoring и общий Vox writer, видовые геометрические рецепты отдельно. До записи проверять зависимости; preview/delete policy для генераторов с RemoveOrphans. Общие инструменты импортируются без побочного main.
+
+**Локальный hardening:** VoxParser/VoxChunk считают границы через int-сложение/умножение без защиты overflow и не проверяют полный children-range в IsInside. Нужны bounded cursor/безопасная арифметика и malformed cases; падение от конкретного файла не воспроизводилось.
+
+**Приёмка:** повторный запуск команд, те же GUID и VOX байты/геометрия; malformed input корректно отклонён; чужая изменённая сцена не сохраняется. Новый общий writer не меняет палитру, оси или pivots.
+
+### R26. Малые общие расчёты мира и столкновений
+
+**P3 · S–M · доказанный дубль, общий pipeline мира уже разделён удачно.**
+
+AreNeighboursResident совпадает у meshing/path graph; очереди generation/meshing/graph имеют одинаковый budget/keptCount/RemoveRange каркас. Capsule overlaps/personal space повторяют часть vertical/XZ/fallback/voxel correction геометрии, но решают разные задачи.
+
+**Доказательства:** [ChunkMeshingPipeline.cs](../../Assets/_Project/Code/Shared/World/Streaming/ChunkMeshingPipeline.cs):143–176, 262; [ChunkPathGraphPipeline.cs](../../Assets/_Project/Code/Shared/World/Streaming/ChunkPathGraphPipeline.cs):99–126, 202; [ResolveCapsuleOverlapsSystem.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/Movement/Systems/ResolveCapsuleOverlapsSystem.cs):72–118; [SeparatePersonalSpacesSystem.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/Movement/Systems/SeparatePersonalSpacesSystem.cs):75–105.
+
+**Сделать:** один запрос готовности окружения и компактные BodySeparation/VoxelCorrection расчёты. Общий обработчик очереди только при совпадении её семантики. Не вводить универсальный task graph и не сливать физическое расталкивание с мягкой дистанцией.
+
+**Приёмка:** 26 соседей/границы мира, abandoned jobs, смена центра при jobs, Store ownership/Dispose; прежние separation outcomes и NetworkId-порядок. Инвалидация при правках блоков остаётся долгом M13.
+
+### R27. Папки, имена и локальный стиль
+
+**P3 · M после смысловых разрезов · namespace нарушений не найдено.**
+
+Все проверенные namespace соответствуют путям; AssemblyAccess без namespace — допустимый assembly-attribute файл. Shared не имеет обратных ссылок на Client/Server. Проблема навигации — плоские большие папки и обычные расчётные классы в Systems, а не массово неправильные пути.
+
+**Предложение:** Combat разделить по Definitions/Validation/Targeting/Geometry/Content; Net — Contracts/Serialization/Prediction/Bridges/Replication; Presentation — Rigs/Locomotion/Humanoids и Combat/{Actions,Weapons,Feedback,Projectiles,Death}; общую Editor-инфраструктуру — Content/Net. Feature-owned runtime-код остаётся в Features/<Name>. Не делать общую папку всех систем/компонентов.
+
+**Точные локальные примеры:** AbilityAimPointFinder/AimedTargetFinder — обычные расчёты в Ability/Systems; CombatHitQuery содержит данные и большой геометрический фасад. Private static readonly TickMarker, VertexLayout, BipedPhases, TintId, ChoicesByBase и другие нарушают _camelCase. Примеры неназванных &&-условий есть в MobBowPose:151, PlayerSimulationStep:145, MobBehaviourDefaults:65.
+
+**Граница стилевого сканирования:** найдено 194 однострочных if с && по всем handwritten C#, включая тесты; это кандидаты, не 194 дефекта. Исключить условия с out/pattern variables и side effects из механического преобразования. Поиск var/Task/async void дал только комментарии и UniTaskCompletionSource.Task, без подтверждённых нарушений этих запретов.
+
+**Приёмка:** перенос с .meta/GUID, namespace, asmdef, Jenny, SerializeReference migration, ассеты/префабы и ссылки обоих комплектов документации; локальное форматирование попутно, без повторной массовой переписи.
+
+### R28. Сверить документированные решения с действующим кодом
+
+**P2 по контрактам, P3 по комментариям · S–M · факты рассинхрона текста.**
+
+Запись о внешности только через ECS расходится с CharacterView → bridge.Appearance. decisions/presentation обещает ghost-noise по модельной позиции, а CharacterGhost.hlsl/CharacterVertexColor используют экранные координаты. Часть world/comments всё ещё говорит «один мир на процесс», хотя решение уже «один store на мир»; world decisions также содержит старое «плавания пока нет». Есть исторические M5/M6/M7 формулировки в текущих runtime/menu.
+
+**Доказательства:** [presentation decisions](../decisions/presentation.md):69; [CharacterGhost.hlsl](../../Assets/_Project/Art/Shaders/CharacterGhost.hlsl):12–30; [CharacterVertexColor.shader](../../Assets/_Project/Art/Shaders/CharacterVertexColor.shader):113, 206, 267; [world decisions](../decisions/world.md).
+
+**Сделать:** по спорным контрактам установить фактическое намерение, затем исправить код или текст в правильной задаче; синхронизировать зеркала и тематический HTML. Не выбирать старую документированную версию поведения автоматически. Длинные межфичевые объяснения убрать из кода в решения, оставить локальное почему.
+
+**Приёмка:** semantic сверка, agent/html checks; даты тестов не обновлять без прогона. Этот план не заменяет текущие правила и не утверждает новые решения.
+
+## Кандидаты на пересмотр принятых решений
+
+Здесь альтернативы для обсуждения, а не согласованные миграции. Новые библиотеки не предполагаются. Если вариант меняет обязательное ограничение, сначала отдельно меняется решение/правило с пользователем.
+
+| Решение | Что даёт сейчас / наблюдаемая цена | Альтернатива: плюсы и минусы | Когда выбирать |
+|---|---|---|---|
+| Shared объединяет модель, мосты и загрузчики | Мало asmdef, простой Jenny; Shared.asmdef ссылается на FishNet/Zenject/Addressables, поэтому компилятор не охраняет внутреннюю чистоту simulation | Сначала архитектурный test запрещённых зависимостей по папкам. Затем Model/Simulation + adapters: более сильные границы и headless-состав; цена — Jenny/ref cycles, миграция namespaces и сборок | Guard полезен сейчас; разделение сборок при росте/реальной задаче исключения адаптеров |
+| Репликация через runtime reflection | Один [Replicated] для нового поля; GetValue/SetValue, boxing и AllocHGlobal fixed buffers в hot path | Прямые генерируемые codecs: быстрее, проверяемый schema; цена — ещё генератор/диагностика. Малый шаг — schema fingerprint handshake. Stable wire IDs нужны только для поддержки разных версий | После CPU/GC замера, IL2CPP/stripping проблемы или требования несовпадающих билдов |
+| uint/ushort без типовых обёрток | Просто для ECS/сериализаторов; имена не предотвращают смешение tick/NetworkId/ObjectId на уровне компилятора | Ограниченные NetworkId/SimulationTick на внешних API плюс явные conversions: защита границы; цена — mapping/serializer/hash. Полные обёртки всего проекта дороже | Новый доказанный баг смешения или регулярно дорогие reviews; нынешний выбор автоматически не отменять |
+| Прямая запись Transform и capture/restore каждого pose-слоя | Просто авторить/проверять геометрию; дубли snapshots и скрытая зависимость порядка | BonePoseBuffer: одна основа → ordered layers → одна запись костей, легче пересечения; цена — world/local/fitted torso миграция и риск поменять принятый вид | Сначала R18; полный буфер при сложных перекрывающихся позах M8 |
+| Отдельные игрок/гуманоид-моб | Сохраняет разные networking/appearance/aim; общий рисунок поз исправляется дважды | Общий pose executor + adapters: локальные исправления и новые humanoids; цена — нужно явно выразить особенности camera aim/server aim | До следующего вооружённого гуманоида; не унифицировать все сетевые данные |
+| Один PathSearchJob для нескольких режимов | Общие A*/pool/budget; mode-ветки и лишнее состояние | Специализированные unmanaged режимы + общее ядро: проще изменять режим; цена — Burst специализация и риск копирования A* | Новый режим или фактическая трудность сопровождения; текущий A* сохранять |
+| Ручные switch для боевых типов | Прозрачный dispatch, configs остаются данными; расширение требует нескольких правок | Typed handlers/descriptor registry + coverage tests: локализует поддержку; цена — косвенность/инфраструктура и необходимость явного порядка | Coverage tests сначала; registry при серии новых механизмов |
+| Все снаряды действия выпускаются в один тик | Простые prediction keys/ordinal/dedup; многотиковый канал/серия не выражаются данными | Ordinal инструкции и срабатывания в ключе: больше контента без новых specials; цена — протокол/подтверждения/reconcile | Только при конкретном действии, которому модель тесна. Validator сейчас ограничение проверяет, существующий builder не признан багом |
+| Баланс в коде, SO производны | Воспроизводимый baseline и review чисел; defaults растёт, ручной ассет может исчезнуть при Rebuild | Вариант 1: code recipes по роли + список owned assets/preview. Вариант 2: SO — source of truth, code только fixtures/seed: проще авторинг, но нужны сильные validation/export/version checks | Для ближайшего реворка вариант 1 дешевле; вариант 2 при регулярном авторинге пользователем |
+| Один mutating owner каждого состояния | Явное владение; текущие Health/Movement pipeline естественно имеют последовательных писателей | Единый orchestrator с чистыми стадиями соблюдает правило, но может стать новым god-классом. Вариант — ownership по роли/фазе с документированными переходами: меньше централизации, слабее локальная гарантия | Сначала R06 и карта писателей. Ослабление правила отдельно согласовывать, не прятать в рефакторинг |
+| Покадровый поиск renderers | Любой поздний ребёнок автоматически участвует; повторные обходы, разные наборы для эффектов | Parts revision: один явный состав и кэши; цена — обязанность регистрации каждого сборщика | По CPU замеру либо с ростом динамического снаряжения |
+
+## Что сохранять и чего не раздувать
+
+Сохранить server authority/30 Гц, единый PlayerSimulationStep для server/replay, разделение движения/попадания/TypicalBox, процедурную анимацию, общую CreatureRigDefinition/Binder/View, клиентское состояние ног, component replication и отдельные события боя. Возможные пересмотры границ не требуют смены этого основания.
+
+В исследованной симуляции не найдено подтверждённых UnityEngine.Random/System.Random, игрового Time.deltaTime, R3 или прямого FishNet API. Кадровое deltaTime и экспоненциальное сглаживание в presentation разрешены; не превращать их в ложные нарушения детерминизма генерации. Малые Mathematics type drawers и видовые геометрические рецепты не нужно обобщать только ради одинаковых двух строк.
+
+WorldService уже разделён на pipelines; Randomness небольшой и последовательный; Input соответствует принятому разрезу MouseLook/DesktopKeyBindings/DesktopInputSource. Не вводить универсальный event bus, service locator, базовый Controller, фабрику всех бойцов с десятками флагов или managed Strategy внутри Burst.
+
+Общий HLSL расчёт освещения opaque/water допустимо выделить попутно, если трогается освещение; разные blend/depth/cull очереди сохраняются. Масштаб отдельного архитектурного эпика для этого не оправдан.
+
+## Известные долги — не новые находки
+
+[debts.md](debts.md) остаётся источником открытого остатка: ранние заряды, начало parry-window, projectile child key, hit/land events, IL2CPP fixed buffers, reflection ресериализации, Velocity traffic, CombatDebugAuthority, Transform registry symptom, chunk hash fallback, nav graph остаток, mob breath, camp persistence, CDN и прочие ранее записанные темы.
+
+Этот план не закрывает их и не переносит сроки M13/M14/M15 самовольно. Небольшие связанные проверки можно включить в соответствующую задачу; новый объём и изменения поведения оформлять отдельно. Противоречие сроков инстансов остаётся вопросом границы MVP.
+
+## Как выполнять принятый этап
+
+Каждая задача должна закончиться отдельно проверяемым результатом и иметь небольшой diff. Сначала описать сохраняемый контракт, найти внешние вызовы/сериализацию и подобрать необходимые regression cases. Для арифметики/локомоции сохранить порядок вычислений и сравнить выходы до/после; исправление бага не смешивать с переносом методов.
+
+Изменение компонентов: compilation → Jenny → compilation; Generated руками не трогать. Изменение SerializeReference, namespaces и Unity-типов: миграция ассетов/.meta плюс проверки реального контента. Изменение сетевого prefab/контракта: ресериализация и билд, одного Editor недостаточно.
+
+**[авто] после реализации:** compile, релевантные существующие и необходимые regression tests; integration smoke после композиционных правок; client/headless builds по затронутому контракту; одинаковый сценарий CPU/GC для оптимизации. Не повторять широкие проверки без новых изменений/рисков.
+
+**[глазами] требует проверки пользователя:** рисунок шага/стен/склонов, переходы climb/swim/glide/stagger, поза игрока/гоблина, ощущение камеры/управления. Для коротких окон и длинных ожиданий применяются временные тестовые значения с записью «обычно → для теста»; восстановить их до commit после приёмки.
+
+Вместе с каждой реализованной архитектурной задачей обновлять правила/решения только по их роли, обе документационные копии и тематические страницы Documentation. Вехи закрывает пользователь. Сейчас согласован только аудит и сбор этого плана.

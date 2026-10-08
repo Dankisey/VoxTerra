@@ -1,22 +1,24 @@
 using _Project.Code.Client.Presentation.Camera;
+using _Project.Code.Editor.Content;
 using UnityEditor;
 
 namespace _Project.Code.Editor.Combat
 {
-    /// <summary>Создаёт стартовые настройки камеры и назначает их <c>GameplayInstaller</c> открытой сцены.</summary>
+    /// <summary>Подключает настройки камеры к корню контента, сохраняя существующие значения.</summary>
     public static class CameraSettingsAssetMenu
     {
         private const string FOLDER_NAME = "Camera";
         private const string FILE_NAME = "CameraSettings.asset";
-        private const string INSTALLER_FIELD = "_cameraSettings";
+        private const string ROOT_FIELD = "_cameraSettings";
 
-        [MenuItem("Tools/CubePG/Combat/Install M5 Camera Settings")]
-        public static void InstallM5CameraSettings()
+        [MenuItem("CubePG/Camera/Create or Link Settings")]
+        public static void CreateOrLink()
         {
-            InstallerFieldAssigner.RequireCleanScene();
+            using GameplayAssetsAssigner assigner = GameplayAssetsAssigner.LoadRequired(ROOT_FIELD);
 
             CameraSettings settings = SettingsAssetCreator.LoadOrCreate<CameraSettings>(FOLDER_NAME, FILE_NAME);
-            InstallerFieldAssigner.Assign(INSTALLER_FIELD, settings);
+            AddressablesContentMenu.RegisterConfigs();
+            assigner.Assign((ROOT_FIELD, settings));
 
             Selection.activeObject = settings;
         }

@@ -41,12 +41,10 @@ namespace _Project.Code.Editor.Mobs
 
         public static void Create(MobSettings settings, MobVisualCatalog visuals, MobPathSettings paths)
         {
+            RequireDependencies();
             CombatCatalog catalog = Required<CombatCatalog>(COMBAT_PATH);
             CombatActionDefinition shot = catalog.Definitions.ActionById(SHOT_ID);
             BowWeaponDefinition bow = catalog.Definitions.BowWeaponById(BOW_ID);
-
-            if (shot == null || bow == null)
-                throw new InvalidOperationException("Rebuild combat content before creating the goblin archer.");
 
             MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH);
 
@@ -91,6 +89,31 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.SaveAssetIfDirty(settings);
             AssetDatabase.SaveAssetIfDirty(visuals);
             AssetDatabase.SaveAssetIfDirty(presentation);
+        }
+
+        public static void RequireDependencies()
+        {
+            CombatCatalog catalog = Required<CombatCatalog>(COMBAT_PATH);
+            CombatActionDefinition shot = catalog.Definitions.ActionById(SHOT_ID);
+            BowWeaponDefinition bow = catalog.Definitions.BowWeaponById(BOW_ID);
+
+            if (shot == null || bow == null)
+                throw new InvalidOperationException("Rebuild combat content before creating the goblin archer.");
+
+            WeaponVisualCatalog weapons = Required<WeaponVisualCatalog>(WEAPONS_PATH);
+            ActionPresentationCatalog presentation = Required<ActionPresentationCatalog>(PRESENTATION_PATH);
+
+            if (presentation.TryGetPose(bow.Shot, out BowAnimation _) == false)
+                throw new InvalidOperationException("The existing bow needs its procedural BowAnimation.");
+
+            bool needsBehaviour = AssetDatabase.LoadAssetAtPath<MobBehaviourDefinition>(BEHAVIOUR_PATH) == null;
+            bool isMissingShield = needsBehaviour && MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions) == null;
+
+            if (isMissingShield)
+                throw new InvalidOperationException("Rebuild combat content before creating the goblin behaviour.");
+
+            GoblinContentBuilder.RequireDependencies();
+            GoblinContentBuilder.RequireBowModel(weapons, bow);
         }
 
         private static void AddPlayerRelationIfMissing(MobSettings settings, MobFaction faction)

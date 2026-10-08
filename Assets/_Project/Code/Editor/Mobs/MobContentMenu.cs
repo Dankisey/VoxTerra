@@ -3,6 +3,7 @@ using System.Reflection;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Combat;
+using _Project.Code.Editor.Content;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Mob;
@@ -20,7 +21,7 @@ namespace _Project.Code.Editor.Mobs
 {
     /// <summary>Создаёт всё, без чего существо не появится: вид, настройки, каталог отображения и сетевой префаб.</summary>
     /// <remarks>
-    /// Одной командой, чтобы ассеты, префаб, коллекция сетевых префабов и поля инсталлера сцены
+    /// Одной командой, чтобы ассеты, префаб, коллекция сетевых префабов и ссылки GameplayAssets
     /// не разъехались. Повторный запуск безопасен: существующие ассеты не пересоздаются, числа,
     /// подобранные в инспекторе, остаются, переписываются только номер, имя и ссылки.
     /// Укус берётся из боевого каталога, поэтому сначала нужна <c>CubePG > Combat > Rebuild Combat Content</c>,
@@ -50,9 +51,9 @@ namespace _Project.Code.Editor.Mobs
         private const string MOB_VISUAL_CATALOG_FILE = "MobVisualCatalog.asset";
         private const string PREFAB_PATH = "Assets/_Project/Prefabs/Mob.prefab";
         private const string NETWORK_PREFABS_PATH = "Assets/DefaultPrefabObjects.asset";
-        private const string SETTINGS_INSTALLER_FIELD = "_mobSettings";
-        private const string VISUAL_CATALOG_INSTALLER_FIELD = "_mobVisualCatalog";
-        private const string PATH_SEARCH_INSTALLER_FIELD = "_pathSearchSettings";
+        private const string SETTINGS_ROOT_FIELD = "_mobSettings";
+        private const string VISUAL_CATALOG_ROOT_FIELD = "_mobVisualCatalog";
+        private const string PATH_SEARCH_ROOT_FIELD = "_pathSearchSettings";
         private const string WOLF_NAME = "Wolf";
         private const string BAT_NAME = "Bat";
         private const ushort WOLF_SPECIES_ID = 1;
@@ -91,11 +92,19 @@ namespace _Project.Code.Editor.Mobs
         [MenuItem("CubePG/Mobs/Create Mob Content")]
         public static void Create()
         {
-            InstallerFieldAssigner.RequireCleanScene();
+            using GameplayAssetsAssigner assigner = GameplayAssetsAssigner.LoadRequired(
+                SETTINGS_ROOT_FIELD,
+                VISUAL_CATALOG_ROOT_FIELD,
+                PATH_SEARCH_ROOT_FIELD
+            );
 
             CombatActionDefinition bite = LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
             CreatureSpecies werewolf = LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "сначала CubePG > Creatures > Build Werewolf Content");
             CreatureSpecies batBody = LoadRequired<CreatureSpecies>(BAT_BODY_PATH, "нужен собранный крылатый вид");
+            LoadRequired<DefaultPrefabObjects>(NETWORK_PREFABS_PATH, "коллекция сетевых префабов FishNet");
+            RequireNetworkPrefab();
+            RequireWolfBehaviourDependency();
+            GoblinGameplayContentBuilder.RequireDependencies();
 
             MobSettings settings = SettingsAssetCreator.LoadOrCreate<MobSettings>(MOBS_FOLDER, MOB_SETTINGS_FILE);
             MobVisualCatalog visuals = SettingsAssetCreator.LoadOrCreate<MobVisualCatalog>(MOBS_FOLDER, MOB_VISUAL_CATALOG_FILE);
@@ -128,12 +137,15 @@ namespace _Project.Code.Editor.Mobs
             AddToNetworkPrefabs(prefab);
             AssetDatabase.SaveAssets();
 
-            InstallerFieldAssigner.Assign(SETTINGS_INSTALLER_FIELD, settings);
-            InstallerFieldAssigner.Assign(VISUAL_CATALOG_INSTALLER_FIELD, visuals);
-            InstallerFieldAssigner.Assign(PATH_SEARCH_INSTALLER_FIELD, pathSearch);
+            AddressablesContentMenu.RegisterConfigs();
+            assigner.Assign(
+                (SETTINGS_ROOT_FIELD, settings),
+                (VISUAL_CATALOG_ROOT_FIELD, visuals),
+                (PATH_SEARCH_ROOT_FIELD, pathSearch)
+            );
 
             Selection.activeObject = settings;
-            Debug.Log("Mob content created: " + WOLF_PATH + ", " + BAT_PATH + ", " + PREFAB_PATH + ", installer fields assigned.");
+            Debug.Log("Mob content created: " + WOLF_PATH + ", " + BAT_PATH + ", " + PREFAB_PATH + ", GameplayAssets linked.");
         }
 
         private static T LoadRequired<T>(string path, string hint) where T : Object
@@ -232,16 +244,40 @@ namespace _Project.Code.Editor.Mobs
             if (behaviour != null)
                 return behaviour;
 
+            StatusDefinition shield = RequireReturnHomeShield();
+            behaviour = MobBehaviourDefaults.CreateWolf(shield);
+            AssetDatabase.CreateAsset(behaviour, WOLF_BEHAVIOUR_PATH);
+
+            return behaviour;
+        }
+
+        private static void RequireWolfBehaviourDependency()
+        {
+            if (AssetDatabase.LoadAssetAtPath<MobBehaviourDefinition>(WOLF_BEHAVIOUR_PATH) == null)
+                RequireReturnHomeShield();
+        }
+
+        private static StatusDefinition RequireReturnHomeShield()
+        {
             CombatCatalog catalog = LoadRequired<CombatCatalog>(COMBAT_CATALOG_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
             StatusDefinition shield = MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions);
 
             if (shield == null)
                 throw new InvalidOperationException("В боевом каталоге нет щита дороги домой: пересобери CubePG > Combat > Rebuild Combat Content.");
 
-            behaviour = MobBehaviourDefaults.CreateWolf(shield);
-            AssetDatabase.CreateAsset(behaviour, WOLF_BEHAVIOUR_PATH);
+            return shield;
+        }
 
-            return behaviour;
+        private static void RequireNetworkPrefab()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB_PATH);
+            bool isBroken = prefab != null && prefab.GetComponent<NetworkObject>() == null;
+
+            if (isBroken)
+                throw new InvalidOperationException("Mob.prefab has no NetworkObject.");
+
+            RequireNetworkMethod("RemoveDuplicateNetworkObjects");
+            RequireNetworkMethod("ReserializeEditorSetValues");
         }
 
         private static PathCosts FlyerCosts()
@@ -338,12 +374,18 @@ namespace _Project.Code.Editor.Mobs
 
         private static void Invoke(NetworkObject networkObject, string methodName, params object[] arguments)
         {
+            MethodInfo method = RequireNetworkMethod(methodName);
+            method.Invoke(networkObject, arguments);
+        }
+
+        private static MethodInfo RequireNetworkMethod(string methodName)
+        {
             MethodInfo method = typeof(NetworkObject).GetMethod(methodName, INTERNAL_INSTANCE);
 
             if (method == null)
                 throw new InvalidOperationException("У NetworkObject нет метода " + methodName + ": FishNet обновился?");
 
-            method.Invoke(networkObject, arguments);
+            return method;
         }
 
         private static void EnsureFolder(string path)

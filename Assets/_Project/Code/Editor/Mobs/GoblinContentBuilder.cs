@@ -37,6 +37,7 @@ namespace _Project.Code.Editor.Mobs
         /// <summary>Обновляет геометрию с сохранением GUID; уже настроенные походки не переписывает.</summary>
         public static CreatureSpecies Create()
         {
+            RequireDependencies();
             EnsureFolder(PARTS_FOLDER);
             EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
             CreatureRigDefinition rig = Required<CreatureRigDefinition>(RIG_PATH);
@@ -77,6 +78,7 @@ namespace _Project.Code.Editor.Mobs
 
         public static MobBowVisual CreateBowVisual(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
         {
+            RequireBowModel(weapons, bow);
             EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
             MobBowVisual visual = AssetDatabase.LoadAssetAtPath<MobBowVisual>(BOW_VISUAL_PATH);
 
@@ -88,13 +90,25 @@ namespace _Project.Code.Editor.Mobs
 
             visual.ApplyForAuthoring(weapons, bow, MODEL_SCALE);
 
-            if (visual.IsValid == false)
-                throw new InvalidOperationException("Goblin bow needs an existing bow weapon and its model in WeaponVisualCatalog.");
-
             EditorUtility.SetDirty(visual);
             AssetDatabase.SaveAssetIfDirty(visual);
 
             return visual;
+        }
+
+        public static void RequireDependencies()
+        {
+            Required<CreatureRigDefinition>(RIG_PATH);
+            Required<CharacterAnimationSettings>(ANIMATION_PATH);
+            Required<GameObject>(RIG_MODEL_PATH);
+        }
+
+        public static void RequireBowModel(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
+        {
+            bool hasModel = weapons != null && bow != null && weapons.TryGetWeapon(bow.Id, out WeaponVisual _);
+
+            if (hasModel == false)
+                throw new InvalidOperationException("Goblin bow needs an existing bow weapon and its model in WeaponVisualCatalog.");
         }
 
         private static GameObject CreateRig()

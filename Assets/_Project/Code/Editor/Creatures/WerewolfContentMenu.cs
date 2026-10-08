@@ -6,6 +6,7 @@ using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Combat;
+using _Project.Code.Editor.Content;
 using _Project.Code.Editor.Vox;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
@@ -78,7 +79,7 @@ namespace _Project.Code.Editor.Creatures
         [MenuItem("CubePG/Creatures/Build Werewolf Content")]
         public static void Build()
         {
-            InstallerFieldAssigner.RequireCleanScene();
+            ContentAuthoringGuard.RequireCleanScene();
 
             ImportParts();
             ImportRigModel();

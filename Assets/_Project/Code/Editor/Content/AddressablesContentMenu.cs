@@ -75,15 +75,7 @@ namespace _Project.Code.Editor.Content
             settings.RemoteCatalogBuildPath.SetVariableByName(settings, AddressableAssetSettings.kRemoteBuildPath);
             settings.RemoteCatalogLoadPath.SetVariableByName(settings, AddressableAssetSettings.kRemoteLoadPath);
             settings.BuildAddressablesWithPlayerBuild = AddressableAssetSettings.PlayerBuildOption.BuildWithPlayer;
-            settings.AddLabel(GameplayAssets.CONFIG_LABEL);
-            string[] configs = AssetDatabase.FindAssets("t:ScriptableObject", new[] { SETTINGS_FOLDER });
-
-            foreach (string guid in configs)
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                string address = path == ROOT_PATH ? GameplayAssets.ADDRESS : path;
-                AddEntry(settings, group, path, address, GameplayAssets.CONFIG_LABEL);
-            }
+            int configCount = RegisterConfigs(settings, group);
 
             AddEntry(settings, group, GAMEPLAY_PATH, GameplayAssets.SCENE_ADDRESS, "scenes");
 
@@ -103,7 +95,32 @@ namespace _Project.Code.Editor.Content
             EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(BOOT_PATH);
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[ContentSetup] Configs: {configs.Length}; scene: {GameplayAssets.SCENE_ADDRESS}; bootstrap: {BOOT_PATH}.");
+            Debug.Log($"[ContentSetup] Configs: {configCount}; scene: {GameplayAssets.SCENE_ADDRESS}; bootstrap: {BOOT_PATH}.");
+        }
+
+        /// <summary>Проверяет настройку контента до того, как команда начнёт создавать ассеты.</summary>
+        public static void RequireConfiguredContent()
+        {
+            ContentAuthoringGuard.RequireEditMode();
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
+            AddressableAssetGroup group = settings != null ? settings.FindGroup(CONTENT_GROUP) : null;
+            AddressableAssetEntry root = settings != null ? settings.FindAssetEntry(AssetDatabase.AssetPathToGUID(ROOT_PATH)) : null;
+            bool isConfigured = group != null && root != null && root.parentGroup == group
+                && root.address == GameplayAssets.ADDRESS && root.labels.Contains(GameplayAssets.CONFIG_LABEL);
+
+            if (isConfigured == false)
+                throw new InvalidOperationException("Run CubePG > Content > Configure Addressables before linking content.");
+        }
+
+        /// <summary>Регистрирует конфиги, не меняя сцену, префабы и настройки запуска проекта.</summary>
+        public static void RegisterConfigs()
+        {
+            RequireConfiguredContent();
+            AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.Settings;
+            AddressableAssetGroup group = settings.FindGroup(CONTENT_GROUP);
+            RegisterConfigs(settings, group);
+            AssetDatabase.SaveAssetIfDirty(group);
+            AssetDatabase.SaveAssetIfDirty(settings);
         }
 
         [MenuItem("CubePG/Content/Build Addressables")]
@@ -139,6 +156,21 @@ namespace _Project.Code.Editor.Content
             EditorUtility.SetDirty(schema);
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
+        }
+
+        private static int RegisterConfigs(AddressableAssetSettings settings, AddressableAssetGroup group)
+        {
+            settings.AddLabel(GameplayAssets.CONFIG_LABEL);
+            string[] configs = AssetDatabase.FindAssets("t:ScriptableObject", new[] { SETTINGS_FOLDER });
+
+            foreach (string guid in configs)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                string address = path == ROOT_PATH ? GameplayAssets.ADDRESS : path;
+                AddEntry(settings, group, path, address, GameplayAssets.CONFIG_LABEL);
+            }
+
+            return configs.Length;
         }
 
         private static void CreateRoot()

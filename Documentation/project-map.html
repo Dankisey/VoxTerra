@@ -52,6 +52,7 @@
 
   <h2>Главные конфиги</h2>
   <p>Конфиги из <code>Settings/</code> адресуемы с лейблом <code>configs</code>; ссылки игровой сцены объединены в <code>GameplayAssets</code>. Локальные bundles используются по умолчанию, облачная доставка ещё требует CDN URL и настройки remote catalog.</p>
+  <p>В настроенном проекте команды <code>CubePG &gt; Camera &gt; Create or Link Settings</code>, <code>CubePG &gt; Combat &gt; Link Combat Catalog</code> и <code>CubePG &gt; Mobs &gt; Create Mob Content</code> подключают настройки к этому корню. Открывать или сохранять игровую сцену для них не нужно. Подключение боевого каталога сохраняет его числа; пересборка из дефолтов остаётся отдельной командой <code>Rebuild Combat Content</code>.</p>
   <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Содержимое</th></tr></thead><tbody>
     <tr><td><code>Settings/Content/GameplayAssets.asset</code></td><td>Корень конфигов, материалов и арматуры игрока; адрес <code>configs/gameplay</code>, загружается до игровой сцены.</td></tr>
     <tr><td><code>Settings/World/WorldSettings.asset</code></td><td>Радиусы, budgets, capacity, материалы чанков.</td></tr>
