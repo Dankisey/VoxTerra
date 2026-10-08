@@ -107,7 +107,7 @@ namespace _Project.Code.Tests.AI
             bat.RemoveMobBehaviourState();
             GameEntity player = scene.SpawnPlayer(new float3(CENTER, MobTestScene.GROUND, CENTER + WAIT_DISTANCE));
             float3 waitPoint = new float3(CENTER + WAIT_DISTANCE, MobTestScene.GROUND + 2f, CENTER + WAIT_DISTANCE);
-            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick);
+            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
             bat.AddMobMoveGoal(waitPoint, 1f, 0.3f);
 
             for (int tick = 0; tick < DRIVEN_GOAL_TICKS; tick++)
@@ -165,7 +165,7 @@ namespace _Project.Code.Tests.AI
             bat.RemoveMobBehaviourState();
             float3 enemyFeet = new float3(ENEMY_ON_LEDGE_X, MobTestScene.GROUND + LEDGE_HEIGHT, CENTER);
             GameEntity player = scene.SpawnPlayer(enemyFeet);
-            bat.AddMobTarget(player.networkId.Value, enemyFeet, scene.Tick);
+            bat.AddMobTarget(player.networkId.Value, enemyFeet, scene.Tick, false);
             bat.AddMobMoveGoal(enemyFeet, 1f, 1.2f);
             float farthest = bat.position.Value.x;
 
@@ -175,7 +175,7 @@ namespace _Project.Code.Tests.AI
                 bool isShifted = tick / TARGET_SHIFT_TICKS % 2 == 1;
                 float3 feet = enemyFeet + new float3(0f, 0f, isShifted ? TARGET_SHIFT : -TARGET_SHIFT);
                 player.ReplacePosition(feet);
-                bat.ReplaceMobTarget(player.networkId.Value, feet, scene.Tick);
+                bat.ReplaceMobTarget(player.networkId.Value, feet, scene.Tick, false);
                 bat.ReplaceMobMoveGoal(feet, 1f, 1.2f);
                 scene.RunTicks(1);
                 farthest = math.max(farthest, bat.position.Value.x);
@@ -281,7 +281,7 @@ namespace _Project.Code.Tests.AI
             foreach (GameEntity bat in bats)
             {
                 bat.RemoveMobBehaviourState();
-                bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick);
+                bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
             }
 
             for (int tick = 0; tick < DESCENT_TICKS; tick++)
@@ -312,7 +312,7 @@ namespace _Project.Code.Tests.AI
             GameEntity bat = scene.SpawnBat(new float3(CENTER, MobTestScene.GROUND, CENTER), 0f);
             bat.RemoveMobBehaviourState();
             GameEntity player = scene.SpawnPlayer(new float3(CENTER, MobTestScene.GROUND, CENTER + FAR_ENEMY_DISTANCE));
-            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick);
+            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
             float3 finalPoint = bat.position.Value + new float3(FINAL_POINT_OFFSET, 0f, 0f);
             bat.AddMobMoveGoal(finalPoint, 1f, ARRIVAL_STOP_DISTANCE);
             scene.RunTicks(ARRIVAL_TICKS);

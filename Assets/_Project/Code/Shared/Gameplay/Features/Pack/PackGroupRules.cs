@@ -1,3 +1,4 @@
+using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack
@@ -14,8 +15,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack
             return isLeftPeaceful && isRightPeaceful;
         }
 
+        /// <remarks>
+        /// Провокация делает обидчика врагом для цели и очереди, но не для состава (<see cref="CanShare"/>):
+        /// ссора двух соседей по стае остаётся дуэлью, стая не делится и не мстит своему (пользователь 2026-10-08).
+        /// </remarks>
         public static bool IsHostile(GameEntity source, GameEntity target, IPackGroupRelations relations)
         {
+            if (MobProvocation.IsProvokedBy(source, target))
+                return true;
+
             return relations.GetRelation(source, target) == MobFactionRelation.Hostile;
         }
 

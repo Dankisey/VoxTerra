@@ -184,14 +184,12 @@ namespace _Project.Code.Tests.AI
             Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.CHASE));
         }
 
-        [TestCase(MobFactionRelation.Neutral)]
-        [TestCase(MobFactionRelation.Friendly)]
-        public void DamageFromAPeacefulFaction_DoesNotBecomeAnEnemy(MobFactionRelation relation)
+        [Test]
+        public void DamageFromAFriendlyFaction_DoesNotBecomeAnEnemy()
         {
             GameEntity wolf = CreateWolf(0.5f, 0.5f);
             GameEntity player = CreatePlayer(0.5f, -6.5f);
-            ulong friendly = relation == MobFactionRelation.Friendly ? MobFactionRules.BitOf(MobFaction.Players) : 0UL;
-            wolf.ReplaceMobFaction(MobFaction.Creatures, friendly, 0UL);
+            wolf.ReplaceMobFaction(MobFaction.Creatures, MobFactionRules.BitOf(MobFaction.Players), 0UL);
             GameEntity hit = Hit(wolf, player, isIndirect: false);
             RunTicks(1);
             hit.Destroy();
@@ -199,6 +197,26 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(wolf.hasMobAttackedBy, Is.False);
             Assert.That(wolf.hasMobTarget, Is.False);
+        }
+
+        /// <remarks>Провокация (пользователь 2026-10-08): попавший нейтрал — враг, пока существо его помнит.</remarks>
+        [Test]
+        public void DamageFromANeutralFaction_ProvokesTheVictim()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity player = CreatePlayer(0.5f, -6.5f);
+            wolf.ReplaceMobFaction(MobFaction.Creatures, 0UL, 0UL);
+            Assert.That(TeamRelation.AreEnemies(wolf, player), Is.False);
+            GameEntity hit = Hit(wolf, player, isIndirect: false);
+            RunTicks(1);
+            hit.Destroy();
+            RunTicks(TICKS_TO_REACT, START_TICK + 1u);
+
+            Assert.That(wolf.mobAttackedBy.IsProvoked, Is.True);
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
+            Assert.That(wolf.mobTarget.IsProvoked, Is.True);
+            Assert.That(TeamRelation.AreEnemies(wolf, player), Is.True);
+            Assert.That(StateNameOf(wolf), Is.EqualTo(MobBehaviourDefaults.CHASE));
         }
 
         [Test]
@@ -213,6 +231,213 @@ namespace _Project.Code.Tests.AI
             RunTicks(TICKS_TO_REACT, START_TICK + 1u);
 
             Assert.That(wolf.hasMobTarget, Is.False);
+        }
+
+        [Test]
+        public void VisibleAttacker_IsPreferredToACloserEnemyWhoNeverAttacked()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity attacker = CreatePlayer(0.5f, 10.5f);
+            CreatePlayer(0.5f, 4.5f);
+            GameEntity hit = Hit(wolf, attacker, false);
+
+            RunTicks(1);
+            hit.Destroy();
+
+            Assert.That(wolf.mobSight.NetworkId, Is.EqualTo(attacker.networkId.Value));
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(attacker.networkId.Value));
+        }
+
+        [Test]
+        public void SeveralVisibleAttackers_ChooseTheNearestRegardlessOfHitOrder()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity farther = CreatePlayer(0.5f, 12.5f);
+            GameEntity nearer = CreatePlayer(0.5f, 8.5f);
+            GameEntity firstHit = Hit(wolf, nearer, false);
+            GameEntity secondHit = Hit(wolf, farther, false);
+
+            RunTicks(1);
+            firstHit.Destroy();
+            secondHit.Destroy();
+
+            Assert.That(wolf.mobAttackers.Value.Length, Is.EqualTo(2));
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(nearer.networkId.Value));
+        }
+
+        [Test]
+        public void KnownUnseenAttacker_IsPreferredToAVisibleEnemyWhoNeverAttacked()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity attacker = CreatePlayer(0.5f, -6.5f);
+            GameEntity visible = CreatePlayer(0.5f, 4.5f);
+            GameEntity hit = Hit(wolf, attacker, false);
+
+            RunTicks(1);
+            hit.Destroy();
+
+            Assert.That(wolf.mobSight.NetworkId, Is.EqualTo(visible.networkId.Value));
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(attacker.networkId.Value));
+        }
+
+        [Test]
+        public void KnownUnseenAttackers_ChooseTheNearestSavedPointBeforeTheNewestHit()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity nearer = CreatePlayer(0.5f, -5.5f);
+            GameEntity farther = CreatePlayer(0.5f, -12.5f);
+            GameEntity nearHit = Hit(wolf, nearer, false);
+            RunTicks(1);
+            nearHit.Destroy();
+            PlaceWallAcrossZ(-3, -3, 1);
+            GameEntity farHit = Hit(wolf, farther, false);
+
+            DecideNow(wolf, START_TICK + 10u);
+            farHit.Destroy();
+
+            Assert.That(wolf.hasMobSight, Is.False);
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(nearer.networkId.Value));
+        }
+
+        [Test]
+        public void ForgettingAnAttacker_KeepsItsPriorityWhenSeenAgain()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity attacker = CreatePlayer(0.5f, -6.5f);
+            GameEntity hit = Hit(wolf, attacker, false);
+            RunTicks(1);
+            hit.Destroy();
+            PlaceWallAcrossZ(-3, -3, 1);
+            uint forgottenTick = START_TICK + (uint)_behaviour.ForgetTargetAfterTicks + 10u;
+            DecideNow(wolf, forgottenTick);
+            Assert.That(wolf.hasMobTarget, Is.False);
+            Assert.That(wolf.mobAttackers.Value.Length, Is.EqualTo(1), "отметка удара переживает забывание цели");
+            attacker.ReplacePosition(MovementTestWorld.GroundPosition(0.5f, 10.5f));
+            CreatePlayer(0.5f, 4.5f);
+
+            DecideNow(wolf, forgottenTick + 10u);
+
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(attacker.networkId.Value));
+        }
+
+        [Test]
+        public void FullHeal_ClearsAttackerPriorityAndPersonalNeutralProvocation()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity attacker = CreatePlayer(0.5f, 10.5f);
+            wolf.ReplaceMobFaction(MobFaction.Creatures, 0UL, 0UL);
+            GameEntity hit = Hit(wolf, attacker, false);
+            RunTicks(1);
+            hit.Destroy();
+            Assert.That(TeamRelation.AreEnemies(wolf, attacker), Is.True);
+            wolf.ReplaceHealth(wolf.health.Max, wolf.health.Max);
+
+            DecideNow(wolf, START_TICK + 10u);
+
+            Assert.That(wolf.mobAttackers.Value, Is.Empty);
+            Assert.That(wolf.mobAttackers.ClearedAtTick, Is.EqualTo(START_TICK + 10u));
+            Assert.That(wolf.hasMobAttackedBy, Is.False);
+            Assert.That(wolf.hasMobTarget, Is.False);
+            Assert.That(TeamRelation.AreEnemies(wolf, attacker), Is.False);
+        }
+
+        [Test]
+        public void PartialHeal_KeepsTheAttackerHistory()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity attacker = CreatePlayer(0.5f, 10.5f);
+            GameEntity firstHit = Hit(wolf, attacker, false);
+            GameEntity secondHit = Hit(wolf, attacker, false);
+            RunTicks(1);
+            firstHit.Destroy();
+            secondHit.Destroy();
+            wolf.ReplaceHealth(wolf.health.Current + 1f, wolf.health.Max);
+
+            DecideNow(wolf, START_TICK + 10u);
+
+            Assert.That(wolf.mobAttackers.Value.Length, Is.EqualTo(1));
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(attacker.networkId.Value));
+        }
+
+        [Test]
+        public void TwoNeutralAttackers_RemainHostileAfterTheTargetChanges()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            wolf.ReplaceMobFaction(MobFaction.Creatures, 0UL, 0UL);
+            GameEntity first = CreatePlayer(0.5f, 10.5f);
+            GameEntity second = CreatePlayer(0.5f, 8.5f);
+            GameEntity firstHit = Hit(wolf, first, false);
+            GameEntity secondHit = Hit(wolf, second, false);
+            RunTicks(1);
+            firstHit.Destroy();
+            secondHit.Destroy();
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(second.networkId.Value));
+            first.ReplacePosition(MovementTestWorld.GroundPosition(0.5f, 4.5f));
+
+            DecideNow(wolf, START_TICK + 10u);
+
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(first.networkId.Value));
+            Assert.That(TeamRelation.AreEnemies(wolf, second), Is.True, "смена текущей цели не стирает второго обидчика");
+        }
+
+        [Test]
+        public void DeadAttackerLosesItsMark_AndRespawnDoesNotRestoreIt()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity attacker = CreatePlayer(0.5f, 10.5f);
+            GameEntity closer = CreatePlayer(0.5f, 4.5f);
+            GameEntity hit = Hit(wolf, attacker, false);
+            RunTicks(1);
+            hit.Destroy();
+            attacker.isDead = true;
+            attacker.ReplaceDeathTick(START_TICK + 1u);
+            DecideNow(wolf, START_TICK + 10u);
+            attacker.isDead = false;
+
+            DecideNow(wolf, START_TICK + 20u);
+
+            Assert.That(wolf.mobAttackers.Value, Is.Empty);
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(closer.networkId.Value));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void EquallyDistantAttackers_ChooseTheLowerNetworkId(bool areVisible)
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            float z = areVisible ? 8.5f : -7.5f;
+            GameEntity lowerId = CreatePlayer(-1.5f, z);
+            GameEntity higherId = CreatePlayer(2.5f, z);
+            GameEntity higherHit = Hit(wolf, higherId, false);
+            GameEntity lowerHit = Hit(wolf, lowerId, false);
+
+            RunTicks(1);
+            higherHit.Destroy();
+            lowerHit.Destroy();
+
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(lowerId.networkId.Value));
+        }
+
+        [Test]
+        public void IgnoredAttacker_RemainsIgnoredUntilItHitsAgain()
+        {
+            GameEntity wolf = CreateWolf(0.5f, 0.5f);
+            GameEntity attacker = CreatePlayer(0.5f, -6.5f);
+            GameEntity firstHit = Hit(wolf, attacker, false);
+            RunTicks(1);
+            firstHit.Destroy();
+            wolf.RemoveMobTarget();
+            wolf.ReplaceMobIgnoredTarget(attacker.networkId.Value, uint.MaxValue);
+            wolf.ReplaceMobBehaviourState(wolf.mobBehaviourState.StateIndex, START_TICK + 5u, START_TICK + 10u);
+            DecideNow(wolf, START_TICK + 10u);
+            Assert.That(wolf.hasMobTarget, Is.False, "давняя отметка не отменяет отказ от недостижимого");
+            GameEntity secondHit = Hit(wolf, attacker, false);
+
+            DecideNow(wolf, START_TICK + 20u);
+            secondHit.Destroy();
+
+            Assert.That(wolf.mobTarget.NetworkId, Is.EqualTo(attacker.networkId.Value));
+            Assert.That(wolf.hasMobIgnoredTarget, Is.False);
         }
 
         [Test]
@@ -280,6 +505,7 @@ namespace _Project.Code.Tests.AI
 
         private GameEntity Hit(GameEntity target, GameEntity source, bool isIndirect)
         {
+            target.ReplaceHealth(target.health.Current - 1f, target.health.Max);
             GameEntity hit = _world.Game.CreateEntity();
             hit.AddDamageRequest(
                 target.networkId.Value,
@@ -296,6 +522,12 @@ namespace _Project.Code.Tests.AI
             hit.AddDamageApplied(1f, 1f);
 
             return hit;
+        }
+
+        private void DecideNow(GameEntity wolf, uint tick)
+        {
+            wolf.ReplaceMobBehaviourState(wolf.mobBehaviourState.StateIndex, wolf.mobBehaviourState.EnteredAtTick, tick);
+            RunTicks(1, tick);
         }
 
         private string StateNameOf(GameEntity mob)

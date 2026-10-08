@@ -54,6 +54,73 @@ namespace _Project.Code.Tests.Navigation
             AssertNeighbouringCells();
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void UnreachableGoalBeyondHighLedge_PathEndsAtClosestSupportedCell(bool hasGraph)
+        {
+            const int LEDGE_HEIGHT = 6;
+            const int RETREAT_SEARCH_NODES = 1000;
+            int top = GROUND + LEDGE_HEIGHT;
+            _world.PlaceWall(new int3(32, GROUND, -6), new int3(35, top - 1, 6), BlockType.Stone);
+
+            if (hasGraph)
+                _world.BuildPathGraph();
+
+            PathAgent goblin = Wolf();
+            goblin.Radius = 0.28f;
+            goblin.Height = 1.32f;
+            goblin.ClimbBlocks = LEDGE_HEIGHT;
+            goblin.JumpBlocks = 3;
+            float3 start = new float3(33.5f, top, -2.5f);
+            float3 goal = new float3(30.66848f, top, -9.507768f);
+
+            Find(goblin, start, goal, RETREAT_SEARCH_NODES);
+
+            Assert.That(_result.ReachesGoal, Is.False);
+            Assert.That(_result.Failure, Is.EqualTo(PathFailure.Unreachable));
+            Assert.That(Last(_result.Cells), Is.EqualTo(new int3(32, top, -6)));
+            Assert.That(_result.VisitedNodes, Is.LessThanOrEqualTo(RETREAT_SEARCH_NODES));
+            AssertEveryCellStandable(goblin);
+            AssertNeighbouringCells();
+
+            foreach (int3 cell in _result.Cells)
+                Assert.That(cell.y, Is.EqualTo(top));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void NoRoute_ReferenceRegionHasNarrowPassage_WideBodyEndsOnItsReachableSide(bool hasGraph)
+        {
+            const int LEDGE_HEIGHT = 6;
+            const int WALL_HEIGHT = 3;
+            const int RETREAT_SEARCH_NODES = 1000;
+            int top = GROUND + LEDGE_HEIGHT;
+            _world.PlaceWall(new int3(32, GROUND, 0), new int3(39, top - 1, 7), BlockType.Stone);
+            _world.PlaceWall(new int3(35, top, 0), new int3(36, top + WALL_HEIGHT - 1, 7), BlockType.Stone);
+            _world.PlaceWall(new int3(35, top, 3), new int3(36, top + WALL_HEIGHT - 1, 3), BlockType.Air);
+
+            if (hasGraph)
+                _world.BuildPathGraph();
+
+            PathAgent wide = Wide();
+            float3 start = new float3(33.5f, top, 6.5f);
+            float3 goal = new float3(44.8f, top, 3.1f);
+
+            Find(wide, start, goal, RETREAT_SEARCH_NODES);
+
+            Assert.That(_result.ReachesGoal, Is.False);
+            Assert.That(_result.Failure, Is.EqualTo(PathFailure.Unreachable));
+            Assert.That(Last(_result.Cells), Is.EqualTo(new int3(33, top, 3)), "эталонная область не доказывает, что широкое тело прошло щель");
+            Assert.That(_result.VisitedNodes, Is.LessThanOrEqualTo(RETREAT_SEARCH_NODES));
+            AssertEveryCellStandable(wide);
+
+            if (hasGraph)
+                Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.NoRoute));
+
+            foreach (int3 cell in _result.Cells)
+                Assert.That(cell.x, Is.LessThan(35), "частичный путь остаётся по доступную сторону стены");
+        }
+
         [Test]
         public void WallInTheWay_PathGoesAroundItThroughStandableCells()
         {

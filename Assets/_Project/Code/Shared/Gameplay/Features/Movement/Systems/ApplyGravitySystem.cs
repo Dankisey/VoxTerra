@@ -25,6 +25,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         protected override void Execute(GameEntity entity)
         {
+            bool isClimbing = entity.hasClimb && entity.climb.Value.Mode != ClimbMode.None;
+
+            if (isClimbing)
+            {
+                if (entity.hasSteppingUp)
+                    entity.RemoveSteppingUp();
+
+                return;
+            }
+
             bool canFly = entity.hasFlight && entity.isCanMove;
 
             if (canFly)

@@ -214,7 +214,7 @@ namespace _Project.Code.Tests.AI
             mob.AddPosition(new float3(0f, 0f, 1f));
             mob.AddTeamId(CombatTeams.CREATURES);
             mob.AddMobBehaviourState(_behaviour.IndexOfKey(MobBehaviourDefaults.CHASE), FIRST_TICK, FIRST_TICK);
-            mob.AddMobTarget(TARGET_ID, float3.zero, FIRST_TICK);
+            mob.AddMobTarget(TARGET_ID, float3.zero, FIRST_TICK, false);
             mob.AddCombatActionState(CombatActionStateMachine.Idle);
             mob.isCanPerformCombatActions = true;
 

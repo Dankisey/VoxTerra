@@ -280,7 +280,9 @@ namespace _Project.Code.Client.Presentation.Mobs
                 float3 stepDirection = mob.hasSteppingUp ? mob.steppingUp.Direction : float3.zero;
                 float3 aimPoint = AimPointOf(mob);
                 float3 lookPoint = LookPointOf(mob, aimPoint);
-                _bowPose.Advance(action, aimPoint, lookPoint, Shape.Height, isGrounded, isStaggered, stepDirection, tick, alpha, deltaTime, _world);
+                ClimbState climb = mob.hasClimb ? mob.climb.Value : default(ClimbState);
+                _bowPose.Advance(action, aimPoint, lookPoint, Shape, isGrounded, isStaggered, stepDirection, mob.isSwimming, climb,
+                    tick, alpha, deltaTime, _world);
                 _body.FitTorso();
 
                 return;

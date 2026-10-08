@@ -25,8 +25,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         protected override void Execute(GameEntity entity)
         {
             float waterDepth = WaterDepth.Of(_world, entity.position.Value);
+            bool isClimbing = entity.hasClimb && entity.climb.Value.Mode != ClimbMode.None;
 
-            entity.isSwimming = SwimStep.IsSwimming(_settings.Swim, waterDepth, entity.capsuleShape.Height);
+            entity.isSwimming = isClimbing == false && SwimStep.IsSwimming(_settings.Swim, waterDepth, entity.capsuleShape.Height);
         }
     }
 }

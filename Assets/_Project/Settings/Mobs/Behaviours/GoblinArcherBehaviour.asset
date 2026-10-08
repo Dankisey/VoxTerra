@@ -184,6 +184,7 @@ MonoBehaviour:
         _preferredDistance: 10
         _maximumDistance: 16
         _retreatSpeedShare: 0.6
+        _stepAsideDistance: 2
     - rid: 7081369620390609064
       type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
@@ -213,6 +214,7 @@ MonoBehaviour:
         _preferredDistance: 10
         _maximumDistance: 16
         _retreatSpeedShare: 0.6
+        _stepAsideDistance: 2
     - rid: 7081369620390609070
       type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:
@@ -289,6 +291,7 @@ MonoBehaviour:
       type: {class: WaitForAttackActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
       data:
         _distanceMargin: 0.5
+        _flyingWaitHeight: 1.5
     - rid: 7081369620390609086
       type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
       data:

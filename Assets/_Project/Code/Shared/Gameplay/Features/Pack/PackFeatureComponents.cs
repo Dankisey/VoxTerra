@@ -12,12 +12,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack
     }
 
     /// <summary>Последнее настоящее наблюдение врага участником стаи.</summary>
+    /// <remarks><c>IsProvoked</c> — враг не по фракции: он ударил участника, и стая мстит ему вся.</remarks>
     [Game]
     public sealed class PackTargetComponent : IComponent
     {
         public uint NetworkId;
         public float3 Position;
         public uint SeenAtTick;
+        public bool IsProvoked;
     }
 
     /// <summary>Исходная стая моба при изменении состава этого тика; её память ещё доступна до Cleanup.</summary>

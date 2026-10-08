@@ -39,6 +39,13 @@ namespace _Project.Code.Shared.World.Generation
         private const int POOL_MAX_Z = -8;
         private const int POOL_DEPTH = 4;
 
+        /// <summary>Ров сбоку от стен: два пустых блока, прыжок пути — три блока от отрыва до посадки.</summary>
+        private const int JUMP_GAP_MIN_X = 46;
+        private const int JUMP_GAP_MAX_X = 47;
+        private const int JUMP_GAP_MIN_Z = 8;
+        private const int JUMP_GAP_MAX_Z = 12;
+        private const int JUMP_GAP_DEPTH = 4;
+
         /// <summary>Столб восходящего потока за краем площадки со стороны +Z: от земли до высоты над площадкой.</summary>
         /// <remarks>Широкий, чтобы медленный планер мог кружить в нём: на 6 м/с круг в полном крене — около 13 м.</remarks>
         private const int UPDRAFT_MIN_X = 26;
@@ -114,6 +121,26 @@ namespace _Project.Code.Shared.World.Generation
         public static bool IsPoolFloor(int3 worldPosition, int padHeight)
         {
             return worldPosition.y == padHeight - POOL_DEPTH && IsOverPool(worldPosition);
+        }
+
+        public static bool IsJumpGap(int3 worldPosition, int padHeight)
+        {
+            bool isOverFloor = worldPosition.y > padHeight - JUMP_GAP_DEPTH && worldPosition.y <= padHeight;
+
+            return isOverFloor && IsOverJumpGap(worldPosition);
+        }
+
+        public static bool IsJumpGapFloor(int3 worldPosition, int padHeight)
+        {
+            return worldPosition.y == padHeight - JUMP_GAP_DEPTH && IsOverJumpGap(worldPosition);
+        }
+
+        private static bool IsOverJumpGap(int3 worldPosition)
+        {
+            bool isAlongX = worldPosition.x >= JUMP_GAP_MIN_X && worldPosition.x <= JUMP_GAP_MAX_X;
+            bool isAlongZ = worldPosition.z >= JUMP_GAP_MIN_Z && worldPosition.z <= JUMP_GAP_MAX_Z;
+
+            return isAlongX && isAlongZ;
         }
 
         private static bool IsOverPool(int3 worldPosition)

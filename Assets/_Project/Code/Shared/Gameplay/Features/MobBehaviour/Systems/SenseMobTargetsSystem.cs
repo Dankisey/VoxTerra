@@ -16,8 +16,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
     /// до головы, груди или ног, без конуса, в пределах горизонтальной дальности погони.
     /// Невидимого не видно вовсе — проверка до выбора
     /// (<see cref="CombatInvisibility.IsHidden"/>).
-    /// Того, на кого существо уже охотится, оно предпочитает ближайшему: иначе прыгало бы между
-    /// двумя игроками. Остальных берёт ближайшего, равные расстояния — меньший <c>NetworkId</c>.
+    /// Сначала берёт ближайшего из тех, кто его бил после полного лечения, затем ближайшего обычного врага.
+    /// Равные расстояния — меньший <c>NetworkId</c>.
     /// Смотрит только к сроку решения: луч по вокселям — самое дорогое в поведении.
     /// </remarks>
     public sealed class SenseMobTargetsSystem : IExecuteSystem
@@ -133,11 +133,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
         private GameEntity FindSeenEnemy(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
-            uint huntedId = mob.hasMobTarget ? mob.mobTarget.NetworkId : 0u;
             bool hasIgnored = mob.hasMobIgnoredTarget && tick < mob.mobIgnoredTarget.UntilTick;
             uint ignoredId = hasIgnored ? mob.mobIgnoredTarget.NetworkId : 0u;
             GameEntity nearest = null;
             float nearestDistanceSquared = float.MaxValue;
+            bool nearestHasAttacked = false;
 
             foreach (GameEntity candidate in _candidateBuffer)
             {
@@ -146,16 +146,18 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 if (isIgnored || IsSeen(mob, candidate, behaviour, tick) == false)
                     continue;
 
-                if (candidate.networkId.Value == huntedId)
-                    return candidate;
-
                 float distanceSquared = math.distancesq(mob.position.Value, candidate.position.Value);
+                bool hasAttacked = MobAttackerHistory.TryFind(mob, candidate, out _);
+                bool isLowerPriority = nearest != null && nearestHasAttacked && hasAttacked == false;
+                bool isSamePriority = nearest != null && nearestHasAttacked == hasAttacked;
+                bool isFartherAtSamePriority = isSamePriority && distanceSquared >= nearestDistanceSquared;
 
-                if (distanceSquared >= nearestDistanceSquared)
+                if (isLowerPriority || isFartherAtSamePriority)
                     continue;
 
                 nearest = candidate;
                 nearestDistanceSquared = distanceSquared;
+                nearestHasAttacked = hasAttacked;
             }
 
             return nearest;

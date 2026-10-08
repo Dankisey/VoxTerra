@@ -1,4 +1,5 @@
 using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
@@ -72,7 +73,10 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             MobTargetComponent memory = mob.mobTarget;
             GameEntity target = _game.GetEntityWithNetworkId(memory.NetworkId);
 
-            if (MobTargetMemory.CanRemember(target, memory.LastSeenTick) == false)
+            bool isAlive = MobTargetMemory.CanRemember(target, memory.LastSeenTick);
+            bool isStillHostile = isAlive && TeamRelation.AreEnemies(mob, target);
+
+            if (isStillHostile == false)
                 ForgetTarget(mob);
         }
 
@@ -94,15 +98,24 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             bool hasHostileSight = seen != null && TeamRelation.AreEnemies(mob, seen)
                 && MobChaseRange.IsWithinDistance(mob, seen, behaviour);
 
-            if (hasHostileSight)
+            bool seesAttacker = hasHostileSight && MobAttackerHistory.TryFind(mob, seen, out _);
+
+            if (seesAttacker)
             {
-                mob.ReplaceMobTarget(mob.mobSight.NetworkId, mob.mobSight.Position, tick);
+                mob.ReplaceMobTarget(mob.mobSight.NetworkId, mob.mobSight.Position, tick, IsProvokedBy(mob, seen));
 
                 return;
             }
 
             if (TryRememberAttacker(mob, behaviour, tick))
                 return;
+
+            if (hasHostileSight)
+            {
+                mob.ReplaceMobTarget(mob.mobSight.NetworkId, mob.mobSight.Position, tick, IsProvokedBy(mob, seen));
+
+                return;
+            }
 
             if (TryRememberPackTarget(mob, behaviour, tick))
                 return;
@@ -128,14 +141,65 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             bool isStillTracked = ticksUnseen <= (uint)behaviour.TrackLostTargetTicks && hunted.hasPosition;
 
             if (isStillTracked)
-                mob.ReplaceMobTarget(target.NetworkId, hunted.position.Value, target.LastSeenTick);
+                mob.ReplaceMobTarget(target.NetworkId, hunted.position.Value, target.LastSeenTick, target.IsProvoked);
         }
 
         /// <remarks>
-        /// Удар берётся, только если он свежее последнего взгляда на врага и ещё не забыт: иначе давний удар
-        /// снова и снова возвращал бы забытого врага. Ударивший — цель с местом, где он стоял при ударе.
+        /// Отметка удара не истекает; преследование невидимого нападавшего использует только свежую известную
+        /// точку, прежний предел погони и игнор недостижимого. Из пригодных выбирает ближайшую точку.
         /// </remarks>
         private bool TryRememberAttacker(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
+        {
+            if (mob.hasMobAttackers == false)
+                return TryRememberLastAttacker(mob, behaviour, tick);
+
+            MobAttackerMemory nearest = default;
+            bool hasNearest = false;
+            float nearestDistanceSquared = float.MaxValue;
+
+            foreach (MobAttackerMemory memory in mob.mobAttackers.Value)
+            {
+                GameEntity attacker = LivingEntityFinder.Find(_game, memory.NetworkId);
+                bool isAlive = MobTargetMemory.CanRemember(attacker, memory.LastHitTick);
+                bool isFresh = tick - memory.Tick <= (uint)behaviour.ForgetTargetAfterTicks;
+                bool isIgnored = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == memory.NetworkId
+                    && tick < mob.mobIgnoredTarget.UntilTick;
+                bool hasNewHit = memory.LastHitTick > mob.mobBehaviourState.EnteredAtTick;
+                bool canRemember = isAlive && isFresh && (isIgnored == false || hasNewHit)
+                    && IsHostile(mob, attacker, memory.IsProvoked)
+                    && MobChaseRange.IsWithinDistance(mob, attacker, behaviour);
+
+                if (canRemember == false)
+                    continue;
+
+                float distanceSquared = math.distancesq(mob.position.Value, memory.Position);
+                bool isFarther = distanceSquared > nearestDistanceSquared;
+                bool losesTie = hasNearest && distanceSquared == nearestDistanceSquared && memory.NetworkId >= nearest.NetworkId;
+
+                if (isFarther || losesTie)
+                    continue;
+
+                nearest = memory;
+                hasNearest = true;
+                nearestDistanceSquared = distanceSquared;
+            }
+
+            if (hasNearest == false)
+                return false;
+
+            GameEntity chosen = LivingEntityFinder.Find(_game, nearest.NetworkId);
+            bool isTracked = tick - nearest.Tick <= (uint)behaviour.TrackLostTargetTicks;
+            float3 position = isTracked && chosen.hasPosition ? chosen.position.Value : nearest.Position;
+            mob.ReplaceMobTarget(nearest.NetworkId, position, nearest.Tick, nearest.IsProvoked);
+            bool clearsIgnore = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == nearest.NetworkId;
+
+            if (clearsIgnore)
+                mob.RemoveMobIgnoredTarget();
+
+            return true;
+        }
+
+        private bool TryRememberLastAttacker(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
             if (mob.hasMobAttackedBy == false)
                 return false;
@@ -144,13 +208,13 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             bool isFresh = tick - attack.Tick <= (uint)behaviour.ForgetTargetAfterTicks;
             bool isNewer = mob.hasMobTarget == false || attack.Tick > mob.mobTarget.LastSeenTick;
             GameEntity attacker = LivingEntityFinder.Find(_game, attack.NetworkId);
-            bool isAttackerAlive = MobTargetMemory.CanRemember(attacker, attack.Tick) && TeamRelation.AreEnemies(mob, attacker);
+            bool isAttackerAlive = MobTargetMemory.CanRemember(attacker, attack.Tick) && IsHostile(mob, attacker, attack.IsProvoked);
             bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, attacker, behaviour);
 
             if (isFresh == false || isNewer == false || isAttackerAlive == false || isInChaseRange == false)
                 return false;
 
-            mob.ReplaceMobTarget(attack.NetworkId, attack.Position, attack.Tick);
+            mob.ReplaceMobTarget(attack.NetworkId, attack.Position, attack.Tick, IsProvokedBy(mob, attacker));
 
             // Ударивший, которого существо сдалось искать, снова интересен: удар возвращает погоню.
             bool wasIgnored = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == attack.NetworkId;
@@ -181,15 +245,35 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             bool isIgnored = mob.hasMobIgnoredTarget && mob.mobIgnoredTarget.NetworkId == alert.NetworkId
                 && tick < mob.mobIgnoredTarget.UntilTick;
             GameEntity target = LivingEntityFinder.Find(_game, alert.NetworkId);
-            bool isTargetAlive = MobTargetMemory.CanRemember(target, alert.SeenAtTick) && TeamRelation.AreEnemies(mob, target);
+            bool isTargetAlive = MobTargetMemory.CanRemember(target, alert.SeenAtTick) && IsHostile(mob, target, alert.IsProvoked);
             bool isInChaseRange = MobChaseRange.IsWithinDistance(mob, target, behaviour);
+            bool isClearedProvocation = alert.IsProvoked && mob.hasMobAttackers
+                && alert.SeenAtTick <= mob.mobAttackers.ClearedAtTick;
 
-            if (isFresh == false || isNewer == false || isIgnored || isTargetAlive == false || isInChaseRange == false)
+            if (isFresh == false || isNewer == false || isIgnored || isTargetAlive == false || isInChaseRange == false || isClearedProvocation)
                 return false;
 
-            mob.ReplaceMobTarget(alert.NetworkId, alert.Position, alert.SeenAtTick);
+            mob.ReplaceMobTarget(alert.NetworkId, alert.Position, alert.SeenAtTick, IsProvokedBy(mob, target));
 
             return true;
+        }
+
+        /// <remarks>
+        /// Провокация (пользователь 2026-10-08): удар или оповещение стаи о нейтральном обидчике делает его врагом
+        /// и без вражды фракций; союзника и себя — нет.
+        /// </remarks>
+        private static bool IsHostile(GameEntity mob, GameEntity other, bool isProvoked)
+        {
+            if (isProvoked)
+                return TeamRelation.AreAllies(mob, other) == false;
+
+            return TeamRelation.AreEnemies(mob, other);
+        }
+
+        /// <summary>Враг не по сторонам — значит, по провокации: память держит его, пока не забудет.</summary>
+        private static bool IsProvokedBy(GameEntity mob, GameEntity enemy)
+        {
+            return TeamRelation.AreEnemiesBySide(mob, enemy) == false;
         }
 
         private MobSituation SituationOf(GameEntity mob, MobSpeciesDefinition species, uint tick)
@@ -219,11 +303,42 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 TargetReach = hasTarget ? ReachOf(mob, targetPosition) : MobTargetReach.Unknown,
                 StateEnteredAtTick = mob.mobBehaviourState.EnteredAtTick,
                 CanStartAttack = MobAttackStarter.CanStart(mob, species.Attack),
+                IsDrawingShot = IsDrawingShot(mob, tick),
                 HasAttackPermission = PackAttackPermissionRules.HasPermission(mob),
                 AttackWaitDistance = species.AttackWaitDistance,
                 HasArrived = mob.isMobArrived,
-                IsFlying = mob.hasFlight
+                IsMoveBlocked = IsMoveBlocked(mob),
+                IsFlying = mob.hasFlight,
+                IsShotBlocked = mob.hasMobShotBlocked,
+                ShotStepAside = mob.hasMobShotBlocked ? mob.mobShotBlocked.StepAside : float3.zero
             };
+        }
+
+        private bool IsDrawingShot(GameEntity mob, uint tick)
+        {
+            bool hasAimingAction = mob.hasMobAimPoint && mob.hasCombatActionState;
+
+            if (hasAimingAction == false)
+                return false;
+
+            CombatActionState action = mob.combatActionState.Value;
+            bool isWindup = action.PhaseIndex == (byte)CombatActionPhase.Windup;
+            // Машина заранее записывает следующую фазу: последний тик натяжения ещё не выпустил стрелу.
+            bool isBeforeRelease = action.PhaseIndex == (byte)CombatActionPhase.Active && tick < action.PhaseStartedAtTick;
+
+            return isWindup || isBeforeRelease;
+        }
+
+        /// <summary>Конец недостижимого пути относится к нынешней цели движения, а не к старому запросу.</summary>
+        private bool IsMoveBlocked(GameEntity mob)
+        {
+            bool hasEndedPath = mob.isMobArrived && mob.hasMobMoveGoal && mob.hasPath
+                && mob.path.Failure == PathFailure.Unreachable;
+
+            if (hasEndedPath == false)
+                return false;
+
+            return math.distance(mob.path.Goal, mob.mobMoveGoal.Point) <= _settings.RepathDistance;
         }
 
         /// <summary>Доходит ли до врага последний путь — если он искался к врагу, а не к другой точке.</summary>

@@ -4,6 +4,7 @@ using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Infrastructure;
@@ -142,6 +143,93 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(angle, Is.LessThan(20f));
         }
 
+        [Test]
+        public void SwimmingGoblin_StrokesItsHandsAndLiesAlongItsMovement()
+        {
+            for (int frame = 0; frame < 30; frame++)
+                AdvanceInWater(default(CombatActionState), FIRST_SHOT_TICK + (uint)frame);
+
+            Vector3 hand = _body.Rig.BoneOf(CreatureBone.LeftHand).position - _body.Rig.transform.position;
+
+            for (int frame = 0; frame < 8; frame++)
+                AdvanceInWater(default(CombatActionState), FIRST_SHOT_TICK + 30u + (uint)frame);
+
+            Vector3 movedHand = _body.Rig.BoneOf(CreatureBone.LeftHand).position - _body.Rig.transform.position;
+            Transform hips = _body.Rig.BoneOf(CreatureBone.Hips);
+            Vector3 bodyUp = hips.rotation * Quaternion.Inverse(_body.Rig.RestRotationOf(CreatureBone.Hips)) * Vector3.up;
+            Vector3 foot = _body.Rig.BoneOf(CreatureBone.LeftFoot).position;
+
+            Assert.That(Vector3.Distance(hand, movedHand), Is.GreaterThan(0.05f), "кисть гребёт, а не держит свободный лук");
+            Assert.That(Vector3.Dot(bodyUp, Vector3.up), Is.LessThan(0.7f), "движущийся пловец ложится вдоль поверхности");
+            Assert.That(foot.y, Is.GreaterThan(_body.Rig.transform.position.y + 0.05f), "стопа не ищет дно шагателем");
+        }
+
+        [Test]
+        public void SwimmingGoblin_DrawsItsBowUprightAndReturnsToSwimming()
+        {
+            for (int frame = 0; frame < 30; frame++)
+                AdvanceInWater(default(CombatActionState), FIRST_SHOT_TICK + (uint)frame);
+
+            CombatActionState draw = new CombatActionState
+            {
+                ActionId = (ushort)CombatActionId.CreatureAttack,
+                DefinitionId = ACTION_ID,
+                PhaseIndex = (byte)CombatActionPhase.Windup,
+                PhaseStartedAtTick = SECOND_SHOT_TICK,
+                PhaseEndsAtTick = SECOND_SHOT_TICK + (uint)_action.WindupTicks
+            };
+
+            for (int frame = 0; frame <= _action.WindupTicks; frame++)
+                AdvanceInWater(draw, SECOND_SHOT_TICK + (uint)frame);
+
+            Transform hips = _body.Rig.BoneOf(CreatureBone.Hips);
+            Vector3 bodyUp = hips.rotation * Quaternion.Inverse(_body.Rig.RestRotationOf(CreatureBone.Hips)) * Vector3.up;
+            float drawnString = math.abs(NockOf(_upperString, false).z);
+            Assert.That(Vector3.Dot(bodyUp, Vector3.up), Is.GreaterThan(0.8f), "стрелок выпрямляется и освобождает руки");
+            Assert.That(drawnString, Is.GreaterThan(0.05f), "настоящая тетива натянута");
+
+            for (int frame = 0; frame < 30; frame++)
+                AdvanceInWater(default(CombatActionState), SECOND_SHOT_TICK + 100u + (uint)frame);
+
+            bodyUp = hips.rotation * Quaternion.Inverse(_body.Rig.RestRotationOf(CreatureBone.Hips)) * Vector3.up;
+            Assert.That(Vector3.Dot(bodyUp, Vector3.up), Is.LessThan(0.7f), "после выстрела снова плывёт");
+        }
+
+        [Test]
+        public void ClimbingGoblin_KeepsBothHandsOnTheWallDuringItsClimbCycle()
+        {
+            MovementBody shape = new MovementBody { Radius = 0.28f, Height = 1.32f };
+            ClimbState climb = new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ };
+            IWorld wall = new WallWorld();
+            _body.Root.transform.position = new Vector3(0.5f, 1f, 1f - shape.Radius);
+
+            for (int frame = 0; frame < 90; frame++)
+            {
+                _body.Root.transform.position += Vector3.up * 2f * SimulationTime.TICK_DELTA;
+                float3 aim = (float3)_body.Root.transform.position + new float3(0f, 1f, 10f);
+                _pose.Advance(default(CombatActionState), aim, aim, shape, false, false, float3.zero,
+                    false, climb, FIRST_SHOT_TICK + (uint)frame, 0f, SimulationTime.TICK_DELTA, wall);
+
+                if (frame < 30)
+                    continue;
+
+                Assert.That(_body.Rig.BoneOf(CreatureBone.LeftHand).position.z, Is.EqualTo(1f).Within(0.12f),
+                    "левая кисть маленького гоблина держит стену, кадр " + frame);
+                Assert.That(_body.Rig.BoneOf(CreatureBone.RightHand).position.z, Is.EqualTo(1f).Within(0.12f),
+                    "правая кисть маленького гоблина держит стену, кадр " + frame);
+            }
+        }
+
+        private void AdvanceInWater(in CombatActionState action, uint tick)
+        {
+            const float SPEED = 3f;
+            _body.Root.transform.position += Vector3.forward * SPEED * SimulationTime.TICK_DELTA;
+            MovementBody shape = new MovementBody { Radius = 0.28f, Height = 1.32f };
+            float3 aim = (float3)_body.Root.transform.position + new float3(0f, 1f, 10f);
+            _pose.Advance(action, aim, aim, shape, false, false, float3.zero, true, default(ClimbState),
+                tick, 0f, SimulationTime.TICK_DELTA, _world);
+        }
+
         private void ShootAt(uint start)
         {
             uint tick = AdvancePhase(CombatActionPhase.Windup, start, _action.WindupTicks);
@@ -173,8 +261,9 @@ namespace _Project.Code.Tests.Creatures
 
         private void Advance(in CombatActionState action, uint tick, float3 aimPoint, float3 lookPoint)
         {
-            _pose.Advance(action, aimPoint, lookPoint, HEIGHT, true, false,
-                float3.zero, tick, 0f, SimulationTime.TICK_DELTA, _world);
+            MovementBody shape = new MovementBody { Radius = 0.28f, Height = HEIGHT };
+            _pose.Advance(action, aimPoint, lookPoint, shape, true, false,
+                float3.zero, false, default(ClimbState), tick, 0f, SimulationTime.TICK_DELTA, _world);
         }
 
         private Transform FindString(string name)
@@ -208,6 +297,13 @@ namespace _Project.Code.Tests.Creatures
             public bool IsResident(int3 chunkCoordinate) => true;
             public BlockType GetBlock(int3 position) => position.y < 0 ? BlockType.Stone : BlockType.Air;
             public bool IsSolid(int3 position) => position.y < 0;
+        }
+
+        private sealed class WallWorld : IWorld
+        {
+            public bool IsResident(int3 chunkCoordinate) => true;
+            public BlockType GetBlock(int3 position) => IsSolid(position) ? BlockType.Stone : BlockType.Air;
+            public bool IsSolid(int3 position) => position.y < 0 || position.z == 1;
         }
     }
 }

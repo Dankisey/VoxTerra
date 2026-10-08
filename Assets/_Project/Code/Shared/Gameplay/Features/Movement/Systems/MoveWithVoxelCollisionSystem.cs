@@ -21,6 +21,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         protected override void Execute(GameEntity entity)
         {
+            bool isClimbing = entity.hasClimb && entity.climb.Value.Mode != ClimbMode.None;
+
+            if (isClimbing)
+                return;
+
             float3 position = entity.position.Value;
             float3 velocity = entity.velocity.Value;
             float halfWidth = entity.capsuleShape.Radius;

@@ -19,6 +19,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         /// </remarks>
         protected override void Execute(GameEntity entity)
         {
+            bool isClimbing = entity.hasClimb && entity.climb.Value.Mode != ClimbMode.None;
+
+            if (isClimbing)
+                return;
+
             if (entity.isAlive == false)
             {
                 entity.ReplaceVelocity(float3.zero);

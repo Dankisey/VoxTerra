@@ -132,6 +132,57 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(_result.ReachesGoal, Is.True);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SubmergedTarget_SwimmerReachesTheSurfaceAboveIt(bool withGraph)
+        {
+            PlaceDeepLake();
+
+            if (withGraph)
+                _world.BuildPathGraph();
+
+            float3 submergedTarget = new float3(0.5f, SURFACE - DEEP_WATER_BLOCKS + 1, 0.5f);
+            Find(Wolf(true), Feet(-LAKE_HALF_SIZE - 2, 0), submergedTarget);
+
+            Assert.That(_result.ReachesGoal, Is.True, "нырнувшая цель не делает поверхность недоступной");
+            int3 end = _result.Cells[_result.Cells.Count - 1];
+            Assert.That(end, Is.EqualTo(new int3(0, SURFACE_CELL_Y, 0)));
+
+            foreach (int3 cell in _result.Cells)
+                Assert.That(cell.y, Is.GreaterThanOrEqualTo(SURFACE_CELL_Y), "пловец не идёт по дну: " + cell);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void SubmergedStart_SwimmerFindsTheWayOutFromItsSurface(bool withGraph)
+        {
+            PlaceDeepLake();
+
+            if (withGraph)
+                _world.BuildPathGraph();
+
+            float3 submergedStart = new float3(0.5f, SURFACE - DEEP_WATER_BLOCKS + 1, 0.5f);
+            Find(Wolf(true), submergedStart, Feet(LAKE_HALF_SIZE + 2, 0));
+
+            Assert.That(_result.ReachesGoal, Is.True, "пловец сначала всплывает, затем идёт по поверхности");
+            Assert.That(_result.Cells[0], Is.EqualTo(new int3(0, SURFACE_CELL_Y, 0)));
+        }
+
+        [Test]
+        public void DeepSubmergedTarget_UsesTheActualSurfaceAboveTheMovementDepthLimit()
+        {
+            const int EXTRA_DEPTH = 20;
+            int surface = SURFACE + EXTRA_DEPTH;
+            _world.PlaceWall(new int3(-LAKE_HALF_SIZE, GROUND, -LAKE_HALF_SIZE),
+                new int3(LAKE_HALF_SIZE, surface, LAKE_HALF_SIZE), BlockType.Water);
+
+            Find(Wolf(true), Feet(0, 0), Feet(5, 0));
+
+            Assert.That(_result.ReachesGoal, Is.True);
+            Assert.That(_result.Cells[0].y, Is.EqualTo(surface));
+            Assert.That(_result.Cells[_result.Cells.Count - 1].y, Is.EqualTo(surface));
+        }
+
         /// <remarks>Глубокая река вдоль X; вода вровень с берегами.</remarks>
         private void PlaceDeepRiver()
         {

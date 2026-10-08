@@ -25,11 +25,14 @@ namespace _Project.Code.Editor.Mobs
         private const int PACK_ATTACK_LIMIT = 2;
         private const float MOVEMENT_RADIUS = 0.28f;
         private const float MOVEMENT_HEIGHT = 1.32f;
+        private const float SWIMMING_HITBOX_PIVOT_HEIGHT = 1.1f;
         // Коробки гоблина по модели в позе покоя (замер 2026-10-07): торс и череп с рылом, без ушей.
         private static readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
         private static readonly BodyBox _headBox = new BodyBox(new float3(0f, 1.08f, 0.045f), new float3(0.54f, 0.54f, 0.54f));
         private const float ATTACK_WAIT_DISTANCE = 12f;
         private const float ATTACK_APPROACH_DISTANCE = 18f;
+        private const int CLIMB_BLOCKS = 6;
+        private const string PATHS_PATH = "Assets/_Project/Settings/Mobs/Paths/GoblinPaths.asset";
         private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
         private const string BEHAVIOUR_PATH = "Assets/_Project/Settings/Mobs/Behaviours/GoblinArcherBehaviour.asset";
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
@@ -66,8 +69,9 @@ namespace _Project.Code.Editor.Mobs
             }
 
             species.ApplyForAuthoring(SPECIES_ID, "Goblin Archer", shot);
+            species.ApplySwimmingHitboxForAuthoring(SWIMMING_HITBOX_PIVOT_HEIGHT);
             species.ApplyBehaviourForAuthoring(behaviour);
-            species.ApplyPathSettingsForAuthoring(paths);
+            species.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(paths));
             CreatureSpecies body = GoblinContentBuilder.Create();
             MobBowVisual bowVisual = GoblinContentBuilder.CreateBowVisual(Required<WeaponVisualCatalog>(WEAPONS_PATH), bow);
             visuals.ApplyVisualForAuthoring(species, body, bowVisual);
@@ -105,6 +109,22 @@ namespace _Project.Code.Editor.Mobs
             List<MobFactionPair> relations = new(settings.FactionRelations);
             relations.Add(MobFactionPair.Create(faction, MobFaction.Players).WithRelation(MobFactionRelation.Hostile));
             settings.ApplyFactionsForAuthoring(new List<MobFactionSettings>(settings.Factions), relations);
+        }
+
+        private static MobPathSettings LoadOrCreatePaths(MobPathSettings template)
+        {
+            MobPathSettings paths = AssetDatabase.LoadAssetAtPath<MobPathSettings>(PATHS_PATH);
+
+            if (paths != null)
+                return paths;
+
+            PathAgent source = template.ToAgent(MOVEMENT_RADIUS, MOVEMENT_HEIGHT, 1f);
+            paths = ScriptableObject.CreateInstance<MobPathSettings>();
+            paths.ApplyMovesForAuthoring(source.FallBlocks, source.JumpBlocks, CLIMB_BLOCKS);
+            paths.ApplyCostsForAuthoring(source.Costs);
+            AssetDatabase.CreateAsset(paths, PATHS_PATH);
+
+            return paths;
         }
 
         private static T Required<T>(string path) where T : UnityEngine.Object

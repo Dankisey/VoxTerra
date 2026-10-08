@@ -10,6 +10,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         {
             Add(systems.Get<NoticeMobAttackersSystem>());
             Add(systems.Get<SenseMobTargetsSystem>());
+            Add(systems.Get<CheckMobShotLinesSystem>());
         }
     }
 }

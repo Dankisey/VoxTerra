@@ -76,6 +76,43 @@ namespace _Project.Code.Tests.Navigation
             Assert.That(math.distance(Last(), new int3(18, GROUND, 0)), Is.LessThan(8f), "путь ведёт к стене загона");
         }
 
+        [TestCase(-3, 30.66848f, -9.507768f, -6)]
+        [TestCase(3, 32.27254f, 9.282022f, 6)]
+        public void NoRoute_RetreatBeyondHighLedge_ReachesItsSafeEdge(int startZ, float goalX, float goalZ, int edgeZ)
+        {
+            const int LEDGE_HEIGHT = 6;
+            const int RETREAT_SEARCH_NODES = 1000;
+            int top = GROUND + LEDGE_HEIGHT;
+            _world.PlaceWall(new int3(32, GROUND, -6), new int3(35, top - 1, 6), BlockType.Stone);
+            _world.BuildPathGraph();
+            PathAgent goblin = Wolf();
+            goblin.Radius = 0.28f;
+            goblin.Height = 1.32f;
+            goblin.ClimbBlocks = LEDGE_HEIGHT;
+            goblin.JumpBlocks = 3;
+            float3 start = new float3(33.5f, top, startZ + 0.5f);
+            float3 goal = new float3(goalX, top, goalZ);
+            PathQuery query = Query(goblin, start, goal, RETREAT_SEARCH_NODES);
+
+            _pathfinderWithoutGraph.Find(query, _result);
+            int3 edgeWithoutGraph = Last();
+            Assert.That(edgeWithoutGraph, Is.EqualTo(new int3(32, top, edgeZ)), "подробный поиск находит безопасный край площадки");
+
+            _pathfinder.Find(query, _result);
+
+            Assert.That(_result.GraphAnswer, Is.EqualTo(PathGraphAnswer.NoRoute));
+            Assert.That(_result.ReachesGoal, Is.False);
+            Assert.That(_result.Failure, Is.EqualTo(PathFailure.Unreachable));
+            Assert.That(Last(), Is.EqualTo(edgeWithoutGraph), "центр ближайшей области не заменяет безопасный край ближе к цели");
+            Assert.That(_result.VisitedNodes, Is.LessThanOrEqualTo(RETREAT_SEARCH_NODES));
+
+            foreach (int3 cell in _result.Cells)
+            {
+                Assert.That(cell.y, Is.EqualTo(top), "отход не разрешает запрещённое падение на шесть блоков");
+                Assert.That(PathStepRules.IsStandable(_world, goblin, cell), Is.True);
+            }
+        }
+
         [Test]
         public void LongDetour_IsWalkedInShortSearchesOnlyWithTheGraph()
         {

@@ -45,6 +45,9 @@ namespace _Project.Code.Shared.AI
         /// <summary>Может ли начать атаку прямо сейчас: жив, не прерван, действие свободно.</summary>
         public bool CanStartAttack;
 
+        /// <summary>Начатый выстрел ещё натягивается: до выпуска можно стоять или отходить спиной.</summary>
+        public bool IsDrawingShot;
+
         /// <summary>Разрешила ли стая атаковать нынешнего врага. Существо без стаи всегда имеет разрешение.</summary>
         public bool HasAttackPermission;
 
@@ -54,8 +57,17 @@ namespace _Project.Code.Shared.AI
         /// <summary>Дошло ли до точки, куда шло, или дальше пути нет.</summary>
         public bool HasArrived;
 
+        /// <summary>Дошёл до конца недостижимого пути к нынешней точке движения: дальше отойти нельзя.</summary>
+        public bool IsMoveBlocked;
+
         /// <summary>Летает ли существо: высоту его цели задаёт решение, а не земля под ней.</summary>
         public bool IsFlying;
+
+        /// <summary>Стреляющему мешает свой: ко всем точкам на теле врага на линии огня стоит не-враг.</summary>
+        public bool IsShotBlocked;
+
+        /// <summary>Куда шагнуть, чтобы открыть линию огня: единичное направление по земле прочь от мешающего.</summary>
+        public float3 ShotStepAside;
 
         public uint TicksInState => Tick - StateEnteredAtTick;
 

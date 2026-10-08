@@ -21,7 +21,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         protected override void Execute(GameEntity entity)
         {
-            entity.isGrounded = VoxelBox.IsSupported(_world, entity.position.Value, entity.capsuleShape.Radius);
+            bool isClimbing = entity.hasClimb && entity.climb.Value.Mode != ClimbMode.None;
+
+            entity.isGrounded = isClimbing == false && VoxelBox.IsSupported(_world, entity.position.Value, entity.capsuleShape.Radius);
         }
     }
 }

@@ -11,21 +11,23 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Pack.PackTargetComponent packTarget { get { return (_Project.Code.Shared.Gameplay.Features.Pack.PackTargetComponent)GetComponent(GameComponentsLookup.PackTarget); } }
     public bool hasPackTarget { get { return HasComponent(GameComponentsLookup.PackTarget); } }
 
-    public void AddPackTarget(uint newNetworkId, Unity.Mathematics.float3 newPosition, uint newSeenAtTick) {
+    public void AddPackTarget(uint newNetworkId, Unity.Mathematics.float3 newPosition, uint newSeenAtTick, bool newIsProvoked) {
         var index = GameComponentsLookup.PackTarget;
         var component = (_Project.Code.Shared.Gameplay.Features.Pack.PackTargetComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Pack.PackTargetComponent));
         component.NetworkId = newNetworkId;
         component.Position = newPosition;
         component.SeenAtTick = newSeenAtTick;
+        component.IsProvoked = newIsProvoked;
         AddComponent(index, component);
     }
 
-    public void ReplacePackTarget(uint newNetworkId, Unity.Mathematics.float3 newPosition, uint newSeenAtTick) {
+    public void ReplacePackTarget(uint newNetworkId, Unity.Mathematics.float3 newPosition, uint newSeenAtTick, bool newIsProvoked) {
         var index = GameComponentsLookup.PackTarget;
         var component = (_Project.Code.Shared.Gameplay.Features.Pack.PackTargetComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Pack.PackTargetComponent));
         component.NetworkId = newNetworkId;
         component.Position = newPosition;
         component.SeenAtTick = newSeenAtTick;
+        component.IsProvoked = newIsProvoked;
         ReplaceComponent(index, component);
     }
 

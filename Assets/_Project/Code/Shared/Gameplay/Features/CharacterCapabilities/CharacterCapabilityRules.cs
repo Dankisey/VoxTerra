@@ -12,12 +12,19 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
         /// Пловец бьёт и стреляет, но действия только для суши — рывок и большинство способностей — ему закрыты.
         /// На планере руки держат перекладину: боя нет, как на стене.
         /// </remarks>
-        public static CharacterCapabilityState Resolve(bool isDead, CombatActionState action, ClimbState climb, bool isSwimming, bool isGliding)
+        public static CharacterCapabilityState Resolve(
+            bool isDead,
+            CombatActionState action,
+            ClimbState climb,
+            bool isSwimming,
+            bool isGliding,
+            bool hasTrackedAim = false
+        )
         {
             bool isAlive = isDead == false && CombatActionStateMachine.IsDead(action) == false;
             bool canControl = isAlive && CombatActionStateMachine.IsStaggered(action) == false;
             bool hasNoAction = action.ActionId == (ushort)CombatActionId.None;
-            bool canTurnToLookGoal = canControl && hasNoAction;
+            bool canTurnToLookGoal = canControl && (hasNoAction || hasTrackedAim);
             bool isDodging = action.ActionId == (ushort)CombatActionId.Dodge;
             bool isOnWall = climb.Mode != ClimbMode.None;
             bool areHandsBusy = isOnWall || isGliding;

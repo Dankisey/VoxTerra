@@ -19,13 +19,18 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     }
 
     /// <summary>Враг, на которого существо охотится: кто и где его видели последний раз.</summary>
-    /// <remarks>Нет компонента — врага нет. Пишет только <c>DecideMobBehaviourSystem</c>.</remarks>
+    /// <remarks>
+    /// Нет компонента — врага нет. Пишет только <c>DecideMobBehaviourSystem</c>.
+    /// <c>IsProvoked</c> — враг не по фракции: он ударил существо или его стаю. Прямой удар хранится отдельно
+    /// в <c>MobAttackers</c> до полного лечения; сигнал стаи живёт в обычной памяти цели.
+    /// </remarks>
     [Game]
     public sealed class MobTargetComponent : IComponent
     {
         public uint NetworkId;
         public float3 LastSeenPosition;
         public uint LastSeenTick;
+        public bool IsProvoked;
     }
 
     /// <summary>Кого существо видит при последнем взгляде.</summary>
@@ -40,14 +45,42 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     /// <summary>Кто последним ударил существо: где он был и когда.</summary>
     /// <remarks>
     /// Ударивший становится целью и без взгляда — со спины, из-за угла, издалека. Пишет только
-    /// <c>NoticeMobAttackersSystem</c>; решение читает его, только пока удар свежее последнего взгляда на врага.
+    /// <c>NoticeMobAttackersSystem</c>; все нападавшие живут в <c>MobAttackers</c>, этот сигнал сохраняет
+    /// последнее попадание для оповещения стаи.
     /// </remarks>
+    /// <remarks><c>IsProvoked</c> — ударил не враг по фракции, а нейтрал: удар делает его врагом (провокация).</remarks>
     [Game]
     public sealed class MobAttackedByComponent : IComponent
     {
         public uint NetworkId;
         public float3 Position;
         public uint Tick;
+        public bool IsProvoked;
+    }
+
+    /// <summary>Все прямые нападавшие после последнего полного лечения.</summary>
+    /// <remarks>
+    /// Записи — значения без ссылок на сущности; забывание текущей цели их не снимает.
+    /// Единственный владелец — <c>NoticeMobAttackersSystem</c>. Массив заменяется целиком.
+    /// После полного лечения пустой массив и <c>ClearedAtTick</c> исключают старую личную провокацию
+    /// и старые сигналы стаи; свежий сигнал после лечения остаётся допустимым.
+    /// </remarks>
+    [Game]
+    public sealed class MobAttackersComponent : IComponent
+    {
+        public MobAttackerMemory[] Value;
+        public uint ClearedAtTick;
+    }
+
+    /// <summary>Нападавший и последняя известная точка; давняя отметка удара остаётся для выбора видимой цели.</summary>
+    /// <remarks><c>Tick</c> — тик точки, <c>LastHitTick</c> — тик последнего прямого урона и проверка жизни источника.</remarks>
+    public struct MobAttackerMemory
+    {
+        public uint NetworkId;
+        public float3 Position;
+        public uint Tick;
+        public uint LastHitTick;
+        public bool IsProvoked;
     }
 
     /// <summary>Врага, до которого существо так и не нашло пути, оно до срока не замечает.</summary>
@@ -60,6 +93,17 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     {
         public uint NetworkId;
         public uint UntilTick;
+    }
+
+    /// <summary>Стрелку мешает свой: ко всем точкам на теле цели на линии огня стоит не-враг.</summary>
+    /// <remarks>
+    /// <c>StepAside</c> — единичное направление по земле прочь от мешающего: туда стрелок шагает.
+    /// Нет компонента — линия открыта или закрыта только блоками. Пишет только <c>CheckMobShotLinesSystem</c>.
+    /// </remarks>
+    [Game]
+    public sealed class MobShotBlockedComponent : IComponent
+    {
+        public float3 StepAside;
     }
 
     /// <summary>Куда существо решило идти.</summary>

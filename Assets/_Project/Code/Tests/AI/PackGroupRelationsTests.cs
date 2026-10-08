@@ -233,7 +233,7 @@ namespace _Project.Code.Tests.AI
             CreateMob(21u, FIRST_TEAM, new float3(DISTANT_POSITION + PAIR_DISTANCE, 0f, 0f));
             UpdatePack();
             GameEntity source = _contexts.game.GetEntityWithPackId(donor.mobPackId.Value);
-            source.AddPackTarget(TARGET_ID, float3.zero, TICK - 10u);
+            source.AddPackTarget(TARGET_ID, float3.zero, TICK - 10u, false);
             donor.ReplacePosition(new float3(PAIR_DISTANCE * 2f, 0f, 0f));
             _relations.Set(veto.networkId.Value, TARGET_ID, MobFactionRelation.Neutral);
 
@@ -265,7 +265,7 @@ namespace _Project.Code.Tests.AI
                 veto.RemoveMobBehaviourState();
 
             if (fromAttack)
-                observer.AddMobAttackedBy(TARGET_ID, float3.zero, TICK);
+                observer.AddMobAttackedBy(TARGET_ID, float3.zero, TICK, false);
             else
                 observer.AddMobSight(TARGET_ID, float3.zero);
 
@@ -280,7 +280,7 @@ namespace _Project.Code.Tests.AI
         {
             GameEntity attacker = CreateMob(10u, FIRST_TEAM, float3.zero);
             CreateMob(20u, FIRST_TEAM, new float3(PAIR_DISTANCE, 0f, 0f));
-            attacker.AddMobTarget(TARGET_ID, float3.zero, TICK);
+            attacker.AddMobTarget(TARGET_ID, float3.zero, TICK, false);
             UpdatePack();
             Assert.That(attacker.hasPackAttackPermission, Is.True);
             Assert.That(attacker.packAttackPermission.HasStarted, Is.False);
@@ -297,7 +297,7 @@ namespace _Project.Code.Tests.AI
         {
             GameEntity attacker = CreateMob(10u, FIRST_TEAM, float3.zero);
             CreateMob(20u, FIRST_TEAM, new float3(PAIR_DISTANCE, 0f, 0f));
-            attacker.AddMobTarget(TARGET_ID, float3.zero, TICK);
+            attacker.AddMobTarget(TARGET_ID, float3.zero, TICK, false);
             UpdatePack();
             Assert.That(attacker.hasPackAttackPermission, Is.True);
             attacker.ReplaceCombatActionState(new CombatActionState { ActionId = (ushort)CombatActionId.CreatureAttack });

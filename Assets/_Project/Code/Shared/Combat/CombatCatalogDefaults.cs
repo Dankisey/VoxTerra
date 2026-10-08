@@ -1047,7 +1047,8 @@ namespace _Project.Code.Shared.Combat
                 .WithWindupTicks(GOBLIN_DRAW_TICKS)
                 .WithActiveTicks(GOBLIN_RELEASE_TICKS)
                 .WithRecoveryTicks(GOBLIN_RECOVERY_TICKS)
-                .WithFinishTicks(GOBLIN_FINISH_TICKS);
+                .WithFinishTicks(GOBLIN_FINISH_TICKS)
+                .WithUsableInWater();
 
             return Named(shot, "GoblinBowShot");
         }

@@ -19,7 +19,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
             CombatActionState action = entity.hasCombatActionState ? entity.combatActionState.Value : default(CombatActionState);
             ClimbState climb = entity.hasClimb ? entity.climb.Value : default(ClimbState);
             bool isGliding = entity.hasGlide && entity.glide.Value.IsOpen;
-            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(entity.isDead, action, climb, entity.isSwimming, isGliding);
+            CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(
+                entity.isDead, action, climb, entity.isSwimming, isGliding, entity.hasMobAimPoint
+            );
 
             entity.isCanMove = capabilities.CanMove;
             entity.isCanTurnToLookGoal = capabilities.CanTurnToLookGoal;

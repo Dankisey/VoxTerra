@@ -7,6 +7,8 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
+using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -22,6 +24,7 @@ namespace _Project.Code.Tests.Combat
     {
         private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
         private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
+        private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
         private const uint TARGET_ID = 5u;
         private const byte WHOLE_BODY = 0;
         private const float FULL_DAMAGE = 1f;
@@ -82,6 +85,70 @@ namespace _Project.Code.Tests.Combat
             target.AddRotation(quaternion.identity);
 
             Assert.That(PredictGeometry(Sphere(new float3(0f, 1.5f, 0f)), new TargetView(0.4f, 1.9f)), Is.True);
+        }
+
+        [TestCase(0f, true, false, true, true)]
+        [TestCase(90f, true, false, true, true)]
+        [TestCase(0f, true, false, false, false)]
+        [TestCase(90f, true, false, false, false)]
+        [TestCase(0f, true, true, true, false)]
+        [TestCase(0f, true, true, false, true)]
+        [TestCase(0f, false, false, true, false)]
+        [TestCase(0f, false, false, false, true)]
+        public void GoblinSwimmingPrediction_UsesTheHitboxResolvedByTheServerAndReplicatedToTheClient(
+            float yawDegrees, bool isSwimming, bool hasAction, bool atLyingTorso, bool expectedHit)
+        {
+            MobSpeciesDefinition goblin = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
+            Assert.That(goblin, Is.Not.Null);
+            Assert.That(goblin.SwimmingHitboxPivotHeight, Is.EqualTo(1.1f));
+            Contexts serverContexts = new Contexts();
+            MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
+            settings.AddSpeciesForAuthoring(goblin);
+            ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(ReplicatedComponentCatalog.Game);
+
+            try
+            {
+                quaternion rotation = quaternion.RotateY(math.radians(yawDegrees));
+                GameEntity server = serverContexts.game.CreateEntity();
+                server.isMob = true;
+                server.AddMobSpeciesId(goblin.Id);
+                server.AddNetworkId(TARGET_ID);
+                server.AddCapsuleShape(goblin.Radius, goblin.Height);
+                server.AddRotation(rotation);
+                server.AddBodyHitbox(goblin.Hitbox);
+                server.isSwimming = isSwimming;
+                server.AddCombatActionState(new CombatActionState
+                {
+                    ActionId = hasAction ? (ushort)CombatActionId.CreatureAttack : (ushort)CombatActionId.None
+                });
+                new ResolveMobHitboxesSystem(serverContexts, settings).Execute();
+
+                tracker.Track(server);
+                ReplicationWriter packet = new ReplicationWriter();
+                tracker.WriteEverything(packet);
+                GameEntity mirror = _game.CreateEntity();
+                mirror.isClientMirror = true;
+                mirror.AddNetworkId(TARGET_ID);
+                mirror.AddCapsuleShape(goblin.Radius, goblin.Height);
+                mirror.AddRotation(rotation);
+                ReplicatedChangeApplier.Apply(packet.Written, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+                Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(server.bodyHitbox.Value));
+
+                float3 localPoint = atLyingTorso ? new float3(0f, 1.1f, -0.47f) : new float3(0f, 0.63f, 0f);
+                CombatHitShape attack = Sphere(math.mul(rotation, localPoint));
+                List<CombatHitShape> serverBody = new List<CombatHitShape>();
+                server.bodyHitbox.Value.AddZonesTo(serverBody, float3.zero, rotation, WHOLE_BODY, FULL_DAMAGE);
+                bool serverHit = CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, serverBody), out _);
+
+                Assert.That(serverHit, Is.EqualTo(expectedHit), "попадание меняется между лежащим и стоящим торсом");
+                Assert.That(PredictGeometry(attack, new TargetView(goblin.Radius, goblin.Height)), Is.EqualTo(serverHit),
+                    "косметика читает именно переданную сервером форму, включая выпрямление для стрельбы");
+            }
+            finally
+            {
+                tracker.Stop();
+                Object.DestroyImmediate(settings);
+            }
         }
 
         [Test]

@@ -73,11 +73,35 @@ namespace _Project.Code.Tests.Movement
         {
             CombatActionState stagger = CombatActionStateMachine.Staggered(CombatActionStateMachine.Idle, FIRST_TICK, STAGGER_TICKS);
             GameEntity mob = SpawnMob(stagger);
+            mob.AddMobAimPoint(new float3(1f, 0f, 0f), 2u);
 
             _systems.Execute();
 
             Assert.That(mob.isCanMove, Is.False, "Прерывание запрещает управление");
             Assert.AreEqual(LOCKED_YAW, MovementStep.YawOf(mob.rotation.Value), YAW_TOLERANCE, "Прерванное существо не поворачивается вслед за врагом");
+        }
+
+        [TestCase(CombatActionPhase.Windup)]
+        [TestCase(CombatActionPhase.Active)]
+        [TestCase(CombatActionPhase.Recovery)]
+        public void TrackedShot_KeepsFacingTheEnemyWhileRetreating(CombatActionPhase phase)
+        {
+            CombatActionState action = new CombatActionState
+            {
+                ActionId = (ushort)CombatActionId.CreatureAttack,
+                PhaseIndex = (byte)phase
+            };
+            GameEntity mob = SpawnMob(action);
+            float3 target = new float3(0f, 0f, 3f);
+            mob.ReplaceDirection(new float3(0f, 0f, -0.6f));
+            mob.ReplaceMobLookGoal(target, true);
+            mob.AddMobAimPoint(target, 2u);
+
+            _systems.Execute();
+
+            Assert.That(mob.isCanTurnToLookGoal, Is.True);
+            Assert.That(MovementStep.YawOf(mob.rotation.Value), Is.EqualTo(LOCKED_YAW).Within(YAW_TOLERANCE));
+            Assert.That(math.dot(math.forward(mob.rotation.Value), mob.direction.Value), Is.LessThan(0f));
         }
 
         private GameEntity SpawnMob(CombatActionState action)

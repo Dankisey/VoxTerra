@@ -273,6 +273,7 @@ namespace _Project.Code.Tests.AI
 
         private GameEntity Hit(GameEntity target, GameEntity source, uint tick = FIRST_TICK)
         {
+            target.ReplaceHealth(target.health.Current - 1f, target.health.Max);
             GameEntity damage = _world.Game.CreateEntity();
             damage.AddDamageRequest(
                 target.networkId.Value,

@@ -19,6 +19,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
         protected override void Execute(GameEntity entity)
         {
+            bool isClimbing = entity.hasClimb && entity.climb.Value.Mode != ClimbMode.None;
+
+            if (isClimbing)
+            {
+                entity.ReplaceRotation(quaternion.RotateY(WallFinder.YawFacing(entity.climb.Value.Wall)));
+
+                return;
+            }
+
             float3 direction = entity.direction.Value;
             bool followsLookGoal = entity.hasMobLookGoal && entity.isCanTurnToLookGoal
                 && (entity.mobLookGoal.WhileMoving || MovementStep.HasMoveDirection(direction) == false);

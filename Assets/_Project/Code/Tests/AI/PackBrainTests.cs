@@ -369,7 +369,7 @@ namespace _Project.Code.Tests.AI
             GameEntity mob = CreateMob();
             CreateTarget(TARGET_ID, new float3(0f, 0f, 10f));
             CreateTarget(OTHER_TARGET_ID, new float3(10f, 0f, 0f));
-            mob.AddMobTarget(OTHER_TARGET_ID, new float3(10f, 0f, 0f), TICK - 1u);
+            mob.AddMobTarget(OTHER_TARGET_ID, new float3(10f, 0f, 0f), TICK - 1u, false);
             CreatePack(TARGET_ID, new float3(0f, 0f, 10f), TICK - 10u);
 
             _decide.Execute();
@@ -384,7 +384,7 @@ namespace _Project.Code.Tests.AI
             GameEntity mob = CreateMob();
             CreateTarget(TARGET_ID, new float3(0f, 0f, 10f));
             CreateTarget(OTHER_TARGET_ID, new float3(10f, 0f, 0f));
-            mob.AddMobTarget(OTHER_TARGET_ID, new float3(10f, 0f, 0f), TICK - 10u);
+            mob.AddMobTarget(OTHER_TARGET_ID, new float3(10f, 0f, 0f), TICK - 10u, false);
             CreatePack(TARGET_ID, new float3(0f, 0f, 10f), TICK - 1u);
 
             _decide.Execute();
@@ -394,20 +394,20 @@ namespace _Project.Code.Tests.AI
         }
 
         [Test]
-        public void VisibleEnemy_HasPriorityOverThePackAlertAndAttacker()
+        public void KnownAttacker_HasPriorityOverAnOrdinaryVisibleEnemyAndPackAlert()
         {
             GameEntity mob = CreateMob();
             CreateTarget(TARGET_ID, new float3(0f, 0f, 10f));
             float3 seenAt = new float3(10f, 0f, 0f);
             CreateTarget(OTHER_TARGET_ID, seenAt);
             mob.AddMobSight(OTHER_TARGET_ID, seenAt);
-            mob.AddMobAttackedBy(TARGET_ID, new float3(0f, 0f, 10f), TICK);
+            mob.AddMobAttackedBy(TARGET_ID, new float3(0f, 0f, 10f), TICK, false);
             CreatePack(TARGET_ID, new float3(0f, 0f, 10f), TICK);
 
             _decide.Execute();
 
-            Assert.That(mob.mobTarget.NetworkId, Is.EqualTo(OTHER_TARGET_ID));
-            Assert.That(mob.mobTarget.LastSeenPosition, Is.EqualTo(seenAt));
+            Assert.That(mob.mobTarget.NetworkId, Is.EqualTo(TARGET_ID));
+            Assert.That(mob.mobTarget.LastSeenPosition, Is.EqualTo(new float3(0f, 0f, 10f)));
             Assert.That(mob.mobTarget.LastSeenTick, Is.EqualTo(TICK));
         }
 
@@ -417,7 +417,7 @@ namespace _Project.Code.Tests.AI
             GameEntity mob = CreateMob();
             CreateTarget(TARGET_ID, new float3(0f, 0f, 10f));
             CreateTarget(OTHER_TARGET_ID, new float3(10f, 0f, 0f));
-            mob.AddMobAttackedBy(OTHER_TARGET_ID, new float3(10f, 0f, 0f), TICK - 1u);
+            mob.AddMobAttackedBy(OTHER_TARGET_ID, new float3(10f, 0f, 0f), TICK - 1u, false);
             CreatePack(TARGET_ID, new float3(0f, 0f, 10f), TICK);
 
             _decide.Execute();
@@ -459,7 +459,7 @@ namespace _Project.Code.Tests.AI
         {
             GameEntity mob = CreateMob();
             mob.ReplaceMobBehaviourState(_wolf.IndexOfKey(MobBehaviourDefaults.RETURN_HOME), TICK - 1u, 0u);
-            mob.AddMobTarget(TARGET_ID, new float3(0f, 0f, 10f), TICK - 1u);
+            mob.AddMobTarget(TARGET_ID, new float3(0f, 0f, 10f), TICK - 1u, false);
             CreateTarget(TARGET_ID, new float3(0f, 0f, 10f));
             CreatePack(TARGET_ID, new float3(0f, 0f, 10f), TICK);
 
@@ -543,10 +543,10 @@ namespace _Project.Code.Tests.AI
             GameEntity next = CreateMob(MOB_ID + 1u);
             GameEntity otherFirst = CreateMob(100u, OTHER_SPECIES_ID);
             GameEntity otherNext = CreateMob(101u, OTHER_SPECIES_ID);
-            first.AddMobTarget(TARGET_ID, enemy, TICK);
-            next.AddMobTarget(TARGET_ID, enemy, TICK);
-            otherFirst.AddMobTarget(TARGET_ID, enemy, TICK);
-            otherNext.AddMobTarget(TARGET_ID, enemy, TICK);
+            first.AddMobTarget(TARGET_ID, enemy, TICK, false);
+            next.AddMobTarget(TARGET_ID, enemy, TICK, false);
+            otherFirst.AddMobTarget(TARGET_ID, enemy, TICK, false);
+            otherNext.AddMobTarget(TARGET_ID, enemy, TICK, false);
             AssignPackAttackPermissionsSystem assign = new AssignPackAttackPermissionsSystem(_contexts, _settings, new MobBrain(), new FactionPackGroupRelations());
             GameEntity[] turnOrder = { first, next, otherFirst, otherNext };
 
@@ -600,7 +600,7 @@ namespace _Project.Code.Tests.AI
         {
             GameEntity pack = _game.CreateEntity();
             pack.AddPackId(PACK_ID);
-            pack.AddPackTarget(targetId, position, seenAtTick);
+            pack.AddPackTarget(targetId, position, seenAtTick, false);
 
             return pack;
         }
@@ -610,7 +610,7 @@ namespace _Project.Code.Tests.AI
             GameEntity mob = CreateMob();
             float3 enemy = new float3(0f, 0f, 1f);
             CreateTarget(TARGET_ID, enemy);
-            mob.AddMobTarget(TARGET_ID, enemy, TICK - 1u);
+            mob.AddMobTarget(TARGET_ID, enemy, TICK - 1u, false);
             mob.AddMobSight(TARGET_ID, enemy);
             mob.ReplaceMobBehaviourState(_wolf.IndexOfKey(MobBehaviourDefaults.ATTACK), TICK - 1u, 0u);
 

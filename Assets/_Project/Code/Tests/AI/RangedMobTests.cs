@@ -2,6 +2,7 @@ using _Project.Code.Shared.AI;
 using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.Features.Projectile.Systems;
@@ -21,6 +22,9 @@ namespace _Project.Code.Tests.AI
         private const ushort PROJECTILE_ID = 1;
         private const uint SHOOTER_ID = 1u;
         private const uint TARGET_ID = 2u;
+        private const uint FRIEND_ID = 3u;
+        private const byte CREATURE_TEAM = 255;
+        private const byte PLAYER_TEAM = 0;
         private const uint START_TICK = 100u;
         private const int WORLD_SEED = 92821;
         private const int SPREAD_SAMPLES = 32;
@@ -32,6 +36,7 @@ namespace _Project.Code.Tests.AI
         private const float PREFERRED_DISTANCE = 10f;
         private const float MAXIMUM_DISTANCE = 16f;
         private const float TARGET_DISTANCE = 12f;
+        private const float CLOSE_TARGET_DISTANCE = 3f;
         private const float PROJECTILE_SPEED = 30f;
         private const float PROJECTILE_GRAVITY = 16f;
         private const float SHOOTER_HEIGHT = 2f;
@@ -42,6 +47,11 @@ namespace _Project.Code.Tests.AI
         private const float HEAD_AIM_CHANCE = 0.5f;
         private const float AIM_OFFSET_SHARE = 0.7f;
         private const float EPSILON = 0.0001f;
+
+        private static readonly BodyHitbox _targetWithHead = new BodyHitbox(
+            new BodyBox(new float3(0f, 0.9f, 0f), new float3(0.6f, 0.8f, 0.4f)),
+            new BodyBox(new float3(0f, 1.6f, 0.1f), new float3(0.5f, 0.5f, 0.5f))
+        );
 
         private Contexts _contexts;
         private CombatCatalog _catalog;
@@ -139,6 +149,89 @@ namespace _Project.Code.Tests.AI
             Assert.That(decision.LooksWhileMoving, Is.False);
             Assert.That(decision.WantsAttack, Is.False);
             AssertPoint(decision.Goal, situation.TargetPosition);
+        }
+
+        [TestCase(3f, 0f)]
+        [TestCase(3f, 6f)]
+        [TestCase(0f, 6f)]
+        public void HiddenTargetInsideMinimumDistance_IsPursuedWithoutRetreating(float distance, float height)
+        {
+            MobSituation situation = SituationAt(distance);
+            situation.TargetPosition.y = height;
+            situation.SeesTarget = false;
+            MobDecision decision = Decide(situation);
+
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
+            Assert.That(decision.SpeedShare, Is.EqualTo(1f));
+            Assert.That(decision.StopDistance, Is.EqualTo(0.5f).Within(EPSILON));
+            Assert.That(decision.LooksWhileMoving, Is.False);
+            Assert.That(decision.WantsAttack, Is.False);
+            AssertPoint(decision.Goal, situation.TargetPosition);
+            AssertPoint(decision.LookGoal, situation.TargetPosition);
+        }
+
+        [TestCase(30f, true)]
+        [TestCase(3f, false)]
+        public void DrawingShot_DoesNotStartApproachingBeforeRelease(float distance, bool seesTarget)
+        {
+            MobSituation situation = SituationAt(distance);
+            situation.SeesTarget = seesTarget;
+            situation.CanStartAttack = false;
+            situation.IsDrawingShot = true;
+            MobDecision decision = Decide(situation);
+
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.Stop));
+            Assert.That(decision.WantsAttack, Is.False);
+            Assert.That(decision.HasLookGoal, Is.True);
+            AssertPoint(decision.LookGoal, situation.TargetPosition);
+        }
+
+        [Test]
+        public void DrawingShot_WhenTheEnemyApproaches_RetreatsFacingItWithoutStartingAnotherShot()
+        {
+            MobSituation situation = SituationAt(3f);
+            situation.CanStartAttack = false;
+            situation.IsDrawingShot = true;
+            MobDecision decision = Decide(situation);
+
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
+            Assert.That(decision.SpeedShare, Is.EqualTo(0.6f).Within(EPSILON));
+            Assert.That(decision.LooksWhileMoving, Is.True);
+            Assert.That(decision.WantsAttack, Is.False);
+            AssertPoint(decision.Goal, new float3(0f, 0f, -7f));
+            AssertPoint(decision.LookGoal, situation.TargetPosition);
+        }
+
+        [TestCase(0f)]
+        [TestCase(3f)]
+        [TestCase(5.9f)]
+        public void RetreatAtAnUnreachablePathEnd_ShootsWithoutDroppingItsMoveGoal(float distance)
+        {
+            MobSituation situation = SituationAt(distance);
+            situation.IsMoveBlocked = true;
+            MobDecision decision = Decide(situation);
+
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
+            Assert.That(decision.LooksWhileMoving, Is.True);
+            Assert.That(decision.WantsAttack, Is.True, "не ждёт недоступных 6 м до врага");
+        }
+
+        [TestCase(false, true, false, false)]
+        [TestCase(true, false, false, false)]
+        [TestCase(true, true, true, false)]
+        [TestCase(true, true, false, true)]
+        public void BlockedRetreat_StillRequiresAFreeActionPackPermissionAndClearShot(bool canStart, bool hasPermission, bool isDrawing, bool isShotBlocked)
+        {
+            MobSituation situation = SituationAt(CLOSE_TARGET_DISTANCE);
+            situation.IsMoveBlocked = true;
+            situation.CanStartAttack = canStart;
+            situation.HasAttackPermission = hasPermission;
+            situation.IsDrawingShot = isDrawing;
+            situation.IsShotBlocked = isShotBlocked;
+            MobDecision decision = Decide(situation);
+
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
+            Assert.That(decision.WantsAttack, Is.False);
         }
 
         [TestCase(false, true)]
@@ -474,6 +567,83 @@ namespace _Project.Code.Tests.AI
             Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.Zero);
         }
 
+        [Test]
+        public void FriendInTheLineOfFire_StepsAsideFacingTheEnemyWithoutShooting()
+        {
+            MobSituation situation = SituationAt(PREFERRED_DISTANCE);
+            situation.IsShotBlocked = true;
+            situation.ShotStepAside = new float3(-1f, 0f, 0f);
+            MobDecision decision = Decide(situation);
+
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
+            Assert.That(decision.WantsAttack, Is.False);
+            Assert.That(decision.LooksWhileMoving, Is.True);
+            Assert.That(decision.SpeedShare, Is.EqualTo(0.6f).Within(EPSILON));
+            AssertPoint(decision.Goal, new float3(-2f, 0f, 0f));
+            AssertPoint(decision.LookGoal, situation.TargetPosition);
+        }
+
+        /// <remarks>Через своих не стреляют (пользователь 2026-10-08): торс закрыт — целится в открытую голову.</remarks>
+        [Test]
+        public void FriendCoversTheTorso_AimsAtTheOpenHead()
+        {
+            GameEntity shooter = CreateShooter();
+            GameEntity target = CreateTarget();
+            target.ReplaceBodyHitbox(_targetWithHead);
+            shooter.AddTeamId(CREATURE_TEAM);
+            target.AddTeamId(PLAYER_TEAM);
+            CreateBody(FRIEND_ID, new float3(0f, 0f, 6f), new BodyBox(new float3(0f, 0.9f, 0f), new float3(1f, 0.7f, 0.4f)), CREATURE_TEAM);
+
+            MobShot shot = CreateShots().Find(shooter, target, _targeting, START_TICK);
+
+            Assert.That(shot.IsBlockedByFriend, Is.False);
+            Assert.That(shot.AimPoint.y, Is.GreaterThan(_targetWithHead.Head.Center.y - _targetWithHead.Head.Size.y * 0.5f));
+        }
+
+        [TestCase(CREATURE_TEAM, true)]
+        [TestCase(PLAYER_TEAM, false)]
+        public void BodyCoversTheWholeTarget_OnlyAFriendBlocksTheShot(byte bodyTeam, bool isBlocked)
+        {
+            GameEntity shooter = CreateShooter();
+            GameEntity target = CreateTarget();
+            target.ReplaceBodyHitbox(_targetWithHead);
+            shooter.AddTeamId(CREATURE_TEAM);
+            target.AddTeamId(PLAYER_TEAM);
+            BodyBox wall = new BodyBox(new float3(0f, 1.5f, 0f), new float3(1.2f, 3f, 0.4f));
+            CreateBody(FRIEND_ID, new float3(0.2f, 0f, 6f), wall, bodyTeam);
+
+            MobShot shot = CreateShots().Find(shooter, target, _targeting, START_TICK);
+
+            Assert.That(shot.IsBlockedByFriend, Is.EqualTo(isBlocked));
+
+            if (isBlocked)
+                AssertPoint(shot.StepAside, new float3(-1f, 0f, 0f));
+        }
+
+        [Test]
+        public void FriendCoversEverythingOnTheReleaseTick_TheArrowIsWithheld()
+        {
+            GameEntity shooter = CreateShooter();
+            GameEntity target = CreateTarget();
+            target.ReplaceBodyHitbox(_targetWithHead);
+            shooter.AddTeamId(CREATURE_TEAM);
+            target.AddTeamId(PLAYER_TEAM);
+            _aim.Execute();
+            Assert.That(shooter.hasMobAimPoint, Is.True);
+            BodyBox wall = new BodyBox(new float3(0f, 1.5f, 0f), new float3(1.2f, 3f, 0.4f));
+            CreateBody(FRIEND_ID, new float3(0f, 0f, 6f), wall, CREATURE_TEAM);
+            EnterPhase(shooter, CombatActionPhase.Active, RELEASE_TICK);
+            SetTick(RELEASE_TICK);
+            EmptyWorld world = new EmptyWorld();
+
+            _aim.Execute();
+            new FireActionInstructionsSystem(_contexts, world, _catalog).Execute();
+            new SpawnRequestedProjectilesSystem(_contexts, world, _catalog, null).Execute();
+
+            Assert.That(shooter.hasMobAimPoint, Is.False);
+            Assert.That(_contexts.game.GetGroup(GameMatcher.Projectile).count, Is.Zero);
+        }
+
         [TestCase(ContentField.LeadShare)]
         [TestCase(ContentField.MaximumLeadTicks)]
         [TestCase(ContentField.RestTicks)]
@@ -584,6 +754,24 @@ namespace _Project.Code.Tests.AI
             target.AddHealth(FULL_HEALTH, FULL_HEALTH);
 
             return target;
+        }
+
+        private void CreateBody(uint networkId, float3 feet, BodyBox torso, byte team)
+        {
+            GameEntity body = _contexts.game.CreateEntity();
+            body.AddNetworkId(networkId);
+            body.AddPosition(feet);
+            body.AddBodyHitbox(new BodyHitbox(torso, default(BodyBox)));
+            body.AddHealth(FULL_HEALTH, FULL_HEALTH);
+            body.AddTeamId(team);
+        }
+
+        private ClearShotFinder CreateShots()
+        {
+            WorldSeed seed = new();
+            seed.Assign(WORLD_SEED, default);
+
+            return new ClearShotFinder(_contexts, new EmptyWorld(), _catalog, seed);
         }
 
         private AimMobRangedAttacksSystem CreateAim(Contexts contexts, int seedValue)

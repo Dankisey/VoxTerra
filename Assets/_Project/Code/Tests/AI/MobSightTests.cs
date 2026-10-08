@@ -152,7 +152,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.hasMobSight, Is.False, "дальний враг сзади не обнаружен личным зрением");
             Assert.That(wolf.hasMobTarget, Is.False);
             // Удар и оповещение стаи передают ту же память; личного обнаружения ещё не было.
-            wolf.AddMobTarget(player.networkId.Value, player.position.Value, START_TICK);
+            wolf.AddMobTarget(player.networkId.Value, player.position.Value, START_TICK, false);
 
             Tick(START_TICK + DECISION_STEP);
 
@@ -209,16 +209,16 @@ namespace _Project.Code.Tests.AI
         }
 
         [Test]
-        public void KnownFarEnemy_IsPreferredToANewCloserEnemy()
+        public void KnownFarEnemy_WithoutAnAttack_LosesToANewCloserEnemy()
         {
             GameEntity wolf = CreateWolf();
             GameEntity player = AcquireEnemy(wolf);
             player.ReplacePosition(wolf.position.Value + new float3(0f, 0f, FAR_DISTANCE));
-            CreatePlayer(wolf.position.Value + new float3(0f, 0f, NEAR_DISTANCE));
+            GameEntity closer = CreatePlayer(wolf.position.Value + new float3(0f, 0f, NEAR_DISTANCE));
 
             Tick(START_TICK + DECISION_STEP);
 
-            AssertSees(wolf, player);
+            AssertSees(wolf, closer);
         }
 
         [TestCase(TargetRule.Invisible)]
@@ -255,7 +255,7 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(wolf.hasMobSight, Is.False);
             Assert.That(wolf.hasMobTarget, Is.False);
-            wolf.ReplaceMobTarget(player.networkId.Value, player.position.Value, START_TICK);
+            wolf.ReplaceMobTarget(player.networkId.Value, player.position.Value, START_TICK, false);
             wolf.ReplaceMobAttackSelfRequest(0f);
             new StartRequestedMobAttacksSystem(_world.Contexts, _settings).Execute();
 

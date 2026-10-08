@@ -1,3 +1,4 @@
+using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 
@@ -26,7 +27,20 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return left.hasTeamId && right.hasTeamId && AreAllies(left.teamId.Value, right.teamId.Value);
         }
 
+        /// <summary>Враги по сторонам или по провокации: существо мстит нейтралу, который его ударил.</summary>
         public static bool AreEnemies(GameEntity source, GameEntity target)
+        {
+            if (source == target)
+                return false;
+
+            if (MobProvocation.IsProvokedBy(source, target))
+                return true;
+
+            return AreEnemiesBySide(source, target);
+        }
+
+        /// <summary>Враги только по сторонам — фракциям мобов или командам PvP, без провокации.</summary>
+        public static bool AreEnemiesBySide(GameEntity source, GameEntity target)
         {
             if (source == target)
                 return false;

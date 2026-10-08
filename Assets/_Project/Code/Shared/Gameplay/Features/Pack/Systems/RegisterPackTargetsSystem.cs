@@ -9,7 +9,11 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
     /// <summary>Сохраняет память при смене состава и передаёт стае свежий взгляд или удар.</summary>
-    /// <remarks>Исходные PackTarget снимаются до изменений: слияние не меняет память одновременно отделившейся ветки.</remarks>
+    /// <remarks>
+    /// Исходные PackTarget снимаются до изменений: слияние не меняет память одновременно отделившейся ветки.
+    /// Обычный враг стаи должен быть врагом каждого живого участника. Нейтральный обидчик (провокация,
+    /// пользователь 2026-10-08) — враг всей стаи ударенного, если сам в ней не состоит.
+    /// </remarks>
     public sealed class RegisterPackTargetsSystem : IExecuteSystem
     {
         private readonly List<GameEntity> _mobBuffer = new List<GameEntity>();
@@ -29,6 +33,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             public uint TargetId;
             public float3 Position;
             public uint SeenAtTick;
+            public bool IsProvoked;
         }
 
         public RegisterPackTargetsSystem(Contexts contexts, MobSettings settings, MobBrain brain, IPackGroupRelations relations)
@@ -63,15 +68,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                     if (isMember == false || CanAlert(mob) == false)
                         continue;
 
-                    if (TryFindAlert(mob, tick, out uint targetId, out float3 position, out uint seenAtTick))
+                    if (TryFindAlert(mob, tick, out uint targetId, out float3 position, out uint seenAtTick, out bool isProvoked))
                     {
-                        if (CanRemember(pack.packId.Value, targetId, seenAtTick, mobs) == false)
+                        if (CanRemember(pack.packId.Value, targetId, seenAtTick, isProvoked, mobs) == false)
                             continue;
 
                         bool hasNewerAlert = pack.hasPackTarget && pack.packTarget.SeenAtTick >= seenAtTick;
 
                         if (hasNewerAlert == false)
-                            pack.ReplacePackTarget(targetId, position, seenAtTick);
+                            pack.ReplacePackTarget(targetId, position, seenAtTick, isProvoked);
                     }
                 }
             }
@@ -92,7 +97,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                     PackId = pack.packId.Value,
                     TargetId = target.NetworkId,
                     Position = target.Position,
-                    SeenAtTick = target.SeenAtTick
+                    SeenAtTick = target.SeenAtTick,
+                    IsProvoked = target.IsProvoked
                 });
             }
         }
@@ -107,7 +113,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             {
                 bool isInherited = alert.PackId == packId || HasChangedMember(packId, alert.PackId, mobs);
 
-                if (isInherited == false || CanRemember(packId, alert.TargetId, alert.SeenAtTick, mobs) == false)
+                if (isInherited == false || CanRemember(packId, alert.TargetId, alert.SeenAtTick, alert.IsProvoked, mobs) == false)
                     continue;
 
                 if (hasMemory && IsBetter(alert, best) == false)
@@ -118,12 +124,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             }
 
             if (hasMemory)
-                pack.ReplacePackTarget(best.TargetId, best.Position, best.SeenAtTick);
+                pack.ReplacePackTarget(best.TargetId, best.Position, best.SeenAtTick, best.IsProvoked);
             else if (pack.hasPackTarget)
                 pack.RemovePackTarget();
         }
 
-        private bool CanRemember(uint packId, uint targetId, uint seenAtTick, List<GameEntity> mobs)
+        private bool CanRemember(uint packId, uint targetId, uint seenAtTick, bool isProvoked, List<GameEntity> mobs)
         {
             GameEntity target = LivingEntityFinder.Find(_game, targetId);
 
@@ -139,7 +145,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 if (isMember == false)
                     continue;
 
-                if (PackGroupRules.IsHostile(mob, target, _relations) == false)
+                bool isHostile = isProvoked ? mob != target : PackGroupRules.IsHostile(mob, target, _relations);
+
+                if (isHostile == false)
                     return false;
 
                 hasMembers = true;
@@ -183,23 +191,26 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return behaviour != null && _brain.IgnoresEnemies(behaviour, mob.mobBehaviourState.StateIndex) == false;
         }
 
-        private bool TryFindAlert(GameEntity mob, uint tick, out uint targetId, out float3 position, out uint seenAtTick)
+        /// <remarks>Провокацию взгляд берёт из памяти смотрящего: враг не по сторонам виден, только пока он обидчик.</remarks>
+        private bool TryFindAlert(GameEntity mob, uint tick, out uint targetId, out float3 position, out uint seenAtTick, out bool isProvoked)
         {
             bool hasFreshSight = mob.hasMobSight && tick >= mob.mobBehaviourState.NextDecisionTick;
+            seenAtTick = tick;
 
             if (hasFreshSight)
             {
                 targetId = mob.mobSight.NetworkId;
                 position = mob.mobSight.Position;
-                seenAtTick = tick;
+                GameEntity seen = LivingEntityFinder.Find(_game, targetId);
+                isProvoked = seen != null && TeamRelation.AreEnemiesBySide(mob, seen) == false;
 
-                return LivingEntityFinder.Find(_game, targetId) != null;
+                return seen != null;
             }
 
             bool hasFreshAttack = mob.hasMobAttackedBy && mob.mobAttackedBy.Tick == tick;
             targetId = hasFreshAttack ? mob.mobAttackedBy.NetworkId : 0u;
             position = hasFreshAttack ? mob.mobAttackedBy.Position : float3.zero;
-            seenAtTick = tick;
+            isProvoked = hasFreshAttack && mob.mobAttackedBy.IsProvoked;
 
             return hasFreshAttack && LivingEntityFinder.Find(_game, targetId) != null;
         }

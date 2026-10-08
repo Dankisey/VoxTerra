@@ -63,7 +63,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     {
     }
 
-    /// <summary>Лазание и подтягивание игрока: идёт в предсказании и reconcile, зрителю — ради позы.</summary>
+    /// <summary>Лазание и подтягивание тела; у игрока — в предсказании и reconcile, у моба — на сервере. Зрителю — ради позы.</summary>
     [Game, Replicated]
     public sealed class ClimbComponent : IComponent
     {

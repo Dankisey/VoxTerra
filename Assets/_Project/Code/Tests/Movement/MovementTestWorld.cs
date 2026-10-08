@@ -72,6 +72,7 @@ namespace _Project.Code.Tests.Movement
             _systems = new Systems();
             _systems.Add(new ResolveCharacterCapabilitiesSystem(Contexts));
             _systems.Add(new ApplyInputToMovementSystem(Contexts));
+            _systems.Add(new ApplyMobClimbSystem(Contexts, this, MovementSettings));
             _systems.Add(new ApplyMoveDirectionSystem(Contexts));
             _systems.Add(new ApplyJumpSystem(Contexts));
             _systems.Add(new ApplyGravitySystem(Contexts, this, MovementSettings));

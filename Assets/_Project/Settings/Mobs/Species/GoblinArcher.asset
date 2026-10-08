@@ -40,7 +40,7 @@ MonoBehaviour:
   _brakingDistance: 2
   _restartMargin: 0.75
   _turningSpeedShare: 0.1
-  _pathSettings: {fileID: 11400000, guid: 44b828190e329104fb5f01cfdba75910, type: 2}
+  _pathSettings: {fileID: 11400000, guid: 10763d8d00420ad4b9ee69708321e884, type: 2}
   _torsoBox:
     Center:
       x: 0
@@ -59,6 +59,7 @@ MonoBehaviour:
       x: 0.54
       y: 0.54
       z: 0.54
+  _swimmingHitboxPivotHeight: 1.1
   _maxHealth: 60
   _attack: {fileID: 11400000, guid: ca2e6e0d28a02094fa3f4358d75826a1, type: 2}
   _behaviour: {fileID: 11400000, guid: 2cddd69b07a7fb84497ecf53572dc85b, type: 2}

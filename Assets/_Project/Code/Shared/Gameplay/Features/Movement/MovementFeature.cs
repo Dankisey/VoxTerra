@@ -6,6 +6,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     /// <summary>Намерение, скорость, перемещение, контакт с землёй и водой — в этом порядке.</summary>
     /// <remarks>
     /// Сразу после оси времени и до боя. <c>MoveSpeed</c> берётся от статов прошлого тика — сознательно.
+    /// Лазание моба до обычного движения: активный хват забирает его шаг, освобождённое тело сразу падает.
     /// Земля и перекрытия разбираются после перемещения, иначе персонаж дрожит на границе.
     /// </remarks>
     public sealed class MovementFeature : Feature
@@ -13,6 +14,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public MovementFeature(SystemsFactory systems) : base(nameof(MovementFeature))
         {
             Add(systems.Get<ApplyInputToMovementSystem>());
+            Add(systems.Get<ApplyMobClimbSystem>());
             Add(systems.Get<ApplyMoveDirectionSystem>());
             Add(systems.Get<ApplyJumpSystem>());
             Add(systems.Get<ApplyGravitySystem>());

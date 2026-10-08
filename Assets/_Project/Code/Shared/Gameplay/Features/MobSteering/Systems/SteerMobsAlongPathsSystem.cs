@@ -76,6 +76,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
 
         protected override void Execute(GameEntity mob)
         {
+            bool isClimbing = mob.hasClimb && mob.climb.Value.Mode != ClimbMode.None;
+
+            if (isClimbing)
+                return;
+
             MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
 
             if (species == null)

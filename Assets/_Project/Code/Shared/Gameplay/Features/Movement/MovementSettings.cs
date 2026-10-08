@@ -44,7 +44,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         [SerializeField, Range(0f, 1f)] private float _overlapPushShare = 0.5f;
 
         [Header("Climbing")]
-        [Tooltip("Mantling and wall climbing of the player. Empty turns both off.")]
+        [Tooltip("Mantling and wall climbing of players and of species whose paths allow climbing. Empty turns both off.")]
         [SerializeField] private ClimbSettings _climb;
 
         [Header("Swimming")]
@@ -80,7 +80,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         public float OverlapPushShare => _overlapPushShare;
 
-        /// <summary>Лазание игрока; <c>null</c> — лазания нет.</summary>
+        /// <summary>Лазание игрока и способных к нему мобов; <c>null</c> — лазания нет.</summary>
         public ClimbSettings Climb => _climb;
 
         /// <summary>Плавание; <c>null</c> — плавания нет.</summary>

@@ -26,6 +26,8 @@ namespace _Project.Code.Shared.Navigation
 
         public PathAgent Agent { get; }
 
+        public TBlocks Blocks => _blocks;
+
         public bool IsStandable(int3 cell)
         {
             return HasRoom(cell) && IsSupported(cell);

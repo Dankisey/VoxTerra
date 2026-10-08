@@ -385,9 +385,8 @@ namespace _Project.Code.Shared.Navigation
         private void AskGraph(ref PathCellFacts<ChunkBlockReader> cells, ref int3 goal, ref PathEstimate estimate, ref PathSearchSummary summary)
         {
             PathGraphAnswer answer = CorridorSearch.Find(
-                Blocks,
+                ref cells,
                 Graph,
-                Query.Agent,
                 Query.StartFeet,
                 Query.GoalFeet,
                 out float3 end,
@@ -451,7 +450,11 @@ namespace _Project.Code.Shared.Navigation
                 if (Query.RecordsVisitedCells)
                     VisitedCells.Add(node.Cell);
 
-                if (IsCloserToGoal(node, Nodes[closest]))
+                bool isCloser = summary.GraphAnswer == PathGraphAnswer.NoRoute
+                    ? IsCloserToOriginalGoal(node, Nodes[closest])
+                    : IsCloserToGoal(node, Nodes[closest]);
+
+                if (isCloser)
                     closest = nodeIndex;
 
                 if (math.all(node.Cell == goal))
@@ -589,7 +592,8 @@ namespace _Project.Code.Shared.Navigation
         /// <param name="depth">Насколько ниже искать землю: у тела — несколько блоков, у цели в воздухе — глубже.</param>
         private static bool TryFindGroundNear(ref PathCellFacts<ChunkBlockReader> cells, float3 feet, int depth, out int3 ground)
         {
-            int3 cell = PathFootprint.CellOf(feet, cells.Agent.Width);
+            float3 surface = PathStepRules.SurfacePointFor(cells.Blocks, cells.Agent, feet);
+            int3 cell = PathFootprint.CellOf(surface, cells.Agent.Width);
 
             for (int below = 0; below <= depth; below++)
             {
@@ -629,6 +633,20 @@ namespace _Project.Code.Shared.Navigation
         {
             if (candidate.Estimate != closest.Estimate)
                 return candidate.Estimate < closest.Estimate;
+
+            return candidate.Cost < closest.Cost;
+        }
+
+        /// <remarks>Эталонная область может быть связна через щель, в которую тело не помещается: частичный путь выбирает только реально посещённую клетку.</remarks>
+        private bool IsCloserToOriginalGoal(PathSearchNode candidate, PathSearchNode closest)
+        {
+            float3 candidateFeet = PathFootprint.FeetOf(candidate.Cell, Query.Agent.Width);
+            float3 closestFeet = PathFootprint.FeetOf(closest.Cell, Query.Agent.Width);
+            float candidateDistance = math.distancesq(candidateFeet, Query.GoalFeet);
+            float closestDistance = math.distancesq(closestFeet, Query.GoalFeet);
+
+            if (candidateDistance != closestDistance)
+                return candidateDistance < closestDistance;
 
             return candidate.Cost < closest.Cost;
         }

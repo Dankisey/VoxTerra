@@ -24,7 +24,7 @@ namespace _Project.Code.Tests.AI
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             GameEntity player = scene.SpawnPlayer(new float3(4.5f, MobTestScene.GROUND, 0.5f));
             float stopDistance = TargetStopDistance(bat, player);
-            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick);
+            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
             bat.AddMobMoveGoal(player.position.Value, 1f, stopDistance);
 
             RunSafe(scene, bat, TRAVEL_TICKS, out _);
@@ -95,7 +95,7 @@ namespace _Project.Code.Tests.AI
             scene.World.AddAirLayerAbove();
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             GameEntity player = scene.SpawnPlayer(bat.position.Value + new float3(0f, 15f, 0f));
-            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick);
+            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
             bat.AddMobMoveGoal(player.position.Value, 1f, TargetStopDistance(bat, player));
 
             RunSafe(scene, bat, TRAVEL_TICKS, out _);
@@ -152,14 +152,14 @@ namespace _Project.Code.Tests.AI
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             GameEntity player = scene.SpawnPlayer(new float3(4.5f, MobTestScene.GROUND, 0.5f));
             float stopDistance = TargetStopDistance(bat, player);
-            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick);
+            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
             bat.AddMobMoveGoal(player.position.Value, 1f, stopDistance);
             RunSafe(scene, bat, 180, out _);
             float before = bat.position.Value.y;
             player.ReplacePosition(player.position.Value + new float3(0f, 4f, 0f));
 
             // Решение пишет цель и запомненную точку врага из одного снимка; по ним рулёжка узнаёт цель у тела врага.
-            bat.ReplaceMobTarget(player.networkId.Value, player.position.Value, scene.Tick);
+            bat.ReplaceMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
             bat.ReplaceMobMoveGoal(player.position.Value, 1f, stopDistance);
 
             RunSafe(scene, bat, 180, out _);
@@ -176,7 +176,7 @@ namespace _Project.Code.Tests.AI
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             GameEntity player = scene.SpawnPlayer(new float3(4.5f, MobTestScene.GROUND + 1f, 0.5f));
             float stopDistance = TargetStopDistance(bat, player);
-            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick);
+            bat.AddMobTarget(player.networkId.Value, player.position.Value, scene.Tick, false);
             bat.AddMobMoveGoal(player.position.Value, 1f, stopDistance);
 
             RunSafe(scene, bat, TRAVEL_TICKS, out _);

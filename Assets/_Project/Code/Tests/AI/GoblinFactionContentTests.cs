@@ -2,6 +2,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using NUnit.Framework;
 using UnityEditor;
 using Unity.Mathematics;
@@ -15,6 +16,24 @@ namespace _Project.Code.Tests.AI
         private const string SETTINGS_PATH = "Assets/_Project/Settings/Mobs/MobSettings.asset";
         private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
+
+        [Test]
+        public void ShippedGoblin_CanStartItsBowShotWhileSwimming()
+        {
+            MobSettings settings = AssetDatabase.LoadAssetAtPath<MobSettings>(SETTINGS_PATH);
+            MobSpeciesDefinition species = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(SPECIES_PATH);
+            CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
+            Contexts contexts = new Contexts();
+            MobEntityFactory factory = new MobEntityFactory(contexts, new NetworkIdAllocator(contexts), catalog, settings);
+            GameEntity mob = factory.Create(species, MobSpawn.At(float3.zero, 0f));
+            mob.isSwimming = true;
+            new ResolveCharacterCapabilitiesSystem(contexts).Execute();
+
+            bool started = MobAttackStarter.TryStart(mob, species.Attack, 100u, 0f);
+
+            Assert.That(started, Is.True, "поставляемое действие гоблина разрешено в воде");
+            Assert.That(mob.combatActionState.Value.DefinitionId, Is.EqualTo(species.Attack.Id));
+        }
 
         [Test]
         public void ShippedGoblin_SpawnsAsAnEnemyOfPlayers()

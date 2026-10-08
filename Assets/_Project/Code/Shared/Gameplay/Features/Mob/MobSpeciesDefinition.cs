@@ -111,6 +111,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Box around the head in the rest pose, from the feet in body axes. A zero size leaves the creature with the torso only.")]
         [SerializeField] private BodyBox _headBox = new BodyBox(new float3(0f, 1f, 1.03125f), new float3(0.625f, 0.75f, 0.6875f));
 
+        [Tooltip("Height of the pivot that tips the torso and head forward while swimming, in meters from the feet. Match the swimming body pose. Zero keeps the rest hitbox; an active combat action keeps it upright.")]
+        [Min(0f)] [SerializeField] private float _swimmingHitboxPivotHeight;
+
         [Header("Combat")]
         [Tooltip("Health of a freshly spawned creature.")]
         [Min(1f)] [SerializeField] private float _maxHealth = 60f;
@@ -164,6 +167,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         /// <summary>Коробки торса и головы, по которым в существо попадают.</summary>
         public BodyHitbox Hitbox => new BodyHitbox(_torsoBox, _headBox);
+
+        /// <summary>Высота опрокидывания формы в воде; ноль сохраняет форму покоя.</summary>
+        public float SwimmingHitboxPivotHeight => _swimmingHitboxPivotHeight;
         public float MaxHealth => _maxHealth;
         public CombatActionDefinition Attack => _attack;
         public MobBehaviourDefinition Behaviour => _behaviour;
@@ -264,6 +270,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         {
             _torsoBox = torso;
             _headBox = head;
+        }
+
+        /// <summary>Задаёт опрокидывание формы попадания при плавании. Только для авторинга и тестов.</summary>
+        public void ApplySwimmingHitboxForAuthoring(float pivotHeight)
+        {
+            _swimmingHitboxPivotHeight = pivotHeight;
         }
 
         /// <summary>Задаёт поведение. Только для авторинга и тестов.</summary>

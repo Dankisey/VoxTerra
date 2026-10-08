@@ -52,9 +52,13 @@ namespace _Project.Code.Shared.World.Generation
             bool isCourseOn = TestCourse.IsOn(Terrain);
             bool isOverhang = isCourseOn && TestCourse.IsOverhangBlock(worldPosition, padHeight);
             bool isPoolFloor = isCourseOn && TestCourse.IsPoolFloor(worldPosition, padHeight);
+            bool isGapFloor = isCourseOn && TestCourse.IsJumpGapFloor(worldPosition, padHeight);
 
-            if (isOverhang || isPoolFloor)
+            if (isOverhang || isPoolFloor || isGapFloor)
                 return BlockType.Stone;
+
+            if (isCourseOn && TestCourse.IsJumpGap(worldPosition, padHeight))
+                return BlockType.Air;
 
             if (isCourseOn && TestCourse.IsPoolWater(worldPosition, padHeight))
                 return BlockType.Water;

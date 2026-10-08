@@ -39,6 +39,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 10763d8d00420ad4b9ee69708321e884
+    m_Address: Assets/_Project/Settings/Mobs/Paths/GoblinPaths.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 128b3a60c5764324b23f6a7b2a91c08e
     m_Address: Assets/_Project/Settings/Combat/Animations/SecondWind.asset
     m_ReadOnly: 0

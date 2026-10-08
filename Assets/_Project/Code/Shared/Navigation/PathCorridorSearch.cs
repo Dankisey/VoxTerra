@@ -58,12 +58,11 @@ namespace _Project.Code.Shared.Navigation
         }
 
         /// <summary>Ищет коридор от старта к цели.</summary>
-        /// <param name="end">Куда ведёт коридор: цель, а если пути нет — ближайшая к ней достижимая область.</param>
+        /// <param name="end">Куда ведёт коридор: цель, а если пути нет — ближайшая к ней пригодная телу клетка конечной области.</param>
         /// <param name="corridorLength">Длина коридора от старта до конца.</param>
         public PathGraphAnswer Find(
-            ChunkBlockReader blocks,
+            ref PathCellFacts<ChunkBlockReader> cells,
             PathGraphView graph,
-            PathAgent agent,
             float3 startFeet,
             float3 goalFeet,
             out float3 end,
@@ -79,6 +78,10 @@ namespace _Project.Code.Shared.Navigation
             NodeByRegion.Clear();
             Route.Clear();
             Corridor.Clear();
+            ChunkBlockReader blocks = cells.Blocks;
+            PathAgent agent = cells.Agent;
+            startFeet = PathStepRules.SurfacePointFor(blocks, agent, startFeet);
+            goalFeet = PathStepRules.SurfacePointFor(blocks, agent, goalFeet);
             end = goalFeet;
             corridorLength = 0f;
             visitedRegions = 0;
@@ -93,12 +96,12 @@ namespace _Project.Code.Shared.Navigation
             if (math.all(start.Key == goal.Key))
                 return PathGraphAnswer.Route;
 
-            return Search(graph, agent, start, goal, goalFeet, out end, out corridorLength, out visitedRegions);
+            return Search(ref cells, graph, start, goal, goalFeet, out end, out corridorLength, out visitedRegions);
         }
 
         private PathGraphAnswer Search(
+            ref PathCellFacts<ChunkBlockReader> cells,
             PathGraphView graph,
-            PathAgent agent,
             PathGraphRegion start,
             PathGraphRegion goal,
             float3 goalFeet,
@@ -111,6 +114,7 @@ namespace _Project.Code.Shared.Navigation
             corridorLength = 0f;
             visitedRegions = 0;
 
+            PathAgent agent = cells.Agent;
             PathOpenList open = new PathOpenList(OpenEntries);
             int heightBlocks = PathGraphLimits.HeightBlocksOf(agent);
             bool hasTouchedUnknown = false;
@@ -147,10 +151,54 @@ namespace _Project.Code.Shared.Navigation
             if (hasTouchedUnknown)
                 return PathGraphAnswer.Unknown;
 
-            end = Nodes[closest].Center;
+            PathCorridorNode last = Nodes[closest];
+            end = TryFindClosestFeet(ref cells, graph, last.Key, goalFeet, out float3 closestFeet)
+                ? closestFeet
+                : last.Center;
             corridorLength = WriteCorridor(closest, end);
 
             return PathGraphAnswer.NoRoute;
+        }
+
+        /// <remarks>Область целиком лежит в одном куске 8³: выбор конца ограничен 512 клетками, без нового обхода мира.</remarks>
+        private bool TryFindClosestFeet(
+            ref PathCellFacts<ChunkBlockReader> cells,
+            PathGraphView graph,
+            int3 region,
+            float3 goalFeet,
+            out float3 closestFeet
+        )
+        {
+            int3 piece = PathGraphLimits.PieceOf(region);
+            float closestDistance = float.MaxValue;
+            closestFeet = default(float3);
+            bool hasClosest = false;
+
+            for (int index = 0; index < PathGraphLimits.PIECE_VOLUME; index++)
+            {
+                int3 cell = PathGraphLimits.CellAt(piece, index);
+                bool isInRegion = TryGetRegionKey(cells.Blocks, graph, cell, out int3 key) && math.all(key == region);
+
+                if (isInRegion == false)
+                    continue;
+
+                bool canStand = cells.IsStandable(cell) && cells.TryGetEntryCost(cell, out _);
+
+                if (canStand == false)
+                    continue;
+
+                float3 feet = PathFootprint.FeetOf(cell, cells.Agent.Width);
+                float distance = math.distancesq(feet, goalFeet);
+
+                if (distance >= closestDistance)
+                    continue;
+
+                closestDistance = distance;
+                closestFeet = feet;
+                hasClosest = true;
+            }
+
+            return hasClosest;
         }
 
         /// <returns><c>true</c>, если какой-то переход вёл туда, где графа нет.</returns>

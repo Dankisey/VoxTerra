@@ -11,21 +11,23 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.MobBehaviour.MobTargetComponent mobTarget { get { return (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobTargetComponent)GetComponent(GameComponentsLookup.MobTarget); } }
     public bool hasMobTarget { get { return HasComponent(GameComponentsLookup.MobTarget); } }
 
-    public void AddMobTarget(uint newNetworkId, Unity.Mathematics.float3 newLastSeenPosition, uint newLastSeenTick) {
+    public void AddMobTarget(uint newNetworkId, Unity.Mathematics.float3 newLastSeenPosition, uint newLastSeenTick, bool newIsProvoked) {
         var index = GameComponentsLookup.MobTarget;
         var component = (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobTargetComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobTargetComponent));
         component.NetworkId = newNetworkId;
         component.LastSeenPosition = newLastSeenPosition;
         component.LastSeenTick = newLastSeenTick;
+        component.IsProvoked = newIsProvoked;
         AddComponent(index, component);
     }
 
-    public void ReplaceMobTarget(uint newNetworkId, Unity.Mathematics.float3 newLastSeenPosition, uint newLastSeenTick) {
+    public void ReplaceMobTarget(uint newNetworkId, Unity.Mathematics.float3 newLastSeenPosition, uint newLastSeenTick, bool newIsProvoked) {
         var index = GameComponentsLookup.MobTarget;
         var component = (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobTargetComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobTargetComponent));
         component.NetworkId = newNetworkId;
         component.LastSeenPosition = newLastSeenPosition;
         component.LastSeenTick = newLastSeenTick;
+        component.IsProvoked = newIsProvoked;
         ReplaceComponent(index, component);
     }
 

@@ -29,6 +29,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly WeaponAssembly _weapon;
         private readonly BodyMotion _motion = new BodyMotion();
         private readonly CharacterStaggerPose _stagger = new CharacterStaggerPose();
+        private readonly CharacterClimbPose _climb = new CharacterClimbPose();
+        private readonly CharacterSwimPose _swim = new CharacterSwimPose();
         private readonly CharacterProportions _sizes;
 
         private BowSample _lastBow;
@@ -81,10 +83,12 @@ namespace _Project.Code.Client.Presentation.Mobs
             in CombatActionState action,
             float3 aimPoint,
             float3 lookPoint,
-            float bodyHeight,
+            MovementBody shape,
             bool isGrounded,
             bool isStaggered,
             float3 stepDirection,
+            bool isSwimming,
+            in ClimbState climb,
             uint tick,
             float alpha,
             float deltaTime,
@@ -96,10 +100,17 @@ namespace _Project.Code.Client.Presentation.Mobs
             CharacterAnimationSettings settings = _body.Species.Animation;
             _body.HeadStagger.RestoreHead(rig);
             _stagger.RestorePose(rig);
+            _swim.RestorePose(rig);
+            _climb.RestorePose(rig);
 
             bool hasBow = _attacks.TrySampleBow(action, tick, alpha, out BowSample bow, out CombatActionPhase phase, out ProjectileDefinition projectile);
-            hasBow = hasBow && isStaggered == false;
-            UpdateBow(bow, hasBow, phase == CombatActionPhase.Release, projectile, aimPoint, bodyHeight, deltaTime, settings, world);
+            bool isClimbing = climb.Mode != ClimbMode.None;
+            hasBow = hasBow && isStaggered == false && isClimbing == false;
+            UpdateBow(bow, hasBow, phase == CombatActionPhase.Release, projectile, aimPoint, shape.Height, deltaTime, settings, world);
+            _climb.Advance(climb, root.position, root.rotation, deltaTime, settings.Body.ClimbPose);
+            float actionWeight = isStaggered ? FULL_WEIGHT : _bowWeight;
+            _swim.Advance(isSwimming && isClimbing == false, false, actionWeight, root.position, root.rotation,
+                IsHeadUnderWater(rig, world), deltaTime, settings.Body.SwimPose);
 
             _stanceWeight = FootStepper.SmoothedScalar(
                 _stanceWeight,
@@ -131,7 +142,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 settings
             );
             _stagger.Advance(isStaggered, isGrounded, false, _bowWeight, deltaTime, settings.Body.StaggerPose);
-            bool isPutAway = isStaggered || _stagger.IsSupportingGround;
+            bool isPutAway = isStaggered || _stagger.IsSupportingGround || _climb.IsHoldingWall || _swim.IsStroking;
             _weapon.SetState(isPutAway == false, false, hasBow ? phase : CombatActionPhase.Neutral);
 
             PlaceBody(bodyYaw, stanceYaw);
@@ -148,6 +159,8 @@ namespace _Project.Code.Client.Presentation.Mobs
                 _weapon.ResetBowPose();
 
             PlaceFeet();
+            _climb.Apply(rig, _sizes, shape, settings.Body.ClimbPose, world);
+            _swim.Apply(rig, _sizes, settings.Body.SwimPose);
             _stagger.Apply(rig, _sizes, settings.Body.StaggerPose, world);
             _body.HeadStagger.Advance(isStaggered, deltaTime, settings.Body.HeadStagger);
             _body.HeadStagger.Apply(rig);
@@ -156,6 +169,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         public void Reset()
         {
             _stagger.Reset(_body.Rig);
+            _swim.Reset(_body.Rig);
+            _climb.Reset(_body.Rig);
             _body.HeadStagger.Reset(_body.Rig);
             _weapon.ResetBowPose();
             _bowWeight = 0f;
@@ -166,6 +181,13 @@ namespace _Project.Code.Client.Presentation.Mobs
         public void Destroy()
         {
             _weapon.Destroy();
+        }
+
+        private static bool IsHeadUnderWater(CreatureRigView rig, IWorld world)
+        {
+            Transform head = rig.BoneOf(CreatureBone.Head);
+
+            return head != null && world.GetBlock((int3)math.floor((float3)head.position)) == BlockType.Water;
         }
 
         /// <summary>Наклон того же вылета, которым сервер выпускает снаряд: со стороны лука прямо в точку прицела.</summary>

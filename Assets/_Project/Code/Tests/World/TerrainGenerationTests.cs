@@ -379,6 +379,25 @@ namespace _Project.Code.Tests.World
             Assert.That(BlockInCourse(new int3(33, pad + 20, 0), course), Is.EqualTo(BlockType.Air), "над площадкой потока нет");
         }
 
+        [Test]
+        public void TestCourse_HasADryTwoBlockJumpGapWithSolidBanks()
+        {
+            TerrainParams course = Terrain;
+            course.TestCourse = TestCourse.ON;
+            int pad = TerrainShape.TestCoursePadHeight(GOLDEN_SEED, Terrain);
+
+            for (int depth = 0; depth < 4; depth++)
+            {
+                Assert.That(BlockInCourse(new int3(46, pad - depth, 10), course), Is.EqualTo(BlockType.Air));
+                Assert.That(BlockInCourse(new int3(47, pad - depth, 10), course), Is.EqualTo(BlockType.Air));
+            }
+
+            Assert.That(BlockInCourse(new int3(46, pad - 4, 10), course), Is.EqualTo(BlockType.Stone), "дно ниже разрешённого схода");
+            Assert.That(IsSolidInCourse(new int3(45, pad, 10), course), Is.True, "отрыв");
+            Assert.That(IsSolidInCourse(new int3(48, pad, 10), course), Is.True, "посадка");
+            Assert.That(IsSolidInCourse(new int3(46, pad, 7), course), Is.True, "ров начинается сбоку от стен");
+        }
+
         private static BlockType BlockInCourse(int3 worldPosition, TerrainParams course)
         {
             int3 chunk = ChunkCoordinates.ToChunk(worldPosition);

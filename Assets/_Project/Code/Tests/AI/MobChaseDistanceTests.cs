@@ -189,7 +189,7 @@ namespace _Project.Code.Tests.AI
             GameEntity mob = SpawnMob();
             GameEntity player = SpawnPlayer(mob.position.Value + new float3(0f, 0f, OUTSIDE_CHASE_DISTANCE));
             PrepareChase(mob);
-            mob.ReplaceMobTarget(player.networkId.Value, RememberedPoint(mob), START_TICK - 1u);
+            mob.ReplaceMobTarget(player.networkId.Value, RememberedPoint(mob), START_TICK - 1u, false);
 
             TickDecisionOnly(START_TICK);
 
@@ -340,7 +340,7 @@ namespace _Project.Code.Tests.AI
             switch (source)
             {
                 case TargetSource.Current:
-                    mob.ReplaceMobTarget(player.networkId.Value, point, START_TICK - 1u);
+                    mob.ReplaceMobTarget(player.networkId.Value, point, START_TICK - 1u, false);
                     break;
 
                 case TargetSource.Sight:
@@ -348,11 +348,11 @@ namespace _Project.Code.Tests.AI
                     break;
 
                 case TargetSource.Attacker:
-                    mob.ReplaceMobAttackedBy(player.networkId.Value, point, START_TICK);
+                    mob.ReplaceMobAttackedBy(player.networkId.Value, point, START_TICK, false);
                     break;
 
                 case TargetSource.Pack:
-                    pack.ReplacePackTarget(player.networkId.Value, point, START_TICK);
+                    pack.ReplacePackTarget(player.networkId.Value, point, START_TICK, false);
                     break;
             }
         }

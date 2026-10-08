@@ -37,7 +37,7 @@ namespace _Project.Code.Shared.World.Generation
         /// часть сообщения о сиде, и обе стороны считают по одним и тем же. Версия отвечает
         /// за смену самого алгоритма.
         /// </remarks>
-        public const int GENERATOR_VERSION = 7;
+        public const int GENERATOR_VERSION = 8;
 
         /// <summary>Размах смещения, которое даёт сид. Целое, чтобы перевод в float был точным.</summary>
         private const uint SEED_OFFSET_SPAN = 8192u;

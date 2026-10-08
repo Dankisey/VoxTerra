@@ -265,8 +265,8 @@ namespace _Project.Code.Tests.AI
             uint olderTick = TICK - 20u;
             uint newerTick = TICK - 10u;
             float3 observedPosition = new float3(5f, 0f, 5f);
-            firstPack.AddPackTarget(TARGET_ID, float3.zero, olderTick);
-            secondPack.AddPackTarget(TARGET_ID, observedPosition, newerTick);
+            firstPack.AddPackTarget(TARGET_ID, float3.zero, olderTick, false);
+            secondPack.AddPackTarget(TARGET_ID, observedPosition, newerTick, false);
             second.ReplacePosition(new float3(15f, 0f, 0f));
 
             UpdateMembership();
@@ -287,7 +287,7 @@ namespace _Project.Code.Tests.AI
             GameEntity fourth = CreateMob(40u, _firstSpecies, new float3(3f, 0f, 0f));
             UpdateMembership();
             uint observedAt = TICK - 10u;
-            _contexts.game.GetEntityWithPackId(first.mobPackId.Value).AddPackTarget(TARGET_ID, float3.zero, observedAt);
+            _contexts.game.GetEntityWithPackId(first.mobPackId.Value).AddPackTarget(TARGET_ID, float3.zero, observedAt, false);
             third.ReplacePosition(new float3(50f, 0f, 0f));
             fourth.ReplacePosition(new float3(51f, 0f, 0f));
 
@@ -310,8 +310,8 @@ namespace _Project.Code.Tests.AI
             UpdateMembership();
             uint olderTick = TICK - 20u;
             uint newerTick = TICK - 10u;
-            _contexts.game.GetEntityWithPackId(moving.mobPackId.Value).AddPackTarget(TARGET_ID, float3.zero, olderTick);
-            _contexts.game.GetEntityWithPackId(other.mobPackId.Value).AddPackTarget(TARGET_ID, new float3(40f, 0f, 0f), newerTick);
+            _contexts.game.GetEntityWithPackId(moving.mobPackId.Value).AddPackTarget(TARGET_ID, float3.zero, olderTick, false);
+            _contexts.game.GetEntityWithPackId(other.mobPackId.Value).AddPackTarget(TARGET_ID, new float3(40f, 0f, 0f), newerTick, false);
             moving.ReplacePosition(new float3(40.5f, 0f, 0f));
 
             UpdateMembership();
@@ -331,7 +331,7 @@ namespace _Project.Code.Tests.AI
             CreateMob(21u, _firstSpecies, new float3(41f, 0f, 0f));
             UpdateMembership();
             uint expiredObservation = TICK - (uint)_behaviour.ForgetTargetAfterTicks - 1u;
-            _contexts.game.GetEntityWithPackId(second.mobPackId.Value).AddPackTarget(TARGET_ID, float3.zero, expiredObservation);
+            _contexts.game.GetEntityWithPackId(second.mobPackId.Value).AddPackTarget(TARGET_ID, float3.zero, expiredObservation, false);
             second.ReplacePosition(new float3(15f, 0f, 0f));
             UpdateMembership();
             DecideMobBehaviourSystem decide = new DecideMobBehaviourSystem(_contexts, _settings, _brain, new WorldSeed());
@@ -400,7 +400,7 @@ namespace _Project.Code.Tests.AI
             float3 secondTargetPosition = new float3(0f, 0f, 40f);
 
             for (int index = 3; index < members.Count; index++)
-                members[index].ReplaceMobTarget(TARGET_ID, secondTargetPosition, TICK);
+                members[index].ReplaceMobTarget(TARGET_ID, secondTargetPosition, TICK, false);
 
             UpdateMembership();
             GameEntity[] active = { members[0], members[1], members[3], members[4] };
@@ -458,7 +458,7 @@ namespace _Project.Code.Tests.AI
             };
 
             for (int index = 2; index < members.Count; index++)
-                members[index].ReplaceMobTarget(TARGET_ID, new float3(0f, 0f, 40f), TICK);
+                members[index].ReplaceMobTarget(TARGET_ID, new float3(0f, 0f, 40f), TICK, false);
 
             UpdateMembership();
             Assert.That(PermissionCount(members), Is.EqualTo(members.Count));
@@ -467,7 +467,7 @@ namespace _Project.Code.Tests.AI
             for (int index = 2; index < members.Count; index++)
             {
                 members[index].ReplacePosition(new float3(0f, 0f, index + 1f));
-                members[index].ReplaceMobTarget(TARGET_ID, float3.zero, TICK);
+                members[index].ReplaceMobTarget(TARGET_ID, float3.zero, TICK, false);
             }
 
             UpdateMembership();
@@ -501,8 +501,8 @@ namespace _Project.Code.Tests.AI
             first.ReplaceCombatActionState(CombatActionStateMachine.Idle);
             other.ReplacePosition(new float3(0f, 0f, 3f));
             otherNeighbor.ReplacePosition(new float3(0f, 0f, 4f));
-            other.AddMobTarget(TARGET_ID, float3.zero, TICK);
-            otherNeighbor.AddMobTarget(TARGET_ID, float3.zero, TICK);
+            other.AddMobTarget(TARGET_ID, float3.zero, TICK, false);
+            otherNeighbor.AddMobTarget(TARGET_ID, float3.zero, TICK, false);
 
             UpdateMembership();
 
@@ -544,7 +544,7 @@ namespace _Project.Code.Tests.AI
         private GameEntity HuntingMob(uint id, MobSpeciesDefinition species, float distance)
         {
             GameEntity mob = CreateMob(id, species, new float3(0f, 0f, distance));
-            mob.AddMobTarget(TARGET_ID, float3.zero, TICK);
+            mob.AddMobTarget(TARGET_ID, float3.zero, TICK, false);
 
             return mob;
         }

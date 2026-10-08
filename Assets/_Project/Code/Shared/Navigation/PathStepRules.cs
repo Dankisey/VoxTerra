@@ -30,6 +30,7 @@ namespace _Project.Code.Shared.Navigation
 
         /// <summary>Насколько выше ступени всходит пловец с поверхности: поверхность на блок выше ступней.</summary>
         private const int RISE_FROM_SURFACE = 1;
+        private const int MAX_SURFACE_BLOCKS = WorldConstants.WORLD_HEIGHT_BLOCKS;
 
         private static int3 Up => new int3(0, 1, 0);
 
@@ -99,6 +100,29 @@ namespace _Project.Code.Shared.Navigation
             float waterDepth = WaterDepth.Of(blocks, PathFootprint.FeetOf(cell, agent.Width));
 
             return waterDepth > 0f && waterDepth <= SURFACE_DEPTH;
+        }
+
+        /// <summary>Начало и цель пловца под водой проецируются в верхний блок того же столба воды.</summary>
+        /// <remarks>Общий расчёт для детального поиска и графа: моб всплывает, а за нырнувшей целью плывёт по поверхности.</remarks>
+        public static float3 SurfacePointFor<TBlocks>(in TBlocks blocks, PathAgent agent, float3 feet)
+            where TBlocks : IBlockReader
+        {
+            if (agent.CanSwim == false)
+                return feet;
+
+            int3 cell = (int3)math.floor(feet);
+
+            if (blocks.GetBlock(cell) != BlockType.Water)
+                return feet;
+
+            int highest = cell.y + MAX_SURFACE_BLOCKS;
+
+            while (cell.y < highest && blocks.GetBlock(cell + Up) == BlockType.Water)
+                cell.y++;
+
+            feet.y = cell.y;
+
+            return feet;
         }
 
         /// <summary>Надбавка за то, что ступни в этой клетке; <c>false</c> — виду туда нельзя.</summary>

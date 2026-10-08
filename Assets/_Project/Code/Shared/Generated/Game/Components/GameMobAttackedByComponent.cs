@@ -11,21 +11,23 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackedByComponent mobAttackedBy { get { return (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackedByComponent)GetComponent(GameComponentsLookup.MobAttackedBy); } }
     public bool hasMobAttackedBy { get { return HasComponent(GameComponentsLookup.MobAttackedBy); } }
 
-    public void AddMobAttackedBy(uint newNetworkId, Unity.Mathematics.float3 newPosition, uint newTick) {
+    public void AddMobAttackedBy(uint newNetworkId, Unity.Mathematics.float3 newPosition, uint newTick, bool newIsProvoked) {
         var index = GameComponentsLookup.MobAttackedBy;
         var component = (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackedByComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackedByComponent));
         component.NetworkId = newNetworkId;
         component.Position = newPosition;
         component.Tick = newTick;
+        component.IsProvoked = newIsProvoked;
         AddComponent(index, component);
     }
 
-    public void ReplaceMobAttackedBy(uint newNetworkId, Unity.Mathematics.float3 newPosition, uint newTick) {
+    public void ReplaceMobAttackedBy(uint newNetworkId, Unity.Mathematics.float3 newPosition, uint newTick, bool newIsProvoked) {
         var index = GameComponentsLookup.MobAttackedBy;
         var component = (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackedByComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackedByComponent));
         component.NetworkId = newNetworkId;
         component.Position = newPosition;
         component.Tick = newTick;
+        component.IsProvoked = newIsProvoked;
         ReplaceComponent(index, component);
     }
 
