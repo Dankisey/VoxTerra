@@ -54,7 +54,7 @@ Claude Code подгружает .claude/rules по frontmatter paths. Пере�
 | Пакеты, asmdef, Jenny, сцена, установка/Editor bridge | [project-setup.md](.claude/rules/project-setup.md) |
 | Компоненты, атрибуты, Jenny/config/generated | [entitas-components.md](.claude/rules/entitas-components.md) |
 | Системы, ECS tick, случайность | [entitas-systems.md](.claude/rules/entitas-systems.md) |
-| Features, состав/порядок GameplayBootstrap | [entitas-features.md](.claude/rules/entitas-features.md) |
+| Features, порядок тика SimulationFeatureOrder/GameplayBootstrap, тестовый хост тика | [entitas-features.md](.claude/rules/entitas-features.md) |
 | Views, Registrators, Factories, Presentation | [mono-entity-bridge.md](.claude/rules/mono-entity-bridge.md) |
 | Installers, EntryPoint | [di-zenject.md](.claude/rules/di-zenject.md) |
 | Net, Bridge, Launcher, репликация, prediction | [net-layer.md](.claude/rules/net-layer.md) |

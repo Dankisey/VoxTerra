@@ -285,7 +285,7 @@ namespace _Project.Code.Tests.AI
         private static List<GameEntity> SpawnFight(MobTestScene scene)
         {
             GameEntity pack = scene.CreatePack();
-            scene.SpawnPlayer(new float3(0f, MobTestScene.GROUND, 0f));
+            scene.SpawnDurablePlayer(new float3(0f, MobTestScene.GROUND, 0f));
             List<GameEntity> wolves = new List<GameEntity>();
 
             for (int index = 0; index < MOB_COUNT; index++)

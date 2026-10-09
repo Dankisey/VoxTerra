@@ -1,5 +1,5 @@
 ---
-paths: ["**/*Feature.cs", "**/GameplayBootstrap.cs", "**/ECSRunner.cs"]
+paths: ["**/*Feature.cs", "**/SimulationFeatureOrder.cs", "**/GameplayBootstrap.cs", "**/ECSRunner.cs", "**/SimulationTestHost.cs"]
 ---
 
 # Фичи Entitas
@@ -38,8 +38,9 @@ public sealed class MovementFeature : Feature
 - Наследник сгенерированного Jenny `Feature` в глобальном namespace, не `Entitas.Systems`: так доступны окно Entitas и профилирование.
 - Системы создаёт `SystemsFactory.Get<T>()`, без `new`.
 - Зависимости порядка описываются коротко в `<remarks>`: что изменится при перестановке.
-- Фича обязательно регистрируется в `EntryPoint/GameplayBootstrap`; иначе она не выполняется и ошибки нет.
-- Корневой состав собирается в `EntryPoint`, который видит `Shared`, `Client` и `Server`; владеет им `ECSRunner`.
+- Фича обязательно входит в таблицу `Shared/Gameplay/Features/SimulationFeatureOrder`; иначе она не выполняется и ошибки нет.
+- Порядок тика — одна таблица `SimulationFeatureOrder` в Shared, чтобы тесты исполняли тот же тик. `EntryPoint/GameplayBootstrap` добавляет последней серверную `NetworkSyncFeature` и отдаёт список `ECSRunner`.
+- Тесты собирают тик через `Tests/Infrastructure/SimulationTestHost`: весь, без названных фич (`StartWithout`) или только названные (`StartOnly`), всегда в боевом порядке. Ручной список систем — только для unit-теста одной системы или фичи. В редакторе каждая `Feature` создаёт GameObject в активной сцене: хост удаляет их в `Dispose`.
 - Тик: ось времени → разрешения персонажа → фазы мобов → повторный вывод разрешений → движение и источники эффектов → обработчики состояния → здоровье → `ProjectileRestFeature` → итоговый вывод разрешений → `MobPerceptionFeature` → `PackFeature` → `MobBehaviourFeature` → серверный жизненный цикл → поиск путей → рулёжка мобов → синхронизация. Один экземпляр `CharacterCapabilitiesFeature` выполняется трижды: до `MobFeature`, между ним и движением, после здоровья. Истёкший `Stagger` не задерживает движение на лишний тик; поздние решения видят прерывание, смерть и возрождение текущего тика.
 - `AimMobRangedAttacksSystem` в `CombatActionFeature` после событий опоры и до выпуска инструкций обновляет прицел на замахе и первом активном тике. `ProjectileRestFeature` завершает контакты после здоровья: окно защиты, открытое `StatusFeature` в этом тике, ещё может отразить снаряд; затем снимаются временная связь batch, лишние и истёкшие стрелы. Сетевой слой читает итог.
 - В `PackFeature`: `AssignMobPacksSystem` → `RegisterPackTargetsSystem` → `AssignPackAttackPermissionsSystem`. Сначала меняется состав, затем переносится исходная память и выдаётся общая очередь; поведение читает итог. В Cleanup владелец состава снимает `MobPackChangedEvent` и пустые стаи, владелец разрешений отмечает поздний старт атаки. Контракт — [mob-behaviour.md](mob-behaviour.md), боевой порядок — `combat.md`.

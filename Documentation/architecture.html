@@ -94,10 +94,11 @@
     </div>
     <p>Это три обычных C#-инсталлера Zenject в одном контейнере. <code>GameplayInstaller</code> в сцене подключает их и последним регистрирует <code>GameplayBootstrap</code>. Desktop заранее содержит обе роли для выбора host/client; серверная симуляция исполняется только при запущенном сервере. Хост сохраняет общий ECS и мир. <code>WorldService</code> завершает Jobs первым при освобождении контейнера, пока хранилище и приёмник мешей ещё доступны.</p>
     <p>Проверка 2026-10-09: общий и серверный блоки собрали полный ECS-граф без камеры, ввода и клиентских зеркал. Живой host: 30 Гц, 12 сущностей, 1 игрок; запуск и Stop Play — 0 runtime errors/warnings. Отдельный WindowsServer затем проверен с двумя обычными клиентами; результаты и ограничения — <a href="server.html#boot">на странице сервера</a>.</p>
-    <p><code>GameplayBootstrap</code> собирает фичи через <code>SystemsFactory</code>. Текущий порядок:</p>
+    <p>Порядок тика — таблица <code>SimulationFeatureOrder</code> в Shared, общая с тестами; <code>GameplayBootstrap</code> добавляет последней <code>NetworkSync</code> и создаёт фичи через <code>SystemsFactory</code>. Текущий порядок:</p>
     <pre><code>SimulationTick → CharacterCapabilities → Mob → CharacterCapabilities
 → Movement → Dodge → Ability → CombatAction → Projectile → Zone
-→ Breath → Status → Stats → CombatEffects → Health → CharacterCapabilities
+→ Breath → Status → Stats → CombatEffects → Health → ProjectileRest
+→ CharacterCapabilities
 → MobPerception → Pack → MobBehaviour → MobSpawn
 → Navigation → MobSteering → NetworkSync</code></pre>
     <p>Источники эффектов идут перед статусами и статами, процессоры эффектов — перед здоровьем. <code>Mob</code> двигает фазы уже начатого действия до движения тела; инструкции исполняются после него. <code>CharacterCapabilities</code> выводит разрешения трижды одним экземпляром системы: до фаз мобов, после них перед движением и после здоровья. Это позволяет двигаться сразу после истёкшего прерывания. Поздний проход <code>MobPerception → Pack → MobBehaviour</code> обновляет восприятие, оповещает стаю и выдаёт очередь атаки, затем принимает решение по свежим данным. <code>MobSpawn</code> ведёт <a href="server.html#spawning">места спавна, память смерти и выгрузку</a>. Поиск пути и рулёжка исполняют намерение движения. <code>NetworkSync</code> завершает проход: записывает Transform и отправляет косметические события. Репликация компонентов выполняется отдельной обёрткой после симуляции. Состав систем — <a href="ecs.html#features">на странице ECS</a>, правила очереди — <a href="server.html#packs">в описании стаи</a>.</p>

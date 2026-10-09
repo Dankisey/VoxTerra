@@ -155,7 +155,7 @@ namespace _Project.Code.Tests.AI
                 GameEntity pack = scene.CreatePack();
                 GameEntity bat = scene.SpawnPackBat(new float3(CELL_CENTER, MobTestScene.GROUND, CELL_CENTER), 0f, pack.packId.Value);
                 float3 center = bat.position.Value;
-                GameEntity player = scene.SpawnPlayer(center + new float3(0f, 0f, CLOSE_FLY_DISTANCE));
+                GameEntity player = scene.SpawnDurablePlayer(center + new float3(0f, 0f, CLOSE_FLY_DISTANCE));
                 WaitForSeenTarget(scene, bat, player);
                 scene.RunTicks(INITIAL_TURN_TICKS);
                 float2 firstForward = UnitForward(bat);

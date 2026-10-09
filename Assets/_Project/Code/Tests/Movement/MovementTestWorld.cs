@@ -1,15 +1,14 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Stats;
-using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;
-using Entitas;
+using _Project.Code.Tests.Infrastructure;
 using Unity.Collections;
 using Unity.Jobs;
 using Unity.Mathematics;
@@ -32,8 +31,8 @@ namespace _Project.Code.Tests.Movement
     /// у воксельного мира нет: ниже нуля мир отвечает камнем, и «пол на y = 0» означал бы
     /// персонажа, замурованного в камне.
     ///
-    /// Порядок систем повторяет MovementFeature. Меняешь порядок там — меняй и здесь,
-    /// иначе тесты перестанут проверять то, что реально выполняется в игре.
+    /// Тик — настоящие фичи разрешений и движения в боевом порядке, без остальной симуляции.
+    /// Он собирается при первом прогоне: многие тесты берут только мир и строят свои системы.
     /// </remarks>
     public sealed class MovementTestWorld : IWorld, IDisposable
     {
@@ -59,8 +58,8 @@ namespace _Project.Code.Tests.Movement
         private readonly Dictionary<int3, BlockType> _placedBlocks = new Dictionary<int3, BlockType>();
         private readonly BlockPropertyTables _blockTables = new BlockPropertyTables();
         private readonly PathGraph _pathGraph = new PathGraph();
-        private readonly Systems _systems;
 
+        private SimulationTestHost _simulation;
         private uint _nextNetworkId = 1;
 
         public MovementTestWorld()
@@ -68,22 +67,6 @@ namespace _Project.Code.Tests.Movement
             Contexts = new Contexts();
             MovementSettings = ScriptableObject.CreateInstance<MovementSettings>();
             BuildGround();
-
-            _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(Contexts));
-            _systems.Add(new ApplyInputToMovementSystem(Contexts));
-            _systems.Add(new ApplyMobClimbSystem(Contexts, this, MovementSettings));
-            _systems.Add(new ApplyMoveDirectionSystem(Contexts));
-            _systems.Add(new ApplyJumpSystem(Contexts));
-            _systems.Add(new ApplyGravitySystem(Contexts, this, MovementSettings));
-            _systems.Add(new MoveWithVoxelCollisionSystem(Contexts, this, MovementSettings));
-            _systems.Add(new ResolveCapsuleOverlapsSystem(Contexts, this, MovementSettings));
-            _systems.Add(new SeparatePersonalSpacesSystem(Contexts, this, MovementSettings));
-            _systems.Add(new MarkGroundedSystem(Contexts, this));
-            _systems.Add(new MarkSwimmingSystem(Contexts, this, MovementSettings));
-            _systems.Add(new DecayPendingImpulsesSystem(Contexts, MovementSettings));
-            _systems.Add(new RotateTowardsMoveDirectionSystem(Contexts, MovementSettings));
-            _systems.Initialize();
         }
 
         public Contexts Contexts { get; }
@@ -235,19 +218,33 @@ namespace _Project.Code.Tests.Movement
 
         public void RunTicks(int ticks)
         {
+            SimulationTestHost simulation = StartedSimulation();
+
             for (int tick = 0; tick < ticks; tick++)
-            {
-                _systems.Execute();
-                _systems.Cleanup();
-            }
+                simulation.RunTick();
         }
 
         public void Dispose()
         {
+            _simulation?.Dispose();
             _store.Dispose();
             _blockTables.Dispose();
             _pathGraph.Dispose();
             UnityEngine.Object.DestroyImmediate(MovementSettings);
+        }
+
+        private SimulationTestHost StartedSimulation()
+        {
+            if (_simulation != null)
+                return _simulation;
+
+            _simulation = new SimulationTestHost(Contexts)
+                .With<IWorld>(this)
+                .With(MovementSettings);
+
+            _simulation.StartOnly(typeof(CharacterCapabilitiesFeature), typeof(MovementFeature));
+
+            return _simulation;
         }
 
         private void BuildGround()

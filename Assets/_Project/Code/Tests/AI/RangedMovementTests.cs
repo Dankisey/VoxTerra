@@ -3,17 +3,14 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
-using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.Gameplay.Features.Mob;
-using _Project.Code.Shared.Gameplay.Features.Mob.Systems;
 using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
-using _Project.Code.Shared.Gameplay.Features.MobSteering.Systems;
 using _Project.Code.Shared.Gameplay.Features.Movement;
-using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
-using _Project.Code.Shared.Gameplay.Features.Navigation.Systems;
-using _Project.Code.Shared.Gameplay.Features.Projectile.Systems;
+using _Project.Code.Shared.Gameplay.Features.Pack;
+using _Project.Code.Shared.Gameplay.Features.Spawn;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
 using Entitas;
 using NUnit.Framework;
@@ -55,7 +52,7 @@ namespace _Project.Code.Tests.AI
         private MobSettings _settings;
         private PathSearchSettings _searchSettings;
         private ParallelPathfinder _pathfinder;
-        private Systems _systems;
+        private SimulationTestHost _simulation;
         private MobEntityFactory _mobs;
         private NetworkIdAllocator _networkIds;
         private uint _tick;
@@ -76,15 +73,14 @@ namespace _Project.Code.Tests.AI
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
             _networkIds = new NetworkIdAllocator(_world.Contexts);
             _mobs = new MobEntityFactory(_world.Contexts, _networkIds, _catalog, _settings);
-            _systems = CreateSystems();
-            _systems.Initialize();
-            _tick = START_TICK;
+            _simulation = StartSimulation();
+            StartAtTick(START_TICK);
         }
 
         [TearDown]
         public void TearDown()
         {
-            _systems.TearDown();
+            _simulation.Dispose();
             _pathfinder.Dispose();
             _world.Dispose();
             Object.DestroyImmediate(_settings);
@@ -101,7 +97,6 @@ namespace _Project.Code.Tests.AI
             CombatActionState started = goblin.combatActionState.Value;
             Assert.That(goblin.hasMobSight, Is.True);
             Assert.That(goblin.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
-            Assert.That(goblin.hasMobAimPoint, Is.True);
             uint releaseTick = started.ActionStartedAtTick + (uint)_goblin.Attack.WindupTicks;
             uint lastActiveTick = releaseTick + (uint)_goblin.Attack.ActiveTicks - 1u;
             float maximumRetreatSpeed = _goblin.MoveSpeed * RETREAT_SPEED_SHARE;
@@ -119,6 +114,11 @@ namespace _Project.Code.Tests.AI
                 Assert.That(action.ActionInstanceId, Is.EqualTo(started.ActionInstanceId), "сближение не отменяет и не перезапускает натяжение");
                 Assert.That(action.DefinitionId, Is.EqualTo(started.DefinitionId));
                 Assert.That(goblin.combatActionTarget.Value, Is.EqualTo(player.networkId.Value));
+
+                // Старт атаки — в поведении, после боевой фичи: точку прицела она пишет со второго тика натяжения.
+                if (_tick < releaseTick)
+                    Assert.That(goblin.hasMobAimPoint, Is.True, "натягивая, стрелок держит точку прицела");
+
                 float3 forward = math.mul(goblin.rotation.Value, math.forward());
                 float3 toPlayer = player.position.Value - goblin.position.Value;
                 toPlayer.y = 0f;
@@ -151,7 +151,7 @@ namespace _Project.Code.Tests.AI
         [TestCase(OTHER_DECISION_START_TICK)]
         public void DrawingGoblin_FinishesItsShotBeforeChasingThePlayerOutsideTheFiringBand(uint initialTick)
         {
-            _tick = initialTick;
+            StartAtTick(initialTick);
             float3 feet = MovementTestWorld.GroundPosition(0.5f, 0.5f);
             GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(feet, 0f));
             GameEntity player = CreatePlayer(feet + math.forward() * START_DISTANCE);
@@ -277,42 +277,34 @@ namespace _Project.Code.Tests.AI
             Assert.That(secondShot, Is.True, "20 стреляет после отхода в обычную полосу");
         }
 
-        private Systems CreateSystems()
+        /// <remarks>Без появления мобов по лагерям: тест сам ставит стрелка.</remarks>
+        private SimulationTestHost StartSimulation()
         {
-            Contexts contexts = _world.Contexts;
-            MovementSettings movement = _world.MovementSettings;
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(contexts);
-            MobBrain brain = new MobBrain();
             WorldSeed seed = new WorldSeed();
             seed.Assign(WORLD_SEED, default);
-            Systems systems = new Systems();
-            systems.Add(capabilities);
-            systems.Add(new AdvanceMobActionsSystem(contexts, _catalog));
-            systems.Add(capabilities);
-            systems.Add(new ApplyMoveDirectionSystem(contexts));
-            systems.Add(new ApplyJumpSystem(contexts));
-            systems.Add(new ApplyGravitySystem(contexts, _world, movement));
-            systems.Add(new MoveWithVoxelCollisionSystem(contexts, _world, movement));
-            systems.Add(new ResolveCapsuleOverlapsSystem(contexts, _world, movement));
-            systems.Add(new SeparatePersonalSpacesSystem(contexts, _world, movement));
-            systems.Add(new MarkGroundedSystem(contexts, _world));
-            systems.Add(new MarkSwimmingSystem(contexts, _world, movement));
-            systems.Add(new DecayPendingImpulsesSystem(contexts, movement));
-            systems.Add(new RotateTowardsMoveDirectionSystem(contexts, movement));
-            systems.Add(capabilities);
-            systems.Add(new NoticeMobAttackersSystem(contexts));
-            systems.Add(new SenseMobTargetsSystem(contexts, _world, _settings, brain, _catalog));
-            systems.Add(new CheckMobShotLinesSystem(contexts, _world, _settings, _catalog, seed));
-            systems.Add(new DecideMobBehaviourSystem(contexts, _settings, brain, seed));
-            systems.Add(new StartRequestedMobAttacksSystem(contexts, _settings));
-            systems.Add(new FindRequestedPathsSystem(contexts, _pathfinder, _searchSettings, _settings));
-            systems.Add(new SteerMobsAlongPathsSystem(contexts, _world, _settings));
-            systems.Add(new AimMobRangedAttacksSystem(contexts, _world, _catalog, seed));
-            systems.Add(new FireActionInstructionsSystem(contexts, _world, _catalog));
-            systems.Add(new SpawnRequestedProjectilesSystem(contexts, _world, _catalog, null));
-            systems.Add(new CleanupProjectileSpawnRequestsSystem(contexts));
+            SimulationTestHost simulation = new SimulationTestHost(_world.Contexts)
+                .With<IWorld>(_world)
+                .With(_world.MovementSettings)
+                .With(_catalog)
+                .With(_settings)
+                .With(_searchSettings)
+                .With(_pathfinder)
+                .With(seed)
+                .With<ICombatHistory>(new CombatHistory())
+                .With(new MobBrain())
+                .With(new PackEntityFactory(_world.Contexts, _networkIds))
+                .With<IPackGroupRelations>(new FactionPackGroupRelations());
 
-            return systems;
+            simulation.StartWithout(typeof(MobSpawnFeature));
+
+            return simulation;
+        }
+
+        /// <summary>Следующий прогон начнётся с тика <paramref name="tick"/> + 1.</summary>
+        private void StartAtTick(uint tick)
+        {
+            _tick = tick;
+            _world.Game.ReplaceSimulationTick((int)tick);
         }
 
         private GameEntity CreatePlayer(float3 feet)
@@ -346,10 +338,8 @@ namespace _Project.Code.Tests.AI
 
         private void RunTick()
         {
-            _tick++;
-            _world.Game.ReplaceSimulationTick((int)_tick);
-            _systems.Execute();
-            _systems.Cleanup();
+            _simulation.RunTick();
+            _tick = (uint)_world.Game.simulationTick.Value;
         }
     }
 }

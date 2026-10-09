@@ -7,6 +7,7 @@
         "_Project.Editor",
         "_Project.TestSupport",
         "UniTask",
+        "Zenject",
         "FishNet.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
@@ -22,7 +23,8 @@
     "overrideReferences": true,
     "precompiledReferences": [
         "nunit.framework.dll",
-        "Entitas.dll"
+        "Entitas.dll",
+        "Entitas.VisualDebugging.Unity.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

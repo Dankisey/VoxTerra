@@ -1,3 +1,4 @@
+using System;
 using Entitas;
 using Zenject;
 
@@ -16,6 +17,12 @@ namespace _Project.Code.Shared.EntitasCore
         public TSystem Get<TSystem>() where TSystem : ISystem
         {
             return _container.Instantiate<TSystem>();
+        }
+
+        /// <summary>Тот же способ создания для порядка, записанного таблицей типов.</summary>
+        public ISystem Get(Type systemType)
+        {
+            return (ISystem)_container.Instantiate(systemType);
         }
     }
 }

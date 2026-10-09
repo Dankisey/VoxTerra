@@ -32,7 +32,7 @@
     <h2 id="initialization">Инициализатор: от контейнера к системам</h2>
     <div class="flow">
       <div class="flow-step"><strong>GameplayInstaller</strong><small>Подключает общий/серверный/клиентский состав в одном контейнере; общий блок создаёт один <code>Contexts</code> и <code>ECSRunner</code>.</small></div>
-      <div class="flow-step"><strong>GameplayBootstrap</strong><small>Просит <code>SystemsFactory</code> создать фичи через DI.</small></div>
+      <div class="flow-step"><strong>GameplayBootstrap</strong><small>Берёт порядок из <code>SimulationFeatureOrder</code>, добавляет <code>NetworkSync</code>; фичи создаёт <code>SystemsFactory</code> через DI.</small></div>
       <div class="flow-step"><strong>Root Feature</strong><small><code>ECSRunner</code> добавляет фичи в <code>Feature("Game")</code>.</small></div>
       <div class="flow-step"><strong>Initialize</strong><small>Каждая <code>IInitializeSystem</code> получает первый вызов.</small></div>
       <div class="flow-step"><strong>Tick</strong><small><code>Execute</code> всех систем, затем общий <code>Cleanup</code>.</small></div>
@@ -61,7 +61,8 @@ MobSpawnFeature
 NavigationFeature
 MobSteeringFeature
 NetworkSyncFeature</code></pre>
-    <p>Список живёт в <code>Assets/_Project/Code/EntryPoint/GameplayBootstrap.cs</code>, потому что только EntryPoint видит одновременно Shared и Server. Фича, которой нет в этом списке, не работает — молча.</p>
+    <p>Таблица живёт в <code>Assets/_Project/Code/Shared/Gameplay/Features/SimulationFeatureOrder.cs</code>: тот же порядок собирают тесты. <code>EntryPoint/GameplayBootstrap.cs</code> добавляет последней <code>NetworkSyncFeature</code> — она серверная, и Shared её не видит. Фича, которой нет в таблице, не работает — молча.</p>
+    <p>Тесты получают тик через <code>Tests/Infrastructure/SimulationTestHost</code>: весь, без названных фич или только названные, всегда в этом порядке. <code>MobTestScene</code> гоняет весь серверный тик без появления мобов по лагерям, <code>MovementTestWorld</code> — только разрешения и движение. Ручной список систем остаётся у unit-тестов одной фичи. В редакторе каждая <code>Feature</code> — DebugSystems с объектом в активной сцене, поэтому хост удаляет его в <code>Dispose</code>. Обратный порядок создания волков при тех же NetworkId даёт побитово ту же стычку (проверено 2026-10-09, 1941/1941).</p>
     <p>Фазы мобов продвигаются до движения; следующий проход разрешений сразу снимает запрет от истёкшего <code>Stagger</code>, поэтому тело начинает двигаться без лишнего тика ожидания. Источники эффектов — инструкции действий, снаряды и зоны — исполняются после движения и читают его результат; за ними дыхание, статусы и статы, затем толчок, прерывание и здоровье. После итогового вывода разрешений <code>MobPerceptionFeature</code> запоминает ударившего и смотрит глазами мобов; <code>PackFeature</code> меняет состав, переносит память и выдаёт общую очередь; <code>MobBehaviourFeature</code> решает и стартует атаку. Так решение учитывает смерть и прерывание этого тика. За ними серверный жизненный цикл, поиск путей и рулёжка; путь, попрошенный решением, находится в том же тике. Синхронизация видит итог; Cleanup выполняется после всех Execute. В Cleanup владелец состава снимает событие прежней принадлежности и пустые стаи, владелец очереди отмечает поздний старт, чтобы даже кратчайшее действие передавало очередь дальше.</p>
 
     <h2 id="components">Основные компоненты по смыслу</h2>
@@ -307,11 +308,11 @@ NetworkSyncFeature</code></pre>
       <li>Группа создаётся один раз; обход не аллоцирует массив каждый тик.</li>
       <li>Зависимый от порядка алгоритм сортирует по NetworkId.</li>
       <li>Однотиковое состояние чистится в <code>ICleanupSystem</code>.</li>
-      <li>Фича зарегистрирована в <code>GameplayBootstrap</code> в обоснованном месте.</li>
+      <li>Фича внесена в <code>SimulationFeatureOrder</code> в обоснованном месте.</li>
       <li>Prediction state входит в <code>PlayerSimulationState</code> и reconcile snapshot.</li>
       <li>Jenny создаёт API из свежей Shared.dll; Generated целиком производный.</li>
     </ul>
     <p>Связи частей — <a href="adding-feature.html">«Из чего состоит фича»</a>. Сетевой путь сущности — <a href="replication.html#spawn">спавн и зеркало</a>.</p>
-    <footer class="footer">Исходники: <code>Assets/_Project/Code/Shared/EntitasCore/</code>, <code>Shared/Gameplay/</code>, <code>EntryPoint/GameplayBootstrap.cs</code></footer>
+    <footer class="footer">Исходники: <code>Assets/_Project/Code/Shared/EntitasCore/</code>, <code>Shared/Gameplay/</code>, <code>Shared/Gameplay/Features/SimulationFeatureOrder.cs</code>, <code>EntryPoint/GameplayBootstrap.cs</code></footer>
   </article></main>
 </div></body></html>

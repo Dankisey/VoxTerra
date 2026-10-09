@@ -50,7 +50,14 @@ namespace _Project.Code.Tests.AI
                 Assert.That(hasVictimAttacked, Is.True, "ударенный не ответил обидчику");
                 Assert.That(bystander.hasMobTarget, Is.False, "сосед вмешался в дуэль");
                 Assert.That(hasBystanderAttacked, Is.False);
-                Assert.That(offender.hasMobTarget, Is.False, "обидчик злится, хотя его не били");
+
+                // Ответный укус провоцирует обидчика так же, один на один: злиться можно только на укусившего.
+                if (offender.hasMobTarget)
+                {
+                    Assert.That(offender.health.Current, Is.LessThan(offender.health.Max), "обидчик злится, хотя его не били");
+                    Assert.That(offender.mobTarget.NetworkId, Is.EqualTo(victim.networkId.Value));
+                }
+
                 Assert.That(offender.mobPackId.Value, Is.EqualTo(packId), "стая разделилась из-за дуэли");
                 Assert.That(bystander.mobPackId.Value, Is.EqualTo(packId));
             }
@@ -110,10 +117,9 @@ namespace _Project.Code.Tests.AI
             return new float3(x + 0.5f, MobTestScene.GROUND, z + 0.5f);
         }
 
-        /// <remarks>Урон живёт тик: сцена без здоровья, снимаем запрос сами, как очистка.</remarks>
+        /// <remarks>Обычный запрос урона: его проводит и снимает здоровье тика сцены.</remarks>
         private static void HitOnce(MobTestScene scene, GameEntity target, GameEntity source)
         {
-            target.ReplaceHealth(target.health.Current - 1f, target.health.Max);
             GameEntity hit = scene.World.Game.CreateEntity();
             hit.AddDamageRequest(
                 target.networkId.Value,
@@ -127,9 +133,7 @@ namespace _Project.Code.Tests.AI
                 0u,
                 false
             );
-            hit.AddDamageApplied(1f, 1f);
             scene.RunTicks(1);
-            hit.Destroy();
         }
     }
 }

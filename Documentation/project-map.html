@@ -82,7 +82,7 @@
 
   <h2>От поведения к скрипту</h2>
   <div class="table-wrap"><table><thead><tr><th>Вопрос</th><th>Точка входа</th><th>Разбор</th></tr></thead><tbody>
-    <tr><td>Порядок симуляции</td><td><code>EntryPoint/GameplayBootstrap.cs</code>, <code>NetworkSimulationClock.cs</code></td><td><a href="architecture.html#lifecycles">Жизненные циклы</a></td></tr>
+    <tr><td>Порядок симуляции</td><td><code>Shared/Gameplay/Features/SimulationFeatureOrder.cs</code>, <code>EntryPoint/GameplayBootstrap.cs</code>, <code>NetworkSimulationClock.cs</code></td><td><a href="architecture.html#lifecycles">Жизненные циклы</a></td></tr>
     <tr><td>Шаг владельца и откат</td><td><code>Shared/Net/PlayerNetworkBridge.cs</code>, <code>Shared/Gameplay/PlayerSimulation/PlayerSimulationStep.cs</code></td><td><a href="networking.html#prediction">Предсказание</a></td></tr>
     <tr><td>Состояние у зрителей</td><td><code>Shared/Net/EntityReplicator.cs</code>, <code>Shared/Net/Replication/</code>, <code>Client/Net/ClientEntityMirror.cs</code></td><td><a href="replication.html#scripts">Репликация</a></td></tr>
     <tr><td>Создание моба</td><td><code>Shared/Gameplay/Features/Mob/MobEntityFactory.cs</code>, <code>Server/Features/Mobs/MobFactory.cs</code></td><td><a href="flows.html#mob">Поток спавна моба</a></td></tr>

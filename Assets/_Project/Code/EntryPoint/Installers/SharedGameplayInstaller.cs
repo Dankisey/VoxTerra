@@ -2,6 +2,7 @@ using _Project.Code.EntryPoint.Content;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.Navigation;
@@ -50,6 +51,7 @@ namespace _Project.Code.EntryPoint.Installers
         {
             Container.Bind<Contexts>().AsSingle();
             Container.Bind<SystemsFactory>().AsSingle();
+            Container.Bind<SimulationFeatureOrder>().AsSingle();
             Container.Bind<MovementSettings>().FromInstance(_assets.MovementSettings).AsSingle();
             Container.Bind<ECSRunner>().AsSingle();
             Container.Bind<NetworkManager>().FromMethod(_ => InstanceFinder.NetworkManager).AsSingle();

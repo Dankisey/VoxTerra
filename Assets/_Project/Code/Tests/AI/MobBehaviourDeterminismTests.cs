@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.World;
@@ -27,13 +28,23 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void TwoRunsWithTheSameSeed_MatchBitForBit()
         {
-            List<string> first = RunSkirmish(SEED);
-            List<string> second = RunSkirmish(SEED);
+            List<string> first = RunSkirmish(SEED, scene => scene.SpawnWolves(WOLVES));
+            List<string> second = RunSkirmish(SEED, scene => scene.SpawnWolves(WOLVES));
 
-            Assert.That(second.Count, Is.EqualTo(first.Count));
+            AssertSameRuns(first, second);
+        }
 
-            for (int tick = 0; tick < first.Count; tick++)
-                Assert.That(second[tick], Is.EqualTo(first[tick]), "прогоны разошлись на тике " + tick);
+        /// <remarks>
+        /// Те же номера, обратный порядок создания сущностей: Entitas обходит группы иначе, а тик, который
+        /// упорядочивает по NetworkId, обязан дать те же биты — включая стаи, укусы и здоровье игрока.
+        /// </remarks>
+        [Test]
+        public void BackwardsCreationOrder_MatchesBitForBit()
+        {
+            List<string> forwards = RunSkirmish(SEED, scene => scene.SpawnWolves(WOLVES));
+            List<string> backwards = RunSkirmish(SEED, scene => scene.SpawnWolvesBackwards(WOLVES));
+
+            AssertSameRuns(forwards, backwards);
         }
 
         [Test]
@@ -84,14 +95,25 @@ namespace _Project.Code.Tests.AI
             return ticks;
         }
 
-        /// <summary>Снимок каждого тика стычки строкой: точные биты позиций, направления, состояния и действия.</summary>
-        private static List<string> RunSkirmish(int seed)
+        private static void AssertSameRuns(List<string> expected, List<string> actual)
+        {
+            Assert.That(actual.Count, Is.EqualTo(expected.Count));
+
+            for (int tick = 0; tick < expected.Count; tick++)
+                Assert.That(actual[tick], Is.EqualTo(expected[tick]), "прогоны разошлись на тике " + tick);
+        }
+
+        /// <summary>
+        /// Снимок каждого тика стычки строкой: точные биты позиций, направления, состояния, действия и стаи
+        /// волков, здоровье игрока. Волки перечислены по NetworkId.
+        /// </summary>
+        private static List<string> RunSkirmish(int seed, Func<MobTestScene, List<GameEntity>> spawnWolves)
         {
             List<string> snapshots = new List<string>(RUN_TICKS);
 
             using (MobTestScene scene = CreateSceneWithWall(seed))
             {
-                List<GameEntity> wolves = scene.SpawnWolves(WOLVES);
+                List<GameEntity> wolves = spawnWolves(scene);
                 GameEntity player = scene.SpawnPlayer(new float3(-10.5f, MobTestScene.GROUND, -9.5f));
                 bool hasChased = false;
 
@@ -100,13 +122,15 @@ namespace _Project.Code.Tests.AI
                     float3 step = new float3(PLAYER_SPEED * SimulationTime.TICK_DELTA, 0f, 0f);
                     player.ReplacePosition(player.position.Value + step);
                     scene.RunTicks(1);
-                    snapshots.Add(Snapshot(wolves));
+                    snapshots.Add(Snapshot(wolves) + math.asuint(player.health.Current));
 
                     foreach (GameEntity wolf in wolves)
                         hasChased |= wolf.hasMobTarget;
                 }
 
+                bool wasBitten = player.health.Current < player.health.Max;
                 Assert.That(hasChased, Is.True, "прогон без погони ничего не проверяет");
+                Assert.That(wasBitten, Is.True, "прогон без укусов не проверяет здоровье");
             }
 
             return snapshots;
@@ -139,11 +163,13 @@ namespace _Project.Code.Tests.AI
 
             foreach (GameEntity wolf in wolves)
             {
-                text.Append(math.asuint(wolf.position.Value).ToString())
+                text.Append(wolf.networkId.Value).Append(':')
+                    .Append(math.asuint(wolf.position.Value).ToString())
                     .Append(math.asuint(wolf.direction.Value).ToString())
                     .Append(wolf.mobBehaviourState.StateIndex).Append('/')
                     .Append(wolf.mobBehaviourState.NextDecisionTick).Append('/')
-                    .Append(wolf.combatActionState.Value.ActionId).Append(';');
+                    .Append(wolf.combatActionState.Value.ActionId).Append('/')
+                    .Append(wolf.mobPackId.Value).Append(';');
             }
 
             return text.ToString();

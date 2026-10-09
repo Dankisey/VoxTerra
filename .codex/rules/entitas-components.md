@@ -9,7 +9,8 @@ paths: ["**/*Components.cs", "**/*Component.cs", "**/ReplicatedAttribute.cs", "*
 ## Данные
 
 - Компоненты объявляются только в `_Project.Shared`: Jenny сканирует эту сборку.
-- Общие компоненты — `EntitasCore/Common/CommonComponents.cs`; данные фичи — `Gameplay/Features/<Name>/<Name>FeatureComponents.cs`.
+- Общие компоненты — `EntitasCore/Common/CommonComponents.cs`, только данные многих фич (`NetworkId`, `Position`, `Rotation`, `Player`); данные фичи — `Gameplay/Features/<Name>/<Name>FeatureComponents.cs`, чтобы механику читали по одному-двум файлам.
+- Порядок в файле фичи: состояние → флаги → запросы → события. Старые файлы раскладываются при правке, без массового прохода.
 - Имена классов-компонентов уникальны на весь проект: `IgnoreNamespaces = true` убирает namespace из сгенерированного API.
 - Только данные: без методов, конструкторов, свойств с логикой, ссылок на Unity-объекты, словарей и коллекций со ссылками. Состояние целиком снимается и восстанавливается.
 - Векторы и повороты — `Unity.Mathematics`: `float3`, `float2`, `quaternion`.

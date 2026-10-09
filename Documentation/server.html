@@ -14,7 +14,7 @@
 
   <h2 id="boot">Запуск и подключение</h2>
   <div class="flow">
-    <div class="flow-step"><strong>Композиция</strong><small><code>GameplayInstaller</code> подключает общий и серверный блоки; в desktop также клиентский. <code>GameplayBootstrap</code> собирает корневые ECS-фичи.</small></div>
+    <div class="flow-step"><strong>Композиция</strong><small><code>GameplayInstaller</code> подключает общий и серверный блоки; в desktop также клиентский. <code>GameplayBootstrap</code> отдаёт раннеру порядок <code>SimulationFeatureOrder</code> и последней <code>NetworkSync</code>.</small></div>
     <div class="flow-step"><strong>Соединение</strong><small><code>NetworkStartup</code> выбирает автоматический режим после подготовки gameplay. <code>NetworkLauncher</code> запускает сервер; клиент хоста подключается после серверного Started.</small></div>
     <div class="flow-step"><strong>Мир</strong><small><code>WorldSeedBroadcaster</code> назначает сид и параметры рельефа при старте сервера.</small></div>
     <div class="flow-step"><strong>Клиент</strong><small>После загрузки стартовых сцен клиент получает игрока, сид, версию генератора и hash боевого контента с <code>CombatAimParams</code>.</small></div>
@@ -96,7 +96,7 @@ Builds\CubePG.exe -connect 127.0.0.1 -logFile client-two.log</code></pre>
     <li>Последний <code>NetworkSyncFeature</code> пишет итоговые position/rotation в сетевые Transform и отправляет разовые события снарядов, зон и боя.</li>
     <li>После симуляции <code>EntityReplicator</code> отправляет изменения компонентов зрителям; мост игрока снимает <code>PlayerReconcileSnapshot</code> для владельца.</li>
   </ol>
-  <p>Порядок <code>GameplayBootstrap</code>: <code>SimulationTick → CharacterCapabilities → Mob → CharacterCapabilities → Movement → Dodge → Ability → CombatAction → Projectile → Zone → Breath → Status → Stats → CombatEffects → Health → CharacterCapabilities → MobPerception → Pack → MobBehaviour → MobSpawn → Navigation → MobSteering → NetworkSync</code>.</p>
+  <p>Порядок <code>SimulationFeatureOrder</code> и <code>NetworkSync</code>: <code>SimulationTick → CharacterCapabilities → Mob → CharacterCapabilities → Movement → Dodge → Ability → CombatAction → Projectile → Zone → Breath → Status → Stats → CombatEffects → Health → ProjectileRest → CharacterCapabilities → MobPerception → Pack → MobBehaviour → MobSpawn → Navigation → MobSteering → NetworkSync</code>.</p>
   <p>Единый шаг игрока нужен для повторения его команд при откате на клиенте. Корневой проход нужен всему серверному миру: например, для расталкивания сущностей, истории hitbox и применения урона. Предсказываемые игроки не получают второе перемещение от обычных систем движения. Один <a href="ecs.html#character-capabilities">резолвер разрешений</a> выполняется трижды: до фаз мобов, после них перед движением и после здоровья. Истёкшее прерывание сразу разрешает движение; поздние решения мобов видят прерывание, смерть и возрождение текущего тика.</p>
 
   <h2 id="combat">Боевой конвейер</h2>
@@ -133,7 +133,7 @@ Builds\CubePG.exe -connect 127.0.0.1 -logFile client-two.log</code></pre>
     <tr><td><code>Server/Net/NetworkSyncFeature.cs</code>, <code>Systems/</code></td><td>Transform и разовые визуальные события после симуляции.</td></tr>
     <tr><td><code>Shared/Net/EntityReplicator.cs</code>, <code>Replication/</code></td><td>Отдельный транспорт компонентов серверной сущности в клиентские зеркала.</td></tr>
     <tr><td><code>Server/World/PlayerResidencySource.cs</code></td><td>Нужные серверу чанки.</td></tr>
-    <tr><td><code>EntryPoint/GameplayBootstrap.cs</code>, <code>NetworkSimulationClock.cs</code></td><td>Состав фич и запуск фиксированного тика.</td></tr>
+    <tr><td><code>Shared/Gameplay/Features/SimulationFeatureOrder.cs</code>, <code>EntryPoint/GameplayBootstrap.cs</code>, <code>NetworkSimulationClock.cs</code></td><td>Порядок фич и запуск фиксированного тика.</td></tr>
   </tbody></table></div>
   <footer class="footer"><a href="client.html">Клиент</a> · <a href="replication.html">репликация</a> · <a href="networking.html">FishNet</a> · <a href="ecs.html">ECS</a> · <a href="world.html">мир</a>.</footer>
 </article></main></div></body></html>

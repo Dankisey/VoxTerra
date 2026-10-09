@@ -54,7 +54,7 @@ Codex не подгружает frontmatter paths автоматически. П
 | Пакеты, asmdef, Jenny, сцена, установка/Editor bridge | [project-setup.md](.codex/rules/project-setup.md) |
 | Компоненты, атрибуты, Jenny/config/generated | [entitas-components.md](.codex/rules/entitas-components.md) |
 | Системы, ECS tick, случайность | [entitas-systems.md](.codex/rules/entitas-systems.md) |
-| Features, состав/порядок GameplayBootstrap | [entitas-features.md](.codex/rules/entitas-features.md) |
+| Features, порядок тика SimulationFeatureOrder/GameplayBootstrap, тестовый хост тика | [entitas-features.md](.codex/rules/entitas-features.md) |
 | Views, Registrators, Factories, Presentation | [mono-entity-bridge.md](.codex/rules/mono-entity-bridge.md) |
 | Installers, EntryPoint | [di-zenject.md](.codex/rules/di-zenject.md) |
 | Net, Bridge, Launcher, репликация, prediction | [net-layer.md](.codex/rules/net-layer.md) |

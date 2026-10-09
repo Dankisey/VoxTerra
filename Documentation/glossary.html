@@ -52,7 +52,7 @@
 <tr><td><strong>Component</strong></td><td>Чистые данные одного аспекта entity: Position, Health, Input.</td></tr>
 <tr><td><strong>Matcher / Group</strong></td><td>Условие и живой набор entities с требуемыми компонентами.</td></tr>
 <tr><td><strong>System</strong></td><td>Одно действие над группой данных.</td></tr>
-<tr><td><strong>Feature</strong></td><td>Упорядоченная композиция систем; корневая композиция — GameplayBootstrap.</td></tr>
+<tr><td><strong>Feature</strong></td><td>Упорядоченная композиция систем; корневой порядок — SimulationFeatureOrder, его исполняет GameplayBootstrap.</td></tr>
 <tr><td><strong>Context</strong></td><td>Владелец entities/groups. Сейчас один Entitas <code>GameContext</code>.</td></tr>
 <tr><td><strong>Jenny</strong></td><td>Генератор API Entitas: AddHealth, matchers, context и component indices.</td></tr>
 <tr><td><strong>Tick</strong></td><td>Дискретный шаг gameplay simulation; 30 в секунду.</td></tr>
