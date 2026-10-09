@@ -35,7 +35,10 @@ namespace _Project.Code.Client.Presentation
 
         public bool HasTarget => _target != null;
 
+        // Общая Gameplay-сцена содержит камеру и в серверном bundle; там клиентских биндингов нет.
+#if !UNITY_SERVER
         [Inject]
+#endif
         public void Construct(
             ICameraLook look,
             IWorld world,
@@ -90,6 +93,23 @@ namespace _Project.Code.Client.Presentation
             _pivot = Vector3.Lerp(_pivot, PivotOf(_target.position), followStep);
             ApplyPose();
         }
+
+#if UNITY_SERVER
+        private void Awake()
+        {
+            UnityEngine.Camera camera = GetComponent<UnityEngine.Camera>();
+
+            if (camera != null)
+                camera.enabled = false;
+
+            AudioListener listener = GetComponent<AudioListener>();
+
+            if (listener != null)
+                listener.enabled = false;
+
+            enabled = false;
+        }
+#endif
 
         private void ApplyFreeZoom()
         {

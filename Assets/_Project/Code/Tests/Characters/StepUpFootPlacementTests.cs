@@ -185,7 +185,7 @@ namespace _Project.Code.Tests.Characters
                 tick++;
                 float3 before = state.Movement.Position;
                 InputCommand input = new InputCommand(tick, Forward, 0f, 0f, false);
-                state = PlayerSimulationStep.Execute(state, input, _shape, _world, _world.MovementSettings, DodgeDefinition.Default);
+                state = PlayerSimulationStep.Execute(state, input, _shape, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
 
                 for (int frame = 1; frame <= FRAMES_PER_TICK; frame++)
                 {

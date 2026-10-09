@@ -460,10 +460,8 @@ namespace _Project.Code.Tests.Combat
                 body,
                 world,
                 _movementSettings,
-                DodgeDefinition.Default,
-                null,
-                null,
-                slots
+                new PlayerCombatContent(DodgeDefinition.Default)
+                    .WithAbilities(slots)
             );
         }
 

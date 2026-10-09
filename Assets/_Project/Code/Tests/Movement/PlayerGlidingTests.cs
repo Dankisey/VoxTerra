@@ -433,10 +433,10 @@ namespace _Project.Code.Tests.Movement
                 _body,
                 _world,
                 _world.MovementSettings,
-                definitions.Dodge,
-                definitions.MeleeWeaponById((ushort)CombatActionId.Katana),
-                definitions.BowWeaponById((ushort)CombatActionId.Bow),
-                abilities
+                new PlayerCombatContent(definitions.Dodge)
+                    .WithKatana(definitions.MeleeWeaponById((ushort)CombatActionId.Katana))
+                    .WithBow(definitions.BowWeaponById((ushort)CombatActionId.Bow))
+                    .WithAbilities(abilities)
             );
         }
 
@@ -494,7 +494,7 @@ namespace _Project.Code.Tests.Movement
         {
             _tick++;
             InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, isJumpHeld, PlayerInputButtons.None, PlayerInputButtons.None, byte.MinValue, 0);
-            PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, DodgeDefinition.Default);
+            PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
             bool isInsideBlocks = VoxelBox.IsBlocked(_world, next.Movement.Position, _body.Radius, _body.Height, out _, out _);
 
             Assert.That(isInsideBlocks, Is.False, $"тик {_tick}: тело в блоках на {next.Movement.Position}");

@@ -1,79 +1,154 @@
 using System;
+using _Project.Code.Shared.Net;
 using FishNet.Managing;
-using UnityEngine.InputSystem;
+using FishNet.Transporting;
 using Zenject;
 
 namespace _Project.Code.EntryPoint
 {
     /// <summary>
-    /// H поднимает хост, J подключается к хосту на этой машине. То же из командной строки: <c>-host</c>, <c>-connect [адрес]</c>.
+    /// Исполняет запрос запуска сети и подключает клиента хоста после готовности сервера.
     /// </summary>
-    /// <remarks>Временно, до меню в M9. Аргументы нужны второму экземпляру билда: ему некому нажать клавишу.</remarks>
-    public sealed class NetworkLauncher : IInitializable, ITickable
+    /// <remarks>Возвращаемый bool подтверждает запрос запуска; готовность определяет событие транспорта.</remarks>
+    public sealed class NetworkLauncher : INetworkLauncher, IInitializable, IDisposable
     {
-        private const string HOST_ARGUMENT = "-host";
-        private const string CONNECT_ARGUMENT = "-connect";
-        private const string LOCAL_ADDRESS = "127.0.0.1";
-
         private readonly NetworkManager _network;
+
+        private bool _isInitialized;
+        private bool _hostRequested;
 
         public NetworkLauncher(NetworkManager network)
         {
             _network = network;
         }
 
-        private bool IsIdle => _network.ServerManager.Started == false && _network.ClientManager.Started == false;
+        /// <remarks>Started ещё false во время запуска; повторный запрос в этот момент перезапускает транспорт.</remarks>
+        public bool IsIdle
+        {
+            get
+            {
+                if (_isInitialized == false || _hostRequested)
+                    return false;
+
+                Transport transport = _network.TransportManager.Transport;
+                bool isServerStopped = transport.GetConnectionState(true) == LocalConnectionState.Stopped;
+                bool isClientStopped = transport.GetConnectionState(false) == LocalConnectionState.Stopped;
+
+                return isServerStopped && isClientStopped;
+            }
+        }
 
         public void Initialize()
         {
-            string[] arguments = Environment.GetCommandLineArgs();
-            int hostIndex = Array.IndexOf(arguments, HOST_ARGUMENT);
-            int connectIndex = Array.IndexOf(arguments, CONNECT_ARGUMENT);
-            bool wantsHost = hostIndex >= 0 && (connectIndex < 0 || hostIndex < connectIndex);
-            bool wantsConnect = connectIndex >= 0 && wantsHost == false;
+            if (_isInitialized)
+                return;
 
-            if (wantsHost)
-                StartHost();
-            else if (wantsConnect)
-                Join(AddressAfter(arguments, connectIndex));
-#if UNITY_SERVER && !UNITY_EDITOR
-            else
-                _network.ServerManager.StartConnection();
+            _network.ServerManager.OnServerConnectionState += OnServerConnectionState;
+            _isInitialized = true;
+        }
+
+        public void Dispose()
+        {
+            if (_isInitialized)
+                _network.ServerManager.OnServerConnectionState -= OnServerConnectionState;
+
+            _isInitialized = false;
+            _hostRequested = false;
+        }
+
+        public bool TryStartServer()
+        {
+            if (IsIdle == false)
+                return false;
+
+            return _network.ServerManager.StartConnection();
+        }
+
+        public bool TryStartHost()
+        {
+#if UNITY_SERVER
+            return false;
+#else
+            if (IsIdle == false)
+                return false;
+
+            _hostRequested = true;
+
+            try
+            {
+                bool requested = _network.ServerManager.StartConnection();
+
+                if (requested == false)
+                    _hostRequested = false;
+
+                return requested;
+            }
+            catch
+            {
+                _hostRequested = false;
+                _network.ServerManager.StopConnection(true);
+                throw;
+            }
 #endif
         }
 
-        /// <remarks>Повторные нажатия игнорируются: FishNet на повторный запуск ругается в консоль.</remarks>
-        public void Tick()
+        public bool TryJoin(string address)
         {
-            Keyboard keyboard = Keyboard.current;
+#if UNITY_SERVER
+            return false;
+#else
+            if (IsIdle == false)
+                return false;
 
-            if (keyboard == null || IsIdle == false)
+            if (string.IsNullOrWhiteSpace(address))
+                throw new ArgumentException("A server address is required.", nameof(address));
+
+            try
+            {
+                return _network.ClientManager.StartConnection(address);
+            }
+            catch
+            {
+                _network.ClientManager.StopConnection();
+                throw;
+            }
+#endif
+        }
+
+        private void OnServerConnectionState(ServerConnectionStateArgs args)
+        {
+            if (_hostRequested == false)
                 return;
 
-            if (keyboard.hKey.wasPressedThisFrame)
-                StartHost();
+            if (args.ConnectionState == LocalConnectionState.Started)
+            {
+                _hostRequested = false;
+                StartHostClient();
+            }
+            else
+            {
+                bool hasStopped = args.ConnectionState == LocalConnectionState.Stopping || args.ConnectionState == LocalConnectionState.Stopped;
 
-            if (keyboard.jKey.wasPressedThisFrame)
-                Join(LOCAL_ADDRESS);
+                if (hasStopped)
+                    _hostRequested = false;
+            }
         }
 
-        private static string AddressAfter(string[] arguments, int argumentIndex)
+        private void StartHostClient()
         {
-            int addressIndex = argumentIndex + 1;
-            bool hasAddress = addressIndex < arguments.Length;
-
-            return hasAddress ? arguments[addressIndex] : LOCAL_ADDRESS;
-        }
-
-        private void StartHost()
-        {
-            _network.ServerManager.StartConnection();
-            _network.ClientManager.StartConnection();
-        }
-
-        private void Join(string address)
-        {
-            _network.ClientManager.StartConnection(address);
+#if !UNITY_SERVER
+            try
+            {
+                if (_network.ClientManager.StartConnection(NetworkLaunchArguments.LOCAL_ADDRESS) == false)
+                    _network.ServerManager.StopConnection(true);
+            }
+            catch
+            {
+                _network.ClientManager.StopConnection();
+                _network.ServerManager.StopConnection(true);
+                throw;
+            }
+#endif
         }
     }
 }

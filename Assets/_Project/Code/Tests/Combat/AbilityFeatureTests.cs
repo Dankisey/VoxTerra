@@ -898,12 +898,10 @@ namespace _Project.Code.Tests.Combat
                 },
                 _world,
                 _movementSettings,
-                DodgeDefinition.Default,
-                null,
-                null,
-                slots,
-                CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS,
-                aimTargets
+                new PlayerCombatContent(DodgeDefinition.Default)
+                    .WithAbilities(slots)
+                    .WithInputBufferTicks(CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS)
+                    .WithAimTargets(aimTargets)
             );
         }
 

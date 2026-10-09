@@ -18,63 +18,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             InputCommand input,
             MovementBody body,
             IWorld world,
-            MovementSettings settings
-        )
-        {
-            return Execute(state, input, body, world, settings, DodgeDefinition.Default);
-        }
-
-        public static PlayerSimulationState Execute(
-            PlayerSimulationState state,
-            InputCommand input,
-            MovementBody body,
-            IWorld world,
             MovementSettings settings,
-            DodgeDefinition dodge
-        )
-        {
-            return Execute(state, input, body, world, settings, dodge, null);
-        }
-
-        public static PlayerSimulationState Execute(
-            PlayerSimulationState state,
-            InputCommand input,
-            MovementBody body,
-            IWorld world,
-            MovementSettings settings,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana
-        )
-        {
-            return Execute(state, input, body, world, settings, dodge, katana, null);
-        }
-
-        public static PlayerSimulationState Execute(
-            PlayerSimulationState state,
-            InputCommand input,
-            MovementBody body,
-            IWorld world,
-            MovementSettings settings,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana,
-            BowWeaponDefinition bow
-        )
-        {
-            return Execute(state, input, body, world, settings, dodge, katana, bow, default(AbilitySlots));
-        }
-
-        public static PlayerSimulationState Execute(
-            PlayerSimulationState state,
-            InputCommand input,
-            MovementBody body,
-            IWorld world,
-            MovementSettings settings,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana,
-            BowWeaponDefinition bow,
-            AbilitySlots abilities,
-            int inputBufferTicks = CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS,
-            IAimTargetFilter aimTargets = null
+            PlayerCombatContent combatContent
         )
         {
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
@@ -86,11 +31,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             movement.Direction = capabilities.CanMove ? MovementStep.WorldDirectionOf(input.MoveAxis, input.Yaw) : float3.zero;
             state.Movement = movement;
 
-            state = StartCombatAction(state, input, dodge, katana, bow, abilities, (uint)inputBufferTicks, aimTargets);
+            state = StartCombatAction(state, input, combatContent);
 
-            CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Action, katana, bow, abilities);
-            state = MoveBody(state, input, body, world, settings, dodge, playingAction);
-            state = PlayerCombatActions.Advance(state, input, input.ClaimedTick, dodge, katana, bow, abilities);
+            CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
+            state = MoveBody(state, input, body, world, settings, combatContent.Dodge, playingAction);
+            state = PlayerCombatActions.Advance(state, input, input.ClaimedTick, combatContent);
 
             return state;
         }
@@ -118,26 +63,21 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         private static PlayerSimulationState StartCombatAction(
             PlayerSimulationState state,
             InputCommand input,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana,
-            BowWeaponDefinition bow,
-            AbilitySlots abilities,
-            uint inputBufferTicks,
-            IAimTargetFilter aimTargets
+            PlayerCombatContent combatContent
         )
         {
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             // Нажатия не копятся, например на стене: ни удара, ни способности, ни рывка, ни смены оружия. Заряды копятся.
             if (capabilities.CanBufferCombatInput == false)
-                return AbilityRules.Recharge(state, abilities, input.ClaimedTick);
+                return AbilityRules.Recharge(state, combatContent.Abilities, input.ClaimedTick);
 
             state = PlayerCombatActions.TrySwitchWeapon(state, input);
-            state = PlayerCombatActions.AcceptInput(state, input, inputBufferTicks, katana, bow, abilities);
-            state = AbilityRules.Recharge(state, abilities, input.ClaimedTick);
+            state = PlayerCombatActions.AcceptInput(state, input, combatContent);
+            state = AbilityRules.Recharge(state, combatContent.Abilities, input.ClaimedTick);
 
             uint actionInstanceBeforeStart = state.Action.ActionInstanceId;
-            state = PlayerCombatActions.TryStartBufferedAction(state, input, dodge, katana, bow, abilities, aimTargets);
+            state = PlayerCombatActions.TryStartBufferedAction(state, input, combatContent);
 
             bool hasStartedAction = state.Action.ActionInstanceId != actionInstanceBeforeStart;
             bool isDodge = state.Action.ActionId == (ushort)CombatActionId.Dodge;
@@ -145,7 +85,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (hasStartedAction && isDodge == false)
                 state = WithExtendedCombatMode(state, input);
 
-            state = AbilityRules.WithSelfImpulse(state, abilities, input);
+            state = AbilityRules.WithSelfImpulse(state, combatContent.Abilities, input);
 
             if (IsHoldingCombatMode(state))
                 state = WithExtendedCombatMode(state, input);

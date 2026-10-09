@@ -265,7 +265,7 @@ namespace _Project.Code.Editor.Content
             if (server == null)
                 return;
 
-            // Headless запускает NetworkLauncher после DI, а не NetworkManager.Start до ручного SceneContext.Run.
+            // Headless запускает NetworkStartup после подготовки gameplay, а не NetworkManager.Start до SceneContext.Run.
             SerializedObject serialized = new SerializedObject(server);
             serialized.FindProperty("_startOnHeadless").boolValue = false;
             serialized.ApplyModifiedPropertiesWithoutUndo();

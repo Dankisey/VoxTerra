@@ -1,44 +1,64 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
 namespace _Project.Code.Editor.Build
 {
-    /// <summary>Windows-билд одной командой: второй участник проверки запускается билдом.</summary>
-    /// <remarks>Сцены берутся из Build Settings, чтобы не разъехаться с редактором.</remarks>
+    /// <summary>Отдельные Windows-сборки игры и выделенного сервера.</summary>
+    /// <remarks>Статические точки входа нужны меню Unity. Используются включённые сцены Build Settings.</remarks>
     public static class PlayerBuild
     {
-        private const string OUTPUT_PATH = "Builds/CubePG.exe";
+        private const string PLAYER_OUTPUT_PATH = "Builds/CubePG.exe";
+        private const string SERVER_OUTPUT_PATH = "Builds/Server/CubePGServer.exe";
 
         [MenuItem("_Project/Build Windows Player")]
         public static void BuildWindows()
         {
-            BuildPlayerOptions options = new()
+            Build(PLAYER_OUTPUT_PATH, StandaloneBuildSubtarget.Player);
+        }
+
+        [MenuItem("_Project/Build Windows Dedicated Server")]
+        public static void BuildWindowsServer()
+        {
+            Build(SERVER_OUTPUT_PATH, StandaloneBuildSubtarget.Server);
+        }
+
+        private static void Build(string outputPath, StandaloneBuildSubtarget subtarget)
+        {
+            BuildPlayerOptions options = new BuildPlayerOptions
             {
                 scenes = ScenePaths(),
-                locationPathName = OUTPUT_PATH,
+                locationPathName = outputPath,
                 target = BuildTarget.StandaloneWindows64,
+                subtarget = (int)subtarget,
                 options = BuildOptions.Development
             };
 
             BuildSummary summary = BuildPipeline.BuildPlayer(options).summary;
 
             if (summary.result != BuildResult.Succeeded)
-                throw new Exception($"[PlayerBuild] failed with {summary.result}");
+            {
+                string failureMessage = $"[PlayerBuild] failed with {summary.result}";
+                throw new Exception(failureMessage);
+            }
 
-            Debug.Log($"[PlayerBuild] succeeded: {summary.totalSize} bytes at {OUTPUT_PATH}");
+            string successMessage = $"[PlayerBuild] succeeded: {summary.totalSize} bytes at {outputPath}";
+            Debug.Log(successMessage);
         }
 
         private static string[] ScenePaths()
         {
-            EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
-            string[] paths = new string[scenes.Length];
+            List<string> paths = new List<string>();
 
-            for (int index = 0; index < scenes.Length; index++)
-                paths[index] = scenes[index].path;
+            foreach (EditorBuildSettingsScene scene in EditorBuildSettings.scenes)
+            {
+                if (scene.enabled)
+                    paths.Add(scene.path);
+            }
 
-            return paths;
+            return paths.ToArray();
         }
     }
 }

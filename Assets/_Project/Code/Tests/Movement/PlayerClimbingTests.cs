@@ -218,7 +218,7 @@ namespace _Project.Code.Tests.Movement
                 0,
                 (ushort)_tick
             );
-            state = PlayerSimulationStep.Execute(state, attack, _body, _world, _world.MovementSettings, DodgeDefinition.Default, katana);
+            state = PlayerSimulationStep.Execute(state, attack, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default).WithKatana(katana));
 
             Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.None));
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
@@ -231,8 +231,8 @@ namespace _Project.Code.Tests.Movement
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
             InputCommand input = new InputCommand(_tick + 1u, new float2(0.5f, 1f), 0f, 0f, true);
 
-            PlayerSimulationState first = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, DodgeDefinition.Default);
-            PlayerSimulationState replay = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, DodgeDefinition.Default);
+            PlayerSimulationState first = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
+            PlayerSimulationState replay = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
 
             Assert.That(first.Movement.Position, Is.EqualTo(replay.Movement.Position));
             Assert.That(first.Stamina, Is.EqualTo(replay.Stamina));
@@ -549,7 +549,7 @@ namespace _Project.Code.Tests.Movement
         {
             _tick++;
             InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, isJumpHeld);
-            PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, DodgeDefinition.Default);
+            PlayerSimulationState next = PlayerSimulationStep.Execute(state, input, _body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
 
             AssertOutsideBlocks(next);
 

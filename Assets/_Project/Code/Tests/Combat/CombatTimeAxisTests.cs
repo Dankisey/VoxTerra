@@ -88,10 +88,10 @@ namespace _Project.Code.Tests.Combat
         public void StartedAction_StampsPhaseWithClaimedTick_NotLocalTick()
         {
             PlayerSimulationState state = new PlayerSimulationState();
-            state = PlayerCombatActions.AcceptInput(state, Command(PlayerInputButtons.Dodge));
+            state = PlayerCombatActions.AcceptInput(state, Command(PlayerInputButtons.Dodge), new PlayerCombatContent(DodgeDefinition.Default));
             state.Stamina = DodgeDefinition.Default.StaminaMax;
 
-            state = PlayerCombatActions.TryStartBufferedAction(state, Command(), DodgeDefinition.Default);
+            state = PlayerCombatActions.TryStartBufferedAction(state, Command(), new PlayerCombatContent(DodgeDefinition.Default));
 
             Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
             Assert.That(state.Action.PhaseStartedAtTick, Is.EqualTo(NETWORK_TICK));
@@ -107,7 +107,7 @@ namespace _Project.Code.Tests.Combat
         {
             PlayerSimulationState state = new PlayerSimulationState();
 
-            state = PlayerCombatActions.AcceptInput(state, Command(PlayerInputButtons.PrimaryAttack));
+            state = PlayerCombatActions.AcceptInput(state, Command(PlayerInputButtons.PrimaryAttack), new PlayerCombatContent(DodgeDefinition.Default));
 
             Assert.That(
                 state.BufferedInputUntilTick,

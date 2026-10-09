@@ -31,7 +31,7 @@
 
     <h2 id="initialization">Инициализатор: от контейнера к системам</h2>
     <div class="flow">
-      <div class="flow-step"><strong>GameplayInstaller</strong><small>Создаёт один <code>Contexts</code>, зависимости и <code>ECSRunner</code>.</small></div>
+      <div class="flow-step"><strong>GameplayInstaller</strong><small>Подключает общий/серверный/клиентский состав в одном контейнере; общий блок создаёт один <code>Contexts</code> и <code>ECSRunner</code>.</small></div>
       <div class="flow-step"><strong>GameplayBootstrap</strong><small>Просит <code>SystemsFactory</code> создать фичи через DI.</small></div>
       <div class="flow-step"><strong>Root Feature</strong><small><code>ECSRunner</code> добавляет фичи в <code>Feature("Game")</code>.</small></div>
       <div class="flow-step"><strong>Initialize</strong><small>Каждая <code>IInitializeSystem</code> получает первый вызов.</small></div>
@@ -230,11 +230,13 @@ NetworkSyncFeature</code></pre>
     <h2 id="prediction-step">Почему часть боя не выглядит как системы</h2>
     <p>Предсказываемое состояние игрока продвигает <code>PlayerSimulationStep</code> внутри FishNet prediction: ввод, действие, стамину, движение и поворот. Зарегистрированные <code>DodgeFeature</code> и <code>CombatActionFeature</code> выполняют серверные обязанности — накладывают статус защиты, пишут историю и выпускают инструкции. У моба ту же машину фаз вызывает <code>AdvanceMobActionsSystem</code> из <code>MobFeature</code>, без клиентского replay.</p>
     <div class="callout"><p class="callout-title">Причина</p><p>FishNet откатывает компактное состояние одного владельца, а не весь Entitas-контекст. Действие, стамина, поворот и движение должны пройти одним чистым порядком, иначе обычное движение перезапишет рывок, а replay выполнится из другой боевой фазы.</p></div>
+    <p><code>PlayerSimulationStep.Execute(state, input, body, world, settings, combatContent)</code> принимает состояние отдельно от <code>PlayerCombatContent</code>. Этот неизменяемый набор содержит определение рывка, катану, лук, текущие слоты способностей, срок хранения нажатия и фильтр цели под прицелом. Он хранит ссылки на определения из ScriptableObject-каталога и правила ввода, не игровой state; сам сервисы не ищет. Настройки каталога во время сессии постоянны, но набор способностей игрока может меняться: <code>BridgeCombatContent.CreatePlayerContent</code> заново читает его перед каждым шагом сервера, владельца и replay. Создание набора — копирование структуры, без отдельного объекта в куче на каждый тик.</p>
     <div class="flow">
       <div class="flow-step"><strong>Input</strong><small>mode, switch weapon, buffer</small></div>
-      <div class="flow-step"><strong>Action</strong><small>start/advance, speed owner</small></div>
+      <div class="flow-step"><strong>Action start</strong><small>старт действия, собственный толчок</small></div>
       <div class="flow-step"><strong>Movement</strong><small>jump, gravity, voxels</small></div>
       <div class="flow-step"><strong>Pose state</strong><small>grounded, yaw, rotation</small></div>
+      <div class="flow-step"><strong>Action advance</strong><small>продвижение фаз после движения</small></div>
       <div class="flow-step"><strong>Snapshot</strong><small>всё нужное следующему replay tick</small></div>
     </div>
     <p>Шаг владельца повторно выводит разрешения через <code>CharacterCapabilityRules</code> из восстановленных <code>IsDead</code> и состояния действия. Производные флаги не входят в сетевой снимок. Правила совпадают с серверной ECS, даже когда корневой раннер на чистом клиенте не тикает.</p>

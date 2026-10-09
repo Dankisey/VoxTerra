@@ -460,7 +460,7 @@ namespace _Project.Code.Shared.Net
             _entity.ReplaceInput(input);
 
             PlayerSimulationState current = PlayerEntityStateCopier.Read(_entity);
-            AbilitySlots abilities = _content.AbilitiesOf(_entity);
+            PlayerCombatContent combatContent = _content.CreatePlayerContent(_entity, _aimTargets);
 
             PlayerSimulationState result = PlayerSimulationStep.Execute(
                 current,
@@ -468,12 +468,7 @@ namespace _Project.Code.Shared.Net
                 _body.Value,
                 _world,
                 _settings,
-                _content.Dodge,
-                _content.Katana,
-                _content.Bow,
-                abilities,
-                _content.InputBufferTicks,
-                _aimTargets
+                combatContent
             );
 
             PlayerEntityStateCopier.Write(_entity, result);

@@ -270,7 +270,7 @@ namespace _Project.Code.Tests.Characters
             {
                 _tick++;
                 InputCommand input = new InputCommand(_tick, moveAxis, 0f, 0f, true);
-                state = PlayerSimulationStep.Execute(state, input, _shape, _world, _world.MovementSettings, DodgeDefinition.Default);
+                state = PlayerSimulationStep.Execute(state, input, _shape, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
 
                 Assert.That(IsFinite(state.Movement.Position), Is.True, $"тик {index}: корень {state.Movement.Position}, {state.Climb.Mode}");
 

@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -178,7 +179,7 @@ namespace _Project.Code.Tests.Movement
             {
                 uint tick = START_TICK + (uint)index;
                 InputCommand input = new InputCommand(tick, PlayerInput, 0f, 0f, false);
-                state = PlayerSimulationStep.Execute(state, input, body, _world, _world.MovementSettings);
+                state = PlayerSimulationStep.Execute(state, input, body, _world, _world.MovementSettings, new PlayerCombatContent(DodgeDefinition.Default));
                 AssertIsFree(state.Movement.Position, body);
                 states[index] = state.Movement;
             }

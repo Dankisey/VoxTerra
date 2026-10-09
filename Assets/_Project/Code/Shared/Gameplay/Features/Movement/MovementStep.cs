@@ -1,4 +1,5 @@
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -27,8 +28,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         )
         {
             PlayerSimulationState playerState = new() { Movement = state };
+            PlayerCombatContent combatContent = new PlayerCombatContent(DodgeDefinition.Default);
 
-            return PlayerSimulationStep.Execute(playerState, input, body, world, settings).Movement;
+            return PlayerSimulationStep.Execute(playerState, input, body, world, settings, combatContent).Movement;
         }
 
         /// <remarks>

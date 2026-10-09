@@ -15,11 +15,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         public static PlayerSimulationState TryStart(
             PlayerSimulationState state,
             InputCommand input,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana,
-            BowWeaponDefinition bow,
-            AbilitySlots abilities,
-            IAimTargetFilter aimTargets = null
+            PlayerCombatContent combatContent
         )
         {
             bool hasExpired = input.ClaimedTick >= state.BufferedInputUntilTick;
@@ -39,20 +35,20 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
 
             if (state.BufferedButtons == PlayerInputButtons.Dodge)
-                return TryStartDodge(state, input, dodge);
+                return TryStartDodge(state, input, combatContent.Dodge);
 
             int abilitySlot = AbilityRules.SlotOf(state.BufferedButtons);
 
             if (abilitySlot != AbilityRules.NO_SLOT)
-                return TryStartAbility(state, input, abilities, abilitySlot, aimTargets);
+                return TryStartAbility(state, input, combatContent.Abilities, abilitySlot, combatContent.AimTargets);
 
             if (state.BufferedButtons != PlayerInputButtons.PrimaryAttack)
                 return state;
 
             if (state.EquippedWeaponId == (ushort)CombatActionId.Bow)
-                return TryStartBow(state, input, bow);
+                return TryStartBow(state, input, combatContent.Bow);
 
-            return TryStartKatana(state, input, katana);
+            return TryStartKatana(state, input, combatContent.Katana);
         }
 
         /// <summary>Рывок отменяет любое действие, кроме прерывания и смерти, а катану — только в отходе и фиксации.</summary>

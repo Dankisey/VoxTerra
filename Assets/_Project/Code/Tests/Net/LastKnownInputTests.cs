@@ -114,7 +114,8 @@ namespace _Project.Code.Tests.Net
                 known.Filled(MissingCommand(LOCAL_TICK + 1u)),
                 Body(),
                 _world,
-                _world.MovementSettings
+                _world.MovementSettings,
+                new PlayerCombatContent(DodgeDefinition.Default)
             );
 
             Assert.That(CombatModeRules.IsActive(state.CombatModeUntilTick, NETWORK_TICK + 1u), Is.False);
@@ -135,7 +136,8 @@ namespace _Project.Code.Tests.Net
                 known.Filled(MissingCommand(LOCAL_TICK + 1u)),
                 Body(),
                 _world,
-                _world.MovementSettings
+                _world.MovementSettings,
+                new PlayerCombatContent(DodgeDefinition.Default)
             );
 
             Assert.That(result.Movement.Yaw, Is.EqualTo(LOOK_YAW).Within(1e-5f));

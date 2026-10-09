@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
 namespace _Project.Code.Shared.Net
 {
@@ -50,6 +51,17 @@ namespace _Project.Code.Shared.Net
         public int InputBufferTicks => _catalog != null
             ? _catalog.Definitions.InputBufferTicks
             : CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
+
+        /// <summary>Настройки шага с текущими слотами: набор может измениться после связывания моста.</summary>
+        public PlayerCombatContent CreatePlayerContent(GameEntity entity, IAimTargetFilter aimTargets)
+        {
+            return new PlayerCombatContent(Dodge)
+                .WithKatana(Katana)
+                .WithBow(Bow)
+                .WithAbilities(AbilitiesOf(entity))
+                .WithInputBufferTicks((uint)InputBufferTicks)
+                .WithAimTargets(aimTargets);
+        }
 
         /// <summary>Способности сущности по её набору: сервер и клиент читают один каталог.</summary>
         public AbilitySlots AbilitiesOf(GameEntity entity)

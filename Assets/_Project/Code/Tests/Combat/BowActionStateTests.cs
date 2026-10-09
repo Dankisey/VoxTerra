@@ -136,9 +136,9 @@ namespace _Project.Code.Tests.Combat
                 },
                 _world,
                 _world.MovementSettings,
-                DodgeDefinition.Default,
-                _katana,
-                _bowWeapon
+                new PlayerCombatContent(DodgeDefinition.Default)
+                    .WithKatana(_katana)
+                    .WithBow(_bowWeapon)
             );
         }
 

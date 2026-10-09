@@ -1,5 +1,5 @@
 ---
-paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "**/*Components.cs", "**/*Component.cs", "**/*Launcher.cs", "**/NetworkSimulationClock.cs", "**/ClientEntityMirror.cs", "Assets/_Project/Prefabs/**", "Assets/DefaultPrefabObjects.asset"]
+paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "**/*Components.cs", "**/*Component.cs", "**/*Launcher.cs", "**/NetworkStartup.cs", "**/NetworkDebugKeys.cs", "**/NetworkSimulationClock.cs", "**/ClientEntityMirror.cs", "Assets/_Project/Prefabs/**", "Assets/DefaultPrefabObjects.asset"]
 ---
 
 # Сетевой слой
@@ -14,6 +14,8 @@ paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "
 - `Shared/Net/` — общие контракты, ручные сериализаторы, буфер ввода, мосты сетевых префабов, репликация. Тип моста существует и у клиента, и у сервера.
 - `Server/Net/` — реестр сетевых объектов и отправка разовых сообщений; `Client/Net/` — зеркало, поиск владельца, клиентские получатели.
 - `EntryPoint/` — источник тика и запуск соединения.
+- `NetworkStartup` выбирает режим по аргументам после подготовки gameplay; `NetworkLauncher` исполняет его через `INetworkLauncher`, H/J читает только клиентский `NetworkDebugKeys`. Desktop без аргументов ждёт выбора; первая из `-host`/`-connect [адрес]` задаёт режим, адрес по умолчанию 127.0.0.1. Dedicated Server запускает только сервер и отклоняет клиентские аргументы.
+- Повторный запуск допустим только при `Stopped` у обеих сторон транспорта; `Started == false` не исключает `Starting`. Клиент хоста запускается после серверного `Started`; отказ сервера отменяет этот запрос. Bool от TryStart подтверждает запрос, не готовое соединение. Переподключение с очисткой игровой сессии остаётся R03.
 - Мост принимает намерение, вызывает общий шаг владельца, переносит reconcile и данные спавна. Собственных формул движения, урона и попаданий, а также независимого игрового состояния в нём нет.
 - FishNet не вызывает Zenject injection при спавне: фабрика передаёт зависимости через `LinkEntity` или явно вызывает `DiContainer.InjectGameObject`.
 - `IsOwner` означает своего владельца; `isPredictedMovement` стоит у всех игроков сервера и ownership не определяет.

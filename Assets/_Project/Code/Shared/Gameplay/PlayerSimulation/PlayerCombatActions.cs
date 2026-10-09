@@ -1,5 +1,4 @@
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Net;
 using Unity.Mathematics;
@@ -15,33 +14,19 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
     /// </remarks>
     public static class PlayerCombatActions
     {
-        /// <summary>Для вызовов, которым боевой каталог не передали.</summary>
+        /// <summary>Окно по умолчанию; явный контекст может задавать другое.</summary>
         public const uint INPUT_BUFFER_TICKS = (uint)CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
-
-        public static PlayerSimulationState AcceptInput(PlayerSimulationState state, InputCommand input)
-        {
-            return AcceptInput(state, input, INPUT_BUFFER_TICKS);
-        }
-
-        /// <remarks>Без оружия не знает, какое действие идёт, поэтому удержание здесь связку не продолжает.</remarks>
-        public static PlayerSimulationState AcceptInput(PlayerSimulationState state, InputCommand input, uint bufferTicks)
-        {
-            return PlayerInputBufferFiller.Fill(state, input, bufferTicks, null);
-        }
 
         /// <remarks>Правила удержания читаются у действия, которое идёт сейчас: его находят по оружию и слотам.</remarks>
         public static PlayerSimulationState AcceptInput(
             PlayerSimulationState state,
             InputCommand input,
-            uint bufferTicks,
-            MeleeWeaponDefinition katana,
-            BowWeaponDefinition bow = null,
-            AbilitySlots abilities = default(AbilitySlots)
+            PlayerCombatContent combatContent
         )
         {
-            CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Action, katana, bow, abilities);
+            CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
 
-            return PlayerInputBufferFiller.Fill(state, input, bufferTicks, playingAction);
+            return PlayerInputBufferFiller.Fill(state, input, combatContent.InputBufferTicks, playingAction);
         }
 
         /// <summary>Меняет два стартовых оружия только в нейтральном состоянии.</summary>
@@ -62,55 +47,23 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
-        public static PlayerSimulationState TryStartBufferedAction(PlayerSimulationState state, InputCommand input, DodgeDefinition dodge)
-        {
-            return TryStartBufferedAction(state, input, dodge, null);
-        }
-
         public static PlayerSimulationState TryStartBufferedAction(
             PlayerSimulationState state,
             InputCommand input,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana
+            PlayerCombatContent combatContent
         )
         {
-            return TryStartBufferedAction(state, input, dodge, katana, null);
-        }
-
-        public static PlayerSimulationState TryStartBufferedAction(
-            PlayerSimulationState state,
-            InputCommand input,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana,
-            BowWeaponDefinition bow,
-            AbilitySlots abilities = default(AbilitySlots),
-            IAimTargetFilter aimTargets = null
-        )
-        {
-            return PlayerActionStarter.TryStart(state, input, dodge, katana, bow, abilities, aimTargets);
-        }
-
-        public static PlayerSimulationState Advance(PlayerSimulationState state, uint tick, DodgeDefinition dodge)
-        {
-            return Advance(state, tick, dodge, null);
-        }
-
-        public static PlayerSimulationState Advance(PlayerSimulationState state, uint tick, DodgeDefinition dodge, MeleeWeaponDefinition katana)
-        {
-            return Advance(state, default(InputCommand), tick, dodge, katana, null);
+            return PlayerActionStarter.TryStart(state, input, combatContent);
         }
 
         public static PlayerSimulationState Advance(
             PlayerSimulationState state,
             InputCommand input,
             uint tick,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana,
-            BowWeaponDefinition bow,
-            AbilitySlots abilities = default(AbilitySlots)
+            PlayerCombatContent combatContent
         )
         {
-            return PlayerActionAdvancer.Advance(state, input, tick, dodge, katana, bow, abilities);
+            return PlayerActionAdvancer.Advance(state, input, tick, combatContent);
         }
 
         /// <summary>Скорость, которой текущее действие заменяет обычное движение.</summary>

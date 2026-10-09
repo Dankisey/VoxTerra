@@ -13,18 +13,15 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             PlayerSimulationState state,
             InputCommand input,
             uint tick,
-            DodgeDefinition dodge,
-            MeleeWeaponDefinition katana,
-            BowWeaponDefinition bow,
-            AbilitySlots abilities
+            PlayerCombatContent combatContent
         )
         {
             bool canRegenerate = tick >= state.StaminaRegenBlockedUntilTick;
 
             if (canRegenerate)
-                state.Stamina = math.min(dodge.StaminaMax, state.Stamina + dodge.StaminaRegenPerTick);
+                state.Stamina = math.min(combatContent.Dodge.StaminaMax, state.Stamina + combatContent.Dodge.StaminaRegenPerTick);
 
-            state = AbilityRules.Recharge(state, abilities, tick);
+            state = AbilityRules.Recharge(state, combatContent.Abilities, tick);
 
             if (CombatActionStateMachine.IsStaggered(state.Action))
                 return WithAction(state, CombatActionStateMachine.AdvanceStagger(state.Action, tick));
@@ -38,7 +35,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                     return WithAction(state, EndedIfPhaseIsOver(state.Action, tick));
 
                 default:
-                    CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Action, katana, bow, abilities);
+                    CombatActionDefinition playingAction = PlayerPlayingAction.Of(state.Action, combatContent.Katana, combatContent.Bow, combatContent.Abilities);
 
                     return WithAction(state, AdvanceCombatAction(state.Action, input, tick, playingAction));
             }
