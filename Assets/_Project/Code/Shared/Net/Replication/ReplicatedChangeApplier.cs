@@ -16,14 +16,14 @@ namespace _Project.Code.Shared.Net.Replication
         private static readonly int[] _nothingSkipped = Array.Empty<int>();
 
         /// <summary>Для зеркала, у которого все реплицируемые компоненты ведёт сервер.</summary>
-        public static IReadOnlyCollection<int> NothingSkipped => _nothingSkipped;
+        public static IReadOnlyList<int> NothingSkipped => _nothingSkipped;
 
         /// <param name="skipped">Номера компонентов, которые у этой сущности ведёт кто-то другой.</param>
         public static void Apply(
             ArraySegment<byte> packet,
             GameEntity entity,
             ReplicatedComponentCatalog catalog,
-            IReadOnlyCollection<int> skipped
+            IReadOnlyList<int> skipped
         )
         {
             ReplicationReader reader = new ReplicationReader(packet);
@@ -42,12 +42,17 @@ namespace _Project.Code.Shared.Net.Replication
                     continue;
                 }
 
-                // Пропущенный компонент всё равно читается целиком: иначе следующий номер прочитался бы из середины значения.
+                // Чужое значение перешагивается по длине: следующий номер читается с начала, а компонент не создаётся.
+                if (isSkipped)
+                {
+                    codec.Skip(reader);
+
+                    continue;
+                }
+
                 IComponent component = entity.CreateComponent(index, codec.Type);
                 codec.Read(reader, component);
-
-                if (isSkipped == false)
-                    entity.ReplaceComponent(index, component);
+                entity.ReplaceComponent(index, component);
             }
         }
 
@@ -59,11 +64,12 @@ namespace _Project.Code.Shared.Net.Replication
                 entity.RemoveComponent(index);
         }
 
-        private static bool Contains(IReadOnlyCollection<int> indices, int index)
+        /// <remarks>Перебор по номеру, а не foreach: перечислитель интерфейса выделял бы память на каждый компонент пакета.</remarks>
+        private static bool Contains(IReadOnlyList<int> indices, int index)
         {
-            foreach (int candidate in indices)
+            for (int position = 0; position < indices.Count; position++)
             {
-                if (candidate == index)
+                if (indices[position] == index)
                     return true;
             }
 

@@ -13,9 +13,13 @@ namespace _Project.Code.Shared.Net.Replication
         {
             Type = type;
             _fields = fields;
+            EncodedLength = ReplicatedCodecBuilder.LengthOf(fields);
         }
 
         public Type Type { get; }
+
+        /// <summary>Сколько байт занимают поля компонента в пакете; у флага — ноль.</summary>
+        public int EncodedLength { get; }
 
         public void Write(ReplicationWriter writer, IComponent component)
         {
@@ -27,6 +31,12 @@ namespace _Project.Code.Shared.Net.Replication
         {
             foreach (ReplicatedFieldCodec field in _fields)
                 field.Field.SetValue(component, field.Codec.Read(reader));
+        }
+
+        /// <summary>Перешагивает значение, которое получателю не нужно, не создавая компонент.</summary>
+        public void Skip(ReplicationReader reader)
+        {
+            reader.Skip(EncodedLength);
         }
     }
 }

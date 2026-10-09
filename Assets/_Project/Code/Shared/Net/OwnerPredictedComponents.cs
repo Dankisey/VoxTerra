@@ -12,6 +12,6 @@ namespace _Project.Code.Shared.Net
     {
         private static readonly Lazy<int[]> _indices = new Lazy<int[]>(PlayerEntityStateCopier.WrittenComponentIndices);
 
-        public static IReadOnlyCollection<int> Indices => _indices.Value;
+        public static IReadOnlyList<int> Indices => _indices.Value;
     }
 }

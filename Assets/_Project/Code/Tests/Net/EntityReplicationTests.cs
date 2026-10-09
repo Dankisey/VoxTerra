@@ -8,6 +8,7 @@ using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Profiling;
 using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Net
@@ -181,6 +182,123 @@ namespace _Project.Code.Tests.Net
 
             Assert.That(ownMirror.health.Current, Is.EqualTo(FULL_HEALTH), "здоровье своего персонажа ведёт сверка");
             Assert.That(ownMirror.teamId.Value, Is.EqualTo(OTHER_TEAM), "команду предсказание не ведёт — её привозит репликатор");
+        }
+
+        [Test]
+        public void SkippedComponentBeforeAnApplied_TheNextOneIsReadFromItsStart()
+        {
+            GameEntity server = CreateServerCombatant();
+            GameEntity ownMirror = _client.CreateEntity();
+            ownMirror.AddHealth(FULL_HEALTH, FULL_HEALTH);
+            ReplicatedEntityTracker tracker = Track(server);
+
+            tracker.WriteEverything(_packet);
+            ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices);
+
+            Assert.That(ownMirror.health.Current, Is.EqualTo(FULL_HEALTH), "здоровье своего персонажа пропущено");
+            Assert.That(ownMirror.hasCombatActionState, Is.False, "состояние действия своего персонажа пропущено");
+            Assert.That(ownMirror.teamId.Value, Is.EqualTo(TEAM), "команда после пропущенных прочитана с начала");
+            AssertSameStatuses(server, ownMirror);
+        }
+
+        [Test]
+        public void PacketCutInsideASkippedComponent_FailsLoudly()
+        {
+            GameEntity server = CreateServerCombatant();
+            GameEntity ownMirror = _client.CreateEntity();
+            ReplicatedEntityTracker tracker = Track(server);
+            tracker.WriteEverything(_packet);
+            int cutAtHealth = HeaderEndOf(_packet.Written, GameComponentsLookup.Health) + 1;
+            ArraySegment<byte> cut = new ArraySegment<byte>(_packet.Written.Array, 0, cutAtHealth);
+
+            Assert.Throws<InvalidOperationException>(() => ReplicatedChangeApplier.Apply(cut, ownMirror, _replicated, OwnerPredictedComponents.Indices));
+        }
+
+        [Test]
+        public void EveryCodec_KnowsTheExactLengthItWrites()
+        {
+            GameEntity server = CreateServerCombatant();
+
+            foreach (int index in _replicated.Indices)
+            {
+                ReplicatedComponentCodec codec = _replicated.CodecOf(index);
+                IComponent component = server.CreateComponent(index, codec.Type);
+                ReplicationWriter writer = new ReplicationWriter();
+
+                codec.Write(writer, component);
+
+                Assert.That(codec.EncodedLength, Is.EqualTo(writer.Length), codec.Type.Name);
+            }
+        }
+
+        /// <remarks>
+        /// Пропуск не создаёт компонент и не разбирает поля: на свои предсказанные компоненты владелец
+        /// получает пакет каждый тик. Полное применение того же пакета зеркалу — контроль, что счётчик
+        /// выделений вообще что-то видит.
+        /// </remarks>
+        [Test]
+        public void OwnPredictedComponents_AreSkippedWithoutGarbage()
+        {
+            const int PACKETS = 200;
+
+            // Одно выделение на пакет — сам читатель пакета.
+            const int ALLOWED_ALLOCATIONS_PER_PACKET = 1;
+            GameEntity server = CreateServerCombatant();
+            ReplicatedEntityTracker tracker = Track(server);
+            server.ReplaceHealth(HURT_HEALTH, FULL_HEALTH);
+            CombatActionState action = server.combatActionState.Value;
+            action.PhaseStartedAtTick++;
+            server.ReplaceCombatActionState(action);
+            tracker.TryWriteChanges(_packet);
+            GameEntity ownMirror = _client.CreateEntity();
+            GameEntity otherMirror = _client.CreateEntity();
+            ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices);
+            ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
+
+            int skipped = AllocationsOf(() => ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices), PACKETS);
+            int applied = AllocationsOf(() => ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped), PACKETS);
+
+            Assert.That(applied, Is.GreaterThan(skipped), "счётчик выделений не видит полного применения");
+            Assert.That(skipped, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "пропуск разбирает компоненты, которые выбросит");
+        }
+
+        /// <remarks>Тот же счётчик GC.Alloc, на котором стоит Is.Not.AllocatingGCMemory, но с числом выделений.</remarks>
+        private static int AllocationsOf(Action apply, int times)
+        {
+            Recorder recorder = Recorder.Get("GC.Alloc");
+            recorder.FilterToCurrentThread();
+            recorder.enabled = false;
+            recorder.enabled = true;
+
+            for (int index = 0; index < times; index++)
+                apply();
+
+            recorder.enabled = false;
+            recorder.CollectFromAllThreads();
+
+            return recorder.sampleBlockCount;
+        }
+
+        /// <summary>Конец заголовка (номер и операция) нужного компонента в пакете.</summary>
+        private int HeaderEndOf(ArraySegment<byte> packet, int wantedIndex)
+        {
+            ReplicationReader reader = new ReplicationReader(packet);
+
+            while (reader.IsAtEnd == false)
+            {
+                int index = reader.ReadUInt16();
+                ReplicationOperation operation = (ReplicationOperation)reader.ReadByte();
+
+                if (index == wantedIndex)
+                    return reader.Position;
+
+                if (operation != ReplicationOperation.Removed)
+                    reader.Skip(_replicated.CodecOf(index).EncodedLength);
+            }
+
+            Assert.Fail("в пакете нет компонента " + wantedIndex);
+
+            return 0;
         }
 
         private GameEntity CreateServerCombatant()

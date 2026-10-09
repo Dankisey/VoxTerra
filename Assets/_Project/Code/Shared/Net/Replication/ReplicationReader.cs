@@ -23,6 +23,8 @@ namespace _Project.Code.Shared.Net.Replication
 
         public bool IsAtEnd => _position >= _source.Count;
 
+        public int Position => _position;
+
         public byte ReadByte()
         {
             Require(1);
@@ -51,6 +53,13 @@ namespace _Project.Code.Shared.Net.Replication
         {
             Require(count);
             Marshal.Copy(_source.Array, _source.Offset + _position, destination, count);
+            _position += count;
+        }
+
+        /// <summary>Перешагивает значение, не читая его: длину знает кодек.</summary>
+        public void Skip(int count)
+        {
+            Require(count);
             _position += count;
         }
 

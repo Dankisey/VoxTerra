@@ -141,7 +141,7 @@ namespace _Project.Code.Shared.Net
         /// <remarks>У своего персонажа часть компонентов ведёт предсказание — их правит сверка, а не пакет.</remarks>
         private void Apply(ArraySegment<byte> packet)
         {
-            IReadOnlyCollection<int> skipped = IsOwner
+            IReadOnlyList<int> skipped = IsOwner
                 ? OwnerPredictedComponents.Indices
                 : ReplicatedChangeApplier.NothingSkipped;
 

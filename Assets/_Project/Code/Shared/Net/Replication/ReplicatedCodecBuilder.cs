@@ -19,6 +19,10 @@ namespace _Project.Code.Shared.Net.Replication
     {
         private const byte FALSE_BYTE = 0;
         private const byte TRUE_BYTE = 1;
+        private const int BYTE_LENGTH = 1;
+        private const int UINT16_LENGTH = 2;
+        private const int UINT32_LENGTH = 4;
+        private const int UINT64_LENGTH = 8;
         private const BindingFlags INSTANCE_FIELDS = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         public static ReplicatedFieldCodec[] FieldsOf(Type type, string path)
@@ -40,6 +44,16 @@ namespace _Project.Code.Shared.Net.Replication
             }
 
             return codecs.ToArray();
+        }
+
+        public static int LengthOf(ReplicatedFieldCodec[] fields)
+        {
+            int length = 0;
+
+            foreach (ReplicatedFieldCodec field in fields)
+                length += field.Codec.Length;
+
+            return length;
         }
 
         private static ReplicatedValueCodec ValueCodecOf(Type type, string path)
@@ -64,6 +78,7 @@ namespace _Project.Code.Shared.Net.Replication
             ReplicatedValueCodec number = ValueCodecOf(underlying, path);
 
             return new ReplicatedValueCodec(
+                number.Length,
                 (writer, value) => number.Write(writer, Convert.ChangeType(value, underlying)),
                 reader => Enum.ToObject(type, number.Read(reader))
             );
@@ -74,6 +89,7 @@ namespace _Project.Code.Shared.Net.Replication
             ReplicatedFieldCodec[] fields = FieldsOf(type, path);
 
             return new ReplicatedValueCodec(
+                LengthOf(fields),
                 (writer, value) => WriteFields(writer, value, fields),
                 reader => ReadFields(reader, Activator.CreateInstance(type), fields)
             );
@@ -94,6 +110,7 @@ namespace _Project.Code.Shared.Net.Replication
             int size = Marshal.SizeOf(bufferType);
 
             return new ReplicatedValueCodec(
+                size,
                 (writer, value) => WriteBlock(writer, value, size),
                 reader => ReadBlock(reader, bufferType, size)
             );
@@ -104,29 +121,29 @@ namespace _Project.Code.Shared.Net.Replication
             codec = null;
 
             if (type == typeof(bool))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteByte((bool)value ? TRUE_BYTE : FALSE_BYTE), reader => reader.ReadByte() != FALSE_BYTE);
+                codec = new ReplicatedValueCodec(BYTE_LENGTH, (writer, value) => writer.WriteByte((bool)value ? TRUE_BYTE : FALSE_BYTE), reader => reader.ReadByte() != FALSE_BYTE);
             else if (type == typeof(byte))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteByte((byte)value), reader => reader.ReadByte());
+                codec = new ReplicatedValueCodec(BYTE_LENGTH, (writer, value) => writer.WriteByte((byte)value), reader => reader.ReadByte());
             else if (type == typeof(sbyte))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteByte((byte)(sbyte)value), reader => (sbyte)reader.ReadByte());
+                codec = new ReplicatedValueCodec(BYTE_LENGTH, (writer, value) => writer.WriteByte((byte)(sbyte)value), reader => (sbyte)reader.ReadByte());
             else if (type == typeof(short))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteUInt16((ushort)(short)value), reader => (short)reader.ReadUInt16());
+                codec = new ReplicatedValueCodec(UINT16_LENGTH, (writer, value) => writer.WriteUInt16((ushort)(short)value), reader => (short)reader.ReadUInt16());
             else if (type == typeof(ushort))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteUInt16((ushort)value), reader => reader.ReadUInt16());
+                codec = new ReplicatedValueCodec(UINT16_LENGTH, (writer, value) => writer.WriteUInt16((ushort)value), reader => reader.ReadUInt16());
             else if (type == typeof(char))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteUInt16((char)value), reader => (char)reader.ReadUInt16());
+                codec = new ReplicatedValueCodec(UINT16_LENGTH, (writer, value) => writer.WriteUInt16((char)value), reader => (char)reader.ReadUInt16());
             else if (type == typeof(int))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteUInt32((uint)(int)value), reader => (int)reader.ReadUInt32());
+                codec = new ReplicatedValueCodec(UINT32_LENGTH, (writer, value) => writer.WriteUInt32((uint)(int)value), reader => (int)reader.ReadUInt32());
             else if (type == typeof(uint))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteUInt32((uint)value), reader => reader.ReadUInt32());
+                codec = new ReplicatedValueCodec(UINT32_LENGTH, (writer, value) => writer.WriteUInt32((uint)value), reader => reader.ReadUInt32());
             else if (type == typeof(long))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteUInt64((ulong)(long)value), reader => (long)reader.ReadUInt64());
+                codec = new ReplicatedValueCodec(UINT64_LENGTH, (writer, value) => writer.WriteUInt64((ulong)(long)value), reader => (long)reader.ReadUInt64());
             else if (type == typeof(ulong))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteUInt64((ulong)value), reader => reader.ReadUInt64());
+                codec = new ReplicatedValueCodec(UINT64_LENGTH, (writer, value) => writer.WriteUInt64((ulong)value), reader => reader.ReadUInt64());
             else if (type == typeof(float))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteUInt32(BitsOf((float)value)), reader => FloatOf(reader.ReadUInt32()));
+                codec = new ReplicatedValueCodec(UINT32_LENGTH, (writer, value) => writer.WriteUInt32(BitsOf((float)value)), reader => FloatOf(reader.ReadUInt32()));
             else if (type == typeof(double))
-                codec = new ReplicatedValueCodec((writer, value) => writer.WriteUInt64(BitsOf((double)value)), reader => DoubleOf(reader.ReadUInt64()));
+                codec = new ReplicatedValueCodec(UINT64_LENGTH, (writer, value) => writer.WriteUInt64(BitsOf((double)value)), reader => DoubleOf(reader.ReadUInt64()));
 
             return codec != null;
         }
