@@ -205,7 +205,7 @@ NetworkSyncFeature</code></pre>
       <tr><td>2</td><td><code>FilterDamageByPvPSystem</code></td><td>оба PvPEnabled, разные TeamId для player→player</td><td>ставит DamagePvPAccepted</td></tr>
       <tr><td>2a</td><td><code>FilterParriedDamageSystem</code></td><td>окно парирования на тике удара</td><td>снимает пойманное окно; ближней атаке откладывает ответ, поздний контакт снаряда отражает целиком по batch; ставит DamageParried</td></tr>
       <tr><td>3</td><td><code>FilterInvulnerableDamageSystem</code></td><td>неуязвимость из статусов или уже проверенная история</td><td>ставит DamageAllowed</td></tr>
-      <tr><td>4</td><td><code>ApplyDamageSystem</code></td><td>DamageAllowed, Health цели</td><td>Health, LastDamagedTick, combat mode, DamageApplied</td></tr>
+      <tr><td>4</td><td><code>ApplyDamageSystem</code></td><td>DamageAllowed, Health цели; запросы по <code>EffectBatchId</code>, затем цели и эффекту</td><td>Health, LastDamagedTick, combat mode, DamageApplied</td></tr>
       <tr><td>4a</td><td><code>ApplyLifestealSystem</code></td><td>применённый урон и открытое окно вампиризма источника</td><td>возвращает источнику долю нанесённого урона</td></tr>
       <tr><td>4a</td><td><code>RequestGliderHitRepliesSystem</code></td><td>прямой применённый урон по пилоту раскрытого планера</td><td>один GliderHitReplyRequest на пилота; ответ выпускается следующим тиком</td></tr>
       <tr><td>4b</td><td><code>ApplyHealSystem</code></td><td>HealRequest и живая цель</td><td>Health, не поднимая мёртвых</td></tr>
@@ -214,6 +214,7 @@ NetworkSyncFeature</code></pre>
       <tr><td>7</td><td><code>RespawnDeadSystem</code></td><td>Dead и текущий tick ≥ RespawnAtTick</td><td>возвращает spawn state и снимает Dead</td></tr>
       <tr><td>8</td><td><code>CleanupDamageRequestsSystem</code></td><td>все DamageRequest</td><td>уничтожает request-entities в Cleanup</td></tr>
     </tbody></table></div>
+    <p>Здоровьем владеет вся <code>HealthFeature</code> — цепочка стадий в этом порядке; другие фичи шлют запросы. Урон режется остатком HP, поэтому удары по одной цели в тике идут в порядке выпуска (<code>EffectBatchId</code>), а не создания сущностей: от этого зависят добивание и вампиризм. Лечение идёт после урона и не поднимает добитого в том же тике; вампиризм не возвращает здоровье источнику, погибшему в этом тике. Проверка — <code>HealthResolutionTests</code> (2026-10-09, 1948/1948).</p>
 
     <h3>ProjectileRestFeature</h3>
     <p><code>ExpireRestingProjectilesSystem</code> стоит после здоровья: завершает контакт, удаляет стрелы без срока покоя, истёкшие и лишние на теле. Смерть или удаление носителя также снимает его стрелы. Лимит влияет на картинку после каждого уже посчитанного попадания; <a href="combat.html#projectile-rest">срок и прикрепление</a> описаны в боевом контракте.</p>

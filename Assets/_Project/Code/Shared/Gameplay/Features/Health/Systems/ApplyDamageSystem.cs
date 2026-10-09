@@ -1,5 +1,7 @@
+using System;
+using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.EntitasCore;
+using Entitas;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
@@ -9,22 +11,39 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
     /// Множители урона обоих сторон перемножаются здесь, в самом конце: отменённый фильтром урон
     /// ничего не пересчитывает. В <c>DamageApplied</c> лежат два числа — списанное здоровье
     /// и полная сила удара для цифры над целью; на добивании они расходятся.
+    ///
+    /// Списанное режется остатком здоровья, поэтому при нескольких ударах по одной цели важен порядок:
+    /// от него зависят добивание и вампиризм. Запросы идут по номеру пачки эффектов — это порядок
+    /// выпуска, — а не по порядку создания сущностей, который у Entitas не гарантирован.
     /// </remarks>
-    public sealed class ApplyDamageSystem : IteratingSystem
+    public sealed class ApplyDamageSystem : IExecuteSystem
     {
         private const uint NO_SOURCE = 0u;
+        private const int INITIAL_BUFFER_CAPACITY = 16;
 
         private readonly GameContext _game;
         private readonly CombatCatalog _catalog;
+        private readonly IGroup<GameEntity> _damage;
+        private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly Comparison<GameEntity> _inReleaseOrder = CompareRequests;
 
         public ApplyDamageSystem(Contexts contexts, CombatCatalog catalog)
-            : base(contexts.game, GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageAllowed).NoneOf(GameMatcher.DamageApplied))
         {
             _game = contexts.game;
             _catalog = catalog;
+            _damage = _game.GetGroup(GameMatcher.AllOf(GameMatcher.DamageRequest, GameMatcher.DamageAllowed).NoneOf(GameMatcher.DamageApplied));
         }
 
-        protected override void Execute(GameEntity entity)
+        public void Execute()
+        {
+            List<GameEntity> damage = _damage.GetEntities(_buffer);
+            damage.Sort(_inReleaseOrder);
+
+            foreach (GameEntity entity in damage)
+                Apply(entity);
+        }
+
+        private void Apply(GameEntity entity)
         {
             DamageRequestComponent request = entity.damageRequest;
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
@@ -49,6 +68,29 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             RevealBothSides(target, source, request);
             EndAttackerInvulnerability(source, request);
             entity.AddDamageApplied(applied, fullAmount);
+        }
+
+        /// <remarks>
+        /// Внутри пачки — по цели и эффекту: так один набор эффектов бьёт несколько целей или одну цель
+        /// несколькими эффектами. Запросы, равные по всем ключам, дают одинаковое списание.
+        /// </remarks>
+        private static int CompareRequests(GameEntity left, GameEntity right)
+        {
+            DamageRequestComponent leftRequest = left.damageRequest;
+            DamageRequestComponent rightRequest = right.damageRequest;
+            int byBatch = leftRequest.EffectBatchId.CompareTo(rightRequest.EffectBatchId);
+
+            if (byBatch != 0)
+                return byBatch;
+
+            int byTarget = leftRequest.TargetNetworkId.CompareTo(rightRequest.TargetNetworkId);
+
+            if (byTarget != 0)
+                return byTarget;
+
+            int byEffect = leftRequest.EffectId.CompareTo(rightRequest.EffectId);
+
+            return byEffect != 0 ? byEffect : leftRequest.DamageTypeId.CompareTo(rightRequest.DamageTypeId);
         }
 
         private GameEntity SourceOf(DamageRequestComponent request)
