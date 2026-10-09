@@ -52,6 +52,8 @@
 ExportedObj/
 .consulo/
 *.csproj
+# Проекты инструментов вне Unity пишутся руками и хранятся в репозитории.
+!/Tools/**/*.csproj
 *.unityproj
 *.sln
 *.slnx

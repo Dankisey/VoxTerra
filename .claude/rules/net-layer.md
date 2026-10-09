@@ -1,5 +1,5 @@
 ---
-paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "**/*Components.cs", "**/*Component.cs", "**/*Launcher.cs", "**/NetworkStartup.cs", "**/NetworkDebugKeys.cs", "**/NetworkSimulationClock.cs", "**/ClientEntityMirror.cs", "Assets/_Project/Prefabs/**", "Assets/DefaultPrefabObjects.asset"]
+paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "**/*Components.cs", "**/*Component.cs", "**/*Launcher.cs", "**/NetworkStartup.cs", "**/NetworkDebugKeys.cs", "**/NetworkSimulationClock.cs", "**/ClientEntityMirror.cs", "Assets/_Project/Prefabs/**", "Assets/DefaultPrefabObjects.asset", "Tools/ReplicationGenerator/**"]
 ---
 
 # Сетевой слой
@@ -56,7 +56,8 @@ paths: ["**/Net/**", "**/Replication/**", "**/*Bridge.cs", "**/*Replicat*.cs", "
 - GlideComponent — планер игрока по образцу ClimbComponent: владельцу reconcile, зрителю репликатор ради позы с наклоном и креном. В полёте меняется каждый тик.
 - FlightComponent — только серверная цель вертикального движения, без [Replicated] и reconcile владельца. Моб летит через серверный Transform; Grounded и CombatActionState уже реплицируются и ведут клиентскую позу падения/посадки. Нового сообщения о визуальном Stagger нет.
 - MobAimPointComponent передаёт серверный float3 для позы лука и TargetNetworkId цели для взгляда головы: обновление при натяжении и фиксация на выпуске. Это состояние зрителя, без ввода или предсказания моба на клиенте; удаление компонента снимает прицел.
-- Разрешены числа, bool, enum, структуры из них (`float3`, `quaternion`, `CombatActionState`), фиксированные буферы примитивов (кроме bool) внутри структур. Ссылки, строки, массивы и `[Unique]` отклоняет каталог с именем поля.
+- Разрешены числа, bool, enum, структуры из них (`float3`, `quaternion`, `CombatActionState`), фиксированные буферы примитивов, кроме bool и char. Структура с приватными полями или буфером объявляется `partial`; из чужих сборок годятся только структуры Unity.Mathematics. Ссылки, строки, массивы, readonly-поля, автосвойства и `[Unique]` — ошибка компиляции генератора с путём поля.
+- Кодеки компонентов создаёт генератор исходников `Tools/ReplicationGenerator`, только в сборке `_Project.Shared`. Его код правят там и пересобирают `build.ps1`: скрипт прогоняет проверки диагностик и копирует DLL в `Shared/Net/Replication/Generator/`. Отказ генератора — ошибка компиляции CPGR001–CPGR009 с путём поля. До этапа 2 R29 каталог работает на отражении; совпадение байтов проверяет `GeneratedReplicationCodecTests`, эталоны — `ReplicationRecordedBytes`.
 - Меняющийся каждый тик компонент уходит надёжным RPC каждый тик; при росте трафика первым проверяется этот путь.
 - Сообщение об уроне (`CombatFeedbackMessage`) уходит и без источника — утопление: иначе у жертвы нет вспышки и цифры.
 - Предсказание и reconcile — отдельный поток. Попадание, парирование, spawn/cancel снаряда и зоны — отдельные сообщения, не постоянное состояние.

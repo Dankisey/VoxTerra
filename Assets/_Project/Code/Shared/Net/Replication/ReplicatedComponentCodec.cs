@@ -4,16 +4,17 @@ using Entitas;
 namespace _Project.Code.Shared.Net.Replication
 {
     /// <summary>Как поля одного реплицируемого компонента пишутся в пакет и читаются обратно.</summary>
-    /// <remarks>У флага полей нет: его наличие и есть значение, и в пакете от него остаётся только номер.</remarks>
-    internal sealed class ReplicatedComponentCodec
+    /// <remarks>
+    /// У флага полей нет: его наличие и есть значение, и в пакете от него остаётся только номер.
+    /// Наследники — кодеки из генератора исходников и прежний кодек на отражении; второй уходит,
+    /// когда каталог переключится на первые (R29).
+    /// </remarks>
+    internal abstract class ReplicatedComponentCodec
     {
-        private readonly ReplicatedFieldCodec[] _fields;
-
-        public ReplicatedComponentCodec(Type type, ReplicatedFieldCodec[] fields)
+        protected ReplicatedComponentCodec(Type type, int encodedLength)
         {
             Type = type;
-            _fields = fields;
-            EncodedLength = ReplicatedCodecBuilder.LengthOf(fields);
+            EncodedLength = encodedLength;
         }
 
         public Type Type { get; }
@@ -21,17 +22,9 @@ namespace _Project.Code.Shared.Net.Replication
         /// <summary>Сколько байт занимают поля компонента в пакете; у флага — ноль.</summary>
         public int EncodedLength { get; }
 
-        public void Write(ReplicationWriter writer, IComponent component)
-        {
-            foreach (ReplicatedFieldCodec field in _fields)
-                field.Codec.Write(writer, field.Field.GetValue(component));
-        }
+        public abstract void Write(ReplicationWriter writer, IComponent component);
 
-        public void Read(ReplicationReader reader, IComponent component)
-        {
-            foreach (ReplicatedFieldCodec field in _fields)
-                field.Field.SetValue(component, field.Codec.Read(reader));
-        }
+        public abstract void Read(ReplicationReader reader, IComponent component);
 
         /// <summary>Перешагивает значение, которое получателю не нужно, не создавая компонент.</summary>
         public void Skip(ReplicationReader reader)

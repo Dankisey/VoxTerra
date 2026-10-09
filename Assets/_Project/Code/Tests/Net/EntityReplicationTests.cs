@@ -4,11 +4,11 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Status;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.Net.Replication;
+using _Project.Code.Tests.Infrastructure;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.Profiling;
 using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Net
@@ -255,28 +255,11 @@ namespace _Project.Code.Tests.Net
             ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices);
             ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
 
-            int skipped = AllocationsOf(() => ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices), PACKETS);
-            int applied = AllocationsOf(() => ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped), PACKETS);
+            int skipped = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices), PACKETS);
+            int applied = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped), PACKETS);
 
             Assert.That(applied, Is.GreaterThan(skipped), "счётчик выделений не видит полного применения");
             Assert.That(skipped, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "пропуск разбирает компоненты, которые выбросит");
-        }
-
-        /// <remarks>Тот же счётчик GC.Alloc, на котором стоит Is.Not.AllocatingGCMemory, но с числом выделений.</remarks>
-        private static int AllocationsOf(Action apply, int times)
-        {
-            Recorder recorder = Recorder.Get("GC.Alloc");
-            recorder.FilterToCurrentThread();
-            recorder.enabled = false;
-            recorder.enabled = true;
-
-            for (int index = 0; index < times; index++)
-                apply();
-
-            recorder.enabled = false;
-            recorder.CollectFromAllThreads();
-
-            return recorder.sampleBlockCount;
         }
 
         /// <summary>Конец заголовка (номер и операция) нужного компонента в пакете.</summary>

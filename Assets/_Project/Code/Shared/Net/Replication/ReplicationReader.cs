@@ -11,6 +11,7 @@ namespace _Project.Code.Shared.Net.Replication
         private const int UINT16_SIZE = 2;
         private const int UINT32_SIZE = 4;
         private const int UINT64_SIZE = 8;
+        private const byte FALSE_BYTE = 0;
 
         private readonly ArraySegment<byte> _source;
 
@@ -47,6 +48,26 @@ namespace _Project.Code.Shared.Net.Replication
         public ulong ReadUInt64()
         {
             return ReadLittleEndian(UINT64_SIZE);
+        }
+
+        /// <remarks>Любой ненулевой байт — true, как и у прежнего кодека на отражении.</remarks>
+        public bool ReadBool()
+        {
+            return ReadByte() != FALSE_BYTE;
+        }
+
+        public unsafe float ReadSingle()
+        {
+            uint bits = ReadUInt32();
+
+            return *(float*)&bits;
+        }
+
+        public unsafe double ReadDouble()
+        {
+            ulong bits = ReadUInt64();
+
+            return *(double*)&bits;
         }
 
         public void ReadBytes(IntPtr destination, int count)

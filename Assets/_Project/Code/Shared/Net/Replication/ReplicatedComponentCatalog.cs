@@ -37,7 +37,7 @@ namespace _Project.Code.Shared.Net.Replication
                     continue;
 
                 RequireNotUnique(type);
-                _codecs[index] = new ReplicatedComponentCodec(type, ReplicatedCodecBuilder.FieldsOf(type, type.Name));
+                _codecs[index] = new ReflectedComponentCodec(type, ReplicatedCodecBuilder.FieldsOf(type, type.Name));
                 indices.Add(index);
             }
 

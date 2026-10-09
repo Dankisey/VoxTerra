@@ -16,6 +16,8 @@ namespace _Project.Code.Shared.Net.Replication
         private const int UINT16_SIZE = 2;
         private const int UINT32_SIZE = 4;
         private const int UINT64_SIZE = 8;
+        private const byte FALSE_BYTE = 0;
+        private const byte TRUE_BYTE = 1;
 
         private byte[] _buffer = new byte[INITIAL_CAPACITY];
         private int _length;
@@ -50,6 +52,22 @@ namespace _Project.Code.Shared.Net.Replication
         public void WriteUInt64(ulong value)
         {
             WriteLittleEndian(value, UINT64_SIZE);
+        }
+
+        public void WriteBool(bool value)
+        {
+            WriteByte(value ? TRUE_BYTE : FALSE_BYTE);
+        }
+
+        /// <summary>Пишет биты числа как есть: прочитанное обратно совпадает побитово, включая NaN и -0.</summary>
+        public unsafe void WriteSingle(float value)
+        {
+            WriteUInt32(*(uint*)&value);
+        }
+
+        public unsafe void WriteDouble(double value)
+        {
+            WriteUInt64(*(ulong*)&value);
         }
 
         public void WriteBytes(ArraySegment<byte> bytes)

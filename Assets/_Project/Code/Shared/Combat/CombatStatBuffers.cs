@@ -99,7 +99,8 @@ namespace _Project.Code.Shared.Combat
     }
 
     /// <summary>Базовые и пересчитанные значения статов одной сущности.</summary>
-    public unsafe struct CombatStatBuffer
+    /// <remarks>partial: генератор репликации дописывает сюда запись и чтение приватных буферов.</remarks>
+    public unsafe partial struct CombatStatBuffer
     {
         private const int NOT_FOUND = -1;
         private const ushort NO_STAT = 0;

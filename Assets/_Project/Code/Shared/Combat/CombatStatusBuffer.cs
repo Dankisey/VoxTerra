@@ -46,7 +46,8 @@ namespace _Project.Code.Shared.Combat
     }
 
     /// <summary>Статусы сущности без ссылок и аллокаций; новый статус при переполнении отклоняется.</summary>
-    public unsafe struct CombatStatusBuffer
+    /// <remarks>partial: генератор репликации дописывает сюда запись и чтение приватных буферов.</remarks>
+    public unsafe partial struct CombatStatusBuffer
     {
         private const uint NEVER = uint.MaxValue;
         private const uint SHARED_SOURCE = 0u;
