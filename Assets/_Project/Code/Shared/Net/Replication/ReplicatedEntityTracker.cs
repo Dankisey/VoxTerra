@@ -44,8 +44,9 @@ namespace _Project.Code.Shared.Net.Replication
             _entity.OnComponentRemoved += OnComponentChanged;
             _entity.OnComponentReplaced += OnComponentReplaced;
 
-            foreach (int index in _catalog.Indices)
+            for (int position = 0; position < _catalog.Indices.Count; position++)
             {
+                int index = _catalog.Indices[position];
                 _isDirty[index] = false;
                 _sentValues[index] = null;
                 TryRemember(index);
@@ -64,6 +65,7 @@ namespace _Project.Code.Shared.Net.Replication
         }
 
         /// <summary>Дописывает в пакет компоненты, изменившиеся с прошлого раза. <c>false</c> — менять нечего.</summary>
+        /// <remarks>Перебор по номеру, а не foreach: перечислитель интерфейса выделял бы память каждый тик у каждой сущности.</remarks>
         public bool TryWriteChanges(ReplicationWriter packet)
         {
             int lengthBefore = packet.Length;
@@ -71,8 +73,10 @@ namespace _Project.Code.Shared.Net.Replication
             if (IsTracking == false)
                 return false;
 
-            foreach (int index in _catalog.Indices)
+            for (int position = 0; position < _catalog.Indices.Count; position++)
             {
+                int index = _catalog.Indices[position];
+
                 if (_isDirty[index] == false)
                     continue;
 
@@ -86,8 +90,9 @@ namespace _Project.Code.Shared.Net.Replication
         /// <summary>Дописывает в пакет всё, что знают зрители, — для того, кто увидел сущность впервые.</summary>
         public void WriteEverything(ReplicationWriter packet)
         {
-            foreach (int index in _catalog.Indices)
+            for (int position = 0; position < _catalog.Indices.Count; position++)
             {
+                int index = _catalog.Indices[position];
                 byte[] sent = _sentValues[index];
 
                 if (sent == null)

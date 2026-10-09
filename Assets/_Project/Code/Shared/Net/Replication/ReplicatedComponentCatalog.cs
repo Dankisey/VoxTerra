@@ -1,44 +1,36 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
-using _Project.Code.Shared.EntitasCore;
-using Entitas.CodeGeneration.Attributes;
 
 namespace _Project.Code.Shared.Net.Replication
 {
-    /// <summary>Какие компоненты помечены <see cref="ReplicatedAttribute"/> и как каждый из них едет по сети.</summary>
+    /// <summary>Какие компоненты помечены <c>[Replicated]</c> и как каждый из них едет по сети.</summary>
     /// <remarks>
-    /// Разбор отражением делается один раз, дальше работают собранные делегаты. Ошибка в помеченном
-    /// компоненте — неподдерживаемый тип поля или единственный на контекст компонент — валит сборку
-    /// каталога сразу, а не всплывает посреди боя пустым полем у зрителя.
+    /// Кодеки пишет генератор исходников при компиляции Shared, поэтому ошибка в помеченном компоненте —
+    /// неподдерживаемый тип поля или единственный на контекст компонент — валит сборку, а не всплывает
+    /// посреди боя пустым полем у зрителя.
     ///
-    /// Каталог игрового контекста общий на процесс: это разбор типов, а не игровое состояние, и
+    /// Каталог игрового контекста общий на процесс: это описание типов, а не игровое состояние, и
     /// у сервера и клиента он одинаков, пока они собраны из одного кода. Номер компонента в пакете —
     /// его номер в <c>GameComponentsLookup</c>.
     /// </remarks>
     public sealed class ReplicatedComponentCatalog
     {
         private static readonly Lazy<ReplicatedComponentCatalog> _game =
-            new Lazy<ReplicatedComponentCatalog>(() => new ReplicatedComponentCatalog(GameComponentsLookup.componentTypes));
+            new Lazy<ReplicatedComponentCatalog>(() => new ReplicatedComponentCatalog(GeneratedReplicationCodecs.CreateByComponentIndex()));
 
         private readonly ReplicatedComponentCodec[] _codecs;
         private readonly int[] _indices;
 
-        public ReplicatedComponentCatalog(IReadOnlyList<Type> componentTypes)
+        /// <param name="codecs">Кодек по номеру компонента; у нереплицируемых — null.</param>
+        private ReplicatedComponentCatalog(ReplicatedComponentCodec[] codecs)
         {
-            _codecs = new ReplicatedComponentCodec[componentTypes.Count];
+            _codecs = codecs;
             List<int> indices = new List<int>();
 
-            for (int index = 0; index < componentTypes.Count; index++)
+            for (int index = 0; index < codecs.Length; index++)
             {
-                Type type = componentTypes[index];
-
-                if (type.GetCustomAttribute<ReplicatedAttribute>() == null)
-                    continue;
-
-                RequireNotUnique(type);
-                _codecs[index] = new ReflectedComponentCodec(type, ReplicatedCodecBuilder.FieldsOf(type, type.Name));
-                indices.Add(index);
+                if (codecs[index] != null)
+                    indices.Add(index);
             }
 
             _indices = indices.ToArray();
@@ -65,13 +57,6 @@ namespace _Project.Code.Shared.Net.Replication
                 throw new InvalidOperationException($"В пакете репликации компонент №{index}, который не помечен [Replicated]: сервер и клиент собраны из разного кода?");
 
             return _codecs[index];
-        }
-
-        /// <remarks>Единственный на контекст компонент живёт на контексте, а не на сущности, и зеркалу его некуда положить.</remarks>
-        private static void RequireNotUnique(Type type)
-        {
-            if (type.GetCustomAttribute<UniqueAttribute>() != null)
-                throw new InvalidOperationException($"Компонент {type.Name} помечен и [Unique], и [Replicated]: реплицируются только компоненты сущностей.");
         }
     }
 }

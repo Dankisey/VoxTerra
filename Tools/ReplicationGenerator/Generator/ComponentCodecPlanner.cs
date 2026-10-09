@@ -20,17 +20,18 @@ namespace CubePG.ReplicationGenerator
         private const string UNIQUE_ATTRIBUTE = "Entitas.CodeGeneration.Attributes.UniqueAttribute";
         private const string MATHEMATICS_NAMESPACE = "Unity.Mathematics";
         private const string COMPONENT_ACCESS = "replicated.";
+        private const string LOOKUP_TYPE = "GameComponentsLookup";
 
-        private readonly IAssemblySymbol _assembly;
+        private readonly Compilation _compilation;
         private readonly INamedTypeSymbol _component;
         private readonly Location _componentLocation;
         private readonly Dictionary<ITypeSymbol, int> _structLengths = new Dictionary<ITypeSymbol, int>(SymbolEqualityComparer.Default);
 
         private ComponentCodecPlan _plan;
 
-        public ComponentCodecPlanner(IAssemblySymbol assembly, INamedTypeSymbol component)
+        public ComponentCodecPlanner(Compilation compilation, INamedTypeSymbol component)
         {
-            _assembly = assembly;
+            _compilation = compilation;
             _component = component;
             _componentLocation = component.Locations.FirstOrDefault() ?? Location.None;
         }
@@ -45,10 +46,30 @@ namespace CubePG.ReplicationGenerator
 
             if (HasAttribute(_component, GAME_ATTRIBUTE) == false)
                 Report(ReplicationDiagnostics.NotGameComponent, _componentLocation, _component.Name);
+            else if (IsInLookup(_plan.LookupName) == false)
+                WaitForLookup();
 
             AddFields(_component, COMPONENT_ACCESS, _component.Name, _plan.Body, isInsideOwner: false);
 
             return _plan;
+        }
+
+        /// <remarks>
+        /// Номер компонента создаёт Jenny, а Jenny читает уже собранную DLL Shared. Ошибка компиляции
+        /// здесь замкнула бы круг: без DLL нет номера, без номера нет DLL. Поэтому новый компонент
+        /// пропускается с предупреждением до следующей генерации.
+        /// </remarks>
+        private void WaitForLookup()
+        {
+            _plan.IsWaitingForLookup = true;
+            _plan.Diagnostics.Add(new DiagnosticInfo(ReplicationDiagnostics.NotInLookupYet, _componentLocation, _component.Name));
+        }
+
+        private bool IsInLookup(string lookupName)
+        {
+            INamedTypeSymbol lookup = _compilation.GetTypeByMetadataName(LOOKUP_TYPE);
+
+            return lookup != null && lookup.GetMembers(lookupName).Length > 0;
         }
 
         private static string LookupNameOf(string className)
@@ -159,7 +180,7 @@ namespace CubePG.ReplicationGenerator
 
         private void AddStruct(INamedTypeSymbol type, string access, string path, Location location, CodecBody body)
         {
-            bool isOwnType = SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, _assembly);
+            bool isOwnType = SymbolEqualityComparer.Default.Equals(type.ContainingAssembly, _compilation.Assembly);
 
             if (isOwnType == false)
             {

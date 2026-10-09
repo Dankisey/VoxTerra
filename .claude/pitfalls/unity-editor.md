@@ -122,6 +122,10 @@ False — обновление не подтверждено. Refresh, комп�
 
 Статус-команда может вернуть failed:false/errors:[] после реального падения. Проверь LastWriteTime _Project.Shared.dll и `rg -n 'error CS' "$env:LOCALAPPDATA/Unity/Editor/Editor.log"`. Причина в логе, прежняя DLL/консоль её не заменяют.
 
+## Время сборки Shared не доказывает работу нового генератора
+
+После замены DLL генератора (`Tools/ReplicationGenerator/build.ps1`) Unity пересобрала Shared: `Library/Bee/artifacts/*.dag/_Project.Shared.dll` стала новее DLL генератора. А `Library/ScriptAssemblies/_Project.Shared.dll` осталась прежней: новая сборка отличалась только заголовком, и Unity её не скопировала. Свежесть компиляции проверяй по Bee-артефакту; поведение генератора — его консольной проверкой и тестами репликации.
+
 ## Временные объекты оказались сохранены в сцене
 
 В диагностическом цикле после SaveAssets временный объект попал в .unity, отдельного SaveScene не вызывали. **Не выводи из этого универсальную гарантию API**; проверяй диск после редакторских сохранений. Удали временные объекты, SaveScene, `rg '<имя>' <сцена>.unity`. ClearSceneDirtiness (internal/reflection) снимает флаг, не чинит сохранённый файл.
@@ -141,6 +145,10 @@ save_path использует authoring root Assets: запрос F:/UnityProje
 Main thread operation timed out after 5000ms при status=ready: диалог The open scene(s) have been modified externally. Ready относится к bridge. По PID Unity перечисли окна/прочитай диалог. Reload выбрасывает несохранённое и читает диск; Don't reload сохраняет память, диск может затереться следующим SaveScene.
 
 Поля открытой сцены меняй через eval/set_serialized_field. YAML — при закрытом редакторе.
+
+## После сборки сервера редактор остался на подцели Server
+
+`_Project/Build Windows Dedicated Server` переключает `EditorUserBuildSettings.standaloneBuildSubtarget` на Server и не возвращает. Редактор компилируется с `UNITY_SERVER`: в Play нет клиентского состава (ClientEntityMirror, ввод, камера), `TryJoin` возвращает false, зеркала не создаются. Проверка — `-define:UNITY_SERVER` в `Library/Bee/artifacts/1900b0aE.dag/_Project.EntryPoint.rsp`. Исправление — подцель Player через eval и `CompilationPipeline.RequestScriptCompilation()`; `recompile` при этом отвечает up_to_date.
 
 ## Дата CubePG.exe не обновилась после билда
 

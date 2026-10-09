@@ -91,6 +91,7 @@ namespace Game.Sample
 
             CheckValidSet(harness);
             CheckOtherAssembly(harness);
+            CheckWaitingForJenny(harness);
             CheckRefusal(harness, "CPGR001", "public string Name;");
             CheckRefusal(harness, "CPGR001", "public Flags Value;", "public unsafe partial struct Flags { private fixed bool _items[2]; }");
             CheckRefusal(harness, "CPGR002", "public Closed Value;", "public struct Closed { private int _hidden; }");
@@ -141,6 +142,21 @@ namespace Game.Sample
 
             Expect(result.Sources.Count == 0, NAME, "создан код вне Shared");
             Expect(result.Diagnostics.Count == 0, NAME, "ошибки вне Shared: " + Describe(result.Diagnostics));
+        }
+
+        /// <remarks>Новый компонент ещё не прошёл через Jenny: сборка обязана пройти, иначе Jenny нечего читать.</remarks>
+        private static void CheckWaitingForJenny(GeneratorHarness harness)
+        {
+            const string NAME = "компонента нет в GameComponentsLookup";
+            string[] namesWithoutFlag = { "Everything", "SecondBuffer" };
+            GeneratorResult result = harness.Run(VALID, namesWithoutFlag);
+            List<string> ids = result.Diagnostics.Select(diagnostic => diagnostic.Id).ToList();
+
+            Expect(ids.Count == 1 && ids[0] == "CPGR010", NAME, "получено: " + Describe(result.Diagnostics));
+            Expect(result.Diagnostics.All(diagnostic => diagnostic.Severity == DiagnosticSeverity.Warning), NAME, "это должно быть предупреждение");
+            Expect(result.CompileErrors.Count == 0, NAME, "сборка не прошла: " + Describe(result.CompileErrors));
+            Expect(result.Sources.ContainsKey("FlagReplicationCodec.g.cs") == false, NAME, "создан кодек без номера");
+            Expect(Contains(result, "GeneratedReplicationCodecs.g.cs", "EverythingReplicationCodec"), NAME, "реестр потерял остальные кодеки");
         }
 
         private static void CheckRefusal(GeneratorHarness harness, string expectedId, string field, string extraTypes = "", string attributes = "[Game, Replicated]")

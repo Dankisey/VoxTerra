@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text;
+using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Tests.Infrastructure;
 using Entitas;
@@ -9,11 +11,11 @@ using NUnit.Framework;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <summary>Кодеки из генератора исходников пишут и читают ровно то же, что прежний кодек на отражении.</summary>
+    /// <summary>Кодеки из генератора исходников покрывают все помеченные компоненты и держат формат пакета.</summary>
     /// <remarks>
-    /// Пока каталог работает на отражении, оно — образец: побайтное совпадение значит, что переключение
-    /// не изменит пакет. Эталонные байты записаны впрок: после удаления кодека на отражении сравнивать
-    /// станет не с чем, а формат пакета менять нельзя.
+    /// Формат держится эталонными байтами, записанными прежним кодеком на отражении: пакет обязан
+    /// остаться прежним. Отражение здесь — только в тесте, чтобы найти помеченные компоненты
+    /// независимо от генератора.
     /// </remarks>
     [TestFixture]
     public sealed class GeneratedReplicationCodecTests
@@ -22,64 +24,32 @@ namespace _Project.Code.Tests.Net
         private const int OTHER_SEED = 50;
         private const int ROUNDS = 100;
 
-        private ReplicatedComponentCatalog _reflected;
-        private ReplicatedComponentCodec[] _generated;
+        private ReplicatedComponentCatalog _catalog;
 
         [SetUp]
         public void SetUp()
         {
-            _reflected = ReplicatedComponentCatalog.Game;
-            _generated = GeneratedReplicationCodecs.CreateByComponentIndex();
+            _catalog = ReplicatedComponentCatalog.Game;
         }
 
+        /// <remarks>
+        /// Генератор, который не запустился или пропустил компонент, не ломает компиляцию — его ловит этот
+        /// тест: каждый компонент с [Replicated] обязан иметь кодек, а кодек без метки — лишний.
+        /// </remarks>
         [Test]
-        public void EveryReplicatedComponent_HasAGeneratedCodec()
+        public void EveryMarkedComponent_HasAGeneratedCodec_AndNothingElse()
         {
-            Assert.That(_generated.Length, Is.EqualTo(GameComponentsLookup.TotalComponents));
+            Assert.That(_catalog.ComponentCount, Is.EqualTo(GameComponentsLookup.TotalComponents));
 
-            for (int index = 0; index < _generated.Length; index++)
+            for (int index = 0; index < GameComponentsLookup.TotalComponents; index++)
             {
-                string name = GameComponentsLookup.componentNames[index];
-                bool hasGenerated = _generated[index] != null;
+                Type type = GameComponentsLookup.componentTypes[index];
+                bool isMarked = type.GetCustomAttribute<ReplicatedAttribute>() != null;
 
-                Assert.That(hasGenerated, Is.EqualTo(_reflected.IsReplicated(index)), name);
+                Assert.That(_catalog.IsReplicated(index), Is.EqualTo(isMarked), type.Name);
 
-                if (hasGenerated)
-                    Assert.That(_generated[index].Type, Is.EqualTo(GameComponentsLookup.componentTypes[index]), name);
-            }
-        }
-
-        [Test]
-        public void GeneratedCodec_WritesTheSameBytesAsReflection()
-        {
-            foreach (int index in _reflected.Indices)
-            {
-                string name = GameComponentsLookup.componentNames[index];
-                IComponent component = Filled(index, FIRST_SEED);
-                byte[] reflected = Written(_reflected.CodecOf(index), component);
-                byte[] generated = Written(_generated[index], component);
-
-                Assert.That(generated, Is.EqualTo(reflected), name);
-                Assert.That(_generated[index].EncodedLength, Is.EqualTo(_reflected.CodecOf(index).EncodedLength), name);
-            }
-        }
-
-        /// <remarks>Читается в компонент с другими значениями: так из пула приходит старый компонент, и ни одно поле не должно в нём остаться.</remarks>
-        [Test]
-        public void GeneratedCodec_ReadsBackEveryField()
-        {
-            foreach (int index in _reflected.Indices)
-            {
-                string name = GameComponentsLookup.componentNames[index];
-                ReplicatedComponentCodec codec = _generated[index];
-                byte[] original = Written(codec, Filled(index, FIRST_SEED));
-                IComponent stale = Filled(index, OTHER_SEED);
-
-                ReplicationReader reader = new ReplicationReader(new ArraySegment<byte>(original));
-                codec.Read(reader, stale);
-
-                Assert.That(reader.IsAtEnd, Is.True, name + ": прочитано не всё");
-                Assert.That(Written(_reflected.CodecOf(index), stale), Is.EqualTo(original), name);
+                if (isMarked)
+                    Assert.That(_catalog.CodecOf(index).Type, Is.EqualTo(type), type.Name);
             }
         }
 
@@ -88,17 +58,17 @@ namespace _Project.Code.Tests.Net
         {
             List<string> mismatches = new List<string>();
 
-            foreach (int index in _reflected.Indices)
+            foreach (int index in _catalog.Indices)
             {
                 string name = GameComponentsLookup.componentNames[index];
-                string actual = HexOf(Written(_generated[index], Filled(index, FIRST_SEED)));
+                string actual = HexOf(Written(_catalog.CodecOf(index), Filled(index, FIRST_SEED)));
                 bool isRecorded = ReplicationRecordedBytes.ByComponent.TryGetValue(name, out string recorded);
 
                 if (isRecorded == false || recorded != actual)
                     mismatches.Add($"{{ \"{name}\", \"{actual}\" }},");
             }
 
-            bool hasExtraRecords = ReplicationRecordedBytes.ByComponent.Count != _reflected.Indices.Count;
+            bool hasExtraRecords = ReplicationRecordedBytes.ByComponent.Count != _catalog.Indices.Count;
 
             Assert.That(
                 mismatches,
@@ -109,12 +79,34 @@ namespace _Project.Code.Tests.Net
             Assert.That(hasExtraRecords, Is.False, "в эталоне есть компоненты, которые больше не реплицируются");
         }
 
+        /// <remarks>
+        /// Читается в компонент с другими значениями: так из пула приходит старый компонент. Непрочитанное
+        /// поле осталось бы старым, и повторная запись разошлась бы с исходными байтами.
+        /// </remarks>
+        [Test]
+        public void GeneratedCodec_ReadsBackEveryField()
+        {
+            foreach (int index in _catalog.Indices)
+            {
+                string name = GameComponentsLookup.componentNames[index];
+                ReplicatedComponentCodec codec = _catalog.CodecOf(index);
+                byte[] original = Written(codec, Filled(index, FIRST_SEED));
+                IComponent stale = Filled(index, OTHER_SEED);
+
+                ReplicationReader reader = new ReplicationReader(new ArraySegment<byte>(original));
+                codec.Read(reader, stale);
+
+                Assert.That(reader.IsAtEnd, Is.True, name + ": прочитано не всё");
+                Assert.That(Written(codec, stale), Is.EqualTo(original), name);
+            }
+        }
+
         /// <remarks>Одно выделение на круг — сам читатель пакета; поля пишутся и читаются без упаковки.</remarks>
         [Test]
         public void GeneratedCodecs_WriteAndReadWithoutGarbage()
         {
             const int ALLOWED_ALLOCATIONS_PER_ROUND = 1;
-            Dictionary<int, IComponent> components = _reflected.Indices.ToDictionary(index => index, index => Filled(index, FIRST_SEED));
+            Dictionary<int, IComponent> components = _catalog.Indices.ToDictionary(index => index, index => Filled(index, FIRST_SEED));
             ReplicationWriter writer = new ReplicationWriter();
             WriteAll(writer, components);
             byte[] packet = writer.Written.ToArray();
@@ -134,19 +126,19 @@ namespace _Project.Code.Tests.Net
 
         private void WriteAll(ReplicationWriter writer, Dictionary<int, IComponent> components)
         {
-            for (int position = 0; position < _reflected.Indices.Count; position++)
+            for (int position = 0; position < _catalog.Indices.Count; position++)
             {
-                int index = _reflected.Indices[position];
-                _generated[index].Write(writer, components[index]);
+                int index = _catalog.Indices[position];
+                _catalog.CodecOf(index).Write(writer, components[index]);
             }
         }
 
         private void ReadAll(ReplicationReader reader, Dictionary<int, IComponent> components)
         {
-            for (int position = 0; position < _reflected.Indices.Count; position++)
+            for (int position = 0; position < _catalog.Indices.Count; position++)
             {
-                int index = _reflected.Indices[position];
-                _generated[index].Read(reader, components[index]);
+                int index = _catalog.Indices[position];
+                _catalog.CodecOf(index).Read(reader, components[index]);
             }
         }
 

@@ -36,14 +36,15 @@ namespace CubePG.ReplicationGenerator
         private static ComponentCodecPlan PlanOf(GeneratorAttributeSyntaxContext attributeContext)
         {
             INamedTypeSymbol component = (INamedTypeSymbol)attributeContext.TargetSymbol;
-            IAssemblySymbol assembly = attributeContext.SemanticModel.Compilation.Assembly;
+            Compilation compilation = attributeContext.SemanticModel.Compilation;
 
-            return new ComponentCodecPlanner(assembly, component).Plan();
+            return new ComponentCodecPlanner(compilation, component).Plan();
         }
 
         /// <remarks>
         /// При любой ошибке не создаётся ничего: ошибка и так валит сборку, а частичный набор кодеков
-        /// дал бы лишь пачку производных ошибок поверх настоящей.
+        /// дал бы лишь пачку производных ошибок поверх настоящей. Компонент, которого ещё нет в
+        /// GameComponentsLookup, пропускается с предупреждением: его кодек появится после Jenny.
         /// </remarks>
         private static void Emit(SourceProductionContext output, ImmutableArray<ComponentCodecPlan> plans, bool isShared)
         {
@@ -55,10 +56,16 @@ namespace CubePG.ReplicationGenerator
             foreach (DiagnosticInfo diagnostic in diagnostics)
                 output.ReportDiagnostic(diagnostic.ToDiagnostic());
 
-            if (diagnostics.Count > 0)
+            bool hasErrors = diagnostics.Any(diagnostic => diagnostic.Descriptor.DefaultSeverity == DiagnosticSeverity.Error);
+
+            if (hasErrors)
                 return;
 
-            List<ComponentCodecPlan> ordered = plans.OrderBy(plan => plan.LookupName, System.StringComparer.Ordinal).ToList();
+            List<ComponentCodecPlan> ordered = plans
+                .Where(plan => plan.IsWaitingForLookup == false)
+                .OrderBy(plan => plan.LookupName, System.StringComparer.Ordinal)
+                .ToList();
+
             HashSet<string> writtenStructs = new HashSet<string>();
 
             foreach (ComponentCodecPlan plan in ordered)

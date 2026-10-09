@@ -22,6 +22,9 @@ namespace CubePG.ReplicationGenerator
         public string LookupName { get; }
 
         public string CodecName => LookupName + "ReplicationCodec";
+
+        /// <summary>Компонента ещё нет в GameComponentsLookup: кодек появится после Jenny.</summary>
+        public bool IsWaitingForLookup { get; set; }
     }
 
     /// <summary>Часть partial-структуры с приватными полями: запись и чтение изнутри неё.</summary>

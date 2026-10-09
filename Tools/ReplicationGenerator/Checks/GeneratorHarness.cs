@@ -84,7 +84,7 @@ namespace Other { public struct Foreign { public int Value; } }
             );
 
             GeneratorDriver driver = CSharpGeneratorDriver.Create(new ReplicationCodecGenerator());
-            driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation updated, out ImmutableArray<Diagnostic> generatorDiagnostics);
+            driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation updated, out ImmutableArray<Diagnostic> _);
             GeneratorRunResult run = driver.GetRunResult().Results.Single();
 
             Dictionary<string, string> sources = run.GeneratedSources.ToDictionary(
@@ -96,7 +96,7 @@ namespace Other { public struct Foreign { public int Value; } }
                 .Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error)
                 .ToList();
 
-            return new GeneratorResult(run.Diagnostics.Concat(generatorDiagnostics).ToList(), compileErrors, sources);
+            return new GeneratorResult(run.Diagnostics.ToList(), compileErrors, sources);
         }
 
         private static string LookupOf(IEnumerable<string> names)

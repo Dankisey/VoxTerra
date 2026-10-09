@@ -29,7 +29,7 @@ paths: ["**/*Components.cs", "**/*Component.cs", "**/ReplicatedAttribute.cs", "*
 | `[Event(EventTarget.Self)]` | Уведомление вью об изменении; см. `mono-entity-bridge.md` |
 | `[Replicated]` | Данные для зрителей; см. `net-layer.md` |
 
-Для `[Replicated]` разрешены числа, bool, enum, структуры из них и фиксированные буферы примитивов (кроме bool) внутри структур. Ссылки, строки, массивы и `[Unique]` запрещены.
+Для `[Replicated]` годятся числа, bool, enum и структуры из них; кодек пишет генератор исходников, нарушение — ошибка компиляции с путём поля. Полный список и `partial` для приватных полей — `net-layer.md`.
 
 Новый тип `Unity.Mathematics` в компоненте требует отрисовщик в `Code/Editor/TypeDrawers/` по существующему образцу: swizzle-свойства без него вызывают рекурсию инспектора Entitas.
 

@@ -70,18 +70,6 @@ namespace _Project.Code.Tests.Net
         }
 
         [Test]
-        public void UnsupportedFieldType_FailsWhenTheCatalogIsBuilt()
-        {
-            Type[] componentTypes = { typeof(StringHoldingComponent) };
-
-            InvalidOperationException error = Assert.Throws<InvalidOperationException>(
-                () => new ReplicatedComponentCatalog(componentTypes)
-            );
-
-            Assert.That(error.Message, Does.Contain("StringHoldingComponent.Value"), "ошибка обязана назвать поле");
-        }
-
-        [Test]
         public void NewViewer_GetsEveryReplicatedComponent_AndNothingElse()
         {
             GameEntity server = CreateServerCombatant();
@@ -233,16 +221,15 @@ namespace _Project.Code.Tests.Net
 
         /// <remarks>
         /// Пропуск не создаёт компонент и не разбирает поля: на свои предсказанные компоненты владелец
-        /// получает пакет каждый тик. Полное применение того же пакета зеркалу — контроль, что счётчик
-        /// выделений вообще что-то видит.
+        /// получает пакет каждый тик. Полное применение кодеками из генератора тоже обходится без
+        /// упаковки, а компонент Entitas берёт из пула. Остаётся одно выделение — сам читатель пакета.
         /// </remarks>
         [Test]
-        public void OwnPredictedComponents_AreSkippedWithoutGarbage()
+        public void MirrorPackets_AreAppliedAndSkippedWithoutGarbage()
         {
             const int PACKETS = 200;
-
-            // Одно выделение на пакет — сам читатель пакета.
             const int ALLOWED_ALLOCATIONS_PER_PACKET = 1;
+            AssertCounterSeesAllocations();
             GameEntity server = CreateServerCombatant();
             ReplicatedEntityTracker tracker = Track(server);
             server.ReplaceHealth(HURT_HEALTH, FULL_HEALTH);
@@ -253,13 +240,56 @@ namespace _Project.Code.Tests.Net
             GameEntity ownMirror = _client.CreateEntity();
             GameEntity otherMirror = _client.CreateEntity();
             ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices);
+
+            // Второе применение наполняет пул компонентов Entitas: первая замена ещё создаёт компонент.
+            ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
             ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped);
 
             int skipped = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.Written, ownMirror, _replicated, OwnerPredictedComponents.Indices), PACKETS);
             int applied = AllocationCounter.Count(() => ReplicatedChangeApplier.Apply(_packet.Written, otherMirror, _replicated, ReplicatedChangeApplier.NothingSkipped), PACKETS);
 
-            Assert.That(applied, Is.GreaterThan(skipped), "счётчик выделений не видит полного применения");
             Assert.That(skipped, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "пропуск разбирает компоненты, которые выбросит");
+            Assert.That(applied, Is.LessThanOrEqualTo(ALLOWED_ALLOCATIONS_PER_PACKET * PACKETS), "применение выделяет память на поле");
+        }
+
+        /// <remarks>Сервер пишет изменения каждой сущности каждый тик. Значения чередуются, чтобы запись не отсеялась как повтор.</remarks>
+        [Test]
+        public void ServerChanges_AreWrittenWithoutGarbage()
+        {
+            const int ROUNDS = 200;
+            AssertCounterSeesAllocations();
+            GameEntity server = CreateServerCombatant();
+            ReplicatedEntityTracker tracker = Track(server);
+            CombatActionState action = server.combatActionState.Value;
+            WriteHurtChange(server, tracker, action, ROUNDS);
+
+            int allocations = AllocationCounter.Count(() => WriteHurtChange(server, tracker, action, ROUNDS), 1);
+
+            Assert.That(allocations, Is.Zero, "запись изменений выделяет память");
+        }
+
+        private void WriteHurtChange(GameEntity server, ReplicatedEntityTracker tracker, CombatActionState action, int rounds)
+        {
+            for (int round = 0; round < rounds; round++)
+            {
+                float health = round % 2 == 0 ? HURT_HEALTH : FULL_HEALTH;
+                action.PhaseStartedAtTick++;
+                server.ReplaceHealth(health, FULL_HEALTH);
+                server.ReplaceCombatActionState(action);
+                _packet.Clear();
+
+                bool hasChanges = tracker.TryWriteChanges(_packet);
+
+                if (hasChanges == false)
+                    Assert.Fail("изменение не попало в пакет");
+            }
+        }
+
+        private static void AssertCounterSeesAllocations()
+        {
+            int allocations = AllocationCounter.Count(() => GC.KeepAlive(new object()), 1);
+
+            Assert.That(allocations, Is.GreaterThan(0), "счётчик выделений ничего не видит: проверка без него бессмысленна");
         }
 
         /// <summary>Конец заголовка (номер и операция) нужного компонента в пакете.</summary>
@@ -352,12 +382,6 @@ namespace _Project.Code.Tests.Net
                 Assert.That(actual.AppliedAtTick, Is.EqualTo(expected.AppliedAtTick));
                 Assert.That(actual.ExpiresAtTick, Is.EqualTo(expected.ExpiresAtTick));
             }
-        }
-
-        [Replicated]
-        private sealed class StringHoldingComponent : IComponent
-        {
-            public string Value;
         }
     }
 }

@@ -5,7 +5,8 @@ namespace CubePG.ReplicationGenerator
     /// <summary>Ошибки компиляции, которыми генератор отказывает реплицировать компонент.</summary>
     /// <remarks>
     /// Отказ — ошибка сборки с путём поля, а не исключение на старте: сломанный компонент не доезжает
-    /// даже до запуска редактора.
+    /// даже до запуска редактора. Исключение — CPGR010: компонент ещё не прошёл через Jenny, и ошибкой
+    /// здесь не обойтись — Jenny читает уже собранную DLL Shared.
     /// </remarks>
     internal static class ReplicationDiagnostics
     {
@@ -63,6 +64,15 @@ namespace CubePG.ReplicationGenerator
             "CPGR009",
             "Вложенная partial-структура",
             "Структура {1} (поле {0}) объявлена внутри другого типа: вынеси её на уровень namespace, чтобы генератор мог дописать её часть."
+        );
+
+        public static readonly DiagnosticDescriptor NotInLookupYet = new DiagnosticDescriptor(
+            "CPGR010",
+            "Компонента ещё нет в GameComponentsLookup",
+            "Компонента {0} ещё нет в GameComponentsLookup: кодек появится после Jenny-Gen.bat gen и повторной компиляции.",
+            CATEGORY,
+            DiagnosticSeverity.Warning,
+            isEnabledByDefault: true
         );
 
         private static DiagnosticDescriptor Error(string id, string title, string message)
