@@ -1,8 +1,10 @@
 fileFormatVersion: 2
 guid: c1647d084f714fdfaade676b3a5e9352
+labels:
+- CubePGGenerated
 NativeFormatImporter:
   externalObjects: {}
   mainObjectFileID: 11400000
-  userData:
-  assetBundleName:
-  assetBundleVariant:
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,5 +1,7 @@
 fileFormatVersion: 2
 guid: 99894cd2feb9a0a4d9f02773a8c647fb
+labels:
+- CubePGGenerated
 NativeFormatImporter:
   externalObjects: {}
   mainObjectFileID: 11400000
