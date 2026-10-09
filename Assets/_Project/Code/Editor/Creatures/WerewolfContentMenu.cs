@@ -86,7 +86,7 @@ namespace _Project.Code.Editor.Creatures
 
             CreatureRigDefinition rig = BuildRig();
             CreatureSpecies werewolf = BuildSpecies(rig);
-            CreatureDebugSettings debugSettings = LoadRequired<CreatureDebugSettings>(DEBUG_SETTINGS_PATH, "настройки отладочного водителя существ");
+            CreatureDebugSettings debugSettings = ContentAssetStore.LoadRequired<CreatureDebugSettings>(DEBUG_SETTINGS_PATH, "настройки отладочного водителя существ");
 
             BuildBitePose();
             LinkToTheWolf(werewolf);
@@ -142,11 +142,11 @@ namespace _Project.Code.Editor.Creatures
 
         private static CreatureRigDefinition BuildRig()
         {
-            CreatureRigDefinition rig = LoadOrCreate<CreatureRigDefinition>(RIG_PATH);
+            CreatureRigDefinition rig = ContentAssetStore.LoadOrCreate<CreatureRigDefinition>(RIG_PATH);
             rig.ApplyForAuthoring(RIG_ID, RIG_NAME, CreatureBone.Hips, RigSlots(), RigLimbs());
             EditorUtility.SetDirty(rig);
 
-            CreatureRigCatalog catalog = LoadRequired<CreatureRigCatalog>(RIG_CATALOG_PATH, "каталог арматур существ");
+            CreatureRigCatalog catalog = ContentAssetStore.LoadRequired<CreatureRigCatalog>(RIG_CATALOG_PATH, "каталог арматур существ");
             catalog.AddRigForAuthoring(rig);
             EditorUtility.SetDirty(catalog);
 
@@ -198,20 +198,20 @@ namespace _Project.Code.Editor.Creatures
         /// </remarks>
         private static CreatureSpecies BuildSpecies(CreatureRigDefinition rig)
         {
-            EnsureFolder(SPECIES_FOLDER);
+            ContentAssetStore.EnsureFolder(SPECIES_FOLDER);
 
             CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
 
             if (species == null)
             {
-                CharacterAnimationSettings animation = LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, "настройки ног волколака");
+                CharacterAnimationSettings animation = ContentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, "настройки ног волколака");
 
                 species = ScriptableObject.CreateInstance<CreatureSpecies>();
                 species.ApplyMotionForAuthoring(animation, DefaultGaits());
                 AssetDatabase.CreateAsset(species, SPECIES_PATH);
             }
 
-            GameObject model = LoadRequired<GameObject>(RIG_MODEL_PATH, "арматура волколака");
+            GameObject model = ContentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, "арматура волколака");
 
             species.ApplyBodyForAuthoring(SPECIES_NAME, rig, model, Parts(), BODY_FRONT, BODY_BACK, BODY_HALF_WIDTH);
             EditorUtility.SetDirty(species);
@@ -254,9 +254,9 @@ namespace _Project.Code.Editor.Creatures
         /// <summary>Поза укуса создаётся с числами по умолчанию из кода; подобранные в инспекторе не перезаписываются.</summary>
         private static void BuildBitePose()
         {
-            CombatActionDefinition bite = LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
-            CreatureBiteAnimation pose = LoadOrCreate<CreatureBiteAnimation>(BITE_POSE_PATH);
-            ActionPresentationCatalog presentation = LoadRequired<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH, "каталог отображения действий");
+            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
+            CreatureBiteAnimation pose = ContentAssetStore.LoadOrCreate<CreatureBiteAnimation>(BITE_POSE_PATH);
+            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH, "каталог отображения действий");
 
             presentation.ApplyPoseForAuthoring(bite, pose);
             EditorUtility.SetDirty(presentation);
@@ -296,48 +296,12 @@ namespace _Project.Code.Editor.Creatures
 
         private static Mesh PartMesh(string partName)
         {
-            return LoadRequired<Mesh>(PartPathOf(partName), "часть волколака");
+            return ContentAssetStore.LoadRequired<Mesh>(PartPathOf(partName), "часть волколака");
         }
 
         private static string PartPathOf(string partName)
         {
             return PARTS_FOLDER + "/" + partName + ".vox";
-        }
-
-        private static T LoadRequired<T>(string path, string hint) where T : Object
-        {
-            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
-
-            if (asset == null)
-                throw new InvalidOperationException("Нет ассета " + path + ": " + hint + ".");
-
-            return asset;
-        }
-
-        private static T LoadOrCreate<T>(string path) where T : ScriptableObject
-        {
-            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
-
-            if (asset != null)
-                return asset;
-
-            asset = ScriptableObject.CreateInstance<T>();
-            AssetDatabase.CreateAsset(asset, path);
-
-            return asset;
-        }
-
-        private static void EnsureFolder(string path)
-        {
-            if (AssetDatabase.IsValidFolder(path))
-                return;
-
-            int lastSlash = path.LastIndexOf('/');
-            string parent = path.Substring(0, lastSlash);
-            string name = path.Substring(lastSlash + 1);
-
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, name);
         }
 
         /// <summary>Строка таблицы генератора: имя части и её точка крепления в вокселях модели, в осях Unity.</summary>

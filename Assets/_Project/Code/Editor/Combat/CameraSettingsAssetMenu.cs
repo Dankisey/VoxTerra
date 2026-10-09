@@ -7,8 +7,7 @@ namespace _Project.Code.Editor.Combat
     /// <summary>Подключает настройки камеры к корню контента, сохраняя существующие значения.</summary>
     public static class CameraSettingsAssetMenu
     {
-        private const string FOLDER_NAME = "Camera";
-        private const string FILE_NAME = "CameraSettings.asset";
+        private const string SETTINGS_PATH = "Assets/_Project/Settings/Camera/CameraSettings.asset";
         private const string ROOT_FIELD = "_cameraSettings";
 
         [MenuItem("CubePG/Camera/Create or Link Settings")]
@@ -16,7 +15,7 @@ namespace _Project.Code.Editor.Combat
         {
             using GameplayAssetsAssigner assigner = GameplayAssetsAssigner.LoadRequired(ROOT_FIELD);
 
-            CameraSettings settings = SettingsAssetCreator.LoadOrCreate<CameraSettings>(FOLDER_NAME, FILE_NAME);
+            CameraSettings settings = ContentAssetStore.LoadOrCreate<CameraSettings>(SETTINGS_PATH);
             AddressablesContentMenu.RegisterConfigs();
             assigner.Assign((ROOT_FIELD, settings));
 

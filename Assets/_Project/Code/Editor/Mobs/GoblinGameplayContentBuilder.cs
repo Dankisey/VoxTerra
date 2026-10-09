@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Editor.Content;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
@@ -33,6 +34,7 @@ namespace _Project.Code.Editor.Mobs
         private const float ATTACK_APPROACH_DISTANCE = 18f;
         private const int CLIMB_BLOCKS = 6;
         private const string PATHS_PATH = "Assets/_Project/Settings/Mobs/Paths/GoblinPaths.asset";
+        private const string GOBLIN_DEPENDENCY = "зависимость контента гоблина";
         private const string SPECIES_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
         private const string BEHAVIOUR_PATH = "Assets/_Project/Settings/Mobs/Behaviours/GoblinArcherBehaviour.asset";
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
@@ -42,7 +44,7 @@ namespace _Project.Code.Editor.Mobs
         public static void Create(MobSettings settings, MobVisualCatalog visuals, MobPathSettings paths)
         {
             RequireDependencies();
-            CombatCatalog catalog = Required<CombatCatalog>(COMBAT_PATH);
+            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, GOBLIN_DEPENDENCY);
             CombatActionDefinition shot = catalog.Definitions.ActionById(SHOT_ID);
             BowWeaponDefinition bow = catalog.Definitions.BowWeaponById(BOW_ID);
 
@@ -71,11 +73,11 @@ namespace _Project.Code.Editor.Mobs
             species.ApplyBehaviourForAuthoring(behaviour);
             species.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(paths));
             CreatureSpecies body = GoblinContentBuilder.Create();
-            MobBowVisual bowVisual = GoblinContentBuilder.CreateBowVisual(Required<WeaponVisualCatalog>(WEAPONS_PATH), bow);
+            MobBowVisual bowVisual = GoblinContentBuilder.CreateBowVisual(ContentAssetStore.LoadRequired<WeaponVisualCatalog>(WEAPONS_PATH, GOBLIN_DEPENDENCY), bow);
             visuals.ApplyVisualForAuthoring(species, body, bowVisual);
             settings.AddSpeciesForAuthoring(species);
             AddPlayerRelationIfMissing(settings, species.Faction);
-            ActionPresentationCatalog presentation = Required<ActionPresentationCatalog>(PRESENTATION_PATH);
+            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_PATH, GOBLIN_DEPENDENCY);
 
             if (presentation.TryGetPose(bow.Shot, out BowAnimation bowDraw) == false)
                 throw new InvalidOperationException("The existing bow needs its procedural BowAnimation.");
@@ -93,15 +95,15 @@ namespace _Project.Code.Editor.Mobs
 
         public static void RequireDependencies()
         {
-            CombatCatalog catalog = Required<CombatCatalog>(COMBAT_PATH);
+            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_PATH, GOBLIN_DEPENDENCY);
             CombatActionDefinition shot = catalog.Definitions.ActionById(SHOT_ID);
             BowWeaponDefinition bow = catalog.Definitions.BowWeaponById(BOW_ID);
 
             if (shot == null || bow == null)
                 throw new InvalidOperationException("Rebuild combat content before creating the goblin archer.");
 
-            WeaponVisualCatalog weapons = Required<WeaponVisualCatalog>(WEAPONS_PATH);
-            ActionPresentationCatalog presentation = Required<ActionPresentationCatalog>(PRESENTATION_PATH);
+            WeaponVisualCatalog weapons = ContentAssetStore.LoadRequired<WeaponVisualCatalog>(WEAPONS_PATH, GOBLIN_DEPENDENCY);
+            ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_PATH, GOBLIN_DEPENDENCY);
 
             if (presentation.TryGetPose(bow.Shot, out BowAnimation _) == false)
                 throw new InvalidOperationException("The existing bow needs its procedural BowAnimation.");
@@ -148,13 +150,6 @@ namespace _Project.Code.Editor.Mobs
             AssetDatabase.CreateAsset(paths, PATHS_PATH);
 
             return paths;
-        }
-
-        private static T Required<T>(string path) where T : UnityEngine.Object
-        {
-            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
-
-            return asset != null ? asset : throw new InvalidOperationException("Missing content: " + path);
         }
     }
 }

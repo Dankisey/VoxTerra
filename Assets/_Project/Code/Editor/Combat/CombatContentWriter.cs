@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Combat;
 using UnityEditor;
@@ -124,7 +123,7 @@ namespace _Project.Code.Editor.Combat
 
         private void Write(PlannedAsset planned)
         {
-            EnsureFolder(planned.Folder);
+            ContentAssetStore.EnsureFolder(_root + "/" + planned.Folder);
             CombatDefinition asset = LoadOrCreateAssetOfType(planned.Path, planned.Definition.GetType());
 
             EditorUtility.CopySerialized(planned.Definition, asset);
@@ -254,17 +253,6 @@ namespace _Project.Code.Editor.Combat
             bool isUnnamed = string.IsNullOrEmpty(definition.name);
 
             return isUnnamed ? $"{definition.GetType().Name}_{definition.Id}" : definition.name;
-        }
-
-        private void EnsureFolder(string folder)
-        {
-            string path = _root + "/" + folder;
-
-            if (AssetDatabase.IsValidFolder(path))
-                return;
-
-            Directory.CreateDirectory(path);
-            AssetDatabase.Refresh();
         }
 
         private readonly struct PlannedAsset

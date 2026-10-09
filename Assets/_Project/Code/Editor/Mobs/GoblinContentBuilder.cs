@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Editor.Content;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
@@ -22,6 +23,7 @@ namespace _Project.Code.Editor.Mobs
         public const string BOW_VISUAL_PATH = "Assets/_Project/Settings/Creatures/Goblin/GoblinBowVisual.asset";
 
         private const string PARTS_FOLDER = "Assets/_Project/Art/Parts/Goblin";
+        private const string GOBLIN_DEPENDENCY = "зависимость контента гоблина";
         private const string RIG_MODEL_PATH = "Assets/_Project/Art/Rigs/CharacterRig.fbx";
         private const string RIG_PREFAB_PATH = "Assets/_Project/Art/Rigs/GoblinRig.prefab";
         private const string RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
@@ -38,10 +40,10 @@ namespace _Project.Code.Editor.Mobs
         public static CreatureSpecies Create()
         {
             RequireDependencies();
-            EnsureFolder(PARTS_FOLDER);
-            EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
-            CreatureRigDefinition rig = Required<CreatureRigDefinition>(RIG_PATH);
-            CharacterAnimationSettings animation = Required<CharacterAnimationSettings>(ANIMATION_PATH);
+            ContentAssetStore.EnsureFolder(PARTS_FOLDER);
+            ContentAssetStore.EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
+            CreatureRigDefinition rig = ContentAssetStore.LoadRequired<CreatureRigDefinition>(RIG_PATH, GOBLIN_DEPENDENCY);
+            CharacterAnimationSettings animation = ContentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, GOBLIN_DEPENDENCY);
             GameObject model = CreateRig();
             Mesh head = SaveMesh(GoblinVoxelParts.Head(), "Head");
             // Сохраняем GUID бывшего верхнего торса; нижняя одежда и шея теперь входят в этот меш.
@@ -79,7 +81,7 @@ namespace _Project.Code.Editor.Mobs
         public static MobBowVisual CreateBowVisual(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
         {
             RequireBowModel(weapons, bow);
-            EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
+            ContentAssetStore.EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
             MobBowVisual visual = AssetDatabase.LoadAssetAtPath<MobBowVisual>(BOW_VISUAL_PATH);
 
             if (visual == null)
@@ -98,9 +100,9 @@ namespace _Project.Code.Editor.Mobs
 
         public static void RequireDependencies()
         {
-            Required<CreatureRigDefinition>(RIG_PATH);
-            Required<CharacterAnimationSettings>(ANIMATION_PATH);
-            Required<GameObject>(RIG_MODEL_PATH);
+            ContentAssetStore.LoadRequired<CreatureRigDefinition>(RIG_PATH, GOBLIN_DEPENDENCY);
+            ContentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, GOBLIN_DEPENDENCY);
+            ContentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, GOBLIN_DEPENDENCY);
         }
 
         public static void RequireBowModel(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
@@ -113,7 +115,7 @@ namespace _Project.Code.Editor.Mobs
 
         private static GameObject CreateRig()
         {
-            GameObject source = Required<GameObject>(RIG_MODEL_PATH);
+            GameObject source = ContentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, GOBLIN_DEPENDENCY);
             Scene previewScene = EditorSceneManager.NewPreviewScene();
             GameObject instance = null;
 
@@ -154,27 +156,6 @@ namespace _Project.Code.Editor.Mobs
             Resources.UnloadAsset(saved);
 
             return AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        }
-
-        private static T Required<T>(string path) where T : Object
-        {
-            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
-
-            if (asset == null)
-                throw new InvalidOperationException("Missing goblin content dependency: " + path);
-
-            return asset;
-        }
-
-        private static void EnsureFolder(string path)
-        {
-            if (AssetDatabase.IsValidFolder(path))
-                return;
-
-            int slash = path.LastIndexOf('/');
-            string parent = path.Substring(0, slash);
-            EnsureFolder(parent);
-            AssetDatabase.CreateFolder(parent, path.Substring(slash + 1));
         }
     }
 }
