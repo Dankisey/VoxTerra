@@ -38,7 +38,7 @@ namespace _Project.Code.Editor.Vox
             Color32[] palette = null;
             int modelCount = 0;
             int offset = main.ChildrenStart;
-            int end = math.min(bytes.Length, main.ChildrenStart + main.ChildrenSize);
+            int end = ChildrenEndOf(main, bytes.Length);
 
             while (offset + VoxChunk.HEADER_SIZE <= end)
             {
@@ -115,9 +115,29 @@ namespace _Project.Code.Editor.Vox
                 return false;
             }
 
+            // Дети MAIN могут обрываться раньше заявленного — это ловит проверка каждого чанка, — но
+            // его собственное содержимое обязано помещаться в файл, иначе начало детей неизвестно.
+            bool hasValidSizes = main.ContentSize >= 0 && main.ChildrenSize >= 0;
+            bool isContentInside = hasValidSizes && (long)main.ContentStart + main.ContentSize <= bytes.Length;
+
+            if (isContentInside == false)
+            {
+                error = "Длины чанка MAIN не помещаются в файл";
+
+                return false;
+            }
+
             error = null;
 
             return true;
+        }
+
+        /// <remarks>Конец считается в long: заявленная длина детей из файла может быть любой.</remarks>
+        private static int ChildrenEndOf(VoxChunk main, int fileLength)
+        {
+            long declaredEnd = (long)main.ChildrenStart + main.ChildrenSize;
+
+            return declaredEnd < fileLength ? (int)declaredEnd : fileLength;
         }
 
         private static bool TryCountSize(byte[] bytes, VoxChunk chunk, ref int modelCount, ref int3 size, out string error)
@@ -151,7 +171,8 @@ namespace _Project.Code.Editor.Vox
             }
 
             int count = VoxByteReader.ReadInt(bytes, chunk.ContentStart);
-            bool fitsInChunk = count >= 0 && VoxByteReader.INT_SIZE + count * BYTES_PER_VOXEL <= chunk.ContentSize;
+            // Произведение в long: счётчик из файла, и в int оно переполнялось до малого числа.
+            bool fitsInChunk = count >= 0 && VoxByteReader.INT_SIZE + (long)count * BYTES_PER_VOXEL <= chunk.ContentSize;
 
             if (fitsInChunk == false)
             {

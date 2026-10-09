@@ -407,6 +407,8 @@ MobContentMenu/EntityReplicatorMenu повторяют reflection ресериа
 
 **Часть 2 — дубли Editor, 2026-10-10 [авто]:** `Editor/Content/ContentAssetStore` (`LoadRequired` с подсказкой, `LoadOrCreate`, рекурсивный `EnsureFolder`) заменил пять копий загрузки, четыре `EnsureFolder`, две `LoadOrCreate` и `SettingsAssetCreator` (удалён из `Editor/Combat`). `Editor/Net/FishNetPrefabAuthoring` — единственное отражение FishNet: ресериализация, запись в коллекцию префабов и проверка вызовов до записи; долг в debts закрыт. Повторный запуск Create Mob Content, Build Werewolf Content, Add Entity Replicator, Create or Link Camera Settings — без ошибок; изменения — прежний шум (порядок записей, нулевые поля, `_initializedTimestamp`), откатан. Найдено: с `3276cb05` `EntityReplicator` в `Player.prefab` не был записан в `NetworkBehaviours` (`_componentIndexCache: 255`); штатная команда записала его, отдельный коммит.
 
+**Часть 3 — разбор VOX, 2026-10-10 [авто]:** сначала тесты: длина содержимого чанка `int.MaxValue` и длина детей `int.MaxValue` давали `IndexOutOfRangeException`, счётчик вокселей `0x40000001` (×4 переполнялось до 4) — `OutOfMemoryException`. Исправление: `VoxChunk.IsInside` считает конец в long и учитывает детей, проверка счётчика XYZI — в long, у `MAIN` проверяются длины и конец детей в long. `VoxParserTests` + меши — 20/20, все 33 файла `.vox` проекта разбираются.
+
 ### R26. Малые общие расчёты мира и столкновений
 
 **P3 · S–M · доказанный дубль, общий pipeline мира уже разделён удачно.**

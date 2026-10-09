@@ -30,11 +30,17 @@ namespace _Project.Code.Editor.Vox
             return new VoxChunk(id, offset + HEADER_SIZE, contentSize, childrenSize);
         }
 
+        /// <summary>Содержимое и дети чанка целиком лежат до <paramref name="end"/>.</summary>
+        /// <remarks>
+        /// Сумма считается в long: длины приходят из файла, и огромная длина в int переполнялась
+        /// в отрицательное число, которое проходило проверку. После неё <see cref="NextOffset"/> безопасен.
+        /// </remarks>
         public bool IsInside(int end)
         {
             bool hasValidSizes = ContentSize >= 0 && ChildrenSize >= 0;
+            long chunkEnd = (long)ContentStart + ContentSize + ChildrenSize;
 
-            return hasValidSizes && ContentStart + ContentSize <= end;
+            return hasValidSizes && chunkEnd <= end;
         }
     }
 }

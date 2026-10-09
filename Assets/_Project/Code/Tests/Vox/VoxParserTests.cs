@@ -18,6 +18,12 @@ namespace _Project.Code.Tests.Vox
     [TestFixture]
     public sealed class VoxParserTests
     {
+        // Места целых в файле VoxTestFile.Build: заголовок 8 байт, MAIN 12, затем SIZE (12 + 12) и XYZI.
+        private const int MAIN_CONTENT_SIZE_OFFSET = 12;
+        private const int SIZE_CONTENT_SIZE_OFFSET = 24;
+        private const int SIZE_CHILDREN_SIZE_OFFSET = 28;
+        private const int VOXEL_COUNT_OFFSET = 56;
+
         private static readonly int3 Size = new int3(4, 5, 6);
 
         [Test]
@@ -86,6 +92,53 @@ namespace _Project.Code.Tests.Vox
             Array.Copy(bytes, truncated, truncated.Length);
 
             Assert.IsFalse(VoxParser.TryParse(truncated, out VoxModel model, out string error));
+            Assert.IsNull(model);
+            Assert.IsNotEmpty(error);
+        }
+
+        [Test]
+        public void Parse_ChunkWithHugeContentSize_FailsWithoutException()
+        {
+            AssertRejected(SIZE_CONTENT_SIZE_OFFSET, int.MaxValue);
+        }
+
+        /// <remarks>Длина детей чанка тоже обязана помещаться в файл, иначе следующий чанк читается за его концом.</remarks>
+        [Test]
+        public void Parse_ChunkWithHugeChildrenSize_FailsWithoutException()
+        {
+            AssertRejected(SIZE_CHILDREN_SIZE_OFFSET, int.MaxValue);
+        }
+
+        /// <remarks>Счётчик × 4 байта переполнялся до маленького числа, проверка длины проходила, и парсер выделял миллиард вокселей.</remarks>
+        [Test]
+        public void Parse_VoxelCountThatOverflows_FailsWithoutException()
+        {
+            const int OVERFLOWING_COUNT = 0x40000001;
+
+            AssertRejected(VOXEL_COUNT_OFFSET, OVERFLOWING_COUNT);
+        }
+
+        [Test]
+        public void Parse_MainWithNegativeContentSize_FailsWithoutException()
+        {
+            const int NEGATIVE_SIZE = -20;
+
+            AssertRejected(MAIN_CONTENT_SIZE_OFFSET, NEGATIVE_SIZE);
+        }
+
+        /// <summary>Портит одно целое в правильном файле и требует отказа с причиной, а не исключения.</summary>
+        private static void AssertRejected(int offset, int value)
+        {
+            VoxVoxel[] voxels = { new VoxVoxel(0, 0, 0, 1) };
+            byte[] bytes = VoxTestFile.Build(Size, voxels);
+            BitConverter.GetBytes(value).CopyTo(bytes, offset);
+
+            bool isParsed = true;
+            VoxModel model = null;
+            string error = null;
+
+            Assert.DoesNotThrow(() => isParsed = VoxParser.TryParse(bytes, out model, out error));
+            Assert.IsFalse(isParsed);
             Assert.IsNull(model);
             Assert.IsNotEmpty(error);
         }
