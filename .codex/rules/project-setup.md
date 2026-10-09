@@ -27,6 +27,7 @@ paths:
 |---|---|---|
 | Движок / рендер | Unity / URP | 6000.3.22f1 / пакет движка |
 | Геймплей / генерация ECS API | Entitas / Jenny | 1.14.1 |
+| Генератор кодеков репликации | Microsoft.CodeAnalysis.CSharp, только для сборки `Tools/ReplicationGenerator`; в билд не входит | 4.3.0 (Roslyn Unity 6000.3); добавлен 2026-10-10 |
 | DI | Extenject | 9.2.1 |
 | Асинхронность | UniTask | 2.5.11 |
 | UI, мета, сервисы | R3 / ObservableCollections.R3 | 1.3.1 / 3.3.4 |
