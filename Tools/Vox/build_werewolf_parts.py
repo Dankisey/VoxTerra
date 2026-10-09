@@ -26,7 +26,8 @@
 import json
 import math
 import os
-import struct
+
+import vox_writer
 
 OUTPUT_DIR = "Assets/_Project/Art/Parts/Werewolf"
 PIVOTS_FILE = "WerewolfParts.json"
@@ -60,10 +61,6 @@ PALETTE = {
 COLOR_INDEX = {name: index + 1 for index, name in enumerate(PALETTE)}
 
 
-def chunk(chunk_id, content, children=b""):
-    return chunk_id + struct.pack("<ii", len(content), len(children)) + content + children
-
-
 def write_part(name, cells, bone):
     """cells: (x, y, z) клетки существа -> имя цвета. Возвращает точку крепления в осях Unity, в вокселях модели."""
     min_x = min(x for x, _, _ in cells)
@@ -72,20 +69,10 @@ def write_part(name, cells, bone):
 
     # Ось файла: X вправо, Y вглубь (в Unity это Z, вперёд), Z вверх.
     voxels = {(x - min_x, z - min_z, y - min_y): color for (x, y, z), color in cells.items()}
-    size = tuple(max(point[axis] for point in voxels) + 1 for axis in range(3))
-    records = b"".join(bytes((x, y, z, COLOR_INDEX[color])) for (x, y, z), color in sorted(voxels.items()))
-
-    palette = [(255, 255, 255, 255)] * 256
-
-    for color_name, index in COLOR_INDEX.items():
-        palette[index - 1] = PALETTE[color_name] + (255,)
-
-    body = chunk(b"SIZE", struct.pack("<iii", *size))
-    body += chunk(b"XYZI", struct.pack("<i", len(voxels)) + records)
-    body += chunk(b"RGBA", b"".join(bytes(color) for color in palette))
-
-    with open(os.path.join(OUTPUT_DIR, name + ".vox"), "wb") as file:
-        file.write(b"VOX " + struct.pack("<i", 150) + chunk(b"MAIN", b"", body))
+    size = vox_writer.size_of(voxels)
+    records = [(x, y, z, COLOR_INDEX[color]) for (x, y, z), color in sorted(voxels.items())]
+    palette = vox_writer.palette_with({index: PALETTE[color_name] + (255,) for color_name, index in COLOR_INDEX.items()})
+    vox_writer.write_vox(os.path.join(OUTPUT_DIR, name + ".vox"), size, records, palette)
 
     bone_x, bone_y, bone_z = bone
     pivot = (bone_x - min_x, bone_y - min_y, bone_z - min_z)
@@ -594,4 +581,5 @@ def main():
     print("PIVOTS", os.path.join(OUTPUT_DIR, PIVOTS_FILE))
 
 
-main()
+if __name__ == "__main__":
+    main()

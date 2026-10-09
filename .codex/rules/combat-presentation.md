@@ -17,6 +17,7 @@ paths:
   - "Assets/_Project/Settings/Camera/**"
   - "Assets/_Project/Code/Tests/Combat/**"
   - "Tools/Vox/build_weapon_models.py"
+  - "Tools/Vox/vox_writer.py"
   - "Assets/_Project/Art/Weapons/**"
   - "Assets/_Project/Art/Shaders/Character*"
   - "Assets/_Project/Art/Shaders/OutlineHull*"

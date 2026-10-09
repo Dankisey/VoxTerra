@@ -16,6 +16,7 @@ paths:
   - "Assets/_Project/Art/Parts/**"
   - "Tools/Blender/**"
   - "Tools/Vox/build_*_parts.py"
+  - "Tools/Vox/vox_writer.py"
 ---
 
 # Арматура и процедурное движение

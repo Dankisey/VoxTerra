@@ -20,7 +20,8 @@
 # и это ровно то, чего просит катана.
 
 import os
-import struct
+
+import vox_writer
 
 VOXEL = 0.03125
 OUTPUT_DIR = "Assets/_Project/Art/Weapons"
@@ -40,25 +41,8 @@ LEATHER = 4
 BRASS = 5
 
 
-def chunk(chunk_id, content, children=b""):
-    return chunk_id + struct.pack("<ii", len(content), len(children)) + content + children
-
-
 def write_vox(path, size, voxels):
-    size_chunk = chunk(b"SIZE", struct.pack("<iii", size[0], size[1], size[2]))
-    voxel_chunk = chunk(b"XYZI", struct.pack("<i", len(voxels)) + b"".join(bytes(v) for v in voxels))
-
-    palette = [(255, 255, 255, 255)] * 256
-
-    # Запись i файла — это цвет с индексом i + 1.
-    for index, color in PALETTE.items():
-        palette[index - 1] = color
-
-    palette_chunk = chunk(b"RGBA", b"".join(bytes(c) for c in palette))
-    data = b"VOX " + struct.pack("<i", 150) + chunk(b"MAIN", b"", size_chunk + voxel_chunk + palette_chunk)
-
-    with open(path, "wb") as file:
-        file.write(data)
+    vox_writer.write_vox(path, size, voxels, vox_writer.palette_with(PALETTE))
 
     return len(voxels)
 
@@ -242,4 +226,5 @@ def main():
               % (name, size, count, size[0] * voxel, size[2] * voxel, size[1] * voxel))
 
 
-main()
+if __name__ == "__main__":
+    main()

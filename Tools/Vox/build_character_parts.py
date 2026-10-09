@@ -22,7 +22,8 @@
 
 import os
 import re
-import struct
+
+import vox_writer
 
 OUTPUT_DIR = "Assets/_Project/Art/Parts"
 
@@ -59,30 +60,17 @@ HAIR = (126, 78, 43)
 HAIR_DARK = (104, 63, 34)
 
 
-def chunk(chunk_id, content, children=b""):
-    return chunk_id + struct.pack("<ii", len(content), len(children)) + content + children
-
-
 def write_vox(path, voxels, size=None):
     """voxels: словарь (x, y, z) -> цвет RGB в осях файла. Палитра собирается из самих цветов."""
     colors = sorted(set(voxels.values()))
     index_of = {color: index + 1 for index, color in enumerate(colors)}
 
     if size is None:
-        size = tuple(max(point[axis] for point in voxels) + 1 for axis in range(3))
+        size = vox_writer.size_of(voxels)
 
-    records = b"".join(bytes((x, y, z, index_of[color])) for (x, y, z), color in sorted(voxels.items()))
-    palette = [(255, 255, 255, 255)] * 256
-
-    for color, index in index_of.items():
-        palette[index - 1] = color + (255,)
-
-    body = chunk(b"SIZE", struct.pack("<iii", *size))
-    body += chunk(b"XYZI", struct.pack("<i", len(voxels)) + records)
-    body += chunk(b"RGBA", b"".join(bytes(color) for color in palette))
-
-    with open(path, "wb") as file:
-        file.write(b"VOX " + struct.pack("<i", 150) + chunk(b"MAIN", b"", body))
+    records = [(x, y, z, index_of[color]) for (x, y, z), color in sorted(voxels.items())]
+    palette = vox_writer.palette_with({index: color + (255,) for color, index in index_of.items()})
+    vox_writer.write_vox(path, size, records, palette)
 
     return size
 
@@ -420,4 +408,5 @@ def main():
         print("PART %s size=%s voxels=%d" % (name, written, len(voxels)))
 
 
-main()
+if __name__ == "__main__":
+    main()

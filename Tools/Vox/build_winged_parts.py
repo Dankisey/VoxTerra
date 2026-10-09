@@ -26,7 +26,8 @@
 import math
 import os
 import re
-import struct
+
+import vox_writer
 
 OUTPUT_DIR = "Assets/_Project/Art/Parts/Winged"
 DETAIL_DOUBLE = 2
@@ -56,25 +57,12 @@ PALETTE = {
 COLOR_INDEX = {name: index + 1 for index, name in enumerate(PALETTE)}
 
 
-def chunk(chunk_id, content, children=b""):
-    return chunk_id + struct.pack("<ii", len(content), len(children)) + content + children
-
-
 def write_vox(path, voxels):
     """voxels: словарь (x, y, z) -> имя цвета, координаты файла. Размер — по габариту."""
-    size = tuple(max(point[axis] for point in voxels) + 1 for axis in range(3))
-    records = b"".join(bytes((x, y, z, COLOR_INDEX[color])) for (x, y, z), color in sorted(voxels.items()))
-
-    palette = [(255, 255, 255, 255)] * 256
-    for name, index in COLOR_INDEX.items():
-        palette[index - 1] = PALETTE[name] + (255,)
-
-    body = chunk(b"SIZE", struct.pack("<iii", *size))
-    body += chunk(b"XYZI", struct.pack("<i", len(voxels)) + records)
-    body += chunk(b"RGBA", b"".join(bytes(color) for color in palette))
-
-    with open(path, "wb") as file:
-        file.write(b"VOX " + struct.pack("<i", 150) + chunk(b"MAIN", b"", body))
+    size = vox_writer.size_of(voxels)
+    records = [(x, y, z, COLOR_INDEX[color]) for (x, y, z), color in sorted(voxels.items())]
+    palette = vox_writer.palette_with({index: PALETTE[name] + (255,) for name, index in COLOR_INDEX.items()})
+    vox_writer.write_vox(path, size, records, palette)
 
     return size
 
@@ -438,4 +426,5 @@ def main():
             print("  устаревшая часть %s — удалить вместе с .meta" % old)
 
 
-main()
+if __name__ == "__main__":
+    main()
