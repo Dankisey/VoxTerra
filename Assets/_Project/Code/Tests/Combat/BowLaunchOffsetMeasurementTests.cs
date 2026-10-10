@@ -58,7 +58,7 @@ namespace _Project.Code.Tests.Combat
 
             try
             {
-                catalog.ApplyM5BaselineForAuthoring();
+                catalog.ApplyBaselineForAuthoring();
                 AssertMatches(catalog.Definitions.ProjectileById(ARROW_ID).LaunchOffset, "CombatCatalogDefaults");
             }
             finally

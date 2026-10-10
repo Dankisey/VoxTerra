@@ -1,6 +1,6 @@
 # План реворка кода CubePG
 
-**Статус: R01, R02 и R04 реализованы и приняты пользователем 2026-10-09; R05 реализован и принят пользователем 2026-10-09; R06 (вариант А) реализован и принят 2026-10-09; R23 реализован и принят 2026-10-09. R29 (кодеки репликации из генератора исходников) закрыт 2026-10-10 на этапе 2; этап 3 (отпечаток схемы) отложен пользователем до R03. R25 закрыт 2026-10-10 (все четыре части); следующий по очереди — R28. Отдельный Windows-сервер проверен с двумя клиентами; варианты общего состояния host и состава серверного контента сохранены осознанно. Перед правками следующего пункта обсуждаем результат и риски.** Аудит 2026-10-09, исходный commit eb23c70213bf9b4baab9db9243e1ac0a851830ec. Рабочее дерево перед аудитом чистое. При аудите код, ассеты, настройки и принятые решения не изменялись.
+**Статус: R01, R02 и R04 реализованы и приняты пользователем 2026-10-09; R05 реализован и принят пользователем 2026-10-09; R06 (вариант А) реализован и принят 2026-10-09; R23 реализован и принят 2026-10-09. R29 (кодеки репликации из генератора исходников) закрыт 2026-10-10 на этапе 2; этап 3 (отпечаток схемы) отложен пользователем до R03. R25 закрыт 2026-10-10 (все четыре части). R28 сделан 2026-10-10, ждёт приёмки; следом — первая часть R27 (контракты имён и чистка комментариев). Отдельный Windows-сервер проверен с двумя клиентами; варианты общего состояния host и состава серверного контента сохранены осознанно. Перед правками следующего пункта обсуждаем результат и риски.** Аудит 2026-10-09, исходный commit eb23c70213bf9b4baab9db9243e1ac0a851830ec. Рабочее дерево перед аудитом чистое. При аудите код, ассеты, настройки и принятые решения не изменялись.
 
 ## Главный вывод
 
@@ -49,11 +49,11 @@ Unity 6000.3.22f1 подтверждена ProjectVersion.txt. Editor, Play Mode
 | G | Lifecycle вью, состав частей, локальные дубли репликации/мира/инструментов | R21–R23, R25–R26 | M |
 | H | Расширяемость контента/поиска, папки, стиль и сверка документации | R16, R24, R27–R28 | M–L |
 
-Это зависимости, а не предложение остановить M8 до выполнения всей таблицы. A и небольшой B полезны сразу. Перед конкретным содержанием M8 выбрать только те разрезы E/F/H, которые действительно понадобятся. R03 нужен до полноценного меню/повторных подключений M9. Генераторы кодеков, перестройка сборок и оптимизация стаи требуют отдельного решения или замера.
+Это зависимости, а не предложение остановить M8 до выполнения всей таблицы. A и небольшой B полезны сразу. Перед конкретным содержанием M8 выбрать только те разрезы E/F/H, которые действительно понадобятся. R03 входит в M9 «Сессия и меню»: там меню и повторный вход становятся обычным сценарием. Генераторы кодеков, перестройка сборок и оптимизация стаи требуют отдельного решения или замера.
 
 Выбор 2026-10-09: R02 остаётся умеренной задачей композиции и раздельного запуска. Миграция к схеме Minecraft отложена; R03/R05/R07–R10 не включаются целиком в R02. Порядок M8 не меняется.
 
-Выбор 2026-10-09 после R06: вариант А — порядок по потребности, но все пункты сопровождения берутся в работу. Очередь: R23 (сделан) → R29 (сделан, этап 3 отложен до R03) → R25 (защита от удаления), R28, R21 → R13, R14 (с замером CPU/GC), R15, R26 → [план поз](plan-animation.md) (R17–R19) и затем R20, R22 → R11, R24 и решение по R12/R16 перед M8 → R27 последним. Этап D (R07–R10) — до M9, R03 — до M11.
+Выбор 2026-10-09 после R06: вариант А — порядок по потребности, но все пункты сопровождения берутся в работу. Очередь: R23 (сделан) → R29 (сделан, этап 3 отложен до R03) → R25 (сделан) → R28 → R27, часть 1 → R21 → R13, R14 (с замером CPU/GC), R15, R26 → [план поз](plan-animation.md) (R17–R19) и затем R20, R22 → R11, R24 и решение по R12/R16 перед M8 → R27, часть 2 (папки) последним. Этап D (R07–R10) — до M10 (лут), R03 — в M9. Уточнение 2026-10-10 после разреза прежней «Меты и UI»: вехи перенумерованы, R27 разделён на контракты имён (сразу после R28) и перенос папок (после смысловых разрезов).
 
 ## Конкретные задачи
 
@@ -117,7 +117,7 @@ EntryPoint собирает эти блоки и выбирает запуск. 
 
 ### R03. Явный жизненный цикл сессии
 
-**P1 до M9 · L · факты сроков жизни, риск повторного подключения.**
+**P1, основа M9 · L · факты сроков жизни, риск повторного подключения.**
 
 WorldSeed после первого назначения держит прежний seed/terrain; другой seed лишь логируется, изменение terrain при том же seed игнорируется. Receiver не завершает мир при disconnect. CombatContentState сбрасывается при Dispose/ошибке, зеркало — по разрыву. Launcher позволяет снова подключиться из idle.
 
@@ -379,7 +379,7 @@ BodyStatePainter каждый кадр ищет дочерние MeshRenderer р
 
 **P2 перед новыми механиками · M–L · запах расширения, unknown-types сейчас отклоняются валидатором.**
 
-Новый тип данных надо помнить в hash/validation/runtime/prediction. CombatContentHash — 653 строки с несколькими switch; defaults — 1098 строк констант, builders и зависимостей, имя CreateM5Baseline уже включает M7-контент.
+Новый тип данных надо помнить в hash/validation/runtime/prediction. CombatContentHash — 653 строки с несколькими switch; defaults — 1098 строк констант, builders и зависимостей, CreateBaseline собирает весь стартовый контент, включая мобов.
 
 **Доказательства:** [CombatContentHash.cs](../../Assets/_Project/Code/Shared/Combat/CombatContentHash.cs):152–594; [CombatEffectsValidator.cs](../../Assets/_Project/Code/Shared/Combat/CombatEffectsValidator.cs):79–137; [CombatEffectEmitter.cs](../../Assets/_Project/Code/Shared/Gameplay/Features/CombatEffects/CombatEffectEmitter.cs):68–132; [CombatCatalogDefaults.cs](../../Assets/_Project/Code/Shared/Combat/CombatCatalogDefaults.cs):484–1095; [CombatContentBuilder.cs](../../Assets/_Project/Code/Editor/Combat/CombatContentBuilder.cs):106–119, 163–170.
 
@@ -425,7 +425,11 @@ AreNeighboursResident совпадает у meshing/path graph; очереди g
 
 ### R27. Папки, имена и локальный стиль
 
-**P3 · M после смысловых разрезов · namespace нарушений не найдено.**
+**P3 · M · namespace нарушений не найдено. Часть 1 (имена и комментарии) — сразу после R28; часть 2 (папки и компоненты движения) — после смысловых разрезов.**
+
+**Часть 1. Имена — контракт (правило пользователя 2026-10-10, [code-style.md](../rules/code-style.md#имена-как-контракт)).** `Try*` без `bool` (найдено около 20: `MobView.TryAssemble`, `PlayerActionStarter.TryStart*`, `PlayerCombatActions.TrySwitchWeapon`, `SpawnWorldMobsSystem.TrySpawnGroup`, `FootPlacement.TryStart*Step`, `PlayerNetworkBridge.TryBecomePredicted` и др.) — переименовать по действительному поведению либо вернуть `bool`. Методы-действия, которые молча выходят без результата, найти чтением и привести имя или поведение к контракту. Затем по папкам убрать комментарии, пересказывающие имя, и длинные объяснения, которым место в decisions. Неименованные `&&` и `_camelCase` статических полей ниже — в той же части.
+
+Вход, найденный при R28 (поиск по шаблону, список неполный). `Try*` без `bool`: SeparatePersonalSpacesSystem.TryMove, SpawnWorldMobsSystem.TrySpawnGroup, EmitZoneEnterEffectsSystem.TryGreetArrivals, EmitZoneStayEffectsSystem.TryFire, PlayerActionStarter.TryStart/TryStartDodge/Katana/Ability/Bow, PlayerCombatActions.TrySwitchWeapon/TryStartBufferedAction, AssetsLoader.TryReleaseOperation, PathStepRules.TryAddRise/Fall/Jump/TryAdd, ChunkMeshJob.TryEmitFace, PlayerNetworkBridge.TryBecomePredicted, PredictedProjectileBuilder.TryAddActionProjectile, ReplicatedEntityTracker.TryRemember, UpdraftStreakEmitter.TryEmitAround, MobView.TryAssemble, LocalPlayerCameraBinder.TryBindCamera, FootPlacement.TryStartTrailingLedgeStep/ScheduledSteps/StretchedStep. Действия, которые молча выходят: EmitGliderHitRepliesSystem.Emit, EmitParryRepliesSystem.Emit, FireActionInstructionsSystem.Fire, StaggerRules.Apply, ApplyDamageSystem.Apply, ParryGuard.EndGuard, SpawnRequestedProjectilesSystem.Spawn, StatusRemover.RemoveAt, RequestMobStatusesAndHealsSystem.RequestFullHeal, SyncedFieldWriter.WriteNetworkId/WriteAbilityLoadout, CombatStatusBuffer.RemoveAt, PlayerNetworkBridge.WriteLookForViewers, PathGraph.Remove (возможно, задуманная идемпотентность). Тест `BowMotionTests.Asset_BowHandMovesLeftWithoutMovingTheStringHand` назван по прошлой правке, а не по правилу. Каждый случай сначала прочитать: где пропуск — нормальный исход, менять имя; где это скрытая ошибка — поведение.
 
 Все проверенные namespace соответствуют путям; AssemblyAccess без namespace — допустимый assembly-attribute файл. Shared не имеет обратных ссылок на Client/Server. Проблема навигации — плоские большие папки и обычные расчётные классы в Systems, а не массово неправильные пути.
 
@@ -450,6 +454,8 @@ AreNeighboursResident совпадает у meshing/path graph; очереди g
 **Сделать:** по спорным контрактам установить фактическое намерение, затем исправить код или текст в правильной задаче; синхронизировать зеркала и тематический HTML. Не выбирать старую документированную версию поведения автоматически. Длинные межфичевые объяснения убрать из кода в решения, оставить локальное почему.
 
 **Приёмка:** semantic сверка, agent/html checks; даты тестов не обновлять без прогона. Этот план не заменяет текущие правила и не утверждает новые решения.
+
+**Результат 2026-10-10.** Решение о призраке исправлено под код (экранный шум); исключение «вью читает форму и внешность из моста» записано до R08; «один store на процесс» → «на мир» в коде и voxel-world; устаревшие «плавания нет» и «ИИ ещё не выбирает цели» убраны. По правилу «в коде нет истории» из комментариев 191 файла убраны даты, вехи и история; `CreateM5Baseline`/`ApplyM5BaselineForAuthoring` → `CreateBaseline`/`ApplyBaselineForAuthoring`, мёртвое `InputCommand.IsJumpRequested` удалено. Компиляция чистая, EditMode 1966/1966 (2026-10-10). Найденные нарушения контракта `Try*` и тихие действия — вход части 1 R27.
 
 ### R29. Кодеки репликации из генератора исходников
 

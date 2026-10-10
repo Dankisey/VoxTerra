@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Базовый шаг M5 сохраняет детерминизм движения M4.</summary>
+    /// <summary>Общий шаг владельца сохраняет детерминизм движения.</summary>
     [TestFixture]
     public sealed class PlayerSimulationStepTests
     {
@@ -149,7 +149,7 @@ namespace _Project.Code.Tests.Movement
             const int MAX_CHARGES = 2;
             const float STAMINA = 60f;
 
-            CombatCatalogData catalog = CombatCatalogDefaults.CreateM5Baseline();
+            CombatCatalogData catalog = CombatCatalogDefaults.CreateBaseline();
             AbilityDefinition ability = null;
 
             try
@@ -409,8 +409,7 @@ namespace _Project.Code.Tests.Movement
 
         /// <remarks>
         /// Нажатие само по себе боевого режима не включает: пустой слот, откат и клик в чужое
-        /// действие — это промах мимо механики, а не бой. Раньше камера отбиралась на три
-        /// секунды за любое нажатие, включая заведомо невозможное.
+        /// действие — это промах мимо механики, а не бой.
         /// </remarks>
         [Test]
         public void Execute_AbilityThatCannotStart_LeavesTheCameraAlone()
@@ -460,9 +459,8 @@ namespace _Project.Code.Tests.Movement
         /// Толчок в воздухе не тормозится, а его вертикаль отрабатывается один раз.
         /// </summary>
         /// <remarks>
-        /// Это жалоба на скачок целиком. Раньше накопитель затухал каждый тик вместе
-        /// с вертикалью, поэтому подъём подкачивался заново весь полёт, а горизонталь
-        /// к апогею падала до трети: снаружи скачок увязал в воздухе.
+        /// Затухай накопитель каждый тик вместе с вертикалью, подъём подкачивался бы весь
+        /// полёт, а горизонталь к апогею падала бы до трети: скачок увязал бы в воздухе.
         /// </remarks>
         [Test]
         public void Execute_AirborneImpulse_KeepsItsHorizontalSpeedAndSpendsLiftOnce()

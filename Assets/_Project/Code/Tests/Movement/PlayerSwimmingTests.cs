@@ -66,7 +66,7 @@ namespace _Project.Code.Tests.Movement
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyBaselineForAuthoring();
             _climb = ScriptableObject.CreateInstance<ClimbSettings>();
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _world.MovementSettings.ApplyClimbForAuthoring(_climb);

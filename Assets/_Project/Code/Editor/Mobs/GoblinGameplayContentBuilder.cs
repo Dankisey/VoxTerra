@@ -27,7 +27,7 @@ namespace _Project.Code.Editor.Mobs
         private const float MOVEMENT_RADIUS = 0.28f;
         private const float MOVEMENT_HEIGHT = 1.32f;
         private const float SWIMMING_HITBOX_PIVOT_HEIGHT = 1.1f;
-        // Коробки гоблина по модели в позе покоя (замер 2026-10-07): торс и череп с рылом, без ушей.
+        // Коробки гоблина сняты с модели в позе покоя: торс и череп с рылом, без ушей.
         private static readonly BodyBox _torsoBox = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
         private static readonly BodyBox _headBox = new BodyBox(new float3(0f, 1.08f, 0.045f), new float3(0.54f, 0.54f, 0.54f));
         private const float ATTACK_WAIT_DISTANCE = 12f;

@@ -583,7 +583,6 @@ namespace _Project.Code.Tests.AI
             AssertPoint(decision.LookGoal, situation.TargetPosition);
         }
 
-        /// <remarks>Через своих не стреляют (пользователь 2026-10-08): торс закрыт — целится в открытую голову.</remarks>
         [Test]
         public void FriendCoversTheTorso_AimsAtTheOpenHead()
         {

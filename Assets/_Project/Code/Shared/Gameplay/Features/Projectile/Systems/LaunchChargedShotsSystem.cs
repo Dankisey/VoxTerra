@@ -139,7 +139,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
         /// <remarks>
         /// Стрелок стоит там, где его оставил шаг этой самой команды, — ровно там, где его
         /// видел владелец. Поза из истории на тике выпуска для него не годится: она снята
-        /// по команде, пришедшей раньше, и у идущего лучника уводила точку вылета назад.
+        /// по команде, пришедшей раньше, и у идущего лучника уводила бы точку вылета назад.
         /// </remarks>
         private GameEntity CreateShot(GameEntity source, ChargedShotCombatEffectData shot, float charge, int ordinal, uint releaseTick)
         {

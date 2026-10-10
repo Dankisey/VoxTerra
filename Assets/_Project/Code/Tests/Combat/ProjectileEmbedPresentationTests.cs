@@ -189,7 +189,7 @@ namespace _Project.Code.Tests.Combat
 
         private static MeshRenderer TorsoOf(CreatureBody body)
         {
-            // У прежнего торса верхняя часть была отдельной, новый единый торс привязан к тазу.
+            // Единый торс привязан к тазу; «Upper tunic» — верхняя часть раздельного торса.
             foreach (MeshRenderer part in body.Renderers)
             {
                 bool isTorso = part.name.Contains("Torso") || part.name == "Upper tunic";

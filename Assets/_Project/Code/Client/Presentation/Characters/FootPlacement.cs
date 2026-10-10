@@ -519,7 +519,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Длина растянутой ноги при подъёме на ступень: опорная держит опору внизу, переносимая тянется к уступу.</summary>
         /// <remarks>
         /// Видимых бедра и голени нет, поэтому ногу можно тянуть дальше кости: у всходящего на ступень всегда
-        /// есть опора. Правило пользователя от 2026-10-04.
+        /// есть опора.
         /// </remarks>
         private static float StretchedReachOf(in CharacterProportions body, CharacterAnimationSettings settings)
         {
@@ -753,7 +753,7 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Точка под поясом: корень, сдвинутый вдоль курса.</summary>
-        /// <remarks>Нулевое смещение — корень без операций: поворот нулевого вектора даёт минус ноль, а двуногий обязан шагать побитово как раньше.</remarks>
+        /// <remarks>Нулевое смещение — корень без операций: поворот нулевого вектора даёт минус ноль, а пояс двуногого обязан стоять побитово в корне.</remarks>
         private static float3 PairRootOf(float3 root, quaternion rotation, float forwardOffset)
         {
             if (forwardOffset == 0f)
@@ -1047,7 +1047,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Длина ноги для отрисовки стопы в этом кадре.</summary>
         /// <remarks>
-        /// Видимых бедра и голени нет, поэтому ногу можно тянуть дальше кости (правило пользователя от 2026-10-04):
+        /// Видимых бедра и голени нет, поэтому ногу можно тянуть дальше кости:
         /// стопа, оставшаяся на опоре ниже тела, держит опору, а стопа в переносе на уступ тянется к нему.
         /// В обычной ходьбе стопы на уровне тела, и предел — обычная длина ноги.
         /// </remarks>
@@ -1119,7 +1119,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Держит цель шага лапы в порядке вдоль тела: задняя не впереди передней и не ближе разведения.</summary>
         /// <remarks>
-        /// Правило пользователя от 2026-09-26. Сравнивается с тем, где соседняя лапа будет стоять, и только вдоль
+        /// Сравнивается с тем, где соседняя лапа будет стоять, и только вдоль
         /// курса. Зажата с двух сторон — побеждает запрет задней лапе обгонять переднюю.
         /// </remarks>
         private void KeepPawOrder(int leg, quaternion rotation, LegPairLayout[] pairs)
@@ -1370,7 +1370,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (isGateClosed)
                 return false;
 
-            // Упёршаяся нога пробивает потолок ног в воздухе: скольжение опорной лапы пользователь забраковал.
+            // Упёршаяся нога пробивает потолок ног в воздухе: опорная лапа не должна скользить.
             bool isAirFull = CountStepping() >= MaxLegsInAir() && isUrgent == false;
 
             if (isAirFull)

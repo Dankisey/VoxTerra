@@ -42,7 +42,7 @@ namespace _Project.Code.Tests.Navigation
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 

@@ -86,7 +86,7 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
-        /// <remarks>Волосы и шляпы не физичны и выходят за силуэт — решение пользователя от 2026-09-29.</remarks>
+        /// <remarks>Волосы и шляпы не физичны и выходят за силуэт.</remarks>
         [Test]
         public void Validate_WideAttachment_Passes()
         {

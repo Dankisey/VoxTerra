@@ -53,7 +53,7 @@ namespace _Project.Code.Tests.AI
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
             Assert.That(_wolf, Is.Not.Null, WOLF_PATH);
 
@@ -168,7 +168,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(math.distance(wolf.position.Value.xz, new float2(6.5f, 0.5f)), Is.LessThan(STOP_DISTANCE + 0.3f));
         }
 
-        /// <remarks>Отзыв КП3 2026-10-05: волк стоял у уступа в 2 блока, на который игрок залезает подтягиванием.</remarks>
+        /// <remarks>На уступ в 2 блока игрок залезает подтягиванием, и волк обязан попасть туда прыжком.</remarks>
         [Test]
         public void Wolf_JumpsOntoATwoBlockLedge()
         {
@@ -185,8 +185,8 @@ namespace _Project.Code.Tests.AI
         }
 
         /// <remarks>
-        /// Отзыв 2026-10-05: волк «подлетал сразу после подъёма». Цель на уступе — ближе торможения, и волк прыгал
-        /// на 15% скорости, не долетая; вскарабкавшись, он стоял на краю, по горизонтали ещё у отрыва, и прыгал снова.
+        /// Цель на уступе — ближе торможения: тормозя, волк прыгал бы на 15% скорости, не долетая, а вскарабкавшись,
+        /// стоял бы на краю, по горизонтали ещё у отрыва, и прыгал снова.
         /// </remarks>
         [TestCase(4.5f, CHASE_STOP_DISTANCE)]
         [TestCase(5.5f, CHASE_STOP_DISTANCE)]
@@ -217,8 +217,8 @@ namespace _Project.Code.Tests.AI
         }
 
         /// <remarks>
-        /// Отзыв 2026-10-05: волк цеплялся за угол стены. Точка поворота засчитывается за 0.35 м, а между боком волка
-        /// и стеной у неё 5 см: срезав поворот, он упирался в угол, полз вдоль стены и искал путь заново.
+        /// Точка поворота засчитывается за 0.35 м, а между боком волка и стеной у неё 5 см: срезав поворот,
+        /// он упирался бы в угол, полз вдоль стены и искал путь заново.
         /// </remarks>
         [TestCase(6.5f, 4.5f)]
         [TestCase(2.5f, 4.5f)]
@@ -240,8 +240,8 @@ namespace _Project.Code.Tests.AI
         }
 
         /// <remarks>
-        /// Отзыв 2026-10-05 со снимком: игрок на уступе в 2 блока прямо над волком, подпись «Chase · arrived · reaches goal».
-        /// «Дошёл» допускал 2 м по высоте, волк под игроком считал себя пришедшим и не прыгал.
+        /// Игрок на уступе в 2 блока прямо над волком. С допуском «дошёл» в 2 м по высоте волк под игроком
+        /// считал бы себя пришедшим и не прыгал.
         /// </remarks>
         [Test]
         public void GoalOnALedgeRightAbove_IsNotReachedFromBelow()
@@ -255,9 +255,8 @@ namespace _Project.Code.Tests.AI
         }
 
         /// <remarks>
-        /// Отзыв 2026-10-05: мышь «забагалась и крутилась в одной точке», хотя путь был. Мышь держит постоянную высоту
-        /// от места появления (высота над рельефом — шаг 10), и над низиной точки пути оказывались глубже допуска «на уровне»:
-        /// не засчитывались, а направление к точке прямо под мышью дёргалось каждый тик.
+        /// Мышь держит постоянную высоту от места появления, и над низиной точки пути оказываются глубже допуска
+        /// «на уровне»: незасчитанные, они дёргали бы направление к точке прямо под мышью каждый тик.
         /// </remarks>
         [Test]
         public void Bat_CrossesALowlandToAGoalBelowItsFlightHeight()
@@ -302,8 +301,8 @@ namespace _Project.Code.Tests.AI
         }
 
         /// <remarks>
-        /// Та же жалоба, что у отладочного водителя (журнал локомоции, 2026-09-29): у медленной цели существо
-        /// без разгона и зазора стартовало и вставало десятки раз в секунду. Цель идёт 1 м/с, 12 с.
+        /// Без разгона и зазора у медленной цели существо стартовало бы и вставало десятки раз в секунду.
+        /// Цель идёт 1 м/с, 12 с.
         /// </remarks>
         [Test]
         public void FollowingASlowlyWalkingTarget_DoesNotStutter()

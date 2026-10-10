@@ -51,7 +51,7 @@ namespace _Project.Code.Tests.Combat
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyBaselineForAuthoring();
             _catalog.ApplyDefinitionsForAuthoring(WithSmokeOfTestLengths(_catalog.Definitions));
             _attackTick = ActiveStartOf(ATTACK_STARTED_AT_TICK);
             _systems = new Systems();
@@ -108,8 +108,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Видимость удара смотрится от глаз, как у способностей. Из ступней луч упирался в саму ступеньку,
-        /// стоило атакующему подойти к уступу вплотную, и цель наверху была неуязвима для клинка, который
+        /// Видимость удара смотрится от глаз, как у способностей. Из ступней луч упирался бы в саму ступеньку,
+        /// стоит атакующему подойти к уступу вплотную, и цель наверху была бы неуязвима для клинка, который
         /// её явно задевает.
         /// </remarks>
         [Test]

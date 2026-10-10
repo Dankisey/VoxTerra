@@ -44,7 +44,7 @@ namespace _Project.Code.Tests.Movement
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _world.MovementSettings.ApplySwimForAuthoring(_swim);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _species = MobSpeciesDefinition.Create(WOLF_SPECIES_ID, FindBite(_catalog.Definitions));
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);

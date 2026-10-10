@@ -46,7 +46,7 @@ namespace _Project.Code.Editor.Mobs
             CharacterAnimationSettings animation = ContentAssetStore.LoadRequired<CharacterAnimationSettings>(ANIMATION_PATH, GOBLIN_DEPENDENCY);
             GameObject model = CreateRig();
             Mesh head = SaveMesh(GoblinVoxelParts.Head(), "Head");
-            // Сохраняем GUID бывшего верхнего торса; нижняя одежда и шея теперь входят в этот меш.
+            // Имя файла UpperTunic держит GUID ассета; в меш входит весь торс с нижней одеждой и шеей.
             Mesh torso = SaveMesh(GoblinVoxelParts.Torso(), "UpperTunic");
             Mesh hand = SaveMesh(GoblinVoxelParts.Hand(), "Hand");
             Mesh boot = SaveMesh(GoblinVoxelParts.Boot(), "Boot");

@@ -250,7 +250,7 @@ namespace _Project.Code.Editor.Content
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            // Сохранение пересериализует installer без прежних прямых ссылок на конфиги.
+            // Сохранение пересериализует installer, чтобы в сцене не остались прямые ссылки на конфиги.
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 

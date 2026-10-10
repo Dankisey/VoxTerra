@@ -67,7 +67,7 @@ namespace _Project.Code.Tests.Movement
             _climb = ScriptableObject.CreateInstance<ClimbSettings>();
             _world.MovementSettings.ApplyClimbForAuthoring(_climb);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _goblin = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
             Assert.That(_goblin, Is.Not.Null, GOBLIN_PATH);
             _settings = ScriptableObject.CreateInstance<MobSettings>();

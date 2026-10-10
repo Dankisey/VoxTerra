@@ -17,11 +17,11 @@ namespace _Project.Code.Shared.Combat
         public CombatAimParams Aim => _aim;
         public CombatCatalogData Definitions => _definitions;
 
-        [ContextMenu("Apply M5 Baseline")]
-        public void ApplyM5BaselineForAuthoring()
+        [ContextMenu("Apply Baseline")]
+        public void ApplyBaselineForAuthoring()
         {
             _aim = CombatAimParams.Default;
-            _definitions = CombatCatalogDefaults.CreateM5Baseline();
+            _definitions = CombatCatalogDefaults.CreateBaseline();
         }
 
         /// <summary>Подменяет весь блок definition. Только для авторинга и тестов.</summary>

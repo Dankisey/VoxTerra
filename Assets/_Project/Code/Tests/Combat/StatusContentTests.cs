@@ -3,11 +3,11 @@ using NUnit.Framework;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Перенос стартового контента в статусы: числа и сроки те же, что были у мгновенных эффектов.</summary>
+    /// <summary>Стартовый контент в статусах: числа и сроки способностей и ловушки.</summary>
     /// <remarks>
-    /// Каждая способность теперь накладывает статус, а число лежит в его длящемся эффекте. Тест
-    /// сверяет итог с прежними числами напрямую — переписанный контент не имеет права поменять
-    /// ни одной длительности или множителя.
+    /// Каждая способность накладывает статус, а число лежит в его длящемся эффекте. Тест
+    /// сверяет итог с ожидаемыми числами напрямую — пересобранный контент не имеет права
+    /// незаметно поменять ни одной длительности или множителя.
     /// </remarks>
     [TestFixture]
     public sealed class StatusContentTests
@@ -42,7 +42,7 @@ namespace _Project.Code.Tests.Combat
         [SetUp]
         public void SetUp()
         {
-            _content = CombatCatalogDefaults.CreateM5Baseline();
+            _content = CombatCatalogDefaults.CreateBaseline();
         }
 
         [Test]
@@ -110,10 +110,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(MultiplierOf(slow, CombatStatKind.MoveSpeed), Is.EqualTo(TRAP_SLOW_MULTIPLIER));
         }
 
-        /// <remarks>
-        /// Зона разделила эффекты на вход и пребывание (план 12, шаг 2). Ловушка обязана бить
-        /// и замедлять по периоду, как раньше, и ничего не делать отдельно при входе.
-        /// </remarks>
         [Test]
         public void Trap_HitsAndSlowsWhileInsideAndDoesNothingOnEntry()
         {

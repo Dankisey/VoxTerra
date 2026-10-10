@@ -36,7 +36,7 @@ namespace _Project.Code.Tests.AI
         public void SetUp()
         {
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _shield = MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions);
             _wolf = MobBehaviourDefaults.CreateWolf(_shield);
             _brain = new MobBrain();

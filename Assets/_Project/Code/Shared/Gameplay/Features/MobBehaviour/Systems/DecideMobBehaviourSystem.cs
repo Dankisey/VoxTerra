@@ -136,7 +136,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 return;
             }
 
-            // Короткое чутьё (пользователь 2026-10-05): только что потерянного за углом врага существо ещё знает,
+            // Короткое чутьё: только что потерянного за углом врага существо ещё знает,
             // где он на самом деле. Срок забывания считается от взгляда, а не от чутья.
             bool isStillTracked = ticksUnseen <= (uint)behaviour.TrackLostTargetTicks && hunted.hasPosition;
 
@@ -146,7 +146,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
         /// <remarks>
         /// Отметка удара не истекает; преследование невидимого нападавшего использует только свежую известную
-        /// точку, прежний предел погони и игнор недостижимого. Из пригодных выбирает ближайшую точку.
+        /// точку, обычный предел погони и игнор недостижимого. Из пригодных выбирает ближайшую точку.
         /// </remarks>
         private bool TryRememberAttacker(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
@@ -259,7 +259,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         }
 
         /// <remarks>
-        /// Провокация (пользователь 2026-10-08): удар или оповещение стаи о нейтральном обидчике делает его врагом
+        /// Провокация: удар или оповещение стаи о нейтральном обидчике делает его врагом
         /// и без вражды фракций; союзника и себя — нет.
         /// </remarks>
         private static bool IsHostile(GameEntity mob, GameEntity other, bool isProvoked)

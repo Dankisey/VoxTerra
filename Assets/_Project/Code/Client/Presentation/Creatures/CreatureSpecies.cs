@@ -7,9 +7,8 @@ namespace _Project.Code.Client.Presentation.Creatures
 {
     /// <summary>Вид существа глазами отображения: арматура, части, походки и взмахи крыльев.</summary>
     /// <remarks>
-    /// В клиенте, потому что в M6 существо локальное. Серверные числа мобов M7 лягут в свой ассет
-    /// в <c>Shared</c>, а этот останется картинкой. Настройки анимации свои: шагатель читает только
-    /// ноги, а ноги у зверя другие.
+    /// В клиенте, потому что это только картинка: серверные числа мобов живут в своём ассете
+    /// в <c>Shared</c>. Настройки анимации свои: шагатель читает только ноги, а ноги у зверя другие.
     /// </remarks>
     [CreateAssetMenu(fileName = "CreatureSpecies", menuName = "CubePG/Creatures/Creature Species")]
     public sealed class CreatureSpecies : ScriptableObject

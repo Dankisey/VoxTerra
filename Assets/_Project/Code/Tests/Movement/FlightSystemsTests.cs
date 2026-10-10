@@ -45,7 +45,7 @@ namespace _Project.Code.Tests.Movement
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             CombatActionDefinition bite = FindBite(_catalog.Definitions);
             _species = MobSpeciesDefinition.Create(BAT_SPECIES_ID, bite);
             _species.ApplyBodyForAuthoring(BODY_RADIUS, BODY_HEIGHT);

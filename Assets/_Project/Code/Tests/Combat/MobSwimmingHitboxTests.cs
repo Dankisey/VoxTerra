@@ -44,7 +44,7 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _goblin = Load(GOBLIN_PATH);
             _settings.AddSpeciesForAuthoring(_goblin);
             _settings.AddSpeciesForAuthoring(Load(WOLF_PATH));

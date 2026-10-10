@@ -77,7 +77,7 @@ namespace _Project.Code.Shared.Combat
         public float Gravity => _gravity;
 
         /// <summary>Сколько метров снаряд летит прямо, прежде чем на него начнёт действовать тяжесть.</summary>
-        /// <remarks>Как у луков BotW (пользователь, 2026-10-08): в пределах этой дальности стрела приходит точно в перекрестие.</remarks>
+        /// <remarks>Как у луков BotW: в пределах этой дальности стрела приходит точно в перекрестие.</remarks>
         public float StraightDistance => _straightDistance;
         public float Radius => _radius;
         public int LifetimeTicks => _lifetimeTicks;

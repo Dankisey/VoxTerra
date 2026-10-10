@@ -17,7 +17,7 @@ namespace _Project.Code.Editor.Combat
         [MenuItem("CubePG/Combat/Rebuild Combat Content")]
         public static void Rebuild()
         {
-            CombatCatalogData definitions = CombatCatalogDefaults.CreateM5Baseline();
+            CombatCatalogData definitions = CombatCatalogDefaults.CreateBaseline();
             CombatContentWriter writer = new CombatContentWriter(ROOT, CATALOG_PATH);
 
             if (writer.TryWrite(definitions))

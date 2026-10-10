@@ -160,7 +160,7 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindExecutionOrder<ActionVisualPresentationService>(ACTION_VISUALS_ORDER);
         }
 
-        /// <remarks>Существа M6 живут только у клиента, и гоняет их отладочный водитель до ИИ в M7.</remarks>
+        /// <remarks>Отладочный водитель — клиентский инструмент проверки походок глазами; в симуляции и сети его существ нет.</remarks>
         private void BindCreatures()
         {
             Container.Bind<CreatureAssembler>()

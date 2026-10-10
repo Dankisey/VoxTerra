@@ -34,7 +34,7 @@ namespace _Project.Code.Tests.Movement
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _world.MovementSettings.ApplySwimForAuthoring(_swim);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyBaselineForAuthoring();
 
             _systems = new Systems();
             _systems.Add(new UpdateBreathSystem(_world.Contexts, _world, _world.MovementSettings, _catalog));

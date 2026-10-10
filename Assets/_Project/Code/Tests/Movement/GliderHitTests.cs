@@ -11,7 +11,7 @@ using UnityEditor;
 namespace _Project.Code.Tests.Movement
 {
     /// <summary>Прямой урон по раскрытому планеру тиком позже прерывает пилота эффектами из GlideSettings.</summary>
-    /// <remarks>Отзыв 2026-10-07: попадание по планеристу ничего не меняло. Прерывание само складывает планер в шаге владельца.</remarks>
+    /// <remarks>Прерывание само складывает планер в шаге владельца.</remarks>
     [TestFixture]
     public sealed class GliderHitTests
     {

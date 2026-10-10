@@ -67,8 +67,8 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </summary>
         /// <remarks>
         /// <see cref="TryFindGround"/> берёт первый твёрдый блок сверху: у стены, где начало поиска уже в стене,
-        /// «полом» становился верх стены в 2 блока или грань блока в толще стены в 3, и зверь закидывал туда пояс
-        /// с лапами (отзыв КП3 2026-10-05). Сама <see cref="TryFindGround"/> остаётся прежней: на неё опираются стопы
+        /// «полом» становится верх стены в 2 блока или грань блока в толще стены в 3, и зверь закидывает туда пояс
+        /// с лапами. Сама <see cref="TryFindGround"/> нужна как есть: на неё опираются стопы
         /// и проверки, начинающие поиск от бедра.
         /// </remarks>
         public static bool TryFindStandableGround(IWorld world, float3 point, float probeUp, float probeDown, out float groundHeight)
@@ -312,8 +312,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Работает ли походка на пределе вылета ноги: шаг такой длинный, какой нога вообще позволяет.</summary>
         /// <remarks>
-        /// Спрашивать надо про вылет, а не про потолок частоты: после починки периода потолок на беге не
-        /// срабатывает, а нога по-прежнему вытянута. На этом стоят обе широкие раскладки — боковая и диагональная.
+        /// Спрашивать надо про вылет, а не про потолок частоты: потолок на беге не срабатывает,
+        /// а нога всё равно вытянута. На этом стоят обе широкие раскладки — боковая и диагональная.
         /// </remarks>
         public static bool IsGaitAtReachLimit(
             float speed,
@@ -421,7 +421,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return joint + offset / distance * maxDistance;
         }
 
-        /// <summary>Опускает точку под сустав: правило пользователя — ноги всегда ниже тела, безусловно и последним.</summary>
+        /// <summary>Опускает точку под сустав: ноги всегда ниже тела, безусловно и последним.</summary>
         public static float3 BelowJoint(float3 point, float jointHeight, float clearance)
         {
             point.y = math.min(point.y, jointHeight - clearance);

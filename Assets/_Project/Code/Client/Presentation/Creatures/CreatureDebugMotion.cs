@@ -6,7 +6,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 {
     /// <summary>Движение существа у отладочного водителя: куда оно хочет в режиме, как поворачивает и держится за землю.</summary>
     /// <remarks>
-    /// Подставка для глаз, а не симуляция: существо в M6 живёт только у клиента, поэтому шаг
+    /// Подставка для глаз, а не симуляция: существо водителя живёт только у клиента, поэтому шаг
     /// кадровый и столкновений у тела нет. Всерьёз взяты две вещи, без которых походку не проверить:
     /// уступ выше <see cref="CreatureDebugSettings.MaxStepUp"/> и обрыв глубже
     /// <see cref="CreatureDebugSettings.MaxStepDown"/> останавливают существо, а высоту корпус
@@ -256,7 +256,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <summary>Доля скорости при взгляде под углом к цели: косинус угла, но не меньше остатка на разворот.</summary>
-        /// <remarks>Существо, которому надо назад, почти стоит и разворачивается на месте, а не описывает петлю — так просил пользователь.</remarks>
+        /// <remarks>Существо, которому надо назад, почти стоит и разворачивается на месте, а не описывает петлю.</remarks>
         private float AlignedShareOf(float3 direction, float turningShare)
         {
             float alignment = math.dot(ForwardOf(_yaw), direction);

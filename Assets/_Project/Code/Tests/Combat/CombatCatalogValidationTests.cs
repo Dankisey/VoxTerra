@@ -31,9 +31,9 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void Validate_M5Baseline_Passes()
+        public void Validate_Baseline_Passes()
         {
-            Assert.That(CombatCatalogValidator.TryValidate(CombatCatalogDefaults.CreateM5Baseline(), CombatAimParams.Default, _errors), Is.True, JoinErrors());
+            Assert.That(CombatCatalogValidator.TryValidate(CombatCatalogDefaults.CreateBaseline(), CombatAimParams.Default, _errors), Is.True, JoinErrors());
         }
 
         [Test]
@@ -67,8 +67,7 @@ namespace _Project.Code.Tests.Combat
 
         /// <remarks>
         /// Ссылка есть, но её ассет не перечислен в каталоге — то есть для сети он
-        /// не существует. Раньше эту же поломку изображали выдуманным номером стата,
-        /// но номеров в конфигах больше нет, а дыра осталась той же.
+        /// не существует.
         /// </remarks>
         [Test]
         public void Validate_ReferenceOutsideCatalog_Fails()
@@ -92,7 +91,7 @@ namespace _Project.Code.Tests.Combat
         /// <remarks>
         /// Зона, которую ставит эффект, живёт по тому же правилу, что стат и статус: нет её
         /// в списках каталога — сервер не найдёт её по номеру, и ловушка упадёт впустую.
-        /// Раньше проверялось только, что ссылка заполнена.
+        /// Заполненной ссылки для этого мало.
         /// </remarks>
         [Test]
         public void Validate_SpawnedZoneOutsideCatalog_Fails()
@@ -159,8 +158,8 @@ namespace _Project.Code.Tests.Combat
 
         /// <remarks>
         /// Объём выбирает цели для любых эффектов, а не только для урона: у способности
-        /// с одним толчком объём нулевого радиуса молча не найдёт никого. Раньше фигуре объёма
-        /// отдавали пустой список эффектов, а размеры мерились только при уроне — то есть никогда.
+        /// с одним толчком объём нулевого радиуса молча не найдёт никого. Поэтому размеры
+        /// объёма проверяются и без эффектов урона.
         /// </remarks>
         [Test]
         public void Validate_TargetingVolumeOfZeroRadius_FailsWithoutDamageEffects()

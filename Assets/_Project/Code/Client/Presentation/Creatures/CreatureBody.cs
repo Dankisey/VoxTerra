@@ -11,8 +11,8 @@ namespace _Project.Code.Client.Presentation.Creatures
 {
     /// <summary>Собранное существо на экране: объект, его арматура, шагатель его ног и крылья, если они есть.</summary>
     /// <remarks>
-    /// Не <c>MonoBehaviour</c>: логики нет, а владеет им создатель — сейчас отладочный водитель,
-    /// в M7 реестр мобов. Корень — ступни существа, как у игрока; кости правит <see cref="CreaturePoser"/>.
+    /// Не <c>MonoBehaviour</c>: логики нет, а владеет им создатель — отображение моба или отладочный
+    /// водитель. Корень — ступни существа, как у игрока; кости правит <see cref="CreaturePoser"/>.
     /// </remarks>
     public sealed class CreatureBody
     {

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Creatures
 {
     /// <summary>Настройки отладочного водителя существ: кого он спавнит и как гоняет.</summary>
-    /// <remarks>Скорости — точки проверки походок, а не игровые скорости существ: те появятся у мобов M7.</remarks>
+    /// <remarks>Скорости — точки проверки походок, а не игровые скорости существ: те задаются у мобов.</remarks>
     [CreateAssetMenu(fileName = "CreatureDebugSettings", menuName = "CubePG/Creatures/Creature Debug Settings")]
     public sealed class CreatureDebugSettings : ScriptableObject
     {

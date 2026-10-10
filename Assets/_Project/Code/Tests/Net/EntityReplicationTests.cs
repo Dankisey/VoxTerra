@@ -49,7 +49,7 @@ namespace _Project.Code.Tests.Net
             _server = new Contexts().game;
             _client = new Contexts().game;
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _replicated = ReplicatedComponentCatalog.Game;
             _packet = new ReplicationWriter();
         }

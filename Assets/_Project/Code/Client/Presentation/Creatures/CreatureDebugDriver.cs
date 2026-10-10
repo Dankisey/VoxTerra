@@ -15,9 +15,9 @@ namespace _Project.Code.Client.Presentation.Creatures
 {
     /// <summary>Отладочный водитель: спавнит существо рядом с игроком и гоняет его по миру без ИИ.</summary>
     /// <remarks>
-    /// Способ принять походку глазами до ИИ вехи M7, поэтому живёт в обычной сборке, а не в редакторе.
+    /// Способ проверить походку глазами в игре, поэтому живёт в обычной сборке, а не в редакторе.
     /// F11 — следующий вид, после последнего существо убирается; F12 — следующий режим; минус и равно —
-    /// скорость. Существо только у этого клиента: в симуляции и сети его нет — это граница вехи.
+    /// скорость. Существо только у этого клиента: в симуляции и сети его нет.
     /// </remarks>
     public sealed class CreatureDebugDriver : IInitializable, ITickable, ILateTickable, IDisposable
     {
@@ -92,7 +92,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             if (_body == null)
                 return;
 
-            // Крылатое в M6 не садится: оно всегда в воздухе, а ходячее — всегда на земле.
+            // Крылатое у водителя не садится: оно всегда в воздухе, а ходячее — всегда на земле.
             bool isGrounded = _motion.IsFlying == false;
 
             CreaturePoser.Pose(_body, isGrounded, Time.deltaTime, _world);

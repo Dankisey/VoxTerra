@@ -141,14 +141,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Длина ноги для анимации: предел от таза до щиколотки долей высоты таза. Из неё выводится шаг.</summary>
         public float LegReachShare => _legReachShare;
 
-        /// <summary>Насколько ниже таза обязана оставаться щиколотка — правило пользователя, безусловно.</summary>
+        /// <summary>Насколько ниже таза обязана оставаться щиколотка, безусловно.</summary>
         public float FootClearanceShare => _footClearanceShare;
 
         /// <summary>Потолок частоты шагов, а не желаемая частота: частота выводится из скорости и длины шага.</summary>
         /// <remarks>
         /// По скорости он не срабатывает ни у одного вида. Работает на разворотах: угловой период — два предела
         /// поворота стопы на скорость разворота, и у игрока, который крутит корпус за камерой на 720°/с, без потолка
-        /// вышло бы 24 шага в секунду. Замер 2026-09-28 — в <c>locomotion-debug-log.md</c>.
+        /// вышло бы 24 шага в секунду. Замер — в <c>locomotion-debug-log.md</c>.
         /// </remarks>
         public float MaxStepsPerSecond => _maxStepsPerSecond;
 

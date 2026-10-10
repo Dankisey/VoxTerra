@@ -52,7 +52,7 @@ namespace _Project.Code.Tests.AI
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
             _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBaselineAction(WOLF_BITE_NAME));
             _species.ApplyBehaviourForAuthoring(_behaviour);
@@ -199,7 +199,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.hasMobTarget, Is.False);
         }
 
-        /// <remarks>Провокация (пользователь 2026-10-08): попавший нейтрал — враг, пока существо его помнит.</remarks>
+        /// <remarks>Попавший нейтрал — враг, пока существо его помнит.</remarks>
         [Test]
         public void DamageFromANeutralFaction_ProvokesTheVictim()
         {

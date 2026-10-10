@@ -242,7 +242,7 @@ namespace _Project.Code.Tests.Movement
 
             try
             {
-                catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+                catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
                 species.ApplyPersonalSpaceForAuthoring(spaceRadius);
                 MobEntityFactory factory = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), catalog, mobSettings);
                 GameEntity mob = factory.Create(species, MobSpawn.At(MovementTestWorld.GroundPosition(CENTER, CENTER), 0f));
@@ -278,7 +278,7 @@ namespace _Project.Code.Tests.Movement
 
             try
             {
-                catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+                catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
                 CombatActionDefinition attack = catalog.Definitions.ActionById((ushort)CombatActionId.CreatureAttack);
                 species = MobSpeciesDefinition.Create(SPECIES_ID, attack);
                 behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions));

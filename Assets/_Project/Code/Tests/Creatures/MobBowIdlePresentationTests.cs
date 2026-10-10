@@ -92,7 +92,7 @@ namespace _Project.Code.Tests.Creatures
         [Test]
         public void DrawnBow_HeadLooksAtTheTarget_WhileTheBowFollowsTheLeadPoint()
         {
-            // Цель сбоку, упреждение по курсу тела и выше: прежняя голова смотрела по курсу и вверх по дуге.
+            // Цель сбоку, упреждение по курсу тела и выше: голова смотрит на цель, а не по курсу и вверх по дуге.
             float3 target = new float3(4f, 1.4f, 10f);
             float3 lead = new float3(0f, 3f, 12f);
             CombatActionState drawing = new CombatActionState

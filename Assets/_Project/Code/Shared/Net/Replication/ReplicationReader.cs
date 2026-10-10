@@ -50,7 +50,6 @@ namespace _Project.Code.Shared.Net.Replication
             return ReadLittleEndian(UINT64_SIZE);
         }
 
-        /// <remarks>Любой ненулевой байт — true, как и у прежнего кодека на отражении.</remarks>
         public bool ReadBool()
         {
             return ReadByte() != FALSE_BYTE;

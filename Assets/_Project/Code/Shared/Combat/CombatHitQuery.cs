@@ -366,7 +366,7 @@ namespace _Project.Code.Shared.Combat
             return math.lengthsq(local - closest) <= radius * radius;
         }
 
-        /// <remarks>Капсула удара вертикальна: круг по горизонтали и перекрытие по высоте, как у прежних целей.</remarks>
+        /// <remarks>Капсула удара вертикальна: круг по горизонтали и перекрытие по высоте.</remarks>
         private static bool CapsuleTouchesBox(CombatHitShape capsule, CombatHitShape box)
         {
             if (OverlapsBoxHeight(capsule, box) == false)

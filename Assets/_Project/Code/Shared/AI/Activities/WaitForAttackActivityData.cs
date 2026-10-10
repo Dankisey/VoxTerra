@@ -52,7 +52,7 @@ namespace _Project.Code.Shared.AI.Activities
 
             float3 goal = situation.TargetPosition + EnemySideFinder.DirectionOf(situation) * waitDistance;
 
-            // Летуну высоту задаёт враг: своя высота как цель поднимала мышь на надбавку тела за каждый путь (отзыв 2026-10-07).
+            // Летуну высоту задаёт враг: своя высота как цель поднимает мышь на надбавку тела за каждый путь.
             goal.y = situation.IsFlying ? waitHeight : situation.Position.y;
             bool isRetreating = distance < waitDistance;
 

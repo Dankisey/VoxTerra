@@ -14,9 +14,8 @@ namespace _Project.Code.Tests.Movement
 {
     /// <summary>Толчок сносит существо и на бегу: направление ходьбы его не стирает.</summary>
     /// <remarks>
-    /// Регрессия M7: толчок ложился в скорость один раз, а следующий тик ходьба перезаписывала горизонталь —
-    /// бегущего волколака пинок не сдвигал вовсе. Теперь, как у игрока, толчок копится в <c>PendingImpulse</c>,
-    /// прибавляется поверх ходьбы каждый тик и гаснет на земле.
+    /// Положенный в скорость один раз, толчок стирался бы ходьбой следующего тика. Поэтому, как у игрока,
+    /// он копится в <c>PendingImpulse</c>, прибавляется поверх ходьбы каждый тик и гаснет на земле.
     /// </remarks>
     [TestFixture]
     public sealed class MobKnockbackTests
@@ -37,7 +36,7 @@ namespace _Project.Code.Tests.Movement
         {
             _world = new MovementTestWorld();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 

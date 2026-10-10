@@ -13,7 +13,7 @@ namespace _Project.Code.Tests.Combat
 {
     /// <summary>Одно правило вылета для всех стрелков: со стороны лука, прямо в точку прицела, дальше обычная тяжесть.</summary>
     /// <remarks>
-    /// Решение пользователя 2026-10-07: автоматической поправки на дальность у вылета нет ни у кого.
+    /// Автоматической поправки на дальность у вылета нет ни у кого.
     /// Упреждение и навес существа — забота его прицела (<c>AimMobRangedAttacksSystem</c>), а не физики снаряда.
     /// </remarks>
     [TestFixture]
@@ -38,7 +38,7 @@ namespace _Project.Code.Tests.Combat
         private const int MAX_FLIGHT_TICKS = 90;
 
         /// <summary>Середина кистей на полном натяжении от точки груди, в осях прицела (вправо, вверх, вперёд), м.</summary>
-        /// <remarks>Снято с позы лука 2026-10-07 (<c>BowLaunchOffsetMeasurementTests</c>).</remarks>
+        /// <remarks>Снято с позы лука (<c>BowLaunchOffsetMeasurementTests</c>).</remarks>
         private static readonly float3 _measuredBowSide = new float3(0.421f, -0.209f, 0.305f);
 
         private static readonly float3 _shoulderCamera = new float3(0.75f, 1.48f, -2f);
@@ -54,7 +54,7 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)RELEASE_TICK);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyBaselineForAuthoring();
             _arrow = _catalog.Definitions.ProjectileById(ARROW_ID);
             _shot = ShotOf(_catalog.Definitions.BowWeaponById(BOW_WEAPON_ID).Shot);
         }

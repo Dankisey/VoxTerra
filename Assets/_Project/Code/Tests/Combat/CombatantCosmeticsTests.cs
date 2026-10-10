@@ -16,7 +16,7 @@ namespace _Project.Code.Tests.Combat
     /// <summary>Косметика бойца — обводка и полоска здоровья — решается по компонентам и одинакова для игрока и существа.</summary>
     /// <remarks>
     /// Проверяется на зеркале клиента, а не на серверной сущности: компоненты в него кладёт репликатор,
-    /// и именно там раньше пропадала обводка метки у существа и полоска здоровья у игрока. Существо
+    /// и обводка метки у существа и полоска здоровья у игрока держатся только на них. Существо
     /// собирает та же фабрика, что у сервера, статусы и здоровье — из настоящего стартового каталога.
     /// </remarks>
     [TestFixture]
@@ -49,7 +49,7 @@ namespace _Project.Code.Tests.Combat
             _server = new Contexts();
             _client = new Contexts().game;
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBaselineAction(WOLF_BITE_NAME));
             _networkIds = new NetworkIdAllocator(_server);
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
@@ -73,7 +73,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        /// <remarks>Так это и сломалось: метка на существе ставилась, а обводки не было.</remarks>
         [Test]
         public void MarkedMob_ShowsTheMarkOutline_OnTheClientMirror()
         {
@@ -111,7 +110,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(outline, Is.EqualTo(CombatantOutline.Invulnerable));
         }
 
-        /// <remarks>Так это и сломалось: полоска здоровья была только у существ.</remarks>
         [Test]
         public void HitPlayer_ShowsTheHealthBar_AndItFadesAfterItsTime()
         {

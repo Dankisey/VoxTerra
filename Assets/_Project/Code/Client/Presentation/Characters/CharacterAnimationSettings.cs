@@ -5,7 +5,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// <summary>Настройки процедурной анимации персонажа, разложенные по четырём частям тела.</summary>
     /// <remarks>
     /// Сам ассет чисел не держит, он называет четыре других: восемьдесят полей в одном списке
-    /// были нечитаемы. Точка внедрения при этом одна — код спрашивает нужную часть:
+    /// нечитаемы. Точка внедрения при этом одна — код спрашивает нужную часть:
     /// <c>settings.Legs.MaxStepsPerSecond</c>. Причины чисел — в <c>locomotion-debug-log.md</c>.
     /// </remarks>
     [CreateAssetMenu(fileName = "CharacterAnimationSettings", menuName = "CubePG/Characters/Animation/Character Animation")]

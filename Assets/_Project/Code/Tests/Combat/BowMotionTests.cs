@@ -32,7 +32,7 @@ namespace _Project.Code.Tests.Combat
         /// <summary>Насколько далеко вперёд обязана быть вынесена рука с луком.</summary>
         private const float MIN_BOW_HAND_FORWARD = 0.3f;
 
-        /// <summary>Новая граница кисти с луком после пользовательской правки влево.</summary>
+        /// <summary>Наибольшее горизонтальное смещение кисти с луком.</summary>
         private const float MAX_BOW_HAND_HORIZONTAL = 0.45f;
 
         private static readonly CombatActionPhase[] PHASES =
@@ -252,7 +252,7 @@ namespace _Project.Code.Tests.Combat
 
         /// <remarks>
         /// Кисть с луком сдвинута влево, а авторская точка тянущей кисти остаётся на месте.
-        /// Тянущая кисть по-прежнему обязана быть левее кисти с луком: эта линия ведёт
+        /// Тянущая кисть обязана быть левее кисти с луком: эта линия ведёт
         /// стрелу от персонажа слева к центру прицела.
         /// </remarks>
         [Test]

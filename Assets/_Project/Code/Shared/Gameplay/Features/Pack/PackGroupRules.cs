@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack
 
         /// <remarks>
         /// Провокация делает обидчика врагом для цели и очереди, но не для состава (<see cref="CanShare"/>):
-        /// ссора двух соседей по стае остаётся дуэлью, стая не делится и не мстит своему (пользователь 2026-10-08).
+        /// ссора двух соседей по стае остаётся дуэлью, стая не делится и не мстит своему.
         /// </remarks>
         public static bool IsHostile(GameEntity source, GameEntity target, IPackGroupRelations relations)
         {

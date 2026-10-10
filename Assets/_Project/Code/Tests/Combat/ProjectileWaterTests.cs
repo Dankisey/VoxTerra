@@ -45,7 +45,7 @@ namespace _Project.Code.Tests.Combat
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyBaselineForAuthoring();
             _arrow = _catalog.Definitions.ProjectileById(ARROW_ID).WithRestTicks(0);
             _world = new WaterWorld();
         }

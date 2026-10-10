@@ -53,7 +53,7 @@ namespace _Project.Code.Tests.AI
 
         public MobTestScene(int seed)
         {
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _wolf = TestSpeciesFrom(WOLF_PATH);
             _bat = TestSpeciesFrom(BAT_PATH);
             _settings.AddSpeciesForAuthoring(_wolf);

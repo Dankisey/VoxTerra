@@ -201,7 +201,7 @@ namespace _Project.Code.Tests.Movement
         public void OnTheWall_AttackPressStartsNoAction()
         {
             PlaceWall(ENDLESS_WALL_HEIGHT);
-            CombatCatalogData catalog = CombatCatalogDefaults.CreateM5Baseline();
+            CombatCatalogData catalog = CombatCatalogDefaults.CreateBaseline();
             MeleeWeaponDefinition katana = catalog.MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));

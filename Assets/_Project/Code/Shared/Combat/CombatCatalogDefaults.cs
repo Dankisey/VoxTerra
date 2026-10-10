@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Стартовый боевой контент M5. Числа живут здесь, ассеты производны от них.</summary>
+    /// <summary>Стартовый боевой контент. Числа живут здесь, ассеты производны от них.</summary>
     /// <remarks>
     /// <b>Числа живут в коде, а ассет остаётся производным.</b> Тогда переезд, переименование
     /// или дробление ассетов не теряет ни одного определения: файлы собираются заново
@@ -58,7 +58,6 @@ namespace _Project.Code.Shared.Combat
         /// <remarks>
         /// Статусы способностей хранятся по источнику: очистка отличает свой бафф от чужого только
         /// по нему, а общий слот стёр бы источник, и второе дыхание сняло бы собственный клич.
-        /// Один экземпляр на источник — как прежний модификатор с ключом по источнику.
         /// </remarks>
         private const int SINGLE_SOURCE_INSTANCE = 1;
 
@@ -102,10 +101,9 @@ namespace _Project.Code.Shared.Combat
         private const int GOBLIN_MAX_LEAD_TICKS = 60;
 
         /// <remarks>
-        /// <b>Укус рядового зверя — «приятная зачистка», а не дуэль</b> (решение по телеграфам, план 11).
+        /// <b>Укус рядового зверя — «приятная зачистка», а не дуэль.</b>
         /// Замах в 12 тиков — две пятых секунды — читается намерением без поправки на пинг; длинная
-        /// фиксация даёт паузу между укусами, пока у зверя нет поведения: без неё отладочный водитель
-        /// кусал бы раз в секунду. Досягаемость считается от ступней зверя: морда у четвероногого
+        /// фиксация даёт паузу между укусами. Досягаемость считается от ступней зверя: морда у четвероногого
         /// выдаётся на метр вперёд корня, и конус накрывает чуть дальше неё.
         /// </remarks>
         private const int WOLF_BITE_WINDUP_TICKS = 12;
@@ -140,7 +138,6 @@ namespace _Project.Code.Shared.Combat
         /// длинная фиксация».</b> Импакт берётся из контраста скоростей, а не из длины удара,
         /// и фиксация, держащая финальную позу, продаёт вес. Ориентир при 30 Гц — расхожий
         /// для ближнего боя: лёгкий удар 20–35 кадров, окно продолжения примерно на 70% хвоста.
-        /// Прежние 4/2/6 были вдвое короче нижней границы и читались как отмахивание.
         /// </remarks>
         private const int FIRST_WINDUP_TICKS = 6;
         private const int FIRST_ACTIVE_TICKS = 2;
@@ -165,8 +162,8 @@ namespace _Project.Code.Shared.Combat
         /// <remarks>
         /// Окно отсчитывается <b>от конца фиксации</b>, и разница между ними — те пять-шесть тиков,
         /// которые персонаж стоит в финальной позе даже при спаме. Ждать нажатие обязан буфер
-        /// (<see cref="CombatCatalogData.InputBufferTicks"/>), а не окно: широкое окно уже
-        /// пробовали, и удары налезали друг на друга.
+        /// (<see cref="CombatCatalogData.InputBufferTicks"/>), а не окно: при широком окне
+        /// удары налезают друг на друга.
         /// </remarks>
         private const int FIRST_CONTINUE_WINDOW_TICKS = 13;
         private const int SECOND_CONTINUE_WINDOW_TICKS = 13;
@@ -189,11 +186,9 @@ namespace _Project.Code.Shared.Combat
         private const float SECOND_KATANA_DAMAGE = 25f;
         private const float THIRD_KATANA_DAMAGE = 35f;
 
-        /// <summary>Высота ударного сектора катаны: 1.5 м прежней арматуры, умноженные на 32/27.</summary>
         /// <remarks>
-        /// Высота привязана к росту персонажа: при пересборке арматуры с 27 арт-вокселей на 32
-        /// все набранные против тела метры умножились на 32/27. Расхождение с ассетом ловится
-        /// сравнением хэшей, а не глазами.
+        /// Высота привязана к росту персонажа: меняется рост арматуры — меняется и она.
+        /// Расхождение с ассетом ловится сравнением хэшей, а не глазами.
         /// </remarks>
         private const float KATANA_HIT_HEIGHT = 1.7778f;
 
@@ -214,31 +209,29 @@ namespace _Project.Code.Shared.Combat
         private const int BOW_ARROW_DELAY_TICKS = 0;
         private const int BOW_RECOVERY_TICKS = 8;
         private const float BOW_MOVEMENT_MULTIPLIER = 0.5f;
-        /// <summary>Пользователь 2026-10-08: на прямом участке 16–30 м/с стрела выглядела плывущей (было 16 / 30).</summary>
+        /// <summary>Медленнее 40 м/с стрела на прямом участке выглядит плывущей.</summary>
         private const float BOW_MIN_SPEED = 40f;
         private const float BOW_MAX_SPEED = 60f;
         private const float BOW_MIN_DAMAGE_MULTIPLIER = 0.5f;
         private const float BOW_MAX_DAMAGE_MULTIPLIER = 1f;
 
         private const float ARROW_DAMAGE = 15f;
-        /// <summary>Скорость стрелы гоблина, как полный заряд лука игрока (было 30).</summary>
+        /// <summary>Скорость стрелы гоблина, как полный заряд лука игрока.</summary>
         private const float ARROW_SPEED = 60f;
-        /// <summary>Как у обычных луков BotW (пользователь, 2026-10-08): 20 м прямо, затем земная тяжесть.</summary>
+        /// <summary>Как у обычных луков BotW: 20 м прямо, затем земная тяжесть.</summary>
         private const float ARROW_GRAVITY = -9.8f;
         private const float ARROW_STRAIGHT_DISTANCE = 20f;
         private const float ARROW_RADIUS = 0.05f;
-        /// <summary>Пользователь 2026-10-08 продлил срок снарядов втрое (было 90).</summary>
         private const int ARROW_LIFETIME_TICKS = 270;
         private const int ARROW_REST_TICKS = 600;
         private const int ARROW_MAX_RESTING_ON_BODY = 3;
         private const float ARROW_MAX_SUBSTEP = 0.5f;
 
         private const float KNIFE_DAMAGE = 18f;
-        /// <summary>Пользователь 2026-10-08: вылет прямой, без поправки, поэтому быстрый и почти плоский нож — 0.22 м падения на 10 м, 0.5 м на 15 м.</summary>
+        /// <summary>Вылет прямой, без поправки, поэтому нож быстрый и почти плоский: 0.22 м падения на 10 м, 0.5 м на 15 м.</summary>
         private const float KNIFE_SPEED = 30f;
         private const float KNIFE_GRAVITY = -4f;
         private const float KNIFE_RADIUS = 0.05f;
-        /// <summary>Пользователь 2026-10-08 продлил срок снарядов втрое (было 48): 144 м пути.</summary>
         private const int KNIFE_LIFETIME_TICKS = 144;
         private const float KNIFE_MAX_SUBSTEP = 0.5f;
 
@@ -250,8 +243,8 @@ namespace _Project.Code.Shared.Combat
         private const bool BURN_REMOVED_ON_DEATH = true;
 
         /// <remarks>
-        /// <b>Фазы способностей разложены по тому же правилу, что и удары катаны.</b> Прежние
-        /// умолчания 3/1/6 давали треть секунды на всё действие, и поза не успевала прочитаться.
+        /// <b>Фазы способностей разложены по тому же правилу, что и удары катаны.</b> За треть
+        /// секунды на всё действие поза не успевает прочитаться.
         /// Отход длиннее замаха у всех — именно он делает способность коммитной.
         /// </remarks>
         private const int KICK_WINDUP_TICKS = 5;
@@ -325,9 +318,8 @@ namespace _Project.Code.Shared.Combat
         private const int MARK_CHARGES = 1;
 
         /// <remarks>
-        /// Метка берёт того, кто стоит под перекрестием, и без цели не стартует. Раньше её
-        /// ставил узкий сектор от ступней по курсу: камера сидит у плеча, и цель под прицелом
-        /// в сектор не попадала, а заряд тратился.
+        /// Метка берёт того, кто стоит под перекрестием, и без цели не стартует. Узкий сектор
+        /// от ступней по курсу не годится: камера сидит у плеча, и цель под прицелом в него не попадает.
         /// </remarks>
         private const float MARK_REACH = 12f;
         private const int MARK_DURATION_TICKS = 240;
@@ -345,8 +337,7 @@ namespace _Project.Code.Shared.Combat
 
         /// <remarks>
         /// <b>Отскок идёт назад от прицела</b>: им разрывают дистанцию, продолжая смотреть
-        /// на противника. <b>Подбрасывает высоко — требование пользователя от 2026-09-24:</b>
-        /// прежний плоский уход поднимал на 0.36 м и читался рывком по земле.
+        /// на противника. <b>Подбрасывает высоко:</b> плоский уход читается рывком по земле.
         ///
         /// Высота и дальность выводятся из скорости и доли: в воздухе горизонталь не затухает
         /// (<c>MovementStep.ImpulseKeptAfterTick</c>), подъём <c>speed · lift</c>, апогей
@@ -419,18 +410,17 @@ namespace _Project.Code.Shared.Combat
         /// Дальность targeting нужна лишь ради направления и на полёт не влияет.
         /// </remarks>
         private const float TRAP_THROW_DISTANCE = 10f;
-        /// <summary>Пользователь 2026-10-08: вылет прямой, поэтому падение на всю дальность броска (10 м) — не больше 0.5 м.</summary>
+        /// <summary>Вылет прямой, поэтому падение на всю дальность броска (10 м) — не больше 0.5 м.</summary>
         private const float TRAP_DART_SPEED = 20f;
         private const float TRAP_DART_GRAVITY = -4f;
         private const float TRAP_DART_RADIUS = 0.1f;
-        /// <summary>Пользователь 2026-10-08 продлил срок снарядов втрое (было 90).</summary>
         private const int TRAP_DART_LIFETIME_TICKS = 270;
         private const float TRAP_DART_MAX_SUBSTEP = 0.5f;
         private const bool TRAP_DART_HITS_CHARACTERS = false;
 
         /// <remarks>
         /// Замах короткий — это ответ на чужой удар, — но не короче шести тиков: за три клинок
-        /// выбрасывался перед собой за десятую долю секунды и читался телепортом кисти.
+        /// выбрасывается перед собой за десятую долю секунды и читается телепортом кисти.
         /// </remarks>
         private const int PARRY_WINDUP_TICKS = 6;
         private const int PARRY_ACTIVE_TICKS = 1;
@@ -446,9 +436,8 @@ namespace _Project.Code.Shared.Combat
 
         /// <remarks>
         /// Окно в секунду, и ловит оно <b>один</b> удар, поэтому длинное окно не превращается
-        /// в блок. Восемнадцать и десять тиков уже пробовали — с задержкой сети не успевали.
-        /// Для проверки в двух окнах сюда ставили 150; растягивать надо вместе с отходом,
-        /// иначе стойка опустится раньше, чем закроется окно.
+        /// в блок. Окно короче секунды с задержкой сети не успевает. Растягивать его надо
+        /// вместе с отходом, иначе стойка опустится раньше, чем закроется окно.
         /// </remarks>
         private const int PARRY_WINDOW_TICKS = 30;
         private const int PARRY_STAGGER_TICKS = 30;
@@ -457,8 +446,8 @@ namespace _Project.Code.Shared.Combat
         private const int GLIDER_HIT_STAGGER_TICKS = 30;
 
         /// <remarks>
-        /// Кадры рывка — статус длиной в семь тиков, наложенный на первом тике рывка: ровно прежнее
-        /// окно с первого по восьмой тик (<c>IframeStartTick</c> 1, конец 8).
+        /// Кадры рывка — статус длиной в семь тиков, наложенный на первом тике рывка:
+        /// окно с первого по восьмой тик рывка.
         /// </remarks>
         private const int DODGE_IFRAME_TICKS = 7;
 
@@ -470,7 +459,7 @@ namespace _Project.Code.Shared.Combat
 
         /// <summary>Сторона лука: середина кистей на полном натяжении от точки груди, вправо/вверх/вперёд, м.</summary>
         /// <remarks>
-        /// Снята 2026-10-07 с позы лука (BowMotion, начало удержания) штатного персонажа 1.9375 м:
+        /// Снята с позы лука (BowMotion, начало удержания) штатного персонажа 1.9375 м:
         /// (0.4206, −0.2094, 0.3050). Поза изменится — перемерь <c>BowLaunchOffsetMeasurementTests</c>.
         /// </remarks>
         private static readonly Unity.Mathematics.float3 _arrowLaunchOffset = new Unity.Mathematics.float3(0.421f, -0.209f, 0.305f);
@@ -481,7 +470,7 @@ namespace _Project.Code.Shared.Combat
         /// зона — раньше снаряда, который её ставит. Собранный граф раскладывает по ассетам
         /// редакторский инструмент, и ссылки переживают раскладку как есть.
         /// </remarks>
-        public static CombatCatalogData CreateM5Baseline()
+        public static CombatCatalogData CreateBaseline()
         {
             DamageTypeDefinition physical = Named(DamageTypeDefinition.Create(PHYSICAL_DAMAGE_TYPE_ID), "Physical");
 

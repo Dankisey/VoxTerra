@@ -117,9 +117,6 @@ namespace _Project.Code.Shared.Net
             AimTargetNetworkId = aimTargetNetworkId;
         }
 
-        /// <summary>Прежнее имя для систем M4; с M5 прыжок — удерживаемый ввод.</summary>
-        public bool IsJumpRequested => IsJumpHeld;
-
         public uint GetTick()
         {
             return Tick;

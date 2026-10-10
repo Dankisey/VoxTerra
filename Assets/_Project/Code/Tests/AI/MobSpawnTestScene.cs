@@ -46,7 +46,7 @@ namespace _Project.Code.Tests.AI
             );
             Settings.SetCorpseTicksForAuthoring(2);
             Settings.AddSpeciesForAuthoring(_species);
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _ids = new NetworkIdAllocator(Contexts);
             _entities = new MobEntityFactory(Contexts, _ids, _catalog, Settings);
             _memory = new UpdateMobSpawnMemorySystem(Contexts, Settings);

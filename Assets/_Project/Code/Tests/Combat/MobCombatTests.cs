@@ -57,7 +57,7 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _bite = FindBaselineAction(WOLF_BITE_NAME);
             _species = MobSpeciesDefinition.Create(SPECIES_ID, _bite);
             _networkIds = new NetworkIdAllocator(_contexts);

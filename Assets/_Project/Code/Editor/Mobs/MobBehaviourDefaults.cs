@@ -8,7 +8,7 @@ namespace _Project.Code.Editor.Mobs
 {
     /// <summary>Стартовые графы поведения: из них меню контента создаёт ассет, если его ещё нет.</summary>
     /// <remarks>
-    /// Числа — стартовые (план M7, шаг 7); подобранные в инспекторе ассета меню не переписывает.
+    /// Числа — стартовые; подобранные в инспекторе ассета меню не переписывает.
     /// Тесты собирают тот же граф, чтобы проверять то, что пойдёт в игру.
     /// </remarks>
     public static class MobBehaviourDefaults
@@ -34,7 +34,7 @@ namespace _Project.Code.Editor.Mobs
         private const float ARCHER_PREFERRED_DISTANCE = 10f;
         private const float ARCHER_MAX_DISTANCE = 16f;
 
-        /// <summary>Сколько волк ищет путь к недостижимому врагу, прежде чем сдаться: 20 с (пользователь 2026-10-05).</summary>
+        /// <summary>Сколько волк ищет путь к недостижимому врагу, прежде чем сдаться: 20 с.</summary>
         private const int FIND_WAY_TICKS = 600;
         private const int FIND_WAY_STEP_TICKS = 75;
         private const float FIND_WAY_RADIUS = 5f;

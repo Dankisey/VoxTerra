@@ -71,13 +71,13 @@ namespace _Project.Code.Editor.Mobs
         private const float NO_JUMP = 0f;
         private const int BAT_PACK_ATTACK_LIMIT = 5;
 
-        // Коробки мыши по модели Winged в позе покоя (замер 2026-10-07); крылья в попадание не входят.
+        // Коробки мыши сняты с модели Winged в позе покоя; крылья в попадание не входят.
         private static readonly BodyBox _batTorsoBox = new BodyBox(new float3(0f, 0.3125f, 0f), new float3(0.28125f, 0.25f, 0.5f));
         private static readonly BodyBox _batHeadBox = new BodyBox(new float3(0f, 0.40625f, 0.375f), new float3(0.34375f, 0.3125f, 0.28125f));
         private const int WALKER_FALL_BLOCKS = 3;
         private const int WALKER_JUMP_BLOCKS = 3;
 
-        /// <summary>Уступ, на который ходячий запрыгивает: 2 блока, как подтягивается игрок (пользователь 2026-10-05).</summary>
+        /// <summary>Уступ, на который ходячий запрыгивает: 2 блока, как подтягивается игрок.</summary>
         private const int WALKER_JUMP_UP_BLOCKS = 2;
         private const int FLYER_FALL_BLOCKS = 8;
         private const int FLYER_JUMP_BLOCKS = 4;
@@ -110,7 +110,7 @@ namespace _Project.Code.Editor.Mobs
             wolf.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(WALKER_PATHS_PATH, isFlyer: false));
             bat.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(FLYER_PATHS_PATH, isFlyer: true));
 
-            // До своего поведения летающего (шаг 10 вехи M7) мышь ведёт тот же граф, что волка.
+            // Своего графа у летающего нет: мышь ведёт тот же граф, что волка.
             MobBehaviourDefinition wolfBehaviour = LoadOrCreateWolfBehaviour();
             wolf.ApplyBehaviourForAuthoring(wolfBehaviour);
             bat.ApplyBehaviourForAuthoring(wolfBehaviour);

@@ -203,7 +203,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Katana_UsesCatalogPhasesAndWaitsForTheWindowInsteadOfCuttingTheStrike()
         {
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
             state = PlayerCombatActions.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), DodgeContent());
@@ -421,8 +421,7 @@ namespace _Project.Code.Tests.Combat
         /// </summary>
         /// <remarks>
         /// Первый удар тестовой катаны длится 22 тика: замах 0-3, активная 4-5, отход 6-11,
-        /// фиксация 12-21. Окно продолжения открывается в тике 15. Проверяется три вещи,
-        /// и каждая из них — отдельная жалоба, на которую уже наступали:
+        /// фиксация 12-21. Окно продолжения открывается в тике 15. Проверяется три вещи:
         ///
         /// <list type="bullet">
         /// <item>нажатие в начале удара не пропадает, а <b>ждёт</b> в буфере;</item>
@@ -562,7 +561,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void HeldAttack_ContinuesTheComboWithoutANewPress()
         {
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
             state = PlayerCombatActions.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), DodgeContent());
@@ -612,7 +611,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void HeldAttack_StartsNothingOnItsOwn()
         {
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
             for (uint tick = 0u; tick <= 10u; tick++)
@@ -638,18 +637,16 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Жалоба глазами: одиночное нажатие проигрывало два удара. Кнопка физически зажата
-        /// ещё несколько тиков после клика, и продолжение по удержанию клало в буфер полные
-        /// двенадцать тиков — как раз до окна продолжения связки. Теперь удержание наполняет
-        /// только пустой буфер и только на текущий тик, поэтому короткий клик остаётся одним
-        /// ударом.
+        /// Кнопка физически зажата ещё несколько тиков после клика. Удержание наполняет только
+        /// пустой буфер и только на текущий тик: полные двенадцать тиков в буфере дотянули бы
+        /// до окна продолжения связки, и одиночное нажатие проиграло бы два удара.
         /// </remarks>
         [Test]
         public void ShortClick_PlaysExactlyOneStrike()
         {
             const uint CLICK_TICKS = 3u;
 
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
             state = PlayerCombatActions.AcceptInput(state, Command(0u, PlayerInputButtons.PrimaryAttack), DodgeContent());
@@ -700,7 +697,7 @@ namespace _Project.Code.Tests.Combat
         {
             const uint STAGGER_ENDS_AT_TICK = 20u;
 
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = Staggered(STAGGER_ENDS_AT_TICK);
             uint firstStrikeTick = FirstActionTick(state, katana, PlayerInputButtons.PrimaryAttack);
 
@@ -712,7 +709,7 @@ namespace _Project.Code.Tests.Combat
         {
             const uint STAGGER_ENDS_AT_TICK = 20u;
 
-            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateM5Baseline().MeleeWeaponById((ushort)CombatActionId.Katana);
+            MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = Staggered(STAGGER_ENDS_AT_TICK);
             state.EquippedWeaponId = (ushort)CombatActionId.Bow;
             uint firstDrawTick = FirstActionTick(state, katana, PlayerInputButtons.PrimaryAttack);
@@ -777,7 +774,7 @@ namespace _Project.Code.Tests.Combat
             const uint FIRST_PRESS_TICK = 10u;
             const uint LAST_TICK = 40u;
 
-            BowWeaponDefinition bow = CombatCatalogDefaults.CreateM5Baseline().BowWeaponById((ushort)CombatActionId.Bow);
+            BowWeaponDefinition bow = CombatCatalogDefaults.CreateBaseline().BowWeaponById((ushort)CombatActionId.Bow);
 
             for (uint tick = FIRST_PRESS_TICK; tick <= LAST_TICK; tick++)
             {

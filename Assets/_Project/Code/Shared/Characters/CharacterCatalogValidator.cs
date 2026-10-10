@@ -12,7 +12,7 @@ namespace _Project.Code.Shared.Characters
     /// плечом там, где по симуляции проходит. Поэтому ловить её надо до сборки.
     ///
     /// Навесных частей это не касается: волосы и шляпы не физичны и могут выходить за силуэт,
-    /// как в Cube World и Trove, — решение пользователя от 2026-09-29.
+    /// как в Cube World и Trove.
     /// </remarks>
     public static class CharacterCatalogValidator
     {

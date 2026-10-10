@@ -62,7 +62,7 @@ namespace _Project.Code.Tests.Combat
 
         /// <remarks>
         /// Луч идёт параллельно грани ромба через угол коробки по осям мира: в эту коробку он попадает,
-        /// в настоящую повёрнутую — нет. Раньше перекрестие «цепляло» пустоту и называло цель.
+        /// в настоящую повёрнутую — нет.
         /// </remarks>
         [Test]
         public void Crosshair_RayThroughTheEmptyCornerOfATurnedBody_MissesIt()

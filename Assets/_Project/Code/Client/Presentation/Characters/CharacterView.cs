@@ -372,8 +372,8 @@ namespace _Project.Code.Client.Presentation.Characters
             if (TryFindStrike(action, out StrikeAnimation strike) == false)
                 return true;
 
-            // Кисть сходит с рукояти ровно тогда, когда клинок поехал в ножны: раньше хват выглядел
-            // брошенным, а по одной фазе кисть прыгала с ножен на рукоять и обратно.
+            // Кисть сходит с рукояти ровно тогда, когда клинок поехал в ножны: отпущенный раньше хват выглядит
+            // брошенным, а по одной фазе кисть прыгает с ножен на рукоять и обратно.
             return strike.IsTwoHandedGrip && IsCarryingToSheath(strike) == false;
         }
 
@@ -411,7 +411,7 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Наклон натянутого лука в этом кадре: туда, куда уйдёт стрела, со сглаживанием по кадрам.</summary>
-        /// <param name="hasAim">Пришли ли от сервера числа прицела. Без них лук смотрит по взгляду, как раньше.</param>
+        /// <param name="hasAim">Пришли ли от сервера числа прицела. Без них лук смотрит по взгляду.</param>
         public float AdvanceBowPitch(IWorld world, CombatAimParams aim, bool hasAim, float deltaTime)
         {
             float targetPitch = BowPitchTarget(world, aim, hasAim);
@@ -526,7 +526,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _hasAppliedDamageFlash = false;
         }
 
-        /// <summary>Масштаб выводится из высоты формы: проставленный руками разъезжался с формой ещё в M2.</summary>
+        /// <summary>Масштаб выводится из высоты формы: проставленный руками разъезжается с формой.</summary>
         private void ApplyHeight()
         {
             MovementBody body = _bridge.Body;

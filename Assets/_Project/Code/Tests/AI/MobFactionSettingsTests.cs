@@ -186,7 +186,7 @@ namespace _Project.Code.Tests.AI
 
             try
             {
-                catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+                catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
                 _species.WithFaction(MobFaction.Wildlife);
                 _settings.FactionById(MobFaction.Wildlife).WithWithinFactionRelation(MobFactionRelation.Friendly);
                 MobEntityFactory factory = new MobEntityFactory(contexts, new NetworkIdAllocator(contexts), catalog, _settings);

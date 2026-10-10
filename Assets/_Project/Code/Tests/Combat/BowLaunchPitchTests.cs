@@ -29,7 +29,7 @@ namespace _Project.Code.Tests.Combat
         public void SetUp()
         {
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyBaselineForAuthoring();
             _shotAction = _catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow).Shot;
             _shot = ShotOf(_shotAction);
             _draw = ActionInputRules.ChargeOf(_shotAction);
@@ -42,8 +42,7 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// До 2026-10-07 стрела поднималась на дальность, и в небо лук уходил на ~22° выше взгляда.
-        /// Пользователь отменил поправку: стрела летит прямо в точку прицела, и лук смотрит почти по взгляду.
+        /// Стрела летит прямо в точку прицела, без поправки на дальность, поэтому лук смотрит почти по взгляду.
         /// </remarks>
         [Test]
         public void OpenSkyShot_KeepsTheBowAlongTheLook()
@@ -85,7 +84,7 @@ namespace _Project.Code.Tests.Combat
 
             float weakestPitch = LaunchPitch(world, NO_CHARGE);
 
-            // Разницы «слабый круче полного» больше нет: без поправки на дальность заряд меняет только скорость.
+            // Без поправки на дальность заряд меняет только скорость, а не наклон.
             Assert.That(pitch, Is.EqualTo(weakestPitch).Within(TOLERANCE));
         }
 

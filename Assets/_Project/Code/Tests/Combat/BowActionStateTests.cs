@@ -27,7 +27,7 @@ namespace _Project.Code.Tests.Combat
         public void SetUp()
         {
             _world = new MovementTestWorld();
-            CombatCatalogData catalog = CombatCatalogDefaults.CreateM5Baseline();
+            CombatCatalogData catalog = CombatCatalogDefaults.CreateBaseline();
             _katana = catalog.MeleeWeaponById((ushort)CombatActionId.Katana);
             _bowWeapon = catalog.BowWeaponById((ushort)CombatActionId.Bow);
             _draw = ActionInputRules.ChargeOf(_bowWeapon.Shot);

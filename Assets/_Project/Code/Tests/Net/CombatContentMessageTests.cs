@@ -41,7 +41,7 @@ namespace _Project.Code.Tests.Net
         public void CombatContentHandshake_MismatchedHashBlocksClient()
         {
             CombatCatalog catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            catalog.ApplyM5BaselineForAuthoring();
+            catalog.ApplyBaselineForAuthoring();
 
             ulong localHash = CombatContentHash.Compute(catalog.Definitions, catalog.Aim);
             CombatContentMessage message = new CombatContentMessage(localHash + 1UL, catalog.Aim);

@@ -13,9 +13,8 @@ namespace _Project.Code.Tests.Combat
 {
     /// <summary>Кадры рывка — статус, который вешает система рывка в тик их начала.</summary>
     /// <remarks>
-    /// Срок обязан совпасть с прежним окном: рывок на тике 10 защищает с 11 по 17 включительно
-    /// (<c>IframeStartTick</c> 1, конец 8). Раньше это число жило в состоянии игрока и в снимке
-    /// reconcile; теперь его выводят из статуса, и владелец его не предсказывает.
+    /// Рывок на тике 10 защищает с 11 по 17 включительно (<c>IframeStartTick</c> 1, конец 8).
+    /// Срок выводится из статуса, а не из состояния игрока, поэтому владелец его не предсказывает.
     /// </remarks>
     [TestFixture]
     public sealed class DodgeIframesTests
@@ -34,7 +33,7 @@ namespace _Project.Code.Tests.Combat
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyBaselineForAuthoring();
             _systems = new Systems();
             _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog));

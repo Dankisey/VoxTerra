@@ -32,7 +32,7 @@ namespace _Project.Code.Tests.Combat
         [SetUp]
         public void SetUp()
         {
-            _definitions = CombatCatalogDefaults.CreateM5Baseline();
+            _definitions = CombatCatalogDefaults.CreateBaseline();
             _targeting = (TrackedProjectileCombatTargetingData)_definitions.ActionById(GOBLIN_SHOT_ID).Instructions[0].Targeting;
         }
 

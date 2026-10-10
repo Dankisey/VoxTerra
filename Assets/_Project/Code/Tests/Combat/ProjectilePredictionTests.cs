@@ -45,7 +45,7 @@ namespace _Project.Code.Tests.Combat
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyBaselineForAuthoring();
             _knifeThrow = _catalog.Definitions.AbilityById(KNIFE_THROW_ID);
             _knife = FirstProjectileOf(_knifeThrow);
             _world = new TestWorld();
@@ -97,8 +97,8 @@ namespace _Project.Code.Tests.Combat
 
         /// <summary>Два ножа одного игрока в полёте не делят ключ.</summary>
         /// <remarks>
-        /// Раньше у всех снарядов способностей ключ был ноль: второй не показывался никому,
-        /// а отмена первого не уходила, пока жив второй.
+        /// С общим ключом второй снаряд не показывался бы никому, а отмена первого
+        /// не уходила бы, пока жив второй.
         /// </remarks>
         [Test]
         public void TwoAbilityProjectilesOfOnePlayer_HaveDifferentKeys()

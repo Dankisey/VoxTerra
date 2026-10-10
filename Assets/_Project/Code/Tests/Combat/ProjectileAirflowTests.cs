@@ -154,7 +154,7 @@ namespace _Project.Code.Tests.Combat
 
             try
             {
-                catalog.ApplyM5BaselineForAuthoring();
+                catalog.ApplyBaselineForAuthoring();
                 ProjectileDefinition arrow = catalog.Definitions.ProjectileById(1);
                 FlowWorld world = new FlowWorld(FLOW_COLUMN);
                 Contexts contexts = new Contexts();

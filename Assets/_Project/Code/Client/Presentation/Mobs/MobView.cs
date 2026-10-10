@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Одно существо на экране: тело на арматуре M6, поза атаки и вспышка.</summary>
+    /// <summary>Одно существо на экране: тело на арматуре существа, поза атаки и вспышка.</summary>
     /// <remarks>
     /// Тело собирается тем же <see cref="CreatureAssembler"/>, что у отладочного водителя, и ложится
     /// под сетевой корень: его возит <c>NetworkTransform</c>, а ноги ставит тот же шагатель.

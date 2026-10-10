@@ -86,7 +86,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 entity.AddFlight(feet.y, species.VerticalSpeed, species.VerticalAcceleration);
         }
 
-        /// <remarks>Отношения задаёт MobFaction; старый TeamId сохраняется отдельно от команд игроков.</remarks>
+        /// <remarks>Отношения задаёт MobFaction; TeamId существа сохраняется отдельно от команд игроков.</remarks>
         private static void AddCombat(GameEntity entity, MobSpeciesDefinition species)
         {
             entity.AddHealth(species.MaxHealth, species.MaxHealth);

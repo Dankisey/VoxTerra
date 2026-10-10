@@ -80,7 +80,7 @@ namespace _Project.Code.Tests.Movement
             _world = new MovementTestWorld();
             _world.AddAirLayerAbove();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyBaselineForAuthoring();
             _climb = ScriptableObject.CreateInstance<ClimbSettings>();
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _glide = ScriptableObject.CreateInstance<GlideSettings>();

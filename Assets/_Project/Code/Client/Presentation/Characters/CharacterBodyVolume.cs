@@ -34,7 +34,7 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Насколько отрезок зашёл внутрь тела. Проверяется весь, а не концы.</summary>
-        /// <remarks>Сквозь голову проходила именно середина клинка, пока кисть и кончик были снаружи.</remarks>
+        /// <remarks>Сквозь голову проходит именно середина клинка, пока кисть и кончик снаружи.</remarks>
         public static float SegmentPenetration(float3 from, float3 to, float margin, float scale, int steps)
         {
             float worst = OUTSIDE;

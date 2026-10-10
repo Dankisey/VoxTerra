@@ -4,7 +4,7 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>Временный ввод H/J до появления меню подключения в M9.</summary>
+    /// <summary>Временный ввод H/J до появления меню подключения.</summary>
     public sealed class NetworkDebugKeys : ITickable
     {
         private readonly INetworkLauncher _launcher;

@@ -64,7 +64,7 @@ namespace _Project.Code.Tests.AI
             _world = new MovementTestWorld();
             _world.AddAirLayerAbove();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _behaviour = MobBehaviourDefaults.CreateWolf(MobBehaviourDefaults.FindReturnHomeShield(_catalog.Definitions));
             _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBite());
             _species.ApplyBehaviourForAuthoring(_behaviour);

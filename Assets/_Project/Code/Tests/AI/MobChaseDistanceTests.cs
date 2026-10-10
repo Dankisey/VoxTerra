@@ -69,7 +69,7 @@ namespace _Project.Code.Tests.AI
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)START_TICK);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _behaviour = MobBehaviourDefaults.CreateWolf(null);
             _species = MobSpeciesDefinition.Create(SPECIES_ID, FindBite());
             _species.ApplyBehaviourForAuthoring(_behaviour);

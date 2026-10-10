@@ -38,7 +38,7 @@ namespace _Project.Code.Tests.Combat
         public void SetUp()
         {
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateM5Baseline());
+            _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _game = new Contexts().game;
             _predictor = new KatanaHitPredictor(null, _game, null, null, _catalog, new EmptyWorld());
         }
@@ -49,7 +49,7 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        // Крыло мыши больше не попадается (коробки только торса и головы, отзыв 2026-10-07), и предсказание обязано промахнуться так же.
+        // Крыло мыши не попадается (коробки только торса и головы), и предсказание обязано промахнуться так же.
         [TestCase(BAT_PATH, 1.2f, 0.3f, 0f, 0f, false)]
         [TestCase(BAT_PATH, 0f, 0.3f, -1.2f, 90f, false)]
         [TestCase(BAT_PATH, 0f, 0.3f, 0f, 0f, true)]

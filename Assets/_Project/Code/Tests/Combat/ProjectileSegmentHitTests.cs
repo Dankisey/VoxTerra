@@ -11,9 +11,9 @@ namespace _Project.Code.Tests.Combat
 {
     /// <summary>Снаряд судится по отрезку подшага, а застрявшая стрела крепится к той позе, в которую попала.</summary>
     /// <remarks>
-    /// Раньше шар снаряда проверялся только в концах подшагов, и тонкое тело между ними пролетало насквозь;
-    /// блок и тело в одном подшаге судились не по расстоянию, а «блок всегда первым». Якорь стрелы
-    /// в догоне считался от нынешней позы цели, хотя попала она в позу из истории.
+    /// Шар, проверенный только в концах подшагов, пропускал бы тонкое тело между ними насквозь; блок и тело
+    /// в одном подшаге судятся по расстоянию, а не «блок всегда первым». Якорь стрелы в догоне считается
+    /// от позы из истории, в которую она попала, а не от нынешней позы цели.
     /// </remarks>
     [TestFixture]
     public sealed class ProjectileSegmentHitTests
@@ -53,7 +53,7 @@ namespace _Project.Code.Tests.Combat
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyM5BaselineForAuthoring();
+            _catalog.ApplyBaselineForAuthoring();
             _arrow = _catalog.Definitions.ProjectileById(ARROW_ID);
             _world = new EmptyWorld();
             _contexts.game.SetSimulationTick((int)FLIGHT_TICK);
@@ -122,7 +122,6 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <summary>Тело перед стеной в том же подшаге останавливает стрелу раньше стены.</summary>
-        /// <remarks>Раньше блок в подшаге судился первым, и стрела останавливалась о стену за спиной у цели.</remarks>
         [Test]
         public void BodyBeforeAWallInOneSubstep_IsHitFirst()
         {
