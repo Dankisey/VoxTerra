@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Health;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
@@ -48,17 +49,28 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         )
         {
             if (effects == null)
+            {
+                Debug.LogError($"У {context.SourceKind} {context.DefinitionId} нет списка эффектов");
+
                 return;
+            }
 
             for (int effectIndex = 0; effectIndex < effects.Count; effectIndex++)
             {
                 CombatEffectData effect = effects[effectIndex];
 
-                if (effect == null || TryEmitBatchEffect(game, effect, context))
+                if (effect == null)
+                {
+                    Debug.LogError($"У {context.SourceKind} {context.DefinitionId} пустой эффект {effectIndex}");
+
+                    continue;
+                }
+
+                if (TryEmitBatchEffect(game, effect, context))
                     continue;
 
                 for (int targetIndex = 0; targetIndex < targets.Count; targetIndex++)
-                    EmitTargetEffect(game, definitions, effect, context, (ushort)effectIndex, targets.NetworkIdAt(targetIndex));
+                    EmitTargetEffectIfAllowed(game, definitions, effect, context, (ushort)effectIndex, targets.NetworkIdAt(targetIndex));
             }
         }
 
@@ -82,7 +94,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             }
         }
 
-        private static void EmitTargetEffect(
+        private static void EmitTargetEffectIfAllowed(
             GameContext game,
             CombatCatalogData definitions,
             CombatEffectData effect,

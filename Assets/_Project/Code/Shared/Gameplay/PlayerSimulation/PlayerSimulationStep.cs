@@ -72,14 +72,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             if (capabilities.CanBufferCombatInput == false)
                 return AbilityRules.Recharge(state, combatContent.Abilities, input.ClaimedTick);
 
-            state = PlayerCombatActions.TrySwitchWeapon(state, input);
+            state = PlayerCombatActions.SwitchWeaponIfPressedAtRest(state, input);
             state = PlayerCombatActions.AcceptInput(state, input, combatContent);
             state = AbilityRules.Recharge(state, combatContent.Abilities, input.ClaimedTick);
 
-            uint actionInstanceBeforeStart = state.Action.ActionInstanceId;
-            state = PlayerCombatActions.TryStartBufferedAction(state, input, combatContent);
-
-            bool hasStartedAction = state.Action.ActionInstanceId != actionInstanceBeforeStart;
+            bool hasStartedAction = PlayerCombatActions.TryStartBufferedAction(ref state, input, combatContent);
             bool isDodge = state.Action.ActionId == (ushort)CombatActionId.Dodge;
 
             if (hasStartedAction && isDodge == false)

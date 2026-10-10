@@ -19,6 +19,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
     public sealed class FilterParriedDamageSystem : IExecuteSystem
     {
         private const uint NO_SOURCE = 0u;
+        private const ushort NO_REPLY = 0;
         private const int INITIAL_BUFFER_CAPACITY = 16;
 
         private readonly GameContext _game;
@@ -76,8 +77,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             }
 
             bool isMeleeAttack = request.SourceKind == CombatSourceKind.Action || request.SourceKind == CombatSourceKind.Ability;
+            bool hasReply = replyEffectSetId != NO_REPLY;
 
-            if (attacker != null && isMeleeAttack)
+            if (attacker != null && isMeleeAttack && hasReply)
                 DeferReply(target, attacker, replyEffectSetId);
         }
 

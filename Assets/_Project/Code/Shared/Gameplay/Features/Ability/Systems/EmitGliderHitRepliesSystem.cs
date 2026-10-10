@@ -6,6 +6,7 @@ using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using Entitas;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
@@ -39,22 +40,39 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         {
             List<GameEntity> requests = _requests.GetEntities(_buffer);
             requests.Sort(_byPilot);
+            EffectSetDefinition effectSet = requests.Count > 0 ? FindHitEffects() : null;
 
             foreach (GameEntity request in requests)
             {
-                Emit(request.gliderHitReplyRequest);
+                if (effectSet != null)
+                    EmitToPilotIfPresent(effectSet, request.gliderHitReplyRequest);
+
                 request.Destroy();
             }
         }
 
-        private void Emit(GliderHitReplyRequestComponent request)
+        /// <remarks>Пустая ссылка выключает ответ планера на попадание.</remarks>
+        private EffectSetDefinition FindHitEffects()
         {
             EffectSetDefinition hitEffects = _movement.Glide != null ? _movement.Glide.HitEffects : null;
-            EffectSetDefinition effectSet = hitEffects != null ? _catalog.Definitions.EffectSetById(hitEffects.Id) : null;
-            GameEntity pilot = _game.GetEntityWithNetworkId(request.PilotNetworkId);
-            bool canReply = effectSet != null && pilot != null && pilot.hasPosition;
 
-            if (canReply == false)
+            if (hitEffects == null)
+                return null;
+
+            EffectSetDefinition effectSet = _catalog.Definitions.EffectSetById(hitEffects.Id);
+
+            if (effectSet == null)
+                Debug.LogError($"Ответа планера на попадание {hitEffects.name} нет в боевом каталоге");
+
+            return effectSet;
+        }
+
+        private void EmitToPilotIfPresent(EffectSetDefinition effectSet, GliderHitReplyRequestComponent request)
+        {
+            GameEntity pilot = _game.GetEntityWithNetworkId(request.PilotNetworkId);
+            bool isPilotPresent = pilot != null && pilot.hasPosition;
+
+            if (isPilotPresent == false)
                 return;
 
             GameEntity attacker = _game.GetEntityWithNetworkId(request.AttackerNetworkId);

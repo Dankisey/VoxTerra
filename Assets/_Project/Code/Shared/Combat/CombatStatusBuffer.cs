@@ -1,3 +1,4 @@
+using System;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat
@@ -168,7 +169,7 @@ namespace _Project.Code.Shared.Combat
         public void RemoveAt(int index)
         {
             if (IsStored(index) == false)
-                return;
+                throw new ArgumentOutOfRangeException(nameof(index), index, $"В наборе {_count} статусов");
 
             int last = _count - 1;
 

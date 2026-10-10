@@ -5,6 +5,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using Entitas;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
@@ -40,19 +41,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
             foreach (GameEntity reply in replies)
             {
-                Emit(reply.parryReplyRequest);
+                EmitIfBothPresent(reply.parryReplyRequest);
                 reply.Destroy();
             }
         }
 
-        private void Emit(ParryReplyRequestComponent reply)
+        private void EmitIfBothPresent(ParryReplyRequestComponent reply)
         {
             EffectSetDefinition effectSet = _catalog.Definitions.EffectSetById(reply.EffectSetId);
+
+            if (effectSet == null)
+            {
+                Debug.LogError($"Ответа на парирование {reply.EffectSetId} нет в боевом каталоге");
+
+                return;
+            }
+
             GameEntity parrier = _game.GetEntityWithNetworkId(reply.ParrierNetworkId);
             GameEntity attacker = LivingEntityFinder.Find(_game, reply.AttackerNetworkId);
-            bool canReply = effectSet != null && parrier != null && parrier.hasPosition && attacker != null && attacker.hasPosition;
+            bool areBothPresent = parrier != null && parrier.hasPosition && attacker != null && attacker.hasPosition;
 
-            if (canReply == false)
+            if (areBothPresent == false)
                 return;
 
             float3 origin = parrier.position.Value;

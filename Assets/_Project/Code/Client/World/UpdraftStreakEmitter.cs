@@ -54,7 +54,7 @@ namespace _Project.Code.Client.World
             int3 center = (int3)math.floor((float3)_camera.transform.position);
 
             for (int index = 0; index < samples; index++)
-                TryEmitAround(center);
+                EmitIfRandomBlockIsUpdraft(center);
         }
 
         public void Dispose()
@@ -65,7 +65,7 @@ namespace _Project.Code.Client.World
             _particles = null;
         }
 
-        private void TryEmitAround(int3 center)
+        private void EmitIfRandomBlockIsUpdraft(int3 center)
         {
             int3 offset = new int3(
                 RollBetween(-_settings.HorizontalRadius, _settings.HorizontalRadius),

@@ -5,6 +5,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
@@ -65,19 +66,24 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
             _launchedBySource.Clear();
 
             foreach (GameEntity request in requests)
-                Spawn(request.projectileSpawnRequest, targets, tick);
+                SpawnIfAimed(request.projectileSpawnRequest, targets, tick);
         }
 
-        private void Spawn(ProjectileSpawnRequestComponent request, List<GameEntity> targets, uint tick)
+        /// <remarks>Номер снаряда в действии берётся до всех проверок: владелец считает его для каждого снаряда инструкции.</remarks>
+        private void SpawnIfAimed(ProjectileSpawnRequestComponent request, List<GameEntity> targets, uint tick)
         {
-            ProjectileDefinition definition = _catalog.Definitions.ProjectileById(request.DefinitionId);
-
-            if (definition == null)
-                return;
-
             GameEntity source = request.SourceNetworkId == NO_SOURCE ? null : _game.GetEntityWithNetworkId(request.SourceNetworkId);
             bool isFromPlayerCommand = IsLaunchedByCommandOf(source, request);
             int ordinal = isFromPlayerCommand ? NextOrdinalOf(request.SourceNetworkId) : 0;
+            ProjectileDefinition definition = _catalog.Definitions.ProjectileById(request.DefinitionId);
+
+            if (definition == null)
+            {
+                Debug.LogError($"Снаряда {request.DefinitionId} нет в боевом каталоге");
+
+                return;
+            }
+
             bool hasNoDirection = math.lengthsq(request.Direction) <= math.EPSILON;
 
             if (hasNoDirection)

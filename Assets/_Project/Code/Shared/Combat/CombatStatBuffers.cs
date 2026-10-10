@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Unity.Mathematics;
 
@@ -247,7 +248,7 @@ namespace _Project.Code.Shared.Combat
             bool isFull = _count >= CombatRuntimeLimits.STAT_CAPACITY;
 
             if (isFull)
-                return;
+                throw new InvalidOperationException($"Набор статов переполнен: {CombatRuntimeLimits.STAT_CAPACITY}");
 
             int index = _count;
             _count++;

@@ -29,7 +29,7 @@ namespace _Project.Code.Shared.Net
             AddMissingAbilities(entity, content, loadout);
             AddMissingEffects(entity, body, content);
 
-            SyncedFieldWriter.WriteBody(entity, body);
+            SyncedFieldWriter.WriteBodyIfArrived(entity, body);
         }
 
         private static void WriteStartingMovement(GameEntity entity, Transform transform)
@@ -93,7 +93,7 @@ namespace _Project.Code.Shared.Net
         private static void AddMissingAbilities(GameEntity entity, BridgeCombatContent content, AbilityLoadout loadout)
         {
             if (entity.hasAbilityLoadout == false)
-                SyncedFieldWriter.WriteAbilityLoadout(entity, loadout);
+                SyncedFieldWriter.WriteAbilityLoadoutIfLinked(entity, loadout);
 
             if (entity.hasAbilityCharges == false)
                 AddFullCharges(entity, content);

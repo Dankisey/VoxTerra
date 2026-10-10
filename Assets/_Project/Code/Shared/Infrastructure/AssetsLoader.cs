@@ -114,7 +114,7 @@ namespace _Project.Code.Shared.Infrastructure
                 entry.IsInvalidated = true;
                 entry.ReferenceCount = 0;
                 entry.Completion.TrySetException(new ObjectDisposedException(nameof(IAssetsLoader), "All assets were released."));
-                TryReleaseOperation(entry);
+                ReleaseOperationIfLoaded(entry);
             }
         }
 
@@ -207,10 +207,10 @@ namespace _Project.Code.Shared.Infrastructure
             if (isCurrentEntry)
                 _entries.Remove(entry.Address);
 
-            TryReleaseOperation(entry);
+            ReleaseOperationIfLoaded(entry);
         }
 
-        private void TryReleaseOperation(AssetEntry entry)
+        private void ReleaseOperationIfLoaded(AssetEntry entry)
         {
             bool canRelease = entry.IsInvalidated && entry.IsComplete && entry.Operation != null && entry.IsOperationReleased == false;
 

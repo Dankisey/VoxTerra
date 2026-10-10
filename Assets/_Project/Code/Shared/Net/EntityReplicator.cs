@@ -51,7 +51,7 @@ namespace _Project.Code.Shared.Net
         public void LinkMirror(GameEntity mirror)
         {
             _entity = mirror;
-            SyncedFieldWriter.WriteNetworkId(_entity, _networkId.Value);
+            SyncedFieldWriter.WriteNetworkIdIfLinked(_entity, _networkId.Value);
 
             foreach (byte[] packet in _packetsBeforeMirror)
                 Apply(new ArraySegment<byte>(packet));
@@ -150,7 +150,7 @@ namespace _Project.Code.Shared.Net
 
         private void OnNetworkIdChanged(uint previous, uint next, bool asServer)
         {
-            SyncedFieldWriter.WriteNetworkId(_entity, next);
+            SyncedFieldWriter.WriteNetworkIdIfLinked(_entity, next);
         }
     }
 }

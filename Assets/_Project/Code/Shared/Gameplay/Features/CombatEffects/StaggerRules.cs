@@ -13,11 +13,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
     /// </remarks>
     public static class StaggerRules
     {
-        public static void Apply(GameEntity target, int durationTicks, uint tick)
+        public static void StaggerIfAlive(GameEntity target, int durationTicks, uint tick)
         {
-            bool isAliveTarget = LivingEntityFinder.IsLiving(target);
+            bool canBeStaggered = LivingEntityFinder.IsLiving(target) && target.hasCombatActionState;
 
-            if (durationTicks <= 0 || isAliveTarget == false || target.hasCombatActionState == false)
+            if (canBeStaggered == false)
                 return;
 
             CombatActionState action = target.combatActionState.Value;

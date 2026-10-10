@@ -1,5 +1,6 @@
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 {
@@ -56,7 +57,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
         private void RequestFullHeal(GameEntity mob, uint networkId)
         {
             if (mob.hasHealth == false)
+            {
+                Debug.LogError($"У моба {networkId} нет здоровья, лечить нечего");
+
                 return;
+            }
 
             float missing = mob.health.Max - mob.health.Current;
 

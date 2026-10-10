@@ -53,7 +53,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             AddBody(entity, species, spawnFeet, spawn.Yaw);
             AddCombat(entity, species);
             AddStats(entity, species);
-            AddBehaviour(entity, species);
+            AddBehaviourIfAny(entity, species);
 
             return entity;
         }
@@ -97,7 +97,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         }
 
         /// <remarks>Без поведения существо стоит; у настоящих видов его требует валидатор.</remarks>
-        private static void AddBehaviour(GameEntity entity, MobSpeciesDefinition species)
+        private static void AddBehaviourIfAny(GameEntity entity, MobSpeciesDefinition species)
         {
             if (species.Behaviour == null)
                 return;

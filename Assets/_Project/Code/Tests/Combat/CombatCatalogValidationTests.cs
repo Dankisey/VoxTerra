@@ -300,12 +300,12 @@ namespace _Project.Code.Tests.Combat
         public void Validate_EffectSetIsCheckedLikeAnyEffectList()
         {
             Fixture fixture = new Fixture();
-            EffectSetDefinition broken = EffectSetDefinition.Create(1, new StaggerCombatEffectData(-1));
+            EffectSetDefinition broken = EffectSetDefinition.Create(1, new StaggerCombatEffectData(0));
             CombatCatalogData data = fixture.Build(new[] { fixture.Ability(1, 10f) }, new StatusDefinition[0])
                 .WithEffectSets(broken);
 
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.False);
-            Assert.That(JoinErrors(), Does.Contain("Набор эффектов 1: длительность stagger 0 не может быть отрицательной"));
+            Assert.That(JoinErrors(), Does.Contain("Набор эффектов 1: длительность stagger 0 должна быть положительной"));
         }
 
         [Test]

@@ -345,9 +345,9 @@ namespace _Project.Code.Shared.Net
             _content = new BridgeCombatContent(catalog);
             _aimTargets = new EntityAimTargetFilter(game, entity);
 
-            SyncedFieldWriter.WriteBody(_entity, _body.Value);
-            SyncedFieldWriter.WriteAbilityLoadout(_entity, SyncedLoadout);
-            TryBecomePredicted();
+            SyncedFieldWriter.WriteBodyIfArrived(_entity, _body.Value);
+            SyncedFieldWriter.WriteAbilityLoadoutIfLinked(_entity, SyncedLoadout);
+            BecomePredictedIfOwnMirror();
         }
 
         /// <summary>Задаёт источник ввода. Ставится только на своём объекте и только на клиенте.</summary>
@@ -370,14 +370,14 @@ namespace _Project.Code.Shared.Net
             _abilityTwoId.Value = loadout.SecondId;
             _abilityThreeId.Value = loadout.ThirdId;
 
-            SyncedFieldWriter.WriteAbilityLoadout(_entity, SyncedLoadout);
+            SyncedFieldWriter.WriteAbilityLoadoutIfLinked(_entity, SyncedLoadout);
         }
 
         /// <summary>Рассылает габариты и подвижность. Зовёт сервер один раз, при спавне.</summary>
         public void WriteBody(MovementBody body)
         {
             _body.Value = body;
-            SyncedFieldWriter.WriteBody(_entity, body);
+            SyncedFieldWriter.WriteBodyIfArrived(_entity, body);
         }
 
         /// <summary>Рассылает внешность. Зовёт только сервер — при спавне и при смене.</summary>
@@ -403,7 +403,7 @@ namespace _Project.Code.Shared.Net
         {
             base.OnStartClient();
 
-            TryBecomePredicted();
+            BecomePredictedIfOwnMirror();
         }
 
         public override void OnStopNetwork()
@@ -473,8 +473,14 @@ namespace _Project.Code.Shared.Net
 
             PlayerEntityStateCopier.Write(_entity, result);
             WriteTransform(result.Movement.Position, result.Movement.Rotation);
-            PublishPredictedProjectile(result, input, state);
-            WriteLookForViewers(input, state);
+            bool isOwnerFirstRun = IsClientStarted && IsOwner && state.ContainsReplayed() == false;
+            bool isServerCommand = IsServerStarted && state.ContainsCreated();
+
+            if (isOwnerFirstRun && HasLiveEntity)
+                PublishPredictedProjectiles(result, input);
+
+            if (isServerCommand)
+                WriteLookForViewers(input);
         }
 
         /// <summary>Возвращает предсказанное состояние к серверному; дальше FishNet переигрывает сам.</summary>
@@ -536,22 +542,14 @@ namespace _Project.Code.Shared.Net
         /// Только сервер и только по настоящей команде: достроенная команда повторяет прошлый взгляд.
         /// Взгляд живёт в команде ввода, а не в своём компоненте, поэтому едет полем моста.
         /// </remarks>
-        private void WriteLookForViewers(InputCommand input, ReplicateState state)
+        private void WriteLookForViewers(InputCommand input)
         {
-            if (IsServerStarted == false || state.ContainsCreated() == false)
-                return;
-
             _look.Value = new Vector2(input.Yaw, input.Pitch);
         }
 
         /// <summary>Показывает владельцу стрелу, нож или дротик, не дожидаясь ответа сервера.</summary>
-        private void PublishPredictedProjectile(PlayerSimulationState result, InputCommand input, ReplicateState state)
+        private void PublishPredictedProjectiles(PlayerSimulationState result, InputCommand input)
         {
-            bool isOwnerFirstRun = IsClientStarted && IsOwner && state.ContainsReplayed() == false;
-
-            if (isOwnerFirstRun == false || HasLiveEntity == false)
-                return;
-
             _predictedProjectile.Build(
                 result,
                 input,
@@ -584,7 +582,7 @@ namespace _Project.Code.Shared.Net
         /// Зовётся из <c>OnStartClient</c> и из <see cref="LinkEntity"/>: порядок этих событий
         /// не гарантирован. На хосте не делает ничего — там сущность полная от фабрики.
         /// </remarks>
-        private void TryBecomePredicted()
+        private void BecomePredictedIfOwnMirror()
         {
             bool isUnpredictedOwnMirror = HasLiveEntity
                 && IsOwner
@@ -599,12 +597,12 @@ namespace _Project.Code.Shared.Net
 
         private void OnBodyChanged(MovementBody previous, MovementBody next, bool asServer)
         {
-            SyncedFieldWriter.WriteBody(_entity, next);
+            SyncedFieldWriter.WriteBodyIfArrived(_entity, next);
         }
 
         private void OnAbilitySlotChanged(ushort previous, ushort next, bool asServer)
         {
-            SyncedFieldWriter.WriteAbilityLoadout(_entity, SyncedLoadout);
+            SyncedFieldWriter.WriteAbilityLoadoutIfLinked(_entity, SyncedLoadout);
         }
     }
 }

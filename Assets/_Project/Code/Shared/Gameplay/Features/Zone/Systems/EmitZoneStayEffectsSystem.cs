@@ -41,10 +41,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
             uint tick = (uint)_game.simulationTick.Value;
 
             foreach (GameEntity zone in zones)
-                TryFire(zone, tick);
+                FireIfDue(zone, tick);
         }
 
-        private void TryFire(GameEntity zone, uint tick)
+        private void FireIfDue(GameEntity zone, uint tick)
         {
             ZoneComponent state = zone.zone;
             bool isDue = tick >= state.NextTickAt && tick < state.ExpiresAtTick;
@@ -55,7 +55,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
             ZoneDefinition definition = _catalog.Definitions.ZoneById(state.DefinitionId);
 
             if (definition == null)
-                return;
+                throw new InvalidOperationException($"Зона {state.DefinitionId} создана без определения");
 
             ScheduleNextFiring(zone, definition);
 

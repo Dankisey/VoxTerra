@@ -22,7 +22,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);
             uint tick = (uint)_game.simulationTick.Value;
 
-            StaggerRules.Apply(target, request.DurationTicks, tick);
+            StaggerRules.StaggerIfAlive(target, request.DurationTicks, tick);
         }
     }
 }

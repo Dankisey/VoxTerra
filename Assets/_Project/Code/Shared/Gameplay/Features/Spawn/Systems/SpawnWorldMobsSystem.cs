@@ -7,6 +7,7 @@ using _Project.Code.Shared.Randomness;
 using _Project.Code.Shared.World;
 using Entitas;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 {
@@ -66,7 +67,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 
             foreach (MobSpawnKey key in _candidates)
             {
-                spawned += TrySpawnGroup(key, spawned);
+                bool isGroupSpawned = TrySpawnGroup(key, spawned, out int groupSize);
+
+                if (isGroupSpawned)
+                    spawned += groupSize;
 
                 if (spawned >= spawning.MaxSpawnsPerCheck)
                     break;
@@ -105,24 +109,28 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             }
         }
 
-        private int TrySpawnGroup(MobSpawnKey groupKey, int spawned)
+        private bool TrySpawnGroup(MobSpawnKey groupKey, int spawnedSoFar, out int groupSize)
         {
+            groupSize = 0;
+
             if (_game.GetEntityWithMobSpawnGroupKey(groupKey) != null)
-                return 0;
+                return false;
 
             if (TryPrepareGroup(groupKey, out MobSpawnBounds bounds) == false || _prepared.Count == 0)
-                return 0;
+                return false;
 
-            bool exceedsRemainingBudget = spawned > 0 && _prepared.Count > _settings.Spawning.MaxSpawnsPerCheck - spawned;
+            bool exceedsRemainingBudget = spawnedSoFar > 0 && _prepared.Count > _settings.Spawning.MaxSpawnsPerCheck - spawnedSoFar;
 
             if (exceedsRemainingBudget)
-                return 0;
+                return false;
 
             // Первый целый лагерь допускается поверх малого бюджета, иначе он никогда не восстановится одновременно.
             foreach (PreparedSpawn spawn in _prepared)
                 CreateMob(spawn, bounds);
 
-            return _prepared.Count;
+            groupSize = _prepared.Count;
+
+            return true;
         }
 
         private bool TryPrepareGroup(MobSpawnKey groupKey, out MobSpawnBounds bounds)
@@ -134,7 +142,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
             MobSpeciesDefinition species = _settings.SpeciesById(speciesId);
 
             if (species == null)
+            {
+                Debug.LogError($"Вида моба {speciesId} нет в настройках мобов");
+
                 return false;
+            }
 
             if (TryReadExistingBounds(groupKey, count, out bounds, out bool hasFixedBounds) == false)
                 return false;

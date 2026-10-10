@@ -45,10 +45,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
             uint tick = (uint)_game.simulationTick.Value;
 
             foreach (GameEntity zone in zones)
-                TryGreetArrivals(zone, tick);
+                GreetArrivals(zone, tick);
         }
 
-        private void TryGreetArrivals(GameEntity zone, uint tick)
+        private void GreetArrivals(GameEntity zone, uint tick)
         {
             ZoneComponent state = zone.zone;
             bool isStanding = tick < state.ExpiresAtTick;
@@ -59,7 +59,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
             ZoneDefinition definition = _catalog.Definitions.ZoneById(state.DefinitionId);
 
             if (definition == null)
-                return;
+                throw new InvalidOperationException($"Зона {state.DefinitionId} создана без определения");
 
             bool greetsArrivals = definition.EnterEffects.Count > 0;
 

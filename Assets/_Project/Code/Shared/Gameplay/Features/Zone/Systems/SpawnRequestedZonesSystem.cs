@@ -1,5 +1,6 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 {
@@ -25,7 +26,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
             ZoneDefinition definition = _catalog.Definitions.ZoneById(request.DefinitionId);
 
             if (definition == null)
+            {
+                Debug.LogError($"Зоны {request.DefinitionId} нет в боевом каталоге");
+
                 return;
+            }
 
             uint tick = (uint)_game.simulationTick.Value;
             uint expiresAtTick = tick + (uint)definition.LifetimeTicks;

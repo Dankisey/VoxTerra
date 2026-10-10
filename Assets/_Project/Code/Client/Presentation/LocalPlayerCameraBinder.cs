@@ -38,7 +38,7 @@ namespace _Project.Code.Client.Presentation
             UpdateCombatMode();
 
             if (_rig == null)
-                TryBindCamera();
+                BindCameraIfRigBuilt();
         }
 
         /// <remarks>
@@ -59,7 +59,7 @@ namespace _Project.Code.Client.Presentation
             _combatCamera.SetMode(isCombatMode, isAiming, tick, tickPercent);
         }
 
-        private void TryBindCamera()
+        private void BindCameraIfRigBuilt()
         {
             _rig = _bridge.GetComponentInChildren<CreatureRigView>();
 

@@ -92,7 +92,7 @@ namespace _Project.Code.Shared.Net
                     {
                         ProjectileDefinition projectile = ((SpawnProjectileCombatEffectData)effect).Projectile;
                         ProjectileShot shot = new ProjectileShot(instruction.Targeting, projectile, ordinal);
-                        TryAddActionProjectile(shot, result, input, world, content, body, sourceNetworkId, messages);
+                        AddActionProjectileIfAimed(shot, result, input, world, content, body, sourceNetworkId, messages);
                     }
 
                     ordinal++;
@@ -128,7 +128,7 @@ namespace _Project.Code.Shared.Net
             return MessageOf(sourceNetworkId, predictionKey, shot.Projectile, launch);
         }
 
-        private static void TryAddActionProjectile(
+        private static void AddActionProjectileIfAimed(
             ProjectileShot shot,
             PlayerSimulationState result,
             InputCommand input,

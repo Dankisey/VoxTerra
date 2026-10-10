@@ -62,13 +62,13 @@ namespace _Project.Code.Shared.World.Meshing
                             continue;
 
                         for (int direction = 0; direction < ChunkFaces.DIRECTION_COUNT; direction++)
-                            TryEmitFace(local, origin + local, block, direction);
+                            EmitFaceIfVisible(local, origin + local, block, direction);
                     }
                 }
             }
         }
 
-        private void TryEmitFace(int3 local, int3 world, BlockType block, int direction)
+        private void EmitFaceIfVisible(int3 local, int3 world, BlockType block, int direction)
         {
             ChunkFaces.BasisOf(direction, out int3 normal, out int3 right, out int3 up);
 

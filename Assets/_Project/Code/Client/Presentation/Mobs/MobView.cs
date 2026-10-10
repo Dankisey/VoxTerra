@@ -156,7 +156,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (mob == null)
                 return;
 
-            TryAssemble(mob);
+            AssembleBodyIfMissing(mob);
 
             if (_body == null)
                 return;
@@ -184,7 +184,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             _body = null;
         }
 
-        private void TryAssemble(GameEntity mob)
+        private void AssembleBodyIfMissing(GameEntity mob)
         {
             ushort speciesId = mob.hasMobSpeciesId ? mob.mobSpeciesId.Value : NO_SPECIES;
             bool canAssemble = _body == null && _hasFailedToAssemble == false && speciesId != NO_SPECIES;

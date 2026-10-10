@@ -30,7 +30,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         }
 
         /// <summary>Меняет два стартовых оружия только в нейтральном состоянии.</summary>
-        public static PlayerSimulationState TrySwitchWeapon(PlayerSimulationState state, InputCommand input)
+        public static PlayerSimulationState SwitchWeaponIfPressedAtRest(PlayerSimulationState state, InputCommand input)
         {
             bool wantsSwitch = (input.PressedButtons & PlayerInputButtons.SwitchWeapon) != PlayerInputButtons.None;
             bool isNeutral = state.Action.ActionId == (ushort)CombatActionId.None;
@@ -47,13 +47,13 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state;
         }
 
-        public static PlayerSimulationState TryStartBufferedAction(
-            PlayerSimulationState state,
+        public static bool TryStartBufferedAction(
+            ref PlayerSimulationState state,
             InputCommand input,
             PlayerCombatContent combatContent
         )
         {
-            return PlayerActionStarter.TryStart(state, input, combatContent);
+            return PlayerActionStarter.TryStart(ref state, input, combatContent);
         }
 
         public static PlayerSimulationState Advance(

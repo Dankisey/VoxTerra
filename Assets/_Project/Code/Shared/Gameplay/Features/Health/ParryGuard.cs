@@ -30,12 +30,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
 
             StatusRemover.RemoveAt(target, windowIndex);
             target.ReplaceParryCaughtAtTick(judgedTick);
-            EndGuard(target, currentTick);
+            EndAbilityIfRunning(target, currentTick);
 
             return true;
         }
 
-        private static void EndGuard(GameEntity target, uint tick)
+        private static void EndAbilityIfRunning(GameEntity target, uint tick)
         {
             if (target.hasCombatActionState == false)
                 return;

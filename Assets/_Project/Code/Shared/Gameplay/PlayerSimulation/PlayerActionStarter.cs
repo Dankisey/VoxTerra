@@ -8,12 +8,16 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
     /// <summary>Запускает из буфера рывок, способность или действие выбранного оружия.</summary>
+    /// <remarks>
+    /// Отказ тоже может поменять состояние: истёкший буфер и нажатие, которое уже не сработает
+    /// (пустой слот, нет стамины, нет цели), сбрасываются, чтобы не перебить следующее.
+    /// </remarks>
     public static class PlayerActionStarter
     {
         private const byte FIRST_COMBO_INDEX = 0;
 
-        public static PlayerSimulationState TryStart(
-            PlayerSimulationState state,
+        public static bool TryStart(
+            ref PlayerSimulationState state,
             InputCommand input,
             PlayerCombatContent combatContent
         )
@@ -26,29 +30,29 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 state.BufferedButtons = PlayerInputButtons.None;
                 state.BufferedActionYaw = 0f;
 
-                return state;
+                return false;
             }
 
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
 
             if (capabilities.CanPerformCombatActions == false)
-                return state;
+                return false;
 
             if (state.BufferedButtons == PlayerInputButtons.Dodge)
-                return TryStartDodge(state, input, combatContent.Dodge);
+                return TryStartDodge(ref state, input, combatContent.Dodge);
 
             int abilitySlot = AbilityRules.SlotOf(state.BufferedButtons);
 
             if (abilitySlot != AbilityRules.NO_SLOT)
-                return TryStartAbility(state, input, combatContent.Abilities, abilitySlot, combatContent.AimTargets);
+                return TryStartAbility(ref state, input, combatContent.Abilities, abilitySlot, combatContent.AimTargets);
 
             if (state.BufferedButtons != PlayerInputButtons.PrimaryAttack)
-                return state;
+                return false;
 
             if (state.EquippedWeaponId == (ushort)CombatActionId.Bow)
-                return TryStartBow(state, input, combatContent.Bow);
+                return TryStartBow(ref state, input, combatContent.Bow);
 
-            return TryStartKatana(state, input, combatContent.Katana);
+            return TryStartKatana(ref state, input, combatContent.Katana);
         }
 
         /// <summary>Рывок отменяет любое действие, кроме прерывания и смерти, а катану — только в отходе и фиксации.</summary>
@@ -76,16 +80,16 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             };
         }
 
-        private static PlayerSimulationState TryStartDodge(PlayerSimulationState state, InputCommand input, DodgeDefinition dodge)
+        private static bool TryStartDodge(ref PlayerSimulationState state, InputCommand input, DodgeDefinition dodge)
         {
             if (CanStartDodge(state) == false)
-                return state;
+                return false;
 
             if (state.Stamina < dodge.StaminaCost)
             {
                 state.BufferedButtons = PlayerInputButtons.None;
 
-                return state;
+                return false;
             }
 
             uint endsAtTick = input.ClaimedTick + (uint)dodge.DurationTicks;
@@ -96,21 +100,23 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             state.Stamina -= dodge.StaminaCost;
             state.StaminaRegenBlockedUntilTick = math.max(state.StaminaRegenBlockedUntilTick, regenBlockedUntilTick);
 
-            return state;
+            return true;
         }
 
-        private static PlayerSimulationState TryStartKatana(PlayerSimulationState state, InputCommand input, MeleeWeaponDefinition katana)
+        private static bool TryStartKatana(ref PlayerSimulationState state, InputCommand input, MeleeWeaponDefinition katana)
         {
             if (CanStartKatana(state, input.ClaimedTick, katana) == false)
-                return state;
+                return false;
 
             int comboIndex = NextKatanaComboIndex(state, katana);
             CombatActionDefinition strike = katana.StrikeActionAt(comboIndex);
 
             if (ActionInputRules.StartsOnPress(strike) == false || CanStartHere(state, strike) == false)
-                return state;
+                return false;
 
-            return WithStartedCombatAction(state, input, CombatActionId.Katana, strike, (byte)comboIndex);
+            state = WithStartedCombatAction(state, input, CombatActionId.Katana, strike, (byte)comboIndex);
+
+            return true;
         }
 
         /// <remarks>
@@ -119,8 +125,8 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// при пустом слоте: в буфере оно перебивало бы атаку по приоритету, а цель, случайно
         /// попавшая под перекрестие позже, получила бы метку, в которую игрок не целился.
         /// </remarks>
-        private static PlayerSimulationState TryStartAbility(
-            PlayerSimulationState state,
+        private static bool TryStartAbility(
+            ref PlayerSimulationState state,
             InputCommand input,
             AbilitySlots abilities,
             int slot,
@@ -128,28 +134,35 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         )
         {
             if (CombatActionStateMachine.CanStartAction(state.Action) == false)
-                return state;
+                return false;
 
             if (AbilityRules.CanUse(state, abilities, slot) == false)
-                return PlayerInputBufferFiller.Clear(state);
+                return ClearBufferAndRefuse(ref state);
 
             AbilityDefinition definition = abilities.At(slot);
 
             if (ActionInputRules.StartsOnPress(definition) == false)
-                return PlayerInputBufferFiller.Clear(state);
+                return ClearBufferAndRefuse(ref state);
 
             if (AimedTargetRules.CanStart(definition, state.Movement.Position, input, aimTargets) == false)
-                return PlayerInputBufferFiller.Clear(state);
+                return ClearBufferAndRefuse(ref state);
 
             state = AbilityRules.Use(state, definition, slot, input.ClaimedTick);
             state = WithStartedCombatAction(state, input, CombatActionId.Ability, definition, (byte)slot);
             state.ActionTargetNetworkId = AimedTargetRules.TargetOf(definition, input);
 
-            return state;
+            return true;
+        }
+
+        private static bool ClearBufferAndRefuse(ref PlayerSimulationState state)
+        {
+            state = PlayerInputBufferFiller.Clear(state);
+
+            return false;
         }
 
         /// <remarks>Выстрел лука — боевое действие с зарядом: он начинается натяжением и ждёт отпускания.</remarks>
-        private static PlayerSimulationState TryStartBow(PlayerSimulationState state, InputCommand input, BowWeaponDefinition bow)
+        private static bool TryStartBow(ref PlayerSimulationState state, InputCommand input, BowWeaponDefinition bow)
         {
             CombatActionDefinition shot = bow == null ? null : bow.Shot;
             bool canShoot = ActionInputRules.StartsOnPress(shot)
@@ -157,9 +170,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 && CanStartHere(state, shot);
 
             if (canShoot == false)
-                return state;
+                return false;
 
-            return WithStartedCombatAction(state, input, CombatActionId.Bow, shot, FIRST_COMBO_INDEX);
+            state = WithStartedCombatAction(state, input, CombatActionId.Bow, shot, FIRST_COMBO_INDEX);
+
+            return true;
         }
 
         private static PlayerSimulationState WithStartedCombatAction(

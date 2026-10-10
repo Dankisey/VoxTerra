@@ -40,10 +40,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
             damage.Sort(_inReleaseOrder);
 
             foreach (GameEntity entity in damage)
-                Apply(entity);
+                ApplyIfTargetAlive(entity);
         }
 
-        private void Apply(GameEntity entity)
+        private void ApplyIfTargetAlive(GameEntity entity)
         {
             DamageRequestComponent request = entity.damageRequest;
             GameEntity target = _game.GetEntityWithNetworkId(request.TargetNetworkId);

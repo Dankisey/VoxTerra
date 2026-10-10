@@ -15,7 +15,7 @@ namespace _Project.Code.Shared.Net
         /// Ноль не ставится никогда: у <c>NetworkId</c> первичный индекс, и второе зеркало
         /// с тем же нулём уронило бы контекст.
         /// </remarks>
-        public static void WriteNetworkId(GameEntity entity, uint networkId)
+        public static void WriteNetworkIdIfLinked(GameEntity entity, uint networkId)
         {
             if (networkId == 0u || IsAlive(entity) == false)
                 return;
@@ -31,7 +31,7 @@ namespace _Project.Code.Shared.Net
                 entity.ReplaceNetworkId(networkId);
         }
 
-        public static void WriteAbilityLoadout(GameEntity entity, AbilityLoadout loadout)
+        public static void WriteAbilityLoadoutIfLinked(GameEntity entity, AbilityLoadout loadout)
         {
             if (IsAlive(entity) == false)
                 return;
@@ -47,7 +47,7 @@ namespace _Project.Code.Shared.Net
         }
 
         /// <remarks>До приезда габаритов высота нулевая, и класть такую коробку в сущность нельзя.</remarks>
-        public static void WriteBody(GameEntity entity, MovementBody body)
+        public static void WriteBodyIfArrived(GameEntity entity, MovementBody body)
         {
             bool isBodyMissing = body.Height <= 0f;
 

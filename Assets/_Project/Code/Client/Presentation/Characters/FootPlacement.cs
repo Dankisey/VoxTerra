@@ -375,7 +375,7 @@ namespace _Project.Code.Client.Presentation.Characters
             for (int leg = 0; leg < LegCount; leg++)
                 FootMotion.Advance(ref _feet[leg], deltaTime);
 
-            TryStartTrailingLedgeStep(frame, root);
+            StartTrailingLedgeStepWhenDue(frame, root);
 
             for (int leg = 0; leg < LegCount; leg++)
                 FootMotion.Render(ref _feet[leg]);
@@ -420,7 +420,7 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Вторая нога идёт на уступ, когда ведущая уже стоит на нём или опору внизу не удержать и растянутой.</summary>
-        private void TryStartTrailingLedgeStep(in StepFrame frame, float3 root)
+        private void StartTrailingLedgeStepWhenDue(in StepFrame frame, float3 root)
         {
             int trailing = PartnerOf(_ledgeLeg);
             bool isTrailingPlanted = _feet[trailing].Mode == FootMode.Planted;
@@ -663,7 +663,7 @@ namespace _Project.Code.Client.Presentation.Characters
             AdvanceGaitPhase(motion.GaitPeriod, motion.DeltaTime);
 
             if (ownsStoppingRecovery == false)
-                TryStartScheduledSteps(frame, motion.Velocity, motion.GaitPeriod, motion.DeltaTime);
+                StartDueSteps(frame, motion.Velocity, motion.GaitPeriod, motion.DeltaTime);
 
             for (int leg = 0; leg < LegCount; leg++)
                 FootMotion.Render(ref _feet[leg]);
@@ -1324,12 +1324,12 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Запускает стопы, назначенные общей фазой, — по одной, пока очередь пропускает.</summary>
         /// <remarks>Ноги одной фазы обязаны оторваться в одном кадре. У двуногого за отрывом всегда полупериод ожидания.</remarks>
-        private void TryStartScheduledSteps(in StepFrame frame, float3 velocity, float gaitPeriod, float deltaTime)
+        private void StartDueSteps(in StepFrame frame, float3 velocity, float gaitPeriod, float deltaTime)
         {
             if (_hasStepSequence == false)
                 BeginStartup(LeadingLegOf(velocity, frame.Rotation));
 
-            TryStartStretchedStep(frame);
+            StartStretchedStepIfAny(frame);
 
             for (int attempt = 0; attempt < LegCount; attempt++)
             {
@@ -1433,7 +1433,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// У четвероногого нога ждёт фазы до трёх четвертей периода и упирается раньше. Очередь не сдвигается —
         /// её место потом пропускается. У одного пояса не срабатывает: двуногий шагает как до обобщения.
         /// </remarks>
-        private void TryStartStretchedStep(in StepFrame frame)
+        private void StartStretchedStepIfAny(in StepFrame frame)
         {
             bool isAirFull = CountStepping() >= MaxLegsInAir() && IsPastTheAirLimitAllowed() == false;
 

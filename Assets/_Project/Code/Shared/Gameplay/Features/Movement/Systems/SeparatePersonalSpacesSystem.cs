@@ -82,11 +82,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             float distance = math.sqrt(distanceSquared);
             float2 direction = distance > MovementConstants.MIN_SEPARATION_DISTANCE ? offset / distance : new float2(1f, 0f);
             float halfDistance = (wantedDistance - distance) * HALF;
-            TryMove(leftIndex, -direction, halfDistance);
-            TryMove(rightIndex, direction, halfDistance);
+            MoveIfFree(leftIndex, -direction, halfDistance);
+            MoveIfFree(rightIndex, direction, halfDistance);
         }
 
-        private void TryMove(int index, float2 direction, float distance)
+        private void MoveIfFree(int index, float2 direction, float distance)
         {
             float wantedDistance = math.min(distance, _distanceLeft[index]);
 

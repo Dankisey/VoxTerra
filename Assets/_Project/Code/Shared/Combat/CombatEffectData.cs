@@ -239,7 +239,7 @@ namespace _Project.Code.Shared.Combat
     public sealed class StaggerCombatEffectData : CombatEffectData
     {
         [Tooltip("How long the target is stunned out of its action, in ticks.")]
-        [Min(0)] [SerializeField] private int _durationTicks;
+        [Min(1)] [SerializeField] private int _durationTicks;
 
         public StaggerCombatEffectData()
         {

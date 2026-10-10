@@ -1,3 +1,4 @@
+using System;
 using _Project.Code.Shared.Combat;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone
@@ -62,7 +63,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Zone
             bool isFull = _count >= CombatRuntimeLimits.TARGET_CAPACITY;
 
             if (isFull)
-                return;
+                throw new InvalidOperationException($"Список гостей зоны переполнен: {CombatRuntimeLimits.TARGET_CAPACITY}");
 
             _networkIds[_count] = networkId;
             _count++;

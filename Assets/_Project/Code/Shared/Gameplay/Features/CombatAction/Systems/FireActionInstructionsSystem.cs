@@ -6,6 +6,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
 using Entitas;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
@@ -94,7 +95,14 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 
             CombatActionDefinition definition = _catalog.Definitions.ActionById(action.DefinitionId);
 
-            if (definition == null || MayPerform(source, definition) == false)
+            if (definition == null)
+            {
+                Debug.LogError($"Действия {action.DefinitionId} нет в боевом каталоге");
+
+                return;
+            }
+
+            if (MayPerform(source, definition) == false)
                 return;
 
             uint tick = ActionStepTiming.JudgedTickOf(source, CurrentTick);
@@ -119,7 +127,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
                     && ActionTriggerClock.FiresAt(instruction.Trigger, definition, action, tick);
 
                 if (firesNow)
-                    Fire(ActionFiring.Of(source, definition, index, tick), targets);
+                    FireUnlessFromFuture(ActionFiring.Of(source, definition, index, tick), targets);
             }
         }
 
@@ -153,7 +161,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
                     && onEvent.Event == actionEvent;
 
                 if (isOnThisEvent)
-                    Fire(ActionFiring.Of(source, definition, index, tick), targets);
+                    FireUnlessFromFuture(ActionFiring.Of(source, definition, index, tick), targets);
             }
         }
 
@@ -178,7 +186,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
                 || loadout.AbilityThreeId == abilityId;
         }
 
-        private void Fire(in ActionFiring firing, List<GameEntity> targets)
+        private void FireUnlessFromFuture(in ActionFiring firing, List<GameEntity> targets)
         {
             if (firing.Instruction.Targeting is StrikeVolumeCombatTargetingData strike)
             {

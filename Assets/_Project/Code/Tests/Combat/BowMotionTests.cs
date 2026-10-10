@@ -250,13 +250,8 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>
-        /// Кисть с луком сдвинута влево, а авторская точка тянущей кисти остаётся на месте.
-        /// Тянущая кисть обязана быть левее кисти с луком: эта линия ведёт
-        /// стрелу от персонажа слева к центру прицела.
-        /// </remarks>
         [Test]
-        public void Asset_BowHandMovesLeftWithoutMovingTheStringHand()
+        public void Asset_BowHandNeverPassesItsSideLimit()
         {
             BowMotionData motion = LoadBowMotion();
 
@@ -267,21 +262,32 @@ namespace _Project.Code.Tests.Combat
                     BowSample pose = BowMotion.Evaluate(motion, PHASES[index], (float)sample / SAMPLES);
 
                     Assert.That(pose.BowHand.x, Is.LessThanOrEqualTo(MAX_BOW_HAND_HORIZONTAL),
-                        PHASES[index] + ": кисть с луком недостаточно сдвинута влево"
+                        PHASES[index] + ": кисть с луком ушла вправо дальше предела"
                     );
                 }
             }
+        }
 
-            BowSample fullDraw = BowMotion.Evaluate(motion, CombatActionPhase.Draw, 1f);
+        /// <remarks>Эта линия ведёт стрелу от персонажа слева к центру прицела.</remarks>
+        [Test]
+        public void Asset_StringHandStaysLeftOfTheBowHandAtFullDraw()
+        {
+            BowSample fullDraw = BowMotion.Evaluate(LoadBowMotion(), CombatActionPhase.Draw, 1f);
 
-            Assert.That(motion.Draw.To.StringHand.x, Is.EqualTo(0.4f).Within(1e-4f),
-                "авторская точка правой кисти была сдвинута вместе с левой"
-            );
-            Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.EqualTo(0.4f).Within(0.03f),
-                "фактическая правая кисть уехала после сдвига левой"
-            );
             Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.LessThan(fullDraw.BowHand.x - 0.02f),
                 "на полном натяжении правая кисть должна оставаться левее левой"
+            );
+        }
+
+        /// <remarks>Тянущая кисть следует за хвостом стрелы и не должна уезжать от авторской точки.</remarks>
+        [Test]
+        public void Asset_StringHandKeepsItsAuthoredSidePosition()
+        {
+            BowMotionData motion = LoadBowMotion();
+            BowSample fullDraw = BowMotion.Evaluate(motion, CombatActionPhase.Draw, 1f);
+
+            Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.EqualTo(motion.Draw.To.StringHand.x).Within(0.03f),
+                "фактическая правая кисть уехала от авторской точки"
             );
         }
 

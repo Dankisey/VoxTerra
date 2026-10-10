@@ -54,7 +54,7 @@
 
 <h2 id="bridge">Что осталось в PlayerNetworkBridge</h2>
 <div class="table-wrap"><table><thead><tr><th>Часть</th><th>Назначение</th></tr></thead><tbody>
-<tr><td><code>LinkEntity</code>, <code>TryBecomePredicted</code></td><td>Связь с ECS и подготовка владельца к предсказанию.</td></tr>
+<tr><td><code>LinkEntity</code>, <code>BecomePredictedIfOwnMirror</code></td><td>Связь с ECS и подготовка владельца к предсказанию.</td></tr>
 <tr><td><code>Move</code>, <code>CreateReconcile</code>, <code>Reconcile</code></td><td>Вызов общего шага, перенос снимка, восстановление Transform.</td></tr>
 <tr><td>SyncVar body / look / appearance / ability IDs</td><td>Габариты и подвижность, взгляд, внешность и выбранные слоты способностей.</td></tr>
 <tr><td>Визуальные RPC</td><td>Доставка появления/отмены снаряда и зоны к клиентским сервисам.</td></tr>

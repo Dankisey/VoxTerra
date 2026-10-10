@@ -90,7 +90,7 @@ namespace _Project.Code.Tests.Combat
             state = PlayerCombatActions.AcceptInput(state, Command(PlayerInputButtons.Dodge), new PlayerCombatContent(DodgeDefinition.Default));
             state.Stamina = DodgeDefinition.Default.StaminaMax;
 
-            state = PlayerCombatActions.TryStartBufferedAction(state, Command(), new PlayerCombatContent(DodgeDefinition.Default));
+            PlayerCombatActions.TryStartBufferedAction(ref state, Command(), new PlayerCombatContent(DodgeDefinition.Default));
 
             Assert.That(state.Action.ActionId, Is.EqualTo((ushort)CombatActionId.Dodge));
             Assert.That(state.Action.PhaseStartedAtTick, Is.EqualTo(NETWORK_TICK));

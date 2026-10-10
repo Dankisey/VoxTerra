@@ -49,7 +49,7 @@ namespace _Project.Code.Shared.Net.Replication
                 int index = _catalog.Indices[position];
                 _isDirty[index] = false;
                 _sentValues[index] = null;
-                TryRemember(index);
+                RememberIfPresent(index);
             }
         }
 
@@ -127,7 +127,7 @@ namespace _Project.Code.Shared.Net.Replication
             WriteSet(index, value, packet);
         }
 
-        private void TryRemember(int index)
+        private void RememberIfPresent(int index)
         {
             if (_entity.HasComponent(index))
                 Remember(index, Serialize(index));

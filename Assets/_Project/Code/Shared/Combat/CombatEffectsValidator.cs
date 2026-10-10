@@ -111,8 +111,8 @@ namespace _Project.Code.Shared.Combat
                     break;
 
                 case StaggerCombatEffectData stagger:
-                    if (stagger.DurationTicks < 0)
-                        errors.Add(owner + ": длительность stagger " + index + " не может быть отрицательной");
+                    if (stagger.DurationTicks <= 0)
+                        errors.Add(owner + ": длительность stagger " + index + " должна быть положительной");
 
                     break;
 

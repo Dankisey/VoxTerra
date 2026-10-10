@@ -176,7 +176,7 @@ namespace _Project.Code.Shared.Navigation
 
             if (cells.HasRoom(next) == false)
             {
-                TryAddRise(ref cells, from, direction, steps);
+                AddRiseIfReachable(ref cells, from, direction, steps);
 
                 return;
             }
@@ -186,15 +186,15 @@ namespace _Project.Code.Shared.Navigation
 
             if (cells.IsSupported(next))
             {
-                TryAdd(ref cells, next, PathMove.Walk, FlatLengthOf(direction), steps);
+                AddIfEnterable(ref cells, next, PathMove.Walk, FlatLengthOf(direction), steps);
 
                 return;
             }
 
-            TryAddFall(ref cells, next, FlatLengthOf(direction), steps);
+            AddFallIfLanding(ref cells, next, FlatLengthOf(direction), steps);
 
             if (isDiagonal == false)
-                TryAddJump(ref cells, from, direction, steps);
+                AddJumpIfClear(ref cells, from, direction, steps);
         }
 
         /// <remarks>
@@ -202,7 +202,7 @@ namespace _Project.Code.Shared.Navigation
         /// головой не пускает ни на ступень, ни на стену. Первый свободный верх — тот, на который тело встанет;
         /// если он висит без опоры, подъёма нет.
         /// </remarks>
-        private static void TryAddRise<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
+        private static void AddRiseIfReachable<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
             PathAgent agent = cells.Agent;
@@ -232,7 +232,7 @@ namespace _Project.Code.Shared.Navigation
                 float flatLength = FlatLengthOf(direction);
                 float length = math.sqrt(flatLength * flatLength + rise * rise);
                 PathMove move = RiseMoveOf(agent, rise, stepBlocks);
-                TryAdd(ref cells, top, move, length + RiseCostOf(agent, move, rise), steps);
+                AddIfEnterable(ref cells, top, move, length + RiseCostOf(agent, move, rise), steps);
 
                 return;
             }
@@ -264,7 +264,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        private static void TryAddFall<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 overEdge, float flatLength, NativeList<PathStep> steps)
+        private static void AddFallIfLanding<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 overEdge, float flatLength, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
             PathAgent agent = cells.Agent;
@@ -280,7 +280,7 @@ namespace _Project.Code.Shared.Navigation
                     continue;
 
                 float length = math.sqrt(flatLength * flatLength + drop * drop);
-                TryAdd(ref cells, below, PathMove.Fall, length + agent.Costs.FallPerBlock * drop, steps);
+                AddIfEnterable(ref cells, below, PathMove.Fall, length + agent.Costs.FallPerBlock * drop, steps);
 
                 return;
             }
@@ -290,7 +290,7 @@ namespace _Project.Code.Shared.Navigation
         /// Над разрывом тело должно пройти на блок выше ступней: дугу прыжка граф не считает, а дальность
         /// у вида и так занижена. Посадка — ближайшая клетка на той же высоте.
         /// </remarks>
-        private static void TryAddJump<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
+        private static void AddJumpIfClear<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
             PathAgent agent = cells.Agent;
@@ -311,13 +311,13 @@ namespace _Project.Code.Shared.Navigation
                 if (cells.IsStandable(landing) == false)
                     continue;
 
-                TryAdd(ref cells, landing, PathMove.Jump, distance + agent.Costs.Jump, steps);
+                AddIfEnterable(ref cells, landing, PathMove.Jump, distance + agent.Costs.Jump, steps);
 
                 return;
             }
         }
 
-        private static void TryAdd<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 to, PathMove move, float cost, NativeList<PathStep> steps)
+        private static void AddIfEnterable<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 to, PathMove move, float cost, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
             if (cells.TryGetEntryCost(to, out float entryCost) == false)
