@@ -14,6 +14,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float FULL_WEIGHT = 1f;
 
         private readonly Dictionary<Transform, Quaternion> _restLocalRotations = new Dictionary<Transform, Quaternion>();
+        private readonly Dictionary<Transform, Vector3> _restLocalPositions = new Dictionary<Transform, Vector3>();
 
         [Tooltip("Rig this creature is built on. Says which bone of the hierarchy fills which slot.")]
         [SerializeField] private CreatureRigDefinition _rig;
@@ -74,6 +75,17 @@ namespace _Project.Code.Client.Presentation.Characters
             return hasSlot ? _restPositions[index] : Vector3.zero;
         }
 
+        /// <summary>Ставит кость в её позу покоя в осях родителя. Кость без слота остаётся как есть.</summary>
+        public void PlaceAtLocalRest(CreatureBone bone)
+        {
+            Transform target = BoneOf(bone);
+
+            if (target == null || _restLocalRotations.TryGetValue(target, out Quaternion rotation) == false)
+                return;
+
+            target.SetLocalPositionAndRotation(_restLocalPositions[target], rotation);
+        }
+
         /// <summary>Поворачивает кость от её локальной позы покоя вокруг оси, заданной в осях существа.</summary>
         /// <remarks>
         /// Поворот кладётся поверх покоя, поэтому не копится. Ось переводится в оси кости её позой покоя: повёрнутый
@@ -119,6 +131,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private void CaptureBoneRests()
         {
             _restLocalRotations.Clear();
+            _restLocalPositions.Clear();
 
             Quaternion inverseRoot = Quaternion.Inverse(transform.rotation);
 
@@ -132,6 +145,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 _restRotations[index] = inverseRoot * boneTransform.rotation;
                 _restPositions[index] = transform.InverseTransformPoint(boneTransform.position);
                 _restLocalRotations[boneTransform] = boneTransform.localRotation;
+                _restLocalPositions[boneTransform] = boneTransform.localPosition;
             }
         }
     }

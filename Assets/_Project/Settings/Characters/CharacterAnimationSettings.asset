@@ -16,3 +16,4 @@ MonoBehaviour:
   _arms: {fileID: 11400000, guid: 35a9ff0e04fd41b1b019dd696b3855f8, type: 2}
   _body: {fileID: 11400000, guid: 527d7a870804409ebcc4f008ff049197, type: 2}
   _pose: {fileID: 11400000, guid: 705f590d14e04850924674ef53cf0f77, type: 2}
+  _layerOrder: 000000000100000002000000030000000400000005000000

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
@@ -25,6 +28,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly RigSmoothing _rigSmoothing = new RigSmoothing();
         private readonly CharacterHitReaction _hitReaction = new CharacterHitReaction();
         private readonly ActionPoseSampler _actions;
+        private readonly List<IHumanoidPoseLayer> _orderedLayers = new List<IHumanoidPoseLayer>();
 
         private WeaponAssembly _weapon;
         private GliderWing _gliderWing;
@@ -50,6 +54,12 @@ namespace _Project.Code.Client.Presentation.Characters
             _presentationCatalog = presentationCatalog;
             _settings = settings;
             _actions = new ActionPoseSampler(combatCatalog, presentationCatalog, settings);
+            StepperLayer = new StepperLayer(_feet, _body, settings);
+            BodyMotionLayer = new BodyMotionLayer(this, settings);
+            StrikeLayer = new StrikeLayer(this);
+            OffHandLayer = new OffHandLayer(this, StrikeLayer);
+            BowLayer = new BowLayer(this);
+            DamageLeanLayer = new DamageLeanLayer(_hitReaction);
         }
 
         public CreatureRigView Rig => _rig;
@@ -69,6 +79,34 @@ namespace _Project.Code.Client.Presentation.Characters
         public CharacterSwimPose SwimPose { get; } = new CharacterSwimPose();
 
         public CharacterGlidePose GlidePose { get; } = new CharacterGlidePose();
+
+        public StepperLayer StepperLayer { get; }
+
+        public BodyMotionLayer BodyMotionLayer { get; }
+
+        public StrikeLayer StrikeLayer { get; }
+
+        public OffHandLayer OffHandLayer { get; }
+
+        public BowLayer BowLayer { get; }
+
+        public DamageLeanLayer DamageLeanLayer { get; }
+
+        /// <summary>Слои снизу вверх в порядке из настроек.</summary>
+        /// <remarks>Собираются при первом обращении: вью без настроек — обычное дело тестов, которым поза не нужна.</remarks>
+        public IReadOnlyList<IHumanoidPoseLayer> Layers
+        {
+            get
+            {
+                if (_orderedLayers.Count == 0)
+                    OrderLayers();
+
+                return _orderedLayers;
+            }
+        }
+
+        /// <summary>Кисть, которую сборщик ставит первой: с неё вторая берёт хват.</summary>
+        public CreatureBone FirstHand => TryGetHeldPiece(out CreatureBone bone, out _) ? bone : CreatureBone.RightHand;
 
         /// <summary>Держит ли кисть оружие прямо сейчас, а не просто «персонаж вооружён».</summary>
         /// <remarks>Катана в бою «взята», но на телесной способности лежит в ножнах: пустую кисть по клинку не доворачивать.</remarks>
@@ -257,6 +295,41 @@ namespace _Project.Code.Client.Presentation.Characters
 
             _weapon.Destroy();
             _weapon = null;
+        }
+
+        /// <remarks>Битый список в настройках — ошибка контента: поза строится по умолчанию, а не пропадает.</remarks>
+        private void OrderLayers()
+        {
+            HumanoidPoseLayerKind[] order = _settings.LayerOrder;
+
+            if (CharacterAnimationSettings.IsCompleteLayerOrder(order) == false)
+            {
+                Debug.LogError($"{nameof(CharacterAnimationSettings)}: порядок слоёв позы должен перечислять каждый слой ровно один раз; взят порядок по умолчанию");
+                order = CharacterAnimationSettings.DefaultLayerOrder();
+            }
+
+            foreach (HumanoidPoseLayerKind kind in order)
+                _orderedLayers.Add(LayerOf(kind));
+        }
+
+        private IHumanoidPoseLayer LayerOf(HumanoidPoseLayerKind kind)
+        {
+            return kind switch
+            {
+                HumanoidPoseLayerKind.Stepper => StepperLayer,
+
+                HumanoidPoseLayerKind.BodyMotion => BodyMotionLayer,
+
+                HumanoidPoseLayerKind.Strike => StrikeLayer,
+
+                HumanoidPoseLayerKind.OffHand => OffHandLayer,
+
+                HumanoidPoseLayerKind.Bow => BowLayer,
+
+                HumanoidPoseLayerKind.DamageLean => DamageLeanLayer,
+
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "слой без объекта")
+            };
         }
 
         /// <remarks>Доигрывая отпущенный выстрел после конца действия, лук держит последний наклон.</remarks>

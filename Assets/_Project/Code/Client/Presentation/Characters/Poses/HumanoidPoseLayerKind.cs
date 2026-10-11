@@ -1,0 +1,24 @@
+namespace _Project.Code.Client.Presentation.Characters.Poses
+{
+    /// <summary>Слои позы гуманоида; их порядок задаёт список в <see cref="CharacterAnimationSettings"/>.</summary>
+    public enum HumanoidPoseLayerKind
+    {
+        /// <summary>Стопы от шагателя.</summary>
+        Stepper = 0,
+
+        /// <summary>Таз, кисти и голова от вторичного движения тела.</summary>
+        BodyMotion = 1,
+
+        /// <summary>Удар или телесная способность: корпус, ведущая кисть, стопа пинка.</summary>
+        Strike = 2,
+
+        /// <summary>Вторая кисть: на рукояти, на ножнах или по дуге удара.</summary>
+        OffHand = 3,
+
+        /// <summary>Натяжение лука: корпус и обе кисти.</summary>
+        Bow = 4,
+
+        /// <summary>Отклонение корпуса от попадания — добавка поверх собранного.</summary>
+        DamageLean = 5
+    }
+}

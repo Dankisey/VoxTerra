@@ -1,5 +1,6 @@
 using System;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
@@ -331,8 +332,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         {
             CreatureRigView rig = _body.Rig;
             Transform root = rig.transform;
-            TurnTorso(CreatureBone.Spine, _bowYaw + stanceYaw, ActionPosePlacer.SPINE_SHARE);
-            TurnTorso(CreatureBone.Chest, _bowYaw + stanceYaw, ActionPosePlacer.CHEST_SHARE);
+            TurnTorso(CreatureBone.Spine, _bowYaw + stanceYaw, TorsoTurn.SPINE_SHARE);
+            TurnTorso(CreatureBone.Chest, _bowYaw + stanceYaw, TorsoTurn.CHEST_SHARE);
 
             if (_weapon.TryGetHeldPiece(out CreatureBone handBone, out Quaternion placement) == false)
                 return;
