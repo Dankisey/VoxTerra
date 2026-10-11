@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using Unity.Mathematics;
@@ -9,7 +11,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// Где висит крыло, слой сообщает наружу: его модель ставит <see cref="CharacterView"/>, а кисти берутся
     /// за ту же перекладину.
     /// </remarks>
-    public sealed class CharacterGlidePose
+    public sealed class CharacterGlidePose : IOverlayPose
     {
         private const float NO_WEIGHT = 0f;
         private const float FULL_WEIGHT = 1f;
@@ -65,6 +67,10 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public Quaternion WingRotation { get; private set; } = Quaternion.identity;
 
+        public bool IsShown => Weight > NO_WEIGHT;
+
+        public IReadOnlyList<CreatureBone> PlacedBones => _bones;
+
         public void Advance(GlideState glide, bool isDead, float deltaTime, CharacterGlidePoseSettings settings)
         {
             if (isDead)
@@ -111,9 +117,22 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             RestorePose(rig);
 
-            if (Weight <= NO_WEIGHT)
+            if (IsShown == false)
                 return;
 
+            PlaceOver(rig, body, settings);
+            _hasAppliedPose = true;
+        }
+
+        public void PlaceOver(in HumanoidPoseFrame frame)
+        {
+            PlaceOver(frame.Rig, frame.Body, frame.Settings.Body.GlidePose);
+        }
+
+        /// <summary>Ставит позу поверх того, что сейчас стоит на костях, без возврата в следующем кадре.</summary>
+        /// <remarks>Корпус — до кистей и стоп: они дети таза, и сдвинутый после таз унёс бы их.</remarks>
+        public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterGlidePoseSettings settings)
+        {
             CapturePose(rig);
 
             Transform root = rig.transform;
@@ -137,7 +156,6 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceHand(rig, body, settings, RIGHT_HAND, CreatureBone.RightUpperArm, RIGHT, lean);
             PlaceFoot(rig, body, settings, LEFT_FOOT, LEFT, lean);
             PlaceFoot(rig, body, settings, RIGHT_FOOT, RIGHT, lean);
-            _hasAppliedPose = true;
         }
 
         public void Reset(CreatureRigView rig)

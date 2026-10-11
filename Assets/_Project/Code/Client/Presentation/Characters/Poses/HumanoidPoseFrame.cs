@@ -13,7 +13,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             in CharacterProportions body,
             float stanceYaw,
             float headPitchOffset,
-            IWorld world
+            IWorld world,
+            CharacterAnimationSettings settings
         )
         {
             Input = input;
@@ -22,6 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             StanceYaw = stanceYaw;
             HeadPitchOffset = headPitchOffset;
             World = world;
+            Settings = settings;
         }
 
         public HumanoidPoseInput Input { get; }
@@ -38,6 +40,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         /// <summary>Воксели, по которым слои ищут опоры.</summary>
         public IWorld World { get; }
+
+        public CharacterAnimationSettings Settings { get; }
 
         /// <remarks>Оси видимого тела, а не сетевого корня: сглаживание двигает их отдельно.</remarks>
         public Transform RigTransform => Rig.transform;

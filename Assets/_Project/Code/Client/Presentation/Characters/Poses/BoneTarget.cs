@@ -11,7 +11,15 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     {
         public const float FULL_WEIGHT = 1f;
 
-        private BoneTarget(Vector3 position, bool hasPosition, Quaternion rotation, bool hasRotation, float weight, bool isAddition)
+        private BoneTarget(
+            Vector3 position,
+            bool hasPosition,
+            Quaternion rotation,
+            bool hasRotation,
+            float weight,
+            bool isAddition,
+            bool isInBoneAxes = false
+        )
         {
             Position = position;
             HasPosition = hasPosition;
@@ -19,6 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             HasRotation = hasRotation;
             Weight = weight;
             IsAddition = isAddition;
+            IsInBoneAxes = isInBoneAxes;
         }
 
         public Vector3 Position { get; }
@@ -33,6 +42,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public float Weight { get; }
 
         public bool IsAddition { get; }
+
+        /// <summary>Добавка задана в осях самой кости, а не мира.</summary>
+        public bool IsInBoneAxes { get; }
 
         /// <summary>Закрывает ли цель точку кости целиком: тогда нижним слоям её точку не задать.</summary>
         public bool CoversPosition => HasPosition && IsAddition == false && Weight >= FULL_WEIGHT;
@@ -58,6 +70,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public static BoneTarget AddTurn(Quaternion turn)
         {
             return new BoneTarget(Vector3.zero, false, turn, true, FULL_WEIGHT, true);
+        }
+
+        /// <param name="turn">Поворот в осях кости, который ляжет после уже собранного.</param>
+        public static BoneTarget AddTurnInBoneAxes(Quaternion turn)
+        {
+            return new BoneTarget(Vector3.zero, false, turn, true, FULL_WEIGHT, true, true);
         }
     }
 }

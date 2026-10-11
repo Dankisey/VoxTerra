@@ -82,7 +82,11 @@ namespace _Project.Code.Client.Presentation.Characters
                 HumanoidPoseLayerKind.OffHand,
                 HumanoidPoseLayerKind.Bow,
                 HumanoidPoseLayerKind.DamageLean,
-                HumanoidPoseLayerKind.Climb
+                HumanoidPoseLayerKind.Climb,
+                HumanoidPoseLayerKind.Swim,
+                HumanoidPoseLayerKind.Glide,
+                HumanoidPoseLayerKind.StaggerSeat,
+                HumanoidPoseLayerKind.StaggerHead
             };
         }
     }

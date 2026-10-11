@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
@@ -12,7 +13,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// Ставит позу поверх того, что уже стоит на костях, с весом лазания. Игроку кадр собирает сборщик от покоя;
     /// гоблин пока снимает позу перед кадром сам (<see cref="RestorePose"/>), чтобы добавка не копилась.
     /// </remarks>
-    public sealed class CharacterClimbPose
+    public sealed class CharacterClimbPose : IOverlayPose
     {
         private const float NO_WEIGHT = 0f;
         private const float FULL_WEIGHT = 1f;
@@ -57,8 +58,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _overhang = new OverhangPosePlacer(_bones);
         }
 
-        /// <summary>Кости, которые ставит поза.</summary>
-        public static IReadOnlyList<CreatureBone> PlacedBones => ClimbPoseBones.All;
+        public IReadOnlyList<CreatureBone> PlacedBones => ClimbPoseBones.All;
 
         public float Weight => math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _fadeShare);
 
@@ -138,6 +138,11 @@ namespace _Project.Code.Client.Presentation.Characters
 
             PlaceOnWall(rig, body, shape, settings, world);
             _hasAppliedPose = true;
+        }
+
+        public void PlaceOver(in HumanoidPoseFrame frame)
+        {
+            PlaceOnWall(frame.Rig, frame.Body, frame.Input.Shape, frame.Settings.Body.ClimbPose, frame.World);
         }
 
         /// <summary>Ставит позу поверх того, что сейчас стоит на костях, без возврата в следующем кадре.</summary>

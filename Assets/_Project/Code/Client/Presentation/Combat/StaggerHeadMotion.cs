@@ -73,17 +73,27 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             Transform head = rig.BoneOf(CreatureBone.Head);
 
-            bool canApply = head != null && Weight > NO_WEIGHT;
-
-            if (canApply == false)
+            if (head == null || TryGetTurn(rig, out Quaternion turn) == false)
                 return;
+
+            _appliedTurn = turn;
+            head.localRotation = head.localRotation * _appliedTurn;
+            _hasAppliedTurn = true;
+        }
+
+        /// <summary>Поворот головы в её собственных осях на этот кадр; нет — покачивания нет.</summary>
+        public bool TryGetTurn(CreatureRigView rig, out Quaternion turnInHeadAxes)
+        {
+            turnInHeadAxes = Quaternion.identity;
+
+            if (Weight <= NO_WEIGHT)
+                return false;
 
             Quaternion headRest = rig.RestRotationOf(CreatureBone.Head);
             Quaternion turn = Quaternion.Euler(_pitchDegrees, 0f, _rollDegrees);
+            turnInHeadAxes = Quaternion.Inverse(headRest) * turn * headRest;
 
-            _appliedTurn = Quaternion.Inverse(headRest) * turn * headRest;
-            head.localRotation = head.localRotation * _appliedTurn;
-            _hasAppliedTurn = true;
+            return true;
         }
 
         public void Reset(CreatureRigView rig)

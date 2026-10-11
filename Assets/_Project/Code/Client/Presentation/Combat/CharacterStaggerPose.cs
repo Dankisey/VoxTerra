@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
@@ -7,7 +9,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Плавно сажает ошеломлённого персонажа на землю. Корень, форма и симуляция не меняются.</summary>
-    public sealed class CharacterStaggerPose
+    public sealed class CharacterStaggerPose : IOverlayPose
     {
         private const float NO_WEIGHT = 0f;
         private const float FULL_WEIGHT = 1f;
@@ -58,6 +60,10 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public float Weight => math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _fadeShare) * (FULL_WEIGHT - _actionWeight);
         public bool IsSupportingGround => _isGrounded && Weight > HAND_SUPPORT_WEIGHT;
+
+        public bool IsShown => Weight > NO_WEIGHT;
+
+        public IReadOnlyList<CreatureBone> PlacedBones => _bones;
 
         public void Advance(
             bool isStaggered,
@@ -111,9 +117,21 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             RestorePose(rig);
 
-            if (Weight <= NO_WEIGHT)
+            if (IsShown == false)
                 return;
 
+            PlaceOver(rig, body, settings, world);
+            _hasAppliedPose = true;
+        }
+
+        public void PlaceOver(in HumanoidPoseFrame frame)
+        {
+            PlaceOver(frame.Rig, frame.Body, frame.Settings.Body.StaggerPose, frame.World);
+        }
+
+        /// <summary>Ставит посадку поверх того, что сейчас стоит на костях, без возврата в следующем кадре.</summary>
+        public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterStaggerPoseSettings settings, IWorld world)
+        {
             CapturePose(rig);
 
             Transform root = rig.transform;
@@ -131,7 +149,6 @@ namespace _Project.Code.Client.Presentation.Combat
             PlaceHand(rig, body, settings, world, RIGHT_HAND, CreatureBone.RightUpperArm, RIGHT);
             PlaceFoot(rig, body, settings, LEFT_FOOT, LEFT);
             PlaceFoot(rig, body, settings, RIGHT_FOOT, RIGHT);
-            _hasAppliedPose = true;
         }
 
         public void Reset(CreatureRigView rig)

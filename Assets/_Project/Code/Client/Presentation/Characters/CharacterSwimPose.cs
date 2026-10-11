@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
 using Unity.Mathematics;
 using UnityEngine;
@@ -5,7 +7,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <remarks>Гребок идёт по времени: у воды нет опоры, от которой мерить шаги.</remarks>
-    public sealed class CharacterSwimPose
+    public sealed class CharacterSwimPose : IOverlayPose
     {
         private const float NO_WEIGHT = 0f;
         private const float FULL_WEIGHT = 1f;
@@ -74,6 +76,10 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Руки заняты гребками: оружие на это время визуально убрано.</summary>
         public bool IsStroking => Weight > ARMS_BUSY_WEIGHT;
 
+        public bool IsShown => LegsWeight > NO_WEIGHT;
+
+        public IReadOnlyList<CreatureBone> PlacedBones => _bones;
+
         /// <param name="isHeadUnderWater">Голова под водой: тело ложится вдоль движения целиком, а не до предела поверхности.</param>
         public void Advance(
             bool isSwimming,
@@ -135,9 +141,21 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             RestorePose(rig);
 
-            if (LegsWeight <= NO_WEIGHT)
+            if (IsShown == false)
                 return;
 
+            PlaceOver(rig, body, settings);
+            _hasAppliedPose = true;
+        }
+
+        public void PlaceOver(in HumanoidPoseFrame frame)
+        {
+            PlaceOver(frame.Rig, frame.Body, frame.Settings.Body.SwimPose);
+        }
+
+        /// <summary>Ставит позу поверх того, что сейчас стоит на костях, без возврата в следующем кадре.</summary>
+        public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings)
+        {
             CapturePose(rig);
 
             Transform root = rig.transform;
@@ -160,7 +178,6 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceHand(rig, body, settings, RIGHT_HAND, CreatureBone.RightUpperArm, RIGHT, bodyUp, belly, lean);
             PlaceFoot(rig, body, settings, LEFT_FOOT, LEFT);
             PlaceFoot(rig, body, settings, RIGHT_FOOT, RIGHT);
-            _hasAppliedPose = true;
         }
 
         public void Reset(CreatureRigView rig)

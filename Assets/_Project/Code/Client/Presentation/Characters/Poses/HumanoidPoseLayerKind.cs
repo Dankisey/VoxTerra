@@ -22,6 +22,18 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         DamageLean = 5,
 
         /// <summary>Лазание, подтягивание и карниз — поверх позы под ним.</summary>
-        Climb = 6
+        Climb = 6,
+
+        /// <summary>Плавание: корпус вдоль скорости, гребки, удары ногами.</summary>
+        Swim = 7,
+
+        /// <summary>Планер: тело под крылом, кисти на перекладине.</summary>
+        Glide = 8,
+
+        /// <summary>Посадка в прерывании с опорой на руки.</summary>
+        StaggerSeat = 9,
+
+        /// <summary>Круговое покачивание головы в прерывании — добавка в осях головы.</summary>
+        StaggerHead = 10
     }
 }

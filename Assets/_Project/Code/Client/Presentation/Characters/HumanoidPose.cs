@@ -60,7 +60,11 @@ namespace _Project.Code.Client.Presentation.Characters
             OffHandLayer = new OffHandLayer(this, StrikeLayer);
             BowLayer = new BowLayer(this);
             DamageLeanLayer = new DamageLeanLayer(_hitReaction);
-            ClimbLayer = new ClimbLayer(ClimbPose, settings);
+            ClimbLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Climb, ClimbPose);
+            SwimLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Swim, SwimPose);
+            GlideLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Glide, GlidePose);
+            StaggerSeatLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.StaggerSeat, StaggerPose);
+            StaggerHeadLayer = new StaggerHeadLayer(HeadStagger);
         }
 
         public CreatureRigView Rig => _rig;
@@ -93,7 +97,15 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public DamageLeanLayer DamageLeanLayer { get; }
 
-        public ClimbLayer ClimbLayer { get; }
+        public OverlayPoseLayer ClimbLayer { get; }
+
+        public OverlayPoseLayer SwimLayer { get; }
+
+        public OverlayPoseLayer GlideLayer { get; }
+
+        public OverlayPoseLayer StaggerSeatLayer { get; }
+
+        public StaggerHeadLayer StaggerHeadLayer { get; }
 
         /// <summary>Слои снизу вверх в порядке из настроек.</summary>
         /// <remarks>Собираются при первом обращении: вью без настроек — обычное дело тестов, которым поза не нужна.</remarks>
@@ -332,6 +344,14 @@ namespace _Project.Code.Client.Presentation.Characters
                 HumanoidPoseLayerKind.DamageLean => DamageLeanLayer,
 
                 HumanoidPoseLayerKind.Climb => ClimbLayer,
+
+                HumanoidPoseLayerKind.Swim => SwimLayer,
+
+                HumanoidPoseLayerKind.Glide => GlideLayer,
+
+                HumanoidPoseLayerKind.StaggerSeat => StaggerSeatLayer,
+
+                HumanoidPoseLayerKind.StaggerHead => StaggerHeadLayer,
 
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "слой без объекта")
             };

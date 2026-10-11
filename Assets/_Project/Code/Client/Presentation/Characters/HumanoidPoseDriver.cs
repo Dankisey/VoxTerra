@@ -9,8 +9,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// <summary>Строит кадр позы гуманоида из входа кадра: продвигает слои, собирает позу и накладывает остальные слои.</summary>
     /// <remarks>
     /// Порядок продвижения — код: шагатель идёт раньше тела, а действие — раньше слоёв, которым нужен его вес.
-    /// Порядок наложения — данные, список слоёв в настройках. Плавание, планер, посадка и покачивание головы ещё
-    /// накладываются поверх собранного кадра в прежнем порядке.
+    /// Порядок наложения — данные, список слоёв в настройках.
     /// </remarks>
     public sealed class HumanoidPoseDriver
     {
@@ -49,11 +48,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
             Transform rigTransform = rig.transform;
 
-            pose.HeadStagger.RestoreHead(rig);
-            pose.StaggerPose.RestorePose(rig);
-            pose.SwimPose.RestorePose(rig);
-            pose.GlidePose.RestorePose(rig);
-
             // Масштаб корня выводится из высоты формы и обязан войти в мировые размеры.
             CharacterProportions body = CharacterProportions.Of(rig, rigTransform.lossyScale.y, _settings);
             StrikeLayer strike = pose.StrikeLayer;
@@ -89,17 +83,15 @@ namespace _Project.Code.Client.Presentation.Characters
             bow.ChooseHands(rigTransform);
             pose.DamageLeanLayer.Advance(clock.Now);
 
+            if (input.IsDead == false)
+                pose.HeadStagger.Advance(input.IsStaggered, deltaTime, _settings.Body.HeadStagger);
+
             float headPitchOffset = strike.HasStrike ? strike.HeadPitch : bow.HeadPitch;
-            HumanoidPoseFrame frame = new HumanoidPoseFrame(input, rig, body, stanceYaw, headPitchOffset, _world);
+            HumanoidPoseFrame frame = new HumanoidPoseFrame(input, rig, body, stanceYaw, headPitchOffset, _world, _settings);
 
             _composer.Compose(pose.Layers, frame, pose.FirstHand);
             bow.FitStringToHand(rig);
-
-            pose.SwimPose.Apply(rig, body, _settings.Body.SwimPose);
-            pose.GlidePose.Apply(rig, body, _settings.Body.GlidePose);
             pose.RefreshGliderWing();
-            pose.StaggerPose.Apply(rig, body, _settings.Body.StaggerPose, _world);
-            DriveStaggeredHead(pose, input.IsStaggered, input.IsDead, deltaTime);
         }
 
         private bool IsHeadUnderWater(CreatureRigView rig)
@@ -109,17 +101,5 @@ namespace _Project.Code.Client.Presentation.Characters
             return head != null && _world.GetBlock((int3)math.floor((float3)head.position)) == BlockType.Water;
         }
 
-        private void DriveStaggeredHead(HumanoidPose pose, bool isStaggered, bool isDead, float deltaTime)
-        {
-            if (isDead)
-            {
-                pose.HeadStagger.Reset(pose.Rig);
-
-                return;
-            }
-
-            pose.HeadStagger.Advance(isStaggered, deltaTime, _settings.Body.HeadStagger);
-            pose.HeadStagger.Apply(pose.Rig);
-        }
     }
 }

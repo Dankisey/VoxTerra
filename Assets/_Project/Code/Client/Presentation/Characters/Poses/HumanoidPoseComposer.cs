@@ -68,7 +68,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         {
             if (target.IsAddition)
             {
-                bone.rotation = target.Rotation * bone.rotation;
+                bone.rotation = target.IsInBoneAxes ? bone.rotation * target.Rotation : target.Rotation * bone.rotation;
 
                 return;
             }
