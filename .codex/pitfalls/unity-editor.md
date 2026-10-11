@@ -136,6 +136,8 @@ False — обновление не подтверждено. Refresh, комп�
 
 Создавай диагностику сразу в Preview Scene/с HideAndDontSave либо фиксируй `scene.isDirty` до и после. Перенос в preview и очистка в finally сами по себе не доказывают изоляцию. Не устраняй модалку общим SaveAssets/SaveScene: сначала проверь изменения в памяти, сохраняй только согласованный авторинг.
 
+2026-10-11: подтверждён источник — eval с `Object.Instantiate` префабов игрока и гоблина в активной сцене и сразу `DestroyImmediate`: следующий `run_tests` дважды ждал Save (Bootstrap), после «Don't Save» сцена чистая (`scene.isDirty == false`). Замеры на префабах — только в `EditorSceneManager.NewPreviewScene()`.
+
 ## Capture_scene_view записал файл в Assets
 
 save_path использует authoring root Assets: запрос F:/UnityProjects/CubePG/.codex/otherFiles/probe.png дал Assets/.codex/otherFiles/probe.png; путь вне проекта отвергается. Смотри savedPath, затем убери временный файл. Папки с точкой Unity игнорирует, но файл на диске остаётся.
