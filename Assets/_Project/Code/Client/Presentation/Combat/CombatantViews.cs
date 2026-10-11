@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Mobs;
@@ -5,8 +6,14 @@ using _Project.Code.Client.Presentation.Mobs;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Все, по кому можно попасть, на экране: персонажи и существа одним списком.</summary>
+    /// <remarks>
+    /// Реестры живут столько же, сколько этот список, поэтому подписка на них не снимается.
+    /// </remarks>
     public sealed class CombatantViews
     {
+        /// <summary>Приходит перед уничтожением вью персонажа или существа.</summary>
+        public event Action<ICombatantView> Removed;
+
         private readonly CharacterViewRegistry _characters;
         private readonly MobViewRegistry _mobs;
 
@@ -14,6 +21,8 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             _characters = characters;
             _mobs = mobs;
+            _characters.Removed += OnCharacterRemoved;
+            _mobs.Removed += OnMobRemoved;
         }
 
         public void CollectInto(List<ICombatantView> views)
@@ -46,6 +55,16 @@ namespace _Project.Code.Client.Presentation.Combat
             view = null;
 
             return false;
+        }
+
+        private void OnCharacterRemoved(CharacterView character)
+        {
+            Removed?.Invoke(character);
+        }
+
+        private void OnMobRemoved(MobView mob)
+        {
+            Removed?.Invoke(mob);
         }
     }
 }

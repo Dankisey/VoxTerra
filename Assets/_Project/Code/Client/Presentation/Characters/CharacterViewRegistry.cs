@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.Combat;
@@ -15,6 +16,9 @@ namespace _Project.Code.Client.Presentation.Characters
     /// </remarks>
     public sealed class CharacterViewRegistry : IInitializable, IDisposable, ILateTickable
     {
+        /// <summary>Приходит перед уничтожением вью: держащееся за тело ещё можно убрать.</summary>
+        public event Action<CharacterView> Removed;
+
         private readonly NetworkManager _network;
         private readonly CharacterAssembler _assembler;
         private readonly WeaponAssembler _weaponAssembler;
@@ -23,7 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly CombatCatalog _combatCatalog;
         private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly IWorld _world;
-        private readonly Dictionary<int, CharacterView> _views = new Dictionary<int, CharacterView>();
+        private readonly SpawnedObjectTracker<CharacterView> _views;
 
         public CharacterViewRegistry(
             NetworkManager network,
@@ -44,18 +48,19 @@ namespace _Project.Code.Client.Presentation.Characters
             _combatCatalog = combatCatalog;
             _presentationCatalog = presentationCatalog;
             _world = world;
+            _views = new SpawnedObjectTracker<CharacterView>(network, TryCreate, Destroy);
         }
 
-        public Dictionary<int, CharacterView>.ValueCollection Views => _views.Values;
+        public Dictionary<int, CharacterView>.ValueCollection Views => _views.Items;
 
         public bool TryGetByNetworkId(uint networkId, out CharacterView view)
         {
-            foreach (KeyValuePair<int, CharacterView> pair in _views)
+            foreach (CharacterView candidate in _views.Items)
             {
-                if (pair.Value.NetworkId != networkId)
+                if (candidate.NetworkId != networkId)
                     continue;
 
-                view = pair.Value;
+                view = candidate;
 
                 return true;
             }
@@ -67,43 +72,42 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void Initialize()
         {
-            _network.ClientManager.Objects.OnSpawnedAdd += OnSpawnedAdd;
-            _network.ClientManager.Objects.OnSpawnedRemove += OnSpawnedRemove;
-            _network.ClientManager.Objects.OnSpawnedClear += OnSpawnedClear;
+            _views.Start();
         }
 
         public void Dispose()
         {
-            _network.ClientManager.Objects.OnSpawnedAdd -= OnSpawnedAdd;
-            _network.ClientManager.Objects.OnSpawnedRemove -= OnSpawnedRemove;
-            _network.ClientManager.Objects.OnSpawnedClear -= OnSpawnedClear;
-
-            DestroyAll();
+            _views.Stop();
         }
 
         public void LateTick()
         {
             uint tick = _network.TimeManager.Tick;
 
-            foreach (KeyValuePair<int, CharacterView> pair in _views)
-                pair.Value.Update(tick);
+            foreach (CharacterView view in _views.Items)
+                view.Update(tick);
         }
 
-        private void OnSpawnedAdd(int objectId, NetworkObject networkObject)
+        /// <remarks>Тестам: подкладывает собранную вью без сети.</remarks>
+        internal void Add(int objectId, CharacterView view)
         {
-            if (networkObject == null || _views.ContainsKey(objectId))
-                return;
+            _views.Add(objectId, view);
+        }
+
+        private bool TryCreate(NetworkObject networkObject, out CharacterView view)
+        {
+            view = null;
 
             if (networkObject.TryGetComponent(out PlayerNetworkBridge bridge) == false)
-                return;
+                return false;
 
             CreatureRigView rig = networkObject.GetComponentInChildren<CreatureRigView>(true);
 
             if (rig == null)
-                return;
+                return false;
 
             _assembler.BindRig(rig);
-            CharacterView view = new CharacterView(
+            view = new CharacterView(
                 rig,
                 bridge,
                 _assembler,
@@ -114,8 +118,9 @@ namespace _Project.Code.Client.Presentation.Characters
                 _settings
             );
 
-            _views.Add(objectId, view);
             AttachGizmos(rig, view);
+
+            return true;
         }
 
         /// <summary>Вешает на арматуру отладочные гизмо — только в редакторе.</summary>
@@ -127,26 +132,10 @@ namespace _Project.Code.Client.Presentation.Characters
 #endif
         }
 
-        private void OnSpawnedRemove(int objectId, NetworkObject networkObject)
+        private void Destroy(CharacterView view)
         {
-            if (_views.TryGetValue(objectId, out CharacterView view) == false)
-                return;
-
+            Removed?.Invoke(view);
             view.Destroy();
-            _views.Remove(objectId);
-        }
-
-        private void OnSpawnedClear()
-        {
-            DestroyAll();
-        }
-
-        private void DestroyAll()
-        {
-            foreach (KeyValuePair<int, CharacterView> pair in _views)
-                pair.Value.Destroy();
-
-            _views.Clear();
         }
     }
 }

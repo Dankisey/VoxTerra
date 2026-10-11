@@ -27,9 +27,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly CombatVisualCatalog _visuals;
         private readonly Material _material;
         private readonly List<ICombatantView> _visible = new List<ICombatantView>(INITIAL_CAPACITY);
-        private readonly HashSet<ICombatantView> _present = new HashSet<ICombatantView>();
         private readonly Dictionary<ICombatantView, StaggerStars> _stars = new Dictionary<ICombatantView, StaggerStars>();
-        private readonly List<ICombatantView> _gone = new List<ICombatantView>(INITIAL_CAPACITY);
 
         private Mesh _mesh;
         private Material _cubeMaterial;
@@ -57,10 +55,13 @@ namespace _Project.Code.Client.Presentation.Combat
             // Замкнутый куб рисует только лицевые грани; лента следа остаётся двусторонней.
             _cubeMaterial = new Material(_material) { name = "StaggerGoldCube" };
             _cubeMaterial.SetInt(_cullId, (int)CullMode.Back);
+            _views.Removed += OnViewRemoved;
         }
 
         public void Dispose()
         {
+            _views.Removed -= OnViewRemoved;
+
             foreach (StaggerStars stars in _stars.Values)
                 stars.Destroy();
 
@@ -77,15 +78,9 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             uint tick = _network.TimeManager.Tick;
             _views.CollectInto(_visible);
-            _present.Clear();
 
             foreach (ICombatantView view in _visible)
-            {
-                _present.Add(view);
                 Present(view, tick);
-            }
-
-            ForgetGoneViews();
         }
 
         private void Present(ICombatantView view, uint tick)
@@ -116,21 +111,10 @@ namespace _Project.Code.Client.Presentation.Combat
             stars.Show(view.VisibleHeadTop, bodyScale, Time.unscaledDeltaTime, opacity);
         }
 
-        private void ForgetGoneViews()
+        private void OnViewRemoved(ICombatantView view)
         {
-            _gone.Clear();
-
-            foreach (ICombatantView view in _stars.Keys)
-            {
-                if (_present.Contains(view) == false)
-                    _gone.Add(view);
-            }
-
-            foreach (ICombatantView view in _gone)
-            {
-                _stars[view].Destroy();
-                _stars.Remove(view);
-            }
+            if (_stars.Remove(view, out StaggerStars stars))
+                stars.Destroy();
         }
     }
 }

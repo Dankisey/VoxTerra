@@ -21,9 +21,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly FollowCamera _camera;
         private readonly Material _barMaterial;
         private readonly List<ICombatantView> _visible = new List<ICombatantView>(INITIAL_CAPACITY);
-        private readonly HashSet<ICombatantView> _present = new HashSet<ICombatantView>();
         private readonly Dictionary<ICombatantView, CombatantHealthBar> _bars = new Dictionary<ICombatantView, CombatantHealthBar>();
-        private readonly List<ICombatantView> _gone = new List<ICombatantView>(INITIAL_CAPACITY);
 
         private Mesh _barCube;
 
@@ -49,10 +47,13 @@ namespace _Project.Code.Client.Presentation.Combat
             CubeMeshBuilder cube = new CubeMeshBuilder(BAR_CUBE_COUNT);
             cube.AddCube(Vector3.zero, BAR_CUBE_SIZE, Color.white);
             _barCube = cube.Build("CombatantHealthBarCube");
+            _views.Removed += OnViewRemoved;
         }
 
         public void Dispose()
         {
+            _views.Removed -= OnViewRemoved;
+
             foreach (CombatantHealthBar bar in _bars.Values)
                 bar.Destroy();
 
@@ -68,15 +69,9 @@ namespace _Project.Code.Client.Presentation.Combat
             HealthBarSettings settings = _presentationCatalog.Feedback.HealthBar;
 
             _views.CollectInto(_visible);
-            _present.Clear();
 
             foreach (ICombatantView view in _visible)
-            {
-                _present.Add(view);
                 Present(view, tick, settings);
-            }
-
-            ForgetGoneViews();
         }
 
         private void Present(ICombatantView view, uint tick, HealthBarSettings settings)
@@ -105,21 +100,10 @@ namespace _Project.Code.Client.Presentation.Combat
             bar.Show(topOfBody, HealthBarRules.ShareOf(combatant), _camera.transform);
         }
 
-        private void ForgetGoneViews()
+        private void OnViewRemoved(ICombatantView view)
         {
-            _gone.Clear();
-
-            foreach (ICombatantView view in _bars.Keys)
-            {
-                if (_present.Contains(view) == false)
-                    _gone.Add(view);
-            }
-
-            foreach (ICombatantView view in _gone)
-            {
-                _bars[view].Destroy();
-                _bars.Remove(view);
-            }
+            if (_bars.Remove(view, out CombatantHealthBar bar))
+                bar.Destroy();
         }
     }
 }

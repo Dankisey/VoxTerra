@@ -12,7 +12,7 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Исполняет визуальные инструкции боевых действий у всех видимых персонажей.</summary>
     /// <remarks>Идёт после того, как кости встали в позу кадра, иначе визуал вставал бы в позу прошлого кадра.</remarks>
-    public sealed class ActionVisualPresentationService : ILateTickable, IDisposable
+    public sealed class ActionVisualPresentationService : IInitializable, ILateTickable, IDisposable
     {
         private const uint CHARACTER_SEED_MULTIPLIER = 2654435761u;
 
@@ -21,8 +21,6 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly ActionVisualPlayer _player;
         private readonly Dictionary<CharacterView, ActionVisualTrack> _tracks = new Dictionary<CharacterView, ActionVisualTrack>();
-        private readonly HashSet<CharacterView> _seen = new HashSet<CharacterView>();
-        private readonly List<CharacterView> _gone = new List<CharacterView>();
         private readonly List<ActionVisualData> _due = new List<ActionVisualData>();
 
         public ActionVisualPresentationService(
@@ -39,6 +37,11 @@ namespace _Project.Code.Client.Presentation.Combat
             _player = new ActionVisualPlayer(burstMaterial, prefabPool);
         }
 
+        public void Initialize()
+        {
+            _characters.Removed += OnCharacterRemoved;
+        }
+
         public void LateTick()
         {
             if (_presentationCatalog != null)
@@ -49,24 +52,18 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public void Dispose()
         {
+            _characters.Removed -= OnCharacterRemoved;
             _player.Clear();
             _tracks.Clear();
         }
 
         private void ShowDueVisuals(uint tick)
         {
-            _seen.Clear();
-
             foreach (CharacterView character in _characters.Views)
             {
-                if (character.ExistsInScene == false)
-                    continue;
-
-                _seen.Add(character);
-                ShowDueVisualsOf(character, TrackOf(character), tick);
+                if (character.ExistsInScene)
+                    ShowDueVisualsOf(character, TrackOf(character), tick);
             }
-
-            ForgetGoneCharacters();
         }
 
         private void ShowDueVisualsOf(CharacterView character, ActionVisualTrack track, uint tick)
@@ -99,18 +96,9 @@ namespace _Project.Code.Client.Presentation.Combat
             return track;
         }
 
-        private void ForgetGoneCharacters()
+        private void OnCharacterRemoved(CharacterView character)
         {
-            _gone.Clear();
-
-            foreach (CharacterView character in _tracks.Keys)
-            {
-                if (_seen.Contains(character) == false)
-                    _gone.Add(character);
-            }
-
-            foreach (CharacterView character in _gone)
-                _tracks.Remove(character);
+            _tracks.Remove(character);
         }
 
         /// <remarks>Из персонажа и номера запуска: у всех зрителей одинаково, у разных запусков по-разному.</remarks>

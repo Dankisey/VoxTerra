@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Combat;
@@ -19,13 +20,16 @@ namespace _Project.Code.Client.Presentation.Mobs
     /// </remarks>
     public sealed class MobViewRegistry : IInitializable, IDisposable, ILateTickable
     {
+        /// <summary>Приходит перед уничтожением вью: держащееся за тело ещё можно убрать.</summary>
+        public event Action<MobView> Removed;
+
         private readonly NetworkManager _network;
         private readonly MobVisualCatalog _catalog;
         private readonly CreatureAssembler _assembler;
         private readonly IWorld _world;
         private readonly GameContext _game;
         private readonly MobAttackPoser _attackPoser;
-        private readonly Dictionary<int, MobView> _views = new Dictionary<int, MobView>();
+        private readonly SpawnedObjectTracker<MobView> _views;
 
         public MobViewRegistry(
             NetworkManager network,
@@ -44,18 +48,19 @@ namespace _Project.Code.Client.Presentation.Mobs
             _world = world;
             _game = contexts.game;
             _attackPoser = new MobAttackPoser(combat, presentation, clock, catalog.AttackPose);
+            _views = new SpawnedObjectTracker<MobView>(network, TryCreate, Destroy);
         }
 
-        public Dictionary<int, MobView>.ValueCollection Views => _views.Values;
+        public Dictionary<int, MobView>.ValueCollection Views => _views.Items;
 
         public bool TryGetByNetworkId(uint networkId, out MobView view)
         {
-            foreach (KeyValuePair<int, MobView> pair in _views)
+            foreach (MobView candidate in _views.Items)
             {
-                if (pair.Value.NetworkId != networkId)
+                if (candidate.NetworkId != networkId)
                     continue;
 
-                view = pair.Value;
+                view = candidate;
 
                 return true;
             }
@@ -67,18 +72,12 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         public void Initialize()
         {
-            _network.ClientManager.Objects.OnSpawnedAdd += OnSpawnedAdd;
-            _network.ClientManager.Objects.OnSpawnedRemove += OnSpawnedRemove;
-            _network.ClientManager.Objects.OnSpawnedClear += OnSpawnedClear;
+            _views.Start();
         }
 
         public void Dispose()
         {
-            _network.ClientManager.Objects.OnSpawnedAdd -= OnSpawnedAdd;
-            _network.ClientManager.Objects.OnSpawnedRemove -= OnSpawnedRemove;
-            _network.ClientManager.Objects.OnSpawnedClear -= OnSpawnedClear;
-
-            DestroyAll();
+            _views.Stop();
         }
 
         public void LateTick()
@@ -87,43 +86,27 @@ namespace _Project.Code.Client.Presentation.Mobs
             uint tick = _network.TimeManager.Tick;
             float alpha = (float)_network.TimeManager.GetTickPercentAsDouble();
 
-            foreach (KeyValuePair<int, MobView> pair in _views)
-                pair.Value.Update(deltaTime, tick, alpha);
+            foreach (MobView view in _views.Items)
+                view.Update(deltaTime, tick, alpha);
         }
 
-        private void OnSpawnedAdd(int objectId, NetworkObject networkObject)
+        private bool TryCreate(NetworkObject networkObject, out MobView view)
         {
-            if (networkObject == null || _views.ContainsKey(objectId))
-                return;
-
+            view = null;
             bool isCreature = networkObject.TryGetComponent(out MobNetworkBridge _);
 
             if (isCreature == false || networkObject.TryGetComponent(out EntityReplicator replicator) == false)
-                return;
+                return false;
 
-            _views.Add(objectId, new MobView(replicator, _game, _catalog, _assembler, _attackPoser, _world));
+            view = new MobView(replicator, _game, _catalog, _assembler, _attackPoser, _world);
+
+            return true;
         }
 
-        private void OnSpawnedRemove(int objectId, NetworkObject networkObject)
+        private void Destroy(MobView view)
         {
-            if (_views.TryGetValue(objectId, out MobView view) == false)
-                return;
-
+            Removed?.Invoke(view);
             view.Destroy();
-            _views.Remove(objectId);
-        }
-
-        private void OnSpawnedClear()
-        {
-            DestroyAll();
-        }
-
-        private void DestroyAll()
-        {
-            foreach (KeyValuePair<int, MobView> pair in _views)
-                pair.Value.Destroy();
-
-            _views.Clear();
         }
     }
 }

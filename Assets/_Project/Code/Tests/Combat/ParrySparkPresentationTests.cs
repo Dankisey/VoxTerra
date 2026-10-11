@@ -61,11 +61,8 @@ namespace _Project.Code.Tests.Combat
             _source = CreateCharacter(contexts, SOURCE_ID, Vector3.back, owner);
             CharacterView target = CreateCharacter(contexts, TARGET_ID, Vector3.zero, null);
             CharacterViewRegistry characters = new CharacterViewRegistry(null, null, null, null, null, _combat, _presentation, null);
-            FieldInfo viewsField = typeof(CharacterViewRegistry).GetField("_views", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(viewsField, Is.Not.Null);
-            Dictionary<int, CharacterView> views = (Dictionary<int, CharacterView>)viewsField.GetValue(characters);
-            views.Add(0, _source);
-            views.Add(1, target);
+            characters.Add(0, _source);
+            characters.Add(1, target);
             Assert.That(_source.IsOwner, Is.True, "The regression must cover the shooter's own hit stop.");
 
             _sparks = new ParrySparkPresentationService(network, _visuals, characters, _presentation, _material);

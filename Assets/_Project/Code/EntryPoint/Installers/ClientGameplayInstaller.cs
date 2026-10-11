@@ -96,7 +96,6 @@ namespace _Project.Code.EntryPoint.Installers
             Container.BindInterfacesAndSelfTo<WorldSeedReceiver>().AsSingle();
             Container.Bind<CombatContentState>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatContentReceiver>().AsSingle();
-            Container.Bind<ClientEntityRegistry>().AsSingle();
             Container.BindInterfacesAndSelfTo<ClientEntityMirror>().AsSingle();
         }
 

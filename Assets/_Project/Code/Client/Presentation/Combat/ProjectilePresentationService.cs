@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Client.Net;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
+using FishNet.Object;
 using FishNet.Transporting;
 using UnityEngine;
 using Zenject;
@@ -27,7 +29,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly CombatCatalog _combatCatalog;
         private readonly IWorld _world;
         private readonly Material _material;
-        private readonly SpawnedBridgeTracker _bridges;
+        private readonly SpawnedObjectTracker<PlayerNetworkBridge> _bridges;
         private readonly CombatantViews _combatants;
         private readonly VisibleBodyFinder _bodies;
         private readonly Dictionary<ulong, FlyingProjectile> _visuals = new Dictionary<ulong, FlyingProjectile>();
@@ -54,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _catalog = catalog;
             _material = material;
             _bodies = new VisibleBodyFinder(combatants, _game, combatCatalog?.Definitions);
-            _bridges = new SpawnedBridgeTracker(network, Subscribe, Unsubscribe, DestroyAll);
+            _bridges = new SpawnedObjectTracker<PlayerNetworkBridge>(network, TrySubscribe, Unsubscribe);
         }
 
         public void Initialize()
@@ -62,6 +64,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _network.ClientManager.RegisterBroadcast<ProjectileVisualMessage>(OnProjectileSpawned);
             _network.ClientManager.RegisterBroadcast<ProjectileCancelMessage>(OnProjectileCancelled);
             _network.ClientManager.RegisterBroadcast<ProjectileRestMessage>(OnProjectileRested);
+            _bridges.Cleared += DestroyAll;
             _bridges.Start();
         }
 
@@ -70,6 +73,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _network.ClientManager.UnregisterBroadcast<ProjectileVisualMessage>(OnProjectileSpawned);
             _network.ClientManager.UnregisterBroadcast<ProjectileCancelMessage>(OnProjectileCancelled);
             _network.ClientManager.UnregisterBroadcast<ProjectileRestMessage>(OnProjectileRested);
+            _bridges.Cleared -= DestroyAll;
             _bridges.Stop();
             DestroyAll();
         }
@@ -103,9 +107,14 @@ namespace _Project.Code.Client.Presentation.Combat
                 flying.FollowRest(SurfaceOf(flying.SurfaceNetworkId));
         }
 
-        private void Subscribe(PlayerNetworkBridge bridge)
+        private bool TrySubscribe(NetworkObject networkObject, out PlayerNetworkBridge bridge)
         {
+            if (networkObject.TryGetComponent(out bridge) == false)
+                return false;
+
             bridge.PredictedProjectileSpawned += OnPredictedProjectileSpawned;
+
+            return true;
         }
 
         private void Unsubscribe(PlayerNetworkBridge bridge)

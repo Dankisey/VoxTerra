@@ -1,8 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
@@ -39,6 +39,7 @@ namespace _Project.Code.Tests.Combat
         private CreatureRigDefinition _rigDefinition;
         private CombatCatalog _combatCatalog;
         private CombatVisualCatalog _visualCatalog;
+        private MobVisualCatalog _mobCatalog;
 
         [SetUp]
         public void SetUp()
@@ -73,6 +74,7 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_combatCatalog);
             Object.DestroyImmediate(_definition);
             Object.DestroyImmediate(_rigDefinition);
+            Object.DestroyImmediate(_mobCatalog);
         }
 
         [TestCase(false)]
@@ -360,12 +362,11 @@ namespace _Project.Code.Tests.Combat
             bridge.LinkEntity(entity, contexts.game, null, null, _combatCatalog);
             CharacterView character = new(rig, bridge, null, null, null, _combatCatalog, null, null);
             CharacterViewRegistry characters = new(null, null, null, null, null, _combatCatalog, null, null);
-            FieldInfo viewsField = typeof(CharacterViewRegistry).GetField("_views", BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.That(viewsField, Is.Not.Null);
-            Dictionary<int, CharacterView> views = (Dictionary<int, CharacterView>)viewsField.GetValue(characters);
-            views.Add(0, character);
+            characters.Add(0, character);
+            _mobCatalog = ScriptableObject.CreateInstance<MobVisualCatalog>();
+            MobViewRegistry mobs = new(null, _mobCatalog, null, null, contexts, null, null, null);
 
-            return new CombatantViews(characters, null);
+            return new CombatantViews(characters, mobs);
         }
 
         // Доставляется готовое сообщение непосредственно обработчику: сетевой движок

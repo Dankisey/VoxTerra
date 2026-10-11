@@ -7,7 +7,7 @@ using Zenject;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Рассыпает умершего бойца на кубики цвета его тела и прячет тело, пока он мёртв.</summary>
-    public sealed class DeathShatterPresentationService : IDisposable, ILateTickable
+    public sealed class DeathShatterPresentationService : IInitializable, IDisposable, ILateTickable
     {
         private const int INITIAL_CAPACITY = 16;
         private const uint NO_NETWORK_ID = 0u;
@@ -21,9 +21,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly BodyShatterer _shatterer = new BodyShatterer();
         private readonly CombatantBodyHider _hider = new CombatantBodyHider();
         private readonly List<ICombatantView> _visible = new List<ICombatantView>(INITIAL_CAPACITY);
-        private readonly HashSet<ICombatantView> _present = new HashSet<ICombatantView>();
         private readonly Dictionary<ICombatantView, bool> _deadByView = new Dictionary<ICombatantView, bool>();
-        private readonly List<ICombatantView> _gone = new List<ICombatantView>(INITIAL_CAPACITY);
         private readonly List<MeshRenderer> _parts = new List<MeshRenderer>();
         private readonly List<ShatterCube> _cubes = new List<ShatterCube>();
         private readonly List<DeathShatter> _shatters = new List<DeathShatter>();
@@ -45,8 +43,15 @@ namespace _Project.Code.Client.Presentation.Combat
             _mover = new ShatterCubeMover(world, visuals.DeathShatter);
         }
 
+        public void Initialize()
+        {
+            _views.Removed += OnViewRemoved;
+        }
+
         public void Dispose()
         {
+            _views.Removed -= OnViewRemoved;
+
             foreach (DeathShatter shatter in _shatters)
                 shatter.Destroy();
 
@@ -57,15 +62,10 @@ namespace _Project.Code.Client.Presentation.Combat
         public void LateTick()
         {
             _views.CollectInto(_visible);
-            _present.Clear();
 
             foreach (ICombatantView view in _visible)
-            {
-                _present.Add(view);
                 Present(view);
-            }
 
-            ForgetGoneViews();
             AdvanceShatters(Time.deltaTime);
         }
 
@@ -135,18 +135,9 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         /// <remarks>Ушедший со сцены боец уносит тело с собой; его кубики догорают сами.</remarks>
-        private void ForgetGoneViews()
+        private void OnViewRemoved(ICombatantView view)
         {
-            _gone.Clear();
-
-            foreach (ICombatantView view in _deadByView.Keys)
-            {
-                if (_present.Contains(view) == false)
-                    _gone.Add(view);
-            }
-
-            foreach (ICombatantView view in _gone)
-                _deadByView.Remove(view);
+            _deadByView.Remove(view);
         }
     }
 }

@@ -62,7 +62,7 @@ return new InputCommand(
 
 Ключевые разрезы прохода: `CombatCatalogValidator` — семь проверяющих классов; запись хэша — `CombatContentHashWriter`; `PlayerNetworkBridge` **1375 → 834 строки**; `WorldService` **789 → около 200 строк** и восемь классов `Streaming/`. Это размеры на момент прохода, не текущая статистика.
 
-В Presentation вынесены `SeededFraction`, `CubeMeshBuilder`, `SpawnedBridgeTracker`, `KatanaHitPredictor`, `DamageNumber`, `ParryDeduplicator`, `CharacterHitReaction`, `ActionPoseSampler`, `ActionPosePlacer`, `BoneBlender`, `FootState`/`FootMode`, `FootMotion`, `PairGroundProbe`, `StepFrame`, `MotionCurve`. Убраны дубли `BonePlacement` и расчёта yaw, неиспользуемые перегрузки/конструкторы, `LegCountOf`; валидаторы получили имена исполнителей.
+В Presentation вынесены `SeededFraction`, `CubeMeshBuilder`, `SpawnedObjectTracker`, `KatanaHitPredictor`, `DamageNumber`, `ParryDeduplicator`, `CharacterHitReaction`, `ActionPoseSampler`, `ActionPosePlacer`, `BoneBlender`, `FootState`/`FootMode`, `FootMotion`, `PairGroundProbe`, `StepFrame`, `MotionCurve`. Убраны дубли `BonePlacement` и расчёта yaw, неиспользуемые перегрузки/конструкторы, `LegCountOf`; валидаторы получили имена исполнителей.
 
 Арифметика шагателя и вторичного движения не менялась. `Generated/` не редактировался.
 

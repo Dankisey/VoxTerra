@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
@@ -15,14 +14,14 @@ namespace _Project.Code.Client.Net
     /// </summary>
     /// <remarks>
     /// На хосте зеркал нет: серверные сущности уже лежат в том же контексте, и копия с тем же
-    /// <c>NetworkId</c> уронила бы первичный индекс.
+    /// <c>NetworkId</c> уронила бы первичный индекс. Зеркала учтены по <c>ObjectId</c> FishNet:
+    /// номера раздаёт только сервер, и в зеркало его привезёт репликатор уже после spawn.
     /// </remarks>
     public sealed class ClientEntityMirror : IInitializable, IDisposable
     {
-        private readonly List<GameEntity> _buffer = new();
         private readonly NetworkManager _network;
         private readonly GameContext _game;
-        private readonly ClientEntityRegistry _registry;
+        private readonly SpawnedObjectTracker<GameEntity> _mirrors;
         private readonly IWorld _world;
         private readonly MovementSettings _movement;
         private readonly CombatCatalog _combatCatalog;
@@ -30,7 +29,6 @@ namespace _Project.Code.Client.Net
         public ClientEntityMirror(
             NetworkManager network,
             Contexts contexts,
-            ClientEntityRegistry registry,
             IWorld world,
             MovementSettings movement,
             CombatCatalog combatCatalog
@@ -38,43 +36,35 @@ namespace _Project.Code.Client.Net
         {
             _network = network;
             _game = contexts.game;
-            _registry = registry;
             _world = world;
             _movement = movement;
             _combatCatalog = combatCatalog;
+            _mirrors = new SpawnedObjectTracker<GameEntity>(network, TryCreateMirror, Destroy);
         }
 
         public void Initialize()
         {
-            _network.ClientManager.Objects.OnSpawnedAdd += OnSpawnedAdd;
-            _network.ClientManager.Objects.OnSpawnedRemove += OnSpawnedRemove;
-            _network.ClientManager.Objects.OnSpawnedClear += OnSpawnedClear;
+            _mirrors.Start();
         }
 
         public void Dispose()
         {
-            _network.ClientManager.Objects.OnSpawnedAdd -= OnSpawnedAdd;
-            _network.ClientManager.Objects.OnSpawnedRemove -= OnSpawnedRemove;
-            _network.ClientManager.Objects.OnSpawnedClear -= OnSpawnedClear;
-
-            DestroyAll();
+            _mirrors.Stop();
         }
 
-        private void OnSpawnedAdd(int objectId, NetworkObject networkObject)
+        private bool TryCreateMirror(NetworkObject networkObject, out GameEntity entity)
         {
+            entity = null;
             bool isHost = _network.IsServerStarted;
-            bool isAlreadyMirrored = _registry.TryGet(objectId, out GameEntity _);
 
-            if (isHost || isAlreadyMirrored || networkObject == null)
-                return;
+            if (isHost || networkObject.TryGetComponent(out EntityReplicator replicator) == false)
+                return false;
 
-            if (networkObject.TryGetComponent(out EntityReplicator replicator) == false)
-                return;
-
-            GameEntity entity = CreateMirror();
-            _registry.Register(objectId, entity);
+            entity = CreateMirror();
             replicator.LinkMirror(entity);
             LinkPlayerBridge(networkObject, entity);
+
+            return true;
         }
 
         /// <remarks>
@@ -87,18 +77,6 @@ namespace _Project.Code.Client.Net
                 player.LinkEntity(entity, _game, _world, _movement, _combatCatalog);
         }
 
-        private void OnSpawnedRemove(int objectId, NetworkObject networkObject)
-        {
-            if (_registry.Unregister(objectId, out GameEntity entity))
-                Destroy(entity);
-        }
-
-        /// <remarks>Приходит при разрыве: без уборки после переподключения остались бы зеркала прошлой сессии.</remarks>
-        private void OnSpawnedClear()
-        {
-            DestroyAll();
-        }
-
         /// <remarks>
         /// Компоненты, включая <c>NetworkId</c>, привезёт репликатор: компонент с нулями выглядел бы как данные.
         /// </remarks>
@@ -108,18 +86,6 @@ namespace _Project.Code.Client.Net
             entity.isClientMirror = true;
 
             return entity;
-        }
-
-        private void DestroyAll()
-        {
-            _buffer.Clear();
-            _buffer.AddRange(_registry.Entities);
-            _registry.Clear();
-
-            foreach (GameEntity entity in _buffer)
-                Destroy(entity);
-
-            _buffer.Clear();
         }
 
         private static void Destroy(GameEntity entity)
