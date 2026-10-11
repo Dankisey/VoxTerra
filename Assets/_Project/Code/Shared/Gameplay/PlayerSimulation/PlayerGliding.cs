@@ -27,24 +27,24 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return glide;
         }
 
-        /// <summary>Двигает тело на этот тик, если планер раскрыт или раскрывается.</summary>
-        /// <param name="result">Состояние после тика; при отказе — с обновлёнными признаками пробела и сложенным планером.</param>
-        /// <returns><c>false</c> — тело двигает обычный шаг.</returns>
-        public static bool TryMove(
+        /// <summary>Ведёт планер на этот тик: раскрытие, полёт или складывание.</summary>
+        /// <param name="hasMovedBody"><c>true</c> — тело этого тика двигал планер; <c>false</c> — его двигает обычный шаг.</param>
+        /// <returns>Состояние после тика; без полёта — с обновлёнными признаками пробела и сложенным планером.</returns>
+        public static PlayerSimulationState Advance(
             PlayerSimulationState state,
             InputCommand input,
             MovementBody body,
             IWorld world,
             MovementSettings settings,
             bool canMove,
-            out PlayerSimulationState result
+            out bool hasMovedBody
         )
         {
-            result = state;
+            hasMovedBody = false;
             GlideSettings glideSettings = settings.Glide;
 
             if (glideSettings == null)
-                return false;
+                return state;
 
             GlideState glide = WithJumpTracked(state.Glide, state.Movement, input);
             bool isPushed = math.lengthsq(state.PendingImpulse) > 0f;
@@ -57,9 +57,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
                 if (mustFold)
                 {
-                    result.Glide = Folded(glide, input.IsJumpHeld);
+                    state.Glide = Folded(glide, input.IsJumpHeld);
 
-                    return false;
+                    return state;
                 }
             }
             else
@@ -76,9 +76,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
                 if (canOpen == false)
                 {
-                    result.Glide = glide;
+                    state.Glide = glide;
 
-                    return false;
+                    return state;
                 }
 
                 glide = GlideStep.Opened(glide, state.Movement.Velocity, glideSettings);
@@ -86,9 +86,9 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 glide.JumpHeldTicks = 0;
             }
 
-            result = Fly(state, glide, input, body, world, settings, glideSettings);
+            hasMovedBody = true;
 
-            return true;
+            return Fly(state, glide, input, body, world, settings, glideSettings);
         }
 
         private static PlayerSimulationState Fly(

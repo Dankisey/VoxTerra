@@ -106,10 +106,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         )
         {
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);
-            PlayerSimulationState afterClimb = state;
-            bool isOnWall = state.Glide.IsOpen == false
-                && PlayerClimbing.TryMove(state, input, body, world, settings, dodge, capabilities.CanMove, out afterClimb);
-            state = afterClimb;
+            bool isOnWall = false;
+
+            if (state.Glide.IsOpen == false)
+                state = PlayerClimbing.Advance(state, input, body, world, settings, dodge, capabilities.CanMove, out isOnWall);
 
             // На стене и при подтягивании из воды никто не плывёт и не планирует: поза и разрешения — от лазания.
             if (isOnWall)
@@ -120,10 +120,10 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
                 return state;
             }
 
-            if (PlayerGliding.TryMove(state, input, body, world, settings, capabilities.CanMove, out PlayerSimulationState afterGlide))
-                return afterGlide;
+            state = PlayerGliding.Advance(state, input, body, world, settings, capabilities.CanMove, out bool isGliding);
 
-            state = afterGlide;
+            if (isGliding)
+                return state;
 
             MovementState movement = state.Movement;
             SwimSettings swim = settings.Swim;
