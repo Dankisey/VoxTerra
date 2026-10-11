@@ -211,7 +211,7 @@ namespace _Project.Code.Shared.World.Streaming
             if (_stages.HasWorkOn(chunkCoordinate))
                 return false;
 
-            if (AreNeighboursResident(chunkCoordinate) == false)
+            if (_store.AreNeighboursResident(chunkCoordinate) == false)
                 return false;
 
             if (_buffers.TryTake(out int buffer) == false)
@@ -231,24 +231,6 @@ namespace _Project.Code.Shared.World.Streaming
             _runningJobs.Add(new ChunkJob(chunkCoordinate, job.Schedule(), buffer));
             _stages.Set(chunkCoordinate, ChunkStage.Meshing);
             _meshes.ClearOutdated(chunkCoordinate);
-
-            return true;
-        }
-
-        /// <remarks>Соседей за пределами мира по вертикали подставляет <see cref="ChunkVoxelReader"/>, они всегда готовы.</remarks>
-        private bool AreNeighboursResident(int3 chunkCoordinate)
-        {
-            for (int index = 0; index < ChunkNeighbours.COUNT; index++)
-            {
-                int3 neighbour = chunkCoordinate + ChunkNeighbours.OffsetOf(index);
-                bool isOutsideWorld = neighbour.y < 0 || neighbour.y >= WorldConstants.WORLD_HEIGHT_CHUNKS;
-
-                if (isOutsideWorld)
-                    continue;
-
-                if (_store.IsResident(neighbour) == false)
-                    return false;
-            }
 
             return true;
         }

@@ -58,6 +58,25 @@ namespace _Project.Code.Shared.World.Chunks
             return _slotByChunk.ContainsKey(chunkCoordinate) || _uniformChunks.ContainsKey(chunkCoordinate);
         }
 
+        /// <summary>Загружены ли все 26 соседей чанка: без них мешинг и граф путей видели бы на границе камень.</summary>
+        /// <remarks>Соседей выше и ниже мира подставляет <see cref="ChunkVoxelReader"/>, они всегда готовы.</remarks>
+        public bool AreNeighboursResident(int3 chunkCoordinate)
+        {
+            for (int index = 0; index < ChunkNeighbours.COUNT; index++)
+            {
+                int3 neighbour = chunkCoordinate + ChunkNeighbours.OffsetOf(index);
+                bool isOutsideWorld = neighbour.y < 0 || neighbour.y >= WorldConstants.WORLD_HEIGHT_CHUNKS;
+
+                if (isOutsideWorld)
+                    continue;
+
+                if (IsResident(neighbour) == false)
+                    return false;
+            }
+
+            return true;
+        }
+
         public BlockType GetBlock(int3 worldPosition)
         {
             return ChunkVoxelReader.Read(worldPosition, _packed, _palettes, _slotByChunk, _uniformChunks);

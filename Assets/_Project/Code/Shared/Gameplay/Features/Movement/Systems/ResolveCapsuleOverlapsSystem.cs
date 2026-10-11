@@ -65,7 +65,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
         {
             float3 leftPosition = left.position.Value;
             float3 rightPosition = right.position.Value;
-            bool overlapsVertically = IsOverlappingVertically(leftPosition.y, left.capsuleShape.Height, rightPosition.y, right.capsuleShape.Height);
+            bool overlapsVertically = BodySeparation.AreOverlappingVertically(leftPosition.y, left.capsuleShape.Height, rightPosition.y, right.capsuleShape.Height);
 
             if (overlapsVertically == false)
                 return false;
@@ -83,7 +83,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             if (penetration < MovementConstants.MIN_RESOLVED_OVERLAP)
                 return false;
 
-            float2 separation = SeparationDirection(offset, distance);
+            float2 separation = BodySeparation.DirectionApart(offset, distance);
             float2 shift = separation * (penetration * _settings.OverlapPushShare);
             bool hasLeftMoved = TryMoveApart(left, new float3(-shift.x, 0f, -shift.y));
             bool hasRightMoved = TryMoveApart(right, new float3(shift.x, 0f, shift.y));
@@ -104,19 +104,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 capsule.ReplacePosition(position);
 
             return hasMoved;
-        }
-
-        /// <remarks>Нормализация явно через sqrt; капсулы в одной точке разводятся по оси X.</remarks>
-        private static float2 SeparationDirection(float2 offset, float distance)
-        {
-            bool hasDirection = distance > MovementConstants.MIN_SEPARATION_DISTANCE;
-
-            return hasDirection ? offset / distance : new float2(1f, 0f);
-        }
-
-        private static bool IsOverlappingVertically(float leftBottom, float leftHeight, float rightBottom, float rightHeight)
-        {
-            return leftBottom < rightBottom + rightHeight && rightBottom < leftBottom + leftHeight;
         }
     }
 }

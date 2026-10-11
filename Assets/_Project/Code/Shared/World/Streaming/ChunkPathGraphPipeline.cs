@@ -149,7 +149,7 @@ namespace _Project.Code.Shared.World.Streaming
         {
             bool canStart = _store.IsResident(chunkCoordinate)
                 && IsBuilding(chunkCoordinate) == false
-                && AreNeighboursResident(chunkCoordinate);
+                && _store.AreNeighboursResident(chunkCoordinate);
 
             if (canStart == false || TryTakeSlot(out PathGraphBuildSlot slot) == false)
                 return false;
@@ -182,24 +182,6 @@ namespace _Project.Code.Shared.World.Streaming
             slot = null;
 
             return false;
-        }
-
-        /// <remarks>Соседи за пределами мира по вертикали считаются готовыми, как у мешей.</remarks>
-        private bool AreNeighboursResident(int3 chunkCoordinate)
-        {
-            for (int index = 0; index < ChunkNeighbours.COUNT; index++)
-            {
-                int3 neighbour = chunkCoordinate + ChunkNeighbours.OffsetOf(index);
-                bool isOutsideWorld = neighbour.y < 0 || neighbour.y >= WorldConstants.WORLD_HEIGHT_CHUNKS;
-
-                if (isOutsideWorld)
-                    continue;
-
-                if (_store.IsResident(neighbour) == false)
-                    return false;
-            }
-
-            return true;
         }
 
         private readonly struct RunningBuild

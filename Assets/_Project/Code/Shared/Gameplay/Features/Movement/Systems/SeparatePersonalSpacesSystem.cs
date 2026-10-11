@@ -75,7 +75,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 return;
 
             float distance = math.sqrt(distanceSquared);
-            float2 direction = distance > MovementConstants.MIN_SEPARATION_DISTANCE ? offset / distance : new float2(1f, 0f);
+            float2 direction = BodySeparation.DirectionApart(offset, distance);
             float halfDistance = (wantedDistance - distance) * HALF;
             MoveIfFree(leftIndex, -direction, halfDistance);
             MoveIfFree(rightIndex, direction, halfDistance);
@@ -139,11 +139,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
             return math.distancesq(nearest, center) >= radius * radius;
         }
 
-        private bool IsAtTheSameHeight(float3 position, GameEntity body, GameEntity other)
+        private static bool IsAtTheSameHeight(float3 position, GameEntity body, GameEntity other)
         {
-            float otherBottom = other.position.Value.y;
-
-            return position.y < otherBottom + other.capsuleShape.Height && otherBottom < position.y + body.capsuleShape.Height;
+            return BodySeparation.AreOverlappingVertically(position.y, body.capsuleShape.Height, other.position.Value.y, other.capsuleShape.Height);
         }
     }
 }
