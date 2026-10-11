@@ -31,6 +31,8 @@ namespace _Project.Code.Tests.AI
         private const float CALM_SPACING_Z = 6f;
         private const int WARMUP_TICKS = 60;
         private const int MEASURED_TICKS = 300;
+        private const uint HASH_SEED = 2166136261u;
+        private const uint HASH_PRIME = 16777619u;
 
         [Test]
         public void FortyWolvesWithTwelveInCombat_ReportTheCostOfAiSystems()
@@ -128,11 +130,42 @@ namespace _Project.Code.Tests.AI
             }
 
             StringBuilder report = new StringBuilder();
-            report.AppendLine($"[MobDecisionCostProbe] wolves {wolves.Count}, with target {inCombat}, ticks {MEASURED_TICKS}");
+            report.AppendLine($"[MobDecisionCostProbe] wolves {wolves.Count}, with target {inCombat}, ticks {MEASURED_TICKS}, outcome {OutcomeHashOf(wolves):X8}");
             report.AppendLine($"tick avg {totalMilliseconds / MEASURED_TICKS:F4} ms, worst {worstTickMilliseconds:F4} ms, heap growth {allocatedBytes} bytes, ticks with GC {ticksWithCollection}");
             AppendAiSystems(scene.Simulation.Root, report);
 
             return report.ToString();
+        }
+
+        /// <summary>Свёртка итогового боя: одинаковая сумма до и после правки значит, что поведение не изменилось.</summary>
+        private static uint OutcomeHashOf(List<GameEntity> wolves)
+        {
+            uint hash = HASH_SEED;
+
+            foreach (GameEntity wolf in wolves)
+            {
+                bool isAlive = wolf.isEnabled;
+                hash = Mix(hash, isAlive ? 1u : 0u);
+
+                if (isAlive == false)
+                    continue;
+
+                float3 position = wolf.position.Value;
+                hash = Mix(hash, math.asuint(position.x));
+                hash = Mix(hash, math.asuint(position.y));
+                hash = Mix(hash, math.asuint(position.z));
+                hash = Mix(hash, wolf.mobPackId.Value);
+                hash = Mix(hash, (uint)wolf.mobBehaviourState.StateIndex);
+                hash = Mix(hash, wolf.hasMobTarget ? wolf.mobTarget.NetworkId : 0u);
+                hash = Mix(hash, wolf.hasPackAttackPermission ? wolf.packAttackPermission.GrantedAtTick : 0u);
+            }
+
+            return hash;
+        }
+
+        private static uint Mix(uint hash, uint value)
+        {
+            return (hash ^ value) * HASH_PRIME;
         }
 
         private static void AppendAiSystems(DebugSystems systems, StringBuilder report)

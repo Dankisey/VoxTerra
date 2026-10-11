@@ -6,13 +6,17 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
-    /// <remarks>Старые сущности стаи остаются до Cleanup: RegisterPackTargetsSystem ещё читает их исходную память.</remarks>
+    /// <remarks>
+    /// Старые сущности стаи остаются до Cleanup: RegisterPackTargetsSystem ещё читает их исходную память.
+    /// Каждая группа держит список своих участников: проверка слияния перебирает пары только двух групп.
+    /// </remarks>
     public sealed class AssignMobPacksSystem : IExecuteSystem, ICleanupSystem
     {
         private const float JOIN_DISTANCE = 16f;
         private const float LEAVE_DISTANCE = 24f;
         private const int FIRST_MEMBER = 0;
         private const int SINGLE_MEMBER = 1;
+        private const int NOT_A_MEMBER = -1;
 
         private readonly List<GameEntity> _mobBuffer = new List<GameEntity>();
         private readonly List<GameEntity> _packBuffer = new List<GameEntity>();
@@ -21,8 +25,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
         private readonly List<MobSpeciesDefinition> _species = new List<MobSpeciesDefinition>();
         private readonly List<uint> _oldPackIds = new List<uint>();
         private readonly List<int> _parents = new List<int>();
-        private readonly List<int> _groupSizes = new List<int>();
+        private readonly List<List<int>> _groupMembers = new List<List<int>>();
         private readonly List<uint> _groupPackIds = new List<uint>();
+        private readonly List<int> _memberIndexByMob = new List<int>();
+        private readonly Dictionary<uint, int> _keeperByPackId = new Dictionary<uint, int>();
         private readonly Comparison<GameEntity> _byId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
         private readonly GameContext _game;
         private readonly MobSettings _settings;
@@ -52,10 +58,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             JoinNeighbours();
             AssignGroupIds();
 
-            foreach (GameEntity mob in mobs)
+            for (int mobIndex = 0; mobIndex < mobs.Count; mobIndex++)
             {
-                int index = _members.IndexOf(mob);
-                uint packId = index < 0 ? MobSpawn.NO_PACK : _groupPackIds[RootOf(index)];
+                GameEntity mob = mobs[mobIndex];
+                int memberIndex = _memberIndexByMob[mobIndex];
+                uint packId = memberIndex == NOT_A_MEMBER ? MobSpawn.NO_PACK : _groupPackIds[RootOf(memberIndex)];
 
                 if (mob.mobPackId.Value == packId)
                     continue;
@@ -85,8 +92,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             _species.Clear();
             _oldPackIds.Clear();
             _parents.Clear();
-            _groupSizes.Clear();
             _groupPackIds.Clear();
+            _memberIndexByMob.Clear();
+            _keeperByPackId.Clear();
 
             foreach (GameEntity mob in mobs)
             {
@@ -94,20 +102,38 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 bool canJoin = species != null && species.Behaviour != null;
 
                 if (canJoin == false)
+                {
+                    _memberIndexByMob.Add(NOT_A_MEMBER);
+
                     continue;
+                }
 
                 uint oldPackId = mob.mobPackId.Value;
 
                 if (oldPackId != MobSpawn.NO_PACK && _game.GetEntityWithPackId(oldPackId) == null)
                     oldPackId = MobSpawn.NO_PACK;
 
-                _parents.Add(_members.Count);
+                int memberIndex = _members.Count;
+                _memberIndexByMob.Add(memberIndex);
+                _parents.Add(memberIndex);
                 _members.Add(mob);
                 _species.Add(species);
                 _oldPackIds.Add(oldPackId);
-                _groupSizes.Add(0);
                 _groupPackIds.Add(MobSpawn.NO_PACK);
+                StartGroupOf(memberIndex);
+
+                if (oldPackId != MobSpawn.NO_PACK)
+                    _keeperByPackId.TryAdd(oldPackId, memberIndex);
             }
+        }
+
+        private void StartGroupOf(int memberIndex)
+        {
+            if (_groupMembers.Count == memberIndex)
+                _groupMembers.Add(new List<int>());
+
+            _groupMembers[memberIndex].Clear();
+            _groupMembers[memberIndex].Add(memberIndex);
         }
 
         private void JoinNeighbours()
@@ -119,9 +145,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                     int leftRoot = RootOf(left);
                     int rightRoot = RootOf(right);
 
-                    if (leftRoot == rightRoot || PackCompatibility.AreCompatible(_species[left], _species[right]) == false)
+                    if (leftRoot == rightRoot)
                         continue;
 
+                    // Расстояние дешевле сравнения видов: дальние пары отсеиваются первыми.
                     bool wasSamePack = _oldPackIds[left] != MobSpawn.NO_PACK && _oldPackIds[left] == _oldPackIds[right];
                     float range = wasSamePack ? LEAVE_DISTANCE : JOIN_DISTANCE;
                     float distanceSquared = math.distancesq(_members[left].position.Value, _members[right].position.Value);
@@ -129,29 +156,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                     if (distanceSquared > range * range)
                         continue;
 
-                    if (CanMergeGroups(leftRoot, rightRoot) == false)
+                    bool canMerge = PackCompatibility.AreCompatible(_species[left], _species[right])
+                        && CanMergeGroups(leftRoot, rightRoot);
+
+                    if (canMerge == false)
                         continue;
 
-                    _parents[math.max(leftRoot, rightRoot)] = math.min(leftRoot, rightRoot);
+                    MergeGroups(math.min(leftRoot, rightRoot), math.max(leftRoot, rightRoot));
                 }
             }
-
-            for (int index = FIRST_MEMBER; index < _members.Count; index++)
-                _groupSizes[RootOf(index)]++;
         }
 
         private bool CanMergeGroups(int leftRoot, int rightRoot)
         {
-            for (int left = FIRST_MEMBER; left < _members.Count; left++)
+            foreach (int left in _groupMembers[leftRoot])
             {
-                if (RootOf(left) != leftRoot)
-                    continue;
-
-                for (int right = FIRST_MEMBER; right < _members.Count; right++)
+                foreach (int right in _groupMembers[rightRoot])
                 {
-                    if (RootOf(right) != rightRoot)
-                        continue;
-
                     if (PackGroupRules.CanShare(_members[left], _members[right], _relations) == false)
                         return false;
                 }
@@ -160,16 +181,25 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return true;
         }
 
+        private void MergeGroups(int keptRoot, int absorbedRoot)
+        {
+            _parents[absorbedRoot] = keptRoot;
+            _groupMembers[keptRoot].AddRange(_groupMembers[absorbedRoot]);
+            _groupMembers[absorbedRoot].Clear();
+        }
+
         private void AssignGroupIds()
         {
             for (int root = FIRST_MEMBER; root < _members.Count; root++)
             {
-                if (_groupSizes[root] == 0)
+                int groupSize = _groupMembers[root].Count;
+
+                if (groupSize == 0)
                     continue;
 
                 uint packId = KeptPackIdOf(root);
                 bool hasPreviousPack = _oldPackIds[root] != MobSpawn.NO_PACK;
-                bool needsNewPack = packId == MobSpawn.NO_PACK && (_groupSizes[root] > SINGLE_MEMBER || hasPreviousPack);
+                bool needsNewPack = packId == MobSpawn.NO_PACK && (groupSize > SINGLE_MEMBER || hasPreviousPack);
 
                 if (needsNewPack)
                     packId = _packsFactory.Create().packId.Value;
@@ -178,31 +208,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             }
         }
 
+        /// <remarks>Прежний номер достаётся ветке, где стоит его первый по NetworkId участник.</remarks>
         private uint KeptPackIdOf(int root)
         {
             uint keptId = MobSpawn.NO_PACK;
 
-            for (int index = FIRST_MEMBER; index < _members.Count; index++)
+            foreach (int index in _groupMembers[root])
             {
                 uint oldPackId = _oldPackIds[index];
-                bool canKeep = RootOf(index) == root && oldPackId != MobSpawn.NO_PACK && KeeperRootOf(oldPackId) == root;
+                bool canKeep = oldPackId != MobSpawn.NO_PACK && RootOf(_keeperByPackId[oldPackId]) == root;
 
                 if (canKeep && (keptId == MobSpawn.NO_PACK || oldPackId < keptId))
                     keptId = oldPackId;
             }
 
             return keptId;
-        }
-
-        private int KeeperRootOf(uint packId)
-        {
-            for (int index = FIRST_MEMBER; index < _members.Count; index++)
-            {
-                if (_oldPackIds[index] == packId)
-                    return RootOf(index);
-            }
-
-            return -1;
         }
 
         private int RootOf(int index)

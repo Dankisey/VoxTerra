@@ -19,6 +19,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
         private readonly List<GameEntity> _queueBuffer = new List<GameEntity>();
         private readonly List<GameEntity> _heldBuffer = new List<GameEntity>();
         private readonly List<SavedCursor> _savedCursors = new List<SavedCursor>();
+        private readonly PackMembers _members = new PackMembers();
         private readonly Comparison<GameEntity> _byId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
         private readonly Comparison<GameEntity> _byPackId = (left, right) => left.packId.Value.CompareTo(right.packId.Value);
         private readonly Comparison<GameEntity> _byQueue = (left, right) =>
@@ -63,6 +64,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             uint tick = (uint)_game.simulationTick.Value;
             List<GameEntity> mobs = _mobs.GetEntities(_mobBuffer);
             mobs.Sort(_byId);
+            _members.Read(mobs);
             List<GameEntity> queues = _queues.GetEntities(_queueBuffer);
             queues.Sort(_byQueue);
             ReadCursors(queues);
@@ -76,11 +78,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             foreach (GameEntity pack in packs)
             {
                 uint packId = pack.packId.Value;
+                List<GameEntity> members = _members.Of(packId);
 
-                if (HasMembers(packId, mobs) == false || HasQueue(packId, queues))
+                if (HasLivingMember(members) == false || HasQueue(packId, queues))
                     continue;
 
-                uint cursor = InheritedCursorOf(packId, mobs);
+                uint cursor = InheritedCursorOf(members);
                 GameEntity queue = _game.CreateEntity();
                 queue.AddPackAttackCursor(cursor, packId);
                 queues.Add(queue);
@@ -92,7 +95,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             foreach (GameEntity queue in queues)
             {
                 uint packId = queue.packAttackCursor.PackId;
-                bool isEmpty = _game.GetEntityWithPackId(packId) == null || HasMembers(packId, mobs) == false;
+                bool isEmpty = _game.GetEntityWithPackId(packId) == null || HasLivingMember(_members.Of(packId)) == false;
                 bool isDuplicate = packId == keptPackId;
 
                 if (isEmpty || isDuplicate)
@@ -106,9 +109,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 if (queue.isEnabled == false)
                     continue;
 
-                int limit = LimitOf(queue.packAttackCursor.PackId, mobs);
-                TrimWaitingTurns(queue.packAttackCursor.PackId, limit, mobs);
-                Assign(queue, limit, mobs, tick);
+                List<GameEntity> members = _members.Of(queue.packAttackCursor.PackId);
+                int limit = LimitOf(members);
+                TrimWaitingTurns(members, limit);
+                Assign(queue, limit, members, tick);
             }
         }
 
@@ -155,19 +159,21 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 mob.RemovePackAttackPermission();
         }
 
-        private void Assign(GameEntity queue, int limit, List<GameEntity> mobs, uint tick)
+        /// <remarks>Выданное место занимает свободный и не атакующий участник, поэтому счёт мест растёт ровно на одно.</remarks>
+        private void Assign(GameEntity queue, int limit, List<GameEntity> members, uint tick)
         {
             PackAttackCursorComponent order = queue.packAttackCursor;
             uint cursor = order.Value;
             uint nextCursor = cursor;
+            int takenTurns = CountTurns(members);
 
             for (int pass = 0; pass < 2; pass++)
             {
-                foreach (GameEntity mob in mobs)
+                foreach (GameEntity mob in members)
                 {
                     bool isAfterCursor = mob.networkId.Value > cursor;
                     bool belongsToPass = pass == 0 ? isAfterCursor : isAfterCursor == false;
-                    bool needsTurn = mob.mobPackId.Value == order.PackId && mob.hasPackAttackPermission == false;
+                    bool needsTurn = mob.hasPackAttackPermission == false;
 
                     if (belongsToPass == false || needsTurn == false)
                         continue;
@@ -175,11 +181,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                     MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
                     bool canTake = species != null && CanTakeTurn(mob, species, tick, out _);
 
-                    if (canTake == false || CountTurns(order.PackId, mobs) >= limit)
+                    if (canTake == false || takenTurns >= limit)
                         continue;
 
                     TryFindTarget(mob, tick, out uint targetId, out _);
                     mob.ReplacePackAttackPermission(targetId, tick, false);
+                    takenTurns++;
                     nextCursor = mob.networkId.Value;
                 }
             }
@@ -202,15 +209,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             }
         }
 
-        private uint InheritedCursorOf(uint packId, List<GameEntity> mobs)
+        private uint InheritedCursorOf(List<GameEntity> members)
         {
             uint sourcePackId = MobSpawn.NO_PACK;
             uint cursor = 0u;
 
-            foreach (GameEntity mob in mobs)
+            foreach (GameEntity mob in members)
             {
-                bool hasSource = mob.mobPackId.Value == packId && mob.hasMobPackChangedEvent
-                    && mob.mobPackChangedEvent.Value != MobSpawn.NO_PACK;
+                bool hasSource = mob.hasMobPackChangedEvent && mob.mobPackChangedEvent.Value != MobSpawn.NO_PACK;
 
                 if (hasSource == false)
                     continue;
@@ -235,15 +241,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return cursor;
         }
 
-        private int LimitOf(uint packId, List<GameEntity> mobs)
+        private int LimitOf(List<GameEntity> members)
         {
             int limit = int.MaxValue;
 
-            foreach (GameEntity mob in mobs)
+            foreach (GameEntity mob in members)
             {
-                bool isMember = mob.mobPackId.Value == packId && LivingEntityFinder.IsLiving(mob);
-
-                if (isMember == false)
+                if (LivingEntityFinder.IsLiving(mob) == false)
                     continue;
 
                 MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
@@ -257,16 +261,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return limit == int.MaxValue ? 0 : limit;
         }
 
-        private void TrimWaitingTurns(uint packId, int limit, List<GameEntity> mobs)
+        private void TrimWaitingTurns(List<GameEntity> members, int limit)
         {
             _heldBuffer.Clear();
             int active = 0;
 
-            foreach (GameEntity mob in mobs)
+            foreach (GameEntity mob in members)
             {
-                bool isMember = mob.mobPackId.Value == packId && LivingEntityFinder.IsLiving(mob);
-
-                if (isMember == false)
+                if (LivingEntityFinder.IsLiving(mob) == false)
                     continue;
 
                 if (IsAttacking(mob))
@@ -295,13 +297,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return false;
         }
 
-        private static bool HasMembers(uint packId, List<GameEntity> mobs)
+        private static bool HasLivingMember(List<GameEntity> members)
         {
-            foreach (GameEntity mob in mobs)
+            foreach (GameEntity mob in members)
             {
-                bool matches = mob.mobPackId.Value == packId;
-
-                if (matches && LivingEntityFinder.IsLiving(mob))
+                if (LivingEntityFinder.IsLiving(mob))
                     return true;
             }
 
@@ -370,16 +370,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return isIgnored == false && isHostile && isInChaseRange;
         }
 
-        private static int CountTurns(uint packId, List<GameEntity> mobs)
+        private static int CountTurns(List<GameEntity> members)
         {
             int count = 0;
 
-            foreach (GameEntity mob in mobs)
+            foreach (GameEntity mob in members)
             {
-                bool sameGroup = mob.mobPackId.Value == packId;
                 bool holdsTurn = mob.hasPackAttackPermission || IsAttacking(mob);
 
-                if (sameGroup && LivingEntityFinder.IsLiving(mob) && holdsTurn)
+                if (holdsTurn && LivingEntityFinder.IsLiving(mob))
                     count++;
             }
 

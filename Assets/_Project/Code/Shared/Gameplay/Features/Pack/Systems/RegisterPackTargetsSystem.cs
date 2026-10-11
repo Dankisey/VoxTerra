@@ -14,6 +14,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
         private readonly List<GameEntity> _mobBuffer = new List<GameEntity>();
         private readonly List<GameEntity> _packBuffer = new List<GameEntity>();
         private readonly List<SavedAlert> _savedAlerts = new List<SavedAlert>();
+        private readonly PackMembers _members = new PackMembers();
         private readonly Comparison<GameEntity> _byId = (left, right) => left.networkId.Value.CompareTo(right.networkId.Value);
         private readonly GameContext _game;
         private readonly MobSettings _settings;
@@ -46,26 +47,27 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             uint tick = (uint)_game.simulationTick.Value;
             List<GameEntity> mobs = _mobs.GetEntities(_mobBuffer);
             mobs.Sort(_byId);
+            _members.Read(mobs);
             List<GameEntity> packs = _packs.GetEntities(_packBuffer);
             ReadSavedAlerts(packs);
 
             foreach (GameEntity pack in packs)
             {
-                if (HasMembers(pack.packId.Value, mobs) == false)
+                List<GameEntity> members = _members.Of(pack.packId.Value);
+
+                if (members.Count == 0)
                     continue;
 
-                RestoreMemory(pack, mobs);
+                RestoreMemory(pack, members);
 
-                foreach (GameEntity mob in mobs)
+                foreach (GameEntity mob in members)
                 {
-                    bool isMember = mob.mobPackId.Value == pack.packId.Value;
-
-                    if (isMember == false || CanAlert(mob) == false)
+                    if (CanAlert(mob) == false)
                         continue;
 
                     if (TryFindAlert(mob, tick, out uint targetId, out float3 position, out uint seenAtTick, out bool isProvoked))
                     {
-                        if (CanRemember(pack.packId.Value, targetId, seenAtTick, isProvoked, mobs) == false)
+                        if (CanRemember(targetId, seenAtTick, isProvoked, members) == false)
                             continue;
 
                         bool hasNewerAlert = pack.hasPackTarget && pack.packTarget.SeenAtTick >= seenAtTick;
@@ -98,7 +100,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             }
         }
 
-        private void RestoreMemory(GameEntity pack, List<GameEntity> mobs)
+        private void RestoreMemory(GameEntity pack, List<GameEntity> members)
         {
             uint packId = pack.packId.Value;
             bool hasMemory = false;
@@ -106,9 +108,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 
             foreach (SavedAlert alert in _savedAlerts)
             {
-                bool isInherited = alert.PackId == packId || HasChangedMember(packId, alert.PackId, mobs);
+                bool isInherited = alert.PackId == packId || HasMemberFrom(alert.PackId, members);
 
-                if (isInherited == false || CanRemember(packId, alert.TargetId, alert.SeenAtTick, alert.IsProvoked, mobs) == false)
+                if (isInherited == false || CanRemember(alert.TargetId, alert.SeenAtTick, alert.IsProvoked, members) == false)
                     continue;
 
                 if (hasMemory && IsBetter(alert, best) == false)
@@ -124,7 +126,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
                 pack.RemovePackTarget();
         }
 
-        private bool CanRemember(uint packId, uint targetId, uint seenAtTick, bool isProvoked, List<GameEntity> mobs)
+        private bool CanRemember(uint targetId, uint seenAtTick, bool isProvoked, List<GameEntity> members)
         {
             GameEntity target = LivingEntityFinder.Find(_game, targetId);
 
@@ -133,11 +135,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 
             bool hasMembers = false;
 
-            foreach (GameEntity mob in mobs)
+            foreach (GameEntity mob in members)
             {
-                bool isMember = mob.mobPackId.Value == packId && LivingEntityFinder.IsLiving(mob);
-
-                if (isMember == false)
+                if (LivingEntityFinder.IsLiving(mob) == false)
                     continue;
 
                 bool isHostile = isProvoked ? mob != target : PackGroupRules.IsHostile(mob, target, _relations);
@@ -151,12 +151,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             return hasMembers;
         }
 
-        private static bool HasChangedMember(uint packId, uint oldPackId, List<GameEntity> mobs)
+        /// <summary>Перешёл ли в эту стаю кто-то из прежней стаи <paramref name="oldPackId"/> в этом тике.</summary>
+        private static bool HasMemberFrom(uint oldPackId, List<GameEntity> members)
         {
-            foreach (GameEntity mob in mobs)
+            foreach (GameEntity mob in members)
             {
-                bool hasChanged = mob.mobPackId.Value == packId && mob.hasMobPackChangedEvent
-                    && mob.mobPackChangedEvent.Value == oldPackId;
+                bool hasChanged = mob.hasMobPackChangedEvent && mob.mobPackChangedEvent.Value == oldPackId;
 
                 if (hasChanged)
                     return true;
@@ -208,17 +208,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
             isProvoked = hasFreshAttack && mob.mobAttackedBy.IsProvoked;
 
             return hasFreshAttack && LivingEntityFinder.Find(_game, targetId) != null;
-        }
-
-        private static bool HasMembers(uint packId, List<GameEntity> mobs)
-        {
-            foreach (GameEntity mob in mobs)
-            {
-                if (mob.mobPackId.Value == packId)
-                    return true;
-            }
-
-            return false;
         }
     }
 }
