@@ -46,8 +46,6 @@ namespace _Project.Code.Client.Presentation.Characters
             CreatureBone.RightFoot
         };
 
-        private readonly Vector3[] _localPositions = new Vector3[_bones.Length];
-        private readonly Quaternion[] _localRotations = new Quaternion[_bones.Length];
         private readonly Vector3[] _worldPositions = new Vector3[_bones.Length];
         private readonly Quaternion[] _worldRotations = new Quaternion[_bones.Length];
 
@@ -55,7 +53,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private float _pitchDegrees;
         private float _bankDegrees;
         private float _swayPhase;
-        private bool _hasAppliedPose;
 
         public float Weight => math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _fadeShare);
 
@@ -96,40 +93,12 @@ namespace _Project.Code.Client.Presentation.Characters
             _swayPhase = (_swayPhase + frameSeconds / settings.SwaySeconds) % ONE_CYCLE;
         }
 
-        public void RestorePose(CreatureRigView rig)
-        {
-            if (_hasAppliedPose == false)
-                return;
-
-            for (int index = 0; index < _bones.Length; index++)
-            {
-                Transform bone = rig.BoneOf(_bones[index]);
-
-                if (bone != null)
-                    bone.SetLocalPositionAndRotation(_localPositions[index], _localRotations[index]);
-            }
-
-            _hasAppliedPose = false;
-        }
-
-        /// <remarks>Корпус — до кистей и стоп: они дети таза, и сдвинутый после таз унёс бы их.</remarks>
-        public void Apply(CreatureRigView rig, in CharacterProportions body, CharacterGlidePoseSettings settings)
-        {
-            RestorePose(rig);
-
-            if (IsShown == false)
-                return;
-
-            PlaceOver(rig, body, settings);
-            _hasAppliedPose = true;
-        }
-
         public void PlaceOver(in HumanoidPoseFrame frame)
         {
             PlaceOver(frame.Rig, frame.Body, frame.Settings.Body.GlidePose);
         }
 
-        /// <summary>Ставит позу поверх того, что сейчас стоит на костях, без возврата в следующем кадре.</summary>
+        /// <summary>Ставит позу поверх того, что сейчас стоит на костях.</summary>
         /// <remarks>Корпус — до кистей и стоп: они дети таза, и сдвинутый после таз унёс бы их.</remarks>
         public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterGlidePoseSettings settings)
         {
@@ -158,9 +127,8 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceFoot(rig, body, settings, RIGHT_FOOT, RIGHT, lean);
         }
 
-        public void Reset(CreatureRigView rig)
+        public void Reset()
         {
-            RestorePose(rig);
             _fadeShare = NO_WEIGHT;
         }
 
@@ -263,8 +231,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 if (bone == null)
                     continue;
 
-                _localPositions[index] = bone.localPosition;
-                _localRotations[index] = bone.localRotation;
                 _worldPositions[index] = bone.position;
                 _worldRotations[index] = bone.rotation;
             }

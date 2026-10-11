@@ -49,14 +49,12 @@ namespace _Project.Code.Client.Presentation.Combat
         };
 
         private readonly Vector3[] _localPositions = new Vector3[_bones.Length];
-        private readonly Quaternion[] _localRotations = new Quaternion[_bones.Length];
         private readonly Vector3[] _worldPositions = new Vector3[_bones.Length];
         private readonly Quaternion[] _worldRotations = new Quaternion[_bones.Length];
 
         private float _fadeShare;
         private float _actionWeight;
         private bool _isGrounded;
-        private bool _hasAppliedPose;
 
         public float Weight => math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _fadeShare) * (FULL_WEIGHT - _actionWeight);
         public bool IsSupportingGround => _isGrounded && Weight > HAND_SUPPORT_WEIGHT;
@@ -93,43 +91,12 @@ namespace _Project.Code.Client.Presentation.Combat
             _fadeShare = Mathf.MoveTowards(_fadeShare, wantedShare, fadeStep);
         }
 
-        /// <summary>Возвращает кости, которые слой изменил в прошлом кадре, перед обычной процедурной позой.</summary>
-        public void RestorePose(CreatureRigView rig)
-        {
-            if (_hasAppliedPose == false)
-                return;
-
-            for (int index = 0; index < _bones.Length; index++)
-            {
-                Transform bone = rig.BoneOf(_bones[index]);
-
-                if (bone == null)
-                    continue;
-
-                bone.SetLocalPositionAndRotation(_localPositions[index], _localRotations[index]);
-            }
-
-            _hasAppliedPose = false;
-        }
-
-        /// <summary>Сидячая добавка после обычных рук/стоп и отдачи; круговое движение головы накладывается позже.</summary>
-        public void Apply(CreatureRigView rig, in CharacterProportions body, CharacterStaggerPoseSettings settings, IWorld world)
-        {
-            RestorePose(rig);
-
-            if (IsShown == false)
-                return;
-
-            PlaceOver(rig, body, settings, world);
-            _hasAppliedPose = true;
-        }
-
         public void PlaceOver(in HumanoidPoseFrame frame)
         {
             PlaceOver(frame.Rig, frame.Body, frame.Settings.Body.StaggerPose, frame.World);
         }
 
-        /// <summary>Ставит посадку поверх того, что сейчас стоит на костях, без возврата в следующем кадре.</summary>
+        /// <summary>Ставит посадку поверх того, что сейчас стоит на костях.</summary>
         public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterStaggerPoseSettings settings, IWorld world)
         {
             CapturePose(rig);
@@ -151,9 +118,8 @@ namespace _Project.Code.Client.Presentation.Combat
             PlaceFoot(rig, body, settings, RIGHT_FOOT, RIGHT);
         }
 
-        public void Reset(CreatureRigView rig)
+        public void Reset()
         {
-            RestorePose(rig);
             _fadeShare = NO_WEIGHT;
             _actionWeight = NO_WEIGHT;
             _isGrounded = false;
@@ -169,7 +135,6 @@ namespace _Project.Code.Client.Presentation.Combat
                     continue;
 
                 _localPositions[index] = bone.localPosition;
-                _localRotations[index] = bone.localRotation;
                 _worldPositions[index] = bone.position;
                 _worldRotations[index] = bone.rotation;
             }

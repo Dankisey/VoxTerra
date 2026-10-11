@@ -3,6 +3,7 @@ using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Tests.Movement;
+using _Project.Code.Tests.Characters;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -83,7 +84,7 @@ namespace _Project.Code.Tests.Combat
             Vector3 rootPosition = _root.transform.position;
 
             _pose.Advance(false, true, false, 0f, FRAME, _settings);
-            _pose.Apply(_rig, _body, _settings, _world);
+            PlaceFromRest();
 
             Assert.AreEqual(0f, _pose.Weight);
             AssertPoseMatches(before);
@@ -145,9 +146,9 @@ namespace _Project.Code.Tests.Combat
 
             for (int step = 0; step < FADE_STEPS; step++)
             {
-                _pose.RestorePose(_rig);
+                RigRest.Place(_rig);
                 _pose.Advance(true, true, false, 0f, entryStep, _settings);
-                _pose.Apply(_rig, _body, _settings, _world);
+                PlaceFromRest();
 
                 Assert.Greater(_pose.Weight, previousWeight);
                 AssertReachLimits();
@@ -159,9 +160,9 @@ namespace _Project.Code.Tests.Combat
 
             for (int step = 0; step < FADE_STEPS; step++)
             {
-                _pose.RestorePose(_rig);
+                RigRest.Place(_rig);
                 _pose.Advance(false, true, false, 0f, exitStep, _settings);
-                _pose.Apply(_rig, _body, _settings, _world);
+                PlaceFromRest();
 
                 Assert.Less(_pose.Weight, previousWeight);
                 previousWeight = _pose.Weight;
@@ -181,7 +182,7 @@ namespace _Project.Code.Tests.Combat
             for (int frame = 0; frame < REPEATED_FRAMES; frame++)
             {
                 _pose.Advance(true, true, false, 0f, FRAME, _settings);
-                _pose.Apply(_rig, _body, _settings, _world);
+                PlaceFromRest();
             }
 
             AssertPoseMatches(seated);
@@ -191,13 +192,13 @@ namespace _Project.Code.Tests.Combat
         public void NewAction_TakesTheHandsAndBodyFromTheReleasingSeat()
         {
             SitFully();
-            _pose.RestorePose(_rig);
+            RigRest.Place(_rig);
             Transform rightHand = _rig.BoneOf(CreatureBone.RightHand);
             rightHand.localPosition += Vector3.forward;
             PoseSnapshot[] newAction = Snapshot();
 
             _pose.Advance(false, true, false, 1f, FRAME, _settings);
-            _pose.Apply(_rig, _body, _settings, _world);
+            PlaceIfShown();
 
             Assert.AreEqual(0f, _pose.Weight, "сидячая добавка перебивает новое действие");
             Assert.IsFalse(_pose.IsSupportingGround, "новое действие не может взять оружие");
@@ -210,7 +211,7 @@ namespace _Project.Code.Tests.Combat
             PoseSnapshot[] before = Snapshot();
 
             _pose.Advance(true, false, false, 0f, _settings.SitDownSeconds, _settings);
-            _pose.Apply(_rig, _body, _settings, _world);
+            PlaceFromRest();
 
             Assert.AreEqual(0f, _pose.Weight);
             Assert.IsFalse(_pose.IsSupportingGround);
@@ -259,19 +260,32 @@ namespace _Project.Code.Tests.Combat
             Assert.Greater(Quaternion.Angle(seatedHead, head.rotation), ANGLE_TOLERANCE, "сидячая поза погасила круговое движение головы");
 
             headMotion.Reset(_rig);
-            _pose.Reset(_rig);
+            _pose.Reset();
             _pose.Advance(true, true, true, 0f, FRAME, _settings);
-            _pose.Apply(_rig, _body, _settings, _world);
+            PlaceFromRest();
 
             Assert.AreEqual(0f, _pose.Weight);
             Assert.IsFalse(_pose.IsSupportingGround);
             AssertPoseMatches(before);
         }
 
+        /// <summary>Как сборщик кадра без слоёв ниже: от позы покоя, поза — если видна.</summary>
+        private void PlaceFromRest()
+        {
+            RigRest.Place(_rig);
+            PlaceIfShown();
+        }
+
+        private void PlaceIfShown()
+        {
+            if (_pose.IsShown)
+                _pose.PlaceOver(_rig, _body, _settings, _world);
+        }
+
         private void SitFully()
         {
             _pose.Advance(true, true, false, 0f, _settings.SitDownSeconds, _settings);
-            _pose.Apply(_rig, _body, _settings, _world);
+            PlaceFromRest();
             _assembly.FitTorso();
         }
 

@@ -28,8 +28,6 @@ namespace _Project.Code.Client.Presentation.Characters
             CreatureBone.Head
         };
 
-        private readonly Vector3[] _localPositions = new Vector3[_bones.Length];
-        private readonly Quaternion[] _localRotations = new Quaternion[_bones.Length];
         private readonly Vector3[] _worldPositions = new Vector3[_bones.Length];
         private readonly Quaternion[] _worldRotations = new Quaternion[_bones.Length];
 
@@ -54,22 +52,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 if (bone == null)
                     continue;
 
-                _localPositions[index] = bone.localPosition;
-                _localRotations[index] = bone.localRotation;
                 _worldPositions[index] = bone.position;
                 _worldRotations[index] = bone.rotation;
-            }
-        }
-
-        /// <summary>Возвращает кости в позу под лазанием — для того, кто не собирает кадр заново.</summary>
-        public void Restore(CreatureRigView rig)
-        {
-            for (int index = 0; index < _bones.Length; index++)
-            {
-                Transform bone = rig.BoneOf(_bones[index]);
-
-                if (bone != null)
-                    bone.SetLocalPositionAndRotation(_localPositions[index], _localRotations[index]);
             }
         }
 

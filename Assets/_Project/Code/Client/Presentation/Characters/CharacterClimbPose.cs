@@ -9,10 +9,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>Поза на стене: ведёт фазу перехода, путь и направление по стене и порядок постановки частей.</summary>
-    /// <remarks>
-    /// Ставит позу поверх того, что уже стоит на костях, с весом лазания. Игроку кадр собирает сборщик от покоя;
-    /// гоблин пока снимает позу перед кадром сам (<see cref="RestorePose"/>), чтобы добавка не копилась.
-    /// </remarks>
+    /// <remarks>Ставит позу поверх того, что уже стоит на костях, с весом лазания; кадр собирает сборщик от покоя.</remarks>
     public sealed class CharacterClimbPose : IOverlayPose
     {
         private const float NO_WEIGHT = 0f;
@@ -49,7 +46,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private Vector3 _lastRoot;
         private bool _hasLastRoot;
-        private bool _hasAppliedPose;
 
         public CharacterClimbPose()
         {
@@ -111,43 +107,16 @@ namespace _Project.Code.Client.Presentation.Characters
             _memory.Tick(deltaTime);
         }
 
-        public void RestorePose(CreatureRigView rig)
-        {
-            if (_hasAppliedPose == false)
-                return;
-
-            _bones.Restore(rig);
-            _hasAppliedPose = false;
-        }
-
-        /// <summary>Снимает прошлую позу и ставит новую: для того, кто не собирает кадр заново.</summary>
-        /// <param name="shape">Форма тела: радиус — от ступней до грани стены, высота — где внутри тела искать опоры.</param>
-        /// <param name="world">Воксели, по которым конечности ищут опору; <c>null</c> — ставить на плоскость стены без проверки.</param>
-        public void Apply(
-            CreatureRigView rig,
-            in CharacterProportions body,
-            MovementBody shape,
-            CharacterClimbPoseSettings settings,
-            IWorld world
-        )
-        {
-            RestorePose(rig);
-
-            if (IsShown == false)
-                return;
-
-            PlaceOnWall(rig, body, shape, settings, world);
-            _hasAppliedPose = true;
-        }
-
         public void PlaceOver(in HumanoidPoseFrame frame)
         {
-            PlaceOnWall(frame.Rig, frame.Body, frame.Input.Shape, frame.Settings.Body.ClimbPose, frame.World);
+            PlaceOver(frame.Rig, frame.Body, frame.Input.Shape, frame.Settings.Body.ClimbPose, frame.World);
         }
 
-        /// <summary>Ставит позу поверх того, что сейчас стоит на костях, без возврата в следующем кадре.</summary>
+        /// <summary>Ставит позу поверх того, что сейчас стоит на костях.</summary>
         /// <remarks>Звать, только пока поза видна (<see cref="IsShown"/>).</remarks>
-        public void PlaceOnWall(
+        /// <param name="shape">Форма тела: радиус — от ступней до грани стены, высота — где внутри тела искать опоры.</param>
+        /// <param name="world">Воксели, по которым конечности ищут опору; <c>null</c> — ставить на плоскость стены без проверки.</param>
+        public void PlaceOver(
             CreatureRigView rig,
             in CharacterProportions body,
             MovementBody shape,
@@ -168,9 +137,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 PlaceClimbing(frame);
         }
 
-        public void Reset(CreatureRigView rig)
+        public void Reset()
         {
-            RestorePose(rig);
             _fadeShare = NO_WEIGHT;
             _shownProgress = 0f;
             _pathMeters = 0f;

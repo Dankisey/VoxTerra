@@ -148,9 +148,9 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 0; frame < CYCLE_FRAMES; frame++)
             {
                 _root.transform.position += Vector3.up * climbStep;
-                _pose.RestorePose(_rig);
+                RigRest.Place(_rig);
                 _pose.Advance(climb, _root.transform.position, _root.transform.rotation, FRAME, _settings);
-                _pose.Apply(_rig, _body, Shape, _settings, null);
+                PlaceIfShown(null);
 
                 foreach (CreatureBone hand in _hands)
                 {
@@ -250,13 +250,19 @@ namespace _Project.Code.Tests.Characters
                 Assert.That(Vector3.Distance(released[index], ordinary[index]), Is.LessThan(POSITION_TOLERANCE), _limbs[index].ToString());
         }
 
+        private void PlaceIfShown(IWorld world)
+        {
+            if (_pose.IsShown)
+                _pose.PlaceOver(_rig, _body, Shape, _settings, world);
+        }
+
         private void SettlePose(ClimbState climb, IWorld world = null)
         {
             for (int frame = 0; frame < FADE_FRAMES; frame++)
             {
-                _pose.RestorePose(_rig);
+                RigRest.Place(_rig);
                 _pose.Advance(climb, _root.transform.position, _root.transform.rotation, FRAME, _settings);
-                _pose.Apply(_rig, _body, Shape, _settings, world);
+                PlaceIfShown(world);
             }
         }
 

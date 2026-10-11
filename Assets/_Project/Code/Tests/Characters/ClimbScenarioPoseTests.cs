@@ -276,9 +276,9 @@ namespace _Project.Code.Tests.Characters
 
                 for (int frame = 0; frame < FRAMES_PER_TICK; frame++)
                 {
-                    _pose.RestorePose(_rig);
+                    RigRest.Place(_rig);
                     _pose.Advance(state.Climb, _root.transform.position, _root.transform.rotation, SimulationTimeFrame(), _poseSettings);
-                    _pose.Apply(_rig, _body, _shape, _poseSettings, _world);
+                    PlaceIfShown();
 
                     foreach (CreatureBone bone in _bones)
                     {
@@ -301,6 +301,12 @@ namespace _Project.Code.Tests.Characters
         {
             int layer = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1 + OVERHANG_HEIGHT;
             _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, layer, WALL_Z - depth), new int3(WALL_HALF_WIDTH, layer, WALL_Z - 1), BlockType.Stone);
+        }
+
+        private void PlaceIfShown()
+        {
+            if (_pose.IsShown)
+                _pose.PlaceOver(_rig, _body, _shape, _poseSettings, _world);
         }
 
         private static float SimulationTimeFrame()

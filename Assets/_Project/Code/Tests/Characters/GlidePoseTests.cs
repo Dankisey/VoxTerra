@@ -130,28 +130,11 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void RestorePose_LeavesNoTrace()
+        public void Pose_LeavesTheRootInPlace()
         {
-            Transform root = _rig.transform;
-            Vector3[] positions = new Vector3[_posedBones.Length];
-            Quaternion[] rotations = new Quaternion[_posedBones.Length];
-
-            for (int index = 0; index < _posedBones.Length; index++)
-            {
-                positions[index] = Bone(_posedBones[index]).localPosition;
-                rotations[index] = Bone(_posedBones[index]).localRotation;
-            }
-
             GlideFrames(Open(NOSE_UP_DEGREES, BANK_DEGREES), SETTLE_FRAMES);
-            _pose.RestorePose(_rig);
 
-            for (int index = 0; index < _posedBones.Length; index++)
-            {
-                Assert.That(Vector3.Distance(Bone(_posedBones[index]).localPosition, positions[index]), Is.LessThan(POSITION_TOLERANCE), _posedBones[index].ToString());
-                Assert.That(Quaternion.Angle(Bone(_posedBones[index]).localRotation, rotations[index]), Is.LessThan(0.01f), _posedBones[index].ToString());
-            }
-
-            Assert.That(root.position.y, Is.EqualTo(0f).Within(POSITION_TOLERANCE), "корень слой не двигает");
+            Assert.That(_rig.transform.position.y, Is.EqualTo(0f).Within(POSITION_TOLERANCE), "корень слой не двигает");
         }
 
         private static GlideState Open(float noseUpDegrees, float bankDegrees)
@@ -168,9 +151,11 @@ namespace _Project.Code.Tests.Characters
         {
             for (int frame = 0; frame < frames; frame++)
             {
-                _pose.RestorePose(_rig);
+                RigRest.Place(_rig);
                 _pose.Advance(glide, IS_ALIVE, FRAME, _settings);
-                _pose.Apply(_rig, _body, _settings);
+
+                if (_pose.IsShown)
+                    _pose.PlaceOver(_rig, _body, _settings);
             }
         }
 

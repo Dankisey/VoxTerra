@@ -52,8 +52,6 @@ namespace _Project.Code.Client.Presentation.Characters
             CreatureBone.RightFoot
         };
 
-        private readonly Vector3[] _localPositions = new Vector3[_bones.Length];
-        private readonly Quaternion[] _localRotations = new Quaternion[_bones.Length];
         private readonly Vector3[] _worldPositions = new Vector3[_bones.Length];
         private readonly Quaternion[] _worldRotations = new Quaternion[_bones.Length];
 
@@ -65,7 +63,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private float _bobPhase;
         private Vector3 _lastRoot;
         private bool _hasLastRoot;
-        private bool _hasAppliedPose;
 
         /// <summary>Вес корпуса и рук: его забирает удар или выстрел.</summary>
         public float Weight => LegsWeight * (FULL_WEIGHT - math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _actionShare));
@@ -120,40 +117,13 @@ namespace _Project.Code.Client.Presentation.Characters
             _bobPhase = (_bobPhase + frameSeconds / settings.BobSeconds) % ONE_CYCLE;
         }
 
-        public void RestorePose(CreatureRigView rig)
-        {
-            if (_hasAppliedPose == false)
-                return;
-
-            for (int index = 0; index < _bones.Length; index++)
-            {
-                Transform bone = rig.BoneOf(_bones[index]);
-
-                if (bone != null)
-                    bone.SetLocalPositionAndRotation(_localPositions[index], _localRotations[index]);
-            }
-
-            _hasAppliedPose = false;
-        }
-
-        /// <remarks>Корпус — до кистей и стоп: они дети таза, и сдвинутый после таз унёс бы их.</remarks>
-        public void Apply(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings)
-        {
-            RestorePose(rig);
-
-            if (IsShown == false)
-                return;
-
-            PlaceOver(rig, body, settings);
-            _hasAppliedPose = true;
-        }
-
         public void PlaceOver(in HumanoidPoseFrame frame)
         {
             PlaceOver(frame.Rig, frame.Body, frame.Settings.Body.SwimPose);
         }
 
-        /// <summary>Ставит позу поверх того, что сейчас стоит на костях, без возврата в следующем кадре.</summary>
+        /// <summary>Ставит позу поверх того, что сейчас стоит на костях.</summary>
+        /// <remarks>Корпус — до кистей и стоп: они дети таза, и сдвинутый после таз унёс бы их.</remarks>
         public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings)
         {
             CapturePose(rig);
@@ -180,9 +150,8 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceFoot(rig, body, settings, RIGHT_FOOT, RIGHT);
         }
 
-        public void Reset(CreatureRigView rig)
+        public void Reset()
         {
-            RestorePose(rig);
             _fadeShare = NO_WEIGHT;
             _actionShare = NO_WEIGHT;
             _leanDegrees = UPRIGHT_DEGREES;
@@ -327,8 +296,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 if (bone == null)
                     continue;
 
-                _localPositions[index] = bone.localPosition;
-                _localRotations[index] = bone.localRotation;
                 _worldPositions[index] = bone.position;
                 _worldRotations[index] = bone.rotation;
             }

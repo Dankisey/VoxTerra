@@ -234,10 +234,10 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < SETTLE_FRAMES; frame++)
             {
-                _pose.RestorePose(_rig);
+                RigRest.Place(_rig);
                 hips.rotation = turned;
                 _pose.Advance(IS_SWIMMING, IS_ALIVE, FULL_ACTION, _rig.transform.position, _rig.transform.rotation, AT_SURFACE, FRAME, _settings);
-                _pose.Apply(_rig, _body, _settings);
+                PlaceIfShown();
 
                 Vector3 foot = Bone(CreatureBone.LeftFoot).position - hips.position;
                 minX = Mathf.Min(minX, foot.x);
@@ -259,31 +259,6 @@ namespace _Project.Code.Tests.Characters
 
             Assert.That(before, Is.EqualTo(1f));
             Assert.That(_pose.Weight, Is.GreaterThan(0.9f), "за один кадр корпус почти не выпрямляется");
-        }
-
-        [Test]
-        public void RestorePose_LeavesNoTrace()
-        {
-            Transform root = _rig.transform;
-            Vector3[] positions = new Vector3[_posedBones.Length];
-            Quaternion[] rotations = new Quaternion[_posedBones.Length];
-
-            for (int index = 0; index < _posedBones.Length; index++)
-            {
-                positions[index] = Bone(_posedBones[index]).localPosition;
-                rotations[index] = Bone(_posedBones[index]).localRotation;
-            }
-
-            SwimFrames(Vector3.forward * SWIM_SPEED, AT_SURFACE, NO_ACTION, SETTLE_FRAMES);
-            _pose.RestorePose(_rig);
-
-            for (int index = 0; index < _posedBones.Length; index++)
-            {
-                Assert.That(Vector3.Distance(Bone(_posedBones[index]).localPosition, positions[index]), Is.LessThan(POSITION_TOLERANCE), _posedBones[index].ToString());
-                Assert.That(Quaternion.Angle(Bone(_posedBones[index]).localRotation, rotations[index]), Is.LessThan(0.01f), _posedBones[index].ToString());
-            }
-
-            Assert.That(root.position.y, Is.EqualTo(0f).Within(POSITION_TOLERANCE), "корень слой не двигает");
         }
 
         [Test]
@@ -336,16 +311,22 @@ namespace _Project.Code.Tests.Characters
             Assert.That(toes.y, Is.LessThan(-0.3f), "в воде лапа смотрит носком вниз");
         }
 
+        private void PlaceIfShown()
+        {
+            if (_pose.IsShown)
+                _pose.PlaceOver(_rig, _body, _settings);
+        }
+
         private void SwimFrames(Vector3 velocity, bool isHeadUnderWater, float actionWeight, int frames)
         {
             Transform root = _rig.transform;
 
             for (int frame = 0; frame < frames; frame++)
             {
-                _pose.RestorePose(_rig);
+                RigRest.Place(_rig);
                 root.position += velocity * FRAME;
                 _pose.Advance(IS_SWIMMING, IS_ALIVE, actionWeight, root.position, root.rotation, isHeadUnderWater, FRAME, _settings);
-                _pose.Apply(_rig, _body, _settings);
+                PlaceIfShown();
             }
         }
 

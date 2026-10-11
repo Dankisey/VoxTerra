@@ -38,10 +38,10 @@ namespace _Project.Code.Client.Presentation.Characters
             if (input.IsDead)
             {
                 pose.HeadStagger.Reset(rig);
-                pose.StaggerPose.Reset(rig);
-                pose.ClimbPose.Reset(rig);
-                pose.SwimPose.Reset(rig);
-                pose.GlidePose.Reset(rig);
+                pose.StaggerPose.Reset();
+                pose.ClimbPose.Reset();
+                pose.SwimPose.Reset();
+                pose.GlidePose.Reset();
             }
 
             if (pose.HitReaction.IsHitStopped(clock.Now))
