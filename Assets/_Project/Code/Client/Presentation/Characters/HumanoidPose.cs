@@ -60,6 +60,7 @@ namespace _Project.Code.Client.Presentation.Characters
             OffHandLayer = new OffHandLayer(this, StrikeLayer);
             BowLayer = new BowLayer(this);
             DamageLeanLayer = new DamageLeanLayer(_hitReaction);
+            ClimbLayer = new ClimbLayer(ClimbPose, settings);
         }
 
         public CreatureRigView Rig => _rig;
@@ -91,6 +92,8 @@ namespace _Project.Code.Client.Presentation.Characters
         public BowLayer BowLayer { get; }
 
         public DamageLeanLayer DamageLeanLayer { get; }
+
+        public ClimbLayer ClimbLayer { get; }
 
         /// <summary>Слои снизу вверх в порядке из настроек.</summary>
         /// <remarks>Собираются при первом обращении: вью без настроек — обычное дело тестов, которым поза не нужна.</remarks>
@@ -327,6 +330,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 HumanoidPoseLayerKind.Bow => BowLayer,
 
                 HumanoidPoseLayerKind.DamageLean => DamageLeanLayer,
+
+                HumanoidPoseLayerKind.Climb => ClimbLayer,
 
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "слой без объекта")
             };

@@ -19,6 +19,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         Bow = 4,
 
         /// <summary>Отклонение корпуса от попадания — добавка поверх собранного.</summary>
-        DamageLean = 5
+        DamageLean = 5,
+
+        /// <summary>Лазание, подтягивание и карниз — поверх позы под ним.</summary>
+        Climb = 6
     }
 }

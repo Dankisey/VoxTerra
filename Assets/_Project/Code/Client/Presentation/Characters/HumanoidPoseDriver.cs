@@ -9,8 +9,8 @@ namespace _Project.Code.Client.Presentation.Characters
     /// <summary>Строит кадр позы гуманоида из входа кадра: продвигает слои, собирает позу и накладывает остальные слои.</summary>
     /// <remarks>
     /// Порядок продвижения — код: шагатель идёт раньше тела, а действие — раньше слоёв, которым нужен его вес.
-    /// Порядок наложения — данные, список слоёв в настройках. Лазание, плавание, планер, посадка и покачивание
-    /// головы ещё накладываются поверх собранного кадра в прежнем порядке.
+    /// Порядок наложения — данные, список слоёв в настройках. Плавание, планер, посадка и покачивание головы ещё
+    /// накладываются поверх собранного кадра в прежнем порядке.
     /// </remarks>
     public sealed class HumanoidPoseDriver
     {
@@ -51,7 +51,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
             pose.HeadStagger.RestoreHead(rig);
             pose.StaggerPose.RestorePose(rig);
-            pose.ClimbPose.RestorePose(rig);
             pose.SwimPose.RestorePose(rig);
             pose.GlidePose.RestorePose(rig);
 
@@ -91,12 +90,11 @@ namespace _Project.Code.Client.Presentation.Characters
             pose.DamageLeanLayer.Advance(clock.Now);
 
             float headPitchOffset = strike.HasStrike ? strike.HeadPitch : bow.HeadPitch;
-            HumanoidPoseFrame frame = new HumanoidPoseFrame(input, rig, body, stanceYaw, headPitchOffset);
+            HumanoidPoseFrame frame = new HumanoidPoseFrame(input, rig, body, stanceYaw, headPitchOffset, _world);
 
             _composer.Compose(pose.Layers, frame, pose.FirstHand);
             bow.FitStringToHand(rig);
 
-            pose.ClimbPose.Apply(rig, body, input.Shape, _settings.Body.ClimbPose, _world);
             pose.SwimPose.Apply(rig, body, _settings.Body.SwimPose);
             pose.GlidePose.Apply(rig, body, _settings.Body.GlidePose);
             pose.RefreshGliderWing();

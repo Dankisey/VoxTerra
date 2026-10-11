@@ -71,6 +71,26 @@ namespace _Project.Code.Tests.Characters
         private const int HIT_TICKS = 30;
         private const int HIT_AT_TICK = 5;
         private const float HIT_STOP_SECONDS = 0.1f;
+        private const float SWIM_SPEED_SHARE = 0.8f;
+        private const int POOL_DEPTH = 4;
+        private const int POOL_HALF_WIDTH = 5;
+        private const int POOL_NEAR_Z = -6;
+        private const int POOL_FAR_Z = 6;
+        private const int BANK_HEIGHT = 2;
+        private const int BANK_LENGTH = 30;
+        private const float SWIMMER_START_Z = 3.5f;
+
+        /// <summary>Доля роста под водой у плывущего в покое — как в настройках плавания по умолчанию.</summary>
+        private const float FLOAT_DEPTH_SHARE = 0.7f;
+
+        private const int SWIM_FLOAT_TICKS = 10;
+        private const int SWIM_TO_BANK_TICKS = 20;
+        private const int LEAP_OUT_TICKS = 70;
+        private const int CLIMB_BEFORE_DEATH_TICKS = 45;
+        private const float GLIDE_LOW_HEIGHT = 4f;
+        private const int GLIDE_BEFORE_STAGGER_TICKS = 30;
+        private const int STAGGER_FALL_TICKS = 15;
+        private const int STAGGER_SEAT_TICKS = 30;
 
         private static readonly float2 Forward = new float2(0f, 1f);
         private static readonly Vector3 HitDirection = new Vector3(0.6f, 0f, 0.8f);
@@ -88,7 +108,10 @@ namespace _Project.Code.Tests.Characters
             new Scenario("ClimbUnderOverhang", PlayClimbUnderOverhang),
             new Scenario("GlideWithBank", PlayGlide),
             new Scenario("StaggerThenDeath", PlayStaggerThenDeath),
-            new Scenario("HitStopAndDamageLean", PlayHitStopAndDamageLean)
+            new Scenario("HitStopAndDamageLean", PlayHitStopAndDamageLean),
+            new Scenario("SwimToBankAndMantle", PlaySwimToBankAndMantle),
+            new Scenario("GlideIntoStaggerSeat", PlayGlideIntoStaggerSeat),
+            new Scenario("DeathOnTheWall", PlayDeathOnTheWall)
         };
 
         public static IEnumerable<string> Names
@@ -130,7 +153,7 @@ namespace _Project.Code.Tests.Characters
         {
             int ground = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             stand.World.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, ground, STEP_Z), new int3(WALL_HALF_WIDTH, ground, WALL_DEPTH), BlockType.Stone);
-            SimulatedBody body = new SimulatedBody(stand.World);
+            SimulatedBody body = new SimulatedBody(stand.World, MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
             stand.RunTicks(RUN_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, false, ref input), recording);
             stand.RunTicks(STOP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), recording);
@@ -264,13 +287,146 @@ namespace _Project.Code.Tests.Characters
             try
             {
                 stand.World.MovementSettings.ApplyClimbForAuthoring(climb);
-                SimulatedBody body = new SimulatedBody(stand.World);
+                SimulatedBody body = new SimulatedBody(stand.World, MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
                 stand.RunTicks(ticks, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, true, ref input), recording);
             }
             finally
             {
                 Object.DestroyImmediate(climb);
+            }
+        }
+
+        /// <remarks>Вода вровень с полом, берег на два блока выше: пловец выпрыгивает и подтягивается, как в игре.</remarks>
+        private static void PlaySwimToBankAndMantle(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        {
+            int surface = MovementTestWorld.FLAT_SURFACE_HEIGHT;
+            int poolBottom = surface - POOL_DEPTH + 1;
+            stand.World.PlaceBlocksInBox(
+                new int3(-POOL_HALF_WIDTH, poolBottom, POOL_NEAR_Z),
+                new int3(POOL_HALF_WIDTH, surface, POOL_FAR_Z),
+                BlockType.Water
+            );
+            stand.World.PlaceBlocksInBox(
+                new int3(-POOL_HALF_WIDTH, surface + 1, POOL_FAR_Z + 1),
+                new int3(POOL_HALF_WIDTH, surface + BANK_HEIGHT, POOL_FAR_Z + BANK_LENGTH),
+                BlockType.Stone
+            );
+
+            float floatingFeet = MovementTestWorld.GROUND_HEIGHT - MovementTestWorld.CHARACTER_HEIGHT * FLOAT_DEPTH_SHARE;
+            float3 start = new float3(0.5f, floatingFeet, SWIMMER_START_Z);
+
+            RunWithClimbAndSwim(
+                stand,
+                () =>
+                {
+                    SimulatedBody body = new SimulatedBody(stand.World, start);
+
+                    stand.RunTicks(SWIM_FLOAT_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), recording);
+                    stand.RunTicks(SWIM_TO_BANK_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, false, ref input), recording);
+                    stand.RunTicks(LEAP_OUT_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, true, ref input), recording);
+                    stand.RunTicks(SETTLE_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), recording);
+                }
+            );
+        }
+
+        /// <remarks>Сбитый планерист падает и садится на землю, всё ещё в прерывании.</remarks>
+        private static void PlayGlideIntoStaggerSeat(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        {
+            Vector3 ground = (Vector3)MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            Vector3 start = ground + Vector3.up * GLIDE_LOW_HEIGHT;
+            Vector3 position = start;
+            int glideTick = 0;
+            int fallTick = 0;
+
+            stand.RunTicks(
+                GLIDE_BEFORE_STAGGER_TICKS,
+                (uint tick, ref HumanoidPoseInput input) =>
+                {
+                    glideTick++;
+                    float seconds = glideTick / (float)SimulationTime.TICK_RATE;
+                    position = start + new Vector3(0f, -GLIDE_SINK_SPEED * seconds, GLIDE_SPEED * seconds);
+
+                    StandStill(tick, ref input);
+                    input.IsGrounded = false;
+                    input.RootPosition = position;
+                    input.Glide = new GlideState { IsOpen = true, Pitch = GLIDE_PITCH, Speed = GLIDE_SPEED };
+                },
+                recording
+            );
+
+            Vector3 fallFrom = position;
+            Vector3 landing = new Vector3(fallFrom.x, ground.y, fallFrom.z);
+
+            stand.RunTicks(
+                STAGGER_FALL_TICKS,
+                (uint tick, ref HumanoidPoseInput input) =>
+                {
+                    fallTick++;
+                    StandStill(tick, ref input);
+                    input.IsGrounded = false;
+                    input.IsStaggered = true;
+                    input.RootPosition = Vector3.Lerp(fallFrom, landing, fallTick / (float)STAGGER_FALL_TICKS);
+                },
+                recording
+            );
+            stand.RunTicks(
+                STAGGER_SEAT_TICKS,
+                (uint tick, ref HumanoidPoseInput input) =>
+                {
+                    StandStill(tick, ref input);
+                    input.IsStaggered = true;
+                    input.RootPosition = landing;
+                },
+                recording
+            );
+        }
+
+        /// <remarks>Смерть снимает слой лазания разом, посреди стены.</remarks>
+        private static void PlayDeathOnTheWall(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        {
+            int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
+            stand.World.PlaceBlocksInBox(
+                new int3(-WALL_HALF_WIDTH, bottom, WALL_Z),
+                new int3(WALL_HALF_WIDTH, bottom + TALL_WALL_HEIGHT - 1, WALL_Z + WALL_DEPTH),
+                BlockType.Stone
+            );
+
+            RunWithClimbAndSwim(
+                stand,
+                () =>
+                {
+                    SimulatedBody body = new SimulatedBody(stand.World, MovementTestWorld.GroundPosition(0.5f, 0.5f));
+
+                    stand.RunTicks(CLIMB_BEFORE_DEATH_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, true, ref input), recording);
+                    stand.RunTicks(
+                        DEATH_TICKS,
+                        (uint tick, ref HumanoidPoseInput input) =>
+                        {
+                            body.Hold(tick, ref input);
+                            input.IsDead = true;
+                        },
+                        recording
+                    );
+                }
+            );
+        }
+
+        private static void RunWithClimbAndSwim(HumanoidPoseStand stand, Action play)
+        {
+            ClimbSettings climb = ScriptableObject.CreateInstance<ClimbSettings>();
+            SwimSettings swim = ScriptableObject.CreateInstance<SwimSettings>();
+
+            try
+            {
+                stand.World.MovementSettings.ApplyClimbForAuthoring(climb);
+                stand.World.MovementSettings.ApplySwimForAuthoring(swim);
+                play();
+            }
+            finally
+            {
+                Object.DestroyImmediate(climb);
+                Object.DestroyImmediate(swim);
             }
         }
 
@@ -424,18 +580,19 @@ namespace _Project.Code.Tests.Characters
 
             private PlayerSimulationState _state;
 
-            public SimulatedBody(MovementTestWorld world)
+            public SimulatedBody(MovementTestWorld world, float3 feet)
             {
                 _world = world;
                 _state = new PlayerSimulationState
                 {
                     Movement = new MovementState
                     {
-                        Position = MovementTestWorld.GroundPosition(0.5f, 0.5f),
+                        Position = feet,
                         Rotation = quaternion.identity,
                         IsGrounded = true
                     },
-                    Stamina = FULL_STAMINA
+                    Stamina = FULL_STAMINA,
+                    SwimSpeedShare = SWIM_SPEED_SHARE
                 };
             }
 
@@ -451,6 +608,17 @@ namespace _Project.Code.Tests.Characters
                     new PlayerCombatContent(DodgeDefinition.Default)
                 );
 
+                WriteState(tick, command, ref input);
+            }
+
+            /// <summary>Тело замерло в последнем состоянии: шаг симуляции не делается.</summary>
+            public void Hold(uint tick, ref HumanoidPoseInput input)
+            {
+                WriteState(tick, new InputCommand(tick, float2.zero, 0f, 0f, false), ref input);
+            }
+
+            private void WriteState(uint tick, InputCommand command, ref HumanoidPoseInput input)
+            {
                 StandStill(tick, ref input);
                 input.RootPosition = _state.Movement.Position;
                 input.RootRotation = _state.Movement.Rotation;

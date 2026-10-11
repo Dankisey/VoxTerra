@@ -47,14 +47,16 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         /// <param name="firstHand">Кисть с оружием: вторая берёт хват с уже поставленного оружия.</param>
         public void Compose(IReadOnlyList<IHumanoidPoseLayer> layers, in HumanoidPoseFrame frame, CreatureBone firstHand)
         {
-            foreach (CreatureBone bone in _bodyBones)
-                ComposeBone(bone, layers, frame);
+            for (int index = 0; index < layers.Count; index++)
+            {
+                if (layers[index] is not IHumanoidPoseBeneathLayer reader || reader.IsShown == false)
+                    continue;
 
-            ComposeBone(firstHand, layers, frame);
-            ComposeBone(OppositeHandOf(firstHand), layers, frame);
+                ComposeLayersBelow(index, layers, frame, firstHand);
+                reader.ReadPoseBeneath(frame);
+            }
 
-            foreach (CreatureBone bone in _legBones)
-                ComposeBone(bone, layers, frame);
+            ComposeLayersBelow(layers.Count, layers, frame, firstHand);
         }
 
         public static CreatureBone OppositeHandOf(CreatureBone hand)
@@ -90,14 +92,27 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 : Vector3.Lerp(bone.position, target.Position, target.Weight);
         }
 
-        private void ComposeBone(CreatureBone bone, IReadOnlyList<IHumanoidPoseLayer> layers, in HumanoidPoseFrame frame)
+        /// <param name="layerCount">Сколько нижних слоёв участвует.</param>
+        private void ComposeLayersBelow(int layerCount, IReadOnlyList<IHumanoidPoseLayer> layers, in HumanoidPoseFrame frame, CreatureBone firstHand)
+        {
+            foreach (CreatureBone bone in _bodyBones)
+                ComposeBone(bone, layerCount, layers, frame);
+
+            ComposeBone(firstHand, layerCount, layers, frame);
+            ComposeBone(OppositeHandOf(firstHand), layerCount, layers, frame);
+
+            foreach (CreatureBone bone in _legBones)
+                ComposeBone(bone, layerCount, layers, frame);
+        }
+
+        private void ComposeBone(CreatureBone bone, int layerCount, IReadOnlyList<IHumanoidPoseLayer> layers, in HumanoidPoseFrame frame)
         {
             Transform boneTransform = frame.Rig.BoneOf(bone);
 
             if (boneTransform == null)
                 return;
 
-            int count = CollectTargets(bone, layers, frame);
+            int count = CollectTargets(bone, layerCount, layers, frame);
             frame.Rig.PlaceAtLocalRest(bone);
 
             for (int index = count - 1; index >= 0; index--)
@@ -105,13 +120,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <returns>Сколько целей собрано; первая — от верхнего слоя.</returns>
-        private int CollectTargets(CreatureBone bone, IReadOnlyList<IHumanoidPoseLayer> layers, in HumanoidPoseFrame frame)
+        private int CollectTargets(CreatureBone bone, int layerCount, IReadOnlyList<IHumanoidPoseLayer> layers, in HumanoidPoseFrame frame)
         {
             int count = 0;
             bool needsPosition = true;
             bool needsRotation = true;
 
-            for (int index = layers.Count - 1; index >= 0; index--)
+            for (int index = layerCount - 1; index >= 0; index--)
             {
                 bool isCovered = needsPosition == false && needsRotation == false;
 

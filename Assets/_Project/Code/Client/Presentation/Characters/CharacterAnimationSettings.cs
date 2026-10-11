@@ -81,7 +81,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 HumanoidPoseLayerKind.Strike,
                 HumanoidPoseLayerKind.OffHand,
                 HumanoidPoseLayerKind.Bow,
-                HumanoidPoseLayerKind.DamageLean
+                HumanoidPoseLayerKind.DamageLean,
+                HumanoidPoseLayerKind.Climb
             };
         }
     }

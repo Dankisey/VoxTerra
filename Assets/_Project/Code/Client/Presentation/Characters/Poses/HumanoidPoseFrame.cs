@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.World;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
@@ -11,7 +12,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             CreatureRigView rig,
             in CharacterProportions body,
             float stanceYaw,
-            float headPitchOffset
+            float headPitchOffset,
+            IWorld world
         )
         {
             Input = input;
@@ -19,6 +21,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Body = body;
             StanceYaw = stanceYaw;
             HeadPitchOffset = headPitchOffset;
+            World = world;
         }
 
         public HumanoidPoseInput Input { get; }
@@ -32,6 +35,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         /// <summary>Встречный наклон головы из позы действия: держит её горизонтально, когда корпус складывается.</summary>
         public float HeadPitchOffset { get; }
+
+        /// <summary>Воксели, по которым слои ищут опоры.</summary>
+        public IWorld World { get; }
 
         /// <remarks>Оси видимого тела, а не сетевого корня: сглаживание двигает их отдельно.</remarks>
         public Transform RigTransform => Rig.transform;
