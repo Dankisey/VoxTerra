@@ -72,6 +72,43 @@ namespace _Project.Code.Client.Presentation.Combat
             return true;
         }
 
+        /// <summary>Поза лука у атаки существа: определение по номеру, длина фазы — по её границам.</summary>
+        /// <param name="action">Действие с фазами лука; другие фазы — не натяжение, позы нет.</param>
+        public static bool TryFindCreatureBowMotion(
+            CombatCatalog combat,
+            ActionPresentationCatalog presentation,
+            ushort definitionId,
+            in VisibleCombatAction action,
+            out BowMotionData motion,
+            out int phaseDurationTicks
+        )
+        {
+            motion = null;
+            phaseDurationTicks = NO_TICKS;
+
+            CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
+            bool isBowPhase = phase == CombatActionPhase.Draw || phase == CombatActionPhase.Release || phase == CombatActionPhase.Recovery;
+            bool isShown = combat != null && presentation != null && isBowPhase;
+
+            if (isShown == false)
+                return false;
+
+            CombatActionDefinition definition = combat.Definitions.ActionById(definitionId);
+
+            if (definition == null || presentation.TryGetPose(definition, out BowAnimation animation) == false || animation.HasMotion == false)
+                return false;
+
+            int ticks = (int)(action.PhaseEndsAtTick - action.PhaseStartedAtTick);
+
+            if (ticks <= NO_TICKS)
+                return false;
+
+            motion = animation.Motion;
+            phaseDurationTicks = ticks;
+
+            return true;
+        }
+
         public static bool TryFindBowMotion(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,

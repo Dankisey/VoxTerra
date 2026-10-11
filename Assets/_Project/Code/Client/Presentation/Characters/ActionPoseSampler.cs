@@ -135,8 +135,23 @@ namespace _Project.Code.Client.Presentation.Characters
             );
         }
 
+        /// <remarks>У существа лук — поза его атаки, у игрока — оружия.</remarks>
         private bool TryFindBowMotion(in HumanoidActionInput action, out BowMotionData motion, out int phaseDurationTicks)
         {
+            bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
+
+            if (isCreatureAttack)
+            {
+                return ActionMotionFinder.TryFindCreatureBowMotion(
+                    _combatCatalog,
+                    _presentationCatalog,
+                    action.State.DefinitionId,
+                    action.VisibleAction,
+                    out motion,
+                    out phaseDurationTicks
+                );
+            }
+
             return ActionMotionFinder.TryFindBowMotion(
                 _combatCatalog,
                 _presentationCatalog,

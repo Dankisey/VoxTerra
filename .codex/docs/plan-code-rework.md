@@ -323,17 +323,7 @@ Climb/Swim/Glide/Stagger повторяют набор костей, local/world
 
 ### R19. Общий кадровый исполнитель гуманоида
 
-**Выполняется в [плане поз](plan-animation.md#э3-гоблин-на-общем-исполнителе-r19) (Э3).**
-
-**P2 до нового вооружённого гуманоида · L · факт повторения последовательности.**
-
-CharacterRigDriver.Drive и MobBowPose.Advance заново восстанавливают слои, ведут feet/body, ставят bow/hands/feet и накладывают climb/swim/stagger/head. MobBowPose принимает 13 параметров; постановка лука повторяет часть ActionPosePlacer.
-
-**Доказательства:** [CharacterRigDriver.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterRigDriver.cs):81–154; [MobBowPose.cs](../../Assets/_Project/Code/Client/Presentation/Mobs/MobBowPose.cs):82–167, 332–380.
-
-**Сделать после R18:** HumanoidPoseFrame и общий исполнитель с именованными стадиями; разные адаптеры данных и прицеливания игрока/моба. Сетевая внешность и видовой контент остаются отдельными.
-
-**Приёмка:** GoblinPresentation/MobBowIdle/BowMotion/BowLaunchPitch/SwimPose; выпуск из видимой руки, голова/корпус при отходе, масштаб гоблина не применяется второй раз; глазами — игрок и гоблин.
+**Сделан в [плане поз](plan-animation.md#э3-гоблин-на-общем-исполнителе-r19) (Э3а–Э3б), принят пользователем 2026-10-12.** Игрок и гоблин идут через один `HumanoidPoseDriver` и сборщик кадра; разница — только во входе кадра (`CharacterView.ReadPoseInput`, `MobHumanoidPose`) и масштабе арматуры. `MobBowPose` удалён; уборка старых `Apply`/`RestorePose` у слоёв — Э3в.
 
 ### R20. Узкий CharacterView и владельцы его ресурсов
 

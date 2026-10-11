@@ -29,6 +29,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly MobVisualCatalog _catalog;
         private readonly CreatureAssembler _assembler;
         private readonly MobAttackPoser _attackPoser;
+        private readonly CombatCatalog _combat;
+        private readonly ActionPresentationCatalog _presentation;
         private readonly IWorld _world;
         private readonly MobNetworkBridge _bridge;
         private readonly RigSmoothing _smoothing = new RigSmoothing();
@@ -37,7 +39,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly List<string> _errors = new List<string>();
 
         private CreatureBody _body;
-        private MobBowPose _bowPose;
+        private MobHumanoidPose _humanoid;
         private bool _hasFailedToAssemble;
         private bool _hasAppliedFlash;
 
@@ -47,6 +49,8 @@ namespace _Project.Code.Client.Presentation.Mobs
             MobVisualCatalog catalog,
             CreatureAssembler assembler,
             MobAttackPoser attackPoser,
+            CombatCatalog combat,
+            ActionPresentationCatalog presentation,
             IWorld world
         )
         {
@@ -56,6 +60,8 @@ namespace _Project.Code.Client.Presentation.Mobs
             _catalog = catalog;
             _assembler = assembler;
             _attackPoser = attackPoser;
+            _combat = combat;
+            _presentation = presentation;
             _world = world;
         }
 
@@ -97,8 +103,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         }
 
         /// <remarks>У стрелка визуал выходит между кистями и затем сходится с серверной дугой от груди.</remarks>
-        public Vector3 VisibleLaunchPoint => _bowPose != null
-            ? _bowPose.VisibleLaunchPoint
+        public Vector3 VisibleLaunchPoint => _humanoid != null
+            ? _humanoid.VisibleLaunchPoint
             : (Vector3)ProjectileLaunchPoint.AtChestOf(VisibleFeetPosition, Shape.Height);
 
         public MovementBody Shape
@@ -118,6 +124,9 @@ namespace _Project.Code.Client.Presentation.Mobs
                 };
             }
         }
+
+        /// <summary>Отклик на попадание: у гуманоида он же наклоняет корпус и останавливает кадр, как у игрока.</summary>
+        private CharacterHitReaction HitReaction => _humanoid != null ? _humanoid.Pose.HitReaction : _hitReaction;
 
         /// <summary>Сущность существа: серверная у хоста, зеркало у клиента. <c>null</c>, пока номер не приехал.</summary>
         private GameEntity Entity
@@ -140,7 +149,7 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         public void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
         {
-            _hitReaction.StartWithFlash(direction, now, settings);
+            HitReaction.StartWithFlash(direction, now, settings);
         }
 
         /// <param name="tick">Тик сети и доля <paramref name="alpha"/> внутри него — для сглаживания на хосте.</param>
@@ -157,10 +166,13 @@ namespace _Project.Code.Client.Presentation.Mobs
                 return;
 
             // Мёртвое тело замирает: его прячет и рассыпает на кубики DeathShatterPresentationService.
-            if (mob.isDead)
+            if (_humanoid != null)
+            {
+                AnimateHumanoid(mob, deltaTime, tick, alpha);
+            }
+            else if (mob.isDead)
             {
                 StopSmoothing();
-                _bowPose?.Reset();
                 _body.ResetStaggerPose();
             }
             else
@@ -173,8 +185,8 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         public void Destroy()
         {
-            _bowPose?.Destroy();
-            _bowPose = null;
+            _humanoid?.Destroy();
+            _humanoid = null;
             _body?.Destroy();
             _body = null;
         }
@@ -206,7 +218,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 if (bow.IsValid == false)
                     Debug.LogError("Существу вида " + speciesId + " не задан корректный лук отображения.");
                 else
-                    _bowPose = new MobBowPose(_body, bow, _attackPoser);
+                    _humanoid = new MobHumanoidPose(_body, bow, _combat, _presentation, _world);
             }
         }
 
@@ -266,21 +278,51 @@ namespace _Project.Code.Client.Presentation.Mobs
             bool isGrounded = mob.isGrounded || mob.hasSteppingUp;
             bool isStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
 
-            if (_bowPose != null)
-            {
-                float3 stepDirection = mob.hasSteppingUp ? mob.steppingUp.Direction : float3.zero;
-                float3 aimPoint = AimPointOf(mob);
-                float3 lookPoint = LookPointOf(mob, aimPoint);
-                ClimbState climb = mob.hasClimb ? mob.climb.Value : default(ClimbState);
-                _bowPose.Advance(action, aimPoint, lookPoint, Shape, isGrounded, isStaggered, stepDirection, mob.isSwimming, climb,
-                    tick, alpha, deltaTime, _world);
-                _body.FitTorso();
-
-                return;
-            }
-
             _body.IsFlightRequested = _body.HasWings && isStaggered == false;
             CreaturePoser.Pose(_body, isGrounded, deltaTime, _world, isStaggered, _body.Species.Animation.Body.HeadStagger, mob.isSwimming);
+        }
+
+        /// <remarks>
+        /// Гуманоида ведёт общий исполнитель позы, как игрока; мёртвого — тоже, чтобы слои сбросились, а сглаживание
+        /// корня тела остаётся общим путём мобов.
+        /// </remarks>
+        private void AnimateHumanoid(GameEntity mob, float deltaTime, uint tick, float alpha)
+        {
+            CombatActionState action = mob.hasCombatActionState
+                ? mob.combatActionState.Value
+                : CombatActionStateMachine.Idle;
+
+            if (mob.isDead)
+            {
+                StopSmoothing();
+            }
+            else
+            {
+                // Выпад атаки пишется в localPosition корня тела до сглаживания: оно читает его оттуда, а без
+                // сброса принимало бы за выпад свой прошлый сдвиг и уводило тело от сетевой позиции.
+                CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
+                _attackPoser.Advance(_body, action.DefinitionId, phase, action.PhaseStartedAtTick, deltaTime);
+                SmoothBody(tick, alpha);
+            }
+
+            float3 aimPoint = AimPointOf(mob);
+            MobPoseFrame frame = new MobPoseFrame
+            {
+                Action = action,
+                AimPoint = aimPoint,
+                LookPoint = LookPointOf(mob, aimPoint),
+                Shape = Shape,
+                IsGrounded = mob.isGrounded,
+                IsStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick),
+                IsDead = mob.isDead,
+                StepUpDirection = mob.hasSteppingUp ? mob.steppingUp.Direction : float3.zero,
+                IsSwimming = mob.isSwimming,
+                Climb = mob.hasClimb ? mob.climb.Value : default(ClimbState)
+            };
+            HumanoidPoseClock clock = new HumanoidPoseClock(tick, alpha, deltaTime, Time.unscaledTime);
+
+            _humanoid.Drive(frame, clock);
+            _body.FitTorso();
         }
 
         private float3 AimPointOf(GameEntity mob)
@@ -317,9 +359,11 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         private void ApplyFlash(float now)
         {
-            if (_hitReaction.TryGetFlash(now, out float weight))
+            CharacterHitReaction hitReaction = HitReaction;
+
+            if (hitReaction.TryGetFlash(now, out float weight))
             {
-                DamageFlashPainter.Paint(_body.Renderers, _properties, _hitReaction.FlashColor, weight);
+                DamageFlashPainter.Paint(_body.Renderers, _properties, hitReaction.FlashColor, weight);
                 _hasAppliedFlash = weight > NO_FLASH;
 
                 return;
@@ -328,7 +372,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (_hasAppliedFlash == false)
                 return;
 
-            DamageFlashPainter.Paint(_body.Renderers, _properties, _hitReaction.FlashColor, NO_FLASH);
+            DamageFlashPainter.Paint(_body.Renderers, _properties, hitReaction.FlashColor, NO_FLASH);
             _hasAppliedFlash = false;
         }
     }

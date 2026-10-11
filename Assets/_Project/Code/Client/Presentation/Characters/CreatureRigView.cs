@@ -25,6 +25,10 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public CreatureRigDefinition Definition => _rig;
 
+        /// <summary>Во сколько раз арматура меньше этого объекта: у гоблина уменьшена сама арматура, а не вью.</summary>
+        /// <remarks>Снимается при привязке вместе с покоем: масштаб вью меняется потом по высоте формы, а отношение — нет.</remarks>
+        public float ArmatureScale { get; private set; } = 1f;
+
         private void Awake()
         {
             if (_rig != null)
@@ -132,6 +136,9 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             _restLocalRotations.Clear();
             _restLocalPositions.Clear();
+
+            Transform hips = BoneOf(CreatureBone.Hips);
+            ArmatureScale = hips != null ? hips.lossyScale.y / transform.lossyScale.y : 1f;
 
             Quaternion inverseRoot = Quaternion.Inverse(transform.rotation);
 

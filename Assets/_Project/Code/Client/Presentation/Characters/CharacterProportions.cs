@@ -86,7 +86,8 @@ namespace _Project.Code.Client.Presentation.Characters
             float shoulderHalfWidth = math.abs(rest.ShoulderPosition.x) * scale;
             float armRestLength = rest.ArmLength * scale;
 
-            return From(scale, ankleHeight, hipHeight, shoulderHeight, shoulderHalfWidth, armRestLength, settings);
+            // Высоты покоя уже включают уменьшение арматуры, а доля роста от обычного человека — нет.
+            return From(scale * rig.ArmatureScale, ankleHeight, hipHeight, shoulderHeight, shoulderHalfWidth, armRestLength, settings);
         }
 
         /// <summary>Тот же расчёт без арматуры — для тестов.</summary>

@@ -1,9 +1,9 @@
 using System;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World;
@@ -52,19 +52,21 @@ namespace _Project.Code.Tests.Creatures
         private const float RADIUS = 0.28f;
         private const float HEIGHT = 1.32f;
 
+        /// <summary>Не ноль: время без масштаба в игре никогда не начинается с нуля.</summary>
+        private const float START_TIME = 10f;
+
         private readonly Scene _scene;
         private readonly GameObjectFactory _objects;
         private readonly CreatureBody _body;
-        private readonly MobBowPose _pose;
-        private readonly IWorld _world;
+        private readonly MobHumanoidPose _pose;
 
         private GoblinPoseFrame _frame;
         private uint _tick = START_TICK;
         private int _frameIndex;
+        private float _now = START_TIME;
 
         public GoblinPoseStand(IWorld world)
         {
-            _world = world;
             _scene = EditorSceneManager.NewPreviewScene();
 
             CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
@@ -77,8 +79,7 @@ namespace _Project.Code.Tests.Creatures
             _body = new CreatureAssembler(material, _objects).Assemble(species, Vector3.zero, Quaternion.identity);
             SceneManager.MoveGameObjectToScene(_body.Root, _scene);
 
-            MobAttackPoser attacks = new MobAttackPoser(Combat, presentation, new StandClock(), new MobAttackPoseSettings());
-            _pose = new MobBowPose(_body, bow, attacks);
+            _pose = new MobHumanoidPose(_body, bow, Combat, presentation, world);
         }
 
         public delegate void FrameChange(uint tick, ref GoblinPoseFrame frame);
@@ -112,31 +113,25 @@ namespace _Project.Code.Tests.Creatures
         private void DriveFrame(int frameInTick, HumanoidPoseRecording recording)
         {
             float alpha = frameInTick / (float)FRAMES_PER_TICK;
-            _pose.Advance(
-                _frame.Action,
-                _frame.AimPoint,
-                _frame.LookPoint,
-                Shape,
-                _frame.IsGrounded,
-                _frame.IsStaggered,
-                _frame.StepUpDirection,
-                _frame.IsSwimming,
-                _frame.Climb,
-                _tick,
-                alpha,
-                FRAME_SECONDS,
-                _world
-            );
+            MobPoseFrame frame = new MobPoseFrame
+            {
+                Action = _frame.Action,
+                AimPoint = _frame.AimPoint,
+                LookPoint = _frame.LookPoint,
+                Shape = Shape,
+                IsGrounded = _frame.IsGrounded,
+                IsStaggered = _frame.IsStaggered,
+                StepUpDirection = _frame.StepUpDirection,
+                IsSwimming = _frame.IsSwimming,
+                Climb = _frame.Climb
+            };
+
+            _pose.Drive(frame, new HumanoidPoseClock(_tick, alpha, FRAME_SECONDS, _now));
             _body.FitTorso();
 
             recording.CaptureIfDue(_frameIndex, _body.Root.transform);
             _frameIndex++;
-        }
-
-        private sealed class StandClock : ISimulationClock
-        {
-            public uint Tick => START_TICK;
-            public float Alpha => 0f;
+            _now += FRAME_SECONDS;
         }
     }
 }

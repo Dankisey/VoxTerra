@@ -22,6 +22,7 @@ namespace _Project.Code.Tests.Creatures
     public sealed class GoblinPresentationTests
     {
         private const ushort ACTION_ID = 302;
+        private const ushort BOW_WEAPON_ID = 2;
         private const uint START_TICK = 100u;
         private const int PHASE_TICKS = 20;
         private const float HEIGHT = 1.65f;
@@ -33,7 +34,7 @@ namespace _Project.Code.Tests.Creatures
         private CombatCatalog _combat;
         private ActionPresentationCatalog _presentation;
         private ProjectileDefinition _arrow;
-        private MobAttackPoser _attacks;
+        private CharacterAnimationSettings _animation;
 
         [SetUp]
         public void SetUp()
@@ -55,7 +56,7 @@ namespace _Project.Code.Tests.Creatures
                 new BowPhaseMotion(released, guard)
             )));
             _presentation.ApplyPoseForAuthoring(action, bow);
-            _attacks = new MobAttackPoser(_combat, _presentation, new TestClock(), new MobAttackPoseSettings());
+            _animation = Keep(CharacterAnimationSettings.CreateDefault());
         }
 
         [TearDown]
@@ -88,15 +89,16 @@ namespace _Project.Code.Tests.Creatures
             CombatActionState unknown = State(CombatActionPhase.Windup);
             unknown.DefinitionId = 999;
 
-            Assert.That(_attacks.TrySampleBow(stagger, START_TICK, 0f, out BowSample _, out CombatActionPhase _, out ProjectileDefinition _), Is.False);
-            Assert.That(_attacks.TrySampleBow(unknown, START_TICK, 0f, out BowSample _, out CombatActionPhase _, out ProjectileDefinition _), Is.False);
+            Assert.That(TrySample(stagger, START_TICK, 0f, out BowSample _), Is.False);
+            Assert.That(TrySample(unknown, START_TICK, 0f, out BowSample _), Is.False);
         }
 
         [Test]
         public void LatePhaseStart_ClampsPoseToTheStart_AndUsesTheActionProjectile()
         {
             CombatActionState action = State(CombatActionPhase.Windup);
-            bool hasPose = _attacks.TrySampleBow(action, START_TICK - 1, 0.9f, out BowSample early, out CombatActionPhase _, out ProjectileDefinition projectile);
+            bool hasPose = TrySample(action, START_TICK - 1, 0.9f, out BowSample early);
+            ProjectileDefinition projectile = MobHumanoidPose.ProjectileOf(_combat.Definitions.ActionById(ACTION_ID));
             BowSample start = Sample(CombatActionPhase.Windup, START_TICK, out CombatActionPhase _);
 
             Assert.That(hasPose, Is.True);
@@ -181,10 +183,19 @@ namespace _Project.Code.Tests.Creatures
 
         private BowSample Sample(CombatActionPhase phase, uint tick, out CombatActionPhase bowPhase)
         {
-            bool hasPose = _attacks.TrySampleBow(State(phase), tick, 0f, out BowSample sample, out bowPhase, out ProjectileDefinition _);
+            bowPhase = MobHumanoidPose.ActionInputOf(State(phase), BOW_WEAPON_ID).VisiblePhase;
+            bool hasPose = TrySample(State(phase), tick, 0f, out BowSample sample);
             Assert.That(hasPose, Is.True);
 
             return sample;
+        }
+
+        /// <summary>Поза лука существа той же выборкой, что у игрока; каждый раз с нового начала.</summary>
+        private bool TrySample(in CombatActionState state, uint tick, float alpha, out BowSample sample)
+        {
+            ActionPoseSampler sampler = new ActionPoseSampler(_combat, _presentation, _animation);
+
+            return sampler.TryGetBowSample(MobHumanoidPose.ActionInputOf(state, BOW_WEAPON_ID), tick, alpha, out sample, out float _);
         }
 
         private static CombatActionState State(CombatActionPhase phase)
@@ -204,12 +215,6 @@ namespace _Project.Code.Tests.Creatures
             _created.Add(value);
 
             return value;
-        }
-
-        private sealed class TestClock : ISimulationClock
-        {
-            public uint Tick => START_TICK;
-            public float Alpha => 0f;
         }
 
         private sealed class EmptyWorld : IWorld

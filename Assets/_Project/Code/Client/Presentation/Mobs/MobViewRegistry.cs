@@ -29,6 +29,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly IWorld _world;
         private readonly GameContext _game;
         private readonly MobAttackPoser _attackPoser;
+        private readonly CombatCatalog _combat;
+        private readonly ActionPresentationCatalog _presentation;
         private readonly SpawnedObjectTracker<MobView> _views;
 
         public MobViewRegistry(
@@ -48,6 +50,8 @@ namespace _Project.Code.Client.Presentation.Mobs
             _world = world;
             _game = contexts.game;
             _attackPoser = new MobAttackPoser(combat, presentation, clock, catalog.AttackPose);
+            _combat = combat;
+            _presentation = presentation;
             _views = new SpawnedObjectTracker<MobView>(network, TryCreate, Destroy);
         }
 
@@ -98,7 +102,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             if (isCreature == false || networkObject.TryGetComponent(out EntityReplicator replicator) == false)
                 return false;
 
-            view = new MobView(replicator, _game, _catalog, _assembler, _attackPoser, _world);
+            view = new MobView(replicator, _game, _catalog, _assembler, _attackPoser, _combat, _presentation, _world);
 
             return true;
         }

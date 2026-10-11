@@ -90,7 +90,7 @@ namespace _Project.Code.Editor.Mobs
                 AssetDatabase.CreateAsset(visual, BOW_VISUAL_PATH);
             }
 
-            visual.ApplyForAuthoring(weapons, bow, MODEL_SCALE);
+            visual.ApplyForAuthoring(weapons, bow);
 
             EditorUtility.SetDirty(visual);
             AssetDatabase.SaveAssetIfDirty(visual);

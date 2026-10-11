@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
@@ -32,8 +33,13 @@ namespace _Project.Code.Tests.Creatures
         private readonly IWorld _world = new GroundWorld();
         private GameObjectFactory _objects;
         private CreatureBody _body;
-        private MobBowPose _pose;
+        private MobHumanoidPose _pose;
+        private MobBowVisual _bow;
+        private CreatureSpecies _species;
+        private CombatCatalog _combat;
+        private ActionPresentationCatalog _presentation;
         private CombatActionDefinition _action;
+        private float _now = 10f;
         private Transform _upperString;
         private Transform _lowerString;
 
@@ -41,6 +47,7 @@ namespace _Project.Code.Tests.Creatures
         public void SetUp()
         {
             CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+            _species = species;
             MobBowVisual bow = AssetDatabase.LoadAssetAtPath<MobBowVisual>(BOW_PATH);
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
             ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
@@ -53,8 +60,10 @@ namespace _Project.Code.Tests.Creatures
             _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
             _body = new CreatureAssembler(material, _objects).Assemble(species, Vector3.zero, Quaternion.identity);
             _action = combat.Definitions.ActionById(ACTION_ID);
-            MobAttackPoser attacks = new MobAttackPoser(combat, presentation, new FixedClock(), new MobAttackPoseSettings());
-            _pose = new MobBowPose(_body, bow, attacks);
+            _bow = bow;
+            _combat = combat;
+            _presentation = presentation;
+            _pose = new MobHumanoidPose(_body, bow, combat, presentation, _world);
             _upperString = FindString("Upper String");
             _lowerString = FindString("Lower String");
         }
@@ -67,9 +76,10 @@ namespace _Project.Code.Tests.Creatures
             _objects?.Dispose();
         }
 
-        [TestCase(1)]
-        [TestCase(60)]
-        public void TwoShotsThenIdle_RestoresStraightStringInsteadOfFollowingTheFreeHand(int idleFrames)
+        /// <remarks>Каждый кадр покоя — новый тик. Сначала поза доигрывает отпускание, как у игрока, затем тетива сразу прямая.</remarks>
+        [TestCase(0)]
+        [TestCase(59)]
+        public void TwoShotsThenIdle_RestoresStraightStringRightAfterTheRelease(int framesAfterRelease)
         {
             Advance(default, FIRST_SHOT_TICK);
             Vector3 upperRest = NockOf(_upperString, false);
@@ -77,6 +87,8 @@ namespace _Project.Code.Tests.Creatures
 
             ShootAt(FIRST_SHOT_TICK);
             ShootAt(SECOND_SHOT_TICK);
+
+            int idleFrames = _species.Animation.Pose.StrikeReleaseTicks + 1 + framesAfterRelease;
 
             for (int frame = 0; frame < idleFrames; frame++)
                 Advance(default, SECOND_SHOT_TICK + (uint)frame + 100u);
@@ -199,15 +211,15 @@ namespace _Project.Code.Tests.Creatures
         {
             MovementBody shape = new MovementBody { Radius = 0.28f, Height = 1.32f };
             ClimbState climb = new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ };
-            IWorld wall = new WallWorld();
+            MobHumanoidPose climbing = new MobHumanoidPose(_body, _bow, _combat, _presentation, new WallWorld());
             _body.Root.transform.position = new Vector3(0.5f, 1f, 1f - shape.Radius);
 
             for (int frame = 0; frame < 90; frame++)
             {
                 _body.Root.transform.position += Vector3.up * 2f * SimulationTime.TICK_DELTA;
                 float3 aim = (float3)_body.Root.transform.position + new float3(0f, 1f, 10f);
-                _pose.Advance(default(CombatActionState), aim, aim, shape, false, false, float3.zero,
-                    false, climb, FIRST_SHOT_TICK + (uint)frame, 0f, SimulationTime.TICK_DELTA, wall);
+                MobPoseFrame pose = new MobPoseFrame { AimPoint = aim, LookPoint = aim, Shape = shape, Climb = climb };
+                climbing.Drive(pose, Clock(FIRST_SHOT_TICK + (uint)frame));
 
                 if (frame < 30)
                     continue;
@@ -225,8 +237,15 @@ namespace _Project.Code.Tests.Creatures
             _body.Root.transform.position += Vector3.forward * SPEED * SimulationTime.TICK_DELTA;
             MovementBody shape = new MovementBody { Radius = 0.28f, Height = 1.32f };
             float3 aim = (float3)_body.Root.transform.position + new float3(0f, 1f, 10f);
-            _pose.Advance(action, aim, aim, shape, false, false, float3.zero, true, default(ClimbState),
-                tick, 0f, SimulationTime.TICK_DELTA, _world);
+            MobPoseFrame frame = new MobPoseFrame { Action = action, AimPoint = aim, LookPoint = aim, Shape = shape, IsSwimming = true };
+            _pose.Drive(frame, Clock(tick));
+        }
+
+        private HumanoidPoseClock Clock(uint tick)
+        {
+            _now += SimulationTime.TICK_DELTA;
+
+            return new HumanoidPoseClock(tick, 0f, SimulationTime.TICK_DELTA, _now);
         }
 
         private void ShootAt(uint start)
@@ -261,8 +280,15 @@ namespace _Project.Code.Tests.Creatures
         private void Advance(in CombatActionState action, uint tick, float3 aimPoint, float3 lookPoint)
         {
             MovementBody shape = new MovementBody { Radius = 0.28f, Height = HEIGHT };
-            _pose.Advance(action, aimPoint, lookPoint, shape, true, false,
-                float3.zero, false, default(ClimbState), tick, 0f, SimulationTime.TICK_DELTA, _world);
+            MobPoseFrame frame = new MobPoseFrame
+            {
+                Action = action,
+                AimPoint = aimPoint,
+                LookPoint = lookPoint,
+                Shape = shape,
+                IsGrounded = true
+            };
+            _pose.Drive(frame, Clock(tick));
         }
 
         private Transform FindString(string name)
@@ -283,12 +309,6 @@ namespace _Project.Code.Tests.Creatures
             float sign = isUpperEnd ? 1f : -1f;
 
             return segment.localPosition + segment.localRotation * Vector3.up * (segment.localScale.y * 0.5f * sign);
-        }
-
-        private sealed class FixedClock : ISimulationClock
-        {
-            public uint Tick => FIRST_SHOT_TICK;
-            public float Alpha => 0f;
         }
 
         private sealed class GroundWorld : IWorld
