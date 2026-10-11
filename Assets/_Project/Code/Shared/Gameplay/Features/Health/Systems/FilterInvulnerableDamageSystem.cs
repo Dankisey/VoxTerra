@@ -3,7 +3,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Блокирует урон, пока цель неуязвима.</summary>
     /// <remarks>Парированный запрос сюда не заходит: флага «отменён» в конвейере нет, есть только «разрешён».</remarks>
     public sealed class FilterInvulnerableDamageSystem : IteratingSystem
     {

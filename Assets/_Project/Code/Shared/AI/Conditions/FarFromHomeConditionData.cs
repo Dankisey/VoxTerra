@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Conditions
 {
-    /// <summary>Существо ушло от дома дальше заданного. Без дома — у бродячего — не выполняется никогда.</summary>
     [Serializable]
     [InspectorNameForType("Far From Home", "Went farther from home than the distance. Never holds for a creature without a home.")]
     public sealed class FarFromHomeConditionData : MobConditionData

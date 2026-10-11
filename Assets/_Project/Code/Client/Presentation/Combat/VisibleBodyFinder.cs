@@ -7,12 +7,6 @@ using Unity.Mathematics;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Касание снаряда с телами бойцов там, где они нарисованы, по их реплицированным коробкам попадания.</summary>
-    /// <remarks>
-    /// Та же математика отрезка, что у серверного судьи (<see cref="CombatHitQuery.TrySweepSphere"/> против
-    /// <c>BodyHitbox.AddZonesTo</c>), но тела — видимые: владелец видит цель там же, где по ней судит сервер с
-    /// откатом. Стрелок, мёртвые и неуязвимые пропускаются, как у сервера. Это только косметика: стрела
-    /// останавливается на теле и ждёт серверного решения, а не создаёт попадание.
-    /// </remarks>
     public sealed class VisibleBodyFinder : IProjectileBodyFinder
     {
         private const int INITIAL_CAPACITY = 16;

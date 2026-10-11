@@ -5,9 +5,8 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Одна поза лука: где кисть с луком, куда смотрит его длинная ось и где кисть на тетиве.</summary>
     /// <remarks>
-    /// Оси персонажа от ступней: X вправо, Y вверх, Z вперёд. Кистей две, и обе видны: левая держит
-    /// лук, правая тянет тетиву. Точка тянущей кисти задаёт натяжение, а сам нок считает
-    /// <c>BowMotion</c> по линии выстрела.
+    /// Оси персонажа от ступней: X вправо, Y вверх, Z вперёд. Точка тянущей кисти задаёт натяжение, а сам нок
+    /// считает <c>BowMotion</c> по линии выстрела.
     /// </remarks>
     [Serializable]
     public sealed class BowPose
@@ -61,10 +60,8 @@ namespace _Project.Code.Client.Presentation.Combat
         public Vector3 BowHand => _bowHand;
         public Vector3 StringHand => _stringHand;
 
-        /// <summary>Длинная ось лука. Нормализуется при чтении: в инспекторе её задают на глаз.</summary>
         public Vector3 BowUp => _bowUp.sqrMagnitude < MIN_DIRECTION_SQR_LENGTH ? Vector3.up : _bowUp.normalized;
 
-        /// <summary>Поворот лука вокруг своей оси: им плоскость лука разворачивается к цели.</summary>
         public float BowRollDegrees => _bowRollDegrees;
 
         public float LeanDegrees => _leanDegrees;

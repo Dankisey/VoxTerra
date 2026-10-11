@@ -5,11 +5,7 @@ using _Project.Code.Shared.Gameplay.Features.Pack;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
-    /// <summary>Начинает атаку, которую решило поведение существа, и снимает запрос.</summary>
-    /// <remarks>
-    /// Атака — та, что задана видом; старт идёт через общую машину фаз (<see cref="MobAttackStarter"/>).
-    /// Если за время между решением и стартом существо прервали, атака не начнётся, а запрос всё равно снимается.
-    /// </remarks>
+    /// <remarks>Если между решением и стартом существо прервали, атака не начнётся, а запрос всё равно снимается.</remarks>
     public sealed class StartRequestedMobAttacksSystem : IteratingSystem
     {
         private readonly GameContext _game;

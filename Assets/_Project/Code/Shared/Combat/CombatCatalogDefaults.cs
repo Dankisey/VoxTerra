@@ -3,12 +3,6 @@ using UnityEngine;
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Стартовый боевой контент. Числа живут здесь, ассеты производны от них.</summary>
-    /// <remarks>
-    /// <b>Числа живут в коде, а ассет остаётся производным.</b> Тогда переезд, переименование
-    /// или дробление ассетов не теряет ни одного определения: файлы собираются заново
-    /// (<c>CubePG > Combat > Rebuild Combat Content</c>). Подобрал число в инспекторе — перенеси
-    /// его сюда той же задачей, иначе следующая пересборка молча вернёт прежнее.
-    /// </remarks>
     public static class CombatCatalogDefaults
     {
         private const ushort PHYSICAL_DAMAGE_TYPE_ID = 1;
@@ -44,15 +38,15 @@ namespace _Project.Code.Shared.Combat
         private const ushort RETURN_HOME_SHIELD_STATUS_ID = 11;
 
         /// <summary>
-        /// Щит лагерного существа на дороге домой, тиков. Снимается по прибытии; срок — только страховка,
-        /// чтобы застрявшее по пути существо не осталось неуязвимым навсегда: минута бега — больше любой привязки.
+        /// Щит снимается по прибытии домой; срок — только страховка от застрявшего по пути существа:
+        /// минута бега больше любой привязки.
         /// </summary>
         private const int RETURN_HOME_SHIELD_TICKS = 1800;
 
-        /// <summary>Имя статуса-щита на дороге домой: по нему меню контента мобов находит ассет.</summary>
+        /// <summary>По этому имени меню контента мобов находит ассет.</summary>
         public const string RETURN_HOME_SHIELD_NAME = "ReturnHomeShield";
 
-        /// <summary>Период статуса, у которого нет периодических эффектов: поле обязано быть не меньше тика.</summary>
+        /// <summary>Поле периода обязано быть не меньше тика, даже без периодических эффектов.</summary>
         private const int LASTING_ONLY_PERIOD_TICKS = 1;
 
         /// <remarks>
@@ -78,17 +72,15 @@ namespace _Project.Code.Shared.Combat
         private const ushort PARRY_ABILITY_ID = 9;
 
         /// <remarks>
-        /// Номера ударов делят пространство со способностями — состояние действия находит любое
-        /// из них одним поиском, — поэтому удары живут в своей сотне и не упираются в новые способности.
+        /// Номера боевых действий делят пространство со способностями — состояние действия находит любое
+        /// из них одним поиском, — поэтому удары, выстрел и атаки существ живут каждые в своей сотне.
         /// </remarks>
         private const ushort KATANA_FIRST_STRIKE_ID = 101;
         private const ushort KATANA_SECOND_STRIKE_ID = 102;
         private const ushort KATANA_THIRD_STRIKE_ID = 103;
 
-        /// <summary>Выстрел лука — боевое действие в своей сотне, по тому же правилу, что удары катаны.</summary>
         private const ushort BOW_SHOT_ID = 201;
 
-        /// <summary>Атаки существ — боевые действия в своей сотне, по тому же правилу.</summary>
         private const ushort WOLF_BITE_ID = 301;
         private const ushort GOBLIN_BOW_SHOT_ID = 302;
         private const int GOBLIN_DRAW_TICKS = 36;
@@ -101,10 +93,8 @@ namespace _Project.Code.Shared.Combat
         private const int GOBLIN_MAX_LEAD_TICKS = 60;
 
         /// <remarks>
-        /// <b>Укус рядового зверя — «приятная зачистка», а не дуэль.</b>
-        /// Замах в 12 тиков — две пятых секунды — читается намерением без поправки на пинг; длинная
-        /// фиксация даёт паузу между укусами. Досягаемость считается от ступней зверя: морда у четвероногого
-        /// выдаётся на метр вперёд корня, и конус накрывает чуть дальше неё.
+        /// Замах в 12 тиков читается намерением без поправки на пинг; длинная фиксация даёт паузу между укусами.
+        /// Досягаемость — от ступней: морда четвероногого выдаётся на метр вперёд корня, конус чуть дальше неё.
         /// </remarks>
         private const int WOLF_BITE_WINDUP_TICKS = 12;
         private const int WOLF_BITE_ACTIVE_TICKS = 2;
@@ -115,29 +105,20 @@ namespace _Project.Code.Shared.Combat
         private const float WOLF_BITE_HEIGHT = 1.4f;
         private const float WOLF_BITE_DAMAGE = 12f;
         private const int WOLF_BITE_MAX_TARGETS = 1;
-
-        /// <summary>Укус берёт цель в самый первый тик активной фазы.</summary>
         private const int WOLF_BITE_DELAY_TICKS = 0;
 
         private const float HEALTH_BASE_VALUE = 100f;
         private const float STAMINA_BASE_VALUE = 100f;
         private const float MOVE_SPEED = 6f;
         private const float DAMAGE_MULTIPLIER_BASE = 1f;
-
-        /// <summary>Доля скорости бега в воде; маунты и эффекты смогут её поднять.</summary>
         private const float SWIM_SPEED_SHARE = 0.8f;
-
-        /// <summary>Запас дыхания в тиках: 20 с под водой. Будущее улучшение «дыхание под водой» поднимет стат.</summary>
         private const float MAX_BREATH_TICKS = 600f;
-
-        /// <summary>Модификатор, который только умножает: к стату ничего не прибавляется.</summary>
         private const float NO_ADDITION = 0f;
 
         /// <remarks>
-        /// <b>Тайминги разложены по правилу «медленный замах, мгновенный рез, короткий отход,
-        /// длинная фиксация».</b> Импакт берётся из контраста скоростей, а не из длины удара,
-        /// и фиксация, держащая финальную позу, продаёт вес. Ориентир при 30 Гц — расхожий
-        /// для ближнего боя: лёгкий удар 20–35 кадров, окно продолжения примерно на 70% хвоста.
+        /// Медленный замах, мгновенный рез, короткий отход, длинная фиксация: импакт берётся из контраста
+        /// скоростей, фиксация в финальной позе продаёт вес. Ориентир при 30 Гц: лёгкий удар 20–35 тиков,
+        /// окно продолжения — примерно 70% хвоста.
         /// </remarks>
         private const int FIRST_WINDUP_TICKS = 6;
         private const int FIRST_ACTIVE_TICKS = 2;
@@ -152,18 +133,15 @@ namespace _Project.Code.Shared.Combat
         private const int THIRD_RECOVERY_TICKS = 5;
 
         /// <remarks>
-        /// В фиксацию последнего удара входит ното: одиннадцать тиков поза стоит, последние
-        /// четыре кисть уводит клинок в ножны. Доля стояния живёт в каталоге отображения,
-        /// общая длина — здесь. Окно продолжения при этом почти закрыто: перезапуск связки
-        /// идёт из ножен, и раньше, чем клинок в них лёг, он показал бы телепорт модели.
+        /// В фиксацию последнего удара входит ното (доля стояния — в каталоге отображения). Окно продолжения
+        /// почти закрыто: связка перезапускается из ножен, и раньше, чем клинок в них лёг, модель телепортировалась бы.
         /// </remarks>
         private const int THIRD_FINISH_TICKS = 15;
 
         /// <remarks>
-        /// Окно отсчитывается <b>от конца фиксации</b>, и разница между ними — те пять-шесть тиков,
-        /// которые персонаж стоит в финальной позе даже при спаме. Ждать нажатие обязан буфер
-        /// (<see cref="CombatCatalogData.InputBufferTicks"/>), а не окно: при широком окне
-        /// удары налезают друг на друга.
+        /// Окно отсчитывается от конца фиксации: разница — тики, которые персонаж стоит в финальной позе даже
+        /// при спаме. Ждать нажатие обязан буфер (<see cref="CombatCatalogData.InputBufferTicks"/>), а не окно:
+        /// при широком окне удары налезают друг на друга.
         /// </remarks>
         private const int FIRST_CONTINUE_WINDOW_TICKS = 13;
         private const int SECOND_CONTINUE_WINDOW_TICKS = 13;
@@ -202,10 +180,7 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Замаха у выстрела нет: его заменяет натяжение.</summary>
         private const int BOW_WINDUP_TICKS = 0;
 
-        /// <summary>Выпуск — активная фаза выстрела.</summary>
         private const int BOW_RELEASE_TICKS = 1;
-
-        /// <summary>Стрела уходит в самый тик отпускания — в начале выпуска.</summary>
         private const int BOW_ARROW_DELAY_TICKS = 0;
         private const int BOW_RECOVERY_TICKS = 8;
         private const float BOW_MOVEMENT_MULTIPLIER = 0.5f;
@@ -218,7 +193,6 @@ namespace _Project.Code.Shared.Combat
         private const float ARROW_DAMAGE = 15f;
         /// <summary>Скорость стрелы гоблина, как полный заряд лука игрока.</summary>
         private const float ARROW_SPEED = 60f;
-        /// <summary>Как у обычных луков BotW: 20 м прямо, затем земная тяжесть.</summary>
         private const float ARROW_GRAVITY = -9.8f;
         private const float ARROW_STRAIGHT_DISTANCE = 20f;
         private const float ARROW_RADIUS = 0.05f;
@@ -243,8 +217,7 @@ namespace _Project.Code.Shared.Combat
         private const bool BURN_REMOVED_ON_DEATH = true;
 
         /// <remarks>
-        /// <b>Фазы способностей разложены по тому же правилу, что и удары катаны.</b> За треть
-        /// секунды на всё действие поза не успевает прочитаться.
+        /// Фазы способностей — по правилу ударов катаны: за треть секунды на всё действие поза не читается.
         /// Отход длиннее замаха у всех — именно он делает способность коммитной.
         /// </remarks>
         private const int KICK_WINDUP_TICKS = 5;
@@ -254,11 +227,9 @@ namespace _Project.Code.Shared.Combat
         private const int KICK_CHARGES = 1;
 
         /// <remarks>
-        /// Досягаемость пинка выводится из ноги, но совпадать с ней не обязана. Стопа уходит
-        /// вперёд на 0.87 м, а конус накрывает чуть больше: цель с полушириной 0.4 засчитывается
-        /// своим объёмом, и конус по самой стопе дал бы пинок сквозь стоящего вплотную. Разрыв
-        /// держит тест: видимое движение покрывает не меньше 60% конуса. Высота ниже, чем
-        /// у катаны: пинают в корпус.
+        /// Стопа уходит вперёд на 0.87 м, конус чуть дальше: цель засчитывается объёмом, и конус по самой стопе
+        /// дал бы пинок сквозь стоящего вплотную. Тест держит покрытие конуса движением не меньше 60%.
+        /// Высота ниже, чем у катаны: пинают в корпус.
         /// </remarks>
         private const float KICK_REACH = 1.4f;
         private const float KICK_ANGLE_DEGREES = 70f;
@@ -268,9 +239,8 @@ namespace _Project.Code.Shared.Combat
         private const int KICK_MAX_TARGETS = 2;
 
         /// <remarks>
-        /// Отталкивание у пинка самое сильное в наборе, и это его смысл: у класса с луком это
-        /// способ разорвать дистанцию. При <c>KnockbackKeptPerTick</c> 0.75 импульс в 23 м/с
-        /// уносит цель примерно на три метра.
+        /// Самое сильное отталкивание в наборе: классу с луком пинок разрывает дистанцию.
+        /// При <c>KnockbackKeptPerTick</c> 0.75 импульс в 23 м/с уносит цель примерно на три метра.
         /// </remarks>
         private const float KICK_KNOCKBACK = 23f;
 
@@ -281,9 +251,8 @@ namespace _Project.Code.Shared.Combat
         private const int KNIFE_THROW_CHARGES = 2;
 
         /// <remarks>
-        /// <b>Это дальность прицела, а не предел броска.</b> Нож летит в точку под перекрестием,
-        /// и близкая точка значит, что за ней он уходит вбок от луча прицела. Двадцать пять метров
-        /// держат линию броска почти параллельной лучу и лежат внутри того, куда нож долетает.
+        /// Дальность прицела, а не предел броска: за близкой точкой нож уходит вбок от луча прицела.
+        /// Двадцать пять метров держат линию броска почти параллельной лучу и лежат в пределах полёта ножа.
         /// </remarks>
         private const float KNIFE_THROW_DISTANCE = 25f;
 
@@ -295,9 +264,8 @@ namespace _Project.Code.Shared.Combat
         private const bool BATTLE_CRY_INCLUDES_SELF = true;
 
         /// <remarks>
-        /// Клич слышно на восемь метров — примерно длина боевой площадки. Множители держатся
-        /// десять секунд: короче — союзник не успеет ими воспользоваться, длиннее — клич
-        /// перестаёт быть моментом, ради которого его берегут.
+        /// Восемь метров — примерно длина боевой площадки. Десять секунд: короче — союзник не успеет
+        /// воспользоваться, длиннее — клич перестаёт быть моментом, ради которого его берегут.
         /// </remarks>
         private const float BATTLE_CRY_RADIUS = 8f;
         private const int BATTLE_CRY_DURATION_TICKS = 300;
@@ -318,8 +286,8 @@ namespace _Project.Code.Shared.Combat
         private const int MARK_CHARGES = 1;
 
         /// <remarks>
-        /// Метка берёт того, кто стоит под перекрестием, и без цели не стартует. Узкий сектор
-        /// от ступней по курсу не годится: камера сидит у плеча, и цель под прицелом в него не попадает.
+        /// Метка берёт цель под перекрестием, а не узким сектором от ступней по курсу: камера сидит у плеча,
+        /// и цель под прицелом в такой сектор не попадает.
         /// </remarks>
         private const float MARK_REACH = 12f;
         private const int MARK_DURATION_TICKS = 240;
@@ -336,17 +304,9 @@ namespace _Project.Code.Shared.Combat
         private const int LEAP_CHARGES = 1;
 
         /// <remarks>
-        /// <b>Отскок идёт назад от прицела</b>: им разрывают дистанцию, продолжая смотреть
-        /// на противника. <b>Подбрасывает высоко:</b> плоский уход читается рывком по земле.
-        ///
-        /// Высота и дальность выводятся из скорости и доли: в воздухе горизонталь не затухает
-        /// (<c>MovementStep.ImpulseKeptAfterTick</c>), подъём <c>speed · lift</c>, апогей
-        /// <c>(speed · lift)² / (2 · |g|)</c>, унос <c>2 · lift · speed² / |g|</c>. При 14 м/с
-        /// и 0.75 это 25 тиков в воздухе, апогей 2.2 м и около 11.8 м назад. Дальность от
-        /// скорости растёт квадратично, высота — линейно.
-        ///
-        /// Кадры неуязвимости не украшение: без них отскок опаздывает на тот удар, от которого
-        /// его нажимают. Двенадцать тиков — половина подъёма.
+        /// Назад от прицела — уходят, глядя на противника; высоко — плоский уход читается рывком по земле.
+        /// В воздухе горизонталь не затухает: апогей <c>(speed · lift)² / (2 · |g|)</c>, унос <c>2 · lift · speed² / |g|</c>,
+        /// при 14 м/с и 0.75 — 2.2 м и около 11.8 м. Неуязвимость на половину подъёма: без неё отскок опаздывает на удар.
         /// </remarks>
         private const float LEAP_SPEED = 14f;
         private const float LEAP_LIFT_SHARE = 0.75f;
@@ -360,23 +320,20 @@ namespace _Project.Code.Shared.Combat
         private const int SMOKE_SCREEN_CHARGES = 1;
 
         /// <remarks>
-        /// <b>Шестьдесят тиков — ровно две секунды.</b> Рывок спасает от одного удара, дым — от
-        /// связки, и за это платят самым долгим откатом в наборе. Ровно столько же живёт облако
-        /// и горит белая обводка: картинка обязана кончаться там же, где защита.
+        /// Рывок спасает от одного удара, дым — от связки, и за это платят самым долгим откатом в наборе.
+        /// Столько же живут облако и белая обводка: картинка кончается там же, где защита.
         /// </remarks>
         private const int SMOKE_SCREEN_INVULNERABLE_TICKS = 60;
 
         /// <remarks>
-        /// <b>Невидимость — 900 тиков, полминуты.</b> Это не продолжение защиты, а другое
-        /// состояние: из боя выходят и уходят. Кончается оно обычно первым же уроном в любую
-        /// сторону (<c>ApplyDamageSystem.RevealBothSides</c>), поэтому длинный срок не ломает бой.
+        /// Невидимость — не продолжение защиты, а выход из боя. Первый прямой урон в любую сторону её снимает,
+        /// поэтому длинный срок не ломает бой.
         /// </remarks>
         private const int SMOKE_SCREEN_INVISIBLE_TICKS = 900;
 
         /// <remarks>
-        /// <b>Облако дыма — зона без эффектов, и живёт она ровно столько, сколько неуязвимость:</b>
-        /// оно и есть индикатор окна. Зоной, а не клиентской вспышкой, потому что путь у зон уже
-        /// есть целиком: зрители видят облако там, где оно стоит, а не там, где исполнитель.
+        /// Облако — зона без эффектов, индикатор окна неуязвимости. Зоной, а не клиентской вспышкой:
+        /// зрители видят облако там, где оно стоит, а не там, где исполнитель.
         /// </remarks>
         private const float SMOKE_RADIUS = 2.5f;
         private const float SMOKE_HEIGHT = 2.5f;
@@ -390,9 +347,8 @@ namespace _Project.Code.Shared.Combat
         private const int TRAP_CHARGES = 2;
 
         /// <remarks>
-        /// Ловушка стоит десять секунд и бьёт раз в полсекунды. Она не про урон, а про то,
-        /// чтобы через неё не пошли: замедление держится до следующего тика зоны, и вышедший
-        /// восстанавливает скорость сам собой. Урон непрямой — невидимость он не снимает.
+        /// Ловушка не про урон, а про то, чтобы через неё не пошли: замедление держится чуть дольше периода зоны,
+        /// и вышедший восстанавливает скорость сам. Урон непрямой — невидимость он не снимает.
         /// </remarks>
         private const float TRAP_RADIUS = 2f;
         private const float TRAP_HEIGHT = 2f;
@@ -404,10 +360,8 @@ namespace _Project.Code.Shared.Combat
         private const int TRAP_SLOW_TICKS = 18;
 
         /// <remarks>
-        /// <b>Ловушка не ставится в точку под прицелом, а бросается</b> обычным снарядом и
-        /// становится зоной там, куда упала. При 16 м/с и тяжести −16 из груди она ложится
-        /// примерно в шести метрах; тяжесть большая нарочно — дуга читается как бросок под ноги.
-        /// Дальность targeting нужна лишь ради направления и на полёт не влияет.
+        /// Ловушка не ставится в точку под прицелом, а бросается снарядом и становится зоной там, куда упала.
+        /// Дальность нужна лишь ради направления и на полёт не влияет.
         /// </remarks>
         private const float TRAP_THROW_DISTANCE = 10f;
         /// <summary>Вылет прямой, поэтому падение на всю дальность броска (10 м) — не больше 0.5 м.</summary>
@@ -426,9 +380,8 @@ namespace _Project.Code.Shared.Combat
         private const int PARRY_ACTIVE_TICKS = 1;
 
         /// <remarks>
-        /// Отход держит стойку ровно столько, сколько открыто окно: активная фаза плюс отход,
-        /// 1 + 29 = 30. Стоит поза долей стояния внутри отхода (<c>HoldShare</c> в <c>Parry.asset</c>),
-        /// и доля с длиной отхода ходят парой. Разойдутся — поза перестанет означать состояние.
+        /// Стойка держится ровно столько, сколько открыто окно: активная фаза плюс отход, 1 + 29 = 30.
+        /// Доля стояния позы (<c>HoldShare</c> в <c>Parry.asset</c>) ходит парой с длиной отхода.
         /// </remarks>
         private const int PARRY_RECOVERY_TICKS = 29;
         private const int PARRY_COOLDOWN_TICKS = 180;
@@ -442,13 +395,9 @@ namespace _Project.Code.Shared.Combat
         private const int PARRY_WINDOW_TICKS = 30;
         private const int PARRY_STAGGER_TICKS = 30;
 
-        /// <summary>Прерывание пилота после прямого попадания по раскрытому планеру: складывает его, тело падает.</summary>
         private const int GLIDER_HIT_STAGGER_TICKS = 30;
 
-        /// <remarks>
-        /// Кадры рывка — статус длиной в семь тиков, наложенный на первом тике рывка:
-        /// окно с первого по восьмой тик рывка.
-        /// </remarks>
+        /// <remarks>Статус накладывается на первом тике рывка: окно с первого по восьмой тик рывка.</remarks>
         private const int DODGE_IFRAME_TICKS = 7;
 
         private const int SPAWN_PROTECTION_TICKS = 60;
@@ -458,10 +407,6 @@ namespace _Project.Code.Shared.Combat
         private const float NEUTRAL_DAMAGE_MULTIPLIER = 1f;
 
         /// <summary>Сторона лука: середина кистей на полном натяжении от точки груди, вправо/вверх/вперёд, м.</summary>
-        /// <remarks>
-        /// Снята с позы лука (BowMotion, начало удержания) штатного персонажа 1.9375 м:
-        /// (0.4206, −0.2094, 0.3050). Поза изменится — перемерь <c>BowLaunchOffsetMeasurementTests</c>.
-        /// </remarks>
         private static readonly Unity.Mathematics.float3 _arrowLaunchOffset = new Unity.Mathematics.float3(0.421f, -0.209f, 0.305f);
 
         /// <summary>Собирает весь боевой контент в памяти и связывает его ссылками.</summary>
@@ -707,10 +652,6 @@ namespace _Project.Code.Shared.Combat
             return Named(parryWindow, "ParryWindow");
         }
 
-        /// <remarks>
-        /// Ловушка обновляет замедление каждым своим срабатыванием, и срок чуть длиннее периода:
-        /// вышедший из зоны восстанавливает скорость сам, как только статус истечёт.
-        /// </remarks>
         private static StatusDefinition CreateSlow(StatDefinition moveSpeed)
         {
             StatusDefinition slow = LastingStatus(SLOW_STATUS_ID, TRAP_SLOW_TICKS)
@@ -719,7 +660,6 @@ namespace _Project.Code.Shared.Combat
             return Named(slow, "Slow");
         }
 
-        /// <summary>Статус без периодики: только длящиеся эффекты, по экземпляру на источник.</summary>
         private static StatusDefinition LastingStatus(ushort id, int durationTicks)
         {
             return StatusDefinition.Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
@@ -939,7 +879,6 @@ namespace _Project.Code.Shared.Combat
             return Named(strike, "KatanaStrike3");
         }
 
-        /// <summary>Рез катаны: всю активную фазу объём удара бьёт каждую цель один раз.</summary>
         private static ActionInstructionData KatanaCut(float reach, float fullAngleDegrees, float damage, DamageTypeDefinition physical)
         {
             return new ActionInstructionData(
@@ -995,10 +934,9 @@ namespace _Project.Code.Shared.Combat
             return Named(shot, "BowShot");
         }
 
-        /// <summary>Укус зверя: один раз в начале активной фазы берёт ближайшего врага перед мордой.</summary>
         /// <remarks>
         /// Выбор целей по стороне, а не объём удара, как у катаны: у объёма удара стороны нет, и укус
-        /// задел бы зверя из своей стаи. Ловит его парирование так же, как удар игрока.
+        /// задел бы зверя из своей стаи.
         /// </remarks>
         private static CombatActionDefinition CreateWolfBite(DamageTypeDefinition physical)
         {
@@ -1049,9 +987,8 @@ namespace _Project.Code.Shared.Combat
             return Named(bow, "Bow");
         }
 
-        /// <summary>Даёт определению имя, под которым оно ляжет в файл ассета.</summary>
         /// <remarks>
-        /// Имя живёт рядом с числами: редакторский инструмент только раскладывает по файлам
+        /// Имя файла ассета живёт рядом с числами: редакторский инструмент только раскладывает по файлам
         /// то, что собрал этот класс. В хэш имя не входит.
         /// </remarks>
         private static T Named<T>(T definition, string name) where T : CombatDefinition
@@ -1061,7 +998,6 @@ namespace _Project.Code.Shared.Combat
             return definition;
         }
 
-        /// <summary>Сектор перед исполнителем произвольной высоты: телесные способности бьют не клинком.</summary>
         /// <remarks>
         /// Отдельно от <see cref="KatanaStrikeShape"/>: у катаны высота привязана к росту
         /// персонажа и одинакова у всех ударов, а у пинка и метки своя.

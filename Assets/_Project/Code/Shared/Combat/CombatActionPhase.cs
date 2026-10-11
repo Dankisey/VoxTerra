@@ -48,7 +48,6 @@ namespace _Project.Code.Shared.Combat
                      | Hold | Release | Dodge | Stagger | Dead | Finish
     }
 
-    /// <summary>Проверки принадлежности фазы набору.</summary>
     public static class CombatActionPhases
     {
         public static bool Contains(CombatActionPhaseMask mask, CombatActionPhase phase)

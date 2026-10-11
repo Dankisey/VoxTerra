@@ -4,10 +4,6 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>Корпус, голова, дыхание и присед.</summary>
-    /// <remarks>
-    /// Качание от походки и крен прыжка не складываются: качание в воздухе продолжает колебаться
-    /// и тянет тело обратно, поэтому на время крена прыжка оно гасится.
-    /// </remarks>
     [CreateAssetMenu(fileName = "BodyAnimationSettings", menuName = "CubePG/Characters/Animation/Body Animation")]
     public sealed class BodyAnimationSettings : ScriptableObject
     {

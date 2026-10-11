@@ -8,8 +8,7 @@ namespace _Project.Code.Shared.Characters
     /// </summary>
     /// <remarks>
     /// Первый пресет — внешность по умолчанию, остальные перебирает отладочная клавиша, чтобы
-    /// проверить, что два игрока видят друг друга разными. Редактор персонажа их не отменит:
-    /// с них удобно начинать.
+    /// проверить, что два игрока видят друг друга разными.
     /// </remarks>
     [Serializable]
     public sealed class CharacterPreset
@@ -46,10 +45,7 @@ namespace _Project.Code.Shared.Characters
         public byte[] Attachments => _attachments;
 
         /// <summary>Тонировка основных слотов в порядке <see cref="CharacterSlot"/>.</summary>
-        /// <remarks>
-        /// Навесные части не тонируются — их цвет задан вокселями. Тонировка для них появится
-        /// с редактором персонажа, когда станет ясно, что именно игрок в них перекрашивает.
-        /// </remarks>
+        /// <remarks>Навесные части не тонируются — их цвет задан вокселями.</remarks>
         public Color[] SlotTints => _slotTints;
     }
 }

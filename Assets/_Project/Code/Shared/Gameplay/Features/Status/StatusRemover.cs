@@ -3,14 +3,12 @@ using _Project.Code.Shared.Combat;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    /// <summary>Снимает статусы по событию: урон снимает невидимость, пойманный удар — окно парирования.</summary>
     /// <remarks>
     /// Снимается статус целиком, а не его эффект: длящийся эффект своей жизни не имеет, и статус
     /// с двумя эффектами после снятия одного разошёлся бы с собственным определением.
     /// </remarks>
     public static class StatusRemover
     {
-        /// <summary>Снимает все статусы, в которых лежит эффект этого вида и который условие признаёт снимаемым.</summary>
         public static bool RemoveCarrying<T>(
             GameEntity carrier,
             CombatCatalogData definitions,

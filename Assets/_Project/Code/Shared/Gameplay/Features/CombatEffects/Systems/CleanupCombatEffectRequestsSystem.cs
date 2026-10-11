@@ -5,7 +5,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
 {
     /// <remarks>
     /// Забытый в этом списке вид запроса ломает свою механику молча: запрос переживает тик и
-    /// переставляет срок вечно — так невидимость дыма висела навсегда.
+    /// переставляет срок вечно.
     /// </remarks>
     public sealed class CleanupCombatEffectRequestsSystem : ICleanupSystem
     {

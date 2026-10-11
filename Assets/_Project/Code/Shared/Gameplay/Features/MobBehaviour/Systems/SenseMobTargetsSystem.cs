@@ -10,19 +10,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
-    /// <summary>Смотрит глазами существ, которым пора решать: кого из врагов видно.</summary>
-    /// <remarks>
-    /// Нового врага замечает в пределах дальности и конуса обзора. Текущую цель удерживает открытым лучом
-    /// до головы, груди или ног, без конуса, в пределах горизонтальной дальности погони.
-    /// Невидимого не видно вовсе — проверка до выбора
-    /// (<see cref="CombatInvisibility.IsHidden"/>).
-    /// Сначала берёт ближайшего из тех, кто его бил после полного лечения, затем ближайшего обычного врага.
-    /// Равные расстояния — меньший <c>NetworkId</c>.
-    /// Смотрит только к сроку решения: луч по вокселям — самое дорогое в поведении.
-    /// </remarks>
+    /// <remarks>Смотрит только к сроку решения: луч по вокселям — самое дорогое в поведении.</remarks>
     public sealed class SenseMobTargetsSystem : IExecuteSystem
     {
-        /// <summary>Глаза существа на этой доле его роста.</summary>
         private const float EYE_HEIGHT_SHARE = 0.8f;
 
         /// <summary>Доля роста, от которой меряется дальность и конус: середина тела.</summary>
@@ -31,9 +21,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         private const float FULL_CIRCLE_DEGREES = 360f;
         private const int INITIAL_BUFFER_CAPACITY = 32;
 
-        /// <summary>
-        /// Куда существо смотрит на враге — доли его роста: голова, грудь, ноги. Виден, если открыт хоть один луч.
-        /// </summary>
         /// <remarks>
         /// Одного луча в глаза мало: кромка уступа закрывает стоящего на нём игрока, и волк, стоя у подножия,
         /// терял бы его и уходил. Ноги видны из-под балки, голова — над низкой стеной.

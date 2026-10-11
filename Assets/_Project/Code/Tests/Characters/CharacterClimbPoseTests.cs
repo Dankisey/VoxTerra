@@ -10,7 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Поза на стене: кисти и стопы у стены, конечность стоит на опоре, слой снимается без следа.</summary>
     [TestFixture]
     public sealed class CharacterClimbPoseTests
     {
@@ -49,7 +48,6 @@ namespace _Project.Code.Tests.Characters
         /// <summary>Курс в диагональ угла: так его доворачивает симуляция вплотную к боковой стене.</summary>
         private const float CORNER_DIAGONAL_DEGREES = 45f;
 
-        /// <summary>Насколько тело поворачивается на месте, пока стоящая кисть держит опору.</summary>
         private const float TURN_ON_THE_SPOT_DEGREES = 30f;
 
         private static readonly MovementBody Shape = new MovementBody

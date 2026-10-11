@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Границы аналитических фигур и выбор зоны до подключения анимации или коллайдеров.</summary>
     [TestFixture]
     public sealed class CombatHitQueryTests
     {

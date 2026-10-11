@@ -6,8 +6,7 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Двигает кубик рассыпавшегося тела: падение, отскок от блоков и скольжение по земле.</summary>
     /// <remarks>
-    /// Косметика кадра: блоки спрашиваются по вокселям, без физики Unity и без отката. Кубик меряется
-    /// одной точкой центра, а с землёй — низом: так он ложится на верхнюю грань блока и не тонет в нём.
+    /// Кубик меряется точкой центра, а с землёй — низом: так он ложится на верхнюю грань блока и не тонет в нём.
     /// Шаг не длиннее <see cref="MAX_STEP_SECONDS"/>: на долгом кадре кубик не проскочит блок насквозь.
     /// </remarks>
     public sealed class ShatterCubeMover
@@ -25,7 +24,6 @@ namespace _Project.Code.Client.Presentation.Combat
             _visual = visual;
         }
 
-        /// <summary>Стоит ли центр кубика внутри твёрдого блока: такой кубик некуда выпускать.</summary>
         public bool IsInsideBlock(Vector3 position)
         {
             return _world.IsSolid(CellOf(position));

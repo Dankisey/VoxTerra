@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    /// <summary>Куда толкать: от источника к цели или вдоль прицела исполнителя.</summary>
     /// <remarks>
     /// Вертикаль добавляется числом, а не наклоном взгляда: иначе высота скачка зависела бы
     /// от того, куда смотрит игрок.
@@ -36,7 +35,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             return hasDirection ? math.normalize(direction) : DefaultForward;
         }
 
-        /// <remarks>Без разницы позиций остаётся направление прицела.</remarks>
         private static float3 AwayFromSource(GameContext game, in CombatEffectContext context, uint targetNetworkId)
         {
             GameEntity source = context.SourceNetworkId == NO_SOURCE ? null : game.GetEntityWithNetworkId(context.SourceNetworkId);

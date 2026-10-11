@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Последователь ищет только дорогу до следа вожака и дальше идёт по нему к той же цели.</summary>
     [TestFixture]
     public sealed class PathTrailTests
     {

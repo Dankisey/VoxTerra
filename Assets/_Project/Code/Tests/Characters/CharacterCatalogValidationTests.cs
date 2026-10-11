@@ -5,14 +5,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>
-    /// Проверка каталога частей на выдуманных данных: номера, меши, габариты, пресеты.
-    /// </summary>
-    /// <remarks>
-    /// Настоящий ассет проверяет соседний фикстур. Здесь важно обратное: что проверка
-    /// вообще срабатывает. Правило, которое ничего не ловит, выглядит точно так же,
-    /// как правило, которое ловит всё, — до того дня, когда мимо него проедет широкая часть.
-    /// </remarks>
+    /// <remarks>Проверяется, что проверка вообще срабатывает: правило, которое ничего не ловит, выглядит как правило, которое ловит всё.</remarks>
     [TestFixture]
     public sealed class CharacterCatalogValidationTests
     {
@@ -73,10 +66,7 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CharacterCatalogValidator.TryValidateParts(parts, _errors));
         }
 
-        /// <remarks>
-        /// Тот самый случай, ради которого проверка и написана: часть шире коробки
-        /// столкновений не ломает ничего заметного, зато персонаж начинает задевать стены.
-        /// </remarks>
+        /// <remarks>Часть шире коробки столкновений ничего заметно не ломает, но персонаж начинает задевать стены.</remarks>
         [Test]
         public void Validate_TooWidePart_Fails()
         {
@@ -177,7 +167,7 @@ namespace _Project.Code.Tests.Characters
             return new CharacterPreset("Тест", slotParts, attachments, tints);
         }
 
-        /// <summary>Меш нужного габарита. Вершины не важны — проверка смотрит только на границы.</summary>
+        /// <summary>Вершины не важны: проверка смотрит только на границы.</summary>
         private Mesh MeshOf(float width)
         {
             Mesh mesh = new Mesh();

@@ -6,12 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Randomness
 {
-    /// <summary>Симуляция берёт случайность только из <c>DeterministicRandom</c>.</summary>
-    /// <remarks>
-    /// Глобальный генератор движка и <c>System.Random</c> хранят состояние: выпавший бросок при
-    /// переигрывании тика исчезнет, а у сервера и клиента выйдет разный лут. Проверяется исходник,
-    /// потому что компилятор такой запрет не выразит.
-    /// </remarks>
+    /// <remarks>Проверяется исходник, потому что компилятор такой запрет не выразит.</remarks>
     [TestFixture]
     public sealed class SimulationRandomnessBanTests
     {

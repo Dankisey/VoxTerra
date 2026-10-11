@@ -40,10 +40,7 @@ namespace _Project.Code.Editor.Net
             EditorUtility.SetDirty(prefab.gameObject);
         }
 
-        /// <remarks>
-        /// Сетевые префабы берутся из коллекции FishNet, а не через Addressables. Генератор FishNet
-        /// обычно добавляет новый префаб сам; здесь это делается явно, без дубля.
-        /// </remarks>
+        /// <remarks>Генератор FishNet обычно добавляет новый префаб сам; здесь это делается явно, без дубля.</remarks>
         public static void AddToNetworkPrefabs(DefaultPrefabObjects collection, NetworkObject prefab)
         {
             collection.AddObject(prefab, CHECK_FOR_DUPLICATES, NOT_INITIALIZED_HERE);

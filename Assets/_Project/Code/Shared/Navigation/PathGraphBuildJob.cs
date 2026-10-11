@@ -10,16 +10,8 @@ namespace _Project.Code.Shared.Navigation
 {
     /// <summary>Строит граф одного чанка: области его 64 кусков и переходы из них — задание Burst.</summary>
     /// <remarks>
-    /// Переходы ищутся из клеток своего чанка самыми дальними ходами, какие граф знает, и ведут
-    /// в области своих и соседних кусков: соседние размечаются тут же, тем же кодом, поэтому ключи
-    /// совпадают с теми, что построит сосед. Переходы в обратную сторону строит соседний чанк.
-    /// Ширина и высота прохода — наибольшие по всем парам клеток перехода.
-    ///
-    /// Тем же заданием записываются области клеток — только для кусков, где есть опора; поиск берёт их готовыми.
-    ///
-    /// Однородный чанк почти не стоит работы. В сплошном камне стоять негде. В сплошном воздухе или воде
-    /// стоять можно только в нижнем слое — на верхней грани чанка под ним, — поэтому размечается лишь нижний
-    /// ряд его кусков.
+    /// Соседние куски размечаются тут же тем же кодом, поэтому ключи их областей совпадают с теми, что
+    /// построит сосед. Переходы в обратную сторону строит соседний чанк.
     /// </remarks>
     [BurstCompile(CompileSynchronously = true)]
     public struct PathGraphBuildJob : IJob
@@ -66,7 +58,7 @@ namespace _Project.Code.Shared.Navigation
             }
 
             WriteRegions();
-            WritePieceLabels(firstPiece, piecesToLabel);
+            WriteLabelsOfGroundedPieces(firstPiece, piecesToLabel);
 
             for (int index = 0; index < piecesToLabel; index++)
                 FindLinksFrom(firstPiece + PathGraphLimits.PieceOffsetInChunk(index));
@@ -75,10 +67,6 @@ namespace _Project.Code.Shared.Navigation
         }
 
         /// <summary>Сколько первых кусков чанка (снизу вверх) может держать опору.</summary>
-        /// <remarks>
-        /// В однородном воздухе или воде опора только у нижнего ряда — на верхней грани чанка под ним.
-        /// Исключение — вода, над которой уже не вода: её поверхность в верхнем ряду держит пловца.
-        /// </remarks>
         private int PiecesThatMayHoldGround()
         {
             if (Blocks.TryGetUniformChunk(Chunk, out bool isSolid) == false)
@@ -115,8 +103,7 @@ namespace _Project.Code.Shared.Navigation
             ownSums.Dispose();
         }
 
-        /// <summary>Пишет области клеток кусков, где есть хоть одна клетка опоры.</summary>
-        private void WritePieceLabels(int3 firstPiece, int piecesToLabel)
+        private void WriteLabelsOfGroundedPieces(int3 firstPiece, int piecesToLabel)
         {
             for (int pieceIndex = 0; pieceIndex < piecesToLabel; pieceIndex++)
             {

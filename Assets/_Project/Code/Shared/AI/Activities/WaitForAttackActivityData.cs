@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <summary>Держит расстояние вида до врага, пока стая не разрешит атаку.</summary>
     [Serializable]
     [InspectorNameForType("Wait For Attack", "Keeps its waiting distance from the enemy until the pack allows an attack.")]
     public sealed class WaitForAttackActivityData : MobActivityData

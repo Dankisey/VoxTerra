@@ -9,7 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Сервер ищет не больше заданного числа путей за тик: старшие запросы первыми, при равенстве — по номеру.</summary>
     [TestFixture]
     public sealed class FindRequestedPathsSystemTests
     {

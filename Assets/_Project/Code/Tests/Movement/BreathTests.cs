@@ -10,7 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Под водой дыхание убывает, на нуле топит порциями, над водой восстанавливается; запас — стат.</summary>
     [TestFixture]
     public sealed class BreathTests
     {

@@ -15,7 +15,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Полёт серверного моба использует ту же капсулу, гравитацию и границы Stagger, что остальное движение.</summary>
     [TestFixture]
     public sealed class FlightSystemsTests
     {

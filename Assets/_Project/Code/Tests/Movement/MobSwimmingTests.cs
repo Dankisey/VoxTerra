@@ -12,7 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Плавающий вид держится у поверхности и выходит на берег; неплавающий идёт по дну.</summary>
     [TestFixture]
     public sealed class MobSwimmingTests
     {

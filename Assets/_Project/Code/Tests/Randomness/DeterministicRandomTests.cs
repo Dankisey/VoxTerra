@@ -3,7 +3,6 @@ using NUnit.Framework;
 
 namespace _Project.Code.Tests.Randomness
 {
-    /// <summary>Случайность симуляции: воспроизводима по ключу, потоки независимы, выдача равномерна.</summary>
     [TestFixture]
     public sealed class DeterministicRandomTests
     {
@@ -27,9 +26,8 @@ namespace _Project.Code.Tests.Randomness
         }
 
         /// <remarks>
-        /// Приколачивает сам алгоритм. Упал — значит, поменялась функция броска, и вместе с ней
-        /// поведение каждого моба на каждом сиде. Если так и задумано, числа переписываются
-        /// вместе с правкой, а не молча.
+        /// Упал — поменялась функция броска и с ней поведение каждого моба на каждом сиде.
+        /// Если так задумано, числа переписываются вместе с правкой, а не молча.
         /// </remarks>
         [Test]
         public void Algorithm_MatchesGoldenValues()
@@ -50,7 +48,7 @@ namespace _Project.Code.Tests.Randomness
             RandomKey patrol = PatrolKey(WORLD_SEED);
             RandomKey attack = RandomKey.Of(RandomStream.AttackChoice, WORLD_SEED).WithSubject(MOB_NETWORK_ID);
 
-            Assert.That(CountMatches(patrol, attack), Is.LessThan(MAX_MATCHES_OF_INDEPENDENT_ROLLS));
+            Assert.That(CountTicksWithSameRoll(patrol, attack), Is.LessThan(MAX_MATCHES_OF_INDEPENDENT_ROLLS));
         }
 
         /// <remarks>
@@ -60,7 +58,7 @@ namespace _Project.Code.Tests.Randomness
         [Test]
         public void SameMobInAnotherWorld_RollsDifferently()
         {
-            Assert.That(CountMatches(PatrolKey(WORLD_SEED), PatrolKey(OTHER_WORLD_SEED)), Is.LessThan(MAX_MATCHES_OF_INDEPENDENT_ROLLS));
+            Assert.That(CountTicksWithSameRoll(PatrolKey(WORLD_SEED), PatrolKey(OTHER_WORLD_SEED)), Is.LessThan(MAX_MATCHES_OF_INDEPENDENT_ROLLS));
         }
 
         [Test]
@@ -69,14 +67,10 @@ namespace _Project.Code.Tests.Randomness
             RandomKey first = PatrolKey(WORLD_SEED);
             RandomKey second = PatrolKey(WORLD_SEED).WithRoll(1);
 
-            Assert.That(CountMatches(first, second), Is.LessThan(MAX_MATCHES_OF_INDEPENDENT_ROLLS));
+            Assert.That(CountTicksWithSameRoll(first, second), Is.LessThan(MAX_MATCHES_OF_INDEPENDENT_ROLLS));
         }
 
-        /// <remarks>
-        /// Ради этого потоки и разделены: добавил бросок в выбор атаки — выдача патруля та же.
-        /// У чистой функции это выполняется по построению; тест держит контракт, чтобы в броске
-        /// не завелось общее состояние.
-        /// </remarks>
+        /// <remarks>У чистой функции это выполняется по построению; тест не даёт завестись в броске общему состоянию.</remarks>
         [Test]
         public void ExtraRollsInOneStream_DoNotShiftAnotherStream()
         {
@@ -172,8 +166,7 @@ namespace _Project.Code.Tests.Randomness
             return RandomKey.Of(RandomStream.Patrol, worldSeed).WithSubject(MOB_NETWORK_ID);
         }
 
-        /// <summary>Сколько тиков из тысячи два ключа выбросили одно и то же число от 0 до 99.</summary>
-        private static int CountMatches(RandomKey left, RandomKey right)
+        private static int CountTicksWithSameRoll(RandomKey left, RandomKey right)
         {
             int matches = 0;
 

@@ -42,14 +42,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public byte Value;
     }
 
-    /// <summary>Владелец добровольно включил PvP.</summary>
     [Game, Replicated]
     public sealed class PvPEnabledComponent : IComponent
     {
         public bool Value;
     }
 
-    /// <summary>Ответ атакующему на пойманный удар, отложенный на следующий тик.</summary>
     /// <remarks>
     /// Переживает очистку своего тика намеренно: парирование судится ниже процессоров эффектов,
     /// и ответ выпускается следующим тиком на этапе источников. Уничтожает его тот, кто выпускает.
@@ -62,10 +60,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public ushort EffectSetId;
     }
 
-    /// <summary>Пилота раскрытого планера задело прямым уроном: следующим тиком он получает эффекты попадания планера.</summary>
     /// <remarks>
-    /// Урон списывается ниже процессоров эффектов, поэтому ответ откладывается, как ответ парирования.
-    /// Набор эффектов задаёт GlideSettings; прерывание само складывает планер. Уничтожает запрос тот, кто выпускает.
+    /// Урон списывается ниже процессоров эффектов, поэтому ответ откладывается на тик, как ответ парирования.
+    /// Уничтожает запрос тот, кто выпускает.
     /// </remarks>
     [Game]
     public sealed class GliderHitReplyRequestComponent : IComponent
@@ -76,8 +73,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
 
     /// <summary>Тик удара, который поймало окно парирования; ноль — не ловило ни разу.</summary>
     /// <remarks>
-    /// Пойманный удар снимает окно, и срок в мосту обнуляется тем же тиком. Предсказание, которое
-    /// судит этот удар позже в кадре, — на хосте так всегда — узнаёт его по этому тику.
+    /// Пойманный удар снимает окно тем же тиком. Предсказание, которое судит этот удар позже в кадре, —
+    /// на хосте так всегда — узнаёт его по этому тику.
     /// </remarks>
     [Game, Replicated]
     public sealed class ParryCaughtAtTickComponent : IComponent
@@ -85,7 +82,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public uint Value;
     }
 
-    /// <summary>Погашен парированием: урона не будет.</summary>
     [Game]
     public sealed class DamageParriedComponent : IComponent
     {
@@ -126,7 +122,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
     {
     }
 
-    /// <summary>Историческое состояние цели уже проверила лаг-компенсация.</summary>
     [Game]
     public sealed class DamageHistoricalStateValidatedComponent : IComponent
     {

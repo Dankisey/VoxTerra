@@ -57,23 +57,20 @@ namespace _Project.Code.Client.Presentation.Combat
             _offHand = offHand;
         }
 
-        /// <summary>Точка хвата правой руки.</summary>
         public Vector3 Hand => _hand;
 
-        /// <summary>Куда смотрит клинок. Нормализуется при чтении: в инспекторе его задают на глаз.</summary>
         public Vector3 BladeDirection =>
             _bladeDirection.sqrMagnitude < MIN_DIRECTION_SQR_LENGTH ? Vector3.up : _bladeDirection.normalized;
 
-        /// <summary>Поворот клинка вокруг своей оси: им лезвие разворачивается к цели.</summary>
         public float BladeRollDegrees => _bladeRollDegrees;
 
         public float LeanDegrees => _leanDegrees;
         public float TwistDegrees => _twistDegrees;
 
-        /// <summary>Встречный наклон головы: держит её горизонтально, когда корпус складывается.</summary>
+        /// <summary>Встречный наклон: держит голову горизонтально, когда корпус складывается.</summary>
         public float HeadPitchDegrees => _headPitchDegrees;
 
-        /// <summary>Точка свободной кисти. Значима только у движения, которое её ведёт.</summary>
+        /// <summary>Значима только у движения, которое ведёт свободную кисть.</summary>
         public Vector3 OffHand => _offHand;
     }
 }

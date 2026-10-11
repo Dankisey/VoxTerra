@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Доли прицела по телу валидируются до боя и участвуют в рукопожатии контента.</summary>
     [TestFixture]
     public sealed class TrackedProjectileTargetingContractTests
     {

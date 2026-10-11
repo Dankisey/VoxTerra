@@ -10,7 +10,6 @@ using UnityEngine.TestTools;
 
 namespace _Project.Code.Tests.Infrastructure
 {
-    /// <summary>Пересборка боевого контента удаляет и пересоздаёт только свои ассеты.</summary>
     /// <remarks>
     /// Писатель работает во временной папке с парой определений: настоящий каталог и его 43 ассета
     /// тест не трогает. Ассет «руками» создаётся прямо через AssetDatabase, без метки генератора.
@@ -87,7 +86,6 @@ namespace _Project.Code.Tests.Infrastructure
             Assert.That(Exists(handMade), Is.True, "ручной ассет удалён");
         }
 
-        /// <remarks>Ручной ассет другого вида на месте нового определения: ничего не пишется, даже соседние определения.</remarks>
         [Test]
         public void HandMadeAssetOfAnotherKindInTheWay_StopsBeforeAnyChange()
         {

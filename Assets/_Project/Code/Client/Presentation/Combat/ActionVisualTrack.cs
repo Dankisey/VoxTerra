@@ -19,7 +19,6 @@ namespace _Project.Code.Client.Presentation.Combat
         private uint _lastShownTick;
         private bool _hasShownTick;
 
-        /// <summary>Складывает в <paramref name="due"/> визуалы, чей момент пришёлся на тики с прошлого вызова по этот.</summary>
         public void CollectDue(
             ActionPresentation presentation,
             CombatActionDefinition definition,
@@ -44,7 +43,7 @@ namespace _Project.Code.Client.Presentation.Combat
             Remember(tick);
         }
 
-        /// <summary>Действия на персонаже нет: дорожка забывает прежний запуск, а тик считается пройденным.</summary>
+        /// <summary>Действия нет: прежний запуск забывается, а тик считается пройденным.</summary>
         public void Rest(uint tick)
         {
             _timeline.Forget();

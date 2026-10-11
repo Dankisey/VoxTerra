@@ -4,7 +4,6 @@ using NUnit.Framework;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Фазы действия без игрока: то, на что опирается и шаг владельца, и серверный моб.</summary>
     [TestFixture]
     public sealed class CombatActionStateMachineTests
     {

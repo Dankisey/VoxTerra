@@ -11,7 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Позы плавания: игрок ложится вдоль движения и гребёт, на месте держится стоя; волколак гребёт лапами.</summary>
     [TestFixture]
     public sealed class SwimPoseTests
     {

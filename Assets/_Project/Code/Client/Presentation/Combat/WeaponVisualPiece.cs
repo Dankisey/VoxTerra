@@ -65,32 +65,28 @@ namespace _Project.Code.Client.Presentation.Combat
         public WeaponVisualPlacement Held => _held;
         public WeaponVisualPlacement Holstered => _holstered;
 
-        /// <summary>Расстояние вниз по рукояти до хвата второй руки.</summary>
         public float OffHandGripDistance => _offHandGripDistance;
 
         public bool IsTwoHanded => _offHandGripDistance > 0f;
 
-        /// <summary>Ведёт ли этот кусок поза действия: клинок у катаны, сам лук у лука. Такой кусок один.</summary>
+        /// <summary>Клинок у катаны, сам лук у лука; такой кусок один.</summary>
         public bool IsPosed => _isPosed;
 
         /// <summary>Стрела на тетиве: пивот на хвосте, код ставит его в тянущую кисть.</summary>
         public bool FollowsBowString => _followsBowString;
 
-        /// <summary>Точка боевой стойки в осях персонажа от ступней.</summary>
+        /// <summary>В осях персонажа от ступней.</summary>
         public Vector3 GuardHandLocalPosition => _guardHandLocalPosition;
 
         public bool HasGuard => _guardHandLocalPosition != Vector3.zero;
 
-        /// <summary>Точка покоя свободной кисти в осях персонажа: у катаны это ножны.</summary>
+        /// <summary>В осях персонажа; у катаны это ножны.</summary>
         public Vector3 OffHandRestLocalPosition => _offHandRestLocalPosition;
 
         public bool HasOffHandRest => _offHandRestLocalPosition != Vector3.zero;
 
-        /// <summary>Фазы, в которых кусок виден. Пустой набор — во всех.</summary>
-        /// <remarks>
-        /// Ради ассетов, сохранённых до появления поля: Unity отдаёт им ноль, и без этого правила
-        /// все куски оружия молча исчезли бы.
-        /// </remarks>
+        /// <summary>Пустой набор — во всех.</summary>
+        /// <remarks>Ассету без этого поля Unity отдаёт ноль, и без правила куски молча исчезли бы.</remarks>
         public CombatActionPhaseMask VisibleInPhases =>
             _visibleInPhases == CombatActionPhaseMask.None ? CombatActionPhaseMask.Everything : _visibleInPhases;
 

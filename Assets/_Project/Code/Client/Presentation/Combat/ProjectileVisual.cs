@@ -5,10 +5,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Модель одного снаряда.</summary>
-    /// <remarks>
-    /// Меш направлен вдоль Y; расстояние до наконечника берётся из bounds, независимо от пивота.
-    /// В блоке снаряд сидит в серверной точке на <see cref="RestEmbedDepth"/>, в теле — по <see cref="BodyRest"/>.
-    /// </remarks>
+    /// <remarks>Меш направлен вдоль Y; расстояние до наконечника берётся из bounds, независимо от пивота.</remarks>
     [Serializable]
     public sealed class ProjectileVisual
     {
@@ -40,16 +37,13 @@ namespace _Project.Code.Client.Presentation.Combat
             _mesh = mesh;
         }
 
-        /// <summary>Ключ поиска: сущность знает номер снаряда, а не ссылку.</summary>
         public ushort ProjectileId => CombatDefinition.IdOf(_projectile);
 
         public string Name => _name;
         public Mesh Mesh => _mesh;
 
-        /// <summary>Глубина погружения видимого наконечника за серверную точку контакта.</summary>
         public float RestEmbedDepth => _restEmbedDepth;
 
-        /// <summary>Косметическое место и наклон снаряда, застрявшего в теле.</summary>
         public BodyRestLook BodyRest => _bodyRest ?? new BodyRestLook();
 
         public ProjectileVisual WithRestEmbedDepth(float depth)

@@ -3,10 +3,6 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Navigation
 {
     /// <summary>Связная область внутри куска 8³: клетки, между которыми эталонное тело ходит шагом и ступенью.</summary>
-    /// <remarks>
-    /// Ключ области — её первая клетка в порядке обхода куска. Он не зависит от того, какой чанк строил
-    /// область, поэтому переходы соседних чанков ссылаются на одни и те же области.
-    /// </remarks>
     public struct PathGraphRegion
     {
         public int3 Key;

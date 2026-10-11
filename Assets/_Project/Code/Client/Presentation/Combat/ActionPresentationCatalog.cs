@@ -4,12 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Визуальная дорожка боевых действий: поза и визуальные инструкции каждого. В хэш боевого контента не входит.</summary>
-    /// <remarks>
-    /// Связь идёт отсюда к бою: запись называет боевое действие, а симуляция про позы и визуал
-    /// не знает. Удар оружия, выстрел и способность — одинаковые боевые действия, поэтому список один,
-    /// а запись ищется по ссылке на определение. Выделенный сервер этот каталог не грузит вовсе.
-    /// </remarks>
+    /// <summary>Визуальная дорожка боевых действий: поза и визуальные инструкции каждого.</summary>
     [CreateAssetMenu(fileName = "ActionPresentationCatalog", menuName = "CubePG/Combat/Action Presentation Catalog")]
     public sealed class ActionPresentationCatalog : ScriptableObject
     {
@@ -32,7 +27,7 @@ namespace _Project.Code.Client.Presentation.Combat
             }
         }
 
-        /// <summary>Запись боевого действия. Ищется по ссылке на ассет: второй такой же объект для поиска уже чужой.</summary>
+        /// <remarks>Ищется по ссылке на ассет: второй такой же объект для поиска уже чужой.</remarks>
         public bool TryGetPresentation(CombatActionDefinition action, out ActionPresentation presentation)
         {
             presentation = null;
@@ -53,7 +48,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return false;
         }
 
-        /// <summary>Поза действия нужного вида: удар у ударов и способностей, выстрел у лука.</summary>
         public bool TryGetPose<TPose>(CombatActionDefinition action, out TPose pose) where TPose : ActionAnimation
         {
             pose = null;
@@ -85,13 +79,12 @@ namespace _Project.Code.Client.Presentation.Combat
             return TryGetPose(ability, out strike);
         }
 
-        /// <summary>Подменяет весь состав — для авторинга и тестов.</summary>
         public void ApplyForAuthoring(IEnumerable<ActionPresentation> actions)
         {
             _actions = actions == null ? new List<ActionPresentation>() : new List<ActionPresentation>(actions);
         }
 
-        /// <summary>Ставит действию позу. Визуальные инструкции прежней записи остаются. Только для авторинга.</summary>
+        /// <remarks>Визуальные инструкции прежней записи остаются.</remarks>
         public void ApplyPoseForAuthoring(CombatActionDefinition action, ActionAnimation pose)
         {
             ActionPresentation entry = ActionPresentation.Create(action, pose);

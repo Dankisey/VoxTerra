@@ -10,10 +10,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Граф поведения волколака: каждый переход срабатывает от своего условия и только от него.</summary>
     /// <remarks>
-    /// Граф — тот же, из которого меню контента создаёт ассет (<see cref="MobBehaviourDefaults.CreateWolf"/>):
-    /// проверяется поведение, которое пойдёт в игру. Мозг получает снимок руками, без мира и систем.
+    /// Граф — тот же, из которого меню контента создаёт ассет (<see cref="MobBehaviourDefaults.CreateWolf"/>).
+    /// Мозг получает снимок руками, без мира и систем.
     /// </remarks>
     [TestFixture]
     public sealed class MobBrainTests

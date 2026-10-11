@@ -11,11 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Одно правило вылета для всех стрелков: со стороны лука, прямо в точку прицела, дальше обычная тяжесть.</summary>
-    /// <remarks>
-    /// Автоматической поправки на дальность у вылета нет ни у кого.
-    /// Упреждение и навес существа — забота его прицела (<c>AimMobRangedAttacksSystem</c>), а не физики снаряда.
-    /// </remarks>
     [TestFixture]
     public sealed class ProjectileLaunchRuleTests
     {
@@ -65,7 +60,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        /// <summary>Стрела игрока выходит со стороны лука и летит прямо в точку под перекрестием, без подъёма на дальность.</summary>
         [Test]
         public void PlayerArrow_LeavesFromTheBowSide_StraightAtTheAimPoint()
         {
@@ -76,11 +70,10 @@ namespace _Project.Code.Tests.Combat
 
             ProjectileLaunch launch = ProjectileLaunch.OfChargedShot(new SolidCellWorld(), _catalog.Aim, _shot, FULL_CHARGE, feet, PLAYER_HEIGHT, command);
 
-            float3 expected = BowSideOf(feet, PLAYER_HEIGHT, aimPoint);
+            float3 expected = ExpectedBowSideOf(feet, PLAYER_HEIGHT, aimPoint);
             AssertLaunch(launch.Position, launch.Velocity, expected, aimPoint, ChargedSpeed());
         }
 
-        /// <summary>Сторона лука за блоком — стрела выходит из груди: из-за угла не стреляют.</summary>
         [Test]
         public void PlayerArrow_WithTheBowSideBehindABlock_LeavesFromTheChest()
         {
@@ -89,7 +82,7 @@ namespace _Project.Code.Tests.Combat
             float3 aimPoint = camera + new float3(0f, 0f, 14f);
             SolidCellWorld world = new SolidCellWorld(new int3(1, 1, 0));
             float3 chest = ChestOf(feet, PLAYER_HEIGHT);
-            float3 bowSide = BowSideOf(feet, PLAYER_HEIGHT, aimPoint);
+            float3 bowSide = ExpectedBowSideOf(feet, PLAYER_HEIGHT, aimPoint);
 
             Assert.That(world.IsSolid((int3)math.floor(chest)), Is.False, "грудь свободна");
             Assert.That(world.IsSolid((int3)math.floor(bowSide)), Is.True, "сторона лука в блоке");
@@ -99,8 +92,6 @@ namespace _Project.Code.Tests.Combat
             AssertLaunch(launch.Position, launch.Velocity, chest, aimPoint, ChargedSpeed());
         }
 
-        /// <summary>Существо стреляет по тому же правилу: сторона лука, уменьшенная по его росту, и прямо в точку прицела.</summary>
-        /// <remarks>Масштаб — рост формы к росту игрока, так же как арматура существ масштабируется от формы.</remarks>
         [Test]
         public void CreatureArrow_LeavesFromItsScaledBowSide_StraightAtTheAimPoint()
         {
@@ -116,16 +107,11 @@ namespace _Project.Code.Tests.Combat
             new SpawnRequestedProjectilesSystem(_contexts, new SolidCellWorld(), _catalog, null).Execute();
 
             GameEntity arrow = _contexts.game.GetGroup(GameMatcher.Projectile).GetSingleEntity();
-            float3 expected = BowSideOf(feet, GOBLIN_HEIGHT, aimPoint);
+            float3 expected = ExpectedBowSideOf(feet, GOBLIN_HEIGHT, aimPoint);
             AssertLaunch(arrow.position.Value, arrow.velocity.Value, expected, aimPoint, _arrow.Speed);
         }
 
-        /// <summary>Гоблин попадает тем же прямым вылетом: навес и упреждение заложены в его точку прицела.</summary>
-        /// <remarks>
-        /// Весь серверный путь: прицел (<c>AimMobRangedAttacksSystem</c>), выпуск инструкции, рождение снаряда
-        /// и живой полёт по отрезкам. Разброс по телу настоящий (голова/торс, 0.7 полуразмера), цель стоит
-        /// или идёт равномерно.
-        /// </remarks>
+        /// <remarks>Весь серверный путь от прицела до живого полёта; разброс по телу настоящий (голова/торс, 0.7 полуразмера).</remarks>
         [TestCase(14f, 0f, 0f)]
         [TestCase(14f, 5f, 0f)]
         [TestCase(20f, -4f, 3f)]
@@ -165,8 +151,7 @@ namespace _Project.Code.Tests.Combat
             return ChargedShots.SpeedOf(_shot, FULL_CHARGE);
         }
 
-        /// <summary>Ожидаемая точка вылета: грудь плюс замеренная сторона лука в осях направления «грудь → точка прицела».</summary>
-        private static float3 BowSideOf(float3 feet, float height, float3 aimPoint)
+        private static float3 ExpectedBowSideOf(float3 feet, float height, float3 aimPoint)
         {
             float3 chest = ChestOf(feet, height);
             float3 forward = math.normalize(aimPoint - chest);

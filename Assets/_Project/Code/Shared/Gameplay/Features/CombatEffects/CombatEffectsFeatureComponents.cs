@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    /// <summary>Одна эмиссия — один номер на все её запросы; в состоянии, чтобы совпасть при переигрывании.</summary>
+    /// <remarks>В состоянии, чтобы номер совпадал при переигрывании.</remarks>
     [Game, Unique]
     public sealed class NextEffectBatchIdComponent : IComponent
     {
@@ -27,14 +27,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         public int DurationTicks;
     }
 
-    /// <summary>Внешний импульс, ещё не вошедший в скорость.</summary>
     [Game]
     public sealed class PendingImpulseComponent : IComponent
     {
         public float3 Value;
     }
 
-    /// <summary>Снять с цели все статусы, что навесил не союзник; модификаторы статов уходят вместе с ними.</summary>
     [Game]
     public sealed class CleanseRequestComponent : IComponent
     {

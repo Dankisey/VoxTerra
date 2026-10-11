@@ -10,12 +10,9 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Один снаряд на экране: меш, дуга, страховочный срок и уходящее смещение от дуги.</summary>
     /// <remarks>
-    /// Модель направлена вдоль Y; реальный кончик берётся из bounds меша. Масштаб не нужен.
-    /// Дуга идёт теми же фиксированными подшагами, что и серверный снаряд; кадр только
-    /// интерполирует положение между ними. Вода и восходящий поток считаются общей формулой.
-    /// Застрявший снаряд держит позу наконечника и поворот относительно поверхности: на теле — в осях тела
-    /// (или кости, которой он следует), в блоке — в мире. Следование позе — отдельный шаг
-    /// <see cref="FollowRest"/>: его зовут после того, как тела встали в позу кадра.
+    /// Модель направлена вдоль Y, кончик берётся из bounds меша. Дуга идёт теми же подшагами, что и серверный
+    /// снаряд; кадр лишь интерполирует между ними. <see cref="FollowRest"/> зовут после того, как тела встали
+    /// в позу кадра.
     /// </remarks>
     public sealed class FlyingProjectile
     {
@@ -50,7 +47,6 @@ namespace _Project.Code.Client.Presentation.Combat
         private float _waitedSeconds;
         private uint _passedBodyNetworkId;
 
-        /// <param name="definition">Общие параметры воды, воздушного потока и длины подшага.</param>
         public FlyingProjectile(ProjectileVisualMessage message, ProjectileDefinition definition, Mesh mesh, Material material)
         {
             _definition = definition;
@@ -68,10 +64,8 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public bool IsResting => _isResting;
 
-        /// <summary>Остановлен ли полёт у видимого тела в ожидании серверного решения.</summary>
         public bool IsWaitingAtBody => _isWaitingAtBody;
 
-        /// <summary>Задаёт погружение модели в блок; точка попадания остаётся серверной.</summary>
         public FlyingProjectile WithRestEmbedDepth(float depth)
         {
             _restEmbedDepth = Mathf.Max(depth, NO_DEPTH);
@@ -79,11 +73,9 @@ namespace _Project.Code.Client.Presentation.Combat
             return this;
         }
 
-        /// <summary>Останавливает полёт у первого видимого тела и ждёт там решения сервера.</summary>
         /// <remarks>
-        /// Предсказанная стрела иначе пролетала цель насквозь, пока не приходил серверный rest, и прыгала назад.
-        /// Сервер может и промахнуться (цель у него стоит иначе): тогда через <paramref name="waitSeconds"/>
-        /// стрела летит дальше, сквозь это тело. Cancel и rest приходят как обычно.
+        /// Иначе предсказанная стрела пролетает цель, пока не придёт серверный rest, и прыгает назад. Сервер может
+        /// промахнуться: тогда через <paramref name="waitSeconds"/> стрела летит дальше сквозь это тело.
         /// </remarks>
         public FlyingProjectile WithBodyStop(IProjectileBodyFinder bodies, float waitSeconds)
         {
@@ -93,7 +85,7 @@ namespace _Project.Code.Client.Presentation.Combat
             return this;
         }
 
-        /// <summary>Переставляет дугу на присланную. Начатое схождение из руки продолжается к новой дуге.</summary>
+        /// <remarks>Начатое схождение из руки продолжается к новой дуге.</remarks>
         public void Apply(ProjectileVisualMessage message)
         {
             // Обычный spawn и досылка могут встретиться после rest. Старый снимок полёта
@@ -112,7 +104,6 @@ namespace _Project.Code.Client.Presentation.Combat
             Show();
         }
 
-        /// <summary>Ставит снаряд в серверную точку контакта с погружением в блок.</summary>
         /// <param name="bone">Кость, с которой снаряд дальше движется; <c>null</c> — следует поверхности.</param>
         public void ApplyRest(ProjectileRestMessage message, Transform surface, Transform bone)
         {
@@ -124,7 +115,7 @@ namespace _Project.Code.Client.Presentation.Combat
             StartResting(message, contact + direction * _restEmbedDepth, rotation, surface, bone);
         }
 
-        /// <summary>Ставит снаряд в тело по косметической позе в осях тела, а не в серверную точку.</summary>
+        /// <summary>Ставит снаряд по косметической позе в осях тела, а не в серверную точку.</summary>
         public void ApplyBodyRest(ProjectileRestMessage message, Transform surface, Transform bone, BodyRestPlacement placement)
         {
             if (HasSurface(message, surface) == false)
@@ -138,7 +129,6 @@ namespace _Project.Code.Client.Presentation.Combat
             StartResting(message, placement.Tip, rotation, surface, bone);
         }
 
-        /// <summary>Начинает полёт из видимой точки и за <paramref name="catchUpSeconds"/> сводит его с дугой.</summary>
         public void StartFrom(Vector3 visibleOrigin, float catchUpSeconds)
         {
             Vector3 offset = visibleOrigin - _arcPosition;
@@ -149,7 +139,6 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         /// <summary>Возвращает <c>true</c>, когда снаряд пора убрать: по страховочному сроку полёта или по сроку отдыха.</summary>
-        /// <remarks>Полёт повторяет целые тики симуляции; застрявшая стрела стоит, её ведёт <see cref="FollowRest"/>.</remarks>
         public bool Advance(float deltaTime, IWorld world, uint tick)
         {
             if (_isResting)
@@ -168,7 +157,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return _remainingSeconds <= 0f;
         }
 
-        /// <summary>Ставит застрявший снаряд по нынешней позе тела или кости; в блоке и без тела он стоит.</summary>
         public void FollowRest(Transform surface)
         {
             if (_isResting == false)
@@ -219,7 +207,6 @@ namespace _Project.Code.Client.Presentation.Combat
             }
         }
 
-        /// <remarks>Не дождавшись решения сервера, стрела летит дальше и это тело больше не замечает.</remarks>
         private void WaitAtBody(float deltaTime)
         {
             _waitedSeconds += deltaTime;
@@ -303,9 +290,8 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         /// <remarks>
-        /// Положение на кости запоминается после постановки по телу: в момент попадания стрела там, куда её вонзили.
-        /// Держится наконечник, а не начало меша: цельный торс гуманоида растягивается по длине, и начало меша
-        /// в 0.8 м от тела уводило бы наконечник из модели на сантиметр-другой.
+        /// Держится наконечник, а не начало меша: торс гуманоида растягивается по длине, и начало меша
+        /// в 0.8 м от тела уводило бы наконечник из модели.
         /// </remarks>
         private void HoldOn(Transform bone)
         {
@@ -320,7 +306,6 @@ namespace _Project.Code.Client.Presentation.Combat
             _boneLocalRotation = Quaternion.Inverse(bone.rotation) * arrow.rotation;
         }
 
-        /// <summary>Наконечник в точку <paramref name="tip"/>: начало меша на расстоянии кончика назад по древку.</summary>
         private void PlaceTip(Vector3 tip, Quaternion rotation)
         {
             Vector3 forward = rotation * Vector3.up;
@@ -332,7 +317,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return message.SurfaceNetworkId != NO_BODY && surface != null;
         }
 
-        /// <summary>Длинная ось модели вдоль направления и поворот вокруг неё.</summary>
         private static Quaternion RotationAlong(Vector3 direction, float rollDegrees)
         {
             Vector3 forward = direction.sqrMagnitude > 0f ? direction.normalized : Vector3.up;

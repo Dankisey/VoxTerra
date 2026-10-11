@@ -5,11 +5,9 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Превращает видимые части тела в кубики: точки на их поверхности, цвет частей и разлёт от середины тела.</summary>
     /// <remarks>
-    /// Точки берутся равномерно по площади граней, а не по вершинам: у воксельного меша вершины стоят
-    /// в углах граней, и кубики сбивались бы в рёбра. Цвет — цвет вершины, умноженный на тонировку
-    /// части, ровно как его считает материал тела, поэтому кубики того же цвета, что тело.
-    /// Части с чужим материалом — обводка, тетива, следы — цвет считают иначе и не участвуют.
-    /// Случайность — целочисленный хэш от зерна: одно и то же зерно даёт одну и ту же россыпь.
+    /// Точки берутся по площади граней, а не по вершинам: у воксельного меша вершины стоят в углах граней,
+    /// и кубики сбивались бы в рёбра. Цвет считается как в материале тела, поэтому части с чужим материалом —
+    /// обводка, тетива, следы — не участвуют.
     /// </remarks>
     public sealed class BodyShatterer
     {
@@ -38,8 +36,6 @@ namespace _Project.Code.Client.Presentation.Combat
         private float _totalArea;
         private Vector3 _weightedCenter;
 
-        /// <summary>Кладёт в список кубики, на которые рассыпается тело. Список очищается.</summary>
-        /// <param name="parts">Отрисовщики тела; учитываются видимые и нарисованные материалом тела.</param>
         public void Shatter(IReadOnlyList<MeshRenderer> parts, Material bodyMaterial, DeathShatterVisual visual, uint seed, List<ShatterCube> cubes)
         {
             cubes.Clear();
@@ -120,7 +116,6 @@ namespace _Project.Code.Client.Presentation.Combat
             }
         }
 
-        /// <remarks>Тонировку часть носит в блоке свойств; без него — цвет самого материала.</remarks>
         private Color TintOf(MeshRenderer part)
         {
             part.GetPropertyBlock(_properties);
@@ -169,7 +164,7 @@ namespace _Project.Code.Client.Presentation.Combat
             return sideways.normalized * outwardSpeed + Vector3.up * upSpeed;
         }
 
-        /// <summary>Треугольник, на который приходится доля площади: большие грани получают больше кубиков.</summary>
+        /// <remarks>Поиск по доле площади: большие грани получают больше кубиков.</remarks>
         private SurfaceTriangle TriangleAt(float areaPoint)
         {
             int low = 0;
@@ -212,7 +207,7 @@ namespace _Project.Code.Client.Presentation.Combat
             public readonly Vector3 Normal;
             public readonly Color Color;
 
-            /// <summary>Площадь этого и всех предыдущих треугольников: по ней ищется треугольник для доли площади.</summary>
+            /// <summary>Площадь этого и всех предыдущих треугольников.</summary>
             public readonly float AreaUpTo;
 
             public SurfaceTriangle(Vector3 first, Vector3 second, Vector3 third, Vector3 normal, Color color, float areaUpTo)

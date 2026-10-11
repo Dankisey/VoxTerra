@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Минимальный набор логических форм, из которых собираются удары и хитбоксы.</summary>
     public enum CombatHitShapeType : byte
     {
         Sphere = 0,
@@ -63,7 +62,6 @@ namespace _Project.Code.Shared.Combat
             HalfSize = halfSize;
         }
 
-        /// <summary>Коробка цели с центром <paramref name="center"/>, повёрнутая вокруг вертикали на <paramref name="yaw"/>.</summary>
         /// <remarks>Только форма цели: удары и объёмы остаются шаром, капсулой и сектором.</remarks>
         public static CombatHitShape YawBox(float3 center, float yaw, float3 halfSize, byte zoneIndex, float damageMultiplier)
         {
@@ -88,7 +86,6 @@ namespace _Project.Code.Shared.Combat
         }
     }
 
-    /// <summary>Историческая поза цели: один сетевой идентификатор и набор её логических зон.</summary>
     public readonly struct HitboxPose
     {
         public readonly uint NetworkId;
@@ -101,7 +98,6 @@ namespace _Project.Code.Shared.Combat
         }
     }
 
-    /// <summary>Лучший результат пересечения объёма удара с одной позой цели.</summary>
     public readonly struct CombatHitResult
     {
         public readonly uint TargetNetworkId;
@@ -152,7 +148,6 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Шагов поиска ближайшего к зоне места на отрезке: сужение в 1.5 раза за шаг, до долей миллиметра на метре.</summary>
         private const int CLOSEST_SEARCH_STEPS = 40;
 
-        /// <summary>Шагов поиска точки входа делением пополам.</summary>
         private const int ENTRY_SEARCH_STEPS = 30;
 
         private const float THIRD = 1f / 3f;
@@ -195,14 +190,10 @@ namespace _Project.Code.Shared.Combat
             return true;
         }
 
-        /// <summary>Шар радиуса <paramref name="radius"/>, летящий от <paramref name="start"/> к <paramref name="end"/>, против зон цели.</summary>
         /// <remarks>
-        /// Снаряд судится по всему пути подшага, а не по шару в его конце: иначе тонкое тело между концами
-        /// подшага пролетало насквозь (торс мыши 0.25 м при подшаге стрелы до 0.5 м). Берётся самое раннее
-        /// касание; при равной доле — зона с большим множителем, затем с меньшим индексом.
-        /// Зоны выпуклые, и зазор до зоны вдоль отрезка — выпуклая функция: сначала ищется самое близкое
-        /// к зоне место, затем делением пополам — первое касание до него. Шагов поиска фиксированное число,
-        /// поэтому сервер и повтор получают одно и то же.
+        /// Судится весь путь подшага, а не шар в его конце: иначе тонкое тело между концами подшага пролетает насквозь.
+        /// Зазор до выпуклой зоны вдоль отрезка выпуклый: сначала ближайшее место, затем пополам — первое касание.
+        /// Число шагов поиска фиксировано, поэтому сервер и повтор получают одно и то же.
         /// </remarks>
         public static bool TrySweepSphere(float3 start, float3 end, float radius, HitboxPose target, out CombatSweepHit hit)
         {
@@ -246,13 +237,11 @@ namespace _Project.Code.Shared.Combat
             return true;
         }
 
-        /// <summary>Проверяет, что между ударом и выбранной зоной нет твёрдого вокселя.</summary>
         public static bool HasVoxelVisibility(IWorld world, CombatHitShape attack, CombatHitResult hit)
         {
             return HasVoxelVisibility(world, attack.Position, hit.TargetPoint);
         }
 
-        /// <summary>Проверяет, что между точкой, откуда смотрят, и точкой цели нет твёрдого вокселя.</summary>
         /// <remarks>
         /// Смотреть можно не из начала фигуры удара: у фигуры способности начало в ступнях,
         /// и луч от них режется ступенькой, поверх которой исполнитель цель видит.
@@ -443,7 +432,6 @@ namespace _Project.Code.Shared.Combat
             return math.abs(WrapRadians(angle - yaw)) <= halfAngle;
         }
 
-        /// <summary>Отрезок из начала по курсу <paramref name="yaw"/> длиной <paramref name="reach"/> против прямоугольника — метод плит.</summary>
         private static bool RayTouchesRectangle(float2 origin, float yaw, float reach, float2 half)
         {
             float2 direction = new float2(math.sin(yaw), math.cos(yaw));
@@ -474,7 +462,6 @@ namespace _Project.Code.Shared.Combat
             return true;
         }
 
-        /// <summary>Доля отрезка, на которой шар впервые касается зоны.</summary>
         private static bool TryEnterZone(float3 start, float3 end, float radius, CombatHitShape zone, out float fraction)
         {
             fraction = 0f;

@@ -9,7 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Игрок сам подтягивается на уступ и лазает по стене, пока хватает стамины.</summary>
     [TestFixture]
     public sealed class PlayerClimbingTests
     {

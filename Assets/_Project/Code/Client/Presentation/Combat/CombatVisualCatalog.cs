@@ -4,11 +4,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Как выглядит то, что бой ставит в мир: летящие снаряды, стоящие области, искры и кубики смерти.</summary>
-    /// <remarks>
-    /// Каталог клиентский и в хэш боевого контента не входит. Симуляция знает только номер, и по нему
-    /// отображение находит запись. Записи нет — вещь просто не рисуется: ронять сессию из-за
-    /// косметики не за что.
-    /// </remarks>
+    /// <remarks>Записи нет — вещь просто не рисуется: ронять сессию из-за косметики не за что.</remarks>
     [CreateAssetMenu(fileName = "CombatVisualCatalog", menuName = "CubePG/Combat/Visual Catalog")]
     public sealed class CombatVisualCatalog : ScriptableObject
     {
@@ -41,20 +37,16 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public IReadOnlyList<ProjectileVisual> Projectiles => _projectiles;
 
-        /// <summary>За сколько снаряд, вылетевший из видимой руки, садится на серверную дугу.</summary>
         public float LaunchCatchUpSeconds => _launchCatchUpSeconds;
 
-        /// <summary>Сколько своя стрела стоит у задетого на экране тела, ожидая серверного попадания.</summary>
         public float PredictedHitWaitSeconds => _predictedHitWaitSeconds;
         public IReadOnlyList<ZoneVisual> Zones => _zones;
 
-        /// <summary>Искры удавшегося парирования. Одни на всех: своего номера у парирования нет.</summary>
+        /// <summary>Одни на всех: своего номера у парирования нет.</summary>
         public SparkVisual ParrySparks => _parrySparks;
 
-        /// <summary>Общий вид звёзд и следов ошеломления у игроков и существ.</summary>
         public StaggerStarsVisual StaggerStars => _staggerStars;
 
-        /// <summary>Общий вид рассыпания на кубики у умерших игроков и существ.</summary>
         public DeathShatterVisual DeathShatter => _deathShatter;
 
         public bool TryGetProjectile(ushort id, out ProjectileVisual visual)

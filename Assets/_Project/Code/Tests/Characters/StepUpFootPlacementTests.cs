@@ -11,10 +11,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Подъём на ступень шагатель показывает шагом: ведущая стопа встаёт на уступ, вторая — следом.</summary>
     /// <remarks>
-    /// Тело ведёт настоящий шаг симуляции, кадры отрисовки — по два на тик, как при 60 к/с. Пока симуляция
-    /// держит тело «не на земле», шагатель не должен играть прыжок: поджатые стопы и посадку после.
+    /// Кадры отрисовки — по два на тик, как при 60 к/с. Пока симуляция держит тело «не на земле»,
+    /// шагатель не должен играть прыжок: поджатые стопы и посадку после.
     /// </remarks>
     [TestFixture]
     public sealed class StepUpFootPlacementTests
@@ -164,7 +163,6 @@ namespace _Project.Code.Tests.Characters
             Assert.That(steppingFrames, Is.GreaterThan(0));
         }
 
-        /// <summary>Гонит тело на ступень шагом симуляции и отрисовывает по два кадра на тик.</summary>
         private void Walk(System.Action<bool, float3> afterFrame)
         {
             PlayerSimulationState state = new PlayerSimulationState

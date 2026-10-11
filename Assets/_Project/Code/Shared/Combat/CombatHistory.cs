@@ -16,7 +16,6 @@ namespace _Project.Code.Shared.Combat
         public bool IsInvulnerable;
     }
 
-    /// <summary>Причина, по которой сервер не принял боевое намерение.</summary>
     public enum CombatLagCompensationRejectReason : byte
     {
         None,
@@ -25,7 +24,6 @@ namespace _Project.Code.Shared.Combat
         ReplayedRequest
     }
 
-    /// <summary>Производный серверный кэш поз и принятых боевых намерений.</summary>
     public interface ICombatHistory
     {
         void BeginTick(uint tick);
@@ -91,8 +89,7 @@ namespace _Project.Code.Shared.Combat
             return TickRejectReasonOf(serverTick, tick) == CombatLagCompensationRejectReason.None;
         }
 
-        /// <summary>Можно ли выбирать цели по их позам на этом тике: история есть, и тик внутри окна отката.</summary>
-        /// <remarks>Одно окно на весь бой: способности без него откатывались на всю глубину истории, до секунды.</remarks>
+        /// <remarks>Одно окно на весь бой: иначе способности откатывались бы на всю глубину истории, до секунды.</remarks>
         public static bool CanUsePastPoses(ICombatHistory history, uint serverTick, uint tick)
         {
             return history != null && history.CanRewindTo(serverTick, tick);

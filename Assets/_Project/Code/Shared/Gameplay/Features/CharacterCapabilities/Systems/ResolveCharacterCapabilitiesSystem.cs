@@ -4,7 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
 {
-    /// <summary>Единственный владелец производных разрешений серверных персонажей.</summary>
     public sealed class ResolveCharacterCapabilitiesSystem : IteratingSystem
     {
         public ResolveCharacterCapabilitiesSystem(Contexts contexts)

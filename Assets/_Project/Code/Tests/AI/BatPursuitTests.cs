@@ -10,7 +10,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Погоня мышей: высота ожидания, уступ при частых новых путях и спуск нескольких мышей к одному врагу.</summary>
     [TestFixture]
     public sealed class BatPursuitTests
     {
@@ -377,11 +376,9 @@ namespace _Project.Code.Tests.AI
             };
         }
 
-        /// <summary>Сколько градусов курса набрала каждая мышь за тики, когда она снижалась и ещё не дошла до нижней высоты.</summary>
         private sealed class DescentTurnMeter
         {
-            /// <summary>Снижение за тик, с которого мышь считается спускающейся, метры.</summary>
-            private const float DESCENT_STEP = 0.005f;
+            private const float MIN_DESCENT_METRES_PER_TICK = 0.005f;
 
             private readonly List<GameEntity> _bats;
             private readonly Dictionary<GameEntity, float> _turnedDegrees = new Dictionary<GameEntity, float>();
@@ -406,7 +403,7 @@ namespace _Project.Code.Tests.AI
                 foreach (GameEntity bat in _bats)
                 {
                     float height = bat.position.Value.y;
-                    bool isDescending = _previousHeights[bat] - height > DESCENT_STEP;
+                    bool isDescending = _previousHeights[bat] - height > MIN_DESCENT_METRES_PER_TICK;
                     bool wasAboveLowHeight = _previousHeights[bat] > lowHeight;
 
                     if (isDescending && wasAboveLowHeight)

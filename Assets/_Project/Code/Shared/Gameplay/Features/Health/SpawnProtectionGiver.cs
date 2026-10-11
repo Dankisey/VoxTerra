@@ -3,7 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Вешает защиту появления — и при первом появлении, и при возрождении.</summary>
     /// <remarks>
     /// Защита — обычный статус из <see cref="HealthDefinition"/>, наложенный самим носителем:
     /// очистка его не снимает, а метка его не видит, потому что источник свой.

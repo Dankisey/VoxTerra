@@ -19,9 +19,7 @@ namespace _Project.Code.Server.Features.Mobs
 {
     /// <summary>Ставит существо или стаю в нескольких метрах перед игроком по его отладочному запросу.</summary>
     /// <remarks>
-    /// Проверяет отдельный тип моба вне естественного лагеря.
-    /// Ставит первый подходящий вид из настроек на поверхность рельефа, мордой к игроку. Стая из 12
-    /// начинает сеткой 4×3; после спавна её движение решает поведение. Дом — место появления каждого.
+    /// Нужен, чтобы проверить отдельный тип моба вне естественного лагеря. Дом — место появления каждого.
     /// </remarks>
     public sealed class MobDebugSpawner : IInitializable, IDisposable
     {
@@ -116,7 +114,6 @@ namespace _Project.Code.Server.Features.Mobs
             return false;
         }
 
-        /// <remarks>Перед игроком — по курсу взгляда: туда он смотрит и там ждёт существо.</remarks>
         private void SpawnInFrontOf(GameEntity player, MobSpeciesDefinition species)
         {
             float yaw = player.hasInput ? player.input.Value.Yaw : 0f;

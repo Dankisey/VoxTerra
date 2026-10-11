@@ -10,7 +10,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Подъём у внутреннего угла не удерживает тело в воздухе перед занятой точкой посадки.</summary>
     [TestFixture]
     public sealed class StepUpCornerTests
     {

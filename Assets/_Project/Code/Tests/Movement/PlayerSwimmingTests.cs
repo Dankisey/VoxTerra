@@ -11,7 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Игрок плавает внутри предсказываемого шага: всплывает, ныряет, плывёт медленнее бега и выходит на берег.</summary>
     [TestFixture]
     public sealed class PlayerSwimmingTests
     {
@@ -24,7 +23,6 @@ namespace _Project.Code.Tests.Movement
         private const float FULL_STAMINA = 100f;
         private const float TOLERANCE = 0.0001f;
 
-        /// <summary>Бассейн вырыт в полу: вода до верха пола, берег вровень с поверхностью.</summary>
         private const int POOL_DEPTH_BLOCKS = 4;
 
         private const int POOL_HALF_WIDTH = 5;
@@ -42,7 +40,6 @@ namespace _Project.Code.Tests.Movement
 
         private const int SETTLE_TICKS = 30;
 
-        /// <summary>Пол без воды, вдали от бассейна.</summary>
         private const float DRY_GROUND_Z = -10.5f;
 
         /// <summary>Берег длиннее пути, который тело проходит за тест: иначе оно сходит с его дальнего края.</summary>

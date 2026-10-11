@@ -9,20 +9,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
     /// <summary>Откуда и с какой скоростью уходит снаряд.</summary>
     /// <remarks>
-    /// <b>Правило одно на всех стрелков</b>: снаряд выходит со стороны оружия
-    /// (<see cref="ProjectileLaunchPoint.Of"/>) и летит прямо в точку прицела, дальше его ведёт обычная
-    /// тяжесть. Поправки на дальность у вылета нет ни у игрока, ни у существа: игрок сам берёт выше,
-    /// а навес и упреждение существа считает его прицел (<see cref="ProjectileArcAim"/>).
-    ///
     /// Одна формула на снаряд, который владелец видит сразу, на серверный и на позу лука: при двух формулах
-    /// траектории расходятся, и показанная стрела перескакивает на другую дугу.
+    /// показанная стрела перескакивает на другую дугу. Навес и упреждение существа закладывает его прицел
+    /// (<see cref="ProjectileArcAim"/>), а не вылет.
     /// </remarks>
     public readonly struct ProjectileLaunch
     {
         /// <summary>Ближе этого точка прицела считается несчитанной.</summary>
         private const float MIN_AIM_DISTANCE_SQUARED = 0.01f;
 
-        /// <summary>Насколько точка обязана лежать впереди, чтобы считаться прицелом.</summary>
         private const float MIN_AIM_FORWARD_DOT = 0.1f;
 
         private static readonly float3 _forward = new float3(0f, 0f, 1f);
@@ -37,7 +32,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         }
 
         /// <summary>Снаряд стрелка с телом: со стороны оружия прямо в точку прицела, а если она не годится — по направлению.</summary>
-        /// <param name="feet">Ступни стрелка.</param>
         /// <param name="bodyHeight">Рост его формы: от него грудь и масштаб стороны оружия.</param>
         /// <param name="aimDirection">Куда стрелок целится, если точки нет или она не годится.</param>
         /// <remarks>
@@ -80,7 +74,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         /// <summary>Выстрел из заряда: скорость из заряда, точка — под перекрестием в пределах полёта стрелы.</summary>
         /// <param name="charge">Сила заряда, с которым отпустили, от 0 до 1.</param>
         /// <param name="shooterFeet">Ступни стрелка сразу после шага команды выпуска.</param>
-        /// <param name="releaseInput">Команда, которая отпустила кнопку.</param>
         /// <remarks>
         /// Луч прицела ограничен тем, сколько стрела пролетит за срок жизни: дальше точка только меняла бы
         /// направление ради цели, до которой стрела не доживёт.

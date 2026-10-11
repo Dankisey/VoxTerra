@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Выстрел из заряда: насколько он быстр и силён и где он лежит в инструкциях.</summary>
     /// <remarks>Одинаково у сервера и у владельца: обе стороны считают стрелу по одной формуле.</remarks>
     public static class ChargedShots
     {
@@ -24,7 +23,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return math.lerp(shot.MinDamageMultiplier, shot.MaxDamageMultiplier, charge);
         }
 
-        /// <summary>Сила заряда, с которым отпустили это действие.</summary>
         public static float ChargeAtRelease(CombatActionDefinition definition, CombatActionState action)
         {
             ChargeHoldRuleData charge = ActionInputRules.ChargeOf(definition);
@@ -33,7 +31,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return ActionCharge.Fraction(charge, chargeTicks);
         }
 
-        /// <summary>Выпускает ли инструкция выстрелы из заряда.</summary>
         /// <remarks>
         /// Такую инструкцию целиком исполняет <c>LaunchChargedShotsSystem</c>, а не общий выпуск
         /// эффектов: валидатор держит выстрел из заряда в инструкции одного, без других эффектов.

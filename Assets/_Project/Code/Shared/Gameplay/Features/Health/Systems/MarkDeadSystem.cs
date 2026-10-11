@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Переводит сущность с нулевым здоровьем в единственное состояние смерти.</summary>
     public sealed class MarkDeadSystem : IteratingSystem
     {
         private readonly GameContext _game;

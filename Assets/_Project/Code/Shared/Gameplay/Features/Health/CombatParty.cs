@@ -1,10 +1,6 @@
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Сторона участника боя так, как её знает тот, у кого нет его сущности: из полей моста.</summary>
-    /// <remarks>
-    /// Описывает правила ручного урона и PvP (<see cref="PlayerInteraction"/>). Подбор цели и отношения
-    /// фракций читают реплицированные компоненты через <see cref="TeamRelation"/>.
-    /// </remarks>
+    /// <summary>Сторона участника боя для того, у кого нет его сущности.</summary>
     public readonly struct CombatParty
     {
         public readonly byte TeamId;

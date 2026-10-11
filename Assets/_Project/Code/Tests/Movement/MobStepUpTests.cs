@@ -12,7 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Моб всходит на ступень сам и плавно, но не на стену выше ступени и не под низкий потолок.</summary>
     [TestFixture]
     public sealed class MobStepUpTests
     {

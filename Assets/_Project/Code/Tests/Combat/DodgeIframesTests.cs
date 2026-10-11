@@ -11,11 +11,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Кадры рывка — статус, который вешает система рывка в тик их начала.</summary>
-    /// <remarks>
-    /// Рывок на тике 10 защищает с 11 по 17 включительно (<c>IframeStartTick</c> 1, конец 8).
-    /// Срок выводится из статуса, а не из состояния игрока, поэтому владелец его не предсказывает.
-    /// </remarks>
+    /// <remarks>Рывок на тике 10 защищает с 11 по 17 включительно (<c>IframeStartTick</c> 1, конец 8).</remarks>
     [TestFixture]
     public sealed class DodgeIframesTests
     {
@@ -64,7 +60,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>Статус ложится один раз: команда того же тика, пришедшая повторно, его не продлевает.</remarks>
         [Test]
         public void DodgeIframes_RepeatedCommandOfTheStartTick_DoesNotExtendThem()
         {

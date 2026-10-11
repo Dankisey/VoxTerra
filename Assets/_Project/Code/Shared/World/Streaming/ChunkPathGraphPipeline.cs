@@ -7,19 +7,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>
-    /// Половина конвейера, которая строит граф связности для чанков вокруг серверных центров.
-    /// </summary>
-    /// <remarks>
-    /// <b>Задание никогда не ждут.</b> <c>Complete()</c> зовётся только после <c>IsCompleted</c>.
-    ///
-    /// Чанк строится, только когда прогружены все двадцать шесть соседей: переходы ищутся через границу,
-    /// а нерезидентный сосед отвечает камнем, и переход в него потерялся бы. Поэтому крайнее кольцо
-    /// серверного радиуса без графа — поиск пути там идёт без него.
-    ///
-    /// Пока бежит задание, хранилище менять нельзя: <see cref="RunningJobCount"/> входит в условие
-    /// безопасной правки у <see cref="WorldService"/>, а занятый чанк не выгружается.
-    /// </remarks>
+    /// <summary>Строит граф связности для чанков вокруг серверных центров.</summary>
     public sealed class ChunkPathGraphPipeline : IDisposable
     {
         private readonly ChunkStore _store;
@@ -76,7 +64,6 @@ namespace _Project.Code.Shared.World.Streaming
             }
         }
 
-        /// <summary>Кладёт в граф постройки законченных заданий; ненужные больше чанки выбрасываются.</summary>
         public void CollectFinished()
         {
             for (int index = _runningBuilds.Count - 1; index >= 0; index--)
@@ -126,7 +113,6 @@ namespace _Project.Code.Shared.World.Streaming
             _queue.RemoveRange(keptCount, _queue.Count - keptCount);
         }
 
-        /// <summary>Чанк выгружен: его области и переходы уходят из графа.</summary>
         public void Forget(int3 chunkCoordinate)
         {
             _graph.Remove(chunkCoordinate);

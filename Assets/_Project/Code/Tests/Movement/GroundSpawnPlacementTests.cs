@@ -5,7 +5,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Начальное размещение проверяет всю форму и известную опору, а не одну колонку рельефа.</summary>
     [TestFixture]
     public sealed class GroundSpawnPlacementTests
     {

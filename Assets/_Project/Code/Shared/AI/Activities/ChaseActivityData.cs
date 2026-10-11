@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <summary>Бежит к врагу; потеряв его из виду — к месту, где видело последний раз.</summary>
     [Serializable]
     [InspectorNameForType("Chase", "Runs to the enemy, or to the place it saw the enemy last.")]
     public sealed class ChaseActivityData : MobActivityData

@@ -5,11 +5,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <summary>Фазы действия, общие для игрока и моба: старт, смена фазы, конец, прерывание и смерть.</summary>
-    /// <remarks>
-    /// Машина не решает, что начать и когда, — это дело того, кто её зовёт. У игрока это буфер
-    /// ввода, стамина и связка (<c>PlayerCombatActions</c>), у моба — его поведение.
-    /// </remarks>
     public static class CombatActionStateMachine
     {
         private const ushort NO_DEFINITION = 0;
@@ -19,7 +14,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         public static CombatActionState Idle => default(CombatActionState);
 
-        /// <summary>Можно ли начать новое действие с чистого листа, никого не отменяя.</summary>
         public static bool CanStartAction(CombatActionState action)
         {
             bool hasNoAction = action.ActionId == (ushort)CombatActionId.None;
@@ -44,7 +38,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return tick + 1u >= action.PhaseEndsAtTick;
         }
 
-        /// <summary>Новое действие с первой фазой; номер запуска растёт.</summary>
         public static CombatActionState Started(
             CombatActionState action,
             CombatActionId actionId,
@@ -65,8 +58,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        /// <summary>Новое боевое действие по его definition: с замаха, а если оно копит заряд — с натяжения.</summary>
-        /// <remarks>Натяжение заменяет замах и срока не имеет: его кончает отпускание (<see cref="AdvanceCharge"/>).</remarks>
         public static CombatActionState StartedAction(
             CombatActionState action,
             CombatActionId actionId,
@@ -82,7 +73,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return started.WithDefinitionId(definition.Id);
         }
 
-        /// <summary>Какое боевое действие идёт: по номеру его определение находит любой.</summary>
         public static CombatActionState WithDefinitionId(this CombatActionState action, ushort definitionId)
         {
             action.DefinitionId = definitionId;
@@ -120,8 +110,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return action;
         }
 
-        /// <summary>Замах, активная фаза, отход — и конец действия.</summary>
-        /// <remarks>Выпуск — активная фаза действия с зарядом и идёт так же.</remarks>
         public static CombatActionState AdvanceStrike(CombatActionState action, uint tick, int activeTicks, int recoveryTicks)
         {
             if (IsPhaseOver(action, tick) == false)
@@ -141,7 +129,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        /// <summary>Фазы боевого действия по его definition: замах, активная фаза, отход, фиксация — и конец.</summary>
         /// <remarks>Фиксации с нулём тиков нет: такое действие кончается отходом.</remarks>
         public static CombatActionState AdvanceAction(CombatActionState action, uint tick, CombatActionDefinition definition)
         {
@@ -157,7 +144,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return AdvanceStrike(action, tick, definition.ActiveTicks, definition.RecoveryTicks);
         }
 
-        /// <summary>Заряд действия: пока кнопку держат — натяжение, на полном заряде удержание; отпустили — правила отпускания.</summary>
         /// <remarks>
         /// Отпускание решается в тике, когда кнопку отпустили, и фаза, в которую оно переводит,
         /// начинается в этом же тике: слабый заряд отменяет действие целиком, иначе действие идёт
@@ -183,7 +169,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return Released(action, tick, definition, chargeTicks);
         }
 
-        /// <summary>Снимает прерывание, когда его срок вышел.</summary>
         public static CombatActionState AdvanceStagger(CombatActionState action, uint tick)
         {
             bool isStaggerOver = IsStaggered(action) && IsPhaseOver(action, tick);
@@ -191,7 +176,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return isStaggerOver ? Ended(action) : action;
         }
 
-        /// <summary>Действие кончилось своим чередом: покой, и помнится только номер запуска.</summary>
         public static CombatActionState Ended(CombatActionState action)
         {
             return new CombatActionState
@@ -200,7 +184,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             };
         }
 
-        /// <summary>Действие оборвано до конца, и новое можно начать сразу.</summary>
         /// <remarks>
         /// Прежний запуск, курс и заявленный тик остаются: по ним отображение узнаёт, какую позу
         /// оборвали, и гасит её, а не бросает на одном кадре.
@@ -210,7 +193,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return Interrupted(action, CombatActionPhase.Neutral, tick, tick);
         }
 
-        /// <summary>Действие оборвано, и до конца срока новое начать нельзя.</summary>
         /// <remarks>Повторное прерывание срок не укорачивает: выигрывает более позднее окончание.</remarks>
         public static CombatActionState Staggered(CombatActionState action, uint tick, int durationTicks)
         {

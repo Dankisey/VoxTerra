@@ -6,10 +6,6 @@ using Zenject;
 namespace _Project.Code.Client.Features.Input
 {
     /// <summary>F2 / Shift+F2 — волколак / мышь; F1 / Shift+F1 — стая. Ctrl+F1 / Ctrl+Shift+F1 — стрелок / стая стрелков.</summary>
-    /// <remarks>
-    /// Клиент только просит: сущность создаёт
-    /// сервер, и до всех она доезжает обычным спавном сетевого объекта.
-    /// </remarks>
     public sealed class MobDebugKeys : ITickable
     {
         private readonly NetworkManager _network;

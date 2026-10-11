@@ -41,7 +41,6 @@ namespace _Project.Code.Client.Presentation.Combat
             ShowAmount(amount);
         }
 
-        /// <summary>Попадание, которое показывает цифра: по нему её находит поправка от сервера.</summary>
         public CombatFeedbackKey Key { get; }
 
         public void ShowAmount(float amount)

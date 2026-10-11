@@ -33,9 +33,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
     /// <summary>Находит персонажа, которого шар снаряда касается раньше всех на отрезке подшага.</summary>
     /// <remarks>
     /// Цели приходят уже отсортированными по <c>NetworkId</c>: при равном касании побеждает меньший, и выбор
-    /// один и тот же на сервере и в повторе. Неуязвимую цель снаряд пролетает насквозь в любом пути —
-    /// и в живом полёте, и в догоне: «неуязвима ли» отвечает один <see cref="CombatInvulnerability"/>,
-    /// а в истории лежит его же ответ.
+    /// один и тот же на сервере и в повторе.
     /// </remarks>
     public sealed class ProjectileTargetFinder
     {
@@ -51,7 +49,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             _definitions = definitions;
         }
 
-        /// <summary>Цель по её нынешнему положению.</summary>
         public bool TryFindAtPresent(
             float3 start,
             float3 end,
@@ -65,7 +62,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return TryFind(start, end, radius, sourceNetworkId, targets, null, tick, out hit);
         }
 
-        /// <summary>Цель по её позе в прошлом тике — для снаряда, догоняющего тик выпуска.</summary>
         /// <remarks>
         /// Без истории (в тестах) берётся нынешнее положение. С историей цель, мёртвая
         /// или неуязвимая в тот тик, не задевается вовсе.

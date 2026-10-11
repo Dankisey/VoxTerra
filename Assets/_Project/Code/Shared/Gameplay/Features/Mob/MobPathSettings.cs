@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Как вид существа выбирает дорогу: куда он может пройти и чего избегает.</summary>
     /// <remarks>
     /// Отдельный ассет, а не поля вида: одни и те же правила годятся многим видам — все наземные звери
     /// обходят воду одинаково. Габариты и ступень берутся из вида: путь обязан совпадать с движением.
@@ -52,7 +51,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Extra cost of every dry block right next to water, in meters of flat walking. A negative value means the creature keeps away from the shore.")]
         [SerializeField] private float _waterEdgeCost = DEFAULT_WATER_EDGE_COST;
 
-        /// <summary>Задаёт сход, прыжок и вскарабкивание в блоках. Только для авторинга и тестов.</summary>
         public void ApplyMovesForAuthoring(int fallBlocks, int jumpBlocks, int climbBlocks)
         {
             _fallBlocks = fallBlocks;
@@ -60,13 +58,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _climbBlocks = climbBlocks;
         }
 
-        /// <summary>Задаёт высоту прыжка на уступ в блоках. Только для авторинга и тестов.</summary>
         public void ApplyJumpUpBlocksForAuthoring(int jumpUpBlocks)
         {
             _jumpUpBlocks = jumpUpBlocks;
         }
 
-        /// <summary>Задаёт все надбавки. Только для авторинга и тестов.</summary>
         public void ApplyCostsForAuthoring(PathCosts costs)
         {
             _stepUpCost = costs.StepUp;
@@ -77,7 +73,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _waterEdgeCost = costs.WaterEdge;
         }
 
-        /// <summary>Правила пути для тела с этими габаритами и ступенью.</summary>
         public PathAgent ToAgent(float radius, float height, float stepHeight)
         {
             return new PathAgent

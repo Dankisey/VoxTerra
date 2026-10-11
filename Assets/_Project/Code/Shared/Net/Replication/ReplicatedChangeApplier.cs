@@ -5,17 +5,11 @@ using Entitas;
 namespace _Project.Code.Shared.Net.Replication
 {
     /// <summary>Кладёт пакет репликации в компоненты зеркала.</summary>
-    /// <remarks>
-    /// После этого зеркало — обычная сущность: отображение и косметика читают его компоненты
-    /// теми же функциями, что и сервер свои, и про пакет не знают ничего. Компоненты, которые
-    /// у своего персонажа ведёт предсказание, пропускаются: их правит сверка, а свежее серверное
-    /// значение поверх предсказанного дёргало бы персонажа.
-    /// </remarks>
+    /// <remarks>Предсказываемые компоненты своего персонажа пропускаются: серверное значение поверх предсказанного дёргало бы его.</remarks>
     public static class ReplicatedChangeApplier
     {
         private static readonly int[] _nothingSkipped = Array.Empty<int>();
 
-        /// <summary>Для зеркала, у которого все реплицируемые компоненты ведёт сервер.</summary>
         public static IReadOnlyList<int> NothingSkipped => _nothingSkipped;
 
         /// <param name="skipped">Номера компонентов, которые у этой сущности ведёт кто-то другой.</param>

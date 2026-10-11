@@ -19,11 +19,7 @@ using Object = UnityEngine.Object;
 namespace _Project.Code.Server.Features.Players
 {
     /// <summary>Создаёт и уничтожает игрока на сервере: сущность симуляции и её сетевой объект.</summary>
-    /// <remarks>
-    /// Состав компонентов обязан совпадать с тем, чего ждут группы систем: сущность без нужного
-    /// компонента молча не попадёт в группу. Объект спавнится с владельцем — иначе клиент
-    /// не сможет присылать за него ввод.
-    /// </remarks>
+    /// <remarks>Объект спавнится с владельцем — иначе клиент не сможет присылать за него ввод.</remarks>
     public sealed class PlayerFactory
     {
         private const bool PVP_ENABLED_ON_SPAWN = false;

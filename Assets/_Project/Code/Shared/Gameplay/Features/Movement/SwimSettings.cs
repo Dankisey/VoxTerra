@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Числа плавания. Сервер и клиент читают один ассет.</summary>
     /// <remarks>
     /// Глубины — доли высоты тела: у мобов рост разный, а вода должна держать каждого одинаково.
     /// Скорость в воде здесь не живёт: это стат <c>SwimSpeedShare</c>, его меняют маунты и эффекты.

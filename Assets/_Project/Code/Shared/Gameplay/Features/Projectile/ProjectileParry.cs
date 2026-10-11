@@ -70,11 +70,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             projectile.Destroy();
         }
 
-        /// <remarks>
-        /// То же правило вылета, что у любого снаряда: из контакта прямо в проверенную
-        /// точку прицела защитника, дальше обычная тяжесть, без подъёма на дугу. Луч ограничен тем, сколько стрела
-        /// ещё пролетит за остаток срока.
-        /// </remarks>
         private float3 ReflectedVelocityOf(GameEntity projectile, GameEntity target, ProjectileDefinition definition, uint tick)
         {
             float speed = math.length(projectile.velocity.Value) * definition.ParrySpeedShare;

@@ -11,7 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Плавание моба меняет одну форму для попаданий, истории и клиентского зеркала.</summary>
     [TestFixture]
     public sealed class MobSwimmingHitboxTests
     {

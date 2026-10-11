@@ -15,7 +15,6 @@ namespace _Project.Code.Client.Presentation.Combat
         public BowMotionData Motion => _motion;
         public override bool HasMotion => _motion != null && _motion.IsFilled;
 
-        /// <summary>Собирает выстрел в памяти — для авторинга и тестов.</summary>
         public static BowAnimation Create(BowMotionData motion)
         {
             BowAnimation animation = CreateInstance<BowAnimation>();

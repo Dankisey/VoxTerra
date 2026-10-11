@@ -6,8 +6,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
     /// <summary>Вертикаль тела: разрешённый полёт к заданной высоте, подъём на ступень, плавание либо обычная гравитация.</summary>
     /// <remarks>
-    /// Группа требует <c>CapsuleShape</c>, то есть тело, а не просто скорость: без этого
-    /// в неё попадала стрела и падала с двойной гравитацией — своей и этой.
+    /// Группа требует <c>CapsuleShape</c>, то есть тело, а не просто скорость: иначе в неё попала бы
+    /// стрела и падала с двойной гравитацией — своей и этой.
     /// </remarks>
     public sealed class ApplyGravitySystem : IteratingSystem
     {

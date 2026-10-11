@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Повторяемые лагеря, независимость от порядка загрузки и полная идентичность места появления.</summary>
     [TestFixture]
     public sealed class MobSpawnLayoutTests
     {

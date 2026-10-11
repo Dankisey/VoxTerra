@@ -4,11 +4,9 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats.Systems
 {
-    /// <summary>Собирает модификаторы статов заново из длящихся эффектов висящих статусов.</summary>
     /// <remarks>
     /// Модификатор своей жизни не имеет: он лежит в статусе и уходит вместе с ним, поэтому набор
-    /// пересобирается целиком, а не правится по одному. Сила учитывает стаки статуса
-    /// (<see cref="LastingEffectStackScaler"/>). Флаг пересчёта снимает резолвер ниже.
+    /// пересобирается целиком, а не правится по одному. Флаг пересчёта снимает резолвер ниже.
     /// </remarks>
     public sealed class RebuildStatModifiersSystem : IteratingSystem
     {

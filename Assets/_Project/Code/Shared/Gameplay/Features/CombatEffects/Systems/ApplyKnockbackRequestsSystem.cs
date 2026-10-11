@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems
 {
-    /// <summary>Складывает толчки тика в отложенный импульс цели.</summary>
     /// <remarks>Не в скорость: шаг владельца пересчитывает её каждый тик и стёр бы толчок.</remarks>
     public sealed class ApplyKnockbackRequestsSystem : IteratingSystem
     {

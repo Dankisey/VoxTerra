@@ -9,7 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Поток действует на коротких подшагах; обычный полёт и догон используют одну физику.</summary>
     [TestFixture]
     public sealed class ProjectileAirflowTests
     {

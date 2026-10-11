@@ -4,7 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Кладёт в сущность то, что приехало синхронизируемыми полями моста.</summary>
     /// <remarks>
     /// Серверная сущность всё это уже получила от фабрики, и повторная запись ничего не меняет;
     /// зеркало клиента создаётся раньше, чем приезжают поля, и получает их только отсюда.
@@ -46,7 +45,6 @@ namespace _Project.Code.Shared.Net
             entity.ReplaceAbilityLoadout(loadout.FirstId, loadout.SecondId, loadout.ThirdId);
         }
 
-        /// <remarks>До приезда габаритов высота нулевая, и класть такую коробку в сущность нельзя.</remarks>
         public static void WriteBodyIfArrived(GameEntity entity, MovementBody body)
         {
             bool isBodyMissing = body.Height <= 0f;

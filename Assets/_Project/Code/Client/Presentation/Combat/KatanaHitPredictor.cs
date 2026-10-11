@@ -15,11 +15,7 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Находит, по кому сейчас попадает катана владельца, той же геометрией, что и сервер.</summary>
     /// <remarks>
-    /// Сам ничего не показывает: попадания и отбитые удары складывает в списки, а рисует их
-    /// сервис попаданий. Одна цель задевается одной инструкцией одного запуска действия один раз.
-    /// Когда бьёт удар и какой фигурой, говорят инструкции его боевого действия — те же, по которым
-    /// эффекты выпускает сервер (<see cref="ActionTriggerClock"/>). Предсказываются только удары оружия:
-    /// сервер помечает предсказанными только их (<c>CombatActionSource</c>).
+    /// Предсказываются только удары оружия: сервер помечает предсказанными только их (<c>CombatActionSource</c>).
     /// </remarks>
     public sealed class KatanaHitPredictor
     {
@@ -113,7 +109,6 @@ namespace _Project.Code.Client.Presentation.Combat
             _alreadyHitTargets.Clear();
         }
 
-        /// <summary>Режет ли инструкция объёмом удара в этот тик, и каким объёмом.</summary>
         private static bool TryGetCutAt(
             CombatActionDefinition strike,
             ActionInstructionData instruction,
@@ -180,11 +175,7 @@ namespace _Project.Code.Client.Presentation.Combat
             AddDamageHits(strike, target, targetEntity, hit, hits);
         }
 
-        /// <remarks>
-        /// Проверки — те же функции, что режут урон на сервере, по компонентам цели: у клиента их
-        /// кладёт в зеркало репликатор, у хоста это серверная сущность. Существо PvP не касается.
-        /// Парирование не отказ, а другое событие, поэтому оно ниже.
-        /// </remarks>
+        /// <remarks>Парирование не отказ, а другое событие, поэтому проверяется позже.</remarks>
         private bool CanDamage(GameEntity source, GameEntity target, uint tick)
         {
             bool areBothStanding = LivingEntityFinder.IsLiving(source) && LivingEntityFinder.IsLiving(target);
@@ -224,10 +215,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return CombatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
         }
 
-        /// <remarks>
-        /// Множители урона — статы обеих сторон. На хосте они в серверных сущностях, у клиента
-        /// их привозит в зеркала репликатор; спрашивает их одна функция.
-        /// </remarks>
         private void AddDamageHits(
             StrikeContext strike,
             ICombatantView target,
@@ -307,7 +294,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return hasDirection ? (Vector3)math.normalize(direction) : Vector3.forward;
         }
 
-        /// <summary>Всё, что нужно знать о текущем шаге удара, чтобы судить одну цель.</summary>
         private readonly struct StrikeContext
         {
             public readonly CharacterView Owner;

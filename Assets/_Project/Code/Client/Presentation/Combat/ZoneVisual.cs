@@ -70,7 +70,6 @@ namespace _Project.Code.Client.Presentation.Combat
             _propMesh = propMesh;
         }
 
-        /// <summary>Ключ поиска: сообщение приносит номер зоны, а не ссылку.</summary>
         public ushort ZoneId => CombatDefinition.IdOf(_zone);
 
         public string Name => _name;
@@ -82,7 +81,6 @@ namespace _Project.Code.Client.Presentation.Combat
         public float RiseMetersPerSecond => _riseMetersPerSecond;
         public float FadeShare => _fadeShare;
 
-        /// <summary>Предмет в середине области — у ловушки её шайба.</summary>
         /// <remarks>Принадлежит области, а не снаряду: снаряд к этому моменту уже уничтожен, а шайба лежит, пока жива зона.</remarks>
         public Mesh PropMesh => _propMesh;
     }

@@ -2,7 +2,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Блокирует урон между игроками без взаимного PvP или внутри одной команды.</summary>
     public sealed class FilterDamageByPvPSystem : IteratingSystem
     {
         private readonly GameContext _game;

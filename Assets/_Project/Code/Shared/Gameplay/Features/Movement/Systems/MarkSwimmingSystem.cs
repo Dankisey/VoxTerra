@@ -3,11 +3,7 @@ using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>Отмечает плывущих: вид умеет плавать, и воды над ступнями больше доли высоты тела.</summary>
-    /// <remarks>
-    /// Идёт после всех, кто двигает тело, как <see cref="MarkGroundedSystem"/>. Неплавающий вид
-    /// флага не получает: в глубокой воде он идёт по дну. Игрока отмечает его шаг.
-    /// </remarks>
+    /// <remarks>Идёт после всех, кто двигает тело, как <see cref="MarkGroundedSystem"/>. Игрока отмечает его шаг.</remarks>
     public sealed class MarkSwimmingSystem : IteratingSystem
     {
         private readonly IWorld _world;

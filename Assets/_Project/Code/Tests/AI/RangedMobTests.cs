@@ -14,7 +14,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Стрелок держит дистанцию, ведёт живую цель при натяжении и выпускает общий серверный снаряд.</summary>
     [TestFixture]
     public sealed class RangedMobTests
     {

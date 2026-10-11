@@ -9,9 +9,8 @@ namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>Прижимает лазающего игрока к стене и переставляет его кисти и стопы по пройденному пути.</summary>
     /// <remarks>
-    /// Снимаемый слой поверх обычной позы, как посадка при прерывании: перед кадром кости возвращаются,
-    /// поэтому добавка не копится. Корень, форма и игровое положение от позы не меняются — лазание
-    /// целиком считает симуляция, слой лишь читает её состояние.
+    /// Снимаемый слой поверх обычной позы: перед кадром кости возвращаются, поэтому добавка не копится.
+    /// Лазание целиком считает симуляция, слой лишь читает её состояние.
     /// </remarks>
     public sealed class CharacterClimbPose
     {
@@ -56,10 +55,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Зазор между левой и правой конечностью в самой близкой точке хода вбок, в метрах.</summary>
         private const float NO_CROSS_GAP = 0.05f;
 
-        /// <summary>Ближе этого левая и правая стопы не сходятся, в метрах: в вогнутом углу их лучи сходятся к ребру.</summary>
+        /// <summary>В вогнутом углу лучи стоп сходятся к ребру.</summary>
         private const float MIN_FEET_GAP = 0.3f;
 
-        /// <summary>Ближе этого левая и правая кисти не сходятся, в метрах.</summary>
         private const float MIN_HANDS_GAP = 0.35f;
 
         /// <summary>Во сколько длин конечности опора ещё держится; дальше конечность её отпускает и перехватывается.</summary>
@@ -80,7 +78,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Сколько раз делить пополам наклон, подбирая самый сильный, при котором кисти ещё держатся.</summary>
         private const int LEAN_SEARCH_STEPS = 5;
 
-        /// <summary>Допуск, с которым кисть считается дотянувшейся до опоры, в метрах.</summary>
         private const float REACH_TOLERANCE = 0.02f;
 
         /// <summary>С какой доли выхода из-под карниза тело можно подбросить к кромке: раньше голова зашла бы в него.</summary>
@@ -119,7 +116,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly ClimbHold[] _holds = new ClimbHold[LIMB_COUNT];
         private readonly bool[] _hasHolds = new bool[LIMB_COUNT];
 
-        /// <summary>Откуда конечность ушла на перехват.</summary>
         private readonly ClimbHold[] _swingStarts = new ClimbHold[LIMB_COUNT];
         private readonly bool[] _hasSwingStarts = new bool[LIMB_COUNT];
 
@@ -969,7 +965,7 @@ namespace _Project.Code.Client.Presentation.Characters
             public readonly float Radius;
             public readonly float Height;
 
-            /// <summary>Как далеко кисть может быть от плеча, в метрах: видимых рук нет, и она тянется дальше кости.</summary>
+            /// <summary>Как далеко кисть может быть от плеча: дальше кости.</summary>
             public readonly float HandReach;
 
             public readonly IWorld World;

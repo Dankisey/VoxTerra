@@ -3,13 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Полёт раскрытого планера за тик: нос, крен, скорость вдоль пути и поворот.</summary>
-    /// <remarks>
-    /// Модель энергии, как у планера Cube World: пике разгоняет, подъём носа гасит скорость и поднимает тело,
-    /// а ниже скорости сваливания нос опускается сам. Поверх пути тело снижается всегда, поэтому без потока
-    /// планер только теряет высоту. Поворот координированный: крен поворачивает тем круче, чем медленнее планер,
-    /// и стоит скорости — нос задирается, чтобы повернуть. Статика — общая чистая формула для шага владельца и сервера.
-    /// </remarks>
+    /// <remarks>Статика — общая чистая формула для шага владельца и сервера.</remarks>
     public static class GlideStep
     {
         /// <summary>Ниже этой скорости поворот не считается делением: медленный планер иначе крутился бы на месте.</summary>
@@ -52,7 +46,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return glide;
         }
 
-        /// <summary>Поток поднимает планер: подъём растёт к скорости потока, вне потока гаснет с тем же ускорением.</summary>
         public static GlideState WithWind(GlideState glide, bool isInUpdraft, GlideSettings settings)
         {
             float wantedLift = isInUpdraft ? settings.UpdraftRiseSpeed : 0f;
@@ -71,7 +64,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return limitedRate * SimulationTime.TICK_DELTA;
         }
 
-        /// <summary>Скорость тела: вдоль пути по курсу и наклону, постоянное снижение и подъём потока.</summary>
         public static float3 VelocityOf(GlideState glide, float yaw, GlideSettings settings)
         {
             float3 path = PathDirectionOf(glide.Pitch, yaw);

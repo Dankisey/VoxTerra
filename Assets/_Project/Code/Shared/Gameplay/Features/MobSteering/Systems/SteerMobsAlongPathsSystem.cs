@@ -9,19 +9,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
 {
-    /// <summary>Ведёт существо к точке, которую выбрало поведение: просит путь, идёт по его точкам, прыгает, тормозит у цели.</summary>
     /// <remarks>
-    /// Единственный владелец <c>Direction</c> существа и флага <c>MobArrived</c>. Длина направления меньше
-    /// единицы — доля скорости: движение умножает её на <c>MoveSpeed</c>. Доля набирается разгоном вида и спадает
-    /// за дистанцию торможения; дошедшее существо трогается снова, только когда цель ушла дальше зазора, —
-    /// иначе оно дёргалось бы у медленной цели.
-    /// Путь просится заново, когда цель отошла от конца пути, существо застряло или пути ещё нет, —
-    /// но не чаще заданного: поиск пути — самое дорогое, что делает существо.
-    /// Стоит после поиска путей: путь, найденный в этом тике, ведёт существо уже сейчас.
+    /// Длина направления меньше единицы — доля скорости: движение умножает её на <c>MoveSpeed</c>.
+    /// Путь просится не чаще заданного периода: поиск пути — самое дорогое, что делает существо.
     /// </remarks>
     public sealed class SteerMobsAlongPathsSystem : IteratingSystem
     {
-        /// <summary>Ближе этого по горизонтали точка пути считается пройденной, метры.</summary>
         private const float WAYPOINT_REACH = 0.35f;
         private const float PARTIAL_FLIGHT_END_REACH = 0.01f;
 
@@ -29,8 +22,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         private const float TAKEOFF_REACH = 0.4f;
 
         /// <summary>
-        /// Разница высот, при которой наземное существо ещё «на уровне» точки или цели: меньше ступени-уступа в блок
-        /// с запасом. При допуске в 2 м волк под игроком на уступе в 2 блока считал бы себя пришедшим и не прыгал.
+        /// Меньше уступа в блок: при большем допуске волк под игроком на уступе считал бы себя пришедшим и не прыгал.
         /// </summary>
         private const float GROUND_LEVEL_HEIGHT = 0.9f;
 
@@ -169,7 +161,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             wantedShare = goal.SpeedShare * goalShare;
         }
 
-        /// <summary>Направление к следующей точке пути; пути нет или он кончился, не дойдя, — стоять.</summary>
         /// <param name="needsRunUp">Впереди прыжок, а существо ещё не приземлилось после него: тормозить нельзя.</param>
         private bool TryHeadingAlongPath(
             GameEntity mob,
@@ -258,10 +249,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         }
 
         /// <remarks>
-        /// Точка засчитывается ближе <see cref="WAYPOINT_REACH"/>, а у поворота за угол между боком волка и стеной
-        /// всего 5 см: срезав поворот, он упрётся в угол боком и поползёт вдоль стены почти поперёк хода, а новый путь
-        /// начнётся с той же клетки. Пока прямая к следующей точке задевает блок, существо идёт
-        /// к середине пройденной: прямую от неё проверил путь.
+        /// Пока прямая к следующей точке задевает блок, существо идёт к середине пройденной: прямую от неё проверил
+        /// путь. Срезав поворот, волк упёрся бы в угол боком — между его боком и стеной всего 5 см.
         /// </remarks>
         private float3 AimAlongPath(GameEntity mob, MobSpeciesDefinition species, PathWaypoint[] waypoints, int index)
         {
@@ -338,10 +327,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         }
 
         /// <remarks>
-        /// Вертикальный ход полёта начинается и кончается над одной точкой; личная дистанция держит соседей дальше
-        /// 0.35 м от неё, и иначе к врагу спускалась бы одна мышь из стаи. У вертикали точку засчитывает
-        /// радиус личной дистанции, если собственный вертикальный ход тела свободен с зазором над землёй. Угол стены
-        /// так не срезается: вертикаль проверена из места тела, горизонталь после неё проверяет <see cref="AimAlongPath"/>.
+        /// Личная дистанция держит соседей дальше 0.35 м от общей точки вертикали, и иначе к врагу спускалась бы
+        /// одна мышь из стаи. Угол стены так не срезается: горизонталь после вертикали проверяет <see cref="AimAlongPath"/>.
         /// </remarks>
         private bool IsBesideVerticalLeg(GameEntity mob, MobSpeciesDefinition species, PathWaypoint[] waypoints, int index, float flatDistance)
         {
@@ -362,11 +349,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         }
 
         /// <remarks>
-        /// Вертикаль стоит над XZ старта пути, а личная дистанция и капсулы сдвигают тело на сантиметры: нормированный
-        /// остаток разворачивал бы корпус каждый тик, и мышь крутилась бы на спуске и подъёме. Ближе
-        /// <see cref="WAYPOINT_REACH"/> при свободном ходе из места тела меняется только высота; корпус держит курс
-        /// или смотрит на <c>MobLookGoal</c>. Дальше тело подлетает к вертикали ровным курсом: стоя у колонки соседней
-        /// клетки, оно иначе начинало бы каждый новый путь с отхода назад и не поднималось на уступ при частых поисках.
+        /// Личная дистанция и капсулы сдвигают тело с вертикали на сантиметры: нормированный остаток разворачивал бы
+        /// корпус каждый тик. Поэтому ближе <see cref="WAYPOINT_REACH"/> при свободном ходе меняется только высота.
         /// </remarks>
         private bool IsOverVerticalLeg(GameEntity mob, MobSpeciesDefinition species, PathWaypoint[] waypoints, int index)
         {
@@ -407,10 +391,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         }
 
         /// <remarks>
-        /// Прыжок — из середины клетки перед разрывом или уступом: с неё путь мерил дальность и высоту, с неё их
-        /// проверяют тесты прыжка.
-        /// Прыжок — только с высоты отрыва. Тело стоит на краю уступа, свесив середину
-        /// над клеткой отрыва: по горизонтали он ещё «у отрыва» и прыгнул бы с уступа снова.
+        /// Прыжок — из середины клетки перед разрывом: с неё путь мерил дальность и высоту. И только с высоты отрыва:
+        /// тело на краю уступа над клеткой отрыва по горизонтали ещё «у отрыва» и прыгнуло бы снова.
         /// </remarks>
         private static void JumpIfAtTakeoff(GameEntity mob, PathWaypoint[] waypoints, int index)
         {
@@ -444,7 +426,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
             return isOnTakeoffLevel || mob.isGrounded == false;
         }
 
-        /// <summary>Просит путь, если его нет, цель ушла от конца пути или существо застряло, — но не чаще периода.</summary>
         private void RequestPathIfNeeded(GameEntity mob, MobSpeciesDefinition species, MobMoveGoalComponent goal, uint tick, ref MobSteeringComponent steering)
         {
             if (mob.hasFindPathSelfRequest || mob.hasPathAgent == false)

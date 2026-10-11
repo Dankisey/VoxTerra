@@ -37,7 +37,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private CombatCatalog _combatCatalog;
         private IWorld _world;
 
-        /// <summary>Отдаёт компоненту персонажа, который он рисует. Зовёт реестр при создании.</summary>
+        /// <summary>Зовёт реестр при создании.</summary>
         public void Bind(CharacterView character, CharacterAnimationSettings settings, CombatCatalog combatCatalog, IWorld world)
         {
             _character = character;
@@ -61,10 +61,8 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <remarks>
-        /// Таз и шар достижимости вокруг него — главные числа новой постановки: оба
-        /// ограничения ног считаются от этой точки. Стопа, прижатая к поверхности шара,
-        /// означает, что тело едет быстрее, чем ноги успевают переставляться, — и это видно
-        /// сразу, без лога.
+        /// Оба ограничения ног считаются от таза. Стопа, прижатая к поверхности шара достижимости, значит, что
+        /// тело едет быстрее, чем ноги успевают переставляться.
         /// </remarks>
         private void DrawHip()
         {
@@ -77,11 +75,7 @@ namespace _Project.Code.Client.Presentation.Characters
             Gizmos.DrawLine(hip, _character.Feet.RightFoot);
         }
 
-        /// <remarks>
-        /// Коробка рисуется от <b>ступней</b>, а не от центра: позиция сущности — это точка
-        /// опоры, и на этом стоит вся проверка земли. Нарисовать её от центра значило бы
-        /// показывать не то, чем считает симуляция.
-        /// </remarks>
+        /// <remarks>Коробка рисуется от ступней, а не от центра: позиция сущности — точка опоры.</remarks>
         private void DrawCollisionBox()
         {
             MovementBody shape = _character.Shape;
@@ -209,11 +203,7 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        /// <remarks>
-        /// Три вещи на одну стопу: дом — куда её тянет тело, щуп — где она искала опору,
-        /// и сама точка постановки. Отъехавшая от дома дальше предела стопа видна сразу,
-        /// а цвет отвечает на «она стоит или летит».
-        /// </remarks>
+        /// <remarks>Дом — куда стопу тянет тело, щуп — где она искала опору; цвет — стоит она или летит.</remarks>
         private void DrawFoot(Vector3 home, Vector3 foot, bool isPlanted)
         {
             Gizmos.color = HomeColor;

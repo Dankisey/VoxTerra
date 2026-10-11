@@ -10,11 +10,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Собирает владельцу снаряды, которые он видит до ответа сервера: стрелу, нож, дротик.</summary>
     /// <remarks>
-    /// Вылет считает тот же <see cref="ProjectileLaunch"/>, что и у сервера, из той же команды,
-    /// а ключ — тот же <see cref="ProjectilePredictionKey"/>, поэтому серверное сообщение находит
-    /// показанный снаряд и не уводит его на другую траекторию. Одно действие строится один раз:
+    /// Вылет и ключ считаются той же формулой, что у сервера, из той же команды: серверное сообщение
+    /// находит показанный снаряд и не уводит его на другую траекторию. Одно действие строится один раз:
     /// переигрывание его второй раз не покажет.
     /// </remarks>
     internal sealed class PredictedProjectileBuilder
@@ -54,9 +52,8 @@ namespace _Project.Code.Shared.Net
         }
 
         /// <remarks>
-        /// Снаряды тех инструкций, что срабатывают в тик этой команды — тот же момент, в который
-        /// сервер их выпускает (<see cref="ActionTriggerClock"/>); у лука это тик отпускания. Номер
-        /// снаряда в действии — его место среди снарядов этих инструкций в порядке их эффектов, как у сервера.
+        /// Номер снаряда в действии — его место среди снарядов срабатывающих инструкций в порядке их эффектов,
+        /// как у сервера: по нему серверный ключ совпадает с предсказанным.
         /// </remarks>
         private static void AddFiringProjectiles(
             CombatActionDefinition action,
@@ -100,7 +97,6 @@ namespace _Project.Code.Shared.Net
             }
         }
 
-        /// <remarks>Скорость и сила — из заряда, с которым отпустили: та же формула, что у сервера.</remarks>
         private static ProjectileVisualMessage ChargedShotOf(
             ChargedShotCombatEffectData shot,
             int ordinal,
@@ -180,7 +176,6 @@ namespace _Project.Code.Shared.Net
             );
         }
 
-        /// <summary>Один снаряд инструкции: откуда её прицел, что летит и каким по счёту.</summary>
         private readonly struct ProjectileShot
         {
             public readonly CombatTargetingData Targeting;

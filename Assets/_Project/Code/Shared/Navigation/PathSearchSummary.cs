@@ -12,10 +12,8 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Путь вышел на след вожака и дальше идёт по нему.</summary>
         public bool JoinsTrail;
 
-        /// <summary>Что ответил граф связности.</summary>
         public PathGraphAnswer GraphAnswer;
 
-        /// <summary>Сколько областей просмотрел поиск по графу.</summary>
         public int VisitedRegions;
     }
 }

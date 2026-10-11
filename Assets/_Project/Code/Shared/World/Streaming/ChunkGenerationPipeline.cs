@@ -6,15 +6,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>
-    /// Половина конвейера, которая генерирует недостающие чанки и кладёт результат в хранилище.
-    /// </summary>
     /// <remarks>
-    /// <b>Задание никогда не ждут.</b> <c>Complete()</c> зовётся только после того, как
-    /// <c>IsCompleted</c> сказал «готово»: вызов на бегущем задании блокирует главный поток.
-    ///
-    /// Готовый результат лежит в буфере до <see cref="StoreFinished"/>, а когда его звать,
-    /// решает владелец конвейера: хранилище правится только пока не бежит ни одного мешера.
+    /// Готовый результат лежит в буфере до <see cref="StoreFinished"/>, а когда его звать, решает владелец
+    /// конвейера: хранилище правится только пока не бежит ни одного мешера.
     /// </remarks>
     public sealed class ChunkGenerationPipeline
     {
@@ -61,7 +55,7 @@ namespace _Project.Code.Shared.World.Streaming
             {
                 ChunkRequest request = requests[i];
 
-                if (IsKnown(request.Coordinate) == false)
+                if (IsResidentOrBusy(request.Coordinate) == false)
                     _queue.Add(request.Coordinate);
             }
         }
@@ -128,7 +122,7 @@ namespace _Project.Code.Shared.World.Streaming
                 if (_policy.Contains(coordinate) == false)
                     continue;
 
-                if (IsKnown(coordinate))
+                if (IsResidentOrBusy(coordinate))
                     continue;
 
                 if (budget > 0 && TryStart(coordinate))
@@ -153,8 +147,7 @@ namespace _Project.Code.Shared.World.Streaming
             _runningJobs.Clear();
         }
 
-        /// <summary>Лежит ли чанк в хранилище или идёт ли по нему работа.</summary>
-        private bool IsKnown(int3 chunkCoordinate)
+        private bool IsResidentOrBusy(int3 chunkCoordinate)
         {
             return _store.IsResident(chunkCoordinate) || _stages.HasWorkOn(chunkCoordinate);
         }

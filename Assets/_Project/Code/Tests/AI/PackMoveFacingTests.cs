@@ -19,7 +19,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Ожидающий атаки идёт по дороге лицом вперёд, а от близкого врага отходит спиной.</summary>
     [TestFixture]
     public sealed class PackMoveFacingTests
     {

@@ -2,11 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Где и как появляется существо: место, курс, стая и есть ли у него дом.</summary>
-    /// <remarks>
-    /// Лагерный моб или бродячий — условие спавна, а не вида: тот же волк
-    /// бывает и тем, и другим. Поэтому дом задаёт тот, кто ставит существо, а не его вид.
-    /// </remarks>
+    /// <remarks>Лагерный моб или бродячий — условие спавна, а не вида: тот же волк бывает и тем, и другим.</remarks>
     public readonly struct MobSpawn
     {
         public const uint NO_PACK = 0u;
@@ -17,10 +13,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         /// <summary>Курс корпуса в радианах.</summary>
         public readonly float Yaw;
 
-        /// <summary>Номер стаи; <see cref="NO_PACK"/> — существо само по себе.</summary>
         public readonly uint PackId;
 
-        /// <summary>Привязано ли к месту появления: лагерное возвращается туда, бродячее — нет.</summary>
         public readonly bool HasHome;
 
         private MobSpawn(float3 feet, float yaw, uint packId, bool hasHome)

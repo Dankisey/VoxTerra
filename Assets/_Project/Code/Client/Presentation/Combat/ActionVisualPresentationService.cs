@@ -11,11 +11,7 @@ using Zenject;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Исполняет визуальные инструкции боевых действий у всех видимых персонажей.</summary>
-    /// <remarks>
-    /// Боевая дорожка про визуал не знает: сервер не грузит ни одного визуального ассета, а здесь
-    /// действие находится тем же путём, что и поза, — по виду действия, связке, слоту и оружию.
-    /// Идёт после того, как кости встали в позу кадра, иначе визуал вставал бы в позу прошлого кадра.
-    /// </remarks>
+    /// <remarks>Идёт после того, как кости встали в позу кадра, иначе визуал вставал бы в позу прошлого кадра.</remarks>
     public sealed class ActionVisualPresentationService : ILateTickable, IDisposable
     {
         private const uint CHARACTER_SEED_MULTIPLIER = 2654435761u;

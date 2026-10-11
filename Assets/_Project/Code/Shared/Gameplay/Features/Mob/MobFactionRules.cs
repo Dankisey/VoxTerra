@@ -1,6 +1,5 @@
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Читает отношения из состояния моба; все игроки принадлежат общей фракции Players.</summary>
     /// <remarks>Чистые правила общие для серверного поведения и клиентского подбора целей.</remarks>
     public static class MobFactionRules
     {

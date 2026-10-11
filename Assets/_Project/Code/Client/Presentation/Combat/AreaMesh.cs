@@ -18,8 +18,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private const float FULL_TURN = Mathf.PI * 2f;
         private const uint RING_SEED = 1u;
 
-        /// <summary>Сколько высоты зоны занимает кольцо: оно лежит на земле, а не стоит стеной.</summary>
-        private const float RING_HEIGHT_SHARE = 0.08f;
+        private const float RING_LIFT_SHARE_OF_CUBE = 0.08f;
 
         private const int ANGLE_CHANNEL = 1;
         private const int DISTANCE_CHANNEL = 2;
@@ -64,7 +63,7 @@ namespace _Project.Code.Client.Presentation.Combat
         public static Mesh Ring(float radius, float cubeSize, int cubeCount)
         {
             CubeMeshBuilder builder = new CubeMeshBuilder(cubeCount);
-            float level = cubeSize * RING_HEIGHT_SHARE;
+            float level = cubeSize * RING_LIFT_SHARE_OF_CUBE;
 
             for (int index = 0; index < cubeCount; index++)
             {

@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Кэш областей клеток отвечает ровно то же, что разметка куска при поиске.</summary>
     [TestFixture]
     public sealed class PathRegionCacheTests
     {

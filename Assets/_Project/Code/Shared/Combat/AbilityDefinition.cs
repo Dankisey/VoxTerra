@@ -3,15 +3,6 @@ using UnityEngine;
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Игровая способность: боевое действие, у которого есть откат, заряды и свой толчок.</summary>
-    /// <remarks>
-    /// Фазы и инструкции — общие с ударом оружия (<see cref="CombatActionDefinition"/>). Новая
-    /// способность собирается конфигом: targeting из готового набора и список атомарных эффектов
-    /// в инструкциях. Новый runtime-класс появляется только под принципиально новый способ выбрать
-    /// цель или под новый эффект — не под новую комбинацию старых.
-    ///
-    /// <b>Ограничителей ровно два: заряды и откат.</b> Ресурса способностей в игре нет,
-    /// и заводить его не надо: если задаче нужен счётчик, он почти всегда выражается зарядами.
-    /// </remarks>
     [CreateAssetMenu(fileName = "Ability", menuName = "CubePG/Combat/Ability")]
     public sealed class AbilityDefinition : CombatActionDefinition
     {
@@ -30,7 +21,6 @@ namespace _Project.Code.Shared.Combat
 
         public int CooldownTicks => _cooldownTicks;
 
-        /// <summary>Сколько применений копится про запас. Единица — обычная способность без запаса.</summary>
         /// <remarks>
         /// Откат восстанавливает <b>один</b> заряд, а не весь запас: иначе способность
         /// с тремя зарядами отличалась бы от способности с одним только силой залпа.
@@ -38,18 +28,9 @@ namespace _Project.Code.Shared.Combat
         public int MaxCharges => _maxCharges < SINGLE_CHARGE ? SINGLE_CHARGE : _maxCharges;
 
         /// <summary>Толчок, который способность даёт самому исполнителю.</summary>
-        /// <remarks>
-        /// Живёт полем, а не эффектом, потому что его обязан предсказывать владелец:
-        /// эффект приехал бы с reconcile спустя ping и выглядел телепортом. Разбор —
-        /// в <see cref="AbilitySelfImpulse"/>.
-        /// </remarks>
         public AbilitySelfImpulse SelfImpulse => _selfImpulse ?? (_selfImpulse = new AbilitySelfImpulse());
 
         /// <summary>Способность с одной инструкцией: в начале активной фазы взять цели и применить эффекты.</summary>
-        /// <remarks>
-        /// Так устроены все способности стартового набора. Остальное задаётся цепочкой <c>With…</c>,
-        /// в том числе другие инструкции (<see cref="CombatActionDefinitionExtensions.WithInstructions{T}"/>).
-        /// </remarks>
         public static AbilityDefinition Create(
             ushort id,
             CombatTargetingData targeting,

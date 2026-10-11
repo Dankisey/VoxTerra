@@ -3,7 +3,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>Удерживает прогретую группу до освобождения владельцем.</summary>
     public sealed class AssetGroupLease : IDisposable
     {
         private readonly AssetLease<UnityEngine.Object>[] _leases;

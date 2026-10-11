@@ -76,7 +76,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool IsAlive => _rig != null && _bridge != null;
 
-        /// <summary>Арматура персонажа. У уничтоженного объекта равна <c>null</c>.</summary>
+        /// <summary>У уничтоженного объекта равна <c>null</c>.</summary>
         public CreatureRigView Rig => _rig;
 
         public FootPlacement Feet => _feet;
@@ -84,19 +84,16 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Вторичное движение: кисти, качание и наклон корпуса, присед, голова.</summary>
         public BodyMotion Body => _body;
 
-        /// <summary>Добавочное покачивание головы на время ошеломления.</summary>
         public StaggerHeadMotion HeadStagger { get; } = new StaggerHeadMotion();
 
-        /// <summary>Сидячая поза при ошеломлении; освобождает обе кисти для опоры о землю.</summary>
+        /// <summary>Освобождает обе кисти для опоры о землю.</summary>
         public CharacterStaggerPose StaggerPose { get; } = new CharacterStaggerPose();
 
-        /// <summary>Поза на стене и при подтягивании; освобождает обе кисти для опоры о стену.</summary>
+        /// <summary>Освобождает обе кисти для опоры о стену.</summary>
         public CharacterClimbPose ClimbPose { get; } = new CharacterClimbPose();
 
-        /// <summary>Поза в воде: корпус вдоль движения, гребки руками и ногами.</summary>
         public CharacterSwimPose SwimPose { get; } = new CharacterSwimPose();
 
-        /// <summary>Поза на планере: тело под крылом, кисти на перекладине.</summary>
         public CharacterGlidePose GlidePose { get; } = new CharacterGlidePose();
 
         /// <summary>Лазание персонажа так, как его знает эта машина.</summary>
@@ -253,7 +250,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return false;
         }
 
-        /// <summary>Какое боевое действие сейчас видно на персонаже, вместе с его definition.</summary>
         public bool TryGetVisibleActionDefinition(out VisibleCombatAction action, out CombatActionDefinition definition)
         {
             action = default(VisibleCombatAction);
@@ -652,7 +648,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 && action.ActionId == (ushort)CombatActionId.Bow;
         }
 
-        /// <summary>Лежит ли клинок ещё в ножнах.</summary>
         /// <remarks>
         /// Выводится из текущего действия без истории, поэтому зритель видит то же, что владелец, без
         /// сетевого поля. Защёлки «вынул и держит» нет намеренно: с ней стойка после первого удара

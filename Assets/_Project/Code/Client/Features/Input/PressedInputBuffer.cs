@@ -21,7 +21,6 @@ namespace _Project.Code.Client.Features.Input
 
         private bool IsEmpty => _buttons == PlayerInputButtons.None;
 
-        /// <summary>Срок годности считается от первого нажатия.</summary>
         public void Add(PlayerInputButtons buttons, float time)
         {
             if (buttons == PlayerInputButtons.None)

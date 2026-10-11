@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Поверхностный коридор, ближний объём и их общий ограниченный бюджет.</summary>
     [TestFixture]
     public sealed class FlightNavigationTests
     {

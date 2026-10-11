@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Типовая коробка задаётся автором в целых блоках и вмещает реальную форму, сохраняя её размеры.</summary>
     [TestFixture]
     public sealed class MobSettingsValidatorTests
     {

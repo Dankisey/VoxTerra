@@ -10,7 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Вода гасит снаряд, как в Minecraft: каждый тик тормозит его, гравитация прежняя, урон — от скорости.</summary>
     [TestFixture]
     public sealed class ProjectileWaterTests
     {

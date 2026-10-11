@@ -6,12 +6,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Провокация: нейтрал, попавший в существо, — его враг, пока оно его помнит.</summary>
-    /// <remarks>
-    /// Чужого обидчика мстит вся стая ударенного; сосед по стае — дуэль один на один, остальные
-    /// не вмешиваются и стая не делится. Волки и мыши тестовой сцены — одна фракция Creatures,
-    /// внутри неё нейтральны.
-    /// </remarks>
+    /// <remarks>Волки и мыши тестовой сцены — одна фракция Creatures, внутри неё нейтральны.</remarks>
     [TestFixture]
     public sealed class MobProvocationTests
     {

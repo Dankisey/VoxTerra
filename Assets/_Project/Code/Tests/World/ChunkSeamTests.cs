@@ -12,9 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.World
 {
-    /// <summary>
-    /// Один участок суши или воды должен давать тот же меш на стыке чанков и внутри них.
-    /// </summary>
     [TestFixture]
     public sealed class ChunkSeamTests
     {

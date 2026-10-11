@@ -8,14 +8,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Собирает сущность существа: номер, тело, здоровье, команду, статы и состояние действия.</summary>
     /// <remarks>
-    /// Только сущность — сетевой объект к ней приставляет серверная фабрика. Разделены они ради
-    /// тестов: сборку можно проверить без сети. Состав обязан совпадать с тем, чего ждут группы
-    /// систем, иначе существо молча выпадет из них: без вращения и капсулы его не запишет история
-    /// лаг-компенсации и катана сквозь него пройдёт, без статусов на него не ляжет ни метка, ни
-    /// замедление. Направление нулевое — существо стоит, пока его не поведёт поведение.
-    /// Дом ставится только лагерному: лагерный моб или бродячий — условие спавна (<see cref="MobSpawn"/>).
+    /// Сетевой объект приставляет серверная фабрика: так сборку можно проверить без сети. Состав обязан
+    /// совпадать с группами систем, иначе существо молча выпадет из них: без вращения и капсулы его
+    /// не запишет история лаг-компенсации, без статусов на него не ляжет ни метка, ни замедление.
     /// </remarks>
     public sealed class MobEntityFactory
     {
@@ -86,7 +82,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 entity.AddFlight(feet.y, species.VerticalSpeed, species.VerticalAcceleration);
         }
 
-        /// <remarks>Отношения задаёт MobFaction; TeamId существа сохраняется отдельно от команд игроков.</remarks>
         private static void AddCombat(GameEntity entity, MobSpeciesDefinition species)
         {
             entity.AddHealth(species.MaxHealth, species.MaxHealth);
@@ -96,7 +91,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             entity.AddCombatActionState(CombatActionStateMachine.Idle);
         }
 
-        /// <remarks>Без поведения существо стоит; у настоящих видов его требует валидатор.</remarks>
         private static void AddBehaviourIfAny(GameEntity entity, MobSpeciesDefinition species)
         {
             if (species.Behaviour == null)

@@ -5,12 +5,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Откуда вылетает снаряд относительно тела того, кто его выпустил.</summary>
-    /// <remarks>
-    /// Одно правило на всех стрелков — игрока, существо, предсказание владельца и позу: грудь плюс
-    /// смещение снаряда (<see cref="ProjectileDefinition.LaunchOffset"/>) в осях прицела. Чистая формула
-    /// без состояния, общая для систем, шага владельца и косметики, поэтому статическая.
-    /// </remarks>
+    /// <remarks>Чистая формула без состояния, общая для систем, шага владельца и косметики, поэтому статическая.</remarks>
     public static class ProjectileLaunchPoint
     {
         private const float CHEST_HEIGHT_SHARE = 0.65f;
@@ -26,10 +21,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 
         /// <summary>Грудь плюс смещение снаряда, повёрнутое за направлением <paramref name="aimForward"/>.</summary>
         /// <remarks>
-        /// <b>Из-за угла не стреляют.</b> Если путь от груди к стороне лука перекрыт блоком — стрелок прижался
-        /// к стене боком, — снаряд выходит из груди: иначе он родился бы по ту сторону стены.
-        /// Смещение масштабируется ростом формы так же, как арматура (<see cref="CharacterRigConstants.ScaleFor"/>):
-        /// у гоблина и лук, и кисти меньше.
+        /// Если путь от груди к стороне лука перекрыт блоком, снаряд выходит из груди: иначе он родился бы
+        /// по ту сторону стены.
         /// </remarks>
         public static float3 Of(IWorld world, ProjectileDefinition projectile, float3 feet, float bodyHeight, float3 aimForward)
         {

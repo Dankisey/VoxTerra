@@ -7,29 +7,16 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.World
 {
-    /// <summary>
-    /// Политика резидентности: сколько чанков нужно вокруг центров, в каком порядке
-    /// их грузить и какие из них подземные.
-    /// </summary>
-    /// <remarks>
-    /// Глазами эти правила не проверяются: ошибка в них выглядит как «мир иногда
-    /// не догружается» или «фризит на ровном месте», и ищут её долго. Класс поэтому
-    /// и сделан чистым — без заданий, нативной памяти и Unity.
-    /// </remarks>
     [TestFixture]
     public sealed class ChunkResidencyPolicyTests
     {
         private const int SEED = 12345;
 
-        /// <summary>
-        /// Параметры рельефа задаются в коде, а не читаются из ассета: тест обязан проверять
-        /// правила резидентности, а не содержимое файла в <c>Settings/</c>.
-        /// </summary>
+        /// <summary>Рельеф из кода, а не из ассета: тест проверяет правила резидентности, а не файл в <c>Settings/</c>.</summary>
         private static readonly TerrainParams Terrain = TerrainParams.Default;
         private const int RADIUS = 3;
         private const int UNDERGROUND_MESH_RADIUS = 2;
 
-        /// <summary>Насколько далеко от начала координат тест ищет колонну нужной высоты.</summary>
         private const int COLUMN_SEARCH_RANGE = 64;
 
         private ChunkResidencyPolicy _policy;
@@ -155,14 +142,9 @@ namespace _Project.Code.Tests.World
             Assert.That(undergroundFound, Is.GreaterThan(0), "Ни один чанк не признан подземным — оптимизация выключилась.");
         }
 
-        /// <summary>
-        /// Точная наименьшая высота поверхности по всем колоннам проекции чанка.
-        /// </summary>
         /// <remarks>
-        /// Тест сознательно считает то, что рабочий код считать не может: полный перебор
-        /// тысячи колонн стоит миллисекунду на чанк и в кадровый проход не помещается.
-        /// Смысл проверки в том, чтобы дешёвая сетка вместе с запасом никогда не соврала
-        /// в опасную сторону.
+        /// Полный перебор колонн рабочему коду не по карману — миллисекунда на чанк. Тест им проверяет,
+        /// что дешёвая сетка с запасом никогда не врёт в опасную сторону.
         /// </remarks>
         private static int ExactMinimumSurfaceOf(int chunkX, int chunkZ)
         {
@@ -185,15 +167,7 @@ namespace _Project.Code.Tests.World
             return minimum;
         }
 
-        /// <summary>
-        /// Колонна чанков, у которой поверхность заведомо выше уровня моря во всех точках,
-        /// по которым политика берёт минимум.
-        /// </summary>
-        /// <remarks>
-        /// Конкретную колонну прописать нельзя: рельеф зависит от сида, и тест, привязанный
-        /// к одной точке, сломается при первой же правке генератора по причине, к нему
-        /// не относящейся.
-        /// </remarks>
+        /// <remarks>Колонна ищется, а не прописана: рельеф зависит от сида и меняется с правкой генератора.</remarks>
         private static int2 ColumnWithSurfaceAboveSeaLevel()
         {
             for (int chunkX = 0; chunkX < COLUMN_SEARCH_RANGE; chunkX++)

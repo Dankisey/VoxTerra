@@ -4,12 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
-    /// <summary>Пишет игроку форму попадания по позе: в воде и на планере он лежит, иначе стоит.</summary>
-    /// <remarks>
-    /// Единственный владелец <c>BodyHitbox</c> игрока (существу форму уточняет <c>ResolveMobHitboxesSystem</c>). Стоит после движения
-    /// и до записи истории: история хранит форму того тика, в котором игрок так лежал. Лежачая форма — те же
-    /// коробки торса и головы, опрокинутые вперёд вокруг высоты из настроек позы.
-    /// </remarks>
     public sealed class ResolvePlayerHitboxesSystem : IteratingSystem
     {
         private readonly MovementSettings _settings;

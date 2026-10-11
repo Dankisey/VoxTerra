@@ -6,7 +6,6 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Косметическое покачивание головы: плавно включается и возвращает обычную позу.</summary>
-    /// <remarks>Живёт вместе с отображаемым телом, в симуляцию и откат не входит.</remarks>
     public sealed class StaggerHeadMotion
     {
         private const float FULL_TURN = 2f * math.PI;
@@ -52,8 +51,10 @@ namespace _Project.Code.Client.Presentation.Combat
             _rollDegrees = math.sin(cycleRadians) * settings.RollDegrees * weight;
         }
 
-        /// <summary>Убирает прошлую добавку до того, как обычный процедурный слой поставит голову.</summary>
-        /// <remarks>Полёт сглаживает прошлый поворот головы, поэтому оставленная добавка попала бы в его основу.</remarks>
+        /// <remarks>
+        /// Зовут до обычного процедурного слоя: полёт сглаживает прошлый поворот головы, и оставленная добавка
+        /// попала бы в его основу.
+        /// </remarks>
         public void RestoreHead(CreatureRigView rig)
         {
             if (_hasAppliedTurn == false)
@@ -68,7 +69,6 @@ namespace _Project.Code.Client.Presentation.Combat
             _hasAppliedTurn = false;
         }
 
-        /// <summary>Кладёт текущую добавку поверх уже поставленной головы в осях её позы покоя.</summary>
         public void Apply(CreatureRigView rig)
         {
             Transform head = rig.BoneOf(CreatureBone.Head);
@@ -86,7 +86,6 @@ namespace _Project.Code.Client.Presentation.Combat
             _hasAppliedTurn = true;
         }
 
-        /// <summary>Снимает добавку и сразу гасит качание при смерти или сбросе тела.</summary>
         public void Reset(CreatureRigView rig)
         {
             RestoreHead(rig);

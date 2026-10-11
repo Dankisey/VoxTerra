@@ -44,7 +44,6 @@ namespace _Project.Code.Client.Presentation.Combat
             AddBox(center, Vector3.one * size, color);
         }
 
-        /// <summary>Брусок со своими размерами по осям: доска, рейка, полотно.</summary>
         public void AddBox(Vector3 center, Vector3 size, Color color)
         {
             Vector3 half = size * HALF;

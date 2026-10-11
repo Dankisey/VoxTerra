@@ -8,9 +8,7 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Из каких видимых частей тела нарисована зона попадания: голова или торс.</summary>
     /// <remarks>
-    /// Голова — всё, что висит на кости головы, вместе с челюстью, лицом и навесным. Торс — части прямо на костях
-    /// корпуса (таз, спина, грудь, шея) и цельный гуманоидный торс, который стоит прямо под арматурой. Руки, ноги,
-    /// крылья и хвост сидят на своих костях и в зону не входят: застрявшее в них уехало бы от кости зоны.
+    /// Руки, ноги, крылья и хвост в зону не входят: застрявшее в них уехало бы от кости зоны.
     /// Чистый выбор по иерархии без состояния, поэтому статика: его делят вью игрока и существа.
     /// </remarks>
     public static class BodyZoneMeshes
@@ -24,7 +22,6 @@ namespace _Project.Code.Client.Presentation.Combat
             CreatureBone.Neck
         };
 
-        /// <summary>Кладёт в список меши видимых частей зоны <paramref name="zone"/>; список не очищается.</summary>
         public static void AddTo(byte zone, CreatureRigView rig, IReadOnlyList<MeshRenderer> parts, List<MeshFilter> meshes)
         {
             if (rig == null || parts == null)

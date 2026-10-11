@@ -76,7 +76,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return state.BufferedButtons == PlayerInputButtons.None;
         }
 
-        /// <summary>Продолжает ли игрок связку удержанием кнопки, а не новым нажатием.</summary>
         /// <remarks>
         /// Удержание наполняет только пустой буфер и только на тик: кнопка физически зажата ещё
         /// несколько тиков после клика, и иначе одиночный клик давал два удара. Начать связку

@@ -18,7 +18,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Клиентская цифра попадания проверяет ту же форму тела, по которой сервер списывает здоровье.</summary>
     [TestFixture]
     public sealed class KatanaHitPredictionTests
     {

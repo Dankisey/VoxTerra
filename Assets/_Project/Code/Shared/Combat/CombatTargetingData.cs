@@ -4,10 +4,7 @@ using UnityEngine;
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Кого способность считает своей целью.</summary>
-    /// <remarks>
-    /// Одинаковый <c>TeamId</c> — союзник, разный — враг; сущность без команды союзником не бывает.
-    /// Без стороны лечащая или усиливающая способность раздавала бы бафф противнику.
-    /// </remarks>
+    /// <remarks>Без стороны лечащая или усиливающая способность раздавала бы бафф противнику.</remarks>
     public enum CombatTargetSide : byte
     {
         Enemies,
@@ -158,10 +155,9 @@ namespace _Project.Code.Shared.Combat
 
     /// <summary>Все, кого задел объём удара, там, где их видел атакующий в тик этого шага удара.</summary>
     /// <remarks>
-    /// Отдельный способ, а не <see cref="TargetsInVolumeCombatTargetingData"/>, потому что удар судится
-    /// лаг-компенсацией строго: повторный или слишком старый шаг отбрасывается целиком, цель без кадра
-    /// истории на тик шага не задета, неуязвимость берётся на тот же тик. Стороны и лимита у удара нет:
-    /// кого можно ранить, решают фильтры урона. Так бьёт катана.
+    /// Отдельно от <see cref="TargetsInVolumeCombatTargetingData"/>: удар судится лаг-компенсацией строго —
+    /// цель без кадра истории на тик шага не задета. Стороны и лимита у удара нет: кого можно ранить,
+    /// решают фильтры урона.
     /// </remarks>
     [Serializable]
     public sealed class StrikeVolumeCombatTargetingData : CombatTargetingData
@@ -184,7 +180,7 @@ namespace _Project.Code.Shared.Combat
     /// <summary>Одна цель — тот, кто стоял под перекрестием в тик старта.</summary>
     /// <remarks>
     /// Без цели такая способность не стартует вовсе: промах мимо цели не тратит заряд.
-    /// Цель называет клиент лучом из своей камеры, сервер её проверяет — разбор в <c>.claude/decisions.md</c>.
+    /// Цель называет клиент лучом из своей камеры, сервер её проверяет.
     /// </remarks>
     [Serializable]
     public sealed class AimedTargetCombatTargetingData : CombatTargetingData

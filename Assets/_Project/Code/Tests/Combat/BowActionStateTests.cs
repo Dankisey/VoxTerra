@@ -10,7 +10,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Натяжение лука — часть предсказываемого действия игрока, а не презентации.</summary>
     [TestFixture]
     public sealed class BowActionStateTests
     {

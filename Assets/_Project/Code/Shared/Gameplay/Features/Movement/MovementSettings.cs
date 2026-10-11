@@ -91,19 +91,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
 
         public BodyHitbox PlayerHitbox => _playerHitbox;
 
-        /// <summary>Подключает числа лазания. Только для авторинга и тестов.</summary>
         public void ApplyClimbForAuthoring(ClimbSettings climb)
         {
             _climb = climb;
         }
 
-        /// <summary>Подключает числа плавания. Только для авторинга и тестов.</summary>
         public void ApplySwimForAuthoring(SwimSettings swim)
         {
             _swim = swim;
         }
 
-        /// <summary>Подключает числа планера. Только для авторинга и тестов.</summary>
         public void ApplyGlideForAuthoring(GlideSettings glide)
         {
             _glide = glide;

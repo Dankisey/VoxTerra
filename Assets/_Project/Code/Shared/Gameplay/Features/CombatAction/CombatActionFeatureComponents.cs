@@ -6,12 +6,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <summary>По какой форме в бойца попадают — стоячей капсуле или лежачей вдоль корпуса.</summary>
-    /// <remarks>
-    /// У существа её ставит фабрика из вида, у игрока каждый тик пишет <c>ResolvePlayerHitboxesSystem</c> по позе
-    /// (вода, планер). Зрителю едет репликатором: косметика попаданий и прицел клиента меряют ту же форму.
-    /// Нет компонента — стоячая капсула формы движения.
-    /// </remarks>
     [Game, Replicated]
     public sealed class BodyHitboxComponent : IComponent
     {
@@ -25,7 +19,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public ushort Value;
     }
 
-    /// <summary>Текущее действие и абсолютная граница его фазы.</summary>
     [Game, Replicated]
     public sealed class CombatActionStateComponent : IComponent
     {
@@ -35,7 +28,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
     /// <summary>Цель, которую таргетная способность запомнила на старте; ноль — цели нет.</summary>
     /// <remarks>
     /// Отдельным компонентом, а не полем <see cref="CombatActionStateComponent"/>: состояние
-    /// действия создают и сервер, и клиент, и тесты, а цель нужна одной способности из девяти.
+    /// действия создают и сервер, и клиент, и тесты, а цель нужна немногим действиям.
     /// </remarks>
     [Game]
     public sealed class CombatActionTargetComponent : IComponent
@@ -43,7 +36,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public uint Value;
     }
 
-    /// <summary>Эту цель эта инструкция этого запуска действия уже задела.</summary>
     /// <remarks>
     /// Отдельная сущность, а не буфер в действии: инструкция «вся фаза» срабатывает каждый тик фазы,
     /// и без записи клинок бил бы одну цель столько раз, сколько тиков длится рез. Номер инструкции
@@ -58,7 +50,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         public uint TargetNetworkId;
     }
 
-    /// <summary>Что случилось с исполнителем за идущий запуск действия: на это отвечают инструкции на событие.</summary>
     /// <remarks>
     /// Серверное состояние, а не часть снимка reconcile: шаг владельца его не читает и не пишет,
     /// события решает только сервер. Память от прошлого запуска читается как пустая

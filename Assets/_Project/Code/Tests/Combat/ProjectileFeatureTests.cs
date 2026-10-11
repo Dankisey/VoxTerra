@@ -16,7 +16,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Авторитетная стрела: перемещение, первое попадание и опоздавший выпуск.</summary>
     [TestFixture]
     public sealed class ProjectileFeatureTests
     {
@@ -24,7 +23,7 @@ namespace _Project.Code.Tests.Combat
         private const float TARGET_HEIGHT = 1.6875f;
         private const float PROJECTILE_DAMAGE_MULTIPLIER = 1f;
 
-        /// <summary>Снаряд без скорости вылета бьёт полной силой: урон от скорости здесь не проверяется.</summary>
+        /// <summary>Ноль выключает зависимость урона от скорости.</summary>
         private const float NO_LAUNCH_SPEED = 0f;
         private const uint SHOOTER_ID = 1u;
         private const uint TARGET_ID = 2u;
@@ -32,7 +31,6 @@ namespace _Project.Code.Tests.Combat
         private const float VELOCITY_TOLERANCE = 0.0001f;
         private const float POINT_TOLERANCE = 0.0001f;
 
-        /// <summary>Камера у правого плеча и чуть выше глаз — как в боевом режиме.</summary>
         private static readonly float3 _shoulderCamera = new float3(0.75f, 1.48f, -2f);
 
         private Contexts _contexts;
@@ -116,11 +114,8 @@ namespace _Project.Code.Tests.Combat
 
         [Test]
         /// <remarks>
-        /// Фаза начата в <b>заявленном</b> тике 6, а сервер стоит на тике 9: ровно так
-        /// выглядит выстрел клиента, чьё намерение доехало с задержкой. Оси при этом одна —
-        /// заявленный тик приходит уже переведённым в синхронную ось сети, — поэтому
-        /// начало фазы и заявленный тик ввода обязаны совпадать, а разница с серверным
-        /// тиком отрабатывается догоном на три шага.
+        /// Заявленный тик 6 уже в общей оси сети, поэтому начало фазы и тик ввода совпадают,
+        /// а разницу с серверным тиком 9 отрабатывает догон на три шага.
         /// </remarks>
         public void SpawnRelease_FastForwardMatchesSteppingFromTheClaimedTick_WhenSimulationTickDiffers()
         {
@@ -194,15 +189,9 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <summary>
-        /// Серверная стрела летит в точку, которую стрелок видел под перекрестием, а не туда,
-        /// где цель стоит у сервера.
-        /// </summary>
         /// <remarks>
-        /// Иначе предсказанная стрела стрелка целилась бы в одно место, серверная — в коробку
-        /// противника по серверной позиции, и сообщение сервера переставляло бы показанную
-        /// стрелу на другую дугу. Противник здесь у сервера стоит
-        /// на метр дальше, чем на экране стрелка.
+        /// Иначе сообщение сервера переставляло бы показанную стрелу на другую дугу.
+        /// Противник у сервера стоит на метр дальше, чем на экране стрелка.
         /// </remarks>
         [Test]
         public void ServerArrow_FliesAtThePointTheShooterSawUnderTheCrosshair()
@@ -222,11 +211,6 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <summary>Стрела владельца и серверная из одной команды выходят одинаково.</summary>
-        /// <remarks>
-        /// Владелец показывает стрелу сразу, а сервер потом присылает свою и выравнивает показанную.
-        /// Совпадают они потому, что обе считает <see cref="ProjectileLaunch"/> из одной команды.
-        /// </remarks>
         [Test]
         public void OwnerArrow_LeavesAlongTheServerArrow_FromTheSameCommand()
         {
@@ -256,9 +240,6 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <summary>
-        /// Стрела вылетает оттуда, куда стрелка привёл шаг команды выпуска, а не из его позы в истории.
-        /// </summary>
         /// <remarks>
         /// История на тике выпуска снята по более ранней команде клиента, и у идущего лучника
         /// точка вылета уезжала назад от той, из которой владелец уже показал стрелу.
@@ -300,7 +281,6 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <summary>Точку сбоку от луча прицела сервер не берёт и целится сам, по блокам.</summary>
         [Test]
         public void ClaimedAimPoint_OffTheCrosshairRay_GivesWayToTheFirstBlock()
         {
@@ -309,7 +289,7 @@ namespace _Project.Code.Tests.Combat
             AssertClose(point, new float3(0.5f, 1.5f, 6f), POINT_TOLERANCE);
         }
 
-        /// <summary>Точку на луче сервер берёт как есть, даже если за ней стена.</summary>
+        /// <remarks>Даже если за точкой стена.</remarks>
         [Test]
         public void ClaimedAimPoint_OnTheCrosshairRay_IsTaken()
         {
@@ -318,7 +298,7 @@ namespace _Project.Code.Tests.Combat
             AssertClose(point, new float3(0.5f, 1.5f, 3f), POINT_TOLERANCE);
         }
 
-        /// <summary>Клиент щупает дальше любого выстрела, и точку дальше предела сервер подтягивает к пределу.</summary>
+        /// <remarks>Клиент щупает дальше любого выстрела.</remarks>
         [Test]
         public void ClaimedAimPoint_BeyondTheRange_StopsAtTheRange()
         {
@@ -327,7 +307,6 @@ namespace _Project.Code.Tests.Combat
             AssertClose(point, new float3(0.5f, 1.5f, 10f), POINT_TOLERANCE);
         }
 
-        /// <summary>Без присланной точки и с точкой за камерой сервер целится по первому блоку.</summary>
         [TestCase(0f, 0f, 0f)]
         [TestCase(0.5f, 1.5f, -3f)]
         public void ClaimedAimPoint_MissingOrBehind_AimsAtTheFirstBlock(float x, float y, float z)
@@ -337,10 +316,7 @@ namespace _Project.Code.Tests.Combat
             AssertClose(point, new float3(0.5f, 1.5f, 6f), POINT_TOLERANCE);
         }
 
-        /// <summary>Стрела, воткнувшаяся в блок во время догона, выпускает эффекты попадания, как в живом полёте.</summary>
-        /// <remarks>
-        /// Лук здесь стреляет снарядом, который ставит зону: по ней видно, что эффекты вышли.
-        /// </remarks>
+        /// <remarks>Лук здесь стреляет снарядом, который ставит зону: по ней видно, что эффекты вышли.</remarks>
         [Test]
         public void CatchUpArrow_StuckInABlock_EmitsImpactEffects()
         {
@@ -359,7 +335,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(catalog);
         }
 
-        /// <summary>Снаряд, не замечающий персонажей, пролетает сквозь них и в догоне.</summary>
         [Test]
         public void CatchUpArrow_RespectsHitsCharacters()
         {
@@ -380,8 +355,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(catalog);
         }
 
-        /// <summary>Неуязвимую цель стрела пролетает насквозь и в живом полёте — так же, как в догоне.</summary>
-        /// <remarks>«Неуязвима ли» в обоих путях отвечает один <c>CombatInvulnerability</c>.</remarks>
         [Test]
         public void LiveArrow_FliesThroughAnInvulnerableTarget()
         {
@@ -402,10 +375,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Камера стоит у правого плеча, дальше стороны лука, поэтому стрела обязана уходить чуть вправо:
-        /// иначе она летит параллельно лучу прицела и всегда мимо перекрестия влево. Положение
-        /// камеры приходит в самой команде — считать его по формуле нельзя, пока камера
-        /// едет к плечу.
+        /// Камера стоит правее стороны лука: стрела, параллельная лучу прицела, всегда шла бы левее перекрестия.
+        /// Положение камеры приходит в команде — формула врёт, пока камера едет к плечу.
         /// </remarks>
         [Test]
         public void PlayerArrow_CorrectsShoulderCameraOffset()
@@ -429,13 +400,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(launch.Velocity.z, Is.GreaterThan(0f));
         }
 
-        /// <summary>
-        /// В пределах прямого участка стрела приходит ровно в точку прицела — как у луков BotW.
-        /// </summary>
-        /// <remarks>
-        /// При тяжести с первого тика стрела на 2 м уже шла бы ниже перекрестия, а дальше, пролетая под целью,
-        /// уходила бы влево — она сходится с лучом камеры со стороны лука. Проверка гоняет настоящий интегратор полёта тик за тиком.
-        /// </remarks>
         [TestCase(2f, 0f)]
         [TestCase(10f, 0f)]
         [TestCase(19f, 0f)]
@@ -446,16 +410,12 @@ namespace _Project.Code.Tests.Combat
             float3 aimPoint = new float3(0f, TARGET_HEIGHT + height, distance);
             ProjectileLaunch launch = ProjectileLaunch.FromBody(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, aimPoint, math.forward(), _arrow.Speed);
 
-            float closest = ClosestApproachOf(_arrow, launch, aimPoint);
+            float closest = ClosestFlightDistanceTo(_arrow, launch, aimPoint);
 
             Assert.That(_arrow.StraightDistance, Is.GreaterThanOrEqualTo(distance), "тест рассчитан на дальность в пределах прямого участка");
             Assert.That(closest, Is.LessThan(0.01f), "стрела обязана прийти в перекрестие, а не под него");
         }
 
-        /// <summary>
-        /// За прямым участком стрела падает, и прицел существа поднимает точку так, что дуга проходит через цель.
-        /// </summary>
-        /// <remarks>Навес — ум стрелка, а не физика снаряда: вылет у существа тот же прямой, что у игрока.</remarks>
         [TestCase(6f, 0f)]
         [TestCase(30f, 0f)]
         [TestCase(45f, 3f)]
@@ -467,7 +427,7 @@ namespace _Project.Code.Tests.Combat
             float3 chest = ProjectileLaunchPoint.AtChestOf(float3.zero, TARGET_HEIGHT);
             ProjectileLaunch launch = ProjectileLaunch.FromBody(new TestWorld(), _arrow, float3.zero, TARGET_HEIGHT, aimPoint, aimPoint - chest, _arrow.Speed);
 
-            float closest = ClosestApproachOf(_arrow, launch, target);
+            float closest = ClosestFlightDistanceTo(_arrow, launch, target);
 
             Assert.That(closest, Is.LessThan(0.15f), "дуга обязана пройти через цель");
         }
@@ -491,7 +451,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <summary>Отражённая парированием стрела падает с первого тика: медленная прямая выглядела плывущей.</summary>
         [Test]
         public void ReflectedArrow_FallsFromItsFirstTick()
         {
@@ -515,8 +474,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <summary>Ближе всего к точке, куда подходит полёт снаряда за срок жизни, с прямым участком как у сервера.</summary>
-        private static float ClosestApproachOf(ProjectileDefinition projectile, ProjectileLaunch launch, float3 point)
+        private static float ClosestFlightDistanceTo(ProjectileDefinition projectile, ProjectileLaunch launch, float3 point)
         {
             float3 position = launch.Position;
             float3 velocity = launch.Velocity;
@@ -534,13 +492,7 @@ namespace _Project.Code.Tests.Combat
             return closest;
         }
 
-        /// <summary>
-        /// Снаряд, ткнувшийся в блок, выпускает эффекты без цели — и на этом стоит ловушка.
-        /// </summary>
-        /// <remarks>
-        /// Зона обязана встать ровно в точке касания: смысл броска
-        /// в том, что игрок видит, куда она легла.
-        /// </remarks>
+        /// <remarks>Зона обязана встать ровно в точке касания: игрок видит, куда она легла.</remarks>
         [Test]
         public void Advance_ProjectileThatHitsABlock_FiresItsTargetlessEffects()
         {
@@ -572,10 +524,6 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <remarks>
-        /// Урон и статусы цели требуют, а её у попадания в стену нет: стрела, воткнувшаяся
-        /// в землю, не имеет права никого ранить.
-        /// </remarks>
         [Test]
         public void Advance_ArrowThatHitsABlock_DoesNotDamageAnyone()
         {
@@ -592,14 +540,7 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <summary>
-        /// Ловушка пролетает сквозь персонажа и ставит зону на землю, а не на грудь.
-        /// </summary>
-        /// <remarks>
-        /// Объём зоны растёт от точки постановки вверх: прилипнув к цели, ловушка накрывала бы
-        /// воздух над её головой, а не пол. Поэтому снаряд ловушки персонажей не замечает
-        /// вовсе — ни своих, ни чужих.
-        /// </remarks>
+        /// <remarks>Объём зоны растёт от точки постановки вверх: зона на груди цели накрыла бы воздух над её головой.</remarks>
         [Test]
         public void Advance_TrapDart_FliesThroughCharacters()
         {
@@ -626,10 +567,9 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <summary>Дым прячет надолго, а прикрывает коротко — и облако показывает второе.</summary>
         /// <remarks>
-        /// Облако и есть индикатор окна: разъедутся эти два числа — и картинка начнёт врать
-        /// про защиту, чего глазами не проверить.
+        /// Дым прячет надолго, а прикрывает коротко; облако показывает защиту, и разошедшиеся сроки
+        /// глазами не заметить.
         /// </remarks>
         [Test]
         public void SmokeScreen_CloudLastsExactlyAsLongAsItsInvulnerability()
@@ -667,13 +607,9 @@ namespace _Project.Code.Tests.Combat
             Assert.That(invisibleTicks, Is.GreaterThan(invulnerableTicks), "прятать дым обязан дольше, чем прикрывать");
         }
 
-        /// <summary>
-        /// Расстояние от точки до отрезка полёта за один тик.
-        /// </summary>
         /// <remarks>
-        /// Считать по точкам на границах тиков нельзя: стрела летит по метру за тик,
-        /// и ближайшая к цели точка дуги почти всегда лежит внутри тика. Это дало бы
-        /// полметра «промаха» там, где траектория проходит ровно через цель.
+        /// Не по точкам на границах тиков: стрела летит по метру за тик, и ближайшая к цели точка дуги
+        /// лежит внутри тика — это дало бы полметра «промаха» при попадании ровно в цель.
         /// </remarks>
         private static float DistanceToSegment(float3 point, float3 from, float3 to)
         {
@@ -726,7 +662,6 @@ namespace _Project.Code.Tests.Combat
             return systems;
         }
 
-        /// <summary>Стрела с числами настоящей, но со своими эффектами попадания.</summary>
         private ProjectileDefinition ArrowWithImpact(bool hitsCharacters, CombatEffectData impactEffect)
         {
             return ProjectileDefinition.Create(_arrow.Id, _arrow.Speed, _arrow.Gravity, _arrow.Radius, impactEffect)
@@ -735,8 +670,7 @@ namespace _Project.Code.Tests.Combat
                 .WithHitsCharacters(hitsCharacters);
         }
 
-        /// <summary>Каталог, где лук стреляет заданным снарядом: догон проверяется на любом снаряде.</summary>
-        /// <remarks>Выстрел — копия настоящего: те же фазы, правила ввода и числа заряда, другой снаряд.</remarks>
+        /// <remarks>Выстрел — копия настоящего лука с другим снарядом: догон проверяется на любом снаряде.</remarks>
         private CombatCatalog CatalogWithBowShooting(ProjectileDefinition projectile)
         {
             CombatActionDefinition realShot = _bow.Shot;
@@ -792,7 +726,6 @@ namespace _Project.Code.Tests.Combat
             return null;
         }
 
-        /// <summary>Стрелок, чья команда в этом тике отпустила тетиву после минимального натяжения.</summary>
         private GameEntity CreateReleasingShooter(float3 feet, InputCommand command)
         {
             GameEntity shooter = _contexts.game.CreateEntity();

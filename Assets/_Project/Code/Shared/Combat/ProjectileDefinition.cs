@@ -6,10 +6,6 @@ using UnityEngine;
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Летящий снаряд: как он движется и что делает при попадании.</summary>
-    /// <remarks>
-    /// Движение считается своей арифметикой подшагами, а не физикой Unity: снаряд входит
-    /// в откатываемую симуляцию, а физический мир PhysX перемотать назад нельзя.
-    /// </remarks>
     [CreateAssetMenu(fileName = "Projectile", menuName = "CubePG/Combat/Projectile")]
     public sealed class ProjectileDefinition : CombatDefinition
     {
@@ -20,10 +16,9 @@ namespace _Project.Code.Shared.Combat
         private const float DEFAULT_UPDRAFT_ACCELERATION = 30f;
         private const float DEFAULT_UPDRAFT_RISE_SPEED = 9f;
         private const float DEFAULT_PARRY_SPEED_SHARE = 0.65f;
-        /// <summary>Как стрела Minecraft: там вода оставляет 60% скорости за тик при 20 тиках в секунду, у нас 30.</summary>
+        /// <summary>Вода оставляет 60% скорости за 1/20 с; число пересчитано на тик 30 Гц.</summary>
         private const float DEFAULT_WATER_SPEED_KEPT_PER_TICK = 0.711f;
 
-        /// <summary>Доли, при которых вода снаряд не трогает.</summary>
         private const float UNTOUCHED_BY_WATER = 1f;
 
         [Tooltip("Starting speed in meters per second. A bow overrides it with its own draw strength.")]
@@ -77,7 +72,7 @@ namespace _Project.Code.Shared.Combat
         public float Gravity => _gravity;
 
         /// <summary>Сколько метров снаряд летит прямо, прежде чем на него начнёт действовать тяжесть.</summary>
-        /// <remarks>Как у луков BotW: в пределах этой дальности стрела приходит точно в перекрестие.</remarks>
+        /// <remarks>В пределах этой дальности стрела приходит точно в перекрестие.</remarks>
         public float StraightDistance => _straightDistance;
         public float Radius => _radius;
         public int LifetimeTicks => _lifetimeTicks;
@@ -91,9 +86,8 @@ namespace _Project.Code.Shared.Combat
 
         /// <summary>Откуда снаряд выходит относительно точки груди, в осях прицела стрелка: вправо, вверх, вперёд.</summary>
         /// <remarks>
-        /// Метры даны для штатной формы персонажа; стрелок другого роста масштабирует их так же, как его
-        /// арматуру (<c>CharacterRigConstants.ScaleFor</c>). Живёт у снаряда, а не у лука: гоблин стреляет
-        /// той же стрелой без определения оружия, и сторона лука у них обязана быть одна.
+        /// Живёт у снаряда, а не у лука: гоблин стреляет той же стрелой без определения оружия,
+        /// и сторона лука у них обязана быть одна.
         /// </remarks>
         public float3 LaunchOffset => _launchOffset;
 
@@ -104,11 +98,9 @@ namespace _Project.Code.Shared.Combat
         public bool HitsCharacters => _hitsCharacters;
         public IReadOnlyList<CombatEffectData> ImpactEffects => _impactEffects;
 
-        /// <summary>Сколько скорости остаётся за каждый тик в воде.</summary>
         public float WaterSpeedKeptPerTick => _waterSpeedKeptPerTick;
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
-        /// <remarks>Остальные поля задаются цепочкой <c>With…</c>; не заданное остаётся по умолчанию.</remarks>
         public static ProjectileDefinition Create(
             ushort id,
             float speed,

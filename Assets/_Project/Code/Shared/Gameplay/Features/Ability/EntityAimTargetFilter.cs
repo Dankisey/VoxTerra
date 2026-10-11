@@ -4,12 +4,9 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <summary>Годится ли тот, кто под перекрестием, — игрок или существо, — в цель способности: по компонентам сущностей.</summary>
     /// <remarks>
     /// На сервере спрашиваются серверные сущности, у владельца — зеркала: команду, PvP, смерть и сам
-    /// признак игрока туда кладёт репликатор. Правила те же, что у эмиттера эффектов и серверной
-    /// проверки цели: сторону решает <c>TeamRelation</c>, ляжет ли эффект на чужого игрока —
-    /// <c>PlayerInteraction</c>. Для пары с мобом принадлежность задаёт MobFaction, для двух игроков — TeamId.
+    /// признак игрока туда кладёт репликатор.
     /// </remarks>
     public sealed class EntityAimTargetFilter : IAimTargetFilter
     {

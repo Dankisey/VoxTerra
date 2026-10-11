@@ -13,11 +13,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Косметика бойца — обводка и полоска здоровья — решается по компонентам и одинакова для игрока и существа.</summary>
     /// <remarks>
-    /// Проверяется на зеркале клиента, а не на серверной сущности: компоненты в него кладёт репликатор,
-    /// и обводка метки у существа и полоска здоровья у игрока держатся только на них. Существо
-    /// собирает та же фабрика, что у сервера, статусы и здоровье — из настоящего стартового каталога.
+    /// Проверяется на зеркале клиента: обводка и полоска здоровья держатся только на компонентах,
+    /// которые в него кладёт репликатор.
     /// </remarks>
     [TestFixture]
     public sealed class CombatantCosmeticsTests
@@ -148,7 +146,6 @@ namespace _Project.Code.Tests.Combat
             return entity;
         }
 
-        /// <summary>Зеркало клиента, получившее всё, что знает о сущности сервер.</summary>
         private GameEntity MirrorOf(GameEntity server)
         {
             ReplicatedComponentCatalog replicated = ReplicatedComponentCatalog.Game;

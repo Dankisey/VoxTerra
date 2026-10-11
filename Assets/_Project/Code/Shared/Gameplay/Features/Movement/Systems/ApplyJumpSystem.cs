@@ -2,7 +2,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>Пытается прыгнуть и снимает self-запрос, в том числе при запрете или отсутствии опоры.</summary>
     public sealed class ApplyJumpSystem : IteratingSystem
     {
         public ApplyJumpSystem(Contexts contexts)

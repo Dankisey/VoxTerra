@@ -14,7 +14,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <summary>Мобовые снаряды и зоны доставляются без сетевого объекта источника.</summary>
     [TestFixture]
     public sealed class MobCombatVisualSyncTests
     {

@@ -16,7 +16,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Первый взгляд ограничен обзором; известный враг удерживается открытым лучом.</summary>
     /// <remarks>Настоящий мир и Sense → Decide, без движения: расстояние и укрытие меняет только сценарий.</remarks>
     [TestFixture]
     public sealed class MobSightTests

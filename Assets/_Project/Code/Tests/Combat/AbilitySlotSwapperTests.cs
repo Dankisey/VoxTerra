@@ -6,10 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>
-    /// Заряды и откат лежат по слоту, а не по способности. Смена номера без сброса запаса
-    /// отдала бы новой способности чужие заряды: две штуки при своём максимуме в одну.
-    /// </summary>
     [TestFixture]
     public sealed class AbilitySlotSwapperTests
     {
@@ -59,8 +55,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Та самая дыра: восстановление доливает заряды снизу и не обрезает сверху, поэтому
-        /// оставленные в слоте две штуки доживали у способности с максимумом в одну.
+        /// Восстановление доливает заряды снизу и не обрезает сверху: оставленные в слоте две штуки
+        /// дожили бы у способности с максимумом в одну.
         /// </remarks>
         [Test]
         public void Swap_GivesTheNewAbilityNoCharges()
@@ -100,7 +96,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(RechargedAt(player, RUNNING_COOLDOWN_READY_AT_TICK).AbilityOneCharges, Is.EqualTo(ONE_CHARGE));
         }
 
-        /// <remarks>То же правило, что у траты из полного запаса: простаивающий откат заводится от тика.</remarks>
         [Test]
         public void Swap_FromAFullAbility_StartsTheNewCooldownAtTheSwapTick()
         {
@@ -136,10 +131,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(player.abilityCooldowns.AbilityOneReadyAtTick, Is.EqualTo(RUNNING_COOLDOWN_READY_AT_TICK));
         }
 
-        /// <remarks>
-        /// Из пустого слота новая способность тоже приходит без зарядов, а откат, оставшийся
-        /// от способности до пустого, по-прежнему в силе.
-        /// </remarks>
         [Test]
         public void Swap_FromAnEmptySlot_StillWaitsForTheCooldownLeftBeforeIt()
         {
@@ -182,7 +173,6 @@ namespace _Project.Code.Tests.Combat
             return player;
         }
 
-        /// <summary>Заряды и сроки игрока после восстановления того же шага, что у владельца и сервера.</summary>
         private PlayerSimulationState RechargedAt(GameEntity player, uint tick)
         {
             PlayerSimulationState state = new PlayerSimulationState

@@ -39,12 +39,10 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public WeaponDefinition Weapon => _weapon;
 
-        /// <summary>Ключ поиска: сущность знает номер оружия, а не ссылку.</summary>
         public ushort WeaponId => CombatDefinition.IdOf(_weapon);
 
         public string Name => _name;
 
-        /// <summary>Остаётся ли оружие убранным в боевой стойке: катана — да, лук — нет.</summary>
         public bool StowsInGuard => _stowsInGuard;
 
         public IReadOnlyList<WeaponVisualPiece> Pieces => _pieces;

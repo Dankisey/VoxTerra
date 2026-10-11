@@ -10,7 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Отдельный взгляд не меняет курс текущего укуса и не поворачивает прерванное существо.</summary>
     [TestFixture]
     public sealed class MobLookTurnTests
     {

@@ -5,7 +5,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Существо мира: им правит сервер, а не ввод игрока.</summary>
     /// <remarks>
     /// Здоровье, команда, габариты и состояние действия у моба — те же компоненты, что у игрока:
     /// бой отвечает на свои вопросы одной функцией для всех, а не отдельной веткой для мобов.
@@ -23,7 +22,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
     }
 
     /// <summary>Фракция и её отношения: бит по номеру фракции; отсутствующий бит означает нейтральность.</summary>
-    /// <remarks>Фабрика снимает строку настроек при появлении; зритель получает ту же строку для косметики боя.</remarks>
     [Game, Replicated]
     public sealed class MobFactionComponent : IComponent
     {

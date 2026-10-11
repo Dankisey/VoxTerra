@@ -5,7 +5,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Камера прицела лука: подходит к плечу, пока тетива натянута, и возвращается после выпуска.</summary>
     [TestFixture]
     public sealed class BowAimCameraTests
     {

@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Вертикальная скорость на тик к заданной высоте: разгон и торможение ограничены, последний шаг кончается у цели.</summary>
     /// <remarks>Общий для полёта к высоте и всплытия пловца к поверхности: оба не должны проскакивать цель.</remarks>
     public static class HeightSeeker
     {

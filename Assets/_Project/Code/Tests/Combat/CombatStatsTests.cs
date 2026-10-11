@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Модификаторы статов, выведенные из статусов: порядок сложения, срок, стаки и снятие смертью.</summary>
     [TestFixture]
     public sealed class CombatStatsTests
     {

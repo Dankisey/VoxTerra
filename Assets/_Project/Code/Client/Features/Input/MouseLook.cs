@@ -14,8 +14,7 @@ namespace _Project.Code.Client.Features.Input
         private const float MIN_PITCH_DEGREES = -75f;
         private const float MAX_PITCH_DEGREES = 80f;
 
-        /// <summary>Одна «ступенька» колеса в Input System равна 120 единицам.</summary>
-        private const float WHEEL_NOTCH = 120f;
+        private const float WHEEL_UNITS_PER_NOTCH = 120f;
 
         private float _zoomDelta;
 
@@ -29,7 +28,7 @@ namespace _Project.Code.Client.Features.Input
             if (mouse == null)
                 return;
 
-            _zoomDelta += mouse.scroll.ReadValue().y / WHEEL_NOTCH;
+            _zoomDelta += mouse.scroll.ReadValue().y / WHEEL_UNITS_PER_NOTCH;
 
             if (Cursor.lockState != CursorLockMode.Locked)
                 return;

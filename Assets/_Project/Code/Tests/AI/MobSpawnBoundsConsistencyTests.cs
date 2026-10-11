@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Изменённая опора не меняет область лагеря, пока сохранился хотя бы один исходный участник.</summary>
     [TestFixture]
     public sealed class MobSpawnBoundsConsistencyTests
     {

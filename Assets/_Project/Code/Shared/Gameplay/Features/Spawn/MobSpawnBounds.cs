@@ -6,7 +6,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
     /// <summary>Неизменные границы лагеря в целых чанках, включая оба конца по всем трём осям.</summary>
-    /// <remarks>Чистая геометрия без состояния; явные границы могут охватывать весь будущий замок.</remarks>
+    /// <remarks>Чистая геометрия без состояния.</remarks>
     public readonly struct MobSpawnBounds
     {
         private const int LAST_BLOCK_OFFSET = 1;

@@ -1,6 +1,5 @@
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Передаёт готовые косметические сообщения, не решая попадание или урон.</summary>
     public interface ICombatVisualSender
     {
         void BroadcastProjectile(ProjectileVisualMessage message);

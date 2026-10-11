@@ -10,7 +10,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <summary>Выстрел существа: куда целиться, мешает ли свой и куда от него шагнуть.</summary>
     public readonly struct MobShot
     {
         public readonly float3 AimPoint;
@@ -29,15 +28,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         }
     }
 
-    /// <summary>Ищет точку на теле цели, до которой линию огня не закрывает свой или блок.</summary>
     /// <remarks>
-    /// Через своих не стреляют. Первая — случайная точка выстрела: голова или торс
-    /// со сдвигом, ключ — стрелок и начало действия; за ней середины и края обеих коробок. Линия — прямой
-    /// отрезок от стороны лука до точки прицела после упреждения и подъёма на дугу: в полосе стрельбы стрела
-    /// летит прямо. Мешают блок и тело не-врага; врага задеть можно, неуязвимого стрела пролетает. Закрыто
-    /// всё — остаётся случайная точка: если стрела всё же попадёт в своего, она ранит его и провоцирует.
-    /// Тело своего расширяется на путь, который он пройдёт за время полёта (не больше 1 м): в свалку у цели,
-    /// где свои мечутся, не стреляют — иначе за доли секунды полёта волк шагнёт на линию.
     /// Упреждение и подъём считаются один раз, для случайной точки; запасные сдвигаются на тот же вектор:
     /// точки одного тела отличаются временем полёта на миллисекунды, а полный расчёт на каждую утроил бы тик.
     /// </remarks>
@@ -55,10 +46,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         private const int INITIAL_BUFFER_CAPACITY = 32;
         private const float MIN_SIDE_OFFSET = 0.0001f;
 
-        /// <summary>Сколько метров своего пути за время полёта стрелы добавляется к его телу, не больше.</summary>
-        private const float MAX_MOVE_MARGIN = 1f;
+        private const float MAX_FRIEND_PATH_DURING_FLIGHT = 1f;
 
-        /// <summary>Запасные точки в долях полуразмера коробки: середина, левый и правый край, верх и низ.</summary>
+        /// <summary>В долях полуразмера коробки.</summary>
         private static readonly float2[] SpareOffsets =
         {
             float2.zero,
@@ -96,7 +86,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             );
         }
 
-        /// <summary>Прицел существа по живой цели, если у его действия он есть.</summary>
         /// <remarks>Чистый поиск по определению действия: его делят прицел и проверка линии огня.</remarks>
         public static TrackedProjectileCombatTargetingData TargetingOf(CombatActionDefinition definition)
         {
@@ -255,7 +244,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                     continue;
 
                 float speed = character.hasVelocity ? math.length(character.velocity.Value) : 0f;
-                float moveMargin = math.min(speed * flightSeconds, MAX_MOVE_MARGIN);
+                float moveMargin = math.min(speed * flightSeconds, MAX_FRIEND_PATH_DURING_FLIGHT);
 
                 if (TrySweep(start, end, radius + moveMargin, character, out float fraction) == false)
                     continue;
@@ -297,7 +286,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return true;
         }
 
-        /// <summary>Касается ли отрезок коробки по осям мира: метод плит.</summary>
         private static bool SegmentTouchesBox(float3 start, float3 end, float3 minimum, float3 maximum)
         {
             float3 path = end - start;

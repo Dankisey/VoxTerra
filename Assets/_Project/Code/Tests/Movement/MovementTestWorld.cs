@@ -16,42 +16,27 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>
-    /// Минимальная симуляция движения для тестов: воксельный мир, контекст,
-    /// конвейер систем и один тик.
-    /// </summary>
     /// <remarks>
-    /// Ни сцены, ни игрока, ни Unity-объектов здесь нет, и это главная выгода от того,
-    /// что вся логика живёт в системах: тест создаёт контекст, кладёт данные, прогоняет
-    /// тики и смотрит на числа. Такой тест идёт доли секунды и страхует от расхождений
-    /// между сервером и переигрыванием тиков на клиенте.
-    ///
-    /// Мир — настоящий: то же хранилище чанков и тот же генератор, что и в игре, только
-    /// генератор плоский. Пол на фиксированной высоте нужен потому, что нулевой высоты
-    /// у воксельного мира нет: ниже нуля мир отвечает камнем, и «пол на y = 0» означал бы
-    /// персонажа, замурованного в камне.
-    ///
-    /// Тик — настоящие фичи разрешений и движения в боевом порядке, без остальной симуляции.
-    /// Он собирается при первом прогоне: многие тесты берут только мир и строят свои системы.
+    /// Пол на фиксированной высоте: ниже нуля мир отвечает камнем, и пол на y = 0 замуровал бы персонажа.
+    /// Тик — настоящие фичи разрешений и движения в боевом порядке; собирается при первом прогоне,
+    /// потому что многие тесты берут только мир и строят свои системы.
     /// </remarks>
     public sealed class MovementTestWorld : IWorld, IDisposable
     {
         /// <summary>Высота верхнего блока пола.</summary>
         public const int FLAT_SURFACE_HEIGHT = 10;
 
-        /// <summary>Высота, на которой стоят ступни персонажа: верхняя грань блока пола.</summary>
+        /// <summary>Ступни персонажа на полу: верхняя грань блока пола.</summary>
         public const float GROUND_HEIGHT = FLAT_SURFACE_HEIGHT + 1;
 
         public const float CHARACTER_RADIUS = 0.4f;
         public const float CHARACTER_HEIGHT = 2f;
 
-        /// <summary>Радиус сетки чанков вокруг начала координат. Больше тестам не нужно.</summary>
         private const int GRID_RADIUS_CHUNKS = 1;
 
-        /// <summary>Слоёв чанков по вертикали вместе с необязательным слоем воздуха.</summary>
         private const int CHUNK_LAYERS_WITH_AIR = 2;
 
-        /// <summary>Слотов чанков с запасом: тестовая сетка занимает девять.</summary>
+        /// <summary>С запасом: тестовая сетка занимает девять слотов.</summary>
         private const int SLOT_CAPACITY = 32;
 
         private readonly ChunkStore _store = new ChunkStore(SLOT_CAPACITY);
@@ -71,14 +56,7 @@ namespace _Project.Code.Tests.Movement
 
         public Contexts Contexts { get; }
 
-        /// <summary>
-        /// Настройки движения со значениями по умолчанию из самого класса.
-        /// </summary>
-        /// <remarks>
-        /// Создаются через <c>CreateInstance</c>, а не читаются из ассета: тест обязан
-        /// проверять арифметику систем, а не содержимое файла в <c>Settings/</c>. Иначе
-        /// правка гравитации в инспекторе красила бы тесты падения.
-        /// </remarks>
+        /// <remarks>Значения из класса, а не из ассета: правка гравитации в инспекторе красила бы тесты падения.</remarks>
         public MovementSettings MovementSettings { get; }
 
         public GameContext Game => Contexts.game;
@@ -93,7 +71,6 @@ namespace _Project.Code.Tests.Movement
         /// <summary>Чтение блоков для заданий Burst; берётся заново после каждой правки мира.</summary>
         public ChunkBlockReader BlockReader => new ChunkBlockReader(_store.CreateView(), _blockTables.IsSolid);
 
-        /// <summary>Точка на полу: ступни персонажа, стоящего на блоке пола.</summary>
         public static float3 GroundPosition(float x, float z)
         {
             return new float3(x, GROUND_HEIGHT, z);
@@ -114,22 +91,14 @@ namespace _Project.Code.Tests.Movement
             return _store.IsResident(chunkCoordinate);
         }
 
-        /// <summary>Ставит блок поверх плоского пола и перестраивает его чанк.</summary>
-        /// <remarks>
-        /// Правки блока в хранилище пока нет — она появится с изменяемым миром и дельтами.
-        /// До тех пор чанк проще пересобрать целиком: тестам это ничего не стоит.
-        /// </remarks>
         public void PlaceBlock(int3 worldPosition, BlockType blockType)
         {
             _placedBlocks[worldPosition] = blockType;
             RebuildChunk(ChunkCoordinates.ToChunk(worldPosition));
         }
 
-        /// <summary>Заполняет блоками прямоугольный объём — стену, столб или ступеньку теста.</summary>
-        /// <remarks>
-        /// Затронутые чанки пересобираются по одному разу, а не на каждый блок: пересборка
-        /// чанка стоит целой генерации, и стена из двадцати блоков заметно тормозила бы тест.
-        /// </remarks>
+        /// <summary>Заполняет прямоугольный объём: стену, столб или ступеньку.</summary>
+        /// <remarks>Чанки пересобираются по разу, а не на каждый блок: пересборка стоит целой генерации.</remarks>
         public void PlaceWall(int3 from, int3 to, BlockType blockType)
         {
             HashSet<int3> touchedChunks = new HashSet<int3>();
@@ -177,7 +146,6 @@ namespace _Project.Code.Tests.Movement
             entity.ReplaceInput(new InputCommand(0, moveAxis, yaw, 0f, isJumpRequested));
         }
 
-        /// <summary>Строит граф связности всех прогруженных чанков тестовой сетки сразу, после правок мира.</summary>
         /// <remarks>Без <see cref="AddAirLayerAbove"/> сетка — один слой чанков; выше и за краем мир отвечает камнем, как у края прогрузки.</remarks>
         public void BuildPathGraph()
         {
@@ -202,10 +170,10 @@ namespace _Project.Code.Tests.Movement
             }
         }
 
-        /// <summary>Прогружает над сеткой слой чанков из сплошного воздуха — для проверок высоко над землёй.</summary>
+        /// <summary>Прогружает над сеткой слой чанков из воздуха — для проверок высоко над землёй.</summary>
         /// <remarks>
-        /// По умолчанию его нет: выше слоя мир отвечает камнем, и старые тесты движения на это опираются.
-        /// Плоский генератор выше поверхности даёт однородный воздух, и хранилище кладёт его без слота.
+        /// По умолчанию слоя нет: выше мир отвечает камнем, и тесты движения на это опираются.
+        /// Однородный воздух хранилище кладёт без слота.
         /// </remarks>
         public void AddAirLayerAbove()
         {
@@ -256,11 +224,7 @@ namespace _Project.Code.Tests.Movement
             }
         }
 
-        /// <remarks>
-        /// Задание генерации выполняется через <c>Run</c>, то есть прямо на вызывающем потоке,
-        /// а не планируется. Тесту нужен результат немедленно, и планировщик заданий здесь
-        /// не даёт ничего, кроме лишней зависимости от состояния редактора.
-        /// </remarks>
+        /// <remarks>Генерация идёт через <c>Run</c> на вызывающем потоке: планировщик дал бы только зависимость от состояния редактора.</remarks>
         private void RebuildChunk(int3 chunkCoordinate)
         {
             NativeArray<byte> blocks = new NativeArray<byte>(WorldConstants.CHUNK_VOLUME, Allocator.Persistent);

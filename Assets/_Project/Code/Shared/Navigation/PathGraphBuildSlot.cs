@@ -49,7 +49,7 @@ namespace _Project.Code.Shared.Navigation
             };
         }
 
-        /// <summary>Кладёт итог постройки в граф. Только после конца задания.</summary>
+        /// <summary>Только после конца задания.</summary>
         public void ApplyTo(PathGraph graph, int3 chunk)
         {
             graph.Apply(chunk, _regions, _links, _linkSources, _piecesWithGround, _pieceLabels);

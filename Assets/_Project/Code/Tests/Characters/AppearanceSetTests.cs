@@ -5,14 +5,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>
-    /// Набор внешности и серверная проверка запроса на её смену.
-    /// </summary>
     /// <remarks>
-    /// Смысл этих тестов — недоверчивость сервера. Клиент шлёт намерение, и номер части
-    /// в нём — обычный байт: он может указывать на удалённую часть, на часть из чужого
-    /// слота, на что угодно. Пропущенный такой запрос не падает и не рисует ошибку —
-    /// у игрока просто нет головы, и объяснить это потом будет нечем.
+    /// Номер части в запросе клиента — обычный байт. Пропущенный сервером чужой номер ничего не роняет:
+    /// у игрока просто нет головы, и объяснить это потом нечем.
     /// </remarks>
     [TestFixture]
     public sealed class AppearanceSetTests
@@ -49,10 +44,7 @@ namespace _Project.Code.Tests.Characters
             Assert.IsTrue(set.IsFilled());
         }
 
-        /// <remarks>
-        /// Цвет хранится упакованным в четыре байта, поэтому обратно он приходит округлённым
-        /// до 1/255. Это и есть точность тонировки — палитра, а не градиент.
-        /// </remarks>
+        /// <remarks>Цвет упакован в четыре байта, поэтому возвращается округлённым до 1/255.</remarks>
         [Test]
         public void FromPreset_KeepsTintWithinByteAccuracy()
         {
@@ -77,9 +69,8 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Тот самый предел, который в пакете переступить нечем: под навесные части отведён
-        /// блок фиксированной длины, а сам набор больше предела не вмещает. Проверка стоит
-        /// на случай, если формат когда-нибудь сменится на список переменной длины.
+        /// Пакет держит навесные части блоком фиксированной длины; проверка ловит смену формата
+        /// на список переменной длины.
         /// </remarks>
         [Test]
         public void AddAttachment_BeyondLimit_IsRefused()
@@ -112,10 +103,7 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(first.SameAs(otherTint));
         }
 
-        /// <remarks>
-        /// Структура копируется присваиванием и ссылок внутри не держит. Если это когда-нибудь
-        /// перестанет быть так, набор внешности начнёт меняться у всех сразу.
-        /// </remarks>
+        /// <remarks>Ссылка внутри структуры начала бы менять внешность у всех сразу.</remarks>
         [Test]
         public void Set_IsCopiedByValue()
         {
@@ -161,10 +149,7 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CharacterCatalogValidator.TryValidateAppearance(set, FullSet(), _errors));
         }
 
-        /// <remarks>
-        /// Навесная часть в основном слоте — это тот же обман, что и несуществующий номер:
-        /// шляпа, приехавшая в слот стопы, встанет не на ту кость.
-        /// </remarks>
+        /// <remarks>Шляпа, приехавшая в слот стопы, встанет не на ту кость.</remarks>
         [Test]
         public void ValidateAppearance_MainPartUsedAsAttachment_Fails()
         {

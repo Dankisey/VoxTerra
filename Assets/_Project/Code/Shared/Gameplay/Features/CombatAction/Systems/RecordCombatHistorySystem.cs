@@ -7,7 +7,6 @@ using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
-    /// <summary>Снимает серверный кадр хитбоксов после перемещения текущего тика.</summary>
     public sealed class RecordCombatHistorySystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;

@@ -6,11 +6,9 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <summary>Идёт шагом к случайной точке рядом с домом, а без дома — рядом с собой.</summary>
     /// <remarks>
-    /// Точка выбирается один раз при входе, бросками потока <see cref="RandomStream.Patrol"/> от тика входа:
-    /// тот же моб в тот же тик того же мира идёт туда же. Точка в квадрате, а не в круге — без синуса,
-    /// для брожения разница не видна. Недостижимую точку путь заменит ближайшей достижимой.
+    /// Точка в квадрате, а не в круге — без синуса, для брожения разница не видна.
+    /// Недостижимую точку путь заменит ближайшей достижимой.
     /// </remarks>
     [Serializable]
     [InspectorNameForType("Wander", "Walks to a random spot near home, or near itself when it has no home.")]

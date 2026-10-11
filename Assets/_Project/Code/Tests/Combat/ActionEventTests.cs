@@ -15,12 +15,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Инструкция на событие срабатывает в тик события, один раз за запуск и только если событие случилось.</summary>
     /// <remarks>
-    /// Действия здесь тестовые: в игровом контенте событий пока нет, и у скачка по-прежнему нет урона
-    /// на приземлении. Состояние действия в большинстве тестов выставлено один раз и не двигается,
-    /// а опору исполнителю тест ставит сам по расписанию — так проверяется именно правило события,
-    /// а не движение. Отдельный тест гоняет настоящий шаг владельца, как это делает мост.
+    /// Действия здесь тестовые: в игровом контенте событий нет. Опору исполнителю тест ставит сам
+    /// по расписанию, чтобы проверять правило события, а не движение.
     /// </remarks>
     [TestFixture]
     public sealed class ActionEventTests
@@ -52,20 +49,19 @@ namespace _Project.Code.Tests.Combat
         private const float PROJECTILE_RADIUS = 0.1f;
         private const string ERROR_SEPARATOR = "\n";
 
-        /// <summary>С запасом за конец действия: срабатываний после конца быть не должно.</summary>
         private const uint TICKS_AFTER_ACTION = 5u;
 
-        /// <summary>Расписание опоры: оторвался, приземлился, снова оторвался и снова приземлился — всё внутри отхода.</summary>
+        /// <summary>Обе посадки — внутри отхода.</summary>
         private const uint FIRST_TAKEOFF_TICK = 22u;
         private const uint FIRST_LANDING_TICK = 27u;
         private const uint SECOND_TAKEOFF_TICK = 30u;
         private const uint SECOND_LANDING_TICK = 33u;
 
-        /// <summary>Полёт, начатый в отходе и кончившийся после конца действия.</summary>
+        /// <summary>Посадка уже после конца действия.</summary>
         private const uint LATE_TAKEOFF_TICK = 38u;
         private const uint LATE_LANDING_TICK = 43u;
 
-        /// <summary>Настоящий скачок: толчок вперёд и вверх, а отход длиннее полёта, чтобы действие шло до приземления.</summary>
+        /// <summary>Отход длиннее полёта, чтобы действие шло до приземления.</summary>
         private const float LEAP_SPEED = 12f;
         private const float LEAP_LIFT_SHARE = 0.5f;
         private const int LEAP_RECOVERY_TICKS = 60;
@@ -98,7 +94,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_movementSettings);
         }
 
-        /// <remarks>Второе приземление того же запуска удара не повторяет: событие отвечено.</remarks>
         [Test]
         public void LandedEvent_LeapWithLandingDamage_DamagesAroundOnlyOnTheFirstLandingTick()
         {
@@ -123,7 +118,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(firedTicks, Is.Empty);
         }
 
-        /// <remarks>Приземление после конца действия ему уже не принадлежит.</remarks>
         [Test]
         public void LandedEvent_DoesNotFireWhenThePerformerLandsAfterTheActionEnded()
         {
@@ -138,8 +132,7 @@ namespace _Project.Code.Tests.Combat
 
         /// <remarks>
         /// Инструкция на событие стоит в списке первой, а срабатывает всё равно в тик попадания:
-        /// события разбираются после инструкций по фазам. Рез длится всю активную фазу, но
-        /// ответ на попадание приходит один раз.
+        /// события разбираются после инструкций по фазам.
         /// </remarks>
         [Test]
         public void HitTargetEvent_FiresOnTheTickOfTheFirstHitAndOnlyOnce()
@@ -188,11 +181,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(firedTicks, Is.Empty);
         }
 
-        /// <remarks>
-        /// Скачок из данных, как его увидит сервер: шаг владельца поднимает исполнителя толчком
-        /// и опускает гравитацией на пол, а мост кладёт результат в сущность. Урон вокруг приходит
-        /// ровно в тик, в который шаг впервые снова поставил его на землю.
-        /// </remarks>
         [Test]
         public void LandedEvent_ThroughTheRealOwnerStep_LeapDamagesAroundOnTheLandingTick()
         {
@@ -364,8 +352,8 @@ namespace _Project.Code.Tests.Combat
             _systems.Initialize();
         }
 
-        /// <summary>Гоняет системы от старта действия до его конца с запасом и отдаёт тики, в которые появились запросы.</summary>
-        /// <remarks>Опору перед каждым тиком ставит расписание; запросы снимаются после тика, как их снял бы cleanup.</remarks>
+        /// <returns>Тики, в которые появились запросы.</returns>
+        /// <remarks>Запросы снимаются после тика, как их снял бы cleanup.</remarks>
         private List<uint> RunWholeAction(IMatcher<GameEntity> requestMatcher, GameEntity actor, System.Func<uint, bool> isGroundedAt)
         {
             List<uint> firedTicks = new List<uint>();
@@ -542,7 +530,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <summary>Бесконечный каменный пол под ступнями: скачку есть куда приземлиться.</summary>
         private sealed class FloorWorld : IWorld
         {
             public BlockType GetBlock(int3 worldPosition)

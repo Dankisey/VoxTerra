@@ -4,7 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 {
-    /// <summary>Двигает фазы действия существ той же машиной, что у игрока: замах, удар, отход, фиксация, прерывание.</summary>
     /// <remarks>
     /// У игрока это делает шаг владельца в конце своего тика, у существа — эта система: его никто
     /// не предсказывает, и состояние лежит в компоненте. Атака, которая копит заряд, у существа

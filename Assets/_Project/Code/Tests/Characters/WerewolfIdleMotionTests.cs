@@ -12,7 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Спокойная поза настоящего волколака: видимое движение тела без скольжения лап и помех укусу.</summary>
     [TestFixture]
     public sealed class WerewolfIdleMotionTests
     {

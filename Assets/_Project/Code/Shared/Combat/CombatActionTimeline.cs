@@ -4,13 +4,9 @@ namespace _Project.Code.Shared.Combat
 {
     /// <summary>Когда какая фаза боевого действия идёт — по его definition, без взгляда на текущее состояние.</summary>
     /// <remarks>
-    /// Считается так же, как фазы двигает машина (<c>CombatActionStateMachine</c>): фаза начинается
-    /// со следующего тика после конца предыдущей, поэтому замах, активная фаза и отход занимают
-    /// не меньше тика даже с нулём. Фиксация с нулём не наступает вовсе. Разойдись эти числа
-    /// с машиной — и инструкция сработает в тик, когда действие уже в другой фазе.
-    ///
-    /// У заряжаемого действия замах заменён зарядом без срока, поэтому его фазы отсчитываются
-    /// не от старта, а от отпускания (<see cref="TryGetPhaseStartTick"/>).
+    /// Как у <c>CombatActionStateMachine</c>, фаза начинается со следующего тика после конца предыдущей: замах,
+    /// активная фаза и отход занимают тик даже с нулём, фиксация с нулём не наступает. Разойдись это с машиной —
+    /// инструкция сработает в чужой фазе. Фазы заряжаемого действия отсчитываются от отпускания.
     /// </remarks>
     public static class CombatActionTimeline
     {
@@ -20,8 +16,7 @@ namespace _Project.Code.Shared.Combat
         /// <summary>Сколько тиков длится фаза, в которую перевело отпускание, даже если в definition она короче.</summary>
         /// <remarks>
         /// Её заводят в самом тике отпускания, в конце шага, а машина фаз впервые смотрит на неё
-        /// в следующем тике и следующую фазу начинает тиком позже. Так лук и жил всегда: выпуск
-        /// в один тик, а отход — через два от отпускания.
+        /// в следующем тике и следующую фазу начинает тиком позже.
         /// </remarks>
         private const int RELEASED_PHASE_SHORTEST_TICKS = 2;
 
@@ -50,7 +45,6 @@ namespace _Project.Code.Shared.Combat
             return TryGetPhaseStartAfterRelease(definition, action, phase, out tick);
         }
 
-        /// <summary>Тик, с которого начинается фаза действия, начатого на <paramref name="actionStartedAtTick"/>.</summary>
         public static uint PhaseStartTickOf(CombatActionDefinition definition, uint actionStartedAtTick, ActionTriggerPhase phase)
         {
             uint tick = actionStartedAtTick;

@@ -36,7 +36,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities
             return new CharacterCapabilityState(isAlive, canControl, canTurnToLookGoal, canPerformCombatActions, canJump, canBufferCombatInput, canPerformLandOnlyActions);
         }
 
-        /// <summary>Разрешено ли начать это действие: в воде — только помеченное как годное для воды.</summary>
         public static bool CanStart(CharacterCapabilityState capabilities, CombatActionDefinition action)
         {
             bool isUsableHere = action.IsUsableInWater || capabilities.CanPerformLandOnlyActions;

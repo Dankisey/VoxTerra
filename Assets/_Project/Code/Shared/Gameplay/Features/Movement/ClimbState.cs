@@ -2,7 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Чем занят игрок у стены.</summary>
     public enum ClimbMode : byte
     {
         None = 0,
@@ -31,7 +30,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         NegativeZ = 4
     }
 
-    /// <summary>Лазание и переходы у стены на границе тика.</summary>
     /// <remarks>
     /// Переход — заранее проверенный путь от <see cref="TransitionFrom"/> к <see cref="TransitionTo"/>:
     /// позиция выводится из пройденной доли <see cref="TransitionProgress"/>, а не копится, поэтому
@@ -52,11 +50,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Раньше этого тика схватиться нельзя: отскок иначе тут же цеплялся бы обратно.</summary>
         public uint GrabBlockedUntilTick;
 
-        /// <summary>Какая доля перехода пройдена, от 0 до 1.</summary>
-        /// <remarks>
-        /// Подтягивание прибавляет её само; остальные переходы — только пока игрок держит их направление:
-        /// отпустил — тело стоит, нажал обратное — идёт назад, а на нуле возвращается к прежней стене.
-        /// </remarks>
+        /// <summary>От 0 до 1.</summary>
         public float TransitionProgress;
 
         public float3 TransitionFrom;

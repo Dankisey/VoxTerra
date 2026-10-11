@@ -5,15 +5,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>
-    /// Вторичное движение: мах кистями, качание и наклон корпуса, присед при приземлении.
-    /// </summary>
     /// <remarks>
-    /// Проверяется без сцены: класс знает только числа. Смысл этих тестов не в красоте —
-    /// её видно глазами, — а в том, что движение вообще привязано к тому, к чему должно:
-    /// мах к скорости, наклон к ускорению, присед к скорости падения. Развязанная связь
-    /// выглядит как «анимация живёт своей жизнью», и объяснение этому обычно ищут в числах,
-    /// а не в коде.
+    /// Тесты проверяют привязку: мах к скорости, наклон к ускорению, присед к скорости падения.
+    /// Развязанная связь выглядит как «анимация живёт своей жизнью», и причину ищут в числах, а не в коде.
     /// </remarks>
     [TestFixture]
     public sealed class BodyMotionTests
@@ -53,12 +47,7 @@ namespace _Project.Code.Tests.Characters
             Object.DestroyImmediate(_settings);
         }
 
-        /// <remarks>
-        /// Кисти не заходят внутрь тела. Зазор до средней линии — правило,
-        /// а не число для подстройки, и держаться он обязан в покое так же, как на бегу.
-        /// Кисть при этом висит ниже плеча и выше таза: рука — маятник на плечевом суставе,
-        /// а не точка, подвешенная к ступням на фиксированной высоте.
-        /// </remarks>
+        /// <remarks>Рука — маятник на плече: кисть ниже плеча и выше таза, а не точка на фиксированной высоте от ступней.</remarks>
         [Test]
         public void Standing_KeepsHandsBesideTheBody()
         {
@@ -70,11 +59,7 @@ namespace _Project.Code.Tests.Characters
             Assert.Greater(_body.LeftHand.y, HIP_HEIGHT, "кисть оказалась ниже таза");
         }
 
-        /// <remarks>
-        /// Кисти не имеют права зайти в торс ни в какой фазе маха. Мах прямым отрезком
-        /// на постоянном отступе 0.3 оставлял бы до бока торса два миллиметра: части
-        /// сливались бы на экране, а на крене корпуса пересекались.
-        /// </remarks>
+        /// <remarks>Мах прямым отрезком на отступе 0.3 оставлял бы до бока торса два миллиметра: на крене части пересекаются.</remarks>
         [Test]
         public void Running_NeverPullsHandsIntoTheTorso()
         {
@@ -94,11 +79,6 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>
-        /// Мах идёт по дуге вокруг плеча, значит вынесенная вперёд кисть обязана быть выше
-        /// висящей. Мах прямым отрезком на постоянной высоте читается как камушек
-        /// на верёвочке, а не как рука.
-        /// </remarks>
         [Test]
         public void HandSwing_RaisesTheHandAtTheEndsOfTheArc()
         {
@@ -106,9 +86,8 @@ namespace _Project.Code.Tests.Characters
             float lowestAtRest = float.MaxValue;
             float highestAtSwing = float.MinValue;
 
-            // Первые полсекунды пропускаются: наклон корпуса на разгоне ещё нарастает,
-            // а он тоже двигает кисть по вертикали. Сравнивать высоту кисти можно только
-            // при установившемся наклоне, иначе тест меряет не дугу маха, а разгон.
+            // Первые полсекунды пропущены: наклон корпуса на разгоне ещё нарастает и тоже двигает кисть
+            // по вертикали, и тест мерил бы разгон, а не дугу маха.
             const int SETTLE_FRAMES = 30;
 
             for (int frame = SETTLE_FRAMES; frame <= 150; frame++)
@@ -128,10 +107,8 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Зажим по зазору стоит в осях тела, поэтому и сглаживается смещение в осях тела.
-        /// Экспоненциальный догон движущейся цели в мировых координатах даёт постоянное
-        /// отставание: при боковом беге 6 м/с с постоянной 0.05 с это около трети метра
-        /// ровно вдоль той оси, которую зажим и охраняет.
+        /// Зажим по зазору стоит в осях тела, поэтому и сглаживание в осях тела: догон в мировых координатах
+        /// при боковом беге 6 м/с отстаёт на треть метра ровно вдоль охраняемой оси.
         /// </remarks>
         [Test]
         public void Strafing_KeepsHandsOutsideTheTorso()
@@ -154,13 +131,8 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Кисти ходят в противофазе ногам и друг другу: в любой момент одна впереди другой.
-        /// Одинаковый мах обеими руками читается как марш, а не как движение.
-        ///
-        /// Сравниваются кисти между собой, а не каждая с нулём. Ноль — это ступни, а кисти
-        /// в движении обе вынесены вперёд: их несёт и наклон корпуса, и сама беговая поза.
-        /// Проверка «одна впереди нуля, другая позади» держалась бы только на том, что вынос
-        /// больше наклона, и краснела бы от любой подстройки чисел.
+        /// Кисти сравниваются между собой, а не с нулём ступней: на бегу обе вынесены вперёд наклоном и позой,
+        /// и проверка относительно нуля краснела бы от любой подстройки чисел.
         /// </remarks>
         [Test]
         public void Running_SwingsHandsInOppositePhase()
@@ -187,26 +159,18 @@ namespace _Project.Code.Tests.Characters
             Assert.IsTrue(sawRightAhead, "правая кисть ни разу не ушла вперёд левой");
         }
 
-        /// <remarks>
-        /// Размах растёт со скоростью: на месте руки висят, на бегу машут. Иначе персонаж,
-        /// стоящий смирно, дёргает руками.
-        /// </remarks>
         [Test]
         public void HandSwing_GrowsWithSpeed()
         {
-            float standing = SwingRangeAt(0f);
-            float walking = SwingRangeAt(2f);
-            float running = SwingRangeAt(RUN_SPEED);
+            float standing = ForwardHandSwingRangeAt(0f);
+            float walking = ForwardHandSwingRangeAt(2f);
+            float running = ForwardHandSwingRangeAt(RUN_SPEED);
 
             Assert.Less(standing, 0.01f, "на месте руки машут");
             Assert.Greater(walking, standing);
             Assert.Greater(running, walking);
         }
 
-        /// <remarks>
-        /// Наклон идёт от ускорения, а не от скорости: на ровном бегу тело стоит прямо,
-        /// а кренится в момент разгона и торможения. Это то, что читается как масса.
-        /// </remarks>
         [Test]
         public void Acceleration_LeansTheBodyForward()
         {
@@ -221,11 +185,7 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(_body.Lean, 0f, "торможение не откинуло корпус назад");
         }
 
-        /// <remarks>
-        /// Ускорение в этой игре мгновенное — скорость выставляется за тик, всплеск живёт
-        /// один кадр. С наклоном только от ускорения корпус на ровном бегу стоял бы строго
-        /// прямо, и тело просто ехало бы, не упираясь.
-        /// </remarks>
+        /// <remarks>Ускорение в игре мгновенное, всплеск живёт кадр: с наклоном только от ускорения тело ехало бы прямо.</remarks>
         [Test]
         public void SteadySpeed_LeansTheBodyForward()
         {
@@ -235,10 +195,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(_settings.Body.RunLeanDegrees, math.degrees(_body.Lean), 0.5f);
         }
 
-        /// <remarks>
-        /// Присед заводится в момент касания земли и глубиной отвечает скорости падения:
-        /// спрыгнул с уступа — мягко, свалился с горы — глубоко.
-        /// </remarks>
         [Test]
         public void Landing_CrouchesByFallSpeed()
         {
@@ -352,8 +308,7 @@ namespace _Project.Code.Tests.Characters
             return _body.HipDrop;
         }
 
-        /// <summary>Разброс кисти по продольной оси за цикл походки на заданной скорости.</summary>
-        private float SwingRangeAt(float speed)
+        private float ForwardHandSwingRangeAt(float speed)
         {
             BodyMotion motion = new BodyMotion();
             float3 velocity = new float3(0f, 0f, speed);
@@ -379,9 +334,8 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Качание корпуса идёт от фазы походки, а она к моменту касания земли приходит
-        /// в одну и ту же точку: серия прыжков с зажатой клавишей дала бы одинаковые отрывы.
-        /// Поэтому знак крена чередуется — два подряд отрыва уводят корпус в разные стороны.
+        /// Фаза походки к касанию приходит в одну точку, и серия прыжков дала бы одинаковые отрывы;
+        /// поэтому знак крена чередуется.
         /// </remarks>
         [Test]
         public void ConsecutiveTakeoffs_RollTheBodyToOppositeSides()
@@ -393,11 +347,7 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(first * second, 0f, "два отрыва подряд увели корпус в одну сторону");
         }
 
-        /// <remarks>
-        /// Крен отрыва складывается с качанием от походки. Продолжай качание колебаться
-        /// в воздухе, оно весь полёт тянуло бы корпус обратно, поэтому в воздухе оно гаснет,
-        /// а крен держится всё время полёта.
-        /// </remarks>
+        /// <remarks>Качание от походки, колеблясь в воздухе, тянуло бы корпус обратно, поэтому в полёте оно гаснет.</remarks>
         [Test]
         public void JumpRoll_HoldsForTheWholeFlight()
         {
@@ -423,21 +373,13 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        /// <remarks>
-        /// Прыжок с места корпус не отклоняет: отклонение читается как «оттолкнулся на бегу
-        /// с одной ноги», а стоя отталкиваться с одной ноги не с чего.
-        /// </remarks>
         [Test]
         public void StandingJump_DoesNotRollTheBody()
         {
             Assert.AreEqual(0f, RollDuringJump(float3.zero), 0.001f, "прыжок с места отклонил корпус");
         }
 
-        /// <remarks>
-        /// Беговая поза, подъём в воздухе и разведение рук складываются независимыми
-        /// смещениями и вместе могут увести кисть на полторы длины руки от плеча.
-        /// Висящая рука такого не умеет — она поворот вектора постоянной длины.
-        /// </remarks>
+        /// <remarks>Беговая поза, подъём и разведение складываются независимо и могут увести кисть на полторы длины руки.</remarks>
         [Test]
         public void ArmLongerThanTheReach_IsShortenedKeepingItsDirection()
         {
@@ -454,10 +396,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>
-        /// Обратная половина того же правила: беговая кисть висит ближе полной длины руки
-        /// намеренно — это и есть согнутый локоть, — и растягивать её до предела нельзя.
-        /// </remarks>
+        /// <remarks>Беговая кисть ближе полной длины намеренно — это согнутый локоть.</remarks>
         [Test]
         public void ArmWithinTheReach_RemainsUntouched()
         {
@@ -466,11 +405,6 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(bent, BodyMotion.WithinArmReach(bent, _proportions));
         }
 
-        /// <remarks>
-        /// Дыхание обязано быть видно ровно в покое: в движении его перекрывает качание
-        /// от походки, а в воздухе оно спорит с разведением рук. Скорость в игре одна,
-        /// поэтому «в движении» — это единственный игровой случай движения.
-        /// </remarks>
         [Test]
         public void Standing_BreathesAndMovingDoesNot()
         {
@@ -483,10 +417,7 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(0f, HipTravelOverBreathOnly(velocity, 120), 0.0001f, "в движении дыхание не погашено");
         }
 
-        /// <remarks>
-        /// Разведение само по себе кисть не поднимает — оно уводит её вбок, — поэтому подъём
-        /// задан отдельным числом, и проверяются обе оси сразу.
-        /// </remarks>
+        /// <remarks>Разведение уводит кисть вбок, а не вверх, поэтому подъём — отдельное число и проверяются обе оси.</remarks>
         [Test]
         public void Airborne_RaisesAndSpreadsTheHands()
         {
@@ -503,7 +434,6 @@ namespace _Project.Code.Tests.Characters
             Assert.Greater(math.abs(_body.LeftHand.x), groundedSide + 0.02f, "в воздухе кисть не развелась шире");
         }
 
-        /// <summary>Установившийся крен корпуса в полёте после отрыва с заданной скоростью.</summary>
         private float RollDuringJump(float3 velocity)
         {
             for (int frame = 0; frame < 30; frame++)
@@ -515,7 +445,6 @@ namespace _Project.Code.Tests.Characters
             return _body.Roll;
         }
 
-        /// <summary>Размах хода таза за отведённые кадры.</summary>
         private float HipTravelOver(float3 velocity, int frames)
         {
             float lowest = float.MaxValue;
@@ -532,10 +461,6 @@ namespace _Project.Code.Tests.Characters
             return highest - lowest;
         }
 
-        /// <summary>
-        /// Тот же размах, но с погашенным качанием от походки: фаза стоит на месте,
-        /// поэтому остаётся только дыхание.
-        /// </summary>
         private float HipTravelOverBreathOnly(float3 velocity, int frames)
         {
             float lowest = float.MaxValue;
@@ -568,7 +493,6 @@ namespace _Project.Code.Tests.Characters
             _body.Update(root, quaternion.identity, float2.zero, false, velocity, gaitPhase, isAirborne, _proportions, FRAME, _settings);
         }
 
-        /// <summary>Гоняет кадры на месте с заданным взглядом и отдаёт доворот головы.</summary>
         private float HeadYawAfterLooking(float lookYaw, float bodyYaw, bool isCombatMode, int frames)
         {
             LookFor(new float2(lookYaw, 0f), bodyYaw, isCombatMode, frames);
@@ -576,7 +500,6 @@ namespace _Project.Code.Tests.Characters
             return _body.HeadYaw;
         }
 
-        /// <summary>Тот же прогон, но отдаёт наклон головы.</summary>
         private float HeadPitchAfterLooking(float lookPitch, bool isCombatMode, int frames)
         {
             LookFor(new float2(0f, lookPitch), 0f, isCombatMode, frames);

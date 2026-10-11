@@ -27,7 +27,6 @@ namespace _Project.Code.Client.Presentation.WorldDebug
         private MeshRenderer _renderer;
         private bool _hasGrid = true;
 
-        /// <remarks>Фабрика создаёт только косметическое вью, как остальные отладочные панели.</remarks>
         public static ChunkBoundaryView Create(Material material)
         {
             GameObject instance = new(OBJECT_NAME);

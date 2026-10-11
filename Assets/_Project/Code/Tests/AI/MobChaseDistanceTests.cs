@@ -17,7 +17,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Предел погони берётся по нынешнему XZ врага и не обходится старой памятью или очередью стаи.</summary>
     [TestFixture]
     public sealed class MobChaseDistanceTests
     {

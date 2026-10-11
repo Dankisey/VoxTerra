@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Что делает повторное наложение того же статуса.</summary>
     /// <remarks>
     /// <see cref="ExtendDuration"/> прибавляет свою длительность к оставшемуся сроку, а не начинает
     /// срок заново. Новые значения добавляются в конец: номер значения входит в хэш контента.
@@ -26,10 +25,8 @@ namespace _Project.Code.Shared.Combat
 
     /// <summary>Контейнер эффектов, которые живут на цели заданное число тиков.</summary>
     /// <remarks>
-    /// Всё, что длится, — статус: баффы статов, неуязвимость, невидимость, окно парирования.
-    /// Эффекты внутри двух видов: периодические срабатывают раз в период, длящиеся действуют,
-    /// пока статус висит. Наборы статусов ограничены (<see cref="CombatRuntimeLimits"/>), потому
-    /// что целиком входят в состояние: снапшот обязан сниматься без коллекций переменной длины.
+    /// Наборы статусов ограничены (<see cref="CombatRuntimeLimits"/>), потому что целиком входят
+    /// в состояние: снапшот обязан сниматься без коллекций переменной длины.
     /// </remarks>
     [CreateAssetMenu(fileName = "Status", menuName = "CubePG/Combat/Status")]
     public sealed class StatusDefinition : CombatDefinition
@@ -77,7 +74,6 @@ namespace _Project.Code.Shared.Combat
         public IReadOnlyList<LastingEffectData> LastingEffects => _lastingEffects;
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
-        /// <remarks>Остальные поля задаются цепочкой <c>With…</c>; не заданное остаётся по умолчанию.</remarks>
         public static StatusDefinition Create(
             ushort id,
             int durationTicks,

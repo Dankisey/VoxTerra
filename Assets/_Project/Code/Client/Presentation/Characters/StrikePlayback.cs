@@ -51,7 +51,6 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <param name="alpha">Доля времени до следующего тика, 0..1.</param>
-        /// <param name="phaseDurationTicks">Длительность фазы из боевого каталога.</param>
         public void Update(uint tick, float alpha, in VisibleCombatAction action, int phaseDurationTicks)
         {
             bool hasRestarted = _isActive == false

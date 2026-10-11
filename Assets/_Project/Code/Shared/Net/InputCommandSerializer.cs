@@ -4,11 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <remarks>
-    /// Пакет ввода — самая частая посылка в игре, поэтому формат написан руками и виден глазами.
-    /// FishNet находит методы по имени <c>Write&lt;Тип&gt;</c> / <c>Read&lt;Тип&gt;</c>:
-    /// переименование сломает сериализацию молча.
-    /// </remarks>
+    /// <remarks>Пакет ввода — самая частая посылка в игре, поэтому формат написан руками и виден глазами.</remarks>
     public static class InputCommandSerializer
     {
         /// <remarks>

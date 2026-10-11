@@ -94,7 +94,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// Что осталось от толчка, решается после перемещения — по тому, кончился тик на земле или
         /// в воздухе. Спроси опору раньше, и первый тик скачка потерял бы четверть разгона.
         /// Вода держит тело, как земля: толчок в ней гаснет, а не несёт пловца без конца.
-        /// Раскрытый планер за стену не хватается: удар о неё — авария (<see cref="PlayerGliding"/>).
         /// </remarks>
         private static PlayerSimulationState MoveBody(
             PlayerSimulationState state,
@@ -207,10 +206,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return canMove && isDiveHeld;
         }
 
-        /// <remarks>
-        /// Те же правила, что у мобов (<see cref="StepUpRules"/>). Прыжок к этому месту уже снял тело
-        /// с земли, поэтому прыжок у ступени остаётся прыжком и не мешает подтягиванию.
-        /// </remarks>
+        /// <remarks>Прыжок к этому месту уже снял тело с земли, поэтому прыжок у ступени остаётся прыжком.</remarks>
         private static MovementState WithStepUp(MovementState movement, MovementBody body, IWorld world, bool canMove, bool isAfloat)
         {
             bool wasSteppingUp = movement.IsSteppingUp;

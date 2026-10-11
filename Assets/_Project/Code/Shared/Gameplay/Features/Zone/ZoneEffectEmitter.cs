@@ -4,7 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone
 {
-    /// <summary>Выпускает список эффектов зоны в тех, кого она накрыла.</summary>
     /// <remarks>
     /// Вход и пребывание — разные пачки: у каждой свой номер, и урон входа не сливается
     /// с уроном пребывания в один удар, даже если они легли в одном тике.

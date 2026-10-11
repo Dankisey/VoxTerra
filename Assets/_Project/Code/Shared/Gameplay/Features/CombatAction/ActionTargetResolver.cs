@@ -8,14 +8,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <summary>Считает точку, направление и цели сработавшей инструкции по её выбору целей.</summary>
-    /// <remarks>
-    /// Кого накрыл объём, решает общий <see cref="CombatTargetPicker"/> — тот же, что у зон:
-    /// правила отбора обязаны быть одни на весь бой. Инструкция при этом смотрит глазами
-    /// исполнителя, а цели берёт там, где их видел игрок в тик срабатывания: у удалённого клиента
-    /// между этим и нынешним положением цели пинг и интерполяция. Объём удара сюда не попадает —
-    /// его судит строже <see cref="StrikeVolumeJudge"/>.
-    /// </remarks>
     public sealed class ActionTargetResolver
     {
         private const float BODY_MIDDLE_SHARE = 0.5f;

@@ -9,7 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Своя предсказанная стрела упирается в видимое тело и ждёт сервера, а не пролетает его насквозь.</summary>
     [TestFixture]
     public sealed class ProjectileBodyStopTests
     {

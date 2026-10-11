@@ -14,7 +14,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Отношения групп ограничивают состав стаи, общую память и следующие атаки.</summary>
     [TestFixture]
     public sealed class PackGroupRelationsTests
     {

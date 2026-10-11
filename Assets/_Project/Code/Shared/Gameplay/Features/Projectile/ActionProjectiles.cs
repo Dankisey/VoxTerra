@@ -25,7 +25,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return count;
         }
 
-        /// <summary>Сколько снарядов выпускают инструкции действия, срабатывающие в этот тик.</summary>
         public static int CountFiringAt(CombatActionDefinition definition, CombatActionState action, uint tick)
         {
             if (definition == null)

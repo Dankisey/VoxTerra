@@ -12,7 +12,6 @@ namespace _Project.Code.Client.Features.Input
         /// <summary>Радианы, положительный — взгляд вниз.</summary>
         float Pitch { get; }
 
-        /// <summary>Отдаёт накопленное вращение колеса и обнуляет его.</summary>
         float ConsumeZoomDelta();
     }
 }

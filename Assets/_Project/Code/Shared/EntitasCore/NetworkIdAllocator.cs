@@ -2,10 +2,7 @@ using _Project.Code.Shared.EntitasCore.Common;
 
 namespace _Project.Code.Shared.EntitasCore
 {
-    /// <remarks>
-    /// Счётчик лежит в компоненте <see cref="NextNetworkIdComponent"/>, а не в поле: иначе после
-    /// загрузки сохранения он начал бы с нуля и выдал занятые номера. Вызывает только сервер.
-    /// </remarks>
+    /// <remarks>Вызывает только сервер.</remarks>
     public sealed class NetworkIdAllocator
     {
         /// <summary>Ноль зарезервирован под «идентификатор не назначен».</summary>

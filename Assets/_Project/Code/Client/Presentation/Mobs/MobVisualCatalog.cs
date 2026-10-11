@@ -10,7 +10,6 @@ namespace _Project.Code.Client.Presentation.Mobs
     /// <remarks>
     /// Клиентский: в хэш боевого контента не входит, и выделенный сервер его не тащит. Вид назван
     /// ссылкой на свой ассет, а тело — ассетом вида существа: одно и то же тело могут носить разные виды.
-    /// Полоски здоровья здесь нет: она у любого бойца одна и живёт в настройках отклика на попадание.
     /// </remarks>
     [CreateAssetMenu(fileName = "MobVisualCatalog", menuName = "CubePG/Mobs/Mob Visual Catalog")]
     public sealed class MobVisualCatalog : ScriptableObject

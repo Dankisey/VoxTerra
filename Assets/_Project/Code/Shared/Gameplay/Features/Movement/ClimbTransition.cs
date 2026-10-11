@@ -3,14 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Как продвигается переход у стены и где на нём тело: путь ступней и курс корпуса по пройденной доле.</summary>
-    /// <remarks>
-    /// Подтягивание, начавшись, идёт само. Остальные переходы продвигаются, только пока игрок держит
-    /// их направление: отпустил — тело стоит где было, нажал обратное — идёт назад. Перелезание через
-    /// карниз наверх идёт сначала от стены, потом вверх, спуск под него — сначала вниз, потом к стене;
-    /// обход выгнутого угла — по ломаной через ребро. Подтягивание и части перелезания разгоняются
-    /// и тормозят (smoothstep): рывок с остановкой читается как усилие рук.
-    /// </remarks>
+    /// <remarks>Подтягивание и части перелезания разгоняются и тормозят (smoothstep): рывок с остановкой читается как усилие рук.</remarks>
     public static class ClimbTransition
     {
         private const float NONE = 0f;
@@ -24,7 +17,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
                 || climb.Mode == ClimbMode.Slipping;
         }
 
-        /// <summary>Доля перехода после этого тика по вводу игрока.</summary>
         /// <param name="moveAxis">Оси движения: X — вбок вдоль стены, Y — вверх.</param>
         public static float AdvancedProgress(ClimbState climb, float2 moveAxis, ClimbSettings settings)
         {
@@ -33,7 +25,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return math.saturate(climb.TransitionProgress + step);
         }
 
-        /// <summary>Ступни на пройденной доле перехода.</summary>
         public static float3 FeetAt(ClimbState climb, ClimbSettings settings)
         {
             float progress = climb.TransitionProgress;
@@ -68,7 +59,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return WallFinder.YawFacing(climb.FromWall) + turn * climb.TransitionProgress;
         }
 
-        /// <summary>Сколько тиков подтягивание на уступ этой высоты над ступнями.</summary>
         /// <remarks>До шеи — быстро; выше тело тянут почти одни руки, и время растёт ровно до предела подтягивания.</remarks>
         public static int MantleTicksFor(float rise, ClimbSettings settings)
         {
@@ -87,10 +77,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return math.dot(firstLeg, alongWall) >= 0f ? WHOLE : -WHOLE;
         }
 
-        /// <remarks>
-        /// Доля срыва под глубоким карнизом — наклон тела до горизонтали: растёт, пока игрок давит вверх,
-        /// стоит без ввода и убывает вниз. Обход угла идёт со скоростью лазания вбок по длине ломаной.
-        /// </remarks>
         private static float ProgressStep(ClimbState climb, float2 moveAxis, ClimbSettings settings)
         {
             switch (climb.Mode)

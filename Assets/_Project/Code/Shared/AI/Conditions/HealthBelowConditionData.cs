@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Conditions
 {
-    /// <summary>Здоровья меньше заданной доли от полного.</summary>
     [Serializable]
     [InspectorNameForType("Health Below", "Has less health than the share of its full health.")]
     public sealed class HealthBelowConditionData : MobConditionData

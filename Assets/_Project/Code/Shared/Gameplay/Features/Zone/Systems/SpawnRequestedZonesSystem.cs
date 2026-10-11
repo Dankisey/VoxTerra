@@ -4,10 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone.Systems
 {
-    /// <remarks>
-    /// Зона встаёт ровно в точку запроса. Обрезать её первым твёрдым блоком — забота
-    /// <c>ResolveAbilityTargetsSystem</c>, поэтому ловушка не встаёт за стеной.
-    /// </remarks>
+    /// <remarks>Зона встаёт ровно в точку запроса: точку уже выбрал источник.</remarks>
     public sealed class SpawnRequestedZonesSystem : IteratingSystem
     {
         private readonly GameContext _game;

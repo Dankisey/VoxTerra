@@ -8,7 +8,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Сглаженный путь идёт по прямой там, где тело проходит, и сохраняет точки перед ступенью.</summary>
     [TestFixture]
     public sealed class PathSmootherTests
     {

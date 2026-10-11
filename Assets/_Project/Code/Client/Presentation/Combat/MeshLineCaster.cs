@@ -5,20 +5,17 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Где отрезок пересекает поверхность меша в его нынешней позе: расстояния от начала, по возрастанию.</summary>
     /// <remarks>
-    /// Считает по треугольникам самого меша, без коллайдеров: PhysX на телах не нужен, а воксельные части малы,
-    /// и спрашивают отрезок один раз на застрявший снаряд — простого перебора хватает. Треугольники учитываются
-    /// с обеих сторон; одно касание общего ребра двух треугольников считается одним пересечением. У замкнутого
-    /// меша, если отрезок начат снаружи, пересечения чередуются: вход, выход, вход, выход.
-    /// Меш без доступа на чтение и не из треугольников пересечений не даёт.
+    /// Без коллайдеров: PhysX на телах не нужен, а отрезок спрашивают один раз на застрявший снаряд — перебора
+    /// хватает. Треугольники учитываются с обеих сторон, поэтому у замкнутого меша при начале снаружи пересечения
+    /// чередуются: вход, выход.
     /// </remarks>
     public sealed class MeshLineCaster
     {
         private const int TRIANGLE_CORNERS = 3;
 
-        /// <summary>Ниже этого определителя отрезок идёт вдоль треугольника и его не пересекает.</summary>
-        private const float PARALLEL_LIMIT = 1e-12f;
+        private const float PARALLEL_DETERMINANT_LIMIT = 1e-12f;
 
-        /// <summary>Пересечения ближе этого, метры, — одно и то же место: ребро между двумя треугольниками грани.</summary>
+        /// <summary>Ребро между двумя треугольниками грани даёт два пересечения в одном месте.</summary>
         private const float SAME_PLACE_DISTANCE = 0.0001f;
 
         private readonly List<Vector3> _vertices = new List<Vector3>();
@@ -70,7 +67,7 @@ namespace _Project.Code.Client.Presentation.Combat
             }
         }
 
-        /// <summary>Доля отрезка до треугольника (Möller–Trumbore), с обеих сторон треугольника.</summary>
+        /// <summary>Möller–Trumbore, с обеих сторон треугольника.</summary>
         private static bool TryCross(Vector3 start, Vector3 segment, Vector3 first, Vector3 second, Vector3 third, out float share)
         {
             share = 0f;
@@ -79,7 +76,7 @@ namespace _Project.Code.Client.Presentation.Combat
             Vector3 across = Vector3.Cross(segment, secondEdge);
             float determinant = Vector3.Dot(firstEdge, across);
 
-            if (Mathf.Abs(determinant) < PARALLEL_LIMIT)
+            if (Mathf.Abs(determinant) < PARALLEL_DETERMINANT_LIMIT)
                 return false;
 
             float inverse = 1f / determinant;

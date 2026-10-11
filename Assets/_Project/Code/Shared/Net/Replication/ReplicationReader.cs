@@ -76,7 +76,6 @@ namespace _Project.Code.Shared.Net.Replication
             _position += count;
         }
 
-        /// <summary>Перешагивает значение, не читая его: длину знает кодек.</summary>
         public void Skip(int count)
         {
             Require(count);

@@ -5,13 +5,8 @@ namespace _Project.Code.Shared.Net.Replication
 {
     /// <summary>Какие компоненты помечены <c>[Replicated]</c> и как каждый из них едет по сети.</summary>
     /// <remarks>
-    /// Кодеки пишет генератор исходников при компиляции Shared, поэтому ошибка в помеченном компоненте —
-    /// неподдерживаемый тип поля или единственный на контекст компонент — валит сборку, а не всплывает
-    /// посреди боя пустым полем у зрителя.
-    ///
-    /// Каталог игрового контекста общий на процесс: это описание типов, а не игровое состояние, и
-    /// у сервера и клиента он одинаков, пока они собраны из одного кода. Номер компонента в пакете —
-    /// его номер в <c>GameComponentsLookup</c>.
+    /// Каталог общий на процесс: это описание типов, а не игровое состояние, одинаковое у сервера и клиента
+    /// из одного кода. Номер компонента в пакете — его номер в <c>GameComponentsLookup</c>.
     /// </remarks>
     public sealed class ReplicatedComponentCatalog
     {
@@ -41,7 +36,7 @@ namespace _Project.Code.Shared.Net.Replication
         /// <summary>Сколько всего компонентов в контексте, реплицируемых и нет.</summary>
         public int ComponentCount => _codecs.Length;
 
-        /// <summary>Номера реплицируемых компонентов по возрастанию.</summary>
+        /// <summary>По возрастанию.</summary>
         public IReadOnlyList<int> Indices => _indices;
 
         public bool IsReplicated(int index)

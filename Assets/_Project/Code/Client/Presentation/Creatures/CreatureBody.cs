@@ -73,16 +73,13 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// <summary>Идёт ли боевое действие в этом кадре. Вью читает его фазу; стоячая поза при этом плавно гаснет.</summary>
         public bool IsPerformingAction { get; set; }
 
-        /// <summary>Косметическое дыхание, перенос веса и спокойный взгляд. Не меняет положение сетевого корня.</summary>
         public CreatureIdleMotion Idle { get; } = new CreatureIdleMotion();
 
-        /// <summary>Гребки лапами и задранный нос в воде. Только косметика.</summary>
         public CreatureSwimPose Swim { get; } = new CreatureSwimPose();
 
-        /// <summary>Косметическое качание головы; гаснет после ошеломления и сбрасывается при смерти.</summary>
         public StaggerHeadMotion HeadStagger { get; } = new StaggerHeadMotion();
 
-        /// <summary>Есть ли у существа пасть: её боевую позу и дыхание ведёт процедурный слой.</summary>
+        /// <summary>Боевую позу и дыхание пасти ведёт процедурный слой.</summary>
         public bool HasJaw => Rig.BoneOf(CreatureBone.Jaw) != null;
 
         /// <summary>Взмахи крыльев. <c>null</c> у существа без крыльев.</summary>
@@ -93,13 +90,11 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public bool HasWings => Wings != null;
 
-        /// <summary>Падение и низкая поза крылатого при ошеломлении. Только косметика.</summary>
         public FlyingCreatureStaggerPose FlyingStagger { get; } = new FlyingCreatureStaggerPose();
 
         /// <summary>Сетевой летун раскрывает крылья перед отрывом, пока Grounded ещё не сменился.</summary>
         public bool IsFlightRequested { get; set; }
 
-        /// <summary>Опора на кисти крыльев и восстановление задних лап перед возвращением в полёт.</summary>
         public GroundWingSupportPose GroundWings { get; } = new GroundWingSupportPose();
 
         /// <summary>Хвост на своей кости. <c>null</c> у существа без хвоста.</summary>

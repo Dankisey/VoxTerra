@@ -17,7 +17,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Личная дистанция разводит мягко, не расширяет тело и не вгоняет его в соседей или блоки.</summary>
     [TestFixture]
     public sealed class PersonalSpaceTests
     {

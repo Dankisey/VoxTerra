@@ -25,10 +25,6 @@ namespace _Project.Code.Shared.Combat
         }
 
         /// <summary>Подменяет весь блок definition. Только для авторинга и тестов.</summary>
-        /// <remarks>
-        /// Собрать способность из данных обязано быть можно без строки кода, и тест той же
-        /// дорогой проверяет, что новая комбинация эффектов работает без нового runtime-класса.
-        /// </remarks>
         public void ApplyDefinitionsForAuthoring(CombatCatalogData definitions)
         {
             _definitions = definitions ?? new CombatCatalogData();

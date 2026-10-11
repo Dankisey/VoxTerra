@@ -20,11 +20,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Поведение в симуляции: волколак видит честно и кусает через запрос, а не сам.</summary>
-    /// <remarks>
-    /// Мир — настоящее хранилище чанков с плоским полом, укус — из стартового каталога, поведение —
-    /// граф меню контента. Волколак смотрит вдоль +Z.
-    /// </remarks>
+    /// <remarks>Волколак смотрит вдоль +Z.</remarks>
     [TestFixture]
     public sealed class MobBehaviourSystemsTests
     {
@@ -199,7 +195,6 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.hasMobTarget, Is.False);
         }
 
-        /// <remarks>Попавший нейтрал — враг, пока существо его помнит.</remarks>
         [Test]
         public void DamageFromANeutralFaction_ProvokesTheVictim()
         {
@@ -560,7 +555,7 @@ namespace _Project.Code.Tests.AI
             return entity;
         }
 
-        /// <summary>Стена поперёк взгляда волколака: от пола до высоты в три блока, на линии <paramref name="z"/>.</summary>
+        /// <summary>От пола до высоты в три блока.</summary>
         private void PlaceWallAcrossZ(int z, int fromX, int toX)
         {
             int floor = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;

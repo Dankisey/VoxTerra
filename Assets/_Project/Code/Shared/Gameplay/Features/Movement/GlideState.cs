@@ -1,6 +1,5 @@
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Планер игрока на границе тика.</summary>
     /// <remarks>
     /// Курс планера — курс тела (<see cref="MovementState.Yaw"/>), отдельно не хранится.
     /// Углы в радианах: <see cref="Pitch"/> положителен носом вверх, <see cref="Bank"/> — креном вправо.
@@ -23,10 +22,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         /// <summary>Сваливание: нос опущен сам, пока скорость не вернётся выше сваливания с запасом.</summary>
         public bool IsStalled;
 
-        /// <summary>Наклон пути, радианы; положительный — нос вверх.</summary>
         public float Pitch;
 
-        /// <summary>Крен, радианы; положительный — вправо, и планер поворачивает вправо.</summary>
         public float Bank;
 
         /// <summary>Скорость вдоль пути, м/с; постоянное снижение сюда не входит.</summary>

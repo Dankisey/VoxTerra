@@ -15,7 +15,7 @@ namespace _Project.Code.Shared.Inspector
 
         public string Name { get; }
 
-        /// <summary>Подсказка под списком: что этот тип делает.</summary>
+        /// <summary>Подсказка под списком.</summary>
         public string Description { get; }
     }
 }

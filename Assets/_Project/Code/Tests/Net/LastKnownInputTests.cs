@@ -8,20 +8,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <summary>
-    /// Тик, за который команда не пришла, не имеет права двигать ни курс корпуса, ни сроки.
-    /// </summary>
     /// <remarks>
-    /// Пропущенная команда приезжает пустой, и ядовиты в ней два поля: курс взгляда
-    /// и заявленный тик. Проект на этом наступал дважды. Сначала персонаж разворачивался
-    /// на +Z в боевом режиме — закрыли подстановкой взгляда. Осталась вторая половина:
-    /// заявленный тик сваливается в локальную ось владельца, то есть далеко в прошлое
-    /// относительно серверной, и <c>CombatModeRules.IsActive</c> отвечает «активен» на любой уже
-    /// истёкший режим. Корпус в этот тик встаёт по взгляду, хотя игрок давно вышел из боя,
-    /// и остаётся там — в свободном режиме курс просто сохраняется.
-    ///
-    /// Числа тиков здесь нарочно разведены: локальный маленький, заявленный большой.
-    /// Так тест падает при любой попытке снова оставить в пропущенной команде ноль.
+    /// Пропущенная команда приезжает пустой: курс взгляда в ней нулевой, а заявленный тик в локальной оси уходит
+    /// далеко в прошлое, и <c>CombatModeRules.IsActive</c> считает активным любой истёкший режим. Тики разведены
+    /// (локальный мал, заявленный велик), чтобы тест падал на любом нуле в пропущенной команде.
     /// </remarks>
     [TestFixture]
     public sealed class LastKnownInputTests
@@ -59,10 +49,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(filled.Pitch, Is.EqualTo(LOOK_PITCH));
         }
 
-        /// <remarks>
-        /// Смещение между осями постоянно, поэтому заявленный тик пропущенной команды — это
-        /// её собственный номер плюс та же разница, что была у последней настоящей.
-        /// </remarks>
+        /// <remarks>Смещение между осями постоянно: заявленный тик — свой номер плюс разница последней настоящей команды.</remarks>
         [Test]
         public void Filled_PutsTheClaimedTickOnTheNetworkAxis()
         {
@@ -74,10 +61,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(filled.ClaimedTick, Is.EqualTo(NETWORK_TICK + 3u));
         }
 
-        /// <remarks>
-        /// Оси и кнопки достраивать нельзя: персонаж на пропущенном тике обязан
-        /// останавливаться, а не продолжать бежать и бить по последней команде.
-        /// </remarks>
+        /// <remarks>Персонаж на пропущенном тике останавливается, а не бежит и бьёт по последней команде.</remarks>
         [Test]
         public void Filled_LeavesMovementAndButtonsEmpty()
         {
@@ -92,20 +76,12 @@ namespace _Project.Code.Tests.Net
             Assert.That(filled.IsJumpHeld, Is.False);
         }
 
-        /// <summary>
-        /// Пропущенный тик после выхода из боя не разворачивает корпус на взгляд.
-        /// </summary>
-        /// <remarks>
-        /// Заполненная команда обязана нести заявленный тик на общей оси. С локальным тиком
-        /// боевой режим считался бы активным, и потерянный пакет ставил бы корпус стоящего
-        /// игрока по последнему известному взгляду.
-        /// </remarks>
         [Test]
         public void Step_OnAMissingTickOutsideCombatMode_KeepsTheBodyYaw()
         {
             LastKnownInput known = new LastKnownInput();
             known.Remember(RealCommand());
-            PlayerSimulationState state = StandingState();
+            PlayerSimulationState state = StandingStateLongAfterCombat();
             float bodyYawBefore = state.Movement.Yaw;
 
             PlayerSimulationState result = PlayerSimulationStep.Execute(
@@ -121,13 +97,12 @@ namespace _Project.Code.Tests.Net
             Assert.That(result.Movement.Yaw, Is.EqualTo(bodyYawBefore));
         }
 
-        /// <summary>В настоящем боевом режиме пропущенный тик по-прежнему держит курс взгляда.</summary>
         [Test]
         public void Step_OnAMissingTickInsideCombatMode_KeepsFollowingTheLook()
         {
             LastKnownInput known = new LastKnownInput();
             known.Remember(RealCommand());
-            PlayerSimulationState state = StandingState();
+            PlayerSimulationState state = StandingStateLongAfterCombat();
             state.CombatModeUntilTick = NETWORK_TICK + CombatModeRules.ACTION_DURATION_TICKS;
 
             PlayerSimulationState result = PlayerSimulationStep.Execute(
@@ -167,8 +142,7 @@ namespace _Project.Code.Tests.Net
             return missing;
         }
 
-        /// <summary>Игрок стоит на месте, а боевой режим давно истёк.</summary>
-        private static PlayerSimulationState StandingState()
+        private static PlayerSimulationState StandingStateLongAfterCombat()
         {
             const float BODY_YAW = -0.7f;
 

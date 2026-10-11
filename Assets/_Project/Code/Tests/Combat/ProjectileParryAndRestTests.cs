@@ -20,7 +20,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Стрела отражается как снаряд, а один законченный контакт остаётся косметикой без повторного урона.</summary>
     [TestFixture]
     public sealed class ProjectileParryAndRestTests
     {
@@ -203,11 +202,6 @@ namespace _Project.Code.Tests.Combat
             AssertVelocityToward(reflected, new float3(3f, 1.5f, 0.5f), FLIGHT_SPEED * PARRY_SPEED_SHARE);
         }
 
-        /// <summary>Отражённая стрела уходит из контакта прямо в точку прицела защитника, дальше её ведёт обычная тяжесть.</summary>
-        /// <remarks>
-        /// У отражения то же правило вылета, что у любого снаряда, — без подъёма на дугу.
-        /// Скорость — входящая × <c>ParrySpeedShare</c>.
-        /// </remarks>
         [TestCase(false)]
         [TestCase(true)]
         public void Reflection_LeavesStraightAtTheDefendersAimPoint_WithoutArcCompensation(bool isLateGuard)

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Проверяет размеры фигуры попадания.</summary>
     public static class CombatHitShapeValidator
     {
         private const float MAX_HALF_ANGLE_DEGREES = 180f;

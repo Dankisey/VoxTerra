@@ -9,13 +9,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
-    /// <summary>Выпускает атакующему эффекты ответа на пойманный удар — тиком позже самого парирования.</summary>
-    /// <remarks>
-    /// Ответ — набор эффектов, чей номер хранило окно. Стоит среди источников эффектов, чтобы ответ
-    /// прошёл через те же процессоры, что и эффекты способностей. Исполнитель ответа — тот, кто
-    /// парировал; направление смотрит от него на атакующего.
-    /// Ответы сортируются: их порядок задаёт порядок запросов.
-    /// </remarks>
+    /// <remarks>Ответы сортируются: их порядок задаёт порядок запросов.</remarks>
     public sealed class EmitParryRepliesSystem : IExecuteSystem
     {
         private const float FULL_POTENCY = 1f;

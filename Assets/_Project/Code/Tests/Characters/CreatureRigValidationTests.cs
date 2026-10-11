@@ -6,17 +6,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>
-    /// Проверка валидатора описаний арматуры на выдуманных данных.
-    /// </summary>
     /// <remarks>
-    /// Настоящие ассеты проверяет <see cref="CharacterCatalogAssetTests"/>, и правильно, что
-    /// проверяет: там ловится испорченный ассет. Здесь ловится противоположное — валидатор,
-    /// который перестал что-то замечать. На настоящем ассете такую поломку не увидеть:
-    /// он-то как раз в порядке.
-    ///
-    /// Описания собираются рефлексией, потому что поля у них приватные и сериализуемые:
-    /// тот же приём, что в тестах каталога моделей оружия.
+    /// Ловится валидатор, переставший что-то замечать: на исправном настоящем ассете такую поломку не увидеть.
+    /// Описания собираются рефлексией, потому что их поля приватные и сериализуемые.
     /// </remarks>
     [TestFixture]
     public sealed class CreatureRigValidationTests
@@ -102,10 +94,7 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
-        /// <remarks>
-        /// Самая дорогая опечатка из всех: нога ссылается на кость, которой у этого вида нет,
-        /// и молча перестаёт шагать. Снаружи это выглядит поломкой шагателя, а не описания.
-        /// </remarks>
+        /// <remarks>Нога со ссылкой на чужую кость молча перестаёт шагать, и это выглядит поломкой шагателя.</remarks>
         [Test]
         public void Limb_PointingAtAMissingSlot_IsRejected()
         {
@@ -121,10 +110,7 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CreatureRigValidator.TryValidateRig(rig, new List<string>()));
         }
 
-        /// <remarks>
-        /// Шагатель берёт ноги парами «левая, правая» и ставит правую стопу туда, где ждёт
-        /// левую. Ошибки при этом нет никакой — стопы просто меняются местами.
-        /// </remarks>
+        /// <remarks>Шагатель берёт ноги парами «левая, правая»; перепутанная пара без всякой ошибки меняет стопы местами.</remarks>
         [Test]
         public void Legs_WrittenRightBeforeLeft_AreRejected()
         {
@@ -166,7 +152,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsFalse(CreatureRigValidator.TryValidateCatalog(rigs, new List<string>()));
         }
 
-        /// <summary>Двуногий из таза, левой и правой ноги. Меньше для проверок и не нужно.</summary>
         private CreatureRigDefinition Biped()
         {
             CreatureRigDefinition rig = ScriptableObject.CreateInstance<CreatureRigDefinition>();

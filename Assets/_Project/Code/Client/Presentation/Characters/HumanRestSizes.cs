@@ -25,7 +25,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Левый плечевой сустав: кисть подвешена к плечу, а не к корню.</summary>
         public readonly Vector3 ShoulderPosition;
 
-        /// <summary>Длина руки от плечевого сустава до кисти.</summary>
         public readonly float ArmLength;
 
         private HumanRestSizes(float torsoLength, float ankleHeight, Vector3 hipsPosition, Vector3 shoulderPosition, float armLength)

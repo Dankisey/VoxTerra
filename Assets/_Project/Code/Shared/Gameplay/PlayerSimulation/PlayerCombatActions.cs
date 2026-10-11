@@ -7,9 +7,7 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 {
     /// <summary>Действия владельца: буфер ввода, старт действия и продвижение его фаз.</summary>
     /// <remarks>
-    /// Прослойка между вводом игрока и общей машиной фаз <c>CombatActionStateMachine</c>. Здесь
-    /// живёт всё игроцкое — буфер, стамина, связка, выбор оружия, заряды слотов, — а сами фазы
-    /// двигает общая машина. Каждое из трёх дел в своём классе — <see cref="PlayerInputBufferFiller"/>,
+    /// Каждое из трёх дел в своём классе — <see cref="PlayerInputBufferFiller"/>,
     /// <see cref="PlayerActionStarter"/>, <see cref="PlayerActionAdvancer"/>; здесь их общий вход.
     /// </remarks>
     public static class PlayerCombatActions

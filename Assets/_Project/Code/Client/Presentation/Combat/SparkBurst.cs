@@ -78,9 +78,7 @@ namespace _Project.Code.Client.Presentation.Combat
             Object.Destroy(_root);
         }
 
-        /// <remarks>
-        /// Вверх и в стороны, а не шаром: половина шара ушла бы в землю и просто исчезла.
-        /// </remarks>
+        /// <remarks>Вверх и в стороны, а не шаром: половина шара ушла бы в землю и просто исчезла.</remarks>
         private Vector3 LaunchVelocityOf(uint seed, int index)
         {
             float angle = SeededFraction.Of(seed, index, ANGLE_CHANNEL) * FULL_TURN;

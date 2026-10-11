@@ -9,7 +9,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Поставляемый стрелок обязан получить враждебность игрокам из настоящих ассетов при создании.</summary>
     [TestFixture]
     public sealed class GoblinFactionContentTests
     {

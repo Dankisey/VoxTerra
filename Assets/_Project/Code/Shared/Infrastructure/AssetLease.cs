@@ -2,7 +2,7 @@ using System;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>Одна ссылка на ассет. Освобождение другой ссылки не отзывает эту.</summary>
+    /// <summary>Освобождение другой ссылки на тот же ассет не отзывает эту.</summary>
     public sealed class AssetLease<TAsset> : IDisposable where TAsset : UnityEngine.Object
     {
         private readonly TAsset _asset;

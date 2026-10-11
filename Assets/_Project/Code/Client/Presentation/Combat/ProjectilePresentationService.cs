@@ -12,15 +12,9 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Показывает летящие снаряды, не вмешиваясь в авторитетную симуляцию.</summary>
     /// <remarks>
-    /// Владелец получает снаряд сразу от своего предсказанного моста, серверное сообщение с тем же
-    /// ключом только выравнивает его. Зрители видят лишь серверное, то есть никогда — непринятую стрелу.
-    /// Обычный снаряд вылетает из видимой руки стрелка и сходится с дугой: серверная уже догнана на пинг
-    /// стрелка и лежит в метрах впереди лука, а предсказанная начинается у груди, не у рук.
-    /// Отражённый снаряд начинает дугу прямо в серверной точке контакта.
-    /// Полёт идёт в <c>Tick</c>, а застрявшие стрелы следуют телам в <c>LateTick</c> после того, как тела встали
-    /// в позу кадра (порядок задаёт инсталлер): иначе стрела всякий кадр стояла по позе прошлого и дрожала.
-    /// В теле стрела садится по <see cref="BodyRestPlacer"/>, наконечником в меш зоны по <see cref="BodyRestFitter"/>,
-    /// и следует части, в которую вошла; без меша — кости своей зоны: голове или груди.
+    /// Обычный снаряд вылетает из видимой руки и сходится с дугой: серверная уже догнана на пинг стрелка,
+    /// а предсказанная начинается у груди. Застрявшие стрелы следуют телам в <c>LateTick</c>, после позы кадра,
+    /// иначе стрела стояла бы по позе прошлого кадра и дрожала.
     /// </remarks>
     public sealed class ProjectilePresentationService : IInitializable, IDisposable, ITickable, ILateTickable
     {
@@ -131,7 +125,6 @@ namespace _Project.Code.Client.Presentation.Combat
             AddVisual(key, message);
         }
 
-        /// <remarks>Своя стрела упирается в видимое тело и ждёт там серверного решения, а не пролетает его насквозь.</remarks>
         private void OnPredictedProjectileSpawned(ProjectileVisualMessage message)
         {
             ulong key = KeyOf(message.SourceNetworkId, message.PredictionKey);
@@ -220,10 +213,6 @@ namespace _Project.Code.Client.Presentation.Combat
             flying.ApplyRest(message, surface, null);
         }
 
-        /// <remarks>
-        /// Зона берётся по реплицированным коробкам тела и локальной точке контакта, уже пришедшей в осях тела:
-        /// сетевых полей сверх сообщения не нужно. Голова и торс поворачиваются сами, и стрела едет с их частью или костью.
-        /// </remarks>
         private bool TryGetBodyZone(ProjectileRestMessage message, out BodyBox zone, out byte zoneIndex, out ICombatantView view)
         {
             zone = default;

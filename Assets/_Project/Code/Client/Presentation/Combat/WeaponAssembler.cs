@@ -19,10 +19,9 @@ namespace _Project.Code.Client.Presentation.Combat
             _material = material;
         }
 
-        /// <summary>Возвращает <c>null</c>, если номера нет в каталоге.</summary>
         /// <remarks>
-        /// Номер пришёл от сервера и уже проверен; незнакомым он бывает только при расхождении версий,
-        /// и лучше остаться без модели, чем без персонажа.
+        /// <c>null</c> при незнакомом номере: такой бывает только при расхождении версий, и лучше остаться
+        /// без модели, чем без персонажа.
         /// </remarks>
         public WeaponAssembly Assemble(CreatureRigView view, ushort weaponId)
         {

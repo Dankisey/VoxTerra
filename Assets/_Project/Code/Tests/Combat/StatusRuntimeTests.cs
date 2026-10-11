@@ -12,7 +12,6 @@ using UnityEngine.TestTools;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Правила стеков, длительности и периодических эффектов статусов.</summary>
     [TestFixture]
     public sealed class StatusRuntimeTests
     {

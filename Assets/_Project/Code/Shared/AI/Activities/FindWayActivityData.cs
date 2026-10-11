@@ -6,14 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <summary>Ищет, как добраться до врага, к которому нет пути: ходит вокруг него, то и дело пробуя путь заново.</summary>
-    /// <remarks>
-    /// Игрок на уступе, куда волку не достать: волк не стоит столбом, а ходит вокруг
-    /// и «ищет путь». Шаги поиска по очереди: нечётный — к случайной точке рядом с врагом (путь сам приведёт
-    /// к ближайшему достижимому месту, так существо обходит подножие с разных сторон), чётный — снова к самому
-    /// врагу: вдруг путь появился. Центр — нынешнее место врага: перепрыгнул на другой уступ — ищет там, а не у старого.
-    /// Точки бросаются потоком <see cref="RandomStream.WaySearch"/> от тика входа и номера шага.
-    /// </remarks>
     [Serializable]
     [InspectorNameForType("Look For A Way", "Walks around an enemy it cannot reach, trying spots near them and the enemy itself in turn.")]
     public sealed class FindWayActivityData : MobActivityData

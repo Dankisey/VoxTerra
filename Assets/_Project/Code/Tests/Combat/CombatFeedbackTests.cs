@@ -23,10 +23,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(deduplicator.Decide(message), Is.EqualTo(CombatFeedbackDecision.Skip));
         }
 
-        /// <remarks>
-        /// Предсказание могло не знать свежего бафа: множители едут зрителю с задержкой сети.
-        /// Подтверждение с другим числом не рисует второе попадание, а правит уже показанную цифру.
-        /// </remarks>
+        /// <remarks>Предсказание могло не знать свежего бафа: множители едут зрителю с задержкой сети.</remarks>
         [Test]
         public void Deduplicator_AuthoritativeWithDifferentAmount_CorrectsTheShownNumberOnce()
         {
@@ -48,9 +45,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Номера действий и снарядов живут в разных пространствах и пересекаются: у катаны
-        /// и у стрелы это одна и та же единица. Без вида источника попадание стрелой в тот же
-        /// тик по той же цели схлопнулось бы с ударом катаны и не показалось бы вовсе.
+        /// Номера действий и снарядов живут в разных пространствах и пересекаются: без вида источника стрела
+        /// в тот же тик по той же цели схлопнулась бы с ударом катаны и не показалась бы.
         /// </remarks>
         [Test]
         public void Deduplicator_SameIdFromActionAndProjectile_RemainsDistinct()

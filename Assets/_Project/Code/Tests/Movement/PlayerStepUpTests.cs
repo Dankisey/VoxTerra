@@ -10,7 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Игрок всходит на ступень сам, по тем же правилам, что и мобы, внутри предсказываемого шага.</summary>
     [TestFixture]
     public sealed class PlayerStepUpTests
     {

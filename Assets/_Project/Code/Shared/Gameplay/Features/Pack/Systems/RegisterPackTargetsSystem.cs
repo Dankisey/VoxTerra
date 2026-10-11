@@ -8,12 +8,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
-    /// <summary>Сохраняет память при смене состава и передаёт стае свежий взгляд или удар.</summary>
-    /// <remarks>
-    /// Исходные PackTarget снимаются до изменений: слияние не меняет память одновременно отделившейся ветки.
-    /// Обычный враг стаи должен быть врагом каждого живого участника. Нейтральный обидчик (провокация)
-    /// — враг всей стаи ударенного, если сам в ней не состоит.
-    /// </remarks>
+    /// <remarks>Исходные PackTarget снимаются до изменений: слияние не меняет память одновременно отделившейся ветки.</remarks>
     public sealed class RegisterPackTargetsSystem : IExecuteSystem
     {
         private readonly List<GameEntity> _mobBuffer = new List<GameEntity>();

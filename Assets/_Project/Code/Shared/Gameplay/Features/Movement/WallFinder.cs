@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Находит стену, в которую упирается тело, и отвечает, касается ли оно её ещё.</summary>
     /// <remarks>
     /// Грань вокселя всегда смотрит вдоль одной из осей, поэтому стена — одна из четырёх сторон,
     /// а не произвольная нормаль. Касание проверяется той же коробкой, что у движения
@@ -60,10 +59,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return false;
         }
 
-        /// <summary>Держится ли тело за стену руками: есть ли стена перед верхней половиной тела.</summary>
         /// <remarks>
-        /// Касание всей коробкой засчитывало и кромку у макушки, и блок у ступней — тогда лазающий
-        /// висел на воздухе. Держат руки, а они у верхней половины; ноги могут и свисать.
+        /// Касание всей коробкой засчитало бы и кромку у макушки, и блок у ступней — лазающий висел бы
+        /// на воздухе. Держат руки, а они у верхней половины; ноги могут и свисать.
         /// </remarks>
         public static bool IsHolding(IWorld world, float3 feet, ClimbWallSide side, float halfWidth, float height)
         {
@@ -118,7 +116,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return side == ClimbWallSide.PositiveX || side == ClimbWallSide.PositiveZ ? 1f : -1f;
         }
 
-        /// <summary>Координата точки по оси этой стороны.</summary>
         public static float CoordinateAlong(float3 point, ClimbWallSide side)
         {
             return IsAlongX(side) ? point.x : point.z;

@@ -11,14 +11,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>
-    /// Каталог моделей оружия: правила заполнения и настоящий ассет, который читает клиент.
-    /// </summary>
-    /// <remarks>
-    /// Настоящий ассет проверяется здесь по той же причине, что и каталог частей тела:
-    /// ошибки в нём тихие. Оружие без записи в каталоге просто не появится на персонаже,
-    /// и на экране это выглядит как «модель почему-то не прикрутили», а не как ошибка.
-    /// </remarks>
+    /// <remarks>Настоящий ассет проверяется здесь, потому что ошибки в нём тихие: оружие без записи просто не появится на персонаже.</remarks>
     [TestFixture]
     public sealed class WeaponVisualCatalogTests
     {
@@ -30,18 +23,16 @@ namespace _Project.Code.Tests.Combat
         private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";
         private const string CHARACTER_RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
 
-        /// <summary>Насколько цуба выше точки хвата правой руки. Четыре вокселя модели.</summary>
+        /// <summary>Четыре вокселя модели.</summary>
         private const float TSUBA_ABOVE_GRIP = 0.125f;
 
-        /// <summary>Насколько модели позволено задеть тело. Это уже незаметно на глаз.</summary>
+        /// <summary>Мельче этого задевание тела незаметно на глаз.</summary>
         private const float ALLOWED_BODY_PENETRATION = 0.02f;
         private const float POSITION_TOLERANCE = 1e-5f;
 
-        /// <summary>Сколько точек проверяется вдоль длинной оси модели.</summary>
-        private const int BODY_CHECK_STEPS = 12;
+        private const int STEPS_ALONG_MODEL_LENGTH = 12;
 
-        /// <summary>Углы сечения модели: по два знака на ширину и на толщину.</summary>
-        private const int CORNERS = 4;
+        private const int SECTION_CORNERS = 4;
 
         [Test]
         public void Catalog_ExistsAndPassesValidation()
@@ -52,10 +43,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(WeaponVisualCatalogValidator.IsValid(catalog, errors), Is.True, string.Join("; ", errors));
         }
 
-        /// <remarks>
-        /// Номера — единственная связь между симуляцией и отображением оружия. Разошлись —
-        /// и персонаж бегает с пустыми руками, хотя сервер считает, что оружие надето.
-        /// </remarks>
         [Test]
         public void Catalog_CoversEveryWeaponOfCombatCatalog()
         {
@@ -73,11 +60,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>
-        /// Маска фаз обязана перечислять все значения <see cref="CombatActionPhase"/>: она
-        /// живёт рядом с ними ровно затем, чтобы новая фаза не потерялась, — но рядом
-        /// не значит автоматически.
-        /// </remarks>
+        /// <remarks>Маска живёт рядом с фазами, но новую фазу сама не подхватывает.</remarks>
         [Test]
         public void PhaseMask_CoversEveryPhase()
         {
@@ -91,10 +74,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>
-        /// Пустая маска читается как «во всех фазах» ради ассетов, сохранённых до появления
-        /// поля: Unity отдаёт им ноль, и без этого правила всё оружие исчезло бы с экрана.
-        /// </remarks>
+        /// <remarks>Ассету, сохранённому без этого поля, Unity отдаёт ноль: без правила всё оружие исчезло бы с экрана.</remarks>
         [Test]
         public void EmptyPhaseMask_MeansEveryPhase()
         {
@@ -110,10 +90,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(piece.IsVisibleIn(CombatActionPhase.Dead), Is.True);
         }
 
-        /// <remarks>
-        /// Стрела принадлежит луку, но существует только пока его натягивают: без этого
-        /// она торчала бы на тетиве всё время, включая убранный за спину лук.
-        /// </remarks>
         [Test]
         public void Bow_HasPieceVisibleOnlyWhileDrawing()
         {
@@ -143,9 +119,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Один скин лука обязан переезжать между рукой и спиной без второй модели.
-        /// Точное положение на спине авторится вручную, а тест держит только общий
-        /// меш и плоскость наружу; пересечение с телом проверяется отдельно по габариту.
+        /// Точное положение на спине авторится вручную; тест держит только общий меш и плоскость наружу,
+        /// пересечение с телом проверяет <see cref="Catalog_PiecesOnTheBodyDoNotEnterIt"/>.
         /// </remarks>
         [Test]
         public void Bow_HolsteredUsesTheHeldModelAndFacesOutward()
@@ -172,10 +147,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(AssetDatabase.GetAssetPath(holstered.Mesh), Is.EqualTo(WEAPON_ART_DIRECTORY + "Bow.vox"));
         }
 
-        /// <remarks>
-        /// Пока натяжения нет, лук не должен целиться прямо из висящей руки. Поворот
-        /// хранится в held placement: процедурная поза натяжения компенсирует его сама.
-        /// </remarks>
+        /// <remarks>Поворот хранится в held placement: процедурная поза натяжения компенсирует его сама.</remarks>
         [Test]
         public void Bow_HeldWithoutDrawPointsDown()
         {
@@ -201,10 +173,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Фаза отображения возвращается в Neutral раньше, чем заканчивается кадровое
-        /// смешивание recovery. Поэтому одного сброса из SetState недостаточно: последние
-        /// кадры позы снова растягивают тетиву, а следующего изменения фазы уже не будет.
-        /// Явный выход из bow-позы обязан вернуть оба сегмента в исходное положение.
+        /// Фаза отображения возвращается в Neutral раньше конца кадрового смешивания recovery: последние кадры
+        /// позы снова растягивают тетиву, а следующей смены фазы уже не будет, поэтому сброса из SetState мало.
         /// </remarks>
         [Test]
         public void Bow_ResetPoseReturnsStringToRest()
@@ -254,12 +224,7 @@ namespace _Project.Code.Tests.Combat
                 Object.DestroyImmediate(pieces[index].Instance);
         }
 
-        /// <remarks>
-        /// Маска фаз хранится в ассете числом, и новая фаза его не расширяет: кусок, у которого
-        /// в маске перечислены только старые фазы, в новой просто исчезнет. Именно это и ловит
-        /// проверка — катана обязана быть видна в фиксации, то есть ровно тогда, когда персонаж
-        /// дольше всего стоит с ней в кадре.
-        /// </remarks>
+        /// <remarks>Маска фаз хранится в ассете числом, и новая фаза его не расширяет: кусок в ней просто исчезнет.</remarks>
         [Test]
         public void Katana_IsVisibleInEveryPhaseIncludingTheFinishPose()
         {
@@ -294,11 +259,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>
-        /// Клинок обязан переезжать между рукой и ножнами — в этом весь смысл двух состояний.
-        /// Ножны при этом остаются на месте: их положение одинаково в обоих.
-        ///
-        /// </remarks>
         [Test]
         public void Katana_MovesBladeBetweenHandAndSheath()
         {
@@ -315,12 +275,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Убранный клинок обязан лежать <b>внутри</b> ножен, а не рядом с ними. Проверяется
-        /// это двумя геометрическими фактами, а не сверкой чисел: ось клинка направлена
-        /// против оси ножен (он входит через устье остриём вниз), и его пивот лежит ровно
-        /// на осевой линии ножен.
-        ///
-        /// Оба смещения набираются руками и независимо, и держать их в согласии больше нечем.
+        /// Оба смещения набираются руками независимо, и держать их в согласии больше нечем.
+        /// Клинок входит через устье остриём вниз, поэтому его ось противоположна оси ножен.
         /// </remarks>
         [Test]
         public void Katana_HolsteredBladeLiesInsideSheath()
@@ -347,8 +303,7 @@ namespace _Project.Code.Tests.Combat
                 "Пивот клинка ушёл с осевой линии ножен"
             );
 
-            // Проверка по <b>мешам</b>, а не по числам в ассете: разъехались они как раз
-            // из-за пивота модели, а его в ассете не видно. Цуба обязана сесть в устье.
+            // По мешам, а не по числам ассета: числа расходятся из-за пивота модели, которого в ассете не видно.
             Bounds bladeBounds = katana.Pieces[0].Mesh.bounds;
             Bounds sheathBounds = katana.Pieces[1].Mesh.bounds;
 
@@ -397,7 +352,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(catalog);
         }
 
-        /// <summary>Оружие для фикстуры: важен только его номер, мувсет тут не читается.</summary>
         private static WeaponDefinition Weapon(ushort id)
         {
             return MeleeWeaponDefinition.Create(id);
@@ -423,11 +377,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>
-        /// Список закрыт от записи снаружи — его набирают в инспекторе. Тесту он нужен
-        /// заполненным заведомо неверно, и рефлексия здесь дешевле, чем публичный сеттер,
-        /// который в игре не нужен никому.
-        /// </remarks>
+        /// <remarks>Список набирают в инспекторе; рефлексия дешевле публичного сеттера, который игре не нужен.</remarks>
         private static void SetWeapons(WeaponVisualCatalog catalog, params WeaponVisual[] weapons)
         {
             FieldInfo field = typeof(WeaponVisualCatalog)
@@ -439,12 +389,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Убранное оружие висит на теле, и это единственное место, где модель обязана
-        /// не пересекаться с телом: в руке она как раз может проходить рядом, а на спине
-        /// вошедший в неё лук виден сразу. Проверка идёт по коробке из
-        /// <see cref="CharacterBodyVolume"/> — той же, которой проверяются позы ударов.
-        ///
-        /// Кисти пропускаются намеренно: где держать оружие, решает поза, а не каталог.
+        /// В руке модель может проходить рядом с телом, а вошедший в спину лук виден сразу.
+        /// Кисти пропускаются: где держать оружие, решает поза, а не каталог.
         /// </remarks>
         [Test]
         public void Catalog_PiecesOnTheBodyDoNotEnterIt()
@@ -485,13 +431,13 @@ namespace _Project.Code.Tests.Combat
             Bounds bounds = piece.Mesh.bounds;
             float worst = 0f;
 
-            for (int corner = 0; corner < CORNERS; corner++)
+            for (int corner = 0; corner < SECTION_CORNERS; corner++)
             {
-                for (int step = 0; step <= BODY_CHECK_STEPS; step++)
+                for (int step = 0; step <= STEPS_ALONG_MODEL_LENGTH; step++)
                 {
                     Vector3 local = new Vector3(
                         bounds.center.x + SignOf(corner, 0) * bounds.extents.x,
-                        bounds.center.y + ((float)step / BODY_CHECK_STEPS - 0.5f) * bounds.size.y,
+                        bounds.center.y + ((float)step / STEPS_ALONG_MODEL_LENGTH - 0.5f) * bounds.size.y,
                         bounds.center.z + SignOf(corner, 1) * bounds.extents.z
                     );
 

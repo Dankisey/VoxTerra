@@ -45,7 +45,6 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.IsLanding = true;
         }
 
-        /// <summary>Короткий обычный перенос прямо в дом стопы.</summary>
         public static void StartReturnStep(ref FootState foot, float3 home, float bodyYaw, float swingSeconds, CharacterAnimationSettings settings)
         {
             BeginSwingFromRendered(ref foot);
@@ -58,7 +57,6 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.IsLanding = false;
         }
 
-        /// <summary>Обычный шаг в посчитанную цель.</summary>
         public static void StartStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, CharacterAnimationSettings settings)
         {
             BeginSwingFromRendered(ref foot);

@@ -8,11 +8,6 @@ using Object = UnityEngine.Object;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Держит полоску здоровья над каждым недавно ударенным бойцом — игроком или существом.</summary>
-    /// <remarks>
-    /// Где боец нарисован, говорит его вью; сколько у него здоровья и когда по нему попали — компоненты
-    /// его сущности по номеру. Своего кода под вид нет: новое существо получает полоску, просто будучи
-    /// бойцом на экране. Полоска заводится при первом показе и уходит вместе с бойцом.
-    /// </remarks>
     public sealed class CombatantHealthBarPresentationService : IInitializable, IDisposable, ILateTickable
     {
         private const int INITIAL_CAPACITY = 16;

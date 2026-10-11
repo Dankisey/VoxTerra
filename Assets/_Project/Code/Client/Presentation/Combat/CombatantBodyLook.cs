@@ -23,7 +23,6 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public bool HasOutline => OutlineWidth > NO_OUTLINE;
 
-        /// <summary>Решает вид тела по компонентам бойца и цветам из настроек отклика.</summary>
         public static CombatantBodyLook Of(GameEntity combatant, CombatCatalogData definitions, uint tick, CombatFeedbackSettings feedback)
         {
             CombatantOutline outline = CombatantOutlinePicker.Pick(combatant, definitions, tick);

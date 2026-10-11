@@ -3,53 +3,37 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Размеры и пределы графа связности: кусок мира, самые дальние ходы, самая крупная фигура.</summary>
-    /// <remarks>
-    /// Статический класс ради заданий Burst: строитель графа и поиск читают эти числа изнутри задания.
-    ///
-    /// Граф строится одним эталонным телом в блок шириной и высотой, а переходы — самыми дальними ходами,
-    /// какие разрешены виду. Поэтому ответ «пути нет» честен для любого вида в этих пределах: виду с ходом
-    /// дальше предела граф мог бы отказать зря, и такой вид не проходит проверку настроек.
-    /// </remarks>
+    /// <summary>Размеры и пределы графа связности в блоках: кусок мира, самые дальние ходы, самая крупная фигура.</summary>
+    /// <remarks>Статический класс ради заданий Burst: строитель графа и поиск читают эти числа изнутри задания.</remarks>
     public static class PathGraphLimits
     {
-        /// <summary>Сторона куска мира в блоках, степень двойки.</summary>
+        /// <summary>Степень двойки.</summary>
         public const int PIECE_SIZE = 8;
 
         public const int PIECE_SHIFT = 3;
 
         public const int PIECE_VOLUME = PIECE_SIZE * PIECE_SIZE * PIECE_SIZE;
 
-        /// <summary>Кусков вдоль стороны чанка.</summary>
         public const int PIECES_PER_CHUNK_SIDE = WorldConstants.CHUNK_SIZE / PIECE_SIZE;
 
         public const int PIECES_PER_CHUNK = PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE * PIECES_PER_CHUNK_SIDE;
 
-        /// <summary>Насколько ниже висящего в прыжке или полёте тела искать землю под ним, в блоках.</summary>
         public const int BODY_GROUND_DEPTH = 8;
 
-        /// <summary>
-        /// Насколько ниже цели в воздухе искать землю под ней, в блоках. Игрок сможет летать, а питомец
-        /// должен догонять его по земле: путь ведёт под летящего.
-        /// </summary>
+        /// <summary>Путь к цели в воздухе ведёт по земле под ней.</summary>
         public const int GOAL_GROUND_DEPTH = 64;
 
-        /// <summary>Самый глубокий сход, который граф знает, в блоках.</summary>
         public const int MAX_FALL = 8;
 
-        /// <summary>Самый длинный прыжок, который граф знает, в блоках.</summary>
         public const int MAX_JUMP = 4;
 
-        /// <summary>Самый высокий подъём — ступень или вскарабкивание, — который граф знает, в блоках.</summary>
+        /// <summary>Ступень или вскарабкивание.</summary>
         public const int MAX_RISE = 6;
 
-        /// <summary>Самое широкое тело, проход для которого граф проверяет, в блоках.</summary>
         public const int MAX_WIDTH = 6;
 
-        /// <summary>Самое высокое тело, проход для которого граф проверяет, в блоках.</summary>
         public const int MAX_HEIGHT = 8;
 
-        /// <summary>Эталонное тело: блок шириной и меньше блока высотой.</summary>
         private const float BODY_RADIUS = 0.45f;
 
         private const float BODY_HEIGHT = 0.9f;
@@ -57,7 +41,6 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Зазор, чтобы тело в N блоков шириной или высотой занимало ровно N блоков.</summary>
         private const float FIT_MARGIN = 0.1f;
 
-        /// <summary>Кусок, в котором лежит клетка.</summary>
         public static int3 PieceOf(int3 cell)
         {
             return cell >> PIECE_SHIFT;
@@ -77,7 +60,7 @@ namespace _Project.Code.Shared.Navigation
             return PieceOrigin(piece) + new int3(x, y, z);
         }
 
-        /// <summary>Смещение куска внутри чанка по номеру; нижний слой кусков — первые номера.</summary>
+        /// <summary>Нижний слой кусков — первые номера.</summary>
         public static int3 PieceOffsetInChunk(int index)
         {
             int x = index % PIECES_PER_CHUNK_SIDE;
@@ -97,7 +80,7 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Тело, которым размечаются области: ходит шагом, всходит и сходит на блок, плавает.</summary>
         /// <remarks>
         /// Плавает, чтобы граф знал путь через воду для пловцов. Неплавающему он может сказать «путь есть»
-        /// зря — подробный поиск это опровергнет; см. долги.
+        /// зря — подробный поиск это опровергнет.
         /// </remarks>
         public static PathAgent RegionBody()
         {
@@ -122,7 +105,6 @@ namespace _Project.Code.Shared.Navigation
             return body;
         }
 
-        /// <summary>Тело заданной ширины и высоты в блоках — для проверки, пройдёт ли оно переход.</summary>
         public static PathAgent BodyOfSize(int widthBlocks, int heightBlocks)
         {
             PathAgent body = RegionBody();
@@ -132,7 +114,6 @@ namespace _Project.Code.Shared.Navigation
             return body;
         }
 
-        /// <summary>Сколько целых блоков в высоту занимает тело.</summary>
         public static int HeightBlocksOf(PathAgent agent)
         {
             return math.max(1, (int)math.ceil(agent.Height - FIT_MARGIN * 0.5f));

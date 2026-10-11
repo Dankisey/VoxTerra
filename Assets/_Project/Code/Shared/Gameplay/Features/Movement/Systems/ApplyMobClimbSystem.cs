@@ -7,10 +7,6 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
     /// <summary>Исполняет вскарабкивание пути: хват, подъём по стене и подтягивание на её верх.</summary>
-    /// <remarks>
-    /// Во время лазания обычное движение уступает этому шагу. Состояние и поза используют
-    /// тот же ClimbState, что игрок; каждый перенос проходит общие воксельные подшаги.
-    /// </remarks>
     public sealed class ApplyMobClimbSystem : IteratingSystem
     {
         private const float POSITION_TOLERANCE = 0.001f;

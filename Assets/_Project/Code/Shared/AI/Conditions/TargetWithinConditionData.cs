@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Conditions
 {
-    /// <summary>Враг ближе заданного расстояния. Перевёрнутое — «дальше»; без врага не выполняется ни то, ни другое.</summary>
     [Serializable]
     [InspectorNameForType("Enemy Within", "The enemy is closer than the distance. Inverted: farther. Without an enemy neither holds.")]
     public sealed class TargetWithinConditionData : MobConditionData

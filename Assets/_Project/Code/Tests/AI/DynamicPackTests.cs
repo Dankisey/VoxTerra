@@ -18,7 +18,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Близость собирает совместимых существ в стаю, сохраняя знания и общий круг атак.</summary>
     [TestFixture]
     public sealed class DynamicPackTests
     {

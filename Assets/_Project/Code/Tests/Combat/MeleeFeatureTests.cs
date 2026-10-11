@@ -15,16 +15,13 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Авторитетная катана: cleave, порядок целей и память попаданий.</summary>
     [TestFixture]
     public sealed class MeleeFeatureTests
     {
-        /// <summary>Когда начат удар у атакующего, выставленного прямо в активной фазе.</summary>
         private const uint ATTACK_STARTED_AT_TICK = 10u;
         private const uint SWING_STARTED_AT_TICK = 3u;
 
-        /// <summary>На сколько тиков заявленный шаг удара опередил его приход на сервер.</summary>
-        private const uint TICKS_OF_DELAY = 2u;
+        private const uint ARRIVAL_DELAY_TICKS = 2u;
         private const uint STRIKE_TICK = 9u;
         private const uint SWING_INSTANCE_ID = 4u;
         private const ushort SWING_REQUEST_ID = 7;
@@ -43,8 +40,7 @@ namespace _Project.Code.Tests.Combat
         private StatusDefinition _shortSmoke;
         private StatusDefinition _longSmoke;
 
-        /// <summary>Первый тик активной фазы удара, начатого на <see cref="ATTACK_STARTED_AT_TICK"/>.</summary>
-        private uint _attackTick;
+        private uint _firstActiveTick;
 
         [SetUp]
         public void SetUp()
@@ -53,7 +49,7 @@ namespace _Project.Code.Tests.Combat
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyBaselineForAuthoring();
             _catalog.ApplyDefinitionsForAuthoring(WithSmokeOfTestLengths(_catalog.Definitions));
-            _attackTick = ActiveStartOf(ATTACK_STARTED_AT_TICK);
+            _firstActiveTick = ActiveStartOf(ATTACK_STARTED_AT_TICK);
             _systems = new Systems();
             _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog));
@@ -75,7 +71,7 @@ namespace _Project.Code.Tests.Combat
             CreateTarget(3u, new float3(0f, 1f, 0.65f));
             CreateTarget(2u, new float3(0.2f, 1f, 0.7f));
 
-            Execute(_attackTick);
+            Execute(_firstActiveTick);
 
             GameEntity[] requests = _contexts.game.GetGroup(GameMatcher.DamageRequest).GetEntities();
 
@@ -83,7 +79,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(requests[0].damageRequest.TargetNetworkId, Is.EqualTo(2u));
             Assert.That(requests[1].damageRequest.TargetNetworkId, Is.EqualTo(3u));
 
-            Execute(_attackTick + 1u);
+            Execute(_firstActiveTick + 1u);
 
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(2));
             Assert.That(_contexts.game.GetGroup(GameMatcher.ActionHitRecord).count, Is.EqualTo(2));
@@ -102,15 +98,14 @@ namespace _Project.Code.Tests.Combat
             CreateAttacker(10u, 3u);
             CreateTarget(2u, new float3(0f, 1f, 1.1f));
 
-            Execute(_attackTick);
+            Execute(_firstActiveTick);
 
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 
         /// <remarks>
-        /// Видимость удара смотрится от глаз, как у способностей. Из ступней луч упирался бы в саму ступеньку,
-        /// стоит атакующему подойти к уступу вплотную, и цель наверху была бы неуязвима для клинка, который
-        /// её явно задевает.
+        /// Из ступней луч упирался бы в саму ступеньку у уступа, и цель наверху была бы неуязвима
+        /// для клинка, который её явно задевает.
         /// </remarks>
         [Test]
         public void Execute_HitsATargetOnALedgeFromItsFoot()
@@ -126,7 +121,7 @@ namespace _Project.Code.Tests.Combat
             attacker.ReplacePosition(new float3(0.5f, 1f, 0.9f));
             CreateTarget(2u, new float3(0.5f, 2f, 1.6f));
 
-            Execute(_attackTick);
+            Execute(_firstActiveTick);
 
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(1));
         }
@@ -134,8 +129,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Execute_HitsTheTargetWhereItStoodAtTheStrikeTick()
         {
-            uint claimedTick = _attackTick;
-            uint serverTick = _attackTick + TICKS_OF_DELAY;
+            uint claimedTick = _firstActiveTick;
+            uint serverTick = _firstActiveTick + ARRIVAL_DELAY_TICKS;
 
             CombatHistory history = new CombatHistory();
             history.BeginTick(claimedTick);
@@ -158,8 +153,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Execute_DoesNotHitTargetInvulnerableAtTheStrikeTick()
         {
-            uint claimedTick = _attackTick;
-            uint serverTick = _attackTick + TICKS_OF_DELAY;
+            uint claimedTick = _firstActiveTick;
+            uint serverTick = _firstActiveTick + ARRIVAL_DELAY_TICKS;
 
             CombatHistory history = new CombatHistory();
             history.BeginTick(claimedTick);
@@ -175,10 +170,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 
-        /// <remarks>
-        /// Удар начат, пока дым ещё защищал, а рез долетел уже после. Клиент в этот тик неуязвимости
-        /// не видит и рисует попадание — значит, и сервер обязан засчитать урон.
-        /// </remarks>
+        /// <remarks>Клиент на тике реза неуязвимости уже не видит и рисует попадание.</remarks>
         [Test]
         public void KatanaStrike_LandingAfterSmokeEnded_Hits()
         {
@@ -201,7 +193,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(1));
         }
 
-        /// <remarks>Перекат — ответ на замах: рывок, начатый после старта удара, обязан от него спасать.</remarks>
         [Test]
         public void KatanaStrike_DodgeStartedDuringWindup_Protects()
         {
@@ -231,11 +222,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 
-        /// <remarks>
-        /// Лаг-компенсация: удар заявлен на тике, когда цель была в кадрах рывка, а до сервера дошёл,
-        /// когда статус уже кончился. История помнит неуязвимость того тика — удар обязан погаснуть,
-        /// хотя сейчас цель уязвима.
-        /// </remarks>
         [Test]
         public void KatanaStrike_JudgedInThePastDuringDodgeFrames_IsStillBlocked()
         {
@@ -280,10 +266,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(_contexts.game.GetGroup(GameMatcher.DamageRequest).count, Is.EqualTo(0));
         }
 
-        /// <remarks>
-        /// За замах бегущий пробегает больше метра. Клиент судит удар оттуда, где атакующий стоит
-        /// в активной фазе, и сервер обязан судить оттуда же, а не с места, где удар начался.
-        /// </remarks>
+        /// <remarks>За замах бегущий пробегает больше метра, а клиент судит удар из позиции активной фазы.</remarks>
         [Test]
         public void RunningAttacker_IsJudgedFromWhereItStandsInTheActivePhase()
         {
@@ -364,8 +347,8 @@ namespace _Project.Code.Tests.Combat
                     ActionId = (ushort)CombatActionId.Katana,
                     DefinitionId = FirstStrike().Id,
                     PhaseIndex = (byte)CombatActionPhase.Active,
-                    PhaseStartedAtTick = _attackTick,
-                    PhaseEndsAtTick = _attackTick + 2u,
+                    PhaseStartedAtTick = _firstActiveTick,
+                    PhaseEndsAtTick = _firstActiveTick + 2u,
                     ActionStartedAtTick = ATTACK_STARTED_AT_TICK,
                     ActionInstanceId = actionInstanceId
                 }
@@ -387,7 +370,6 @@ namespace _Project.Code.Tests.Combat
             return entity;
         }
 
-        /// <remarks>Цель, которую история снимает каждый тик, как настоящего игрока на сервере.</remarks>
         private GameEntity CreateRecordedTarget(uint networkId, float3 position)
         {
             GameEntity entity = CreateTarget(networkId, position);
@@ -409,8 +391,7 @@ namespace _Project.Code.Tests.Combat
             return entity;
         }
 
-        /// <summary>Один шаг удара, начатого на <see cref="SWING_STARTED_AT_TICK"/>, как его оставил бы шаг владельца.</summary>
-        /// <remarks>Состояние помнит тик и request ID старта, а команда шага заявляет свой тик.</remarks>
+        /// <remarks>Как его оставил бы шаг владельца: состояние помнит тик и request ID старта, а команда шага заявляет свой тик.</remarks>
         private void ExecuteSwingStep(GameEntity attacker, uint tick, CombatActionPhase phase)
         {
             attacker.ReplaceCombatActionState(
@@ -460,9 +441,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Дым стартового контента длится шестьдесят тиков, а тестам нужны сроки, которые
-        /// кончаются посреди замаха или переживают весь бой. Статусы добавлены в каталог:
-        /// ассет вне каталога для игры не существует, и спросить про его неуязвимость нельзя.
+        /// Тестам нужны сроки, которые кончаются посреди замаха или переживают весь бой. Статусы добавлены
+        /// в каталог: про неуязвимость ассета вне каталога спросить нельзя.
         /// </remarks>
         private CombatCatalogData WithSmokeOfTestLengths(CombatCatalogData baseline)
         {
@@ -493,7 +473,7 @@ namespace _Project.Code.Tests.Combat
                 .WithLastingEffects(new InvulnerabilityLastingEffectData(true));
         }
 
-        /// <summary>Та же проверка, что делает клиентская косметика: обе фигуры там, где стоят сейчас.</summary>
+        /// <summary>Та же проверка, что у клиентской косметики.</summary>
         private bool IsHitFromPresentPositions(GameEntity attacker, GameEntity target)
         {
             CombatHitShapeDefinition firstStrikeVolume = StrikeVolumeFinder.Find(FirstStrike());
@@ -551,13 +531,11 @@ namespace _Project.Code.Tests.Combat
             return _catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana).StrikeActionAt(0);
         }
 
-        /// <summary>Первый тик активной фазы первого удара, начатого на этом тике, — по definition, как у сервера.</summary>
         private uint ActiveStartOf(uint startedAtTick)
         {
             return CombatActionTimeline.PhaseStartTickOf(FirstStrike(), startedAtTick, ActionTriggerPhase.Active);
         }
 
-        /// <summary>Когда должен был начаться первый удар, чтобы его активная фаза пришлась на этот тик.</summary>
         private uint StartedAtTickFor(uint activeTick)
         {
             return activeTick - ActiveStartOf(0u);

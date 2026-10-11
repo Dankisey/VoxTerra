@@ -3,7 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Spawn.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn
 {
-    /// <summary>Серверный жизненный цикл населения мира.</summary>
     /// <remarks>
     /// После здоровья и поведения: память смерти → уход трупов и дальних мобов → появление свободных мест.
     /// Удаление трупа до записи смерти потеряло бы срок восстановления; новые мобы действуют со следующего тика.

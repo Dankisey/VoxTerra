@@ -6,12 +6,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Фикстуры проверяют, что валидатор и хэш ловят именно те поломки, ради которых написаны.</summary>
     /// <remarks>
-    /// Определения здесь собираются фабриками <c>Create</c>, а не конструкторами: это
-    /// ScriptableObject, и создать их иначе нельзя. Связаны они ссылками, поэтому каждая
-    /// фикстура сначала заводит анимации, тип урона и статы, а потом уже то, что на них
-    /// ссылается.
+    /// Определения связаны ссылками, поэтому каждая фикстура сначала заводит анимации, тип урона
+    /// и статы, а потом то, что на них ссылается.
     /// </remarks>
     [TestFixture]
     public sealed class CombatCatalogValidationTests
@@ -65,10 +62,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(JoinErrors(), Does.Contain("эффект 0 потерян или не задан"));
         }
 
-        /// <remarks>
-        /// Ссылка есть, но её ассет не перечислен в каталоге — то есть для сети он
-        /// не существует.
-        /// </remarks>
+        /// <remarks>Ассет, не перечисленный в каталоге, для сети не существует, даже если ссылка на него есть.</remarks>
         [Test]
         public void Validate_ReferenceOutsideCatalog_Fails()
         {
@@ -88,11 +82,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(JoinErrors(), Does.Contain("ссылка на стат 999 не перечислена в каталоге"));
         }
 
-        /// <remarks>
-        /// Зона, которую ставит эффект, живёт по тому же правилу, что стат и статус: нет её
-        /// в списках каталога — сервер не найдёт её по номеру, и ловушка упадёт впустую.
-        /// Заполненной ссылки для этого мало.
-        /// </remarks>
+        /// <remarks>Заполненной ссылки мало: зону вне списков каталога сервер не найдёт по номеру.</remarks>
         [Test]
         public void Validate_SpawnedZoneOutsideCatalog_Fails()
         {
@@ -111,8 +101,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Ключ предсказания снаряда хранит его номер в действии тремя битами: девятый снаряд получил бы
-        /// ключ первого, и сервер подтвердил бы не ту стрелу. Ловить это обязан каталог, а не игра.
+        /// Ключ предсказания хранит номер снаряда в действии тремя битами: девятый снаряд получил бы
+        /// ключ первого, и сервер подтвердил бы не ту стрелу.
         /// </remarks>
         [Test]
         public void Validate_AbilityWithMoreProjectilesThanPredictionKeysHold_Fails()
@@ -156,11 +146,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
         }
 
-        /// <remarks>
-        /// Объём выбирает цели для любых эффектов, а не только для урона: у способности
-        /// с одним толчком объём нулевого радиуса молча не найдёт никого. Поэтому размеры
-        /// объёма проверяются и без эффектов урона.
-        /// </remarks>
+        /// <remarks>Объём выбирает цели для любых эффектов: способность с одним толчком молча не нашла бы никого.</remarks>
         [Test]
         public void Validate_TargetingVolumeOfZeroRadius_FailsWithoutDamageEffects()
         {
@@ -267,7 +253,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(JoinErrors(), Does.Contain("циклическая ссылка"));
         }
 
-        /// <remarks>Окно парирования — длящийся эффект статуса, и ответ на него — набор из каталога.</remarks>
         [Test]
         public void Validate_ParryWindowInAStatus_Passes()
         {
@@ -354,7 +339,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatCatalogValidator.TryValidate(data, CombatAimParams.Default, _errors), Is.True, JoinErrors());
         }
 
-        /// <remarks>Кадры рывка — статус, и для сети он существует только из списка каталога.</remarks>
         [Test]
         public void Validate_DodgeFramesStatusOutsideCatalog_Fails()
         {
@@ -420,7 +404,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>Тот же эффект на входе и на пребывании — разный контент: клиент с другим списком не должен сойтись с сервером.</remarks>
+        /// <remarks>Тот же эффект на входе и на пребывании — разный контент.</remarks>
         [Test]
         public void Hash_ZoneEffectMovedFromStayToEnterChangesHash()
         {
@@ -479,8 +463,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// У очистки нет чисел, и без своей метки она писалась в отпечаток так же, как потерянный
-        /// эффект: сервер с очисткой и клиент с пустой ссылкой на её месте сходились в хэше.
+        /// У очистки нет чисел: без своей метки она писалась бы в отпечаток как потерянный эффект,
+        /// и клиент с пустой ссылкой на её месте сходился бы с сервером в хэше.
         /// </remarks>
         [Test]
         public void Hash_CleanseDiffersFromLostEffect()
@@ -603,7 +587,6 @@ namespace _Project.Code.Tests.Combat
                     .WithActions(StrikesOf(catalogWeapons));
             }
 
-            /// <remarks>Удары связок — боевые действия, и для игры они существуют только из списка каталога.</remarks>
             private static CombatActionDefinition[] StrikesOf(IReadOnlyList<WeaponDefinition> weapons)
             {
                 List<CombatActionDefinition> strikes = new List<CombatActionDefinition>();

@@ -9,7 +9,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Фракционные стороны общие у объёмного подбора и прицела, а PvP и ручное попадание сохраняют свои правила.</summary>
     [TestFixture]
     public sealed class MobFactionCombatTests
     {

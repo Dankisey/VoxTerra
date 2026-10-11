@@ -4,10 +4,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Navigation
 {
     /// <summary>Итог поиска в managed-виде: клетки пути, способ попасть в каждую, сглаженные точки и отладка.</summary>
-    /// <remarks>
-    /// Не дойдя до цели, поиск всё равно отдаёт путь — до просмотренной клетки, ближайшей к цели:
-    /// существо подойдёт к подножию скалы, а не встанет на месте. Экземпляр переиспользуется между поисками.
-    /// </remarks>
+    /// <remarks>Экземпляр переиспользуется между поисками.</remarks>
     public sealed class PathSearchResult
     {
         public List<int3> Cells { get; } = new List<int3>();
@@ -30,10 +27,8 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Путь вышел на след вожака и дальше идёт по нему.</summary>
         public bool JoinsTrail { get; internal set; }
 
-        /// <summary>Что ответил граф связности.</summary>
         public PathGraphAnswer GraphAnswer { get; internal set; }
 
-        /// <summary>Сколько областей просмотрел поиск по графу.</summary>
         public int VisitedRegions { get; internal set; }
 
         internal void Clear()

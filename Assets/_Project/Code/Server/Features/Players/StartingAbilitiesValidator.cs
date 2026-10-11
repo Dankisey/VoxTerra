@@ -7,7 +7,6 @@ namespace _Project.Code.Server.Features.Players
     /// <remarks>
     /// Опечатка в номере не ломает ни компиляцию, ни загрузку, а выглядит как способность, которая
     /// просто не запускается. Поэтому сервер с испорченным набором не поднимается вовсе.
-    /// Ноль законен — это пустой слот.
     /// </remarks>
     public static class StartingAbilitiesValidator
     {

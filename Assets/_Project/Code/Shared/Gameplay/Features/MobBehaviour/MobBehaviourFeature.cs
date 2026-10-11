@@ -3,7 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
 {
-    /// <summary>Поведение существ: решают по восприятию и разрешениям стаи, начинают атаку.</summary>
     /// <remarks>
     /// Стоит после здоровья и итогового вывода разрешений: мёртвое и прерванное этого тика уже отмечено
     /// и не начнёт атаку. Начатая атака двинется по фазам со следующего тика (<c>MobFeature</c>).

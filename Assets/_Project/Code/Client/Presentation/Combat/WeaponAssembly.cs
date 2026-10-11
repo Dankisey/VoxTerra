@@ -42,22 +42,18 @@ namespace _Project.Code.Client.Presentation.Combat
             _bowString = BowStringVisual.Create(pieces, material);
         }
 
-        /// <summary>Вооружён ли персонаж в том виде, в котором его последний раз поставили.</summary>
         public bool IsDrawn => _isDrawn;
 
-        /// <summary>Остаётся ли это оружие убранным, пока персонаж просто стоит в стойке.</summary>
         public bool StowsInGuard => _stowsInGuard;
 
-        /// <summary>Лежит ли клинок в ножнах, хотя персонаж уже держит рукоять.</summary>
         public bool IsStowed => _isStowed;
 
         public CombatActionPhase Phase => _phase;
 
-        /// <summary>Ставит куски по состоянию оружия и фазе действия. Повтор того же состояния ничего не делает.</summary>
         /// <remarks>
-        /// «Вооружён» и «в ножнах» — разные состояния: первое решает стойку, хват и чью кость ведёт удар,
-        /// второе — куда повешен клинок. Замах первого удара идёт при клинке в ножнах, и общий флаг
-        /// гасил бы саму позу удара. Фаза нужна кускам, живущим не всё время, — стреле на тетиве.
+        /// «Вооружён» решает стойку, хват и чью кость ведёт удар, «в ножнах» — куда повешен клинок: замах первого
+        /// удара идёт при клинке в ножнах, и общий флаг гасил бы позу удара. Фаза нужна кускам, живущим не всё
+        /// время, — стреле на тетиве.
         /// </remarks>
         public void SetState(bool isDrawn, bool isStowed, CombatActionPhase phase)
         {
@@ -85,13 +81,11 @@ namespace _Project.Code.Client.Presentation.Combat
             _bowString?.Apply(stringHandPosition, aimDirection);
         }
 
-        /// <summary>Возвращает тетиву в прямое положение после выхода из позы натяжения.</summary>
         public void ResetBowPose()
         {
             _bowString?.Reset();
         }
 
-        /// <summary>Мировая точка хвата второй руки и поворот самого оружия.</summary>
         /// <remarks>
         /// Считается по трансформу куска: рукоять идёт вниз по его собственной оси Y, а кость про это
         /// не знает. У убранного оружия хвата нет — держать рукоять за спиной незачем.
@@ -113,7 +107,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return true;
         }
 
-        /// <summary>Кость, которая держит ведомый позой кусок, и его постоянный доворот на ней.</summary>
         /// <remarks>Поза задаёт направление оружия, а повернуть надо кисть — без доворота одно из другого не получить.</remarks>
         public bool TryGetHeldPiece(out CreatureBone bone, out Quaternion placementRotation)
         {
@@ -130,7 +123,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return true;
         }
 
-        /// <summary>Точка боевой стойки вынутого оружия и кость, которая его держит.</summary>
         /// <param name="preferStowed">
         /// Считать стойкой хват убранного оружия, даже если клинок ещё в руке: кисть едет сразу
         /// к ножнам, а не через центр тела.
@@ -157,7 +149,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return true;
         }
 
-        /// <summary>Точка покоя свободной кисти в осях персонажа: у катаны это ножны.</summary>
         public bool TryGetOffHandRest(out Vector3 localPosition, out CreatureBone offHandBone)
         {
             localPosition = Vector3.zero;
@@ -182,7 +173,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return false;
         }
 
-        /// <summary>Убирает все созданные объекты: при смене оружия и при уходе персонажа.</summary>
         public void Destroy()
         {
             foreach (WeaponPieceObject piece in _pieces)

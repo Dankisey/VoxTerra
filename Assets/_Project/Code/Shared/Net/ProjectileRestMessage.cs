@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Останавливает визуал снаряда в подтверждённой сервером точке контакта.</summary>
     public readonly struct ProjectileRestMessage : IBroadcast
     {
         public readonly uint SourceNetworkId;

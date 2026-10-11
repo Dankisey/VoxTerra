@@ -6,11 +6,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
     /// <summary>Когда снаряд начинает падать и насколько он опустится за время полёта.</summary>
     /// <remarks>
-    /// <b>Как у луков BotW</b>: первые <see cref="ProjectileDefinition.StraightDistance"/>
-    /// метров снаряд летит прямо, дальше действует тяжесть. Прямой вылет в точку прицела тогда приходит точно
-    /// в перекрестие, а не ниже него; дальнюю цель игрок берёт выше сам. Дальность переводится в целые тики
-    /// по скорости вылета, поэтому одинакова у сервера, догона, владельца и зрителя. В воде снаряд падает всегда:
-    /// иначе стрела, погашенная водой, висела бы в ней до конца прямого участка. Отражённая стрела прямого участка не имеет.
+    /// Прямой участок переводится в целые тики по скорости вылета, поэтому одинаков у сервера, догона,
+    /// владельца и зрителя. В воде снаряд падает всегда: иначе стрела, погашенная водой, висела бы в ней
+    /// до конца прямого участка.
     ///
     /// Чистая формула без состояния, общая для полёта, клиентской дуги и прицела существа, — поэтому статика.
     /// </remarks>
@@ -19,7 +17,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         private const float MIN_TICK_DISTANCE = 0.0001f;
         private const float HALF = 0.5f;
 
-        /// <summary>Сколько первых тиков полёта снаряд с этой скоростью летит без тяжести.</summary>
         public static int StraightTicksOf(ProjectileDefinition definition, float speed)
         {
             float tickDistance = speed * SimulationTime.TICK_DELTA;
@@ -32,10 +29,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         }
 
         /// <summary>Первый тик, на котором летящий снаряд уже падает.</summary>
-        /// <remarks>
-        /// Считается от тика рождения и скорости вылета, отдельного поля у снаряда нет. Отражённый парированием
-        /// снаряд падает сразу: медленная стрела, летящая прямо, выглядит плывущей.
-        /// </remarks>
+        /// <remarks>Отражённый парированием снаряд падает сразу: медленная стрела, летящая прямо, выглядит плывущей.</remarks>
         public static uint StartTickOf(ProjectileDefinition definition, GameEntity projectile)
         {
             ProjectileComponent state = projectile.projectile;
@@ -46,7 +40,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             return state.SpawnTick + (uint)StraightTicksOf(definition, state.LaunchSpeed);
         }
 
-        /// <summary>Действует ли на снаряд тяжесть в этом тике.</summary>
         public static bool IsFallingAt(ProjectileDefinition definition, GameEntity projectile, uint tick, bool isInWater)
         {
             return isInWater || tick >= StartTickOf(definition, projectile);

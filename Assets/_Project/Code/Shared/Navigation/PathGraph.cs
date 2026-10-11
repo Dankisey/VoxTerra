@@ -12,19 +12,9 @@ namespace _Project.Code.Shared.Navigation
     /// и область каждой клетки.
     /// </summary>
     /// <remarks>
-    /// Нативная память и смена данных только на главном потоке: граф достраивает конвейер чанков между
-    /// тиками, а поиски пути читают его заданиями, которые кончаются внутри тика. Одновременно граф
-    /// никто не читает и не пишет.
-    ///
-    /// Чанк попадает в граф, когда построен со всеми соседями, и уходит вместе с выгрузкой. Переходы
-    /// соседей в выгруженный чанк остаются и ведут в пустоту: поиск считает такую область неизвестной,
-    /// а не стеной.
-    ///
-    /// Области клеток хранятся только для кусков 8³, где есть хоть одна клетка опоры — на рельефе с пещерами
-    /// это около 6% кусков. Кусок построенного чанка, которого нет в хранилище, — «стоять негде».
-    ///
-    /// Кэша проходимости клеток по телосложениям здесь нет: он даёт лишь 10–15% к скорости поиска
-    /// при втрое более дорогой постройке.
+    /// Данные меняются только на главном потоке: граф достраивает конвейер между тиками, а поиски читают
+    /// его заданиями внутри тика, одновременно граф никто не читает и не пишет. Переходы соседей в выгруженный
+    /// чанк остаются и ведут в пустоту: поиск считает такую область неизвестной, а не стеной.
     /// </remarks>
     public sealed class PathGraph : IDisposable
     {
@@ -50,7 +40,6 @@ namespace _Project.Code.Shared.Navigation
 
         public int BuiltChunkCount => _builtChunks.Count();
 
-        /// <summary>Сколько кусков с опорой хранят области клеток.</summary>
         public int LabeledPieceCount => _labelSlotByPiece.Count();
 
         public int RegionCount => _regions.Count();
@@ -62,7 +51,7 @@ namespace _Project.Code.Shared.Navigation
             return _builtChunks.Contains(chunk);
         }
 
-        /// <summary>Кладёт построенный чанк, заменяя прежнюю его постройку.</summary>
+        /// <summary>Заменяет прежнюю постройку чанка.</summary>
         public void Apply(
             int3 chunk,
             NativeList<PathGraphRegion> regions,
@@ -164,7 +153,6 @@ namespace _Project.Code.Shared.Navigation
         }
     }
 
-    /// <summary>Граф и области клеток глазами задания: только чтение.</summary>
     public readonly struct PathGraphView
     {
         [ReadOnly] private readonly NativeParallelHashMap<int3, PathGraphRegion> _regions;

@@ -3,11 +3,7 @@ using System.Collections.Generic;
 namespace _Project.Code.Tests.Net
 {
     /// <summary>Байты значения каждого реплицируемого компонента, заполненного DistinctFieldValues с нулевым номером.</summary>
-    /// <remarks>
-    /// Записаны кодеком на отражении, служившим образцом формата. Новое поле или компонент
-    /// законно меняет эталон: тест печатает новые строки, их переносят сюда после проверки.
-    /// Изменение уже записанных байт без такого повода — смена формата пакета.
-    /// </remarks>
+    /// <remarks>Для нового поля или компонента тест печатает новые строки; их переносят сюда после проверки.</remarks>
     internal static class ReplicationRecordedBytes
     {
         public static readonly Dictionary<string, string> ByComponent = new Dictionary<string, string>

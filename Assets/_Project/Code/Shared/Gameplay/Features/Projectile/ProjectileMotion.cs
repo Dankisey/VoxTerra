@@ -5,12 +5,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Перемещает снаряд на один симуляционный тик без PhysX.</summary>
-    /// <remarks>
-    /// Вода гасит снаряд, как в Minecraft: каждый тик в ней от скорости остаётся доля, гравитация та же,
-    /// поэтому стрела почти сразу останавливается и тонет, а медленное попадание слабое (<see cref="ProjectileDamage"/>). Доля — у определения
-    /// снаряда; гарпун их не имеет. Те же правила у живого полёта, догона и клиентской дуги.
-    /// </remarks>
+    /// <remarks>Те же правила у живого полёта, догона и клиентской дуги.</remarks>
     public static class ProjectileMotion
     {
         private const float MIN_SUBSTEP = 0.0001f;

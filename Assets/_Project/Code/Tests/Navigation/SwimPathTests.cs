@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Пловец плывёт по поверхности глубокой воды и выходит на берег; неплавающему вода с головой закрыта.</summary>
     [TestFixture]
     public sealed class SwimPathTests
     {

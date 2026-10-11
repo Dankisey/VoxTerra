@@ -7,7 +7,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Реальные движение, путь и рулёжка мыши, без решений мозга о смене намерения.</summary>
+    /// <remarks>Без решений мозга о смене намерения.</remarks>
     [TestFixture]
     public sealed class BatFlightNavigationTests
     {
@@ -215,8 +215,8 @@ namespace _Project.Code.Tests.AI
                 float tickDistanceLimit = MAX_TICK_DISTANCE;
                 GameEntity target = bat.hasMobTarget ? scene.World.Game.GetEntityWithNetworkId(bat.mobTarget.NetworkId) : null;
 
-                // Расталкивание переводит тело по XZ, когда мышь снизу входит в диапазон высоты игрока.
-                // Диагностика: Y +0.1 м, X −0.375 м; этот физический ход не является телепортом высоты.
+                // Расталкивание переводит тело по XZ, когда мышь снизу входит в диапазон высоты игрока:
+                // это физика, а не телепорт высоты.
                 bool canOverlapTarget = target != null && after.y < target.position.Value.y + target.capsuleShape.Height
                     && target.position.Value.y < after.y + bat.capsuleShape.Height;
 

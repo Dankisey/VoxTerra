@@ -19,11 +19,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Существо в бою — тот же конвейер, что у игрока: урон, смерть, своя атака и стороны.</summary>
-    /// <remarks>
-    /// Укус берётся из настоящего стартового каталога, а существо собирает та же фабрика сущностей,
-    /// что у сервера: проверяется то, что пойдёт в игру, а не копия под тест.
-    /// </remarks>
+    /// <remarks>Укус — из стартового каталога, существо — из серверной фабрики: проверяется то, что пойдёт в игру.</remarks>
     [TestFixture]
     public sealed class MobCombatTests
     {
@@ -464,7 +460,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <summary>Гоняет тики от старта укуса до его конца с запасом, как их гонял бы сервер.</summary>
         private void RunWholeBite()
         {
             int length = _bite.WindupTicks + _bite.ActiveTicks + _bite.RecoveryTicks + _bite.FinishTicks + TICKS_AFTER_ACTION;

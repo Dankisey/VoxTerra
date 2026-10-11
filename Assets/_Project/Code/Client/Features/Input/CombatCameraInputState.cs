@@ -15,7 +15,7 @@ namespace _Project.Code.Client.Features.Input
         public float TickPercent { get; private set; }
         public uint ChangedAtTick { get; private set; }
 
-        /// <summary>Натянут ли лук: камера подходит вплотную к плечу.</summary>
+        /// <summary>Натянут ли свой лук.</summary>
         public bool IsAiming { get; private set; }
 
         public uint AimChangedAtTick { get; private set; }

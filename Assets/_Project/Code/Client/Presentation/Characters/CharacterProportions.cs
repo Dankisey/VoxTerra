@@ -26,7 +26,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public readonly float ShoulderHeight;
 
-        /// <summary>Отступ плечевого сустава от средней линии тела.</summary>
         public readonly float ShoulderHalfWidth;
 
         /// <summary>Предельное расстояние от таза до щиколотки.</summary>

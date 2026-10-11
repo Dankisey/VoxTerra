@@ -8,7 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>Поза на планере: тело висит под крылом лицом вниз, кисти на перекладине, наклон и крен поворачивают всё вместе.</summary>
     [TestFixture]
     public sealed class GlidePoseTests
     {

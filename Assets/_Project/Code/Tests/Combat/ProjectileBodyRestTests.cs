@@ -16,12 +16,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Стрела в теле сидит как в Minecraft: случайно, но со стороны выстрела, наконечником в теле, хвостом наружу.</summary>
-    /// <remarks>
-    /// Наконечник может повиснуть в паре сантиметров от модели по двум причинам: коробка зоны — только габарит модели
-    /// в позе покоя (у волколака спина за холкой ниже коробки, у торсов срезаны вертикальные рёбра), а цельный торс
-    /// гуманоида стоит между тазом и верхом груди и поворачивается вдвое меньше кости груди.
-    /// </remarks>
     [TestFixture]
     public sealed class ProjectileBodyRestTests
     {
@@ -50,7 +44,7 @@ namespace _Project.Code.Tests.Combat
         private static readonly BodyBox _torso = new BodyBox(new float3(0f, 0.63f, 0f), new float3(0.36f, 0.54f, 0.36f));
         private static readonly Vector3 _bodyPosition = new Vector3(3f, 1f, -2f);
 
-        /// <summary>Косой луч проверки «внутри меша»: не идёт вдоль граней и рёбер воксельной модели.</summary>
+        /// <summary>Косой, чтобы не идти вдоль граней и рёбер воксельной модели.</summary>
         private static readonly Vector3 _insideProbe = new Vector3(0.3127f, 0.8191f, 0.4801f).normalized;
 
         private static readonly float3[] _flights =
@@ -91,10 +85,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(math.distance(first.Tip, other.Tip), Is.GreaterThan(0.01f));
         }
 
-        /// <remarks>
-        /// Запасная постановка по коробке: наконечник и вся головка в коробке зоны, хвост снаружи — древко не висит
-        /// и не утоплено целиком; древко входит с той половины коробки, откуда летела стрела, хвост смотрит к стрелку.
-        /// </remarks>
+        /// <remarks>Запасная постановка по коробке, без досадки в меш.</remarks>
         [Test]
         public void Placement_TipIsInsideTheZone_EntryFacesTheShooter_TailStaysOutside()
         {
@@ -170,11 +161,7 @@ namespace _Project.Code.Tests.Combat
             AssertTipsInsideTheModel(rig.transform, movement.PlayerHitbox, zone => ZoneMeshesOf(zone, rig, player.Renderers));
         }
 
-        /// <remarks>
-        /// Цельный торс гоблина стоит между тазом и верхом груди и поворачивается вдвое меньше кости груди: следуя ей,
-        /// наконечник у рёбер выходил бы из модели. Поэтому стрела следует части, в которую вошла. Следование повторяет FlyingProjectile: наконечник запоминается в осях
-        /// держателя, поэтому растяжение торса его из модели не уводит.
-        /// </remarks>
+        /// <remarks>Цельный торс гоблина поворачивается вдвое меньше кости груди: следуя ей, наконечник у рёбер выходил бы из модели.</remarks>
         [Test]
         public void StuckArrowTip_StaysInsideTheGoblinTorso_WhenTheChestTurns()
         {
@@ -222,7 +209,7 @@ namespace _Project.Code.Tests.Combat
 
         private void AssertTipsInsideTheModel(Transform root, BodyHitbox hitbox, System.Func<byte, List<MeshFilter>> meshesOf)
         {
-            BodyRestLook look = LookAtTheFaces();
+            BodyRestLook look = DefaultLookAtTheBoxFaces();
             BodyRestFitter fitter = new BodyRestFitter();
             byte[] zones = { BodyHitbox.TORSO_ZONE, BodyHitbox.HEAD_ZONE };
 
@@ -251,8 +238,7 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <summary>Настройки по умолчанию, но место — у самых граней коробки.</summary>
-        private static BodyRestLook LookAtTheFaces()
+        private static BodyRestLook DefaultLookAtTheBoxFaces()
         {
             BodyRestLook look = new BodyRestLook();
             JsonUtility.FromJsonOverwrite("{\"_spotShare\":1.0}", look);
@@ -393,7 +379,6 @@ namespace _Project.Code.Tests.Combat
                 _localTip = localTip;
             }
 
-            /// <summary>Наконечник по нынешней позе держателя.</summary>
             public Vector3 Tip => _holder.TransformPoint(_localTip);
 
             public static HeldArrow On(Transform holder, Vector3 tip)

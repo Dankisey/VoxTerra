@@ -3,15 +3,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Переходы лазающего там, где плоская стена кончается: углы и карниз.</summary>
     /// <remarks>
-    /// Стены вокселей сходятся только под прямым углом. У вогнутого угла корпус доворачивается
-    /// к боковой стене по мере приближения, а упёршись, лазающий просто продолжает по ней. Выгнутый
-    /// угол — переход за ребро на боковую грань того же блока, как только за край ушла середина
-    /// тела, а не всё тело: иначе руки держались бы за воздух. Уступ стены при движении вбок
-    /// проходится этими двумя поворотами подряд. Карниз в блок проходится в обе стороны: наверх —
-    /// шагом от стены на его переднюю грань, вниз — под кромку к стене. Под карнизом глубже тело
-    /// срывается. Каждая точка пути проверяется коробкой движения.
+    /// Выгнутый угол обходится, как только за край ушла середина тела, а не всё тело: иначе руки
+    /// держались бы за воздух. Каждая точка пути проверяется коробкой движения.
     /// </remarks>
     public static class ClimbCorners
     {
@@ -30,7 +24,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         private const float ONE_BLOCK = 1f;
         private const float HALF = 0.5f;
 
-        /// <summary>Держится ли за стену сама середина тела — стена перед ней у рук.</summary>
         public static bool IsCenterOnWall(IWorld world, float3 feet, ClimbWallSide wall, float height)
         {
             return WallFinder.IsHolding(world, feet, wall, CENTER_HALF_WIDTH, height);
@@ -56,11 +49,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         }
 
         /// <summary>Насколько корпус довёрнут к боковой стене вогнутого угла, в радианах.</summary>
-        /// <remarks>
-        /// Чем ближе боковая стена, тем сильнее поворот: вплотную корпус смотрит в диагональ угла,
-        /// дальше <paramref name="reach"/> — прямо в стену. Со стороны угла руки и ноги начинают
-        /// браться за боковую стену заранее, до того как игрок решит в него повернуть.
-        /// </remarks>
+        /// <remarks>Так руки и ноги берутся за боковую стену заранее, до того как игрок решит в неё повернуть.</remarks>
         public static float InnerCornerTurn(IWorld world, float3 feet, ClimbWallSide wall, float halfWidth, float height, float reach)
         {
             float3 alongWall = math.cross(math.up(), WallFinder.DirectionOf(wall));
@@ -70,7 +59,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return turnRight + turnLeft;
         }
 
-        /// <summary>Есть ли сбоку стена, за которую держатся руки, и сколько до неё от бока тела.</summary>
         /// <param name="side">Сторона, в которой искать стену, — вдоль основной стены.</param>
         /// <param name="gap">От бока тела до боковой стены, в метрах.</param>
         public static bool TryMeasureSideWall(
@@ -96,10 +84,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         }
 
         /// <summary>Выгнутый угол: середина тела ушла за край стены — переход вокруг ребра на боковую грань.</summary>
-        /// <remarks>
-        /// Путь — ломаная: вдоль прежней грани, пока тело целиком не выйдет за ребро, потом к боковой
-        /// грани. Корпус за это время поворачивается на прямой угол и проходит диагональ.
-        /// </remarks>
         /// <param name="feet">Ступни после шага: середина тела уже за краем.</param>
         /// <param name="along">Куда шагали вдоль стены, единичный вектор по оси.</param>
         public static bool TryWrapAround(

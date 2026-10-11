@@ -9,12 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Снаряд судится по отрезку подшага, а застрявшая стрела крепится к той позе, в которую попала.</summary>
-    /// <remarks>
-    /// Шар, проверенный только в концах подшагов, пропускал бы тонкое тело между ними насквозь; блок и тело
-    /// в одном подшаге судятся по расстоянию, а не «блок всегда первым». Якорь стрелы в догоне считается
-    /// от позы из истории, в которую она попала, а не от нынешней позы цели.
-    /// </remarks>
     [TestFixture]
     public sealed class ProjectileSegmentHitTests
     {
@@ -30,17 +24,16 @@ namespace _Project.Code.Tests.Combat
         private const float SURFACE_TOLERANCE = 0.002f;
         private const float ANCHOR_TOLERANCE = 0.002f;
 
-        /// <summary>На сколько путь стрелы заходит внутрь угла коробки торса: попадание бесспорное.</summary>
         private const float CORNER_DEPTH = 0.02f;
 
-        /// <summary>Стена — блок (0, 1, 0): его ближняя грань на z = 0, стрела летит к ней вдоль +Z из z = −0.3, в первом же подшаге.</summary>
+        /// <summary>Ближняя грань стены-блока (0, 1, 0); стрела летит к ней вдоль +Z из z = −0.3, в первом же подшаге.</summary>
         private const float WALL_FACE_Z = 0f;
         private const float BODY_BEFORE_WALL_FACE_Z = -0.1f;
         private const float BODY_BEHIND_WALL_FACE_Z = 0.2f;
 
         private static readonly float3 _wallShotStart = new float3(0.5f, 1.3f, -0.3f);
 
-        /// <summary>Торс мыши из её вида: самая тонкая коробка среди существ.</summary>
+        /// <summary>Самая тонкая коробка среди существ.</summary>
         private static readonly BodyBox _batTorso = new BodyBox(new float3(0f, 0.3125f, 0f), new float3(0.28125f, 0.25f, 0.5f));
 
         private Contexts _contexts;
@@ -65,7 +58,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        /// <summary>Стрела, срезающая угол тонкого торса мыши между концами подшага, попадает в него.</summary>
         /// <remarks>
         /// Путь заходит в угол коробки на 2 см под 45°, а концы подшага лежат по обе стороны угла дальше
         /// радиуса стрелы: проверка шаром в концах подшага промахивалась, отрезок попадает.
@@ -105,7 +97,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(DistanceToPath(projectile.position.Value, start, direction), Is.LessThan(_arrow.Radius + SURFACE_TOLERANCE));
         }
 
-        /// <summary>Контакт — точка входа на поверхности зоны, а не центр шара в конце подшага.</summary>
         [Test]
         public void ArrowHittingABox_StopsAtTheEntryPointOnItsFace()
         {
@@ -121,7 +112,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(projectile.position.Value.z, Is.EqualTo(faceZ).Within(SURFACE_TOLERANCE), "контакт на передней грани торса");
         }
 
-        /// <summary>Тело перед стеной в том же подшаге останавливает стрелу раньше стены.</summary>
         [Test]
         public void BodyBeforeAWallInOneSubstep_IsHitFirst()
         {
@@ -139,7 +129,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(projectile.position.Value.z, Is.EqualTo(BODY_BEFORE_WALL_FACE_Z).Within(SURFACE_TOLERANCE));
         }
 
-        /// <summary>Стена перед телом в том же подшаге останавливает стрелу, тело не задето.</summary>
         [Test]
         public void WallBeforeABodyInOneSubstep_StopsTheArrow()
         {
@@ -153,11 +142,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(projectile.position.Value.z, Is.EqualTo(WALL_FACE_Z).Within(SURFACE_TOLERANCE));
         }
 
-        /// <summary>Стрела, догнавшая цель в прошлом тике, крепится к той позе цели, в которую попала.</summary>
-        /// <remarks>
-        /// В истории цель стоит в точке A и смотрит вперёд, сейчас — на метр выше и сбоку, развёрнута.
-        /// Якорь от нынешней позы сдвигал стрелу на всё это смещение: так и выглядела стрела в метре от волка.
-        /// </remarks>
+        /// <remarks>В истории цель стоит в точке A лицом вперёд, сейчас — на метр выше, сбоку и развёрнута.</remarks>
         [Test]
         public void CatchUpHit_AnchorsTheArrowToTheHistoricalPose()
         {
@@ -224,7 +209,6 @@ namespace _Project.Code.Tests.Combat
             return new EmptyWorld { HasSolid = true, Solid = new int3(0, 1, 0) };
         }
 
-        /// <summary>Ступни мыши, чья передняя грань торса стоит на <paramref name="faceZ"/> на высоте полёта стрелы.</summary>
         private static float3 FeetWithTorsoFaceAt(float faceZ)
         {
             float centerZ = faceZ + _batTorso.Size.z * 0.5f;

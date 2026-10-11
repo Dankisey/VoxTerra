@@ -11,7 +11,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         /// <summary>Запуск действия, которому принадлежит память; с другим запуском она читается пустой.</summary>
         public uint ActionInstanceId;
 
-        /// <summary>Был ли исполнитель в воздухе хотя бы один тик этого запуска.</summary>
         public bool HasLeftGround;
 
         public uint HappenedEvents;

@@ -3,7 +3,6 @@ using NUnit.Framework;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Каждый игрок появляется в своей команде, а отладочная F9 умеет встать к другому и вернуться.</summary>
     [TestFixture]
     public sealed class PlayerTeamPickerTests
     {

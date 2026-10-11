@@ -34,7 +34,6 @@ namespace _Project.Code.Shared.Combat
         public int RespawnTicks => _respawnTicks;
         public StatusDefinition SpawnProtectionStatus => _spawnProtectionStatus;
 
-        /// <summary>Новый экземпляр со значениями по умолчанию.</summary>
         /// <remarks>
         /// Каждый раз новый, а не общий: Unity загружает сериализованный блок каталога прямо
         /// в объект из инициализатора поля, и общий экземпляр получал чужие ссылки на статусы.

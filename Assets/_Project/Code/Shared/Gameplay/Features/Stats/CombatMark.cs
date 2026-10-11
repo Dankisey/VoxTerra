@@ -3,11 +3,9 @@ using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Stats
 {
-    /// <summary>Единственное место, где спрашивают «помечена ли цель».</summary>
     /// <remarks>
-    /// Метка — не отдельная механика, а чужой статус, поднимающий получаемый урон: способность
-    /// собрана обычным статусом с <c>ModifyStat</c>. Поэтому обводку зажжёт и любой будущий
-    /// дебафф уязвимости. Статус от самой цели не считается — метку ставит кто-то другой.
+    /// Метка — не отдельная механика, а чужой статус, поднимающий получаемый урон, поэтому обводку зажжёт
+    /// и любой дебафф уязвимости. Статус от самой цели не считается — метку ставит кто-то другой.
     /// </remarks>
     public static class CombatMark
     {
@@ -15,13 +13,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Stats
         private const uint NOT_MARKED = 0u;
         private const uint NO_NETWORK_ID = 0u;
 
-        /// <remarks>Статусы есть и у серверной сущности, и у зеркала клиента, поэтому вопрос один для обоих.</remarks>
         public static bool IsMarked(GameEntity entity, CombatCatalogData definitions, uint tick)
         {
             return tick < UntilTick(entity, definitions);
         }
 
-        /// <summary>До какого тика цель помечена. Ноль означает «не помечена».</summary>
+        /// <summary>Ноль — не помечена.</summary>
         public static uint UntilTick(GameEntity entity, CombatCatalogData definitions)
         {
             if (LastingEffectFinder.CanCarryStatuses(entity) == false || definitions == null)

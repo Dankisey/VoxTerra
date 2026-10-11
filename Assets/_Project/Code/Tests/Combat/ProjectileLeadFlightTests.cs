@@ -9,11 +9,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Упреждение проверяется реальным полётом 30 Гц рядом с равномерно движущимся телом.</summary>
-    /// <remarks>
-    /// Выстрел собирается так же, как у гоблина: точка упреждения, поднятая прицелом на дугу
-    /// (<see cref="ProjectileArcAim"/>), и общий прямой вылет со стороны лука (<see cref="ProjectileLaunch.FromBody"/>).
-    /// </remarks>
+    /// <remarks>Упреждение проверяется реальным полётом 30 Гц, выстрел собирается так же, как у гоблина.</remarks>
     [TestFixture]
     public sealed class ProjectileLeadFlightTests
     {

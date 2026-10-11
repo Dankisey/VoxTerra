@@ -4,13 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
-    /// <summary>Уточняет форму попадания моба перед записью истории: в воде лежит, во время действия стоит.</summary>
-    /// <remarks>
-    /// Единственный владелец <c>BodyHitbox</c> моба после его создания фабрикой. Нулевая высота в виде
-    /// сохраняет коробки покоя. Как у игрока, плавание опрокидывает их на 90° вокруг заданной высоты:
-    /// это дискретная форма симуляции, а не непрерывная клиентская поза. Активное действие выпрямляет
-    /// гоблина для стрельбы. История и репликация читают полученную форму того же тика.
-    /// </remarks>
     public sealed class ResolveMobHitboxesSystem : IteratingSystem
     {
         private readonly MobSettings _settings;

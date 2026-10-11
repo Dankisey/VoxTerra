@@ -5,7 +5,6 @@ using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status.Systems
 {
-    /// <summary>Снимает с цели статусы, наложенные не союзником.</summary>
     /// <remarks>
     /// Очистка целиком: модификаторы статов выводятся из статусов и уходят вместе с ними.
     /// Исчезнувший источник считается чужим: его статус некому защищать.

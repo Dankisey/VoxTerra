@@ -7,12 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Визуальная дорожка действия срабатывает по тем же триггерам и в те же тики, что боевая.</summary>
-    /// <remarks>
-    /// Ради этого дорожки и делят триггеры: искра, поставленная на «активная + 5», обязана вспыхнуть
-    /// в тот тик, в котором сервер выпускает удар с тем же триггером, — и у владельца, который знает
-    /// тик старта, и у зрителя, который видит только смену фаз.
-    /// </remarks>
     [TestFixture]
     public sealed class ActionVisualTrackTests
     {
@@ -88,7 +82,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(timeline.FiresAt(ActiveFivePlusTrigger(), EXPECTED_FIRING_TICK), Is.True);
         }
 
-        /// <remarks>На один тик приходится несколько кадров, а визуал обязан показаться один раз.</remarks>
         [Test]
         public void Track_ShowsVisualOncePerTick()
         {
@@ -107,7 +100,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(shownCount, Is.EqualTo(1));
         }
 
-        /// <remarks>Кадр пропустил тик срабатывания: дорожка догоняет пропущенные тики, а не теряет визуал.</remarks>
         [Test]
         public void Track_CatchesUpSkippedTick()
         {

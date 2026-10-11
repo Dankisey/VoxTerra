@@ -9,9 +9,8 @@ namespace _Project.Code.Shared.Net
 {
     /// <summary>Достраивает заготовку зеркала своего персонажа до сущности, которую двигает предсказание.</summary>
     /// <remarks>
-    /// Добавляет только недостающие компоненты, поэтому повторный вызов безобиден.
-    /// Порядок добавления сохраняй: набор способностей ложится до зарядов, потому что
-    /// потолок зарядов читается из набора, а без него слоты пусты и зарядов ноль.
+    /// Набор способностей ложится до зарядов: потолок зарядов читается из набора,
+    /// а без него слоты пусты и зарядов ноль.
     /// </remarks>
     internal static class PredictedEntityCompleter
     {
@@ -61,10 +60,8 @@ namespace _Project.Code.Shared.Net
         }
 
         /// <remarks>
-        /// Команды и флага PvP зеркало не заводит: сторону решает сервер, и зрителям она едет полями
-        /// моста (<c>TryGetTeam</c>). Заглушка «команда 0» у своего зеркала была бы неправдой — у всех
-        /// игроков команды разные, а чужие зеркала команды не несут вовсе. На хосте здесь серверная
-        /// сущность, и настоящую команду ей уже выдала фабрика.
+        /// Команды и флага PvP зеркало не заводит: сторону решает сервер, а заглушка «команда 0» была бы
+        /// неправдой. На хосте здесь серверная сущность, и настоящую команду ей уже выдала фабрика.
         /// </remarks>
         private static void AddMissingVitals(GameEntity entity, Transform transform, BridgeCombatContent content)
         {
@@ -123,7 +120,6 @@ namespace _Project.Code.Shared.Net
                 entity.AddSwimSpeedShare(content.SwimSpeedShare);
         }
 
-        /// <remarks>У каждого слота потолок зарядов свой.</remarks>
         private static void AddFullCharges(GameEntity entity, BridgeCombatContent content)
         {
             AbilitySlots slots = content.AbilitiesOf(entity);

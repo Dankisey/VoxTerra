@@ -6,8 +6,7 @@ namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>Собирает персонажа из частей каталога: вешает меши на кости и красит их тонировкой.</summary>
     /// <remarks>
-    /// Только отображение: какая внешность у персонажа, решает сервер. Цвет — через
-    /// <see cref="MaterialPropertyBlock"/>: тонировка instanced, и шесть частей разных цветов
+    /// Цвет — через <see cref="MaterialPropertyBlock"/>: тонировка instanced, и шесть частей разных цветов
     /// уходят одним инстансовым вызовом.
     /// </remarks>
     public sealed class CharacterAssembler

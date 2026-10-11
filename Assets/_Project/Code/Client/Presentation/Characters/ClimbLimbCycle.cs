@@ -34,7 +34,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return plantedTravel * (math.smoothstep(0f, 1f, reach) - HALF);
         }
 
-        /// <summary>Стоит ли конечность на опоре, а не тянется к следующей.</summary>
         public static bool IsPlanted(float pathMeters, float phaseShift, float stride, float plantShare)
         {
             return CycleShare(pathMeters, phaseShift, stride) < plantShare;

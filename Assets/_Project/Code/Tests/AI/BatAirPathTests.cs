@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Открытый воздушный ход не требует опоры в восьми блоках под летящим телом.</summary>
     [TestFixture]
     public sealed class BatAirPathTests
     {

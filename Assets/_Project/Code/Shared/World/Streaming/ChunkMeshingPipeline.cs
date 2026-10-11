@@ -7,14 +7,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>
-    /// Половина конвейера, которая меширует резидентные чанки и выгружает готовую геометрию
-    /// в приёмник, укладываясь в бюджет кадра.
-    /// </summary>
-    /// <remarks>
-    /// <b>Задание никогда не ждут.</b> <c>Complete()</c> зовётся только после того, как
-    /// <c>IsCompleted</c> сказал «готово»: вызов на бегущем задании блокирует главный поток.
-    /// </remarks>
+    /// <summary>Меширует резидентные чанки и выгружает готовую геометрию в приёмник в бюджете кадра.</summary>
     public sealed class ChunkMeshingPipeline
     {
         private readonly ChunkStore _store;
@@ -65,15 +58,10 @@ namespace _Project.Code.Shared.World.Streaming
             }
         }
 
-        /// <summary>
-        /// Ставит на перемеширование всех двадцать шесть соседей пришедшего чанка: они
-        /// строились, когда его ещё не было, и подставляли вместо него камень.
-        /// </summary>
+        /// <summary>Соседи строились, когда пришедшего чанка ещё не было, и подставляли вместо него камень.</summary>
         /// <remarks>
-        /// Соседей 26, а не 6, потому что затенение углов читает и диагональных соседей —
-        /// см. <see cref="ChunkNeighbours"/>. Помечается только то, что уже замешировано
-        /// или мешируется прямо сейчас, поэтому при обычной прогрузке эта пометка не даёт
-        /// ни одного лишнего задания: сосед мешируется позже, чем приходит.
+        /// Помечается только замешированное или мешируемое сейчас, поэтому при обычной прогрузке
+        /// лишних заданий нет: сосед мешируется позже, чем приходит.
         /// </remarks>
         public void RemeshNeighboursOf(int3 chunkCoordinate)
         {
@@ -208,11 +196,7 @@ namespace _Project.Code.Shared.World.Streaming
             return _meshes.IsUpToDate(chunkCoordinate) == false;
         }
 
-        /// <remarks>
-        /// Сплошной воздух не даёт ни одной грани, и задание на него — тридцать тысяч запросов
-        /// вокселя впустую. Сплошной камень так отсеивать <b>нельзя</b>: его верхние грани
-        /// видны, когда сосед сверху — воздух.
-        /// </remarks>
+        /// <remarks>Сплошной камень так отсеивать нельзя: его верхние грани видны, когда сосед сверху — воздух.</remarks>
         private bool IsEmptyOfGeometry(int3 chunkCoordinate)
         {
             return _store.TryGetUniformType(chunkCoordinate, out BlockType uniformType)
@@ -251,14 +235,7 @@ namespace _Project.Code.Shared.World.Streaming
             return true;
         }
 
-        /// <remarks>
-        /// Ждать надо всех двадцать шесть соседей, а не шесть граневых: затенение углов у блока
-        /// в углу чанка достаёт до углового чанка, а нерезидентный чанк отвечает камнем —
-        /// и на кваде остаётся лишняя тень, которая уже не сойдёт.
-        ///
-        /// Соседи за пределами мира по вертикали считаются готовыми: ниже мира — коренная
-        /// порода, выше — воздух, и подставляет их <see cref="ChunkVoxelReader"/>.
-        /// </remarks>
+        /// <remarks>Соседей за пределами мира по вертикали подставляет <see cref="ChunkVoxelReader"/>, они всегда готовы.</remarks>
         private bool AreNeighboursResident(int3 chunkCoordinate)
         {
             for (int index = 0; index < ChunkNeighbours.COUNT; index++)

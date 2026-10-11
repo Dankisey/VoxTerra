@@ -12,7 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Планер игрока: раскрывается новым нажатием пробела в воздухе, меняет скорость на высоту и складывается при касании.</summary>
     [TestFixture]
     public sealed class PlayerGlidingTests
     {

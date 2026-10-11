@@ -21,7 +21,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float Value;
     }
 
-    /// <summary>Высота, которую живое тело держит полётом, и пределы его вертикального движения.</summary>
     /// <remarks>При запрете движения подъём выключен; цель остаётся для возврата после прерывания.</remarks>
     [Game]
     public sealed class FlightComponent : IComponent
@@ -57,20 +56,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     }
 
     /// <summary>Тело плывёт: воды над ступнями больше доли его высоты. Выводится из мира после перемещения.</summary>
-    /// <remarks>Зрителю — ради позы; системам — признак вместо собственного чтения воды.</remarks>
     [Game, Replicated]
     public sealed class SwimmingComponent : IComponent
     {
     }
 
-    /// <summary>Лазание и подтягивание тела; у игрока — в предсказании и reconcile, у моба — на сервере. Зрителю — ради позы.</summary>
     [Game, Replicated]
     public sealed class ClimbComponent : IComponent
     {
         public ClimbState Value;
     }
 
-    /// <summary>Планер игрока: идёт в предсказании и reconcile, зрителю — ради позы с наклоном и креном.</summary>
     [Game, Replicated]
     public sealed class GlideComponent : IComponent
     {

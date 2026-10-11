@@ -4,14 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>
-    /// Перевод смещения и поворота из осей персонажа в оси кости.
-    /// </summary>
-    /// <remarks>
-    /// Проверяется ровно то, ради чего перевод существует: результат в мировых осях не должен
-    /// зависеть от того, как повёрнута кость в позе покоя. Каталог набирают в осях персонажа,
-    /// и «сдвинуть на 10 см вправо» обязано означать вправо и у кисти, и у бедра.
-    /// </remarks>
+    /// <remarks>Каталог набирают в осях персонажа: «на 10 см вправо» обязано значить вправо и у кисти, и у бедра, как бы ни была повёрнута кость в покое.</remarks>
     [TestFixture]
     public sealed class BonePlacementTests
     {
@@ -48,10 +41,6 @@ namespace _Project.Code.Tests.Characters
             Assert.That(Quaternion.Angle(_target.transform.rotation, Quaternion.identity), Is.LessThan(TOLERANCE));
         }
 
-        /// <remarks>
-        /// Поза покоя у кисти и у бедра разная, а числа каталога одни и те же: перевод обязан
-        /// давать одинаковый результат в мире.
-        /// </remarks>
         [Test]
         public void Apply_GivesSameWorldResultForDifferentRestRotations()
         {
@@ -74,10 +63,7 @@ namespace _Project.Code.Tests.Characters
             Assert.That(Quaternion.Angle(_target.transform.rotation, firstRotation), Is.LessThan(TOLERANCE));
         }
 
-        /// <remarks>
-        /// Кость в игре двигается, и вместе с ней обязано ехать навешенное: перевод считается
-        /// от позы покоя, а не от текущего поворота.
-        /// </remarks>
+        /// <remarks>Перевод считается от позы покоя, а не от текущего поворота кости.</remarks>
         [Test]
         public void Apply_FollowsBoneAwayFromRest()
         {

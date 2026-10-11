@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    /// <summary>Всё об одной эмиссии эффектов, кроме самих целей.</summary>
     /// <remarks>
     /// <c>DefinitionId</c> с видом источника называют, кто выпустил эффект; <c>BatchId</c> — номер
     /// одной эмиссии на все её запросы.

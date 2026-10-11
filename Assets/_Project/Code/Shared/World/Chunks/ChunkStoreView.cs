@@ -3,16 +3,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Chunks
 {
-    /// <summary>
-    /// Доступ к вокселям всего мира на чтение, пригодный для передачи в job.
-    /// </summary>
+    /// <summary>Доступ к вокселям всего мира на чтение, пригодный для передачи в задание.</summary>
     /// <remarks>
-    /// Именно он позволяет мешеру читать соседние чанки, не выходя из job'а: сосед берётся
-    /// по мировой координате, и граница чанка обрабатывается тем же кодом, что и середина.
-    ///
-    /// Вид держит те же нативные контейнеры, что и <see cref="ChunkStore"/>, поэтому живёт
-    /// ровно столько, сколько живёт хранилище, и не должен переживать выгрузку чанков,
-    /// по которым бежит job.
+    /// Держит те же нативные контейнеры, что и <see cref="ChunkStore"/>: не должен переживать хранилище
+    /// и выгрузку чанков, по которым бежит задание.
     /// </remarks>
     public readonly struct ChunkStoreView
     {
@@ -39,7 +33,7 @@ namespace _Project.Code.Shared.World.Chunks
             return ChunkVoxelReader.Read(worldPosition, _packed, _palettes, _slotByChunk, _uniformChunks);
         }
 
-        /// <summary>Чанк целиком из одного типа блоков — какого; <c>false</c> — чанк неоднороден или не прогружен.</summary>
+        /// <summary><c>false</c> — чанк неоднороден или не прогружен.</summary>
         public bool TryGetUniformType(int3 chunkCoordinate, out BlockType blockType)
         {
             bool isUniform = _uniformChunks.TryGetValue(chunkCoordinate, out byte value);

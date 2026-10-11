@@ -10,15 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.World
 {
-    /// <summary>
-    /// Мешер чанка: отбрасывание граней, границы чанка, затенение углов и выбор диагонали.
-    /// </summary>
-    /// <remarks>
-    /// Всё, что здесь проверяется, глазами ловится плохо: дыра в стене на границе чанков
-    /// выглядит как «где-то мелькнуло», а неверная диагональ — как «странный шов», и обе
-    /// причины ищутся потом неделю. Мешер поэтому и живёт в <c>Shared</c>: тестовая сборка
-    /// видит только её.
-    /// </remarks>
     [TestFixture]
     public sealed class ChunkMeshTests
     {
@@ -276,7 +267,6 @@ namespace _Project.Code.Tests.World
             ChunkTestFactory.StoreWithBlocks(_store, TestChunk, BlockType.Air, blocksByWorldPosition);
         }
 
-        /// <summary>Кладёт вокруг тестового чанка шесть граневых соседей, залитых одним типом.</summary>
         private void StoreFaceNeighbours(BlockType fill)
         {
             ChunkTestFactory.StoreUniform(_store, new int3(1, 0, 0), fill);
@@ -327,13 +317,7 @@ namespace _Project.Code.Tests.World
             return -1;
         }
 
-        /// <summary>
-        /// Первый индекс треугольников грани, которой принадлежит вершина.
-        /// </summary>
-        /// <remarks>
-        /// Каждая грань добавляет ровно четыре вершины и шесть индексов, поэтому номер грани
-        /// однозначно считается из номера вершины.
-        /// </remarks>
+        /// <remarks>Каждая грань добавляет ровно четыре вершины и шесть индексов, поэтому номер грани считается из номера вершины.</remarks>
         private int FirstIndexOfFaceAt(int firstVertexOfFace)
         {
             int faceIndex = firstVertexOfFace / VERTICES_PER_FACE;

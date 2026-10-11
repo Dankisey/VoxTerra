@@ -3,43 +3,19 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.World.Generation
 {
-    /// <summary>
-    /// Форма рельефа: высота поверхности в точке, тип блока в колонне и пещеры.
-    /// </summary>
+    /// <summary>Форма рельефа: высота поверхности в точке, тип блока в колонне и пещеры.</summary>
     /// <remarks>
-    /// Всё здесь — публичные статические функции без состояния, и это требование, а не стиль:
-    /// высота поверхности нужна вне задания генерации (сервер ставит игрока на землю,
-    /// не генерируя ради этого целый чанк), а тесты должны звать её напрямую.
-    ///
-    /// Числа рельефа приходят параметром <see cref="TerrainParams"/>, а не лежат константами:
-    /// их крутят из инспектора на сервере, и клиент получает их по сети. Константами
-    /// остались только величины, от которых зависит сам алгоритм, а не его настройка.
-    ///
-    /// Инвариант 4 из <c>CLAUDE.md</c> здесь не рекомендация, а условие работоспособности:
-    /// разошлись на один бит — и у игрока дырка в земле. Поэтому в этом файле нет
-    /// <c>sin</c>, <c>cos</c>, <c>pow</c>, <c>exp</c>, нет <c>math.normalize</c> (внутри него
-    /// прячется <c>rsqrt</c>) и нет никакого <c>Random</c>. Сид входит в вычисление через
-    /// целочисленный хэш, а не прибавлением к координате: иначе соседние сиды дали бы
-    /// почти одинаковый мир.
-    ///
-    /// Параметры рельефа — абсолютные числа и не выводятся из высоты мира: только так
-    /// потолок можно поднять, не перегенерировав существующие сиды.
+    /// Здесь нет <c>sin</c>, <c>cos</c>, <c>pow</c>, <c>exp</c>, <c>math.normalize</c> (прячет <c>rsqrt</c>) и <c>Random</c>:
+    /// расхождение в один бит — дырка в земле у игрока. Сид входит через целочисленный хэш, а не прибавлением
+    /// к координате: иначе соседние сиды дали бы почти одинаковый мир.
     /// </remarks>
     public static class TerrainShape
     {
-        /// <summary>
-        /// Версия генератора. Едет по сети вместе с сидом; расхождение версий обязано рвать
-        /// соединение с явной ошибкой, а не давать двум игрокам разный мир.
-        /// Меняется при любой правке, меняющей результат генерации.
-        /// </summary>
-        /// <remarks>
-        /// Правка чисел в <see cref="TerrainParams"/> версию не поднимает: параметры —
-        /// часть сообщения о сиде, и обе стороны считают по одним и тем же. Версия отвечает
-        /// за смену самого алгоритма.
-        /// </remarks>
+        /// <summary>Меняется при любой правке алгоритма, меняющей результат генерации.</summary>
+        /// <remarks>Правка чисел <see cref="TerrainParams"/> версию не поднимает: параметры едут вместе с сидом.</remarks>
         public const int GENERATOR_VERSION = 8;
 
-        /// <summary>Размах смещения, которое даёт сид. Целое, чтобы перевод в float был точным.</summary>
+        /// <summary>Целое, чтобы перевод в float был точным.</summary>
         private const uint SEED_OFFSET_SPAN = 8192u;
 
         /// <summary>Нечётная константа золотого сечения: разводит оси смещения от одного сида.</summary>
@@ -48,10 +24,9 @@ namespace _Project.Code.Shared.World.Generation
         /// <summary>Вторая соль: разводит смещение пещер и смещение рельефа.</summary>
         private const uint SEED_CAVE_SALT = 0x85EBCA6Bu;
 
-        /// <summary>Наибольшая допустимая высота поверхности: над ней обязан оставаться воздух.</summary>
+        /// <summary>Над поверхностью обязан оставаться воздух.</summary>
         private const int MAX_SURFACE_HEIGHT = WorldConstants.WORLD_HEIGHT_BLOCKS - 2;
 
-        /// <summary>Смещение координат рельефа, полученное из сида.</summary>
         public static float2 SeedOffset(int seed)
         {
             uint x = IntegerHash.Mix((uint)seed) % SEED_OFFSET_SPAN;
@@ -60,7 +35,7 @@ namespace _Project.Code.Shared.World.Generation
             return new float2(x, z);
         }
 
-        /// <summary>Смещение координат пещер. Своё, чтобы ходы не повторяли рисунок гор.</summary>
+        /// <summary>Своё смещение, чтобы ходы не повторяли рисунок гор.</summary>
         public static float3 CaveSeedOffset(int seed)
         {
             uint x = IntegerHash.Mix((uint)seed ^ SEED_CAVE_SALT) % SEED_OFFSET_SPAN;
@@ -70,10 +45,6 @@ namespace _Project.Code.Shared.World.Generation
             return new float3(x, y, z);
         }
 
-        /// <summary>
-        /// Сложение октав симплекс-шума. Написано своё, потому что готовые библиотеки шума
-        /// либо не переносятся в Burst, либо не дают гарантий по округлению.
-        /// </summary>
         public static float Fbm(float2 position, int octaves, float lacunarity, float gain)
         {
             float sum = 0f;
@@ -92,7 +63,6 @@ namespace _Project.Code.Shared.World.Generation
             return sum / normalization;
         }
 
-        /// <summary>Трёхмерное сложение октав: тот же алгоритм, но для пещер.</summary>
         public static float Fbm(float3 position, int octaves, float lacunarity, float gain)
         {
             float sum = 0f;
@@ -142,19 +112,8 @@ namespace _Project.Code.Shared.World.Generation
             return math.clamp(height, terrain.BedrockHeight, MAX_SURFACE_HEIGHT);
         }
 
-        /// <summary>
-        /// Тип блока на заданной высоте колонны с заданной поверхностью, до вырезания пещер.
-        /// </summary>
-        /// <remarks>
-        /// Вода занимает промежуток <b>от поверхности до уровня моря</b>, и только его.
-        /// Правило «весь воздух ниже уровня моря — вода» использовать нельзя: оно затопит
-        /// все пещеры под морем, а чтобы этого избежать, пришлось бы искать у полости выход
-        /// наружу — обход по всему миру, который не считается локально по чанку. Сухие
-        /// пещеры под морем — принятая цена.
-        ///
-        /// Поверхность на уровне моря и ниже — песок, а не трава: тогда берег читается сам,
-        /// без отдельного правила про пляжи.
-        /// </remarks>
+        /// <summary>До вырезания пещер.</summary>
+        /// <remarks>Поверхность на уровне моря и ниже — песок: берег читается сам, без правила про пляжи.</remarks>
         public static BlockType BlockAt(int worldY, int surfaceHeight, TerrainParams terrain)
         {
             if (worldY < terrain.BedrockHeight)
@@ -172,14 +131,9 @@ namespace _Project.Code.Shared.World.Generation
             return BlockType.Dirt;
         }
 
-        /// <summary>
-        /// Вырезается ли блок в пустоту пещерой.
-        /// </summary>
         /// <remarks>
-        /// Диапазон ограничен с обеих сторон намеренно: снизу — чтобы не дырявить коренную
-        /// породу, сверху — чтобы пещеры не вскрывали склоны дырами, из которых видно небо
-        /// изнутри горы. Вода в этот диапазон не попадает по построению: она лежит выше
-        /// поверхности, а пещеры — заведомо ниже.
+        /// Снизу диапазон не дырявит коренную породу, сверху — не вскрывает склоны дырами в небо.
+        /// Воды в нём нет по построению: она лежит выше поверхности.
         /// </remarks>
         public static bool IsCaveAt(int3 worldPosition, int surfaceHeight, int seed, TerrainParams terrain)
         {

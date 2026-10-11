@@ -7,18 +7,10 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
-    /// <summary>Проверяет цель, которую исполнитель назвал на старте, и кладёт её в буфер, если она годится.</summary>
-    /// <remarks>
-    /// Цель выбирает клиент лучом из своей камеры, и это намерение, а не результат: сервер сам
-    /// смотрит, что цель жива, нужной стороны, в дальности и видна. Позицию цели он откатывает
-    /// историей к заявленному тику, как у катаны и стрелы: клиент видел её там, а не здесь.
-    /// </remarks>
+    /// <remarks>Позиция цели откатывается историей к заявленному тику: клиент видел её там, а не здесь.</remarks>
     public sealed class AimedTargetFinder
     {
-        /// <summary>
-        /// Клиент видит цель в другом месте, чем сервер, и свою дальность уже проверил сам.
-        /// Здесь отсекается только грубый обман, а не полметра между двумя взглядами на мир.
-        /// </summary>
+        /// <summary>Свою дальность клиент уже проверил; здесь отсекается грубый обман, а не полметра между двумя взглядами на мир.</summary>
         private const float REACH_TOLERANCE = 1f;
 
         private const float BODY_MIDDLE_SHARE = 0.5f;
@@ -74,7 +66,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             return TeamRelation.Matches(source, target, side);
         }
 
-        /// <remarks>Без истории (в тестах), вне окна отката и без кадра на этот тик берётся нынешнее положение.</remarks>
         private CombatHistoryPose PoseOf(GameEntity target, uint tick)
         {
             uint serverTick = (uint)_game.simulationTick.Value;
@@ -93,7 +84,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             };
         }
 
-        /// <summary>Точка коробки цели, ближайшая к исполнителю: та же коробка, в которую упирается луч прицела.</summary>
+        /// <remarks>Та же описанная коробка, в которую упирается луч прицела.</remarks>
         private static float3 NearestBodyPoint(CombatHistoryPose pose, float3 point)
         {
             pose.Hitbox.BoundsOf(pose.Position, pose.Rotation, out float3 minimum, out float3 maximum);

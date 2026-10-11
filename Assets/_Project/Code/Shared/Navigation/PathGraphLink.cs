@@ -21,11 +21,7 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Расстояние между серединами областей.</summary>
         public float Cost;
 
-        /// <remarks>
-        /// Ширина и высота проверены на переходе, а не внутри области: внутри неё узкое место может
-        /// не пустить широкое тело. Тогда граф скажет «путь есть», и подробный поиск это опровергнет —
-        /// ошибка в эту сторону стоит времени, а не правильности.
-        /// </remarks>
+        /// <remarks>Узкое место внутри области не проверено: ошибочное «путь есть» стоит времени подробного поиска, а не правильности.</remarks>
         public bool CanBeUsedBy(PathAgent agent, int heightBlocks)
         {
             bool fitsBody = agent.Width <= MaxWidth && heightBlocks <= MaxHeight;

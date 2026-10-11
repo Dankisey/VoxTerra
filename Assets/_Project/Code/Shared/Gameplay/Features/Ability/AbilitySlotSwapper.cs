@@ -2,11 +2,9 @@ using _Project.Code.Shared.Combat;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <summary>Кладёт в слот игрока другую способность вместе с её зарядами и откатом.</summary>
     /// <remarks>
-    /// Заряды и срок лежат по слоту, а не по способности, поэтому одна смена номера оставляла
-    /// новой способности чужой запас. Новая приходит пустой, а идущий откат прежней не сбрасывается:
-    /// иначе перестановка слотов стала бы способом обнулить откат.
+    /// Заряды и срок лежат по слоту, а не по способности: без их смены новая получила бы чужой запас.
+    /// Идущий откат прежней не сбрасывается, иначе перестановка слотов обнуляла бы откат.
     /// </remarks>
     public static class AbilitySlotSwapper
     {
@@ -53,10 +51,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             entity.ReplaceAbilityCharges(first, second, third);
         }
 
-        /// <remarks>
-        /// Нулевой откат даёт срок «уже наступил», и восстановление следующего тика заполнит
-        /// слот целиком — та же «всегда готова», что у траты.
-        /// </remarks>
+        /// <remarks>Нулевой откат даёт срок «уже наступил», и восстановление следующего тика заполнит слот целиком.</remarks>
         private static void StartRechargeOf(GameEntity entity, int slot, AbilityDefinition ability, uint tick)
         {
             AbilityCooldownsComponent cooldowns = entity.abilityCooldowns;

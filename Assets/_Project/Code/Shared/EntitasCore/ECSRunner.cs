@@ -31,7 +31,7 @@ namespace _Project.Code.Shared.EntitasCore
             IsInitialized = true;
         }
 
-        /// <summary>Все системы, затем очистка однотиковых компонентов. Строго с частотой <see cref="SimulationTime"/>.</summary>
+        /// <summary>Строго с частотой <see cref="SimulationTime"/>.</summary>
         public void Tick()
         {
             if (IsInitialized == false)

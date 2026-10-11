@@ -33,7 +33,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Status
             return latestEnd;
         }
 
-        /// <summary>Слот первого статуса с эффектом этого вида, открытого в данный тик.</summary>
         /// <remarks>Открыт — значит <c>[AppliedAtTick, ExpiresAtTick)</c>: наложенный позже тика его ещё не покрывает.</remarks>
         public static int IndexOfOpenAt<T>(CombatStatusBuffer statuses, CombatCatalogData definitions, uint tick) where T : LastingEffectData
         {

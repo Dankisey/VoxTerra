@@ -1,6 +1,5 @@
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Стабильные идентификаторы действий симуляции.</summary>
     public enum CombatActionId : ushort
     {
         None = 0,

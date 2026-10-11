@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Граф связности отвечает «пути нет» без обхода округи и ведёт подробный поиск в обход горы.</summary>
     [TestFixture]
     public sealed class PathGraphTests
     {

@@ -37,7 +37,6 @@ namespace _Project.Code.Client.Presentation.Combat
             Hide();
         }
 
-        /// <param name="topOfBody">Точка над макушкой тела; полоска встаёт на зазор выше.</param>
         public void Show(Vector3 topOfBody, float healthShare, Transform camera)
         {
             float share = Mathf.Clamp01(healthShare);
@@ -47,7 +46,6 @@ namespace _Project.Code.Client.Presentation.Combat
             float fillHeight = _settings.Height - inset * BOTH_SIDES;
             float fillThickness = _settings.Height * THICKNESS_SHARE;
 
-            // Заливка прижата к левому краю: убывая, она сжимается к нему, как у любой полоски здоровья.
             float fillCenter = -fullFillWidth * HALF + fillWidth * HALF;
             _fill.localPosition = new Vector3(fillCenter, 0f, -fillThickness);
             _fill.localScale = new Vector3(fillWidth, fillHeight, fillThickness);

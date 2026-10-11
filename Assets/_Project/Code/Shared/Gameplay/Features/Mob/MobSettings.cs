@@ -4,8 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Виды существ, отношения фракций и общие настройки жизни и поиска пути.</summary>
-    /// <remarks>Сервер снимает фракцию и отношения в компоненты при появлении существа.</remarks>
     [CreateAssetMenu(fileName = "MobSettings", menuName = "CubePG/Mobs/Mob Settings")]
     public sealed class MobSettings : ScriptableObject
     {
@@ -62,7 +60,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public IReadOnlyList<MobFactionSettings> Factions => _factions;
         public IReadOnlyList<MobFactionPair> FactionRelations => _factionRelations;
 
-        /// <summary>Сколько тиков мёртвое существо лежит, прежде чем сервер его уберёт.</summary>
         public int CorpseTicks => _corpseTicks;
 
         public MobSpawnSettings Spawning => _spawning;
@@ -115,14 +112,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return MaskOf(faction, MobFactionRelation.Hostile);
         }
 
-        /// <summary>Заменяет данные отношений. Только для авторинга и тестов.</summary>
         public void ApplyFactionsForAuthoring(List<MobFactionSettings> factions, List<MobFactionPair> relations)
         {
             _factions = new List<MobFactionSettings>(factions);
             _factionRelations = new List<MobFactionPair>(relations);
         }
 
-        /// <summary>Вид под этим номером, или null, если такого нет.</summary>
         public MobSpeciesDefinition SpeciesById(ushort id)
         {
             foreach (MobSpeciesDefinition species in _species)
@@ -134,20 +129,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return null;
         }
 
-        /// <summary>Добавляет вид в список, если его там ещё нет. Только для авторинга и тестов.</summary>
         public void AddSpeciesForAuthoring(MobSpeciesDefinition species)
         {
             if (species != null && _species.Contains(species) == false)
                 _species.Add(species);
         }
 
-        /// <summary>Задаёт срок, который лежит мёртвое существо. Только для тестов.</summary>
         public void SetCorpseTicksForAuthoring(int corpseTicks)
         {
             _corpseTicks = corpseTicks;
         }
 
-        /// <summary>Задаёт правила появления. Только для авторинга и тестов.</summary>
         public void SetSpawningForAuthoring(MobSpawnSettings spawning)
         {
             _spawning = spawning;

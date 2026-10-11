@@ -69,13 +69,11 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public float HeadPitch => _headPitch;
 
-        /// <summary>Насколько процедурная поза рывка сейчас видима.</summary>
         public float DodgePoseShare => _dodgePoseShare;
 
         private float DodgeLean => _dodgeLocalDirection.y * _dodgePoseShare * _dodgeLeanRadians;
         private float DodgeRoll => -_dodgeLocalDirection.x * _dodgePoseShare * _dodgeLeanRadians;
 
-        /// <summary>Считает один кадр вторичного движения.</summary>
         /// <param name="root">Ступни персонажа в мире.</param>
         /// <param name="look">Куда смотрит игрок: курс и наклон в радианах.</param>
         /// <param name="isCombatMode">В бою голова следует за взглядом, в свободном режиме — за телом.</param>

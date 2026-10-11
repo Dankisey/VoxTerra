@@ -41,7 +41,6 @@ namespace _Project.Code.Editor.Content
             return asset;
         }
 
-        /// <summary>Создаёт папку со всеми недостающими родителями.</summary>
         public static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path))

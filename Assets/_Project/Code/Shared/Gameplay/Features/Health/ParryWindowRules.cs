@@ -4,18 +4,15 @@ using _Project.Code.Shared.Gameplay.Features.Status;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Открыто ли окно парирования, до какого тика и на каком тике судить пришедший удар.</summary>
     /// <remarks>
-    /// Окно — статус с длящимся эффектом парирования, полуинтервал <c>[тик наложения, конец)</c>.
-    /// Удар катаны судится на своём тике, как и неуязвимость: владелец видит искры по тому же тику,
-    /// и сервер обязан решить так же. Остальной урон — снаряд, зона, статус — на тике, в котором пришёл.
+    /// Окно — полуинтервал <c>[тик наложения, конец)</c>. Удар катаны судится на своём тике: владелец видит
+    /// искры по тому же тику, и сервер обязан решить так же.
     /// </remarks>
     public static class ParryWindowRules
     {
         public const int NO_WINDOW = LastingEffectFinder.NOT_FOUND;
         public const uint NEVER_CAUGHT = 0u;
 
-        /// <summary>Слот статуса, чьё окно открыто в данный тик; <see cref="NO_WINDOW"/> — такого нет.</summary>
         public static int OpenWindowAt(GameEntity target, CombatCatalogData definitions, uint tick)
         {
             if (LastingEffectFinder.CanCarryStatuses(target) == false)
@@ -28,7 +25,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             );
         }
 
-        /// <remarks>Срок едет зрителям полем моста: по нему атакующий предсказывает отбитый удар.</remarks>
         public static uint UntilTick(GameEntity target, CombatCatalogData definitions)
         {
             return LastingEffectFinder.LatestEndOf<ParryWindowLastingEffectData>(target, definitions);
@@ -39,7 +35,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return target.hasParryCaughtAtTick ? target.parryCaughtAtTick.Value : NEVER_CAUGHT;
         }
 
-        /// <remarks>Срок едет полем моста, а начала окна зритель не знает: судится только конец.</remarks>
         public static bool IsOpenAt(uint untilTick, uint tick)
         {
             return tick < untilTick;
@@ -47,8 +42,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
 
         /// <remarks>
         /// Пойманный удар закрывает окно тем же тиком, а предсказание на хосте судит его уже после:
-        /// по одному сроку окна оно рисовало попадание рядом с искрами. Удар на тике поимки поэтому
-        /// остаётся отбитым, хотя окна уже нет.
+        /// удар на тике поимки поэтому остаётся отбитым, хотя окна уже нет.
         /// </remarks>
         public static bool IsStrikeParriedAt(uint untilTick, uint caughtAtTick, uint strikeTick)
         {
@@ -57,8 +51,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return IsOpenAt(untilTick, strikeTick) || wasCaughtOnStrikeTick;
         }
 
-        /// <summary>Отбит ли удар этого тика по тому, что известно о цели, — вопрос предсказанной косметики.</summary>
-        /// <remarks>У зеркала клиента статусы и тик поимки приезжают от сервера, и спрашивается то же правило.</remarks>
+        /// <remarks>Вопрос предсказанной косметики: у зеркала статусы и тик поимки приезжают от сервера.</remarks>
         public static bool IsStrikeParried(GameEntity target, CombatCatalogData definitions, uint strikeTick)
         {
             return IsStrikeParriedAt(UntilTick(target, definitions), CaughtAtTick(target), strikeTick);

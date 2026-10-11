@@ -21,8 +21,6 @@ namespace _Project.Code.Client.Presentation.Camera
         private float _startWeight;
         private uint _seenChangeTick;
 
-        /// <param name="isEntered">Включён ли режим сейчас.</param>
-        /// <param name="changedAtTick">Тик последней смены режима.</param>
         /// <param name="tickPercent">Доля пути к следующему тику: вес между тиками интерполируется.</param>
         public float WeightAt(bool isEntered, uint changedAtTick, uint tick, float tickPercent, int transitionTicks)
         {

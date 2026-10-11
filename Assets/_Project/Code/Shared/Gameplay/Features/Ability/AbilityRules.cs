@@ -5,8 +5,7 @@ using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability
 {
-    /// <summary>Правила запуска способности: слот, заряды и откат. Считают и владелец, и сервер.</summary>
-    /// <remarks>Ресурса у способностей нет — только заряды и откат. Все границы — абсолютные тики.</remarks>
+    /// <summary>Слот, заряды и откат способности; считают и владелец, и сервер.</summary>
     public static class AbilityRules
     {
         public const int NO_SLOT = -1;
@@ -100,7 +99,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return state;
         }
 
-        /// <summary>Пустой слот даёт ноль зарядов и не запускается.</summary>
         public static byte FullChargesOf(AbilitySlots slots, int slot)
         {
             AbilityDefinition definition = slots.At(slot);
@@ -116,7 +114,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return ability != null && CharacterCapabilityRules.CanStart(capabilities, ability) && Charges(state, slot) > 0;
         }
 
-        /// <summary>Тратит заряд и, если откат ещё не идёт, заводит его от текущего тика.</summary>
         /// <remarks>
         /// Идущее восстановление трата не продлевает — иначе запас восстанавливался бы тем медленнее,
         /// чем чаще им пользуются. Полный запас держит срок нулевым, поэтому трата из него всегда заводит откат.
@@ -130,11 +127,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return WithReadyAtTick(state, slot, readyAtTick);
         }
 
-        /// <summary>Срок заряда слота, которому с этого тика заряда не хватает.</summary>
-        /// <remarks>
-        /// Идущий откат остаётся как был, простаивающий заводится от этого тика. Одно правило
-        /// и для траты, и для смены способности в слоте: разойдясь, они дали бы разный откат.
-        /// </remarks>
+        /// <remarks>Одно правило и для траты, и для смены способности в слоте: разойдясь, они дали бы разный откат.</remarks>
         public static uint ReadyAtTickWhenRecharging(uint readyAtTick, AbilityDefinition definition, uint tick)
         {
             bool isRechargeIdle = tick >= readyAtTick;
@@ -142,12 +135,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return isRechargeIdle ? tick + (uint)definition.CooldownTicks : readyAtTick;
         }
 
-        /// <summary>Кладёт собственный импульс способности в накопитель владельца.</summary>
         /// <remarks>
         /// В шаге, а не эффектом: эффект доехал бы до владельца через ping, и прыжок читался бы
         /// телепортом. Вертикаль задана долей, чтобы высота не зависела от наклона взгляда.
-        /// Момент — начало активной фазы по definition (<see cref="CombatActionTimeline"/>), тот же,
-        /// в который срабатывает инструкция «активная фаза + 0».
         /// </remarks>
         public static PlayerSimulationState WithSelfImpulse(PlayerSimulationState state, AbilitySlots slots, InputCommand input)
         {
@@ -169,10 +159,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability
             return state;
         }
 
-        /// <summary>Возвращает в слоты то, что успело восстановиться к этому тику.</summary>
         /// <remarks>
         /// По одному заряду, циклом: после отката предсказания тик может прийти сильно позже срока.
-        /// Полный запас обнуляет срок. Нулевой откат значит «всегда готова». В пределах тика вызов идемпотентен.
+        /// В пределах тика вызов идемпотентен.
         /// </remarks>
         public static PlayerSimulationState Recharge(PlayerSimulationState state, AbilitySlots slots, uint tick)
         {

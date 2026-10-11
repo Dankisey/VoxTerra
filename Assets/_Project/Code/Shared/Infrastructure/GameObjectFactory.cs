@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Infrastructure
 {
-    /// <summary>Фабрика отображения. Адресуемый префаб удерживается до фактического удаления экземпляра.</summary>
+    /// <summary>Адресуемый префаб удерживается до фактического удаления экземпляра.</summary>
     public sealed class GameObjectFactory : IDisposable
     {
         private readonly Dictionary<GameObjectLease, AssetGameObject> _instances = new();

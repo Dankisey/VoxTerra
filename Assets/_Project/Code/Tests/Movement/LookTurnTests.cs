@@ -5,18 +5,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>
-    /// Разворот корпуса по углу взгляда: мёртвая зона, предел за тик, направление рывка.
-    /// </summary>
-    /// <remarks>
-    /// Функция без состояния и без мира, поэтому проверяется напрямую, без сцены и сущностей.
-    /// Проверять её стоит именно тестом: и слишком маленькая мёртвая зона, и слишком большой
-    /// предел за тик дают не ошибку, а неприятное управление, которое потом объясняют
-    /// «так ощущается».
-    ///
-    /// Углы здесь везде <b>не свёрнуты</b> в один оборот, и это не мелочь: именно на свёртке
-    /// корпус разворачивался не в ту сторону при рывке больше полуоборота.
-    /// </remarks>
+    /// <remarks>Углы нигде не свёрнуты в один оборот: свёртка разворачивает корпус не в ту сторону при рывке больше полуоборота.</remarks>
     [TestFixture]
     public sealed class LookTurnTests
     {
@@ -46,70 +35,52 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void LookInsideDeadZone_KeepsCourse()
         {
-            float turned = Turn(0f, DEAD_ZONE_DEGREES - 1f);
+            float turned = TurnWhileStanding(0f, DEAD_ZONE_DEGREES - 1f);
 
             Assert.AreEqual(0f, turned, TOLERANCE_DEGREES);
         }
 
-        /// <remarks>
-        /// Проверяются точки по обе стороны от границы, а не сама граница: ровно на ней
-        /// исход решает округление float, и тест на это утверждал бы точность, а не замысел.
-        /// </remarks>
+        /// <remarks>Проверяются точки по обе стороны от границы: ровно на ней исход решает округление float.</remarks>
         [Test]
         public void DeadZoneEdge_SeparatesStandingFromTurning()
         {
             const float MARGIN_DEGREES = 0.1f;
 
-            Assert.AreEqual(0f, Turn(0f, DEAD_ZONE_DEGREES - MARGIN_DEGREES), TOLERANCE_DEGREES, "внутри зоны корпус стоит");
-            Assert.AreEqual(MAX_TURN_DEGREES, Turn(0f, DEAD_ZONE_DEGREES + MARGIN_DEGREES), TOLERANCE_DEGREES, "за зоной корпус идёт");
+            Assert.AreEqual(0f, TurnWhileStanding(0f, DEAD_ZONE_DEGREES - MARGIN_DEGREES), TOLERANCE_DEGREES, "внутри зоны корпус стоит");
+            Assert.AreEqual(MAX_TURN_DEGREES, TurnWhileStanding(0f, DEAD_ZONE_DEGREES + MARGIN_DEGREES), TOLERANCE_DEGREES, "за зоной корпус идёт");
         }
 
         [Test]
         public void LookOutsideDeadZone_TurnsByLimit()
         {
-            Assert.AreEqual(MAX_TURN_DEGREES, Turn(0f, 90f), TOLERANCE_DEGREES);
-            Assert.AreEqual(-MAX_TURN_DEGREES, Turn(0f, -90f), TOLERANCE_DEGREES);
+            Assert.AreEqual(MAX_TURN_DEGREES, TurnWhileStanding(0f, 90f), TOLERANCE_DEGREES);
+            Assert.AreEqual(-MAX_TURN_DEGREES, TurnWhileStanding(0f, -90f), TOLERANCE_DEGREES);
         }
 
-        /// <remarks>
-        /// Рывок мыши влево больше полуоборота. Свёрнутая разница дала бы короткую дугу и увела корпус <b>вправо</b> — то есть
-        /// в сторону, противоположную движению мыши.
-        /// </remarks>
+        /// <remarks>Свёрнутая разница рывка влево дала бы короткую дугу и увела корпус вправо, против мыши.</remarks>
         [Test]
         public void FlickBeyondHalfTurn_KeepsTheDirectionOfTheFlick()
         {
-            Assert.Less(Turn(0f, -200f), 0f, "рывок влево — корпус влево");
-            Assert.Greater(Turn(0f, 200f), 0f, "рывок вправо — корпус вправо");
+            Assert.Less(TurnWhileStanding(0f, -200f), 0f, "рывок влево — корпус влево");
+            Assert.Greater(TurnWhileStanding(0f, 200f), 0f, "рывок вправо — корпус вправо");
         }
 
-        /// <remarks>
-        /// Крайний случай той же природы: полный оборот и ещё немного. Свёртка сделала бы
-        /// из 370° влево десять градусов вправо, то есть корпус вообще не тронулся бы,
-        /// оставшись внутри мёртвой зоны.
-        /// </remarks>
+        /// <remarks>Свёртка сделала бы из 370° влево десять градусов вправо — внутри мёртвой зоны, и корпус не тронулся бы.</remarks>
         [Test]
         public void FullTurnFlick_MovesTheBody()
         {
-            Assert.Less(Turn(0f, -370f), 0f);
+            Assert.Less(TurnWhileStanding(0f, -370f), 0f);
         }
 
-        /// <remarks>
-        /// Догон: за полуоборотом корпус отрабатывает долю отставания за тик, а не ровный
-        /// предел. Без этого рывок на три оборота отрабатывался бы три секунды — 1080
-        /// градусов по 12 за тик.
-        /// </remarks>
+        /// <remarks>Без догона рывок на три оборота шёл бы три секунды — 1080° по 12° за тик.</remarks>
         [Test]
         public void FlickBeyondHalfTurn_TurnsByTheCatchUpShare()
         {
             const float LOOK_DEGREES = 360f;
 
-            Assert.AreEqual(LOOK_DEGREES * CATCH_UP_SHARE, Turn(0f, LOOK_DEGREES), TOLERANCE_DEGREES);
+            Assert.AreEqual(LOOK_DEGREES * CATCH_UP_SHARE, TurnWhileStanding(0f, LOOK_DEGREES), TOLERANCE_DEGREES);
         }
 
-        /// <remarks>
-        /// Три оборота — заведомо больше, чем даёт живая мышь, и всё равно должны закрыться
-        /// за секунду. Без догона это три секунды: 1080 градусов по 12 за тик.
-        /// </remarks>
         [Test]
         public void ThreeTurnFlick_SettlesWithinASecond()
         {
@@ -119,26 +90,18 @@ namespace _Project.Code.Tests.Movement
             float bodyDegrees = 0f;
 
             for (int tick = 0; tick < TICKS_IN_SECOND; tick++)
-                bodyDegrees = Turn(bodyDegrees, LOOK_DEGREES);
+                bodyDegrees = TurnWhileStanding(bodyDegrees, LOOK_DEGREES);
 
             Assert.LessOrEqual(LOOK_DEGREES - bodyDegrees, DEAD_ZONE_DEGREES + TOLERANCE_DEGREES);
         }
 
-        /// <remarks>
-        /// Внутри полуоборота догон не работает и работать не должен: обычный разворот
-        /// обязан идти ровным пределом за тик, иначе крутить мышью станет неприятно.
-        /// </remarks>
         [Test]
         public void FlickWithinHalfTurn_TurnsAtTheSteadyLimit()
         {
-            Assert.AreEqual(MAX_TURN_DEGREES, Turn(0f, 179f), TOLERANCE_DEGREES);
+            Assert.AreEqual(MAX_TURN_DEGREES, TurnWhileStanding(0f, 179f), TOLERANCE_DEGREES);
         }
 
-        /// <remarks>
-        /// Рывок взгляда на полуоборот. Пройти надо 180 минус
-        /// мёртвая зона, то есть 135 градусов по 12 за тик — двенадцать тиков, последний
-        /// неполный.
-        /// </remarks>
+        /// <remarks>Пройти надо 180° минус мёртвая зона — 135° по 12° за тик: двенадцать тиков, последний неполный.</remarks>
         [Test]
         public void HalfTurnFlick_SettlesInPredictableTickCount()
         {
@@ -149,7 +112,7 @@ namespace _Project.Code.Tests.Movement
 
             for (int tick = 0; tick < expectedTicks; tick++)
             {
-                float next = Turn(bodyDegrees, LOOK_DEGREES);
+                float next = TurnWhileStanding(bodyDegrees, LOOK_DEGREES);
 
                 Assert.LessOrEqual(math.abs(next - bodyDegrees), MAX_TURN_DEGREES + TOLERANCE_DEGREES, "тик " + tick);
 
@@ -168,17 +131,13 @@ namespace _Project.Code.Tests.Movement
 
             for (int tick = 0; tick < 100; tick++)
             {
-                bodyDegrees = Turn(bodyDegrees, LOOK_DEGREES);
+                bodyDegrees = TurnWhileStanding(bodyDegrees, LOOK_DEGREES);
 
                 Assert.LessOrEqual(bodyDegrees, LOOK_DEGREES + TOLERANCE_DEGREES, "тик " + tick + ": корпус проскочил взгляд");
             }
         }
 
-        /// <remarks>
-        /// Поворот сущности считается из курса, а не наоборот, поэтому курс обязан
-        /// доставаться из кватерниона обратно: этим мост поднимает курс у персонажа,
-        /// который только что появился.
-        /// </remarks>
+        /// <remarks>Мост поднимает курс появившегося персонажа из кватерниона поворота.</remarks>
         [Test]
         public void YawOf_ReadsTheCourseBack()
         {
@@ -189,11 +148,6 @@ namespace _Project.Code.Tests.Movement
             Assert.AreEqual(COURSE_DEGREES, math.degrees(MovementStep.YawOf(rotation)), TOLERANCE_DEGREES);
         }
 
-        /// <remarks>
-        /// На бегу тело сразу выравнивается по взгляду, без зазора. Мёртвая зона нужна
-        /// стоящему персонажу и вредна идущему:
-        /// бегущий боком относительно собственного взгляда читается как поломка.
-        /// </remarks>
         [Test]
         public void Moving_SnapsTheBodyToTheLook()
         {
@@ -202,13 +156,11 @@ namespace _Project.Code.Tests.Movement
             Assert.AreEqual(400f, TurnWhileMoving(0f, 400f), TOLERANCE_DEGREES, "несвёрнутый угол взгляда обязан дойти целиком");
         }
 
-        /// <summary>Один тик разворота в градусах у стоящего персонажа.</summary>
-        private float Turn(float bodyDegrees, float lookDegrees)
+        private float TurnWhileStanding(float bodyDegrees, float lookDegrees)
         {
             return TurnedBy(bodyDegrees, lookDegrees, false);
         }
 
-        /// <summary>Тот же тик, но персонаж идёт: корпус обязан встать по взгляду сразу.</summary>
         private float TurnWhileMoving(float bodyDegrees, float lookDegrees)
         {
             return TurnedBy(bodyDegrees, lookDegrees, true);

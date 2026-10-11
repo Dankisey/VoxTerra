@@ -15,7 +15,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Creatures
 {
-    /// <summary>Настоящий лук гоблина после двух выстрелов возвращает тетиву к геометрии покоя.</summary>
     [TestFixture]
     public sealed class MobBowIdlePresentationTests
     {

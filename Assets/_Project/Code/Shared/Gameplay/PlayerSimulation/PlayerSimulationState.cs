@@ -41,14 +41,12 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
 
         public bool IsDead;
 
-        /// <summary>Накопленные заряды слотов. Ресурса у способностей нет — только заряды и откат.</summary>
         public byte AbilityOneCharges;
 
         public byte AbilityTwoCharges;
 
         public byte AbilityThreeCharges;
 
-        /// <summary>Тик, на котором в слот вернётся очередной заряд.</summary>
         public uint AbilityOneReadyAtTick;
 
         public uint AbilityTwoReadyAtTick;
@@ -58,13 +56,11 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
         /// <summary>Сами статусы считает сервер; владелец чувствует их через <see cref="MoveSpeed"/> и здоровье.</summary>
         public byte PredictedStatusCount;
 
-        /// <summary>Пересчитанная скорость движения: единственный владелец числа — статы.</summary>
         public float MoveSpeed;
 
-        /// <summary>Доля скорости бега в воде — тоже стат: маунты и эффекты смогут её поднять.</summary>
+        /// <summary>Доля скорости бега в воде.</summary>
         public float SwimSpeedShare;
 
-        /// <summary>Толчки, накопленные эффектами к началу тика.</summary>
         public float3 PendingImpulse;
 
         /// <summary>Лазание и подтягивание: на стене тело двигает не бег, а <see cref="PlayerClimbing"/>.</summary>

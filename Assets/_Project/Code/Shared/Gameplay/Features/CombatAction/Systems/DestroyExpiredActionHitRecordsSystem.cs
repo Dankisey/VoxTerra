@@ -2,7 +2,6 @@ using _Project.Code.Shared.EntitasCore;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
-    /// <summary>Удаляет память попаданий, когда источник вышел из того действия.</summary>
     public sealed class DestroyExpiredActionHitRecordsSystem : IteratingSystem
     {
         private readonly GameContext _game;

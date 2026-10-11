@@ -7,20 +7,10 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>
-    /// Шагатель на любом числе ног: двуногий держит принятые замеры, четвероногий держит
-    /// опору своей походки, а походка меняется по скорости без дребезга.
-    /// </summary>
     /// <remarks>
-    /// Замеры двуногого — 6.0 шага в секунду вперёд, 5.0 вбок, длина шага 1.30 м на игровых
-    /// 6 м/с — приняты на глаз, поэтому тест стережёт именно их, а не формулу, из которой
-    /// они получаются.
-    ///
-    /// Четвероногий здесь условный: две пары ног с пропорциями двуногого, разнесённые вдоль
-    /// корпуса. Походки: обычная диагональная,
-    /// где на земле всегда половина ног по диагонали, и быстрая, где передняя пара
-    /// и задняя отталкиваются по очереди. Правило «на земле половина ног» от формы ног
-    /// не зависит; настоящая арматура проверяется в <see cref="WerewolfLegsAssetTests"/>.
+    /// Замеры двуногого на 6 м/с приняты на глаз, поэтому тест стережёт их, а не формулу.
+    /// Четвероногий условный — две пары ног с пропорциями двуногого: правило «на земле половина ног»
+    /// от формы ног не зависит.
     /// </remarks>
     [TestFixture]
     public sealed class CreatureGaitTests
@@ -33,15 +23,13 @@ namespace _Project.Code.Tests.Characters
         private const float SHOULDER_HALF_WIDTH = 0.15625f;
         private const float ARM_REST_LENGTH = 0.5f;
 
-        /// <summary>Насколько пояса разнесены от корня вперёд и назад.</summary>
-        private const float PAIR_OFFSET = 0.6f;
+        private const float PAIR_OFFSET_FROM_ROOT = 0.6f;
 
         private const float WALK_SPEED = 1.5f;
         private const float TROT_SPEED = 4f;
         private const float TROT_THRESHOLD = 2.5f;
         private const float SWITCH_MARGIN = 0.3f;
 
-        /// <summary>Сколько кадров в начале прогона не считается: стопы расходятся из стойки.</summary>
         private const int WARMUP_FRAMES = 60;
 
         private MovementTestWorld _world;
@@ -182,9 +170,8 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Скорость видимого тела гуляет всегда: её считают по смещению сглаженного
-        /// объекта. Здесь она колеблется вокруг порога рыси на треть запаса — ровно тот
-        /// случай, на котором без гистерезиса существо меняло бы походку каждый кадр.
+        /// Скорость видимого тела гуляет всегда: её считают по смещению сглаженного объекта. Колебание
+        /// у порога рыси на треть запаса без гистерезиса меняло бы походку каждый кадр.
         /// </remarks>
         [Test]
         public void Quadruped_SpeedJitteringAtTheThreshold_DoesNotFlipGaits()
@@ -253,10 +240,7 @@ namespace _Project.Code.Tests.Characters
             Assert.GreaterOrEqual(liftsAfterReturn, 4, "после возврата в шаг ноги перестали шагать");
         }
 
-        /// <summary>
-        /// Обычная и быстрая походки условного четвероногого. Ноги по порядку: передние левая
-        /// и правая, задние левая и правая.
-        /// </summary>
+        /// <summary>Ноги по порядку: передние левая и правая, задние левая и правая.</summary>
         private static GaitSet QuadrupedGaits()
         {
             return new GaitSet(
@@ -270,8 +254,8 @@ namespace _Project.Code.Tests.Characters
         {
             return new[]
             {
-                new LegPairLayout(PAIR_OFFSET, _body),
-                new LegPairLayout(-PAIR_OFFSET, _body)
+                new LegPairLayout(PAIR_OFFSET_FROM_ROOT, _body),
+                new LegPairLayout(-PAIR_OFFSET_FROM_ROOT, _body)
             };
         }
 
@@ -294,15 +278,7 @@ namespace _Project.Code.Tests.Characters
                 wasPlanted[leg] = feet.IsPlanted(leg);
         }
 
-        /// <summary>
-        /// То же главное правило ног, что у двуногого: стопа ниже своего сустава и не дальше
-        /// длины ноги от него.
-        /// </summary>
-        /// <remarks>
-        /// Половина наименьшего разведения прибавлена к пределу по той же причине, что
-        /// в <see cref="FootPlacementTests"/>: страховка от слияния стоп сильнее предела ноги
-        /// и имеет право вытолкнуть стопу на столько наружу.
-        /// </remarks>
+        /// <remarks>Запас в половину разведения: страховка от слияния стоп сильнее предела ноги.</remarks>
         private void AssertLegsWithinReach(FootPlacement feet, LegPairLayout[] pairs, string message)
         {
             for (int leg = 0; leg < feet.LegCount; leg++)

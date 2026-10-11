@@ -5,10 +5,6 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.World.Streaming
 {
     /// <summary>Собирает центры резидентности со всех источников и замечает, что они сменили чанк.</summary>
-    /// <remarks>
-    /// Полный пересчёт резидентности идёт только когда хоть один центр сменил чанк:
-    /// он строит несколько тысяч записей, и делать это каждый кадр расточительно.
-    /// </remarks>
     public sealed class ResidencyCenterTracker
     {
         private readonly IReadOnlyList<IChunkResidencySource> _sources;

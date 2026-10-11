@@ -2,7 +2,7 @@ using System;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Выбирает режим запуска; серверная сборка не допускает клиентского режима.</summary>
+    /// <summary>Выбирает режим запуска.</summary>
     public sealed class NetworkLaunchArguments
     {
         public const string LOCAL_ADDRESS = "127.0.0.1";

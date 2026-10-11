@@ -11,14 +11,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>
-    /// Крылатое на настоящих ассетах: арматура совпадает со скриптом сборки, вид собирается
-    /// без потерянных ссылок, крылья машут воспроизводимо, а полёт над сгенерированным
-    /// рельефом держит высоту в коридоре.
-    /// </summary>
     /// <remarks>
-    /// Как и у волколака, читаются настоящие файлы: ловить тест должен правку ассета или
-    /// скрипта Blender, разъехавшуюся с кодом. Мир для полёта — настоящий генератор рельефа.
+    /// Читаются настоящие файлы: тест ловит правку ассета или скрипта Blender, разъехавшуюся с кодом.
+    /// Мир для полёта — настоящий генератор рельефа.
     /// </remarks>
     [TestFixture]
     public sealed class WingedAssetTests
@@ -97,7 +92,6 @@ namespace _Project.Code.Tests.Characters
             Assert.IsTrue(CreatureSpeciesValidator.TryValidate(_species, errors), string.Join("\n", errors));
         }
 
-        /// <summary>Собранное существо нашло свои кости, получило крылья и одну пару лапок.</summary>
         [Test]
         public void Assembly_HasWingsAndLegs()
         {
@@ -111,10 +105,7 @@ namespace _Project.Code.Tests.Characters
                 Assert.IsNotNull(body.Rig.BoneOf(part.Bone), "часть " + part.Name + " висит на отсутствующей кости");
         }
 
-        /// <remarks>
-        /// Главное отличие перепончатого крыла от птичьего по референсам: вниз оно идёт расправленным,
-        /// вверх — сложенным в локте и запястье. Одинаковый сгиб в обе стороны читается птичьим.
-        /// </remarks>
+        /// <remarks>Одинаковый сгиб вниз и вверх читается птичьим, а не перепончатым крылом.</remarks>
         [Test]
         public void UpStroke_FoldsTheWingCloserThanDownStroke()
         {
@@ -128,7 +119,7 @@ namespace _Project.Code.Tests.Characters
             {
                 CreaturePoser.Pose(body, false, period / 40f, world);
 
-                float reach = WingSpanOf(body);
+                float reach = LeftWingSpanOf(body);
                 float phase = body.Wings.Phase;
                 bool isMiddleOfDownStroke = phase > 0.2f && phase < 0.3f;
                 bool isMiddleOfUpStroke = phase > 0.7f && phase < 0.8f;
@@ -143,7 +134,6 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(upStrokeReach, downStrokeReach * 0.75f, "на взмахе вверх крыло не сложено: " + upStrokeReach.ToString("F2") + " против " + downStrokeReach.ToString("F2"));
         }
 
-        /// <summary>Запястье крыла за взмах уходит и выше, и ниже плеча.</summary>
         [Test]
         public void Flapping_SwingsTheWristAboveAndBelowTheShoulder()
         {
@@ -168,7 +158,6 @@ namespace _Project.Code.Tests.Characters
             Assert.Less(lowest, -ENOUGH, "запястье не опускается ниже плеча");
         }
 
-        /// <remarks>Фаза идёт от времени, и тот же прогон обязан дать ту же позу побитово.</remarks>
         [Test]
         public void SameRun_GivesTheSamePose()
         {
@@ -181,8 +170,6 @@ namespace _Project.Code.Tests.Characters
                 Assert.AreEqual(first[index], second[index], "точка " + index);
         }
 
-        /// <summary>На земле крылья складываются: запястье оказывается у тела, а не в стороне.</summary>
-        /// <remarks>Мышь не садится, но существо, которое и летает, и ходит, обязано уметь сложить крылья.</remarks>
         [Test]
         public void Grounded_FoldsTheWings()
         {
@@ -199,9 +186,8 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Над сгенерированным рельефом ступни ни на одном кадре не ниже зазора
-        /// над землёй под собой и не выше высоты полёта над самой высокой землёй вокруг — то есть существо
-        /// не врезается в холм и не улетает в небо.
+        /// Коридор: ступни не ниже зазора над землёй под собой и не выше высоты полёта над самой высокой
+        /// землёй вокруг.
         /// </remarks>
         [TestCase(2f, CreatureDebugMode.Line)]
         [TestCase(5f, CreatureDebugMode.Line)]
@@ -262,7 +248,6 @@ namespace _Project.Code.Tests.Characters
             return record;
         }
 
-        /// <summary>Самая высокая поверхность в квадрате вокруг точки.</summary>
         private static float HighestGroundAround(TerrainSurfaceWorld world, float3 point, float radius)
         {
             int reach = (int)math.ceil(radius);
@@ -288,8 +273,7 @@ namespace _Project.Code.Tests.Characters
             return body;
         }
 
-        /// <summary>Насколько далеко в сторону от тела выходит перепонка кисти левого крыла, в осях корня.</summary>
-        private static float WingSpanOf(CreatureBody body)
+        private static float LeftWingSpanOf(CreatureBody body)
         {
             Transform hand = body.Rig.BoneOf(CreatureBone.LeftWingTip);
             Transform root = body.Root.transform;

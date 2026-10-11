@@ -9,10 +9,7 @@ using Object = UnityEngine.Object;
 namespace _Project.Code.Client.UI.Vitals
 {
     /// <summary>Отдаёт экрану здоровье и дыхание своего персонажа — из компонентов его сущности.</summary>
-    /// <remarks>
-    /// Здоровье у владельца предсказанное, дыхание приезжает репликатором: его ведёт сервер. Чужое дыхание
-    /// не показывается нигде, свою полоску над головой заменяет этот экран.
-    /// </remarks>
+    /// <remarks>Здоровье у владельца предсказанное, дыхание приезжает репликатором: его ведёт сервер.</remarks>
     public sealed class PlayerVitalsHud : IInitializable, IDisposable, ITickable
     {
         private const string OBJECT_NAME = "PlayerVitals";

@@ -13,7 +13,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <summary>Где древко входит в коробку зоны или, после <see cref="BodyRestFitter"/>, в саму модель.</summary>
         public readonly float3 Entry;
 
-        /// <summary>На сколько наконечник уходит за точку входа вдоль древка по сиду; толщина тела может его укоротить.</summary>
+        /// <summary>Глубина наконечника за точкой входа; толщина тела может её укоротить.</summary>
         public readonly float Depth;
 
         public BodyRestPlacement(float3 tip, float3 direction, float rollDegrees, float3 entry, float depth)
@@ -28,13 +28,8 @@ namespace _Project.Code.Client.Presentation.Combat
 
     /// <summary>Ставит застрявший снаряд в зону тела, как стрелы в Minecraft: случайно, но со стороны выстрела.</summary>
     /// <remarks>
-    /// Чистая формула без состояния, поэтому статика: её зовёт отображение и проверяют тесты. Точка выбирается
-    /// в коробке зоны на половине, обращённой к стрелку (по главной оси направления полёта); древко — смесь
-    /// направления полёта и направления наружу от середины коробки, поэтому хвост торчит к стрелку и из тела.
-    /// Древко входит в коробку там, где его линия из точки выходит назад, а наконечник уходит за эту грань
-    /// на случайную глубину, не ближе <see cref="BodyRestLook.TipInset"/> к любой грани. Коробка — только габарит
-    /// модели в позе покоя, поэтому в игре наконечник досаживает в сам меш <see cref="BodyRestFitter"/>;
-    /// эта постановка остаётся запасной, когда модели нет.
+    /// Чистая формула без состояния, поэтому статика. Коробка — только габарит модели в позе покоя, поэтому
+    /// в игре наконечник досаживает в меш <see cref="BodyRestFitter"/>; эта постановка — запасная, когда модели нет.
     /// </remarks>
     public static class BodyRestPlacer
     {
@@ -108,7 +103,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return size.y >= size.z ? 1 : 2;
         }
 
-        /// <summary>Сколько пройти от точки внутри коробки в сторону <paramref name="direction"/> до её грани.</summary>
         private static float DistanceToFace(float3 fromMiddle, float3 direction, float3 half)
         {
             float distance = float.MaxValue;

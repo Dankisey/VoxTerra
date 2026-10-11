@@ -2,7 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Чистые правила временного боевого режима.</summary>
     public static class CombatModeRules
     {
         public const uint ACTION_DURATION_TICKS = 90u;

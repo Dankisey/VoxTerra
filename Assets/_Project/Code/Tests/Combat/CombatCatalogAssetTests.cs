@@ -5,7 +5,6 @@ using UnityEditor;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Проверяет настоящий catalog, который загружает сервер перед сетевой сессией.</summary>
     [TestFixture]
     public sealed class CombatCatalogAssetTests
     {

@@ -2,7 +2,6 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Проверяет числа targeting инструкции.</summary>
     /// <remarks>Размер объёма удара мерит <see cref="CombatHitShapeValidator.ValidateStrike"/>: он важен, только когда удар ранит.</remarks>
     public static class CombatTargetingValidator
     {

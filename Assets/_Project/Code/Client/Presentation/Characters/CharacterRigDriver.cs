@@ -14,8 +14,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// <remarks>
     /// Сервис с явным порядком в кадре, а не <c>MonoBehaviour</c>: шагатель обязан идти до подтяжки торса.
     /// Оси берутся у объекта арматуры, а не у корня — сглаживание двигает их отдельно, и от корня стопы
-    /// отставали бы от видимого тела. Кости правит только процедурный слой; решателя IK нет, а его
-    /// ограничения — длина ноги и руки, стопа ниже таза — сделаны явно (<c>FootStepper.ConstrainedToJoint</c>).
+    /// отставали бы от видимого тела.
     /// </remarks>
     public sealed class CharacterRigDriver : ILateTickable
     {
@@ -173,8 +172,10 @@ namespace _Project.Code.Client.Presentation.Characters
             character.HeadStagger.Apply(character.Rig);
         }
 
-        /// <remarks>Удар и натяжение исключают друг друга: обе позы сразу — кисти в двух местах.</remarks>
-        /// <remarks>Лук наклоняется туда, куда уйдёт стрела, а не по взгляду: <see cref="BowLaunchPitch"/>.</remarks>
+        /// <remarks>
+        /// Удар и натяжение исключают друг друга: обе позы сразу — кисти в двух местах. Лук наклоняется туда,
+        /// куда уйдёт стрела, а не по взгляду: <see cref="BowLaunchPitch"/>.
+        /// </remarks>
         private ActionPoses SampleActionPoses(
             CharacterView character,
             uint tick,

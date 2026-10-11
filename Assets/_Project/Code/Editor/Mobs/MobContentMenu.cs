@@ -71,7 +71,7 @@ namespace _Project.Code.Editor.Mobs
         private const float NO_JUMP = 0f;
         private const int BAT_PACK_ATTACK_LIMIT = 5;
 
-        // Коробки мыши сняты с модели Winged в позе покоя; крылья в попадание не входят.
+        // Коробки мыши сняты с модели Winged в позе покоя.
         private static readonly BodyBox _batTorsoBox = new BodyBox(new float3(0f, 0.3125f, 0f), new float3(0.28125f, 0.25f, 0.5f));
         private static readonly BodyBox _batHeadBox = new BodyBox(new float3(0f, 0.40625f, 0.375f), new float3(0.34375f, 0.3125f, 0.28125f));
         private const int WALKER_FALL_BLOCKS = 3;

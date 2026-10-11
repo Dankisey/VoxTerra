@@ -37,7 +37,7 @@ namespace _Project.Code.Editor.Build
 
             lines.RemoveAll(line => line.StartsWith(BUFFER_KEY_PREFIX, StringComparison.Ordinal));
 
-            // Unity 6000.3 читает байты; штатные 16 МиБ переполнялись при старте клиента рядом с Editor-host.
+            // Unity 6000.3 читает байты; штатных 16 МиБ не хватает при старте клиента рядом с Editor-host.
             string bufferSize = BUFFER_SIZE_BYTES.ToString(CultureInfo.InvariantCulture);
             string bufferEntry = $"{BUFFER_KEY_PREFIX}{bufferSize}";
             lines.Add(bufferEntry);

@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 {
-    /// <summary>Куда смотрит способность: точка и направление, из которых вылетает её снаряд.</summary>
     public readonly struct AbilityAim
     {
         public readonly float3 Point;
@@ -19,17 +18,10 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
         }
     }
 
-    /// <summary>Находит точку под перекрестием — ту же, в которую летит стрела.</summary>
     /// <remarks>
-    /// «По прицелу» значит «в точку перекрестия», а не «вдоль взгляда»: камера стоит у плеча,
-    /// и снаряд вдоль взгляда из руки уходил бы левее и ниже. Точку присылает клиент, а сервер
-    /// её проверяет (<see cref="ClaimedAimPoint"/>). Луч идёт по взгляду в тик применения,
-    /// а не по курсу, запомненному на нажатии: точку клиент искал по экрану этого тика.
-    /// Дальность отмеряется от персонажа, а не от камеры, поэтому луч пускается с запасом
-    /// на расстояние до камеры и потом обрезается.
-    ///
-    /// Считает это одна функция <see cref="AimOf(IWorld, CombatAimParams, float3, InputCommand, float)"/>:
-    /// её зовёт и сервер, выпуская инструкцию боевого действия, и владелец, показывающий снаряд сразу.
+    /// Луч идёт по взгляду в тик применения, а не по курсу нажатия: точку клиент искал по экрану этого тика.
+    /// Дальность отмеряется от персонажа, поэтому луч из камеры длиннее на расстояние до неё и потом обрезается.
+    /// Статика: ту же точку считают сервер и владелец, показывающий снаряд сразу.
     /// </remarks>
     public sealed class AbilityAimPointFinder
     {
@@ -44,7 +36,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             _catalog = catalog;
         }
 
-        /// <summary>Точка под перекрестием команды, не дальше <paramref name="maxDistance"/> от ступней.</summary>
         public static AbilityAim AimOf(IWorld world, CombatAimParams aim, float3 casterFeet, InputCommand command, float maxDistance)
         {
             CombatAimRay ray = CrosshairRayOf(aim, casterFeet, command);
@@ -68,7 +59,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             return new AbilityAim(point, direction);
         }
 
-        /// <summary>Та же точка для способности по её targeting — так, как её увидит сервер.</summary>
         /// <returns>
         /// <c>false</c>, если точку знает только сервер: у способности с целью под прицелом она
         /// лежит на теле цели, а тело цели владелец видит не там, где сервер.
@@ -102,7 +92,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             return true;
         }
 
-        /// <summary>На какую дальность targeting ищет точку под перекрестием; <c>false</c> — он её не ищет.</summary>
         public static bool TryGetAimReach(CombatTargetingData targeting, out float reach)
         {
             switch (targeting)
@@ -125,7 +114,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             }
         }
 
-        /// <remarks>Команда — та, что лежит в сущности на шаге срабатывания: курс в ней — взгляда этого тика.</remarks>
         public void Find(InputCommand command, float3 origin, float maxDistance, ref AbilityTargetBuffer targets)
         {
             AbilityAim result = AimOf(_world, _catalog.Aim, origin, command, maxDistance);

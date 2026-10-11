@@ -24,7 +24,7 @@ namespace _Project.Code.Shared.Net.Replication
 
         public int Length => _length;
 
-        /// <summary>Записанное. Действительно до следующей записи или очистки.</summary>
+        /// <summary>Действительно до следующей записи или очистки.</summary>
         public ArraySegment<byte> Written => new ArraySegment<byte>(_buffer, 0, _length);
 
         public void Clear()
@@ -59,7 +59,7 @@ namespace _Project.Code.Shared.Net.Replication
             WriteByte(value ? TRUE_BYTE : FALSE_BYTE);
         }
 
-        /// <summary>Пишет биты числа как есть: прочитанное обратно совпадает побитово, включая NaN и -0.</summary>
+        /// <summary>Биты как есть: прочитанное обратно совпадает побитово, включая NaN и -0.</summary>
         public unsafe void WriteSingle(float value)
         {
             WriteUInt32(*(uint*)&value);
@@ -77,7 +77,7 @@ namespace _Project.Code.Shared.Net.Replication
             _length += bytes.Count;
         }
 
-        /// <summary>Копирует блок неуправляемой памяти как есть — так едут буферы фиксированного размера.</summary>
+        /// <summary>Так едут буферы фиксированного размера.</summary>
         public void WriteBytes(IntPtr source, int count)
         {
             Reserve(count);

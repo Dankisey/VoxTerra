@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Путь проходим теми же коробками, что у движения, учитывает габарит, цену воды и способности вида.</summary>
     [TestFixture]
     public sealed class PathSearchTests
     {

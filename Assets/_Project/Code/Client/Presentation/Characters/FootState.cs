@@ -13,7 +13,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public float SwingFromYaw;
         public float SwingToYaw;
 
-        /// <summary>Длительность текущего переноса: считается от скорости тела.</summary>
         public float SwingSeconds;
 
         /// <summary>Высота дуги текущего переноса. У приземления нулевая.</summary>
@@ -35,7 +34,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Угол носка в начале переноса. Из него приземление разворачивает стопу в плоскую.</summary>
         public float SwingFromPitch;
 
-        /// <summary>Курс стопы, с которым она стоит.</summary>
         public float Yaw;
 
         public FootMode Mode;

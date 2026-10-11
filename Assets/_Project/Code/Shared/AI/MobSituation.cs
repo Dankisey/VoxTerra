@@ -3,11 +3,6 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.AI
 {
     /// <summary>Снимок того, что существо знает о себе и о мире в момент решения.</summary>
-    /// <remarks>
-    /// Собирает его система решений из компонентов; дорогое — зрение по вокселям, путь — посчитано
-    /// заранее своими системами. Кирпичи поведения читают только снимок и не трогают сущности:
-    /// так одно и то же решение воспроизводится по данным, а не по состоянию объектов.
-    /// </remarks>
     public struct MobSituation
     {
         public uint Tick;
@@ -28,7 +23,6 @@ namespace _Project.Code.Shared.AI
         /// <summary>Помнит ли существо врага, за которым охотится.</summary>
         public bool HasTarget;
 
-        /// <summary>Видит ли его прямо сейчас.</summary>
         public bool SeesTarget;
 
         /// <summary>Где враг: сейчас, если виден или ещё чуется, иначе — где видели последний раз.</summary>
@@ -39,7 +33,6 @@ namespace _Project.Code.Shared.AI
         /// <summary>Доходит ли до врага последний путь, найденный к нему.</summary>
         public MobTargetReach TargetReach;
 
-        /// <summary>С какого тика существо в нынешнем состоянии.</summary>
         public uint StateEnteredAtTick;
 
         /// <summary>Может ли начать атаку прямо сейчас: жив, не прерван, действие свободно.</summary>

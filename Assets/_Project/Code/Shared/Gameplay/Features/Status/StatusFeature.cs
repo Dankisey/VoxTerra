@@ -3,7 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Status.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    /// <summary>Хранение статусов, их периодические эффекты и снятие.</summary>
     /// <remarks>
     /// Стоит после источников статусов и до статов: модификаторы статов выводятся из набора статусов.
     /// Порядок — часть правил: только что наложенный статус уже виден, периодический эффект успевает

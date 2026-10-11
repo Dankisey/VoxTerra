@@ -21,7 +21,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Настоящий гоблин исполняет вскарабкивание пути и не проходит сквозь стены при подъёме.</summary>
     [TestFixture]
     public sealed class MobClimbTests
     {

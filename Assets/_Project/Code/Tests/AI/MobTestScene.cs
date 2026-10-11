@@ -21,9 +21,8 @@ namespace _Project.Code.Tests.AI
 {
     /// <summary>Мир с полом, настоящий волколак и весь серверный тик в игровом порядке.</summary>
     /// <remarks>
-    /// Для проверок поведения целиком: фичи и их порядок — те же, что исполняет сервер, кроме появления
-    /// мобов по лагерям. Тела и графы — из настоящих ассетов; тестовые копии принадлежат Creatures,
-    /// чтобы проверка погони не зависела от авторинга фракций. Игрок — голая сущность бойца, его двигает тест.
+    /// Фичи и порядок — серверные, кроме появления мобов по лагерям. Тестовые копии видов принадлежат Creatures,
+    /// чтобы проверка погони не зависела от авторинга фракций. Игрока двигает тест.
     /// </remarks>
     public sealed class MobTestScene : IDisposable
     {
@@ -160,7 +159,7 @@ namespace _Project.Code.Tests.AI
             return entity;
         }
 
-        /// <summary>Игрок, которого настоящие укусы не убьют за тест: проверяются память и очередь, а не смерть.</summary>
+        /// <summary>Настоящие укусы не убьют его за тест: проверяются память и очередь, а не смерть.</summary>
         public GameEntity SpawnDurablePlayer(float3 feet)
         {
             GameEntity player = SpawnPlayer(feet);
@@ -207,10 +206,7 @@ namespace _Project.Code.Tests.AI
             return new float3(-6.5f + index * 2f, GROUND, -1.5f - (index % 2) * 2f);
         }
 
-        /// <remarks>
-        /// Без появления мобов по лагерям: сцена сама решает, кого и где создать.
-        /// Первый тик прогона — <see cref="FIRST_TICK"/> + 1, как у ранее записанных сценариев.
-        /// </remarks>
+        /// <remarks>Первый тик прогона — <see cref="FIRST_TICK"/> + 1.</remarks>
         private SimulationTestHost StartSimulation(WorldSeed worldSeed)
         {
             SimulationTestHost simulation = new SimulationTestHost(_world.Contexts)

@@ -34,7 +34,6 @@ namespace _Project.Code.Client.Presentation.Combat
         {
         }
 
-        /// <param name="finish">Без фиксации поза просто стоит в конце отхода.</param>
         public StrikeMotionData(
             StrikePhaseMotion windup,
             StrikePhaseMotion active,
@@ -58,10 +57,9 @@ namespace _Project.Code.Client.Presentation.Combat
         public StrikePhaseMotion Finish => _finish;
         public StrikeFootSide FootSide => _footSide;
 
-        /// <summary>Ведёт ли движение вторую кисть. Жест силы одной рукой не читается.</summary>
         public bool UsesOffHand => _usesOffHand;
 
-        /// <summary>Задан ли рисунок. Пустой блок в инспекторе означает «рисовать нечем».</summary>
+        /// <summary>Пустой блок в инспекторе означает «рисовать нечем».</summary>
         public bool IsFilled
         {
             get

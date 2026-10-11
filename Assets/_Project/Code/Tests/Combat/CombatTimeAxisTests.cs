@@ -9,17 +9,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>
-    /// Одна ось времени: и симуляция, и заявленные тики владельца живут в синхронной оси сети.
-    /// </summary>
     /// <remarks>
-    /// Собственный счётчик шагов раннера, локальный <c>LocalTick</c> клиента и локальный тик
-    /// сервера — разные оси. Пишись история поз в одной, а заявленный тик приезжай в другой,
-    /// удары неведущего игрока разрешались бы не по той позе, а его выстрел сервер отвергал бы
-    /// целиком. Решение — в <c>.claude/decisions.md</c>.
-    ///
-    /// Числа здесь нарочно разведены далеко: локальный тик маленький, заявленный — большой.
-    /// Так тест падает при любой попытке взять «сейчас» из <c>InputCommand.Tick</c>.
+    /// Числа нарочно разведены далеко: локальный тик маленький, заявленный — большой. Так тест падает
+    /// при любой попытке взять «сейчас» из <c>InputCommand.Tick</c>.
     /// </remarks>
     [TestFixture]
     public sealed class CombatTimeAxisTests
@@ -27,7 +19,6 @@ namespace _Project.Code.Tests.Combat
         private const uint LOCAL_TICK = 7u;
         private const uint NETWORK_TICK = 1207u;
 
-        /// <summary>Часы, которые отдают заранее известный номер тика.</summary>
         private sealed class StubClock : ISimulationClock
         {
             public uint Tick { get; set; }
@@ -48,10 +39,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(contexts.game.simulationTick.Value, Is.EqualTo((int)NETWORK_TICK));
         }
 
-        /// <remarks>
-        /// Пропуск тика в сети не должен накапливаться: система не ведёт своего счётчика,
-        /// поэтому следующий шаг просто становится тем, что говорят часы.
-        /// </remarks>
         [Test]
         public void SimulationTick_FollowsNetworkTickAcrossAJump()
         {
@@ -67,9 +54,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(contexts.game.simulationTick.Value, Is.EqualTo((int)(NETWORK_TICK + 5u)));
         }
 
-        /// <remarks>
-        /// Часов нет только в edit-mode тестах, и там ось обязана остаться непрерывной.
-        /// </remarks>
+        /// <remarks>Часов нет только в edit-mode тестах.</remarks>
         [Test]
         public void SimulationTick_WithoutClock_KeepsCounting()
         {

@@ -3,10 +3,6 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Удар, посчитанный кодом: дуги кисти и клинка по фазам действия.</summary>
-    /// <remarks>
-    /// Клипами боевые действия не рисуются: их траекторию нельзя прогнать тестом. Тем же видом
-    /// рисуются способности — у них те же кисть, клинок и корпус, а фаз даже меньше.
-    /// </remarks>
     [CreateAssetMenu(fileName = "StrikeAnimation", menuName = "CubePG/Combat/Animation/Strike")]
     public sealed class StrikeAnimation : ActionAnimation
     {
@@ -28,7 +24,6 @@ namespace _Project.Code.Client.Presentation.Combat
         public bool IsTwoHandedGrip => _isTwoHandedGrip;
         public bool SheathesOnFinish => _sheathesOnFinish;
 
-        /// <summary>Собирает удар в памяти — для авторинга и тестов.</summary>
         public static StrikeAnimation Create(StrikeMotionData motion)
         {
             StrikeAnimation animation = CreateInstance<StrikeAnimation>();

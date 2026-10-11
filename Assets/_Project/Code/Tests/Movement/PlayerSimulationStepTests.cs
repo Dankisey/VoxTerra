@@ -11,7 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Общий шаг владельца сохраняет детерминизм движения.</summary>
     [TestFixture]
     public sealed class PlayerSimulationStepTests
     {
@@ -407,10 +406,6 @@ namespace _Project.Code.Tests.Movement
             Assert.AreEqual(input.Yaw, result.Movement.Yaw, 0.0001f);
         }
 
-        /// <remarks>
-        /// Нажатие само по себе боевого режима не включает: пустой слот, откат и клик в чужое
-        /// действие — это промах мимо механики, а не бой.
-        /// </remarks>
         [Test]
         public void Execute_AbilityThatCannotStart_LeavesTheCameraAlone()
         {
@@ -455,12 +450,9 @@ namespace _Project.Code.Tests.Movement
             Assert.AreEqual(0u, result.CombatModeUntilTick);
         }
 
-        /// <summary>
-        /// Толчок в воздухе не тормозится, а его вертикаль отрабатывается один раз.
-        /// </summary>
         /// <remarks>
-        /// Затухай накопитель каждый тик вместе с вертикалью, подъём подкачивался бы весь
-        /// полёт, а горизонталь к апогею падала бы до трети: скачок увязал бы в воздухе.
+        /// Затухай накопитель каждый тик вместе с вертикалью, подъём подкачивался бы весь полёт,
+        /// а горизонталь к апогею падала бы до трети.
         /// </remarks>
         [Test]
         public void Execute_AirborneImpulse_KeepsItsHorizontalSpeedAndSpendsLiftOnce()
@@ -506,10 +498,7 @@ namespace _Project.Code.Tests.Movement
             Assert.That(second.Movement.Velocity.z, Is.EqualTo(PUSH).Within(0.001f));
         }
 
-        /// <remarks>
-        /// На земле затухание остаётся: там горизонтальную скорость и так перезадаёт ввод,
-        /// и без множителя отброс в один тик не сдвинул бы никого.
-        /// </remarks>
+        /// <remarks>На земле горизонталь перезадаёт ввод, и без затухания отброс в один тик никого бы не сдвинул.</remarks>
         [Test]
         public void Execute_GroundedImpulse_FadesByItsShare()
         {
@@ -753,7 +742,6 @@ namespace _Project.Code.Tests.Movement
             };
         }
 
-        /// <summary>Та же команда, но с другой нажатой кнопкой.</summary>
         private static InputCommand Pressing(InputCommand input, PlayerInputButtons button)
         {
             return new InputCommand(

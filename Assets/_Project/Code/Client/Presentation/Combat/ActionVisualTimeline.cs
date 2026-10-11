@@ -5,13 +5,8 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Когда в видимом запуске действия начиналась каждая его фаза — для визуальной дорожки.</summary>
     /// <remarks>
-    /// Владелец знает тик старта своего действия, и момент инструкции считается так же, как на сервере:
-    /// из фаз definition (<see cref="ActionTriggerClock"/>). Поэтому визуал и боевой эффект на одном
-    /// триггере случаются в одном тике. Зрителю тик старта чужого действия не приходит: начало фазы он
-    /// берёт с тика, в котором увидел её смену, — опоздание на пол-RTT, как у позы.
-    ///
-    /// Действие с зарядом считается от начала фаз, а не от старта, и у владельца тоже: его фазы идут от
-    /// отпускания, а тика отпускания видимое действие не несёт. Его заменяет начало фазы из состояния.
+    /// Действие с зарядом считается от начала фаз и у владельца: его фазы идут от отпускания, а тика
+    /// отпускания видимое действие не несёт.
     /// </remarks>
     public sealed class ActionVisualTimeline
     {
@@ -37,10 +32,8 @@ namespace _Project.Code.Client.Presentation.Combat
         private uint _actionStartedAtTick;
         private bool _isCountedFromActionStart;
 
-        /// <summary>Идёт ли сейчас действие, чью дорожку можно спрашивать.</summary>
         public bool HasAction => _definition != null;
 
-        /// <summary>Запоминает, что видно на этом тике: новый запуск сбрасывает всё, новая фаза получает своё начало.</summary>
         public void Observe(CombatActionDefinition definition, in VisibleCombatAction action, uint tick)
         {
             bool isNewRun = _definition != definition || _actionInstanceId != action.InstanceId;
@@ -69,7 +62,6 @@ namespace _Project.Code.Client.Presentation.Combat
             ClearPhaseStarts();
         }
 
-        /// <summary>Срабатывает ли триггер визуальной инструкции в этот тик видимого запуска.</summary>
         public bool FiresAt(ActionTriggerData trigger, uint tick)
         {
             if (HasAction == false || trigger == null)
@@ -87,8 +79,6 @@ namespace _Project.Code.Client.Presentation.Combat
                 && ActionTriggerClock.FiresInPhaseStartedAt(trigger, _definition, _phaseStartTicks[index], tick);
         }
 
-        /// <summary>Видимая фаза в фазах боевого действия. Натяжение и удержание — это замах, выпуск — активная фаза.</summary>
-        /// <returns><c>false</c> у фаз вне действия: рывка, прерывания, смерти и покоя.</returns>
         public static bool TryGetTriggerPhaseOf(CombatActionPhase visiblePhase, out ActionTriggerPhase phase)
         {
             switch (visiblePhase)
@@ -140,11 +130,9 @@ namespace _Project.Code.Client.Presentation.Combat
             _hasPhaseStart[index] = true;
         }
 
-        /// <summary>Достраивает начала фаз, которые прошли между двумя взглядами: кадр бывает реже тика.</summary>
         /// <remarks>
-        /// Длины берутся из definition тем же <see cref="CombatActionTimeline"/>, что у сервера. У действия
-        /// с зарядом замах длится, сколько держали кнопку, и выпуск длиннее своего definition, поэтому его
-        /// фазы назад не выводятся.
+        /// Кадр бывает реже тика. У действия с зарядом замах длится, сколько держали кнопку, поэтому его фазы
+        /// назад не выводятся.
         /// </remarks>
         private void BackFillSkippedPhases(int observedIndex)
         {

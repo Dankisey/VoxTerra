@@ -2,13 +2,8 @@ namespace _Project.Code.Shared.Combat
 {
     /// <summary>Срабатывает ли триггер инструкции в этот тик действия.</summary>
     /// <remarks>
-    /// Ответ считается из фаз definition и тика старта действия, а не из текущей фазы: фазы
-    /// двигаются в конце шага владельца и начинаются со следующего тика, поэтому однотиковая
-    /// фаза сменяется в том же шаге, в котором завелась, и по фазе её не поймать. Этот же ответ
-    /// спрашивают сервер, выпуская эффекты, владелец, показывая свои снаряды и попадания,
-    /// и визуальная дорожка клиента, показывая визуал действия.
-    /// У действия с зарядом фазы идут не от старта, а от отпускания (<see cref="CombatActionTimeline"/>).
-    /// Триггер на событие здесь не срабатывает никогда: его момент решает случившееся, а не фазы.
+    /// Один ответ для сервера, предсказания владельца и визуальной дорожки клиента. Триггер на событие
+    /// здесь не срабатывает никогда: его момент решает случившееся, а не фазы.
     /// </remarks>
     public static class ActionTriggerClock
     {
@@ -16,7 +11,6 @@ namespace _Project.Code.Shared.Combat
         private const int NEVER = 0;
         private const int ONCE = 1;
 
-        /// <summary>Срабатывает ли триггер в этот тик действия, фазы которого идут от его старта.</summary>
         /// <remarks>Для действия, которое копит заряд, этого мало: его фазы идут от отпускания — см. перегрузку с состоянием.</remarks>
         public static bool FiresAt(ActionTriggerData trigger, CombatActionDefinition definition, uint actionStartedAtTick, uint tick)
         {
@@ -40,7 +34,6 @@ namespace _Project.Code.Shared.Combat
             return FiresInPhaseStartedAt(trigger, definition, phaseStartTick, tick);
         }
 
-        /// <summary>Фаза, к которой привязан триггер.</summary>
         public static bool TryGetPhaseOf(ActionTriggerData trigger, out ActionTriggerPhase phase)
         {
             switch (trigger)
@@ -68,7 +61,6 @@ namespace _Project.Code.Shared.Combat
             return hasPhase && isWithinPhase;
         }
 
-        /// <summary>В скольких тиках действия срабатывает триггер.</summary>
         public static int FiringCountOf(ActionTriggerData trigger, CombatActionDefinition definition)
         {
             switch (trigger)
@@ -103,7 +95,6 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
-        /// <summary>Срабатывает ли триггер в этот тик, если его фаза началась на <paramref name="phaseStartTick"/>.</summary>
         /// <remarks>
         /// Нужен тому, кто знает начало фазы, но не старт действия: зритель видит смену фазы,
         /// а тик старта чужого действия ему не приходит. Правило то же, что у перегрузок выше.

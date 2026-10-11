@@ -5,15 +5,9 @@ using Unity.Collections;
 
 namespace _Project.Code.Shared.World.Streaming
 {
-    /// <summary>Буферы геометрии, в которые задания меширования пишут вершины и индексы.</summary>
-    /// <remarks>
-    /// Буферы живут дольше одного кадра, поэтому только <c>Allocator.Persistent</c>.
-    /// <c>Allocator.TempJob</c> рассчитан на четыре кадра и начнёт писать предупреждения,
-    /// как только бюджет заставит задание подождать своей очереди.
-    /// </remarks>
     public sealed class MeshBufferPool : IDisposable
     {
-        /// <summary>Начальная ёмкость буферов геометрии: примерный размер меша чанка со сложным рельефом.</summary>
+        /// <summary>Примерный размер меша чанка со сложным рельефом.</summary>
         private const int VERTEX_BUFFER_CAPACITY = 16384;
 
         private readonly NativeList<ChunkVertex>[] _vertexBuffers;
@@ -51,7 +45,7 @@ namespace _Project.Code.Shared.World.Streaming
             return _waterIndexBuffers[buffer];
         }
 
-        /// <summary>Выдаёт свободный буфер уже очищенным.</summary>
+        /// <summary>Буфер выдаётся уже очищенным.</summary>
         public bool TryTake(out int buffer)
         {
             if (_freeBuffers.Count == 0)

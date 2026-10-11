@@ -7,11 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>Мягко разводит тела с личной дистанцией, сохраняя обычную физическую капсулу.</summary>
-    /// <remarks>
-    /// После физического расталкивания: один проход пар по NetworkId, общий бюджет тела — 1.5 м/с.
-    /// Стена или третье тело могут не дать выдержать мягкую дистанцию; пересечение ради неё не создаётся.
-    /// </remarks>
     public sealed class SeparatePersonalSpacesSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;

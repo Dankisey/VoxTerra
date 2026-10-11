@@ -10,13 +10,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
-    /// <summary>Решает за существ, которым пришёл срок: обновляет память о враге, спрашивает мозг и записывает намерения.</summary>
-    /// <remarks>
-    /// Единственный владелец состояния поведения, памяти о враге и точки, куда идти. Сам граф —
-    /// в <see cref="MobBrain"/>; здесь только «снять данные — применить решение». Атаку не стартует:
-    /// оставляет <c>MobAttackSelfRequest</c>, и её начинает <see cref="StartRequestedMobAttacksSystem"/>.
-    /// Решения существ друг от друга не зависят, поэтому порядок обхода не важен.
-    /// </remarks>
+    /// <remarks>Решения существ друг от друга не зависят, поэтому порядок обхода не важен.</remarks>
     public sealed class DecideMobBehaviourSystem : IteratingSystem
     {
         private readonly GameContext _game;
@@ -80,11 +74,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 ForgetTarget(mob);
         }
 
-        /// <summary>
-        /// Видит — запоминает, где враг; ударили — запоминает ударившего; стая оповестила — помнит её врага;
-        /// только что потерял — ещё чует, где враг;
-        /// давно не видел, враг мёртв или вышел за горизонтальную дальность погони — забывает.
-        /// </summary>
         private void RememberTarget(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
             if (_brain.IgnoresEnemies(behaviour, mob.mobBehaviourState.StateIndex))
@@ -144,10 +133,6 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 mob.ReplaceMobTarget(target.NetworkId, hunted.position.Value, target.LastSeenTick, target.IsProvoked);
         }
 
-        /// <remarks>
-        /// Отметка удара не истекает; преследование невидимого нападавшего использует только свежую известную
-        /// точку, обычный предел погони и игнор недостижимого. Из пригодных выбирает ближайшую точку.
-        /// </remarks>
         private bool TryRememberAttacker(GameEntity mob, MobBehaviourDefinition behaviour, uint tick)
         {
             if (mob.hasMobAttackers == false)

@@ -6,7 +6,6 @@ using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
-    /// <summary>Двигает снаряды, находит первую живую цель и передаёт попадание общему конвейеру эффектов.</summary>
     /// <remarks>Шаг полёта общий с догоном прошлых тиков — <see cref="ProjectileFlight"/>.</remarks>
     public sealed class AdvanceProjectilesSystem : IExecuteSystem
     {

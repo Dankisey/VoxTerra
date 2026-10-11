@@ -122,7 +122,6 @@ namespace _Project.Code.Client.UI.DebugOverlay
             return offset;
         }
 
-        /// <remarks>Высота переносов измеряется только после изменения текста или размера окна.</remarks>
         private float HeightOf(float width)
         {
             bool needsMeasure = _hasChangedText || _measuredWidth != width;

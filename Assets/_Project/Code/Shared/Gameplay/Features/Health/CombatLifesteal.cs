@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Единственное место, где спрашивают «какую долю урона носитель возвращает себе».</summary>
     /// <remarks>Несколько статусов вампиризма не складываются: берётся самая большая доля.</remarks>
     public static class CombatLifesteal
     {

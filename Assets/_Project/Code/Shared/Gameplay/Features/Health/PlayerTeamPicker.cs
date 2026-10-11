@@ -4,12 +4,6 @@ using Entitas;
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
     /// <summary>Выбирает игроку команду: свою при появлении и следующую по отладочной клавише.</summary>
-    /// <remarks>
-    /// Союзник — это совпадающий номер команды, поэтому общая команда по умолчанию делала
-    /// союзниками всех. Новый игрок получает наименьший номер, не занятый другими: ушедший
-    /// освобождает свой, и байта хватает на любой состав сессии. Команду существ
-    /// (<see cref="CombatTeams.CREATURES"/>) игрок не получает никогда. Зовёт только сервер.
-    /// </remarks>
     public sealed class PlayerTeamPicker
     {
         private const int TEAM_NUMBER_COUNT = byte.MaxValue + 1;

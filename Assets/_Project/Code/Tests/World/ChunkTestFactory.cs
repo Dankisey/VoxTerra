@@ -6,26 +6,15 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.World
 {
-    /// <summary>
-    /// Сборка синтетических чанков для тестов слоя мира.
-    /// </summary>
-    /// <remarks>
-    /// Тесты хранилища и мешера не должны зависеть от генератора: их предмет — упаковка,
-    /// адресация и грани, а не рельеф. Поэтому чанк здесь набивается руками: заливка одним
-    /// типом плюс точечные исключения.
-    /// </remarks>
+    /// <remarks>Чанки набиваются руками, а не генератором: предмет тестов хранилища и мешера — упаковка, адресация и грани.</remarks>
     public static class ChunkTestFactory
     {
-        /// <summary>Кладёт в хранилище чанк, целиком залитый одним типом блока.</summary>
         public static void StoreUniform(ChunkStore store, int3 chunkCoordinate, BlockType fill)
         {
             StoreWithBlocks(store, chunkCoordinate, fill, new Dictionary<int3, BlockType>());
         }
 
-        /// <summary>
-        /// Кладёт в хранилище чанк с заливкой и точечными блоками, заданными
-        /// в <b>мировых</b> координатах.
-        /// </summary>
+        /// <summary>Точечные блоки задаются в <b>мировых</b> координатах.</summary>
         public static void StoreWithBlocks(
             ChunkStore store,
             int3 chunkCoordinate,

@@ -11,10 +11,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>
-    /// Зона встречает вошедших один раз и повторяет пребывание по периоду. Урон входа и урон
-    /// пребывания разные числа, поэтому по запросам урона видно, какой список сработал.
-    /// </summary>
+    /// <remarks>Урон входа и урон пребывания — разные числа: по запросам урона видно, какой список сработал.</remarks>
     [TestFixture]
     public sealed class ZoneFeatureTests
     {
@@ -149,7 +146,6 @@ namespace _Project.Code.Tests.Combat
             _contexts.game.CreateEntity().AddZoneSpawnRequest(ZONE_ID, NO_OWNER, _zonePosition, FULL_POTENCY, tick);
         }
 
-        /// <summary>Прогоняет тик и считает, сколько раз цель получила вход и пребывание.</summary>
         private ZoneHits RunTick(uint tick, GameEntity visitor)
         {
             if (_contexts.game.hasSimulationTick)

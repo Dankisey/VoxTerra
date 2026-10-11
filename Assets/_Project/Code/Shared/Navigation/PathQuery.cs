@@ -14,7 +14,7 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Бюджет клеток A* или проверок коротких отрезков воздушного хода.</summary>
         public int MaxVisitedNodes;
 
-        /// <summary>Записывать просмотренные клетки — для отладки, в игре не нужно.</summary>
+        /// <summary>Только для отладки.</summary>
         public bool RecordsVisitedCells;
 
         /// <summary>Летящее тело сначала ищет свободный ход к заданной высоте, без опоры.</summary>

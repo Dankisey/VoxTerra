@@ -4,12 +4,7 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Navigation
 {
     /// <summary>Оценка остатка пути: наземная прямая/коридор графа либо нижняя граница доступных воздушных ходов.</summary>
-    /// <remarks>
-    /// В коридоре оценка — расстояние до следующей области коридора и путь от неё до конца: поиск тянется
-    /// вдоль обхода, а не в стену, за которой цель. Вне коридора к оценке прибавляется вся его длина, чтобы
-    /// клетки в стороне просматривались только тогда, когда в коридоре прохода не нашлось. Такая оценка
-    /// не гарантирует самого короткого пути — для зверей это допустимо.
-    /// </remarks>
+    /// <remarks>Оценка по коридору не гарантирует самого короткого пути — для зверей это допустимо.</remarks>
     public struct PathEstimate
     {
         private const float DIAGONAL_EXTRA = 1.4142135f - 1f;
@@ -29,7 +24,6 @@ namespace _Project.Code.Shared.Navigation
 
         public PathGraphView Graph;
 
-        /// <summary>Прибавка вне коридора — вся его длина.</summary>
         public float OffCorridorExtra;
 
         public float Of(int3 cell)
@@ -54,8 +48,7 @@ namespace _Project.Code.Shared.Navigation
 
             float3 distance = math.abs((float3)(cell - GuideCell));
 
-            // Это нижняя граница для реальных ходов: шесть осей либо восемь XZ-ходов + вертикаль.
-            // Евклидова оценка раскрывала лишний объём и тратила геометрический бюджет у маленькой стены.
+            // Нижняя граница для реальных ходов: шесть осей либо восемь XZ-ходов плюс вертикаль.
             return UsesAxisFlightMoves
                 ? math.csum(distance)
                 : math.max(distance.x, distance.z) + DIAGONAL_EXTRA * math.min(distance.x, distance.z) + distance.y;

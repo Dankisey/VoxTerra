@@ -7,11 +7,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Поведение воспроизводимо: тот же сид — те же решения и шаги, а решения стаи разнесены по тикам.</summary>
     /// <remarks>
-    /// Прогон — стычка на плоском полу со стеной: шесть волколаков у дома, игрок идёт мимо, его замечают,
-    /// гонятся и кусают. Серверный ИИ — не replay владельца: воспроизводимость нужна, чтобы жалобу
-    /// «моб застрял вот тут» можно было прогнать заново по сиду и тику.
+    /// Серверный ИИ — не replay владельца: воспроизводимость нужна, чтобы жалобу «моб застрял вот тут»
+    /// можно было прогнать заново по сиду и тику.
     /// </remarks>
     [TestFixture]
     public sealed class MobBehaviourDeterminismTests
@@ -103,10 +101,8 @@ namespace _Project.Code.Tests.AI
                 Assert.That(actual[tick], Is.EqualTo(expected[tick]), "прогоны разошлись на тике " + tick);
         }
 
-        /// <summary>
-        /// Снимок каждого тика стычки строкой: точные биты позиций, направления, состояния, действия и стаи
-        /// волков, здоровье игрока. Волки перечислены по NetworkId.
-        /// </summary>
+        /// <summary>Шесть волколаков у дома замечают проходящего игрока, гонятся и кусают.</summary>
+        /// <returns>Снимок каждого тика строкой: точные биты волков по NetworkId и здоровье игрока.</returns>
         private static List<string> RunSkirmish(int seed, Func<MobTestScene, List<GameEntity>> spawnWolves)
         {
             List<string> snapshots = new List<string>(RUN_TICKS);
@@ -136,7 +132,7 @@ namespace _Project.Code.Tests.AI
             return snapshots;
         }
 
-        /// <summary>Волколаки без врагов: стоят и бродят по броскам сида. Снимок последнего тика.</summary>
+        /// <returns>Снимок последнего тика.</returns>
         private static string RunCalm(int seed)
         {
             using (MobTestScene scene = CreateSceneWithWall(seed))

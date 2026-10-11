@@ -14,11 +14,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Цифра над целью обязана показывать то же число, что посчитал сервер.</summary>
-    /// <remarks>
-    /// Множители урона — статы обеих сторон: клич усиливает бьющего, метка ослабляет цель.
-    /// Цифра — полная сила удара, без обрезки по остатку здоровья.
-    /// </remarks>
     [TestFixture]
     public sealed class DamageNumberTests
     {
@@ -70,10 +65,7 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        /// <remarks>
-        /// Так цифра разошлась с уроном в игре: предсказание брало одну базу удара, а сервер
-        /// умножал её на клич бьющего и метку цели. 20 на экране против 31.2 в здоровье.
-        /// </remarks>
+        /// <remarks>Предсказание по одной базе удара показало бы 20 против 31.2 в здоровье.</remarks>
         [Test]
         public void PredictedKatanaDamage_UnderBattleCryAndMark_MatchesServerDamage()
         {
@@ -92,10 +84,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(predicted, Is.EqualTo(confirmed), "предсказанная цифра обязана совпасть с серверной");
         }
 
-        /// <remarks>
-        /// У чистого клиента статы обеих сторон лежат в зеркалах — их кладёт туда репликатор.
-        /// Предсказание обязано брать их оттуда и получать то же число, что сервер.
-        /// </remarks>
+        /// <remarks>У чистого клиента статы обеих сторон лежат в зеркалах — их кладёт туда репликатор.</remarks>
         [Test]
         public void PredictedKatanaDamage_OnClientMirrors_UsesStatsSentByServer()
         {
@@ -115,7 +104,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(predicted, Is.EqualTo(expected).Within(TOLERANCE));
         }
 
-        /// <summary>Без сущностей, как до приезда номера, множителей нет, и цифра равна базе удара.</summary>
+        /// <remarks>Так бывает до приезда номера.</remarks>
         [Test]
         public void PredictedKatanaDamage_WithoutEntities_IsTheBaseStrike()
         {
@@ -124,10 +113,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(predicted, Is.EqualTo(FIRST_KATANA_STRIKE));
         }
 
-        /// <remarks>
-        /// Здоровье списывается обрезанным, а в сообщение уходит полная сила удара: иначе у жертвы
-        /// и у атакующего на добивании были бы разные цифры.
-        /// </remarks>
+        /// <remarks>Иначе у жертвы и у атакующего на добивании были бы разные цифры.</remarks>
         [Test]
         public void ServerDamage_OnKillingBlow_KeepsFullStrikeButRemovesOnlyRemainingHealth()
         {
@@ -181,7 +167,6 @@ namespace _Project.Code.Tests.Combat
             return entity;
         }
 
-        /// <summary>Зеркало чистого клиента, получившее всё, что знает о сущности сервер.</summary>
         private static GameEntity MirrorOf(GameEntity server, GameContext client)
         {
             ReplicatedComponentCatalog replicated = ReplicatedComponentCatalog.Game;

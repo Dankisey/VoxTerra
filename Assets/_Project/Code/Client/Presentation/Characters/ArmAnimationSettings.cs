@@ -4,9 +4,8 @@ namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>Руки и кисти: поза стоя, поза в движении и разведение в воздухе.</summary>
     /// <remarks>
-    /// Стоя кисть висит маятником на плече, в движении несётся выше и впереди плеча со смещениями
-    /// в метрах; между позами — смесь по скорости. У маятника продольный ход тянет вертикальный,
-    /// и без второй позы движение читалось ходьбой с прямыми руками.
+    /// Поза в движении отдельна от маятника: у маятника продольный ход тянет вертикальный, и движение
+    /// читалось ходьбой с прямыми руками.
     /// </remarks>
     [CreateAssetMenu(fileName = "ArmAnimationSettings", menuName = "CubePG/Characters/Animation/Arm Animation")]
     public sealed class ArmAnimationSettings : ScriptableObject

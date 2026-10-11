@@ -3,7 +3,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Breath
 {
-    /// <summary>Полный запас дыхания по статам — один ответ для сервера, фабрики игрока и экрана.</summary>
+    /// <remarks>Один ответ для сервера, фабрики игрока и экрана.</remarks>
     public static class BreathRules
     {
         /// <returns>Тики запаса; ноль — тело под водой не задыхается.</returns>

@@ -8,7 +8,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Что клиент кладёт в команду как точку под перекрестием.</summary>
     [TestFixture]
     public sealed class CrosshairTargetFinderTests
     {
@@ -77,7 +76,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(aim.TargetNetworkId, Is.EqualTo(CrosshairAim.NO_TARGET));
         }
 
-        /// <remarks>Точка прицела — середина пути луча внутри первой задетой зоны, а не вход в коробку по осям мира.</remarks>
         [Test]
         public void Crosshair_PointLiesInsideTheTurnedBox_InTheMiddleOfTheRayPathThroughIt()
         {
@@ -92,7 +90,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(aim.Point.z, Is.EqualTo(5f).Within(TOLERANCE));
         }
 
-        /// <remarks>Сервер принимает точку, только если она лежит на луче этой же команды.</remarks>
         [Test]
         public void Crosshair_PointInsideTheBox_IsAcceptedByTheServerRayCheck()
         {

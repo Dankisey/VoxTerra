@@ -8,14 +8,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>
-    /// Процедурная поза лука: правила расчёта и настоящие числа из каталога.
-    /// </summary>
-    /// <remarks>
-    /// Проверяется то же, что у ударов катаны, и по той же причине: поза — чистая функция
-    /// от фазы и доли внутри неё, поэтому её можно прогнать целиком, а не смотреть глазами.
-    /// Отличие в том, что кистей две и обе видны, поэтому из тела не должна выходить ни одна.
-    /// </remarks>
     [TestFixture]
     public sealed class BowMotionTests
     {
@@ -26,13 +18,11 @@ namespace _Project.Code.Tests.Combat
         private const int SAMPLES = 120;
         private const float SCALE = 1f;
 
-        /// <summary>Насколько глубоко кисти позволено задеть тело. Это уже незаметно на глаз.</summary>
+        /// <summary>Мельче этого задевание тела незаметно на глаз.</summary>
         private const float ALLOWED_PENETRATION = 0.03f;
 
-        /// <summary>Насколько далеко вперёд обязана быть вынесена рука с луком.</summary>
         private const float MIN_BOW_HAND_FORWARD = 0.3f;
 
-        /// <summary>Наибольшее горизонтальное смещение кисти с луком.</summary>
         private const float MAX_BOW_HAND_HORIZONTAL = 0.45f;
 
         private static readonly CombatActionPhase[] PHASES =
@@ -72,10 +62,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(BowMotion.PhaseOf(motion, CombatActionPhase.Recovery), Is.SameAs(motion.Recovery));
         }
 
-        /// <remarks>
-        /// Неизвестная фаза считается отходом: действие уже кончилось, и поза обязана быть
-        /// какой-то, а не нулевой в центре персонажа.
-        /// </remarks>
+        /// <remarks>Иначе поза стала бы нулевой в центре персонажа.</remarks>
         [Test]
         public void PhaseOf_UnknownPhase_FallsBackToRecovery()
         {
@@ -98,11 +85,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(math.distance(aimed.BowHand, sample.BowHand), Is.LessThan(1e-5f));
         }
 
-        /// <remarks>
-        /// Положительный питч смотрит вниз, значит вынесенная вперёд рука с луком обязана
-        /// опуститься, а не подняться. Ошибка знака здесь означает лук, целящийся ровно
-        /// в противоположную от прицела сторону.
-        /// </remarks>
+        /// <remarks>Положительный наклон смотрит вниз: ошибка знака целит лук в противоположную от прицела сторону.</remarks>
         [Test]
         public void WithAimPitch_LookingDown_LowersTheBowHand()
         {
@@ -158,9 +141,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Кисти у персонажа — отдельные кубики, и заехавшая в грудь кисть видна сразу.
-        /// Голова при этом шириной 0.75 м, поэтому тянущая рука уходит не к щеке, а ниже,
-        /// вдоль корпуса: иначе она обязана была бы пройти сквозь голову.
+        /// Кисти — отдельные кубики, и заехавшая в грудь кисть видна сразу. Голова шириной 0.75 м,
+        /// поэтому тянущая рука уходит не к щеке, а ниже, вдоль корпуса.
         /// </remarks>
         [Test]
         public void Asset_HandsStayOutOfTheBody()
@@ -186,10 +168,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <remarks>
-        /// Натяжение обязано быть видно: кисти расходятся, пока лук тянут. Без этой проверки
-        /// поза может «натягивать» лук, не двигая руками вовсе.
-        /// </remarks>
         [Test]
         public void Asset_DrawPullsTheStringBack()
         {
@@ -201,10 +179,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(full, Is.GreaterThan(start + 0.2f), "натяжение не читается");
         }
 
-        /// <remarks>
-        /// Знак здесь задаёт сторону наклона вокруг собственной оси лука. Положительный
-        /// наклон разворачивал верхнее плечо в неверную сторону относительно головы.
-        /// </remarks>
         [Test]
         public void Asset_FullDrawTiltsBowTowardNegativeLocalZ()
         {
@@ -217,8 +191,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Тетиву тянут в плоскости лука, поэтому лук обязан довернуться на тянущую кисть.
-        /// В стойке кисти сомкнуты, и доворачивать не на что: там лук смотрит вперёд.
+        /// Тетиву тянут в плоскости лука, поэтому лук доворачивается на тянущую кисть;
+        /// в стойке кисти сомкнуты, и доворачивать не на что.
         /// </remarks>
         [Test]
         public void Asset_BowTurnsFromCharacterTowardAimOnlyWhileDrawn()
@@ -291,10 +265,6 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>
-        /// Конец отхода — ровно начало натяжения: следующий выстрел начинается из той же позы,
-        /// в которой кончился прошлый, и на повторе не видно скачка.
-        /// </remarks>
         [Test]
         public void Asset_RecoveryReturnsToTheStartOfTheDraw()
         {

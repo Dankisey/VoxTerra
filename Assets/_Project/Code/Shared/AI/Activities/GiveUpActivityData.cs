@@ -4,11 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <summary>Бросает врага, к которому не нашло пути, и какое-то время его не замечает.</summary>
-    /// <remarks>
-    /// Без «не замечать» сдавшееся существо через тик снова видело бы того же игрока на том же уступе и снова бросалось
-    /// искать путь — по кругу. Удар этого врага возвращает погоню: ударившего существо замечает всегда.
-    /// </remarks>
     [Serializable]
     [InspectorNameForType("Give Up", "Drops an enemy it could not reach and stops noticing them for a while. Being hit by them brings the chase back.")]
     public sealed class GiveUpActivityData : MobActivityData

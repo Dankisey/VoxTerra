@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Переносит предсказываемое состояние игрока между компонентами сущности и шагом.</summary>
     /// <remarks>
     /// Состояние собирается заново каждый тик, поэтому поле, которого нет в обоих методах,
     /// читается нулём и мертво — см. <c>.claude/pitfalls/fishnet.md</c>.
@@ -96,10 +95,9 @@ namespace _Project.Code.Shared.Net
             entity.ReplaceGlide(state.Glide);
         }
 
-        /// <summary>Номера компонентов, которые пишет <see cref="Write"/>: у своего персонажа их ведёт предсказание.</summary>
         /// <remarks>
-        /// Выводится прогоном записи на пустой сущности, а не списком рядом: список разошёлся бы
-        /// с записью молча. Флаги ставятся «включёнными» — выключенный флаг компонента не заводит.
+        /// Прогон записи на пустой сущности, а не список рядом: список разошёлся бы с записью молча.
+        /// Флаги ставятся «включёнными» — выключенный флаг компонента не заводит.
         /// </remarks>
         public static int[] WrittenComponentIndices()
         {
@@ -136,19 +134,16 @@ namespace _Project.Code.Shared.Net
                 entity.RemoveSteppingUp();
         }
 
-        /// <remarks>Компонент появляется с первой записью шага: до неё планер сложен.</remarks>
         private static GlideState GlideOf(GameEntity entity)
         {
             return entity.hasGlide ? entity.glide.Value : default(GlideState);
         }
 
-        /// <remarks>Компонент появляется с первой записью шага: до неё игрок ни за что не держался.</remarks>
         private static ClimbState ClimbOf(GameEntity entity)
         {
             return entity.hasClimb ? entity.climb.Value : default(ClimbState);
         }
 
-        /// <remarks>Компонент появляется с первой записью шага: до неё способность ещё никого не выбирала.</remarks>
         private static uint ActionTargetOf(GameEntity entity)
         {
             return entity.hasCombatActionTarget ? entity.combatActionTarget.Value : NO_TARGET;

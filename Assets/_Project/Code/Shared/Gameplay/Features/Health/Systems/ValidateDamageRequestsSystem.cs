@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Проверяет форму запроса и существование его живой цели.</summary>
     public sealed class ValidateDamageRequestsSystem : IteratingSystem
     {
         private readonly GameContext _game;

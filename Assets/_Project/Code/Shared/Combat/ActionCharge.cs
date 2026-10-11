@@ -36,7 +36,6 @@ namespace _Project.Code.Shared.Combat
             return math.min(elapsed, maximum);
         }
 
-        /// <summary>Заряд, с которым действие отпустили.</summary>
         public static uint TicksAtRelease(ChargeHoldRuleData charge, CombatActionState action)
         {
             return TicksAt(charge, action.ActionStartedAtTick, action.ReleasedAtTick);
@@ -65,9 +64,8 @@ namespace _Project.Code.Shared.Combat
 
         /// <summary>Фаза, в которой оказывается действие, отпущенное в фазу definition.</summary>
         /// <remarks>
-        /// У заряжаемого действия активная фаза называется выпуском, а замах — натяжением
-        /// и удержанием: так их различает отображение, которому натяжение и выпуск рисовать
-        /// по-разному. Остальные фазы называются как у всех.
+        /// У заряжаемого действия активная фаза называется выпуском, а замах — натяжением и удержанием:
+        /// так их различает отображение, которому натяжение и выпуск рисовать по-разному.
         /// </remarks>
         public static CombatActionPhase PhaseEnteredOnRelease(ActionTriggerPhase phase)
         {

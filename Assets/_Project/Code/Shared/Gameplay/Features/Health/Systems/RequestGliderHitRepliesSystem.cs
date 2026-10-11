@@ -3,10 +3,9 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Оставляет запрос ответа, когда прямой урон прошёл по пилоту раскрытого планера.</summary>
     /// <remarks>
-    /// Стоит сразу после списания урона: читает однотиковый DamageApplied, как вампиризм. Непрямой урон
-    /// (ловушка, горение, утопление) планер не сбивает. На пилота — один запрос, даже от залпа.
+    /// Читает однотиковый DamageApplied, поэтому стоит сразу после списания урона. На пилота — один запрос,
+    /// даже от залпа.
     /// </remarks>
     public sealed class RequestGliderHitRepliesSystem : IteratingSystem
     {

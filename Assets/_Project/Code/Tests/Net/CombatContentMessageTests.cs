@@ -7,7 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Net
 {
-    /// <summary>Боевой hash и параметры прицела обязаны доехать без потери байтов.</summary>
     [TestFixture]
     public sealed class CombatContentMessageTests
     {
@@ -150,10 +149,7 @@ namespace _Project.Code.Tests.Net
             Assert.That(received.Key, Is.EqualTo(ZONE_KEY));
         }
 
-        /// <remarks>
-        /// У зоны нет ни сетевого объекта, ни потока состояния, поэтому это единственное
-        /// сообщение о ней: потеряется формат — и области не будет видно совсем.
-        /// </remarks>
+        /// <remarks>У зоны нет ни сетевого объекта, ни потока состояния: потеряется формат — области не будет видно совсем.</remarks>
         [Test]
         public void ZoneVisualMessage_SurvivesSerialization()
         {
@@ -182,9 +178,8 @@ namespace _Project.Code.Tests.Net
         }
 
         /// <remarks>
-        /// Тик удара едет в сообщении не для красоты: по нему подтверждение сервера узнаёт
-        /// вспышку, которую атакующий уже показал сам. Потеряйся он в формате — и владелец
-        /// получал бы вторую вспышку поверх своей.
+        /// По тику удара подтверждение сервера узнаёт вспышку, которую атакующий уже показал сам;
+        /// без него владелец получал бы вторую вспышку поверх своей.
         /// </remarks>
         [TestCase(false)]
         [TestCase(true)]

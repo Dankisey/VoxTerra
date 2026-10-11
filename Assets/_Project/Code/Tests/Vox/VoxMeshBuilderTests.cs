@@ -7,14 +7,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Vox
 {
-    /// <summary>
-    /// Сборка меша части: отбрасывание внутренних граней, оси, масштаб, начало координат и цвет.
-    /// </summary>
-    /// <remarks>
-    /// Перепутанные оси и сдвинутое начало координат — две самые дорогие ошибки этого шага:
-    /// первая кладёт персонажа на бок, вторая топит стопы в земле, и обе выглядят как «арт
-    /// нарисован криво». Проверять их глазами долго, числами — мгновенно.
-    /// </remarks>
     [TestFixture]
     public sealed class VoxMeshBuilderTests
     {
@@ -119,10 +111,6 @@ namespace _Project.Code.Tests.Vox
             Assert.AreEqual(CharacterCatalogLimits.ART_VOXEL_SIZE / 5f, VoxImporter.VoxelSizeOf(VoxDetail.Quintuple), TOLERANCE);
         }
 
-        /// <summary>
-        /// Вся затея с кратностью держится на этом равенстве: модель, нарисованная вдвое
-        /// крупнее в вокселях, обязана занимать в игре ровно тот же объём и стоять там же.
-        /// </summary>
         [Test]
         public void Build_DoubleDetail_KeepsPhysicalSizeAndPlacement()
         {
@@ -137,11 +125,7 @@ namespace _Project.Code.Tests.Vox
             Assert.AreEqual(single.bounds.center.z, doubled.bounds.center.z, TOLERANCE);
         }
 
-        /// <remarks>
-        /// Нечётная кратность проверяется отдельно от чётной: у неё размер вокселя
-        /// не представим в двоичном float точно, и равенство держится уже не побитово,
-        /// а в пределах допуска. Если объём поедет — поедет именно здесь.
-        /// </remarks>
+        /// <remarks>Размер вокселя нечётной кратности не представим во float точно: равенство держится в допуске, а не побитово.</remarks>
         [Test]
         public void Build_OddDetail_KeepsPhysicalSize()
         {

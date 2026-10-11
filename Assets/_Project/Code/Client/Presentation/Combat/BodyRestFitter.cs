@@ -7,32 +7,26 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Досаживает застрявший снаряд в настоящую модель зоны: наконечник внутри видимого меша части.</summary>
     /// <remarks>
-    /// <see cref="BodyRestPlacer"/> выбирает место и наклон в коробке зоны, но коробка — лишь габарит модели в позе
-    /// покоя: у торсов срезаны вертикальные рёбра, мышь округлая, спина волколака за холкой ниже коробки, а кости
-    /// в кадре ещё и повёрнуты. Поэтому линия древка проверяется по мешам частей зоны в их нынешней позе: наконечник
-    /// встаёт за входом в ближнюю часть на выбранную глубину, но не ближе <see cref="BodyRestLook.TipInset"/> к её
-    /// выходу. Линия мимо модели шагами сдвигается к середине коробки, затем через середины частей, сохраняя наклон;
-    /// если мимо и они — остаётся постановка по коробке. Снаряд дальше следует той части, в которую вошёл: цельный торс гуманоида
-    /// стоит между тазом и верхом груди и поворачивается не так, как кость груди. Считается один раз при застревании.
+    /// Коробка <see cref="BodyRestPlacer"/> — лишь габарит модели в позе покоя, а кости в кадре ещё и повёрнуты,
+    /// поэтому линия древка проверяется по мешам частей зоны в их нынешней позе.
     /// </remarks>
     public sealed class BodyRestFitter
     {
         private const int PULL_STEPS = 4;
         private const float HALF = 0.5f;
 
-        /// <summary>Запас, метры, чтобы начало линии лежало заведомо снаружи всех частей.</summary>
-        private const float START_GAP = 0.1f;
+        private const float START_GAP_OUTSIDE_PARTS = 0.1f;
 
         private readonly MeshLineCaster _caster = new MeshLineCaster();
         private readonly List<float> _crossings = new List<float>();
 
         /// <param name="placement">Постановка по коробке в осях тела от ступней.</param>
-        /// <param name="body">
-        /// Тело, в осях которого лежит постановка: точка мира = позиция + поворот × точка, без масштаба, как в
-        /// <c>FlyingProjectile.ApplyBodyRest</c>. <c>null</c> оставляет постановку по коробке.
-        /// </param>
-        /// <param name="meshes">Видимые части зоны (<see cref="BodyZoneMeshes"/>); пустой список оставляет постановку по коробке.</param>
+        /// <param name="body">Тело, в осях которого лежит постановка, без масштаба, как в <c>FlyingProjectile.ApplyBodyRest</c>.</param>
         /// <param name="part">Часть, в которую вошёл наконечник и за которой снаряду следовать; <c>null</c> — модель не найдена.</param>
+        /// <remarks>
+        /// Середины частей пробуются после шагов к середине коробки: у плоской головы волколака середина коробки
+        /// может прийтись в пустоту между черепом и челюстью.
+        /// </remarks>
         public BodyRestPlacement Fit(
             BodyRestPlacement placement,
             BodyBox zone,
@@ -73,12 +67,7 @@ namespace _Project.Code.Client.Presentation.Combat
             return placement;
         }
 
-        /// <summary>Пробует линию древка с прежним наклоном, проведённую через <paramref name="target"/>.</summary>
-        /// <remarks>
-        /// Сдвиг идёт только поперёк древка: наклон и сторона стрелка сохраняются. Цели — сначала шаги от места
-        /// по коробке к её середине, затем середины самих частей: у плоской головы волколака середина коробки
-        /// может прийтись в пустоту между черепом и челюстью.
-        /// </remarks>
+        /// <remarks>Сдвиг идёт только поперёк древка: наклон и сторона стрелка сохраняются.</remarks>
         private bool TryFitThrough(
             BodyRestLine line,
             float3 target,
@@ -101,7 +90,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return true;
         }
 
-        /// <summary>Сдвиг поперёк линии, который переносит её через <paramref name="target"/>.</summary>
         private static float3 OffsetToLineThrough(float3 target, float3 linePoint, float3 direction)
         {
             float3 fromLine = target - linePoint;
@@ -111,10 +99,8 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <remarks>
         /// Каждая часть проверяется отдельно: у замкнутого меша между входом и следующим пересечением — его тело,
-        /// даже если части налегают друг на друга. Наконечник уходит за вход на выбранную глубину, но не ближе
-        /// <see cref="BodyRestLook.TipInset"/> к выходу. Годится наконечник у коробки зоны (с запасом
-        /// <see cref="BodyRestLook.ModelMargin"/>): стрела может войти через ухо в череп, но не сядет в часть далеко
-        /// от места попадания, например в перепонку хвоста. Из частей берётся самый ранний вход.
+        /// даже если части налегают. Наконечник у коробки зоны не даёт стреле сесть далеко от места попадания,
+        /// например в перепонку хвоста.
         /// </remarks>
         private bool TryFindNearestPart(
             BodyRestLine line,
@@ -132,7 +118,7 @@ namespace _Project.Code.Client.Presentation.Combat
             float nearest = float.MaxValue;
             Vector3 worldPoint = line.Body.position + line.Body.rotation * (Vector3)point;
             Vector3 worldDirection = line.Body.rotation * (Vector3)direction;
-            float reach = Vector3.Distance(worldPoint, line.Model.center) + line.Model.extents.magnitude + START_GAP;
+            float reach = Vector3.Distance(worldPoint, line.Model.center) + line.Model.extents.magnitude + START_GAP_OUTSIDE_PARTS;
             Vector3 start = worldPoint - worldDirection * reach;
 
             foreach (MeshFilter mesh in meshes)
@@ -164,7 +150,7 @@ namespace _Project.Code.Client.Presentation.Combat
             return part != null;
         }
 
-        /// <summary>Глубина за входом: выбранная, но тонкое тело её укорачивает — наконечник не выходит с другой стороны.</summary>
+        /// <remarks>Тонкое тело укорачивает глубину, чтобы наконечник не вышел с другой стороны.</remarks>
         private static float DepthInside(float thickness, BodyRestLine line)
         {
             float deepest = math.max(thickness - line.Look.TipInset, thickness * HALF);
@@ -200,7 +186,6 @@ namespace _Project.Code.Client.Presentation.Combat
             return hasBounds;
         }
 
-        /// <summary>Что общее у всех проб линии одного снаряда: тело, габарит частей в мире, зона, настройки и глубина.</summary>
         private readonly struct BodyRestLine
         {
             public readonly Transform Body;

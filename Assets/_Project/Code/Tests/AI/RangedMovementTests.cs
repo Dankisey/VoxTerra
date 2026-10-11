@@ -20,7 +20,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Настоящий стрелок завершает начатый выстрел, отходя спиной от приближающегося игрока.</summary>
     [TestFixture]
     public sealed class RangedMovementTests
     {

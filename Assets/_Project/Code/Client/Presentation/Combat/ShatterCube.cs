@@ -11,7 +11,6 @@ namespace _Project.Code.Client.Presentation.Combat
         public Color Color;
         public float LifetimeSeconds;
 
-        /// <summary>Лежит ли кубик на блоке: тогда он не прыгает, а только доскальзывает.</summary>
         public bool IsLying;
     }
 }

@@ -6,12 +6,9 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Вид существа глазами симуляции: тело, здоровье, атака и поведение.</summary>
     /// <remarks>
     /// Картинка вида живёт отдельно, в клиентском каталоге отображения мобов: выделенный сервер
-    /// не тащит ни мешей, ни походок. Номер нужен сети — по нему клиент узнаёт, какое тело надеть.
-    /// Атака — обычное боевое действие из боевого каталога: урон, прерывание и всё остальное
-    /// выпускает тот же конвейер, что у ударов игрока.
+    /// не тащит ни мешей, ни походок.
     /// </remarks>
     [CreateAssetMenu(fileName = "MobSpecies", menuName = "CubePG/Mobs/Mob Species")]
     public sealed class MobSpeciesDefinition : ScriptableObject
@@ -165,7 +162,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float TurningSpeedShare => _turningSpeedShare;
         public MobPathSettings PathSettings => _pathSettings;
 
-        /// <summary>Коробки торса и головы, по которым в существо попадают.</summary>
         public BodyHitbox Hitbox => new BodyHitbox(_torsoBox, _headBox);
 
         /// <summary>Высота опрокидывания формы в воде; ноль сохраняет форму покоя.</summary>
@@ -178,7 +174,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float AttackApproachDistance => _attackApproachDistance;
         public int AttackTurnTicks => _attackTurnTicks;
 
-        /// <summary>Задаёт типовую коробку, сохраняя реальные габариты. Только для авторинга и тестов.</summary>
         public MobSpeciesDefinition WithTypicalBox(int width, int height)
         {
             _typicalBox = new Vector2Int(width, height);
@@ -186,7 +181,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return this;
         }
 
-        /// <summary>Задаёт фракцию, отдельно от команды игроков в PvP. Только для авторинга и тестов.</summary>
         public MobSpeciesDefinition WithFaction(MobFaction faction)
         {
             _faction = faction;
@@ -194,7 +188,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return this;
         }
 
-        /// <summary>Задаёт очередь стаи. Только для авторинга и тестов.</summary>
         public MobSpeciesDefinition WithPackAttackLimit(int limit)
         {
             _packAttackLimit = limit;
@@ -208,7 +201,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return species == null ? NO_ID : species.Id;
         }
 
-        /// <summary>Правила пути этого тела: габариты, ступень и плавание вида, остальное — из настроек пути.</summary>
         public PathAgent ToPathAgent()
         {
             PathAgent agent = _pathSettings.ToAgent(_radius, _height, _stepHeight);
@@ -226,7 +218,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return species;
         }
 
-        /// <summary>Задаёт номер, имя и атаку. Только для авторинга и тестов: числа тела правятся в инспекторе.</summary>
         public void ApplyForAuthoring(ushort id, string speciesName, CombatActionDefinition attack)
         {
             _id = id;
@@ -234,7 +225,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _attack = attack;
         }
 
-        /// <summary>Задаёт габарит тела. Только для авторинга: им команда контента подгоняет вид под модель.</summary>
         public void ApplyBodyForAuthoring(float radius, float height)
         {
             _radius = radius;
@@ -247,50 +237,44 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _attackApproachDistance = approachDistance;
         }
 
-        /// <summary>Задаёт мягкий радиус личной дистанции; ноль выключает её. Только для авторинга и тестов.</summary>
+        /// <summary>Ноль выключает личную дистанцию.</summary>
         public void ApplyPersonalSpaceForAuthoring(float radius)
         {
             _personalSpaceRadius = radius;
         }
 
-        /// <summary>Задаёт скорость прыжка; ноль — не прыгает. Только для авторинга и тестов.</summary>
+        /// <summary>Ноль — вид не прыгает.</summary>
         public void ApplyJumpSpeedForAuthoring(float jumpSpeed)
         {
             _jumpSpeed = jumpSpeed;
         }
 
-        /// <summary>Задаёт, плавает ли вид. Только для авторинга и тестов.</summary>
         public void ApplyCanSwimForAuthoring(bool canSwim)
         {
             _canSwim = canSwim;
         }
 
-        /// <summary>Задаёт коробки торса и головы по модели в позе покоя. Только для авторинга и тестов.</summary>
         public void ApplyHitboxForAuthoring(BodyBox torso, BodyBox head)
         {
             _torsoBox = torso;
             _headBox = head;
         }
 
-        /// <summary>Задаёт опрокидывание формы попадания при плавании. Только для авторинга и тестов.</summary>
         public void ApplySwimmingHitboxForAuthoring(float pivotHeight)
         {
             _swimmingHitboxPivotHeight = pivotHeight;
         }
 
-        /// <summary>Задаёт поведение. Только для авторинга и тестов.</summary>
         public void ApplyBehaviourForAuthoring(MobBehaviourDefinition behaviour)
         {
             _behaviour = behaviour;
         }
 
-        /// <summary>Задаёт правила пути. Только для авторинга и тестов.</summary>
         public void ApplyPathSettingsForAuthoring(MobPathSettings pathSettings)
         {
             _pathSettings = pathSettings;
         }
 
-        /// <summary>Включает полёт и задаёт высоту появления, скорость и ускорение. Только для авторинга.</summary>
         public void ApplyFlightForAuthoring(float hoverHeight, float verticalSpeed, float verticalAcceleration)
         {
             _locomotion = MobLocomotion.Flying;
@@ -299,7 +283,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             _verticalAcceleration = verticalAcceleration;
         }
 
-        /// <summary>Задаёт коридор полёта и ближний доводчик. Только для авторинга и тестов.</summary>
         public void ApplyFlightNavigationForAuthoring(FlightNavigationSettings settings)
         {
             _flightNavigation = settings;

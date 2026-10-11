@@ -7,13 +7,8 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {
-    /// <summary>Судит шаг удара объёмом: кого задел клинок там, где их видел атакующий, и выпускает эффекты по каждому.</summary>
     /// <remarks>
-    /// Лаг-компенсация здесь строгая: повтор запуска и слишком старый шаг
-    /// отбрасываются целиком (<see cref="ICombatHistory.TryAcceptAction"/>, <see cref="ICombatHistory.CanRewindTo"/>),
-    /// цель берётся из кадра истории на тик шага вместе с неуязвимостью на тот тик, а атакующий —
-    /// текущей позицией, потому что это результат той же команды. Каждая задетая цель получает
-    /// свою пачку эффектов: так урон одного реза по двум целям остаётся двумя ударами.
+    /// Каждая задетая цель получает свою пачку эффектов: так урон одного реза по двум целям остаётся двумя ударами.
     /// Цели приходят отсортированными по <c>NetworkId</c>: от порядка зависит порядок запросов.
     /// </remarks>
     public sealed class StrikeVolumeJudge
@@ -67,9 +62,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         }
 
         /// <remarks>
-        /// Повтор и дедупликацию решает экземпляр действия с request ID старта, один раз. Окно отката
-        /// проверяется на каждом шаге: шаг заявляет свой тик, и принятый старт не делает законным
-        /// любой следующий. Без истории (в тестах) судить в прошлом нечем, и шаг судится по текущим позам.
+        /// Окно отката проверяется на каждом шаге: принятый старт не делает законным любой следующий.
+        /// Без истории (в тестах) шаг судится по текущим позам.
         /// </remarks>
         private bool CanJudgeStepAt(in ActionFiring firing)
         {
@@ -113,10 +107,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             return CombatHitQuery.HasVoxelVisibility(_world, eye, hit.TargetPoint);
         }
 
-        /// <remarks>
-        /// Цель — из истории на тике шага: так сервер видит её там, где её видел атакующий, вместе
-        /// с неуязвимостью на тот тик. Без истории (в тестах) — нынешняя, с неуязвимостью на тот же тик.
-        /// </remarks>
         private bool TryGetTargetPose(GameEntity target, uint judgedTick, out CombatHistoryPose pose)
         {
             if (_history != null)

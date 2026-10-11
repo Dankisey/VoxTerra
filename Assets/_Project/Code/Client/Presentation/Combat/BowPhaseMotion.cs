@@ -52,13 +52,10 @@ namespace _Project.Code.Client.Presentation.Combat
         public BowPose From => _from;
         public BowPose To => _to;
 
-        /// <summary>Смещение контрольной точки дуги кисти с луком.</summary>
         public Vector3 BowHandArc => _bowHandArc;
 
-        /// <summary>Смещение контрольной точки дуги тянущей кисти: ею она обходит корпус.</summary>
         public Vector3 StringHandArc => _stringHandArc;
 
-        /// <summary>У натяжения больше единицы — нарастающее усилие, у выпуска меньше — мгновенный сброс.</summary>
         public float Ease => _ease < MIN_EASE ? EVEN_EASE : _ease;
     }
 }

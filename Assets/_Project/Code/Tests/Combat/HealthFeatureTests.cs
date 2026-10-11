@@ -15,7 +15,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Авторитетные правила здоровья и защит, живущих в статусах.</summary>
     [TestFixture]
     public sealed class HealthFeatureTests
     {
@@ -106,7 +105,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.EqualTo(100f));
         }
 
-        /// <remarks>Кадры рывка — статус, наложенный на тик их начала, и урон проходит ровно с тика его конца.</remarks>
         [Test]
         public void DodgeIframes_BlockDamageUntilTheStatusEnds()
         {
@@ -202,14 +200,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.combatActionState.Value.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Neutral));
         }
 
-        /// <summary>
-        /// Невидимость снимается любым прошедшим уроном — и с получившего, и с нанёсшего.
-        /// </summary>
-        /// <remarks>
-        /// Это вся механика дыма кроме сроков: спрятаться можно надолго, но первый же удар
-        /// в любую сторону выдаёт. Проверяются обе стороны разом, потому что правило одно
-        /// и живёт в одном месте.
-        /// </remarks>
         [Test]
         public void Execute_AppliedDamage_RevealsBothTheVictimAndTheAttacker()
         {
@@ -227,10 +217,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.combatStatuses.Value.Count, Is.EqualTo(0), "снимается статус целиком");
         }
 
-        /// <remarks>
-        /// Урон, который не прошёл, невидимость не снимает: иначе прятаться было бы
-        /// бессмысленно рядом с любым, кто машет в воздух по неуязвимой цели.
-        /// </remarks>
         [Test]
         public void Execute_DamageBlockedBySpawnProtection_KeepsInvisibility()
         {
@@ -248,13 +234,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatInvisibility.IsHidden(source, Definitions, 1u), Is.True);
         }
 
-        /// <summary>
-        /// Спрятавшийся в дыму, ударив сам, теряет неуязвимость дыма — так же, как невидимость.
-        /// </summary>
-        /// <remarks>
-        /// Без этого дым превращался в безнаказанную атаку: шестьдесят тиков бить, не получая
-        /// сдачи. Проверяется ответным ударом, потому что правило про него и есть.
-        /// </remarks>
         [Test]
         public void SmokedAttacker_LosesInvulnerabilityWhenItDealsDamage()
         {
@@ -271,7 +250,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(attacker.health.Current, Is.EqualTo(80f), "ответный удар обязан пройти");
         }
 
-        /// <remarks>Ловушка и горение — не удар рукой: как невидимость, так и неуязвимость они не снимают.</remarks>
         [Test]
         public void SmokedAttacker_KeepsInvulnerabilityAfterIndirectDamage()
         {
@@ -288,7 +266,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(attacker.health.Current, Is.EqualTo(100f));
         }
 
-        /// <remarks>Утопление, ловушка, горение — не бой: непрямой урон боевой режим не включает, прямой — включает.</remarks>
         [Test]
         public void IndirectDamage_DoesNotTurnCombatModeOn()
         {
@@ -309,10 +286,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatModeRules.IsActive(struck.combatModeUntilTick.Value, 1u), Is.True, "удар включает");
         }
 
-        /// <remarks>
-        /// Удар ломает только ту неуязвимость, что так помечена: у защиты появления и кадров рывка
-        /// флаг выключен, и собственный удар их не снимает.
-        /// </remarks>
         [Test]
         public void SpawnProtectedAttacker_KeepsProtectionWhenItDealsDamage()
         {
@@ -329,7 +302,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(attacker.health.Current, Is.EqualTo(100f));
         }
 
-        /// <summary>Два статуса невидимости не укорачивают друг друга: срок — самый поздний конец.</summary>
         [Test]
         public void Invisibility_FromTwoStatuses_LastsUntilTheLaterEnd()
         {
@@ -341,12 +313,9 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatInvisibility.UntilTick(target, Definitions), Is.EqualTo(910u));
         }
 
-        /// <summary>
-        /// Запрос статуса живёт один тик, поэтому срок защиты не уезжает вперёд.
-        /// </summary>
         /// <remarks>
-        /// Запрос, не попавший в очистку, процессор находил бы в группе каждый тик и каждый тик
-        /// переставлял срок на «сейчас плюс длительность». Два тика подряд — и срок стоит на месте.
+        /// Запрос, не попавший в очистку, процессор находил бы каждый тик и переставлял срок
+        /// на «сейчас плюс длительность».
         /// </remarks>
         [Test]
         public void Cleanup_ProtectionStatusRequests_LiveExactlyOneTick()
@@ -375,11 +344,7 @@ namespace _Project.Code.Tests.Combat
             systems.TearDown();
         }
 
-        /// <remarks>
-        /// Удар судится на своём тике, как неуязвимость: заявлен внутри окна — пойман, даже если до сервера
-        /// доехал, когда окно уже кончилось. По тику прихода владелец видел бы искры там, где сервер
-        /// засчитывает урон.
-        /// </remarks>
+        /// <remarks>По тику прихода владелец видел бы искры там, где сервер засчитывает урон.</remarks>
         [Test]
         public void Parry_JudgesAStrikeAtItsOwnTick_NotAtArrival()
         {
@@ -394,7 +359,6 @@ namespace _Project.Code.Tests.Combat
             parry.TearDown();
         }
 
-        /// <remarks>Окну нужно начало: иначе удар, сделанный до нажатия защиты, парировался бы задним числом.</remarks>
         [Test]
         public void Parry_DoesNotCatchAStrikeMadeBeforeTheWindowOpened()
         {
@@ -409,10 +373,6 @@ namespace _Project.Code.Tests.Combat
             parry.TearDown();
         }
 
-        /// <remarks>
-        /// Окно ловит один удар: пойманный удар снимает статус окна, и следующий, даже заявленный
-        /// раньше пойманного, проходит.
-        /// </remarks>
         [Test]
         public void Parry_SpentWindow_DoesNotCatchAnEarlierStrike()
         {
@@ -432,9 +392,7 @@ namespace _Project.Code.Tests.Combat
             parry.TearDown();
         }
 
-        /// <remarks>
-        /// Запоминается тик самого удара, а не тик прихода: его же спрашивает предсказание владельца.
-        /// </remarks>
+        /// <remarks>Этот тик спрашивает предсказание владельца.</remarks>
         [Test]
         public void Parry_RemembersTheTickOfTheStrikeItCaught()
         {
@@ -453,9 +411,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// На хосте предсказание судит удар уже после сервера, когда пойманный удар окно закрыл,
-        /// и по одному сроку окна рисовало попадание рядом с искрами. Удар на тике поимки обязан
-        /// остаться отбитым, а удар следующего тика по закрытому окну — нет.
+        /// На хосте предсказание судит удар уже после сервера, когда пойманный удар окно закрыл:
+        /// по одному сроку окна оно рисовало бы попадание рядом с искрами.
         /// </remarks>
         [Test]
         public void ParryRules_StrikeOnTheCaughtTickStaysParried_TheNextOneDoesNot()

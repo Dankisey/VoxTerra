@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Чанковые границы лагеря и защитный пояс действуют по X, Y и Z.</summary>
     [TestFixture]
     public sealed class MobSpawnBoundsTests
     {

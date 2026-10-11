@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Conditions
 {
-    /// <summary>Путь к врагу обрывается — ближе подойти нельзя.</summary>
     [Serializable]
     [InspectorNameForType("Enemy Out Of Reach", "The path to the enemy stops short: the creature cannot get to them.")]
     public sealed class TargetOutOfReachConditionData : MobConditionData

@@ -10,10 +10,9 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Боевое действие собирается данными: когда сработать, решает триггер инструкции, а не код.</summary>
     /// <remarks>
-    /// Действие здесь ни удар катаны, ни способность — голое определение из каталога. Этим и проверяется,
-    /// что общая система находит его по номеру из состояния и считает момент из фаз definition.
+    /// Действие здесь — голое определение из каталога, ни удар катаны, ни способность: общая система обязана
+    /// найти его по номеру из состояния и считать момент из фаз definition.
     /// </remarks>
     [TestFixture]
     public sealed class CombatActionInstructionsTests
@@ -37,7 +36,6 @@ namespace _Project.Code.Tests.Combat
         private const byte WHOLE_BODY_ZONE = 0;
         private const float NEUTRAL_MULTIPLIER = 1f;
 
-        /// <summary>С запасом за конец действия: срабатываний после конца быть не должно.</summary>
         private const uint TICKS_AFTER_ACTION = 5u;
 
         private Contexts _contexts;
@@ -77,7 +75,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(firedTicks, Is.EqualTo(new List<uint> { expectedTick }));
         }
 
-        /// <remarks>Рез длится всю активную фазу, а цель под ним получает один удар, а не восемь.</remarks>
         [Test]
         public void WholePhaseTrigger_StrikeVolume_HitsOneTargetOnceForTheWholePhase()
         {
@@ -96,7 +93,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(firedTicks, Is.EqualTo(new List<uint> { activeStartTick }));
         }
 
-        /// <remarks>Та же память попаданий у любого выбора целей, а не только у объёма удара.</remarks>
         [Test]
         public void WholePhaseTrigger_OnSelf_TakesTheTargetOnceForTheWholePhase()
         {
@@ -135,7 +131,7 @@ namespace _Project.Code.Tests.Combat
             return action;
         }
 
-        /// <summary>Гоняет систему от старта действия до его конца с запасом и отдаёт тики, в которые появились запросы.</summary>
+        /// <returns>Тики, в которые появились запросы.</returns>
         /// <remarks>Запросы снимаются после каждого тика, как их снял бы cleanup.</remarks>
         private List<uint> RunWholeAction(IMatcher<GameEntity> requestMatcher)
         {
@@ -159,8 +155,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Состояние выставлено один раз и дальше не двигается: система обязана решать по тикам definition,
-        /// а не по фазе в состоянии. Команды у исполнителя нет — он живёт в тике сервера, как будущий моб.
+        /// Состояние выставлено один раз и не двигается: система обязана решать по тикам definition, а не по фазе.
+        /// Команды у исполнителя нет — он живёт в тике сервера.
         /// </remarks>
         private void CreateActor()
         {

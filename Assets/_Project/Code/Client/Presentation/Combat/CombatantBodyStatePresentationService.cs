@@ -10,11 +10,6 @@ using Zenject;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Каждый кадр зажигает на любом бойце обводку состояния и призрак невидимости по его компонентам.</summary>
-    /// <remarks>
-    /// Боец — любой сетевой объект с реплицируемой сущностью: игрок, волк, будущий босс. Отдельного
-    /// кода под вид нет, поэтому метка на существе видна так же, как на игроке. Состояние берётся
-    /// из компонентов сущности по номеру: у хоста это серверная сущность, у клиента — зеркало.
-    /// </remarks>
     public sealed class CombatantBodyStatePresentationService : IInitializable, IDisposable, ILateTickable
     {
         private const uint NO_NETWORK_ID = 0u;

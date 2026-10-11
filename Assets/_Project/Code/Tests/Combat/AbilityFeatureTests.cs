@@ -29,10 +29,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>
-    /// Способности собираются данными: тот же runtime обслуживает три игровые способности
-    /// и синтетическую пачку из десяти горящих стрел с вампиризмом и ускорением.
-    /// </summary>
     [TestFixture]
     public sealed class AbilityFeatureTests
     {
@@ -85,7 +81,6 @@ namespace _Project.Code.Tests.Combat
         private const float PARRY_PUSH_FORCE = 8f;
         private const float DASH_STRIKE_DAMAGE = 25f;
 
-        /// <summary>Команда исполнителя. Всё, что стоит в другой команде, ему враг.</summary>
         private const byte CASTER_TEAM = 1;
         private const byte ENEMY_TEAM = 2;
         private const float TARGET_RADIUS = 0.4f;
@@ -121,7 +116,7 @@ namespace _Project.Code.Tests.Combat
         public void DashStrike_DamagesTargetInFrontSector()
         {
             GameEntity caster = Caster(1u, new float3(0f, 0f, 0f));
-            GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 1.5f));
+            GameEntity target = CreateEnemy(2u, new float3(0f, 0f, 1.5f));
 
             StartAbility(caster, DASH_STRIKE_ID, 0);
             ExecuteAndClean(1u);
@@ -133,8 +128,8 @@ namespace _Project.Code.Tests.Combat
         public void Shockwave_DamagesEveryTargetAroundAndPushesThemAway()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity left = CreateCombatant(2u, new float3(-1.5f, 0f, 0f));
-            GameEntity right = CreateCombatant(3u, new float3(1.5f, 0f, 0f));
+            GameEntity left = CreateEnemy(2u, new float3(-1.5f, 0f, 0f));
+            GameEntity right = CreateEnemy(3u, new float3(1.5f, 0f, 0f));
 
             StartAbility(caster, SHOCKWAVE_ID, 1);
             ExecuteAndClean(1u);
@@ -149,7 +144,7 @@ namespace _Project.Code.Tests.Combat
         public void SelfHeal_RestoresOnlyTheCaster()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity other = CreateCombatant(2u, new float3(0f, 0f, 1.5f));
+            GameEntity other = CreateEnemy(2u, new float3(0f, 0f, 1.5f));
             caster.ReplaceHealth(50f, 100f);
             other.ReplaceHealth(50f, 100f);
 
@@ -161,15 +156,14 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Залп собран на targeting «на себя»: точки прицела у него нет вовсе, и снаряды летят
-        /// вдоль взгляда из груди. Это и проверяется заодно — способность, которая не считала
-        /// точку, не имеет права стрелять себе под ноги.
+        /// Залп собран на targeting «на себя»: точки прицела у него нет, и снаряды обязаны лететь
+        /// вдоль взгляда из груди, а не себе под ноги.
         /// </remarks>
         [Test]
         public void BurningVolley_IsAssembledFromDataAlone()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 4f));
+            GameEntity target = CreateEnemy(2u, new float3(0f, 0f, 4f));
             caster.ReplaceHealth(50f, 100f);
 
             StartAbility(caster, BURNING_VOLLEY_ID, 0);
@@ -186,17 +180,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(caster.health.Current, Is.GreaterThan(50f));
         }
 
-        /// <remarks>
-        /// Зона — первая сущность боя, которая живёт своим временем: она не двигается,
-        /// повторяет эффекты по периоду и исчезает по сроку. Проверяется всё три сразу,
-        /// потому что порознь они ничего не значат: зона, которая тикает, но не исчезает,
-        /// так же сломана, как зона, которая исчезает, не тикнув ни разу.
-        /// </remarks>
         [Test]
         public void Trap_TicksOnItsPeriodAndDisappearsWhenItsLifetimeEnds()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, 4f));
+            GameEntity enemy = CreateEnemy(2u, new float3(0f, 0f, 4f));
 
             StartAbility(caster, TRAP_ID, 0);
             ExecuteAndClean(1u);
@@ -204,7 +192,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(ZoneCount(), Is.EqualTo(1), "ловушка не встала");
             Assert.That(enemy.health.Current, Is.EqualTo(100f - TRAP_DAMAGE).Within(0.0001f), "ловушка не сработала сразу");
 
-            // Замедление держится, пока цель в зоне: обычный модификатор скорости.
             Assert.That(enemy.moveSpeed.Value, Is.LessThan(BASE_MOVE_SPEED));
 
             StopAction(caster);
@@ -224,10 +211,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(ZoneCount(), Is.EqualTo(0), "ловушка не исчезла по своему сроку");
         }
 
-        /// <remarks>
-        /// Ловушка ставится под прицел и обязана бить только чужих: своего, стоящего в ней,
-        /// она не трогает — иначе способность контроля становится способом убить себя.
-        /// </remarks>
         [Test]
         public void Trap_LeavesItsOwnerAlone()
         {
@@ -239,16 +222,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Парирование — единственное место, где входящий урон не просто гаснет, а порождает
-        /// встречный эффект. Ответ — обычный эффект из данных, и ложится он тиком позже:
-        /// парирование судится ниже процессоров, и запрос из того же тика никто бы не исполнил.
-        /// </remarks>
         [Test]
         public void Parry_EatsTheHitAndStunsTheAttackerOnTheNextTick()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+            GameEntity enemy = CreateEnemy(2u, new float3(0f, 0f, -1.5f));
 
             StartAbility(caster, PARRY_ID, 0);
             ExecuteAndClean(1u);
@@ -264,15 +242,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(enemy.combatActionState.Value.PhaseEndsAtTick, Is.EqualTo(3u + (uint)PARRY_STAGGER_TICKS));
         }
 
-        /// <remarks>
-        /// Ответ на парирование меняется в данных, а не в коде: другой набор эффектов — другой
-        /// ответ. Здесь вместо прерывания атакующего отталкивает от того, кто парировал.
-        /// </remarks>
         [Test]
         public void Parry_ReplyIsWhateverEffectsTheDataLists()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+            GameEntity enemy = CreateEnemy(2u, new float3(0f, 0f, -1.5f));
 
             StartAbility(caster, PUSHING_PARRY_ID, 0);
             ExecuteAndClean(1u);
@@ -288,17 +262,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(CombatActionStateMachine.IsStaggered(enemy.combatActionState.Value), Is.False, "ответ прервал, хотя в данных его нет");
         }
 
-        /// <remarks>
-        /// Окно ловит <b>один</b> удар и закрывается им же. Без этого одно нажатие держало
-        /// защиту весь свой срок, и парирование превращалось в блок: секунда неуязвимости
-        /// к ближнему бою вместо угаданного момента. Закрытое окно заодно гасит обводку —
-        /// по ней игрок и видит, что защита израсходована.
-        /// </remarks>
+        /// <remarks>Иначе одно нажатие держит защиту весь срок, и парирование превращается в блок.</remarks>
         [Test]
         public void Parry_ClosesItsWindowWithTheHitItCaught()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+            GameEntity enemy = CreateEnemy(2u, new float3(0f, 0f, -1.5f));
 
             StartAbility(caster, PARRY_ID, 0);
             ExecuteAndClean(1u);
@@ -320,16 +289,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(caster.health.Current, Is.LessThan(100f), "закрытое окно продолжает гасить удары");
         }
 
-        /// <remarks>
-        /// Стойка защиты кончается вместе с окном. Действие парирования длится ровно столько,
-        /// сколько открыто окно, поэтому после пойманного удара персонаж, продолжающий стоять
-        /// с клинком перед собой, показывает защиту, которой у него уже нет.
-        /// </remarks>
+        /// <remarks>Иначе персонаж, стоящий с клинком перед собой, показывает защиту, которой у него уже нет.</remarks>
         [Test]
         public void Parry_EndsTheGuardWhenItCatchesAHit()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+            GameEntity enemy = CreateEnemy(2u, new float3(0f, 0f, -1.5f));
 
             StartAbility(caster, PARRY_ID, 0);
             ExecuteAndClean(1u);
@@ -345,10 +310,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Отскок двигает <b>самого исполнителя</b>, и делает это шаг владельца, а не серверный
-        /// конвейер эффектов. Проверка идёт через настоящий шаг именно поэтому: эффект доехал бы
-        /// до клиента вместе с reconcile, то есть спустя ping, и снаружи это читалось бы
-        /// телепортом. Направление — назад от прицела: это уход, а не сближение.
+        /// Серверный эффект доехал бы до владельца с reconcile спустя пинг и читался бы телепортом,
+        /// поэтому проверка идёт через настоящий шаг владельца.
         /// </remarks>
         [Test]
         public void Leap_IsPredictedByTheOwnerStepAndPushesBackFromTheAim()
@@ -371,16 +334,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(math.abs(state.Movement.Velocity.x), Is.LessThan(0.001f), "отскок увёл исполнителя вбок");
         }
 
-        /// <remarks>
-        /// Очистка снимает <b>чужое</b> и не трогает своё: метка врага уходит, союзный клич
-        /// остаётся. Отличать одно от другого по флагу в определении нельзя — первая же
-        /// опечатка авторинга снимала бы собственный бафф.
-        /// </remarks>
         [Test]
         public void SecondWind_TakesOffWhatEnemiesPutOn_AndKeepsAlliedBuffs()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+            GameEntity enemy = CreateEnemy(2u, new float3(0f, 0f, -1.5f));
 
             StartMark(enemy, caster, 1u);
             ExecuteAndClean(1u);
@@ -411,18 +369,13 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        /// <remarks>
-        /// Дым режется тем же фильтром, что кадры рывка и защита появления: срок берётся
-        /// из общего <c>CombatInvulnerability</c>, а не из своего поля. Иначе сервер и клиент
-        /// разошлись бы в том, показывать ли попадание.
-        /// </remarks>
         [Test]
         public void SmokeScreen_BlocksDamageUntilItsWindowEnds()
         {
             GameEntity caster = Caster(1u, float3.zero);
 
             // Враг стоит позади: его сектор удара смотрит вперёд, в сторону исполнителя.
-            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, -1.5f));
+            GameEntity enemy = CreateEnemy(2u, new float3(0f, 0f, -1.5f));
 
             StartAbility(caster, SMOKE_SCREEN_ID, 0);
             ExecuteAndClean(1u);
@@ -437,9 +390,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(caster.health.Current, Is.EqualTo(100f).Within(0.0001f), "дым не спас от удара");
 
-            // Без этого действие исполнителя осталось бы «начавшимся в этот же тик» навсегда,
-            // и дым выдавался бы заново каждый тик: в игре так не бывает, а в тесте состояние
-            // застывает, потому что его никто не двигает.
+            // Состояние действия в тесте никто не двигает: без остановки дым выдавался бы заново каждый тик.
             StopAction(caster);
 
             StartAbility(enemy, DASH_STRIKE_ID, 0, 20u);
@@ -448,16 +399,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(caster.health.Current, Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Клич — первая способность, которой цели нужны <b>по отношению</b>, а не по
-        /// геометрии: без стороны он раздавал бы ускорение противнику, стоящему рядом.
-        /// </remarks>
         [Test]
         public void BattleCry_BuffsTheCasterAndAllies_ButNotEnemies()
         {
             GameEntity caster = Caster(1u, float3.zero);
             GameEntity ally = CreateCombatant(2u, new float3(1.5f, 0f, 0f), CASTER_TEAM);
-            GameEntity enemy = CreateCombatant(3u, new float3(-1.5f, 0f, 0f));
+            GameEntity enemy = CreateEnemy(3u, new float3(-1.5f, 0f, 0f));
 
             StartAbility(caster, BATTLE_CRY_ID, 0);
             ExecuteAndClean(1u);
@@ -469,15 +416,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(enemy.moveSpeed.Value, Is.EqualTo(BASE_MOVE_SPEED).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Метка не наносит урона вовсе: она множит чужой. Проверяется поэтому вторым
-        /// действием — уроном, который пришёл уже после неё.
-        /// </remarks>
         [Test]
         public void Mark_MakesTheTargetTakeMoreDamageFromEverythingAfterIt()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 1.5f));
+            GameEntity target = CreateEnemy(2u, new float3(0f, 0f, 1.5f));
 
             StartMark(caster, target, 1u);
             ExecuteAndClean(1u);
@@ -492,17 +435,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.EqualTo(expected).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Лимит целей обязан срезать дальних, а не тех, у кого номер больше: иначе
-        /// способность с одной целью бьёт в того, кто раньше подключился к серверу.
-        /// Дальний здесь стоит с меньшим номером именно поэтому.
-        /// </remarks>
         [Test]
         public void SingleTargetAbility_TakesTheNearestTargetRatherThanTheFirstId()
         {
             GameEntity caster = Caster(9u, float3.zero);
-            GameEntity far = CreateCombatant(2u, new float3(0f, 0f, 2.3f));
-            GameEntity near = CreateCombatant(3u, new float3(0f, 0f, 1f));
+            GameEntity far = CreateEnemy(2u, new float3(0f, 0f, 2.3f));
+            GameEntity near = CreateEnemy(3u, new float3(0f, 0f, 1f));
 
             StartAbility(caster, NEAREST_STRIKE_ID, 0);
             ExecuteAndClean(1u);
@@ -511,17 +449,13 @@ namespace _Project.Code.Tests.Combat
             Assert.That(far.health.Current, Is.EqualTo(100f).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Метка берёт того, кого назвал прицел, а не ближайшего в секторе: сектор из ступней
-        /// по курсу не совпадает с камерой у плеча, и цель ровно под перекрестием в него
-        /// не попадала бы, а стоящая ближе по курсу — попадала.
-        /// </remarks>
+        /// <remarks>Сектор из ступней по курсу не совпадает с камерой у плеча: цель под перекрестием может в него не попасть.</remarks>
         [Test]
         public void Mark_HitsTheClaimedTarget_RatherThanTheNearestOne()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity near = CreateCombatant(2u, new float3(0f, 0f, 1.5f));
-            GameEntity claimed = CreateCombatant(3u, new float3(1.5f, 0f, 5f));
+            GameEntity near = CreateEnemy(2u, new float3(0f, 0f, 1.5f));
+            GameEntity claimed = CreateEnemy(3u, new float3(1.5f, 0f, 5f));
 
             StartMark(caster, claimed, 1u);
             ExecuteAndClean(1u);
@@ -547,7 +481,7 @@ namespace _Project.Code.Tests.Combat
         public void Mark_IgnoresAClaimedTargetBeyondItsReach()
         {
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity enemy = CreateCombatant(2u, new float3(0f, 0f, MARK_REACH + 3f));
+            GameEntity enemy = CreateEnemy(2u, new float3(0f, 0f, MARK_REACH + 3f));
 
             StartMark(caster, enemy, 1u);
             ExecuteAndClean(1u);
@@ -559,7 +493,7 @@ namespace _Project.Code.Tests.Combat
         public void Mark_IgnoresAClaimedTargetBehindAWall()
         {
             GameEntity caster = Caster(1u, new float3(0.5f, 0f, 0.5f));
-            GameEntity enemy = CreateCombatant(2u, new float3(0.5f, 0f, 6.5f));
+            GameEntity enemy = CreateEnemy(2u, new float3(0.5f, 0f, 6.5f));
 
             for (int x = -2; x <= 2; x++)
             {
@@ -573,16 +507,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(DamageTakenMultiplierOf(enemy), Is.EqualTo(NO_MULTIPLIER).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Видимость считается от глаз, а не от ступней. Луч от ступней к середине тела цели
-        /// на ровной земле идёт ниже метра и режется любой одиночной ступенькой, поверх
-        /// которой игрок цель прекрасно видит.
-        /// </remarks>
+        /// <remarks>Луч от ступней к середине тела цели идёт ниже метра и режется ступенькой, поверх которой цель видна.</remarks>
         [Test]
         public void Mark_SeesTheClaimedTargetOverAOneBlockStep()
         {
             GameEntity caster = Caster(1u, new float3(0.5f, 0f, 0.5f));
-            GameEntity enemy = CreateCombatant(2u, new float3(0.5f, 0f, 6.5f));
+            GameEntity enemy = CreateEnemy(2u, new float3(0.5f, 0f, 6.5f));
 
             _world.AddStone(new int3(0, 0, 3));
 
@@ -592,19 +522,14 @@ namespace _Project.Code.Tests.Combat
             Assert.That(DamageTakenMultiplierOf(enemy), Is.EqualTo(MARK_DAMAGE_TAKEN_MULTIPLIER).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Рывок-удар здесь играет роль пинка: тот же сектор перед исполнителем. Цель выбирается
-        /// там, где её видел атакующий в заявленный тик, а не там, где она стоит на сервере сейчас:
-        /// у удалённого клиента между ними пинг и интерполяция, и по нынешним позициям пинок
-        /// промахивался бы по бегущей цели.
-        /// </remarks>
+        /// <remarks>Рывок-удар здесь играет роль пинка: тот же сектор перед исполнителем.</remarks>
         [Test]
         public void Kick_HitsTheTargetWhereTheAttackerSawIt()
         {
             const uint CLAIMED_TICK = 5u;
 
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 6f));
+            GameEntity target = CreateEnemy(2u, new float3(0f, 0f, 6f));
 
             _history.BeginTick(CLAIMED_TICK);
             _history.Record(new CombatHistoryPose
@@ -621,10 +546,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Откат ограничен тем же окном, что у катаны и стрел (<c>CanRewindTo</c>): заявленный тик старше —
-        /// берутся нынешние позы, а не вся доступная история до секунды.
-        /// </remarks>
         [Test]
         public void Kick_ClaimedBeyondTheRewindWindow_UsesPresentPoses()
         {
@@ -632,7 +553,7 @@ namespace _Project.Code.Tests.Combat
             const uint ARRIVAL_TICK = CLAIMED_TICK + CombatHistory.MAX_REWIND_TICKS + 1u;
 
             GameEntity caster = Caster(1u, float3.zero);
-            GameEntity target = CreateCombatant(2u, new float3(0f, 0f, 6f));
+            GameEntity target = CreateEnemy(2u, new float3(0f, 0f, 6f));
 
             _history.BeginTick(CLAIMED_TICK);
             _history.Record(new CombatHistoryPose
@@ -649,15 +570,12 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.EqualTo(100f), "слишком старый тик не должен откатывать цель");
         }
 
-        /// <remarks>
-        /// Видимость объёма считается от глаз исполнителя. Луч от ступней к середине тела цели
-        /// идёт ниже метра и режется ступенькой в один блок, поверх которой цель видна.
-        /// </remarks>
+        /// <remarks>Луч от ступней к середине тела цели идёт ниже метра и режется ступенькой, поверх которой цель видна.</remarks>
         [Test]
         public void Kick_SeesTheTargetOverAOneBlockStep()
         {
             GameEntity caster = Caster(1u, new float3(0.5f, 0f, 0.5f));
-            GameEntity target = CreateCombatant(2u, new float3(0.5f, 0f, 2.5f));
+            GameEntity target = CreateEnemy(2u, new float3(0.5f, 0f, 2.5f));
 
             _world.AddStone(new int3(0, 0, 1));
 
@@ -667,12 +585,11 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.EqualTo(100f - DASH_STRIKE_DAMAGE).Within(0.0001f));
         }
 
-        /// <remarks>Стена выше глаз по-прежнему закрывает цель: видимость от глаз не значит сквозь стены.</remarks>
         [Test]
         public void Kick_DoesNotHitThroughAWall()
         {
             GameEntity caster = Caster(1u, new float3(0.5f, 0f, 0.5f));
-            GameEntity target = CreateCombatant(2u, new float3(0.5f, 0f, 2.5f));
+            GameEntity target = CreateEnemy(2u, new float3(0.5f, 0f, 2.5f));
 
             for (int y = 0; y < 3; y++)
                 _world.AddStone(new int3(0, y, 1));
@@ -683,10 +600,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(target.health.Current, Is.EqualTo(100f).Within(0.0001f));
         }
 
-        /// <remarks>
-        /// Промах мимо цели не тратит способность: без цели под перекрестием нажатие пропадает
-        /// целиком — ни позы, ни заряда, ни боевого режима.
-        /// </remarks>
         [Test]
         public void TargetedAbility_WithNoTargetUnderCrosshair_DoesNotStartOrSpendACharge()
         {
@@ -701,10 +614,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.BufferedButtons, Is.EqualTo(PlayerInputButtons.None), "промах остался ждать цели в буфере");
         }
 
-        /// <remarks>
-        /// Цель запоминается в тик старта и доезжает до активной фазы в состоянии действия:
-        /// к концу замаха перекрестие может смотреть уже в другое место.
-        /// </remarks>
+        /// <remarks>К концу замаха перекрестие может смотреть уже в другое место.</remarks>
         [Test]
         public void TargetedAbility_WithTargetUnderCrosshair_StartsAndRemembersTheTarget()
         {
@@ -718,7 +628,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.ActionTargetNetworkId, Is.EqualTo(2u));
         }
 
-        /// <remarks>Цель за пределом дальности — всё равно что никакой: способность её не достанет.</remarks>
         [Test]
         public void TargetedAbility_WithTargetBeyondItsReach_DoesNotStart()
         {
@@ -732,10 +641,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.AbilityOneCharges, Is.EqualTo(1));
         }
 
-        /// <remarks>
-        /// Союзник под перекрестием для метки — всё равно что никто: сервер его отбросит, и заряд
-        /// ушёл бы впустую. Сторону шаг спрашивает у моста — других сущностей он не видит.
-        /// </remarks>
+        /// <remarks>Сторону шаг спрашивает у моста: других сущностей он не видит.</remarks>
         [Test]
         public void Mark_OnAnAllyUnderTheCrosshair_DoesNotStartOrSpendACharge()
         {
@@ -763,9 +669,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Пустой слот описывается двумя числами сразу: зарядов нет и срок возврата ещё
-        /// не наступил. Одного нуля зарядов мало — такое состояние восстановление считает
-        /// просроченным и чинит, выдавая заряд немедленно.
+        /// Пустой слот — это ноль зарядов и ещё не наступивший срок возврата: один ноль зарядов
+        /// восстановление считает просроченным и сразу выдаёт заряд.
         /// </remarks>
         [Test]
         public void Ability_WithoutCharges_DoesNotStart()
@@ -817,17 +722,14 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Единственная проверка, которая идёт через <b>настоящий</b> шаг владельца, а не через
-        /// выставленное руками состояние. Именно на этом стыке восемь способностей из девяти
-        /// молча не выпускали ни одного эффекта: активная фаза длиной в тик кончается в том же
-        /// шаге, в котором началась, и состояния «сейчас Active, и началась она сегодня»
-        /// не бывает ни на одном тике. Работал только пинок — он один живёт с двумя тиками.
+        /// Идёт через настоящий шаг владельца, а не через выставленное руками состояние: однотиковая
+        /// активная фаза кончается в том же шаге, где началась, и «сейчас Active» не бывает ни на одном тике.
         /// </remarks>
         [Test]
         public void Ability_WithSingleTickActivePhase_EmitsItsEffectsExactlyOnce()
         {
             GameEntity caster = Caster(1u, new float3(0.5f, 0f, 0.5f));
-            GameEntity target = CreateCombatant(2u, new float3(0.5f, 0f, 2f));
+            GameEntity target = CreateEnemy(2u, new float3(0.5f, 0f, 2f));
             PlayerSimulationState state = NeutralState();
 
             caster.ReplaceAbilityLoadout(DASH_STRIKE_ID, SHOCKWAVE_ID, HEAL_ID);
@@ -945,7 +847,6 @@ namespace _Project.Code.Tests.Combat
             return systems;
         }
 
-        /// <summary>Каталог теста: три игровые способности и синтетическая пачка из данных.</summary>
         /// <remarks>
         /// Определения связаны ссылками, поэтому порядок здесь — порядок зависимостей:
         /// анимации и тип урона раньше всех, снаряд раньше залпа, который его выпускает.
@@ -1167,7 +1068,6 @@ namespace _Project.Code.Tests.Combat
                 .WithEffectSets(parryStagger, parryPush);
         }
 
-        /// <summary>Десять стрел, вампиризм и временное ускорение — одним списком данных.</summary>
         /// <remarks>Вампиризм и ускорение — статусы на самом исполнителе: targeting залпа «на себя».</remarks>
         private static CombatEffectData[] VolleyEffects(ProjectileDefinition arrow, StatusDefinition frenzy, StatusDefinition lifesteal)
         {
@@ -1182,7 +1082,6 @@ namespace _Project.Code.Tests.Combat
             return effects;
         }
 
-        /// <summary>Статус без периодики с одним длящимся эффектом, по слоту на источник — как в стартовом контенте.</summary>
         private static StatusDefinition LastingStatus(ushort id, int durationTicks, LastingEffectData effect)
         {
             return StatusDefinition.Create(id, durationTicks, LASTING_ONLY_PERIOD_TICKS)
@@ -1205,63 +1104,56 @@ namespace _Project.Code.Tests.Combat
             StartAbility(caster, abilityId, slot, 1u);
         }
 
-        /// <summary>Ставит способность в тот тик, с которого её подхватывает pipeline.</summary>
         /// <remarks>
-        /// Начало действия отсчитывается назад от заданного тика на длину замаха — ровно так,
-        /// как его посчитал бы шаг владельца. Состояния «действие началось в этот же тик» машина
-        /// действий не производит никогда: сам момент удара наступает не раньше следующего тика
-        /// после старта.
+        /// Начало отсчитывается назад на длину замаха, как его посчитал бы шаг владельца:
+        /// удар не наступает в тик старта.
         /// </remarks>
-        private void StartAbility(GameEntity caster, ushort abilityId, byte slot, uint tick)
+        private void StartAbility(GameEntity caster, ushort abilityId, byte slot, uint activeTick)
         {
             AbilityDefinition definition = _catalog.Definitions.AbilityById(abilityId);
             uint windup = definition != null && definition.WindupTicks > 1 ? (uint)definition.WindupTicks : 1u;
-            uint startedAtTick = tick - windup;
+            uint startedAtTick = activeTick - windup;
 
             caster.ReplaceAbilityLoadout(
                 slot == 0 ? abilityId : (ushort)0,
                 slot == 1 ? abilityId : (ushort)0,
                 slot == 2 ? abilityId : (ushort)0
             );
-            caster.ReplaceInput(new InputCommand(tick, float2.zero, 0f, 0f, false));
+            caster.ReplaceInput(new InputCommand(activeTick, float2.zero, 0f, 0f, false));
             caster.ReplaceCombatActionState(
                 new CombatActionState
                 {
                     ActionId = (ushort)CombatActionId.Ability,
                     DefinitionId = abilityId,
                     PhaseIndex = (byte)CombatActionPhase.Active,
-                    PhaseStartedAtTick = tick,
-                    PhaseEndsAtTick = tick + 1u,
+                    PhaseStartedAtTick = activeTick,
+                    PhaseEndsAtTick = activeTick + 1u,
                     ActionStartedAtTick = startedAtTick,
-                    ActionInstanceId = tick,
+                    ActionInstanceId = activeTick,
                     ComboIndex = slot,
-                    ClaimedTick = tick,
-                    RequestId = (ushort)tick
+                    ClaimedTick = activeTick,
+                    RequestId = (ushort)activeTick
                 }
             );
         }
 
-        /// <summary>Ставит метку так, будто в тик старта под перекрестием стояла эта цель.</summary>
         private void StartMark(GameEntity caster, GameEntity target, uint tick)
         {
             StartAbility(caster, MARK_ID, 0, tick);
             caster.ReplaceCombatActionTarget(target.networkId.Value);
         }
 
-        /// <summary>Возвращает сущность в нейтральное состояние: действия больше нет.</summary>
         private static void StopAction(GameEntity entity)
         {
             entity.ReplaceCombatActionState(CombatActionStateMachine.Idle);
         }
 
-        /// <summary>Исполнитель способности: он в своей команде, всё остальное — чужие.</summary>
         private GameEntity Caster(uint networkId, float3 position)
         {
             return CreateCombatant(networkId, position, CASTER_TEAM);
         }
 
-        /// <summary>Боец во вражеской команде: обычная цель атакующей способности.</summary>
-        private GameEntity CreateCombatant(uint networkId, float3 position)
+        private GameEntity CreateEnemy(uint networkId, float3 position)
         {
             return CreateCombatant(networkId, position, ENEMY_TEAM);
         }
@@ -1367,7 +1259,6 @@ namespace _Project.Code.Tests.Combat
             _systems.Cleanup();
         }
 
-        /// <summary>Мир без блоков, пока тест сам их не поставит: геометрия мешает только там, где её просят.</summary>
         private sealed class BlockWorld : IWorld
         {
             private readonly HashSet<int3> _solidBlocks = new();
@@ -1393,7 +1284,6 @@ namespace _Project.Code.Tests.Combat
             }
         }
 
-        /// <summary>Любой, кто стоит под перекрестием, для исполнителя одной и той же стороны.</summary>
         private sealed class FixedSideAimTargets : IAimTargetFilter
         {
             private readonly CombatTargetSide _sideOfEveryone;

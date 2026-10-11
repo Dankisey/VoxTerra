@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Conditions
 {
-    /// <summary>Существо пробыло в состоянии случайное число тиков из диапазона.</summary>
     /// <remarks>
     /// Число бросается потоком <see cref="RandomStream.DecisionJitter"/> от тика входа: за одно пребывание
     /// в состоянии оно одно и то же, а соседи по стае не встают с места в один тик.

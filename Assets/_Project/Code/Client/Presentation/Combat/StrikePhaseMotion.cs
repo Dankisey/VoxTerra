@@ -89,29 +89,25 @@ namespace _Project.Code.Client.Presentation.Combat
         public StrikePose From => _from;
         public StrikePose To => _to;
 
-        /// <summary>Смещение контрольной точки дуги кисти.</summary>
         /// <remarks>Кривая квадратичная, поэтому сама середина отходит от прямой на половину смещения.</remarks>
         public Vector3 HandArc => _handArc;
 
-        /// <summary>Смещение контрольной точки дуги кончика клинка.</summary>
         public Vector3 TipArc => _tipArc;
 
         public Vector3 FootFrom => _footFrom;
         public Vector3 FootTo => _footTo;
         public Vector3 FootArc => _footArc;
 
-        /// <summary>Своя дуга второй кисти: руки в жесте расходятся, а прямая часто проходит сквозь голову.</summary>
+        /// <remarks>Своя дуга нужна: руки в жесте расходятся, а прямая часто проходит сквозь голову.</remarks>
         public Vector3 OffHandArc => _offHandArc;
 
-        /// <summary>Наклон ведомой стопы в начале фазы. Плюс — носок вниз, минус — на себя.</summary>
+        /// <summary>Плюс — носок вниз, минус — на себя.</summary>
         public float FootPitchFromDegrees => _footPitchFromDegrees;
 
         public float FootPitchToDegrees => _footPitchToDegrees;
 
-        /// <summary>У замаха больше единицы — разгон, у отхода меньше — торможение.</summary>
         public float Ease => _ease < MIN_EASE ? EVEN_EASE : _ease;
 
-        /// <summary>Доля фазы, которую поза стоит до начала движения: так фиксация держит импакт до ното.</summary>
         public float HoldShare => _holdShare <= 0f ? 0f : Mathf.Min(_holdShare, MAX_HOLD_SHARE);
     }
 }

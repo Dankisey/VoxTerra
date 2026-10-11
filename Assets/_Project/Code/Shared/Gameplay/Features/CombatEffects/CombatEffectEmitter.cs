@@ -5,12 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
 {
-    /// <summary>Единственное место, где данные эффекта становятся сущностью-запросом.</summary>
-    /// <remarks>
-    /// Исполняет запрос процессор своей механики ниже по тику. Эмиссия воспроизводима: цели приходят
-    /// отсортированными, а запросы создаются в порядке эффектов definition. Всё, что длится, —
-    /// статус: здесь его только заказывают через <c>ApplyStatus</c>.
-    /// </remarks>
     public static class CombatEffectEmitter
     {
         private const uint FIRST_BATCH_ID = 1u;

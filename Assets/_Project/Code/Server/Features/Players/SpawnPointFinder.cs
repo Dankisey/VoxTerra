@@ -42,7 +42,6 @@ namespace _Project.Code.Server.Features.Players
         }
 
         /// <summary>Ступни на поверхности рельефа в этой колонке, на суше или на дне.</summary>
-        /// <remarks>Правок блоков ещё нет, поэтому поверхность — чистая функция координаты и сида.</remarks>
         public float3 FeetOnSurfaceAt(float2 column)
         {
             int surfaceHeight = TerrainShape.SurfaceHeight(column, _seed.Value, _seed.Terrain);

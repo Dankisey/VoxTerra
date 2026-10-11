@@ -16,7 +16,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Очередь стаи в графе: ожидающий отходит, а дом и потеря врага остаются важнее атаки.</summary>
     [TestFixture]
     public sealed class PackBrainTests
     {
@@ -276,7 +275,6 @@ namespace _Project.Code.Tests.AI
         }
     }
 
-    /// <summary>Снимок поведения принимает оповещение стаи без продления памяти; старт повторно спрашивает разрешение.</summary>
     [TestFixture]
     public sealed class PackBehaviourSystemsTests
     {

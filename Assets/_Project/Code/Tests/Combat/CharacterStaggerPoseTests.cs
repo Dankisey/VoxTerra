@@ -9,7 +9,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Сидячая поза на настоящей арматуре и частях игрока: опора, длины конечностей и возврат.</summary>
     [TestFixture]
     public sealed class CharacterStaggerPoseTests
     {

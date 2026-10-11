@@ -14,7 +14,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Настоящий наконечник Arrow.vox скрывается за поверхностью при косметическом отдыхе.</summary>
     [TestFixture]
     public sealed class ProjectileEmbedPresentationTests
     {

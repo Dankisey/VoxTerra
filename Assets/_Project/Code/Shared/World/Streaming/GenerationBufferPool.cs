@@ -5,11 +5,6 @@ using Unity.Collections;
 namespace _Project.Code.Shared.World.Streaming
 {
     /// <summary>Буферы, в которые задания генерации пишут распакованные блоки чанка.</summary>
-    /// <remarks>
-    /// Буферы живут дольше одного кадра, поэтому только <c>Allocator.Persistent</c>.
-    /// <c>Allocator.TempJob</c> рассчитан на четыре кадра и начнёт писать предупреждения,
-    /// как только бюджет заставит задание подождать своей очереди.
-    /// </remarks>
     public sealed class GenerationBufferPool : IDisposable
     {
         private readonly NativeArray<byte>[] _buffers;

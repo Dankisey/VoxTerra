@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Игрок там, куда волку не добраться: волк ходит вокруг и ищет путь, за прыжком игрока идёт следом, через 20 с сдаётся.</summary>
     /// <remarks>Столбы — 3 блока: выше прыжка волколака.</remarks>
     [TestFixture]
     public sealed class MobWaySearchTests
@@ -107,7 +106,6 @@ namespace _Project.Code.Tests.AI
             return false;
         }
 
-        /// <summary>Столб в блок шириной и <see cref="PILLAR_BLOCKS"/> высотой.</summary>
         private void PlacePillar(int2 cell)
         {
             int ground = MobTestScene.GROUND;

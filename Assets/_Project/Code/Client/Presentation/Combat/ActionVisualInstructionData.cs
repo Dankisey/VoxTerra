@@ -6,11 +6,6 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Одна инструкция визуальной дорожки действия: когда сработать и что показать.</summary>
-    /// <remarks>
-    /// Триггеры те же, что у боевой дорожки, и считает их тот же <see cref="ActionTriggerClock"/>:
-    /// искра и удар, поставленные на один момент, случаются в одном тике. Событие на этой дорожке
-    /// пока не срабатывает: о чужих событиях клиент не узнаёт, решает их сервер.
-    /// </remarks>
     [Serializable]
     public sealed class ActionVisualInstructionData
     {

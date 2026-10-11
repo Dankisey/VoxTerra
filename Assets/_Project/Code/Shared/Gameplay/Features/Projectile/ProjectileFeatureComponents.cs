@@ -4,12 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
-    /// <summary>Авторитетные метаданные летящего снаряда.</summary>
-    /// <remarks>
-    /// Сущность снаряда не является сетевой сущностью игрока: ключ предсказания связывает
-    /// серверный spawn с немедленной косметикой владельца, а NetworkId источника нужен
-    /// только для обычного pipeline урона. Весь жизненный цикл измеряется тиками.
-    /// </remarks>
+    /// <remarks>PredictionKey связывает серверный снаряд с выстрелом, который владелец уже показал у себя.</remarks>
     [Game]
     public sealed class ProjectileComponent : IComponent
     {
@@ -20,7 +15,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         public uint LifetimeEndsAtTick;
         public float DamageMultiplier;
 
-        /// <summary>Скорость на вылете, м/с: урон попадания растёт и падает со скоростью относительно неё, как у стрелы Minecraft.</summary>
+        /// <summary>Скорость на вылете, м/с: урон попадания меняется со скоростью относительно неё.</summary>
         public float LaunchSpeed;
     }
 

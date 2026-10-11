@@ -9,7 +9,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Переходы действий владельца до появления конкретных оружейных действий.</summary>
     [TestFixture]
     public sealed class PlayerCombatActionsTests
     {
@@ -249,9 +248,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
             Assert.That(state.Action.PhaseEndsAtTick, Is.EqualTo(30u), "фиксация первого удара кончается не там");
 
-            // Нажатие в начале фиксации не обрывает её, а ждёт: окно продолжения открывается
-            // за тринадцать тиков до конца, то есть в тике 17. Разница между фиксацией и окном
-            // и есть те пять тиков, которые персонаж обязан простоять в финальной позе.
+            // Окно продолжения открывается за 13 тиков до конца, в тике 17: пять тиков до него
+            // персонаж обязан простоять в финальной позе, и нажатие ждёт.
             state = PlayerCombatActions.AcceptInput(
                 state,
                 Command(14u, PlayerInputButtons.PrimaryAttack),
@@ -294,11 +292,7 @@ namespace _Project.Code.Tests.Combat
             };
         }
 
-        /// <remarks>
-        /// Это и есть разница между «нажимаю» и «спамлю». Удар доигран и стоит в фиксации,
-        /// которая кончается в тике 22; окно продолжения открыто с тика 15, и нажатие в 16
-        /// обязано дать второй удар связки, а не первый заново.
-        /// </remarks>
+        /// <remarks>Фиксация кончается в тике 22, окно открыто с 15: нажатие в 16 обязано дать второй удар, а не первый заново.</remarks>
         [Test]
         public void TryStartBufferedAction_ContinuesComboInsideFinishWindow()
         {
@@ -321,10 +315,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ComboIndex, Is.EqualTo(1));
         }
 
-        /// <remarks>
-        /// Первые тики фиксации связку не продолжают: ради них она и существует. Нажатие
-        /// при этом не пропадает — оно ждёт в буфере и сработает, когда окно откроется.
-        /// </remarks>
+        /// <remarks>Нажатие при этом не пропадает, а ждёт в буфере до открытия окна.</remarks>
         [Test]
         public void TryStartBufferedAction_HoldsTheFinishPoseBeforeTheWindowOpens()
         {
@@ -370,10 +361,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ComboIndex, Is.EqualTo(0));
         }
 
-        /// <remarks>
-        /// После последнего удара связки нажатие обязано начать новую, а не пропасть:
-        /// съеденный ввод читается как «игра не отвечает».
-        /// </remarks>
         [Test]
         public void TryStartBufferedAction_StartsNewComboAfterLastStrike()
         {
@@ -397,11 +384,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ComboIndex, Is.EqualTo(0));
         }
 
-        /// <remarks>
-        /// Рывок отменяет фиксацию и забывает связку: иначе после переката игрок получил бы
-        /// третий удар на ровном месте. Держать финальную позу приятно ровно до тех пор,
-        /// пока из неё можно уйти, поэтому фиксация рывком отменяется наравне с отходом.
-        /// </remarks>
+        /// <remarks>Иначе после переката игрок получил бы следующий удар связки на ровном месте.</remarks>
         [Test]
         public void Dodge_CancelsTheFinishPoseAndForgetsTheCombo()
         {
@@ -419,21 +402,9 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ComboIndex, Is.EqualTo(0));
         }
 
-        /// <summary>
-        /// Карта «когда нажал — что получил» для всей связки. Это и есть ощущение комбо
-        /// в числах.
-        /// </summary>
         /// <remarks>
-        /// Первый удар тестовой катаны длится 22 тика: замах 0-3, активная 4-5, отход 6-11,
-        /// фиксация 12-21. Окно продолжения открывается в тике 15. Проверяется три вещи:
-        ///
-        /// <list type="bullet">
-        /// <item>нажатие в начале удара не пропадает, а <b>ждёт</b> в буфере;</item>
-        /// <item>второй удар не начинается раньше окна — иначе финальная поза не видна,
-        /// удары налезают друг на друга и промежуток читается как слишком короткий;</item>
-        /// <item>нажатие в любой момент до конца фиксации продолжает связку, а не начинает
-        /// её заново.</item>
-        /// </list>
+        /// Первый удар тестовой катаны: замах 0-3, активная 4-5, отход 6-11, фиксация 12-21;
+        /// окно продолжения открывается в тике 15.
         /// </remarks>
         [Test]
         public void ComboTimeline_AcceptsEarlyAndLatePressesButNeverStartsBeforeTheWindow()
@@ -450,10 +421,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(SecondStrikeTick(22u), Is.EqualTo(uint.MaxValue), "Действие не кончилось вовремя");
         }
 
-        /// <summary>
-        /// Прогоняет связку с одним нажатием и возвращает тик, в котором начался второй удар.
-        /// <see cref="uint.MaxValue"/> означает «связка не продолжилась».
-        /// </summary>
+        /// <returns><see cref="uint.MaxValue"/>, если связка не продолжилась.</returns>
         private static uint SecondStrikeTick(uint pressTick)
         {
             MeleeWeaponDefinition katana = Katana();
@@ -509,7 +477,6 @@ namespace _Project.Code.Tests.Combat
             return uint.MaxValue;
         }
 
-        /// <summary>Состояние в фиксации первого удара: он доигран, но действие ещё идёт.</summary>
         private static PlayerSimulationState InFirstStrikeFinish(uint endsAtTick)
         {
             PlayerSimulationState state = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
@@ -522,7 +489,6 @@ namespace _Project.Code.Tests.Combat
             return state;
         }
 
-        /// <summary>Состояние сразу после того, как первый удар доиграл вместе с фиксацией.</summary>
         private static PlayerSimulationState AfterFirstStrike(uint endedAtTick)
         {
             PlayerSimulationState state = InFirstStrikeFinish(endedAtTick);
@@ -557,11 +523,6 @@ namespace _Project.Code.Tests.Combat
             return new ComboStrike(action, CONTINUE_WINDOW_TICKS);
         }
 
-        /// <remarks>
-        /// Зажатая кнопка продолжает связку сама, по той же логике, что зажатый прыжок
-        /// повторяется после касания земли: доиграл удар — пошёл следующий, пока держат.
-        /// Проверяется именно то, что нового нажатия для этого не требуется.
-        /// </remarks>
         [Test]
         public void HeldAttack_ContinuesTheComboWithoutANewPress()
         {
@@ -607,11 +568,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.ComboIndex, Is.EqualTo(1), "связка не продолжилась удержанием");
         }
 
-        /// <remarks>
-        /// Обратная половина того же правила. У лука то же удержание левой кнопки означает
-        /// натяжение, а не выстрел, поэтому продолжение по удержанию обязано работать только
-        /// у катаны — иначе лук начал бы стрелять сам.
-        /// </remarks>
+        /// <remarks>У лука то же удержание означает натяжение: продолжение по удержанию заставило бы его стрелять самого.</remarks>
         [Test]
         public void HeldAttack_StartsNothingOnItsOwn()
         {
@@ -641,9 +598,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Кнопка физически зажата ещё несколько тиков после клика. Удержание наполняет только
-        /// пустой буфер и только на текущий тик: полные двенадцать тиков в буфере дотянули бы
-        /// до окна продолжения связки, и одиночное нажатие проиграло бы два удара.
+        /// Кнопка зажата ещё несколько тиков после клика: полные двенадцать тиков удержания в буфере
+        /// дотянули бы до окна связки, и клик проиграл бы два удара.
         /// </remarks>
         [Test]
         public void ShortClick_PlaysExactlyOneStrike()
@@ -693,8 +649,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Прерывание ставит фазу <c>Stagger</c> и снимает действие, а гейт удара смотрел только
-        /// на действие: отбитый парированием атакующий бил снова следующим же тиком.
+        /// Прерывание ставит фазу <c>Stagger</c> и снимает действие: проверка, смотрящая только на действие,
+        /// дала бы отбитому парированием атакующему бить снова следующим же тиком.
         /// </remarks>
         [Test]
         public void StaggeredPlayer_StartsNoStrikeUntilTheStaggerEnds()
@@ -703,7 +659,7 @@ namespace _Project.Code.Tests.Combat
 
             MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = Staggered(STAGGER_ENDS_AT_TICK);
-            uint firstStrikeTick = FirstActionTick(state, katana, PlayerInputButtons.PrimaryAttack);
+            uint firstStrikeTick = FirstActionTickWhenPressedEveryTick(state, katana, PlayerInputButtons.PrimaryAttack);
 
             Assert.That(firstStrikeTick, Is.EqualTo(STAGGER_ENDS_AT_TICK), "удар начался посреди прерывания");
         }
@@ -716,7 +672,7 @@ namespace _Project.Code.Tests.Combat
             MeleeWeaponDefinition katana = CombatCatalogDefaults.CreateBaseline().MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = Staggered(STAGGER_ENDS_AT_TICK);
             state.EquippedWeaponId = (ushort)CombatActionId.Bow;
-            uint firstDrawTick = FirstActionTick(state, katana, PlayerInputButtons.PrimaryAttack);
+            uint firstDrawTick = FirstActionTickWhenPressedEveryTick(state, katana, PlayerInputButtons.PrimaryAttack);
 
             Assert.That(firstDrawTick, Is.EqualTo(STAGGER_ENDS_AT_TICK), "лук натянут посреди прерывания");
         }
@@ -772,8 +728,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(result.EquippedWeaponId, Is.EqualTo((ushort)CombatActionId.Bow));
         }
 
-        /// <summary>Жмёт кнопку каждый тик с десятого и возвращает тик, в котором действие началось.</summary>
-        private static uint FirstActionTick(PlayerSimulationState state, MeleeWeaponDefinition katana, PlayerInputButtons button)
+        private static uint FirstActionTickWhenPressedEveryTick(PlayerSimulationState state, MeleeWeaponDefinition katana, PlayerInputButtons button)
         {
             const uint FIRST_PRESS_TICK = 10u;
             const uint LAST_TICK = 40u;

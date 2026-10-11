@@ -32,7 +32,6 @@ namespace _Project.Code.Shared.Combat
         }
     }
 
-    /// <summary>Общая математика боевой камеры и её безопасного положения.</summary>
     public static class CombatCameraMath
     {
         public const byte MIDDLE_ZOOM = byte.MaxValue / 2;
@@ -47,7 +46,6 @@ namespace _Project.Code.Shared.Combat
         private const float MAX_DUCK = 3f;
         private const int DUCK_REFINE_STEPS = 4;
 
-        /// <summary>Строит желаемую камеру из серверных параметров и байта zoom.</summary>
         public static CombatCameraPose DesiredPose(float3 feet, float yaw, float pitch, byte zoom, CombatAimParams aim)
         {
             float distance = ZoomDistance(zoom, aim.MinZoom, aim.MaxZoom);
@@ -91,13 +89,11 @@ namespace _Project.Code.Shared.Combat
             return hasMinZoom ? distance / minZoom : 1f;
         }
 
-        /// <summary>Сокращает путь камеры до первой твёрдой клетки, не пуская её внутрь блока.</summary>
         public static CombatCameraPose ResolveCollision(IWorld world, CombatCameraPose desired, float collisionMargin)
         {
             return ResolveCollision(world, desired, collisionMargin, NO_PROBE);
         }
 
-        /// <summary>Сокращает путь камеры, проверяя не одну линию, а ещё четыре её сдвига в стороны.</summary>
         /// <remarks>
         /// У камеры есть ближняя плоскость, и склон рядом с линией «глаз — камера» в неё попадает, хотя
         /// линию не пересекает: сквозь него видно пустоту. Четыре параллельных луча грубее движения сферы,
@@ -139,7 +135,6 @@ namespace _Project.Code.Shared.Combat
             return new CombatAimRay(pose.Position, pose.Forward);
         }
 
-        /// <summary>Преобразует байт zoom в расстояние камеры.</summary>
         public static float ZoomDistance(byte zoom, float minimum, float maximum)
         {
             float normalized = NormalizedZoomOf(zoom);
@@ -147,7 +142,6 @@ namespace _Project.Code.Shared.Combat
             return math.lerp(minimum, maximum, normalized);
         }
 
-        /// <summary>Сдвигает zoom на расстояние и снова упаковывает его в сетевой байт.</summary>
         public static byte ZoomByteAfterDistanceDelta(byte zoom, float distanceDelta, CombatAimParams aim)
         {
             float minimum = math.min(aim.MinZoom, aim.MaxZoom);
@@ -172,10 +166,8 @@ namespace _Project.Code.Shared.Combat
         }
 
         /// <remarks>
-        /// Карниз или потолок над линией камеры не приближает её к игроку: камера опускается под него на той же
-        /// дистанции. Опускание — наименьшее, при котором путь от точки вращения свободен; ищется шагами и
-        /// уточняется делением пополам, чтобы камера опускалась плавно, а не ступеньками. Не помогает — путь
-        /// сокращается, как у стены.
+        /// Карниз или потолок не приближает камеру к игроку: она опускается под него на той же дистанции.
+        /// Наименьшее свободное опускание уточняется делением пополам, чтобы камера шла плавно, а не ступеньками.
         /// </remarks>
         private static bool TryDuckUnder(IWorld world, CombatCameraPose desired, float probeRadius, out CombatCameraPose ducked)
         {

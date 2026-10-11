@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Movement
 {
-    /// <summary>Исходное пересечение с блоком не превращает малый шаг в скачок к противоположной грани.</summary>
     [TestFixture]
     public sealed class EmbeddedMovementTests
     {

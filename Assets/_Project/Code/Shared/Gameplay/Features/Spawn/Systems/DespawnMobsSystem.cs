@@ -8,7 +8,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Spawn.Systems
 {
-    /// <summary>Убирает отлежавшие трупы и мобов за серверной областью выгрузки.</summary>
     /// <remarks>Текущее положение определяет выгрузку: преследователь продолжает занимать родное место вдали от лагеря.</remarks>
     public sealed class DespawnMobsSystem : IExecuteSystem
     {

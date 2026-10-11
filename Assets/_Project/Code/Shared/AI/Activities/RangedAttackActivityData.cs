@@ -5,11 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
-    /// <summary>Держит полосу дистанции для стрельбы, отходит лицом к врагу и сближается обычным ходом.</summary>
-    /// <remarks>
-    /// Через своих не стреляет: если ко всем точкам на теле врага на линии огня
-    /// стоит не-враг, шагает вбок лицом к врагу, прочь от мешающего, и стреляет, когда линия откроется.
-    /// </remarks>
     [Serializable]
     [InspectorNameForType("Ranged Attack", "Keep a distance band, retreat when the enemy comes close, and shoot a visible enemy.")]
     public sealed class RangedAttackActivityData : MobActivityData

@@ -15,7 +15,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Волколак прыгает, и прыжок, который разрешает ему путь, он действительно перелетает.</summary>
     [TestFixture]
     public sealed class MobJumpTests
     {

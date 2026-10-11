@@ -7,16 +7,9 @@ namespace _Project.Code.Shared.Navigation
 {
     /// <summary>Куда тело может пойти из клетки: шаг, ступень, сход, прыжок через разрыв, вскарабкивание.</summary>
     /// <remarks>
-    /// Проходимость читается теми же <see cref="VoxelBox.IsBlocked{TBlocks}"/> и <see cref="VoxelBox.IsSupported{TBlocks}"/>,
-    /// что у движения, и прямо из мира, без постоянного кэша: кэш пришлось бы сбрасывать на каждую правку блока.
-    /// По диагонали тело идёт, только если обе прямые соседние клетки свободны: иначе оно срезало бы угол
-    /// блока и упёрлось бы в него. Прыжок и вскарабкивание — только по прямой: так их проще проверить,
-    /// а диагональ складывается из двух ходов. Код работает и в задании Burst, поэтому без managed-массивов.
-    ///
-    /// Вода. Пловцу опора — и поверхность: клетка в верхнем блоке воды, когда над ним не вода. Туда сходят
-    /// с берега, по ней плывут шагом, а с неё всходят на берег на блок выше ступени — движение меряет ступень
-    /// от поверхности, а поверхность на блок выше ступней такой клетки. Клетка, где вода накрывает тело
-    /// с головой, закрыта всем, кроме пловца на поверхности: под водой не ходят и не ныряют.
+    /// Проходимость читается прямо из мира, без постоянного кэша: его пришлось бы сбрасывать на каждую правку
+    /// блока. Прыжок и вскарабкивание только по прямой: так их проще проверить, а диагональ складывается из двух
+    /// ходов. Код работает и в задании Burst, поэтому без managed-массивов.
     /// </remarks>
     public static class PathStepRules
     {
@@ -65,14 +58,12 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        /// <summary>Тело помещается в клетке и стоит на опоре.</summary>
         public static bool IsStandable<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
             where TBlocks : IBlockReader
         {
             return HasRoom(blocks, agent, cell) && IsSupported(blocks, agent, cell);
         }
 
-        /// <summary>Тело помещается в клетке, ни во что не упираясь.</summary>
         public static bool HasRoom<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
             where TBlocks : IBlockReader
         {
@@ -81,7 +72,7 @@ namespace _Project.Code.Shared.Navigation
             return VoxelBox.IsBlocked(blocks, feet, agent.Radius, agent.Height, out _, out _) == false;
         }
 
-        /// <summary>Под телом в клетке есть на что встать; пловцу — и поверхность воды.</summary>
+        /// <summary>Пловцу опора — и поверхность воды.</summary>
         public static bool IsSupported<TBlocks>(in TBlocks blocks, PathAgent agent, int3 cell)
             where TBlocks : IBlockReader
         {
@@ -103,7 +94,6 @@ namespace _Project.Code.Shared.Navigation
         }
 
         /// <summary>Начало и цель пловца под водой проецируются в верхний блок того же столба воды.</summary>
-        /// <remarks>Общий расчёт для детального поиска и графа: моб всплывает, а за нырнувшей целью плывёт по поверхности.</remarks>
         public static float3 SurfacePointFor<TBlocks>(in TBlocks blocks, PathAgent agent, float3 feet)
             where TBlocks : IBlockReader
         {
@@ -158,7 +148,6 @@ namespace _Project.Code.Shared.Navigation
             return cost >= 0f;
         }
 
-        /// <summary>Заполняет список всеми ходами из клетки.</summary>
         public static void FindSteps<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {
@@ -238,7 +227,6 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        /// <remarks>Прыжок на уступ быстрее вскарабкивания: если тело умеет оба и уступ в пределах прыжка — прыгает.</remarks>
         private static PathMove RiseMoveOf(PathAgent agent, int rise, int stepBlocks)
         {
             if (rise <= stepBlocks)
@@ -286,10 +274,7 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        /// <remarks>
-        /// Над разрывом тело должно пройти на блок выше ступней: дугу прыжка граф не считает, а дальность
-        /// у вида и так занижена. Посадка — ближайшая клетка на той же высоте.
-        /// </remarks>
+        /// <remarks>Посадка — ближайшая клетка на той же высоте.</remarks>
         private static void AddJumpIfClear<TBlocks>(ref PathCellFacts<TBlocks> cells, int3 from, int3 direction, NativeList<PathStep> steps)
             where TBlocks : struct, IBlockReader
         {

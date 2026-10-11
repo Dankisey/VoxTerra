@@ -5,14 +5,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Vox
 {
-    /// <summary>
-    /// Собирает байты файла <c>.vox</c> для тестов: заголовок, <c>MAIN</c> и его дети.
-    /// </summary>
-    /// <remarks>
-    /// Файл строится здесь, а не кладётся в репозиторий бинарником: только так видно,
-    /// какие именно байты проверяет тест. Двоичный ассет в тестах пришлось бы открывать
-    /// в MagicaVoxel, чтобы понять, что он вообще содержит.
-    /// </remarks>
+    /// <remarks>Файл строится кодом, а не лежит бинарником: видно, какие именно байты проверяет тест.</remarks>
     public static class VoxTestFile
     {
         public const int PALETTE_SIZE = 256;
@@ -87,10 +80,7 @@ namespace _Project.Code.Tests.Vox
             }
         }
 
-        /// <summary>
-        /// Пишет палитру так, как её пишет сам формат: запись <c>i</c> файла — это цвет
-        /// с индексом <c>i + 1</c>, поэтому нулевая запись массива в файл не попадает.
-        /// </summary>
+        /// <summary>Как в формате: запись <c>i</c> файла — цвет с индексом <c>i + 1</c>, нулевая запись массива в файл не попадает.</summary>
         private static void WritePalette(BinaryWriter writer, Color32[] palette)
         {
             const int BYTES_PER_COLOR = 4;

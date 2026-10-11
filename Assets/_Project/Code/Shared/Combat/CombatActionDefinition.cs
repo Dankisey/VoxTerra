@@ -5,21 +5,6 @@ using UnityEngine;
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Боевое действие: фазы и инструкции, которые срабатывают по ним.</summary>
-    /// <remarks>
-    /// <b>Удар оружия и способность — одно и то же.</b> У обоих есть замах, активная фаза и отход,
-    /// а что действие делает, решают инструкции: когда сработать, кого взять, какие эффекты
-    /// выпустить. Способность только добавляет сверху откат и заряды (<see cref="AbilityDefinition"/>),
-    /// удар оружия — место в связке (<see cref="ComboStrike"/>).
-    ///
-    /// <b>Кнопка управляет действием тремя списками правил</b> — на нажатие, удержание и отпускание.
-    /// По умолчанию нажатие начинает действие, а удержание и отпускание ничего не значат. С правилом
-    /// «копить заряд» замах заменяется натяжением без срока, и выводят из него правила отпускания.
-    ///
-    /// <b>Ноль у фазы — «фазы нет», но замах, активная фаза и отход всё равно занимают тик:</b>
-    /// фаза начинается со следующего тика после конца предыдущей, и машина фаз не умеет её пропустить.
-    /// Инструкция к фазе с нулём тиков не привязывается, это ловит валидатор. Фиксации с нулём
-    /// нет вовсе: действие кончается отходом.
-    /// </remarks>
     [CreateAssetMenu(fileName = "CombatAction", menuName = "CubePG/Combat/Combat Action")]
     public class CombatActionDefinition : CombatDefinition
     {
@@ -75,10 +60,7 @@ namespace _Project.Code.Shared.Combat
         public bool IsUsableInWater => _isUsableInWater;
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
-        /// <remarks>
-        /// Фазы и правила ввода задаются цепочкой <c>With…</c> (<see cref="CombatActionDefinitionExtensions"/>);
-        /// без неё нажатие начинает действие, а удержание и отпускание ничего не значат.
-        /// </remarks>
+        /// <remarks>Без правил ввода нажатие начинает действие, а удержание и отпускание ничего не значат.</remarks>
         public static CombatActionDefinition Create(ushort id, params ActionInstructionData[] instructions)
         {
             CombatActionDefinition definition = CreateInstance<CombatActionDefinition>();

@@ -13,7 +13,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Снаряды способностей живут по правилам стрелы: владелец показывает их сразу, сервер подтверждает.</summary>
     [TestFixture]
     public sealed class ProjectilePredictionTests
     {
@@ -59,7 +58,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        /// <summary>Нож, который владелец показал сразу, и серверный нож из той же команды выходят одинаково.</summary>
         /// <remarks>
         /// Курс, запомненный на нажатии, здесь нарочно другой, чем курс взгляда в тик броска:
         /// луч прицела обязан идти по взгляду этого тика и у сервера, и у владельца.
@@ -95,7 +93,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(serverKnife.projectile.PredictionKey, Is.EqualTo(ProjectilePredictionKey.OfAction(FIRST_ACTION, 0)));
         }
 
-        /// <summary>Два ножа одного игрока в полёте не делят ключ.</summary>
         /// <remarks>
         /// С общим ключом второй снаряд не показывался бы никому, а отмена первого
         /// не уходила бы, пока жив второй.
@@ -110,7 +107,7 @@ namespace _Project.Code.Tests.Combat
 
             uint secondTick = COMMAND_TICK + 1u;
             caster.ReplaceInput(ThrowCommand(secondTick));
-            SetThrowingAction(caster, secondTick, SECOND_ACTION);
+            SetThrowingActionActiveAt(caster, secondTick, SECOND_ACTION);
             SetTick(secondTick);
             _systems.Execute();
             _systems.Cleanup();
@@ -126,7 +123,6 @@ namespace _Project.Code.Tests.Combat
             Assert.That(keys, Does.Contain(ProjectilePredictionKey.OfAction(SECOND_ACTION, 0)));
         }
 
-        /// <summary>Нож из опоздавшей команды рождается в её тике и догоняется, как стрела.</summary>
         [Test]
         public void LateKnife_IsBornAtItsCommandTick_AndCaughtUp()
         {
@@ -173,13 +169,12 @@ namespace _Project.Code.Tests.Combat
             caster.AddCapsuleShape(CASTER_RADIUS, CASTER_HEIGHT);
             caster.AddAbilityLoadout(KNIFE_THROW_ID, 0, 0);
             caster.AddInput(command);
-            SetThrowingAction(caster, command.ClaimedTick, actionInstanceId);
+            SetThrowingActionActiveAt(caster, command.ClaimedTick, actionInstanceId);
 
             return caster;
         }
 
-        /// <summary>Бросок, чья активная фаза начинается ровно в тик этой команды.</summary>
-        private void SetThrowingAction(GameEntity caster, uint commandTick, uint actionInstanceId)
+        private void SetThrowingActionActiveAt(GameEntity caster, uint commandTick, uint actionInstanceId)
         {
             uint startedAtTick = commandTick - (uint)_knifeThrow.WindupTicks;
 
@@ -239,7 +234,6 @@ namespace _Project.Code.Tests.Combat
             return null;
         }
 
-        /// <summary>Выбор целей той инструкции броска, что выпускает нож.</summary>
         private CombatTargetingData KnifeThrowTargeting()
         {
             return _knifeThrow.Instructions[0].Targeting;

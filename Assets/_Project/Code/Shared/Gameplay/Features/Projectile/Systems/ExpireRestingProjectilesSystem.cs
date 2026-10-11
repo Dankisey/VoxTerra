@@ -6,7 +6,6 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems
 {
-    /// <summary>После защиты и здоровья завершает контакт, срок и лимит стрел на одном теле.</summary>
     public sealed class ExpireRestingProjectilesSystem : IExecuteSystem
     {
         private const int INITIAL_CAPACITY = 32;

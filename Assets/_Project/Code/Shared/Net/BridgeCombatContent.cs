@@ -4,16 +4,11 @@ using _Project.Code.Shared.Gameplay.PlayerSimulation;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Боевое содержимое, которое мост получил при связывании с сущностью.</summary>
-    /// <remarks>
-    /// До связывания отвечает значениями по умолчанию: каталог мосту приходит только
-    /// в <c>LinkEntity</c>, потому что <c>[Inject]</c> в объекты FishNet не срабатывает.
-    /// </remarks>
+    /// <remarks>До связывания отвечает значениями по умолчанию: каталог мосту приходит только в <c>LinkEntity</c>.</remarks>
     internal sealed class BridgeCombatContent
     {
         public static readonly BridgeCombatContent Unlinked = new BridgeCombatContent();
 
-        /// <summary>Без стата плавания тело плывёт как бежит: доля — множитель, и пустой множитель — единица.</summary>
         private const float FULL_SPEED_SHARE = 1f;
 
         private readonly CombatCatalog _catalog;
@@ -41,7 +36,7 @@ namespace _Project.Code.Shared.Net
 
         public CombatAimParams Aim { get; }
 
-        /// <summary>Доля скорости бега в воде до первого снимка: база стата из каталога.</summary>
+        /// <summary>До первого снимка — база стата из каталога.</summary>
         public float SwimSpeedShare { get; } = FULL_SPEED_SHARE;
 
         public DodgeDefinition Dodge => _dodge ?? DodgeDefinition.Default;
@@ -52,7 +47,7 @@ namespace _Project.Code.Shared.Net
             ? _catalog.Definitions.InputBufferTicks
             : CombatCatalogData.DEFAULT_INPUT_BUFFER_TICKS;
 
-        /// <summary>Настройки шага с текущими слотами: набор может измениться после связывания моста.</summary>
+        /// <remarks>Каждый раз заново: набор может измениться после связывания моста.</remarks>
         public PlayerCombatContent CreatePlayerContent(GameEntity entity, IAimTargetFilter aimTargets)
         {
             return new PlayerCombatContent(Dodge)
@@ -63,7 +58,6 @@ namespace _Project.Code.Shared.Net
                 .WithAimTargets(aimTargets);
         }
 
-        /// <summary>Способности сущности по её набору: сервер и клиент читают один каталог.</summary>
         public AbilitySlots AbilitiesOf(GameEntity entity)
         {
             bool hasLoadout = _catalog != null

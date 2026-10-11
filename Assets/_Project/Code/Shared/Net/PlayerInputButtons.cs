@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.Net
         AbilityThree = 1 << 4,
         SwitchWeapon = 1 << 5,
 
-        /// <summary>Нырок: удерживаемая, пловца тянет вниз.</summary>
+        /// <summary>Удерживаемая.</summary>
         SwimDown = 1 << 6
     }
 }

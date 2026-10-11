@@ -15,7 +15,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Отражённая стрела показывает искры, но не толкает и не замораживает стрелка.</summary>
     [TestFixture]
     public sealed class ParrySparkPresentationTests
     {

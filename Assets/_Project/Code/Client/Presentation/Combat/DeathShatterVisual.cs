@@ -4,7 +4,6 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Рассыпание тела на кубики при смерти: размер и число кубиков, разлёт, отскок и угасание.</summary>
-    /// <remarks>Числа подбираются глазами; в симуляцию и хэш боевого контента они не входят.</remarks>
     [Serializable]
     public sealed class DeathShatterVisual
     {

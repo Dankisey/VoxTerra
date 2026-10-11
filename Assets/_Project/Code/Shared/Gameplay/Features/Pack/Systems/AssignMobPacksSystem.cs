@@ -6,7 +6,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Pack.Systems
 {
-    /// <summary>Объединяет совместимых соседей и разделяет удалившихся; единственный владелец состава стаи.</summary>
     /// <remarks>Старые сущности стаи остаются до Cleanup: RegisterPackTargetsSystem ещё читает их исходную память.</remarks>
     public sealed class AssignMobPacksSystem : IExecuteSystem, ICleanupSystem
     {

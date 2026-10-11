@@ -41,9 +41,6 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        /// <remarks>
-        /// Стрела летит прямо в точку прицела, без поправки на дальность, поэтому лук смотрит почти по взгляду.
-        /// </remarks>
         [Test]
         public void OpenSkyShot_KeepsTheBowAlongTheLook()
         {
@@ -125,7 +122,6 @@ namespace _Project.Code.Tests.Combat
             return null;
         }
 
-        /// <summary>Сплошная стена поперёк взгляда на заданном расстоянии вперёд.</summary>
         private sealed class WallWorld : IWorld
         {
             private readonly float _distance;

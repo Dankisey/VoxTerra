@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Подтягивание на уступ: проверка, что наверху есть место, и запуск перехода на него.</summary>
     /// <remarks>
     /// Тело сначала поднимается на высоту уступа над своим местом, потом переходит вперёд на него —
     /// так оно не задевает край. Сам путь ведёт <see cref="ClimbTransition"/>.

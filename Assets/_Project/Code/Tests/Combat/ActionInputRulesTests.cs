@@ -10,7 +10,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Правила нажатия, удержания и отпускания боевого действия, собранного из данных.</summary>
     /// <remarks>
     /// Действия здесь свои, а не лук и катана из каталога: правило обязано работать на любых числах,
     /// а не только на тех, под которые его писали.
@@ -164,10 +163,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(ActionTriggerClock.FiresAt(trigger, _charged, released, releaseTick + 1u), Is.False, "сработало после отпускания");
         }
 
-        /// <remarks>
-        /// Фазы после отпускания отсчитываются от него, и расчёт обязан совпасть с тем, что делает
-        /// машина фаз: иначе инструкция отхода сработала бы в тик, когда действие в другой фазе.
-        /// </remarks>
+        /// <remarks>Иначе инструкция отхода сработала бы в тик, когда машина фаз держит действие в другой фазе.</remarks>
         [Test]
         public void RecoveryAfterRelease_StartsWhereTheMachineStartsIt()
         {

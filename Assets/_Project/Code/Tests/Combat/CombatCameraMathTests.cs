@@ -28,10 +28,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Кадр задаётся углом, а не метрами: при постоянном смещении персонаж, стоящий
-        /// на четверти ширины экрана вблизи, на дальнем зуме уезжает почти в центр. Поэтому
-        /// смещение растёт вместе с расстоянием, и отношение «вбок к назад» обязано быть
-        /// одинаковым на любом зуме — именно оно и есть угол, под которым персонаж виден.
+        /// Кадр задаётся углом, а не метрами: при постоянном смещении персонаж с четверти ширины экрана
+        /// на дальнем зуме уехал бы почти в центр.
         /// </remarks>
         [Test]
         public void DesiredPose_KeepsTheSameFramingAtEveryZoom()
@@ -39,9 +37,9 @@ namespace _Project.Code.Tests.Combat
             CombatAimParams aim = CombatAimParams.Default;
             float3 feet = float3.zero;
 
-            float near = FramingOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, byte.MinValue, aim));
-            float middle = FramingOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, CombatCameraMath.MIDDLE_ZOOM, aim));
-            float far = FramingOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, byte.MaxValue, aim));
+            float near = SideOffsetPerMetreBackOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, byte.MinValue, aim));
+            float middle = SideOffsetPerMetreBackOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, CombatCameraMath.MIDDLE_ZOOM, aim));
+            float far = SideOffsetPerMetreBackOf(CombatCameraMath.DesiredPose(feet, 0f, 0f, byte.MaxValue, aim));
 
             Assert.AreEqual(aim.ShoulderOffset.x / aim.MinZoom, near, TOLERANCE);
             Assert.AreEqual(near, middle, TOLERANCE);
@@ -55,8 +53,7 @@ namespace _Project.Code.Tests.Combat
             Assert.AreEqual(3f, CombatCameraMath.ShoulderScale(6f, 2f), TOLERANCE);
         }
 
-        /// <summary>Насколько камера ушла вбок на каждый метр отхода назад.</summary>
-        private static float FramingOf(CombatCameraPose pose)
+        private static float SideOffsetPerMetreBackOf(CombatCameraPose pose)
         {
             return pose.Position.x / (pose.Pivot.z - pose.Position.z);
         }

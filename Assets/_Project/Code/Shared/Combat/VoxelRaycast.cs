@@ -9,7 +9,6 @@ namespace _Project.Code.Shared.Combat
         private const float DIRECTION_EPSILON = 0.000001f;
         private const float INFINITY = float.PositiveInfinity;
 
-        /// <summary>Находит расстояние до первой твёрдой клетки в пределах луча.</summary>
         public static bool TryFirstSolid(IWorld world, float3 origin, float3 direction, float maxDistance, out float distance)
         {
             return TryFirstSolid(world, origin, direction, maxDistance, out distance, out _);

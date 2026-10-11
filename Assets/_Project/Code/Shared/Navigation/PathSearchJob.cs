@@ -8,17 +8,6 @@ namespace _Project.Code.Shared.Navigation
 {
     /// <summary>Один поиск пути A* по клеткам вокселей — задание Burst.</summary>
     /// <remarks>
-    /// Оценка остатка — расстояние по прямой: цена каждого хода не меньше его длины, поэтому найденный путь
-    /// самый дешёвый. Предел клеток нужен для цели, до которой пути нет: без него поиск обошёл бы всю
-    /// достижимую область. Не дойдя, поиск отдаёт путь к просмотренной клетке, ближайшей к цели.
-    ///
-    /// След вожака: если задан, поиск кончается на первой клетке чужого пути к той же цели, и дальше путь
-    /// идёт по нему. Стая, бегущая в одну точку, считает один длинный путь и несколько коротких; путь
-    /// последователя бывает чуть длиннее лучшего, и для зверей это даже естественнее.
-    ///
-    /// Перед подробным поиском спрашивается граф связности (<see cref="PathCorridorSearch"/>): он отвечает,
-    /// есть ли путь, и даёт коридор, вдоль которого подробный поиск тянется даже на малом пределе клеток.
-    ///
     /// Каждое задание пишет только в свои контейнеры, а мир и чужой след только читает: задания одного
     /// тика идут параллельно, и порядок их выполнения на результат не влияет.
     /// </remarks>
@@ -302,9 +291,8 @@ namespace _Project.Code.Shared.Navigation
         }
 
         /// <remarks>
-        /// Летящее выше своей колонки тело не снижается до её высоты над опорой: иначе новый путь посреди подъёма к уступу
-        /// начинается со спуска, и мышь при частых поисках снова и снова теряет набранную высоту.
-        /// Ход от старта до этой точки — горизонталь на высоте старта, её проверил поиск опоры старта.
+        /// Летящее выше своей колонки тело не снижается до её высоты над опорой. Ход от старта до этой точки —
+        /// горизонталь на высоте старта, её уже проверил поиск опоры старта.
         /// </remarks>
         private float3 StartColumnFeetOf(int3 start)
         {
@@ -378,10 +366,6 @@ namespace _Project.Code.Shared.Navigation
             return true;
         }
 
-        /// <remarks>
-        /// Граф знает путь — подробный поиск идёт по коридору. Граф знает, что пути нет, — поиск ведёт
-        /// к ближайшей достижимой области и не обходит всю округу. Граф не знает — поиск как без графа.
-        /// </remarks>
         private void AskGraph(ref PathCellFacts<ChunkBlockReader> cells, ref int3 goal, ref PathEstimate estimate, ref PathSearchSummary summary)
         {
             PathGraphAnswer answer = CorridorSearch.Find(
@@ -628,7 +612,6 @@ namespace _Project.Code.Shared.Navigation
             return false;
         }
 
-        /// <remarks>Ближе к цели — меньше остаток; при равном остатке дешевле дорога до клетки.</remarks>
         private static bool IsCloserToGoal(PathSearchNode candidate, PathSearchNode closest)
         {
             if (candidate.Estimate != closest.Estimate)
@@ -637,7 +620,6 @@ namespace _Project.Code.Shared.Navigation
             return candidate.Cost < closest.Cost;
         }
 
-        /// <remarks>Эталонная область может быть связна через щель, в которую тело не помещается: частичный путь выбирает только реально посещённую клетку.</remarks>
         private bool IsCloserToOriginalGoal(PathSearchNode candidate, PathSearchNode closest)
         {
             float3 candidateFeet = PathFootprint.FeetOf(candidate.Cell, Query.Agent.Width);

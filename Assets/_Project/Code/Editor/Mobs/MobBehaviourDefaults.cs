@@ -53,10 +53,6 @@ namespace _Project.Code.Editor.Mobs
         /// <summary>Дальше этого враг уходит из атаки обратно в погоню. Больше досягаемости — иначе существо дёргалось бы на границе.</summary>
         private const float LEAVE_ATTACK_DISTANCE = 3f;
 
-        /// <summary>
-        /// Волколак: стоит и бродит у дома, гонится за замеченным, кусает в упор; к недостижимому ищет путь 20 с
-        /// и сдаётся; за пределом привязки уходит домой.
-        /// </summary>
         /// <summary>Статус-щит дороги домой из боевого каталога или <c>null</c>, если каталог собран без него.</summary>
         public static StatusDefinition FindReturnHomeShield(CombatCatalogData definitions)
         {
@@ -69,7 +65,10 @@ namespace _Project.Code.Editor.Mobs
             return null;
         }
 
-        /// <param name="returnHomeShield">Неуязвимость на дороге домой — статус боевого каталога.</param>
+        /// <summary>
+        /// Волколак: стоит и бродит у дома, гонится за замеченным, кусает в упор; к недостижимому ищет путь 20 с
+        /// и сдаётся; за пределом привязки уходит домой.
+        /// </summary>
         public static MobBehaviourDefinition CreateWolf(StatusDefinition returnHomeShield)
         {
             return MobBehaviourDefinition.Create(

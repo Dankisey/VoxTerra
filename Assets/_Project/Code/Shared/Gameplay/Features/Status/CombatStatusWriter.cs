@@ -2,7 +2,6 @@ using _Project.Code.Shared.Combat;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status
 {
-    /// <summary>Записывает изменённый набор статусов и помечает статы на пересчёт.</summary>
     /// <remarks>
     /// Модификаторы статов выводятся из статусов, поэтому любое изменение набора обязано поднять
     /// <c>CombatStatsDirty</c>. Забытый флаг выглядит как модификатор, пропавший или застрявший

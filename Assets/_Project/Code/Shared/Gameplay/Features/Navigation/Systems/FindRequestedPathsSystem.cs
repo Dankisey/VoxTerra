@@ -6,11 +6,9 @@ using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
 {
-    /// <summary>Ищет пути по запросам, не больше заданного числа за тик; остальные запросы ждут.</summary>
     /// <remarks>
     /// Порядок — сначала старшие запросы, при равном тике по <c>NetworkId</c>: от него зависит, кто ждёт,
-    /// а порядок создания Entitas для этого не годится. Сам поиск — сервис <see cref="ParallelPathfinder"/>:
-    /// параллельные задания и общий след стаи — его забота, система только выбирает запросы и пишет итог.
+    /// а порядок создания Entitas для этого не годится.
     /// </remarks>
     public sealed class FindRequestedPathsSystem : IExecuteSystem
     {

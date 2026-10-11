@@ -6,11 +6,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Net
 {
-    /// <summary>Полный снимок предсказываемого состояния игрока для server reconcile.</summary>
-    /// <remarks>
-    /// Едет только владельцу. Поле, которого нет в компонентах сущности, здесь бесполезно:
-    /// мост собирает состояние из компонентов каждый тик (<see cref="PlayerEntityStateCopier"/>).
-    /// </remarks>
+    /// <summary>Едет только владельцу.</summary>
     public struct PlayerReconcileSnapshot : IReconcileData
     {
         public uint Tick;
@@ -119,7 +115,6 @@ namespace _Project.Code.Shared.Net
             Glide = state.Glide;
         }
 
-        /// <summary>Восстанавливает ровно то состояние, от которого считается следующий тик.</summary>
         public PlayerSimulationState ToState()
         {
             return new PlayerSimulationState
@@ -176,7 +171,6 @@ namespace _Project.Code.Shared.Net
             Tick = value;
         }
 
-        /// <summary>Освобождать нечего: внутри только числа.</summary>
         public void Dispose()
         {
         }

@@ -148,7 +148,7 @@ namespace _Project.Code.Shared.Navigation
             return VoxelBox.IsBlocked(airBlocks, bottom, agent.Radius, agent.Height + groundClearance, out _, out _) == false;
         }
 
-        /// <summary>Свободен ли вертикальный ход полной формы от ступней до заданной высоты, с зазором над землёй и водой.</summary>
+        /// <summary>С зазором над землёй и водой.</summary>
         public static bool HasVerticalRoom<TBlocks>(in TBlocks blocks, float3 feet, float toHeight, float radius, float height, float groundClearance)
             where TBlocks : IBlockReader
         {
@@ -263,9 +263,7 @@ namespace _Project.Code.Shared.Navigation
             float3 feet = SurfaceFeetOf(from, query);
             FlightNavigationSettings settings = query.FlightNavigation;
 
-            // Любое верхнее ребро сперва поднимается в этой колонке. Проверяем общий подъём
-            // один раз, чтобы восемь соседей не читали поверхности над перекрывающей крышей.
-            // Целые уровни сохраняют последний допустимый уступ даже перед низким потолком.
+            // Общий подъём проверяется один раз, чтобы восемь соседей не читали поверхности над перекрывающей крышей.
             for (int rise = 1; rise <= settings.SurfaceRiseBlocks; rise++)
             {
                 float3 next = feet + new float3(0f, 1f, 0f);

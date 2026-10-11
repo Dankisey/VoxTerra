@@ -56,7 +56,6 @@ namespace _Project.Code.Editor.Creatures
         /// <summary>Круп — хвост не считается: он не физичный и может задевать уступ.</summary>
         private const float BODY_BACK = -0.75f;
 
-        /// <summary>Полуширина торса в плечах.</summary>
         private const float BODY_HALF_WIDTH = 0.3125f;
 
         /// <summary>Тонировка глаз ярче белого: материал без свечения, и так глаза горят и в тени.</summary>
@@ -71,10 +70,8 @@ namespace _Project.Code.Editor.Creatures
         private const float BOUND_BODY_WAVE_DEGREES = 8f;
         private const float GAIT_SWITCH_MARGIN = 0.3f;
 
-        /// <summary>Фазы отрыва: в начале цикла и в его середине.</summary>
-        private const float FIRST_HALF = 0f;
-
-        private const float SECOND_HALF = 0.5f;
+        private const float LIFT_AT_CYCLE_START = 0f;
+        private const float LIFT_AT_CYCLE_MIDDLE = 0.5f;
 
         [MenuItem("CubePG/Creatures/Build Werewolf Content")]
         public static void Build()
@@ -223,8 +220,8 @@ namespace _Project.Code.Editor.Creatures
         /// <remarks>Ноги по порядку конечностей арматуры: передняя левая, передняя правая, задняя левая, задняя правая.</remarks>
         private static GaitSet DefaultGaits()
         {
-            Gait trot = new Gait(TROT_NAME, TROT_MIN_SPEED, GAIT_SWING_SHARE, GAIT_MAX_LEGS_IN_AIR, FIRST_HALF, SECOND_HALF, SECOND_HALF, FIRST_HALF);
-            Gait bound = new Gait(BOUND_NAME, BOUND_MIN_SPEED, GAIT_SWING_SHARE, GAIT_MAX_LEGS_IN_AIR, FIRST_HALF, FIRST_HALF, SECOND_HALF, SECOND_HALF)
+            Gait trot = new Gait(TROT_NAME, TROT_MIN_SPEED, GAIT_SWING_SHARE, GAIT_MAX_LEGS_IN_AIR, LIFT_AT_CYCLE_START, LIFT_AT_CYCLE_MIDDLE, LIFT_AT_CYCLE_MIDDLE, LIFT_AT_CYCLE_START);
+            Gait bound = new Gait(BOUND_NAME, BOUND_MIN_SPEED, GAIT_SWING_SHARE, GAIT_MAX_LEGS_IN_AIR, LIFT_AT_CYCLE_START, LIFT_AT_CYCLE_START, LIFT_AT_CYCLE_MIDDLE, LIFT_AT_CYCLE_MIDDLE)
                 .WithBodyWaveDegrees(BOUND_BODY_WAVE_DEGREES);
 
             return new GaitSet(GAIT_SWITCH_MARGIN, trot, bound);

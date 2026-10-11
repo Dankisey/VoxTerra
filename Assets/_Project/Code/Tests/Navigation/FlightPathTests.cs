@@ -7,7 +7,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.Navigation
 {
-    /// <summary>Воздушный запрос проходит без опоры, но всей формой и только через известный свободный мир.</summary>
     [TestFixture]
     public sealed class FlightPathTests
     {

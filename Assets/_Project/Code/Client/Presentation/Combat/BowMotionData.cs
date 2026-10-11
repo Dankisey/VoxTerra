@@ -5,8 +5,8 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Весь выстрел: натяжение, удержание, выпуск и отход.</summary>
     /// <remarks>
-    /// Фазы и их длительности — симуляции, здесь только рисунок. Удержание длится, пока игрок
-    /// держит кнопку, поэтому его фаза — не путь из точки в точку, а дыхание вокруг полного натяга.
+    /// Удержание длится, пока игрок держит кнопку, поэтому его фаза — не путь из точки в точку, а дыхание
+    /// вокруг полного натяга.
     /// </remarks>
     [Serializable]
     public sealed class BowMotionData
@@ -45,7 +45,7 @@ namespace _Project.Code.Client.Presentation.Combat
         public BowPhaseMotion Release => _release;
         public BowPhaseMotion Recovery => _recovery;
 
-        /// <summary>Задан ли рисунок. Пустой блок в инспекторе означает «рисовать нечем».</summary>
+        /// <summary>Пустой блок в инспекторе означает «рисовать нечем».</summary>
         public bool IsFilled
         {
             get

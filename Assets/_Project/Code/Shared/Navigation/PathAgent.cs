@@ -45,10 +45,9 @@ namespace _Project.Code.Shared.Navigation
 
         public bool CanJumpUp => JumpUpBlocks > StepBlocks;
 
-        /// <summary>Самый высокий подъём, доступный телу: ступенью, вскарабкиванием или прыжком.</summary>
         public int HighestRise => math.max(StepBlocks, math.max(CanClimb ? ClimbBlocks : 0, CanJumpUp ? JumpUpBlocks : 0));
 
-        /// <summary>Те же габариты, способности и цены: путь одного годится другому.</summary>
+        /// <summary>Путь одного годится другому.</summary>
         public bool Equals(PathAgent other)
         {
             return Radius == other.Radius

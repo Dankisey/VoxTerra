@@ -3,7 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Намерение, скорость, перемещение, контакт с землёй и водой — в этом порядке.</summary>
     /// <remarks>
     /// Сразу после оси времени и до боя. <c>MoveSpeed</c> берётся от статов прошлого тика — сознательно.
     /// Лазание моба до обычного движения: активный хват забирает его шаг, освобождённое тело сразу падает.

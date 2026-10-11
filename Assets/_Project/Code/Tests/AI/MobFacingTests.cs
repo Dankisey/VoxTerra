@@ -8,7 +8,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Существо сохраняет близкого врага в поле зрения при отходе и остановке.</summary>
     [TestFixture]
     public sealed class MobFacingTests
     {

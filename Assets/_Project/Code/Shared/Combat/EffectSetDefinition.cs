@@ -8,7 +8,6 @@ namespace _Project.Code.Shared.Combat
     /// <remarks>
     /// Нужен там, где эффекты срабатывают позже и не там, где их задали: состояние на сущности
     /// хранит только номер набора, как номер статуса, и по нему находит эффекты в каталоге.
-    /// Первый пользователь — ответ парирования: окно помнит номер ответа, кто бы его ни открыл.
     /// </remarks>
     [CreateAssetMenu(fileName = "EffectSet", menuName = "CubePG/Combat/Effect Set")]
     public sealed class EffectSetDefinition : CombatDefinition

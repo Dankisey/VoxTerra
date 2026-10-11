@@ -24,7 +24,6 @@ namespace _Project.Code.Client.Presentation.Mobs
         public bool IsValid => _weapons != null && _bow != null && _scale > 0f
             && _weapons.TryGetWeapon(_bow.Id, out WeaponVisual _);
 
-        /// <summary>Задаёт ссылки и масштаб только при авторинге.</summary>
         public void ApplyForAuthoring(WeaponVisualCatalog weapons, BowWeaponDefinition bow, float scale)
         {
             _weapons = weapons;

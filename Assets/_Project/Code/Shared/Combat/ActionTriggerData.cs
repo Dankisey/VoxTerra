@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Фаза боевого действия, к которой привязан триггер инструкции.</summary>
     /// <remarks>
     /// Свой список, а не <see cref="CombatActionPhase"/>: у боевого действия ровно четыре фазы,
     /// а натяжение, рывок и смерть в выборе инспектора означали бы инструкцию, которая не
@@ -17,7 +16,6 @@ namespace _Project.Code.Shared.Combat
         Finish = (byte)CombatActionPhase.Finish
     }
 
-    /// <summary>Когда срабатывает инструкция боевого действия.</summary>
     /// <remarks>
     /// Момент считается из фаз definition (<see cref="ActionTriggerClock"/>), а не ловится по
     /// текущей фазе: фаза длиной в тик сменяется в том же шаге, в котором завелась.
@@ -85,7 +83,7 @@ namespace _Project.Code.Shared.Combat
     /// <summary>Один раз за запуск действия: в тик, когда случилось событие, и только пока действие идёт.</summary>
     /// <remarks>
     /// Момент не выводится из фаз — его решает то, что произошло, поэтому <see cref="ActionTriggerClock"/>
-    /// про такой триггер не знает. Решает событие сервер, и владелец его не предсказывает.
+    /// про такой триггер не знает.
     /// </remarks>
     [Serializable]
     public sealed class EventActionTriggerData : ActionTriggerData

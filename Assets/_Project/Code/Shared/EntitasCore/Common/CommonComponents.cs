@@ -6,25 +6,22 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.EntitasCore.Common
 {
-    /// <summary>Стабильный идентификатор сетевой сущности; выдаёт только сервер.</summary>
-    /// <remarks>
-    /// По нему сортируют системы, зависящие от порядка обхода. <c>creationIndex</c> не годится:
-    /// он локален для контекста и у сервера с клиентом разный.
-    /// </remarks>
     [Game]
     public sealed class NetworkIdComponent : IComponent
     {
         [PrimaryEntityIndex] public uint Value;
     }
 
-    /// <remarks>В состоянии, а не в поле сервиса: счётчик сохраняется вместе с сущностями мира.</remarks>
+    /// <remarks>
+    /// В состоянии, а не в поле сервиса: счётчик сохраняется вместе с сущностями мира, и после загрузки
+    /// не выдаст занятые номера.
+    /// </remarks>
     [Game, Unique]
     public sealed class NextNetworkIdComponent : IComponent
     {
         public uint Value;
     }
 
-    /// <summary><c>ClientId</c> FishNet соединения-владельца; по нему сервер находит сущность игрока.</summary>
     [Game]
     public sealed class OwnerConnectionIdComponent : IComponent
     {
@@ -44,10 +41,7 @@ namespace _Project.Code.Shared.EntitasCore.Common
     }
 
     /// <summary>Курс корпуса в радианах без свёртки в один оборот.</summary>
-    /// <remarks>
-    /// Кватернион не отличает «влево на 200°» от «вправо на 160°», а корпус, довернувшийся
-    /// не в ту сторону, выглядит сломанным. Поэтому курс хранится числом, а кватернион выводится из него.
-    /// </remarks>
+    /// <remarks>Кватернион не отличает «влево на 200°» от «вправо на 160°», поэтому курс хранится числом.</remarks>
     [Game]
     public sealed class BodyYawComponent : IComponent
     {
@@ -68,14 +62,12 @@ namespace _Project.Code.Shared.EntitasCore.Common
         public float3 Value;
     }
 
-    /// <summary>Стартовая вертикальная скорость прыжка.</summary>
     [Game]
     public sealed class JumpSpeedComponent : IComponent
     {
         public float Value;
     }
 
-    /// <remarks>Клавиатура, пакет владельца или переигрываемая история — симуляция не знает, откуда ввод.</remarks>
     [Game]
     public sealed class InputComponent : IComponent
     {
@@ -87,7 +79,7 @@ namespace _Project.Code.Shared.EntitasCore.Common
     {
     }
 
-    /// <summary>Запрос прыжка на самом исполнителе; снимается после попытки исполнения.</summary>
+    /// <summary>Снимается после попытки исполнения.</summary>
     [Game]
     public sealed class JumpSelfRequestComponent : IComponent
     {
@@ -108,7 +100,7 @@ namespace _Project.Code.Shared.EntitasCore.Common
         public AppearanceSet Value;
     }
 
-    /// <summary>Игрок этого клиента. На сервере такой сущности нет.</summary>
+    /// <summary>На сервере такой сущности нет.</summary>
     [Game]
     public sealed class LocalPlayerComponent : IComponent
     {
@@ -124,7 +116,7 @@ namespace _Project.Code.Shared.EntitasCore.Common
     {
     }
 
-    /// <summary>Клиентское зеркало серверной сущности: состояние только читается.</summary>
+    /// <summary>Состояние зеркала только читается.</summary>
     [Game]
     public sealed class ClientMirrorComponent : IComponent
     {

@@ -6,21 +6,10 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
     /// <summary>Куда целится стрелок: точка под перекрестием команды.</summary>
-    /// <remarks>
-    /// <b>Точка прицела игрока — луч из середины камеры</b>: камера стоит у плеча
-    /// и выше руки, и «лететь туда, куда смотрит камера» означало бы промах на её смещение.
-    ///
-    /// Любой снаряд вылетает прямо в точку прицела (<see cref="ProjectileLaunch"/>) и первые метры летит прямо
-    /// (<see cref="ProjectileFall"/>). Навес и упреждение нужны тому, кто сам выбирает точку, — прицелу существа
-    /// (<see cref="ProjectileArcAim"/>, <see cref="ProjectileLeadAim"/>).
-    /// </remarks>
     public static class ProjectileAim
     {
         /// <summary>Точка под перекрестием этой команды: присланная клиентом или первый блок.</summary>
-        /// <remarks>
-        /// Одна на стрелу владельца, серверную и позу лука: все зовут её с одной и той же командой, поэтому
-        /// и точка у них одна. Как её проверяют — <see cref="ClaimedAimPoint"/>.
-        /// </remarks>
+        /// <remarks>Одна на стрелу владельца, серверную и позу лука: все зовут её с одной и той же командой.</remarks>
         public static float3 PointOf(
             IWorld world,
             CombatAimParams aim,

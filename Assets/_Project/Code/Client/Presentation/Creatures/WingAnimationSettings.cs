@@ -4,9 +4,8 @@ namespace _Project.Code.Client.Presentation.Creatures
 {
     /// <summary>Как машут крылья и как держатся корпус и лапы в полёте. Одна часть настроек вида, рядом с ногами.</summary>
     /// <remarks>
-    /// Взмах перепончатого крыла, а не птичьего: вниз оно идёт расправленным и глубоко, вверх — сложенным
-    /// в локте и запястье, с кистью, подвёрнутой к телу. Углы отсчитываются от позы покоя, в которой
-    /// крыло расправлено горизонтально. Кости крыла идут от тела: плечо, предплечье, кисть.
+    /// Углы отсчитываются от позы покоя, в которой крыло расправлено горизонтально. Кости крыла идут от тела:
+    /// плечо, предплечье, кисть.
     /// </remarks>
     [CreateAssetMenu(fileName = "WingAnimationSettings", menuName = "CubePG/Creatures/Wing Animation Settings")]
     public sealed class WingAnimationSettings : ScriptableObject

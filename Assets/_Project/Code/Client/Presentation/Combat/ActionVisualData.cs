@@ -5,15 +5,14 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Что показывает визуальная инструкция действия, когда срабатывает её триггер.</summary>
     /// <remarks>
-    /// Список видов растёт по нужде, выбор — в инспекторе. Каждый вид — свой класс, а не один
-    /// класс с необязательными полями: у префаба и у вспышки кубиков общего только место на теле.
+    /// Каждый вид — свой класс, а не один класс с необязательными полями: у префаба и у вспышки кубиков
+    /// общего только место на теле.
     /// </remarks>
     [Serializable]
     public abstract class ActionVisualData
     {
     }
 
-    /// <summary>Префаб в точке кости, на заданное время.</summary>
     [Serializable]
     public sealed class PrefabActionVisualData : ActionVisualData
     {
@@ -45,7 +44,6 @@ namespace _Project.Code.Client.Presentation.Combat
         public float LifetimeSeconds => _lifetimeSeconds;
     }
 
-    /// <summary>Вспышка кубиков в точке кости — та же, что сыплет удавшееся парирование.</summary>
     [Serializable]
     public sealed class VoxelBurstActionVisualData : ActionVisualData
     {

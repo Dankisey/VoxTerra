@@ -3,11 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
-    /// <summary>Числа планера игрока. Сервер и клиент читают один ассет.</summary>
-    /// <remarks>
-    /// Модель энергии: скорость вдоль пути меняется на высоту и обратно, поверх пути тело снижается всегда.
-    /// Углы — в градусах для инспектора; шаг переводит их в радианы.
-    /// </remarks>
+    /// <remarks>Углы — в градусах для инспектора; шаг переводит их в радианы.</remarks>
     [CreateAssetMenu(fileName = "GlideSettings", menuName = "CubePG/Glide Settings")]
     public sealed class GlideSettings : ScriptableObject
     {

@@ -3,12 +3,6 @@ using System.Collections.Generic;
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Проверяет целостность симуляционного контента до старта сетевой сессии.</summary>
-    /// <remarks>
-    /// Здесь только порядок проверок и общие таблицы каталога. Проверки определений разложены
-    /// по исполнителям: <see cref="CombatDefinitionsValidator"/>, <see cref="CombatActionValidator"/>, <see cref="CombatWeaponValidator"/>,
-    /// <see cref="CombatEffectsValidator"/>, <see cref="LastingEffectsValidator"/>, <see cref="CombatRuntimeCapacityValidator"/>
-    /// и <see cref="CombatStatusCycleValidator"/>.
-    /// </remarks>
     public static class CombatCatalogValidator
     {
         private const ushort RESERVED_ID = 0;
@@ -59,10 +53,8 @@ namespace _Project.Code.Shared.Combat
         }
 
         /// <remarks>
-        /// Номера способностей и оружия проверяются на повторы тем же проходом, но в контекст
-        /// не попадают: внутри каталога на них не ссылается ни одно определение. Номера ударов
-        /// и способностей делят одно пространство — состояние действия находит любое из них одним
-        /// поиском, — поэтому повтор между списками тоже ошибка.
+        /// Номера способностей и оружия в контекст не попадают: на них не ссылается ни одно определение.
+        /// Номера ударов и способностей делят одно пространство, поэтому повтор между списками тоже ошибка.
         /// </remarks>
         private static CombatCatalogKnownIds CollectKnownIds(CombatCatalogData data, List<string> errors)
         {

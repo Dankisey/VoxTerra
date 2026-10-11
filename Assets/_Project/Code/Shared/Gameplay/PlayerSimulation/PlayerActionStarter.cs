@@ -201,7 +201,6 @@ namespace _Project.Code.Shared.Gameplay.PlayerSimulation
             return PlayerInputBufferFiller.Clear(state);
         }
 
-        /// <summary>Пускает ли место, где стоит игрок, это действие: в воде — только годное для воды.</summary>
         private static bool CanStartHere(PlayerSimulationState state, CombatActionDefinition action)
         {
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(state.IsDead, state.Action, state.Climb, state.Movement.IsSwimming, state.Glide.IsOpen);

@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Возвращает источнику долю нанесённого урона, пока на нём висит статус вампиризма.</summary>
     /// <remarks>Чем нанесён урон, неважно — поэтому работает и у залпа стрел, долетающих позже.</remarks>
     public sealed class ApplyLifestealSystem : IteratingSystem
     {

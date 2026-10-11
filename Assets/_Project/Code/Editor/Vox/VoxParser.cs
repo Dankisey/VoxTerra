@@ -171,7 +171,7 @@ namespace _Project.Code.Editor.Vox
             }
 
             int count = VoxByteReader.ReadInt(bytes, chunk.ContentStart);
-            // Произведение в long: счётчик из файла, и в int оно переполнялось до малого числа.
+            // Произведение в long: счётчик из файла, и в int оно переполнилось бы до малого числа.
             bool fitsInChunk = count >= 0 && VoxByteReader.INT_SIZE + (long)count * BYTES_PER_VOXEL <= chunk.ContentSize;
 
             if (fitsInChunk == false)

@@ -16,7 +16,6 @@ namespace _Project.Code.Tests.Movement
         private const float JUMP_SPEED = 9f;
         private const float TOLERANCE = 0.0001f;
 
-        /// <summary>На сколько метров над полом появляется персонаж в тестах падения.</summary>
         private static readonly float3 AIRBORNE_HEIGHT = new float3(0f, 10f, 0f);
 
         /// <summary>Зазор до пола, с которого персонаж успевает приземлиться за несколько тиков.</summary>
@@ -55,10 +54,8 @@ namespace _Project.Code.Tests.Movement
         }
 
         /// <remarks>
-        /// Сущность без тела персонажа движение не трогает вовсе. У стрелы есть скорость
-        /// и нет опоры: попав в группу гравитации движения, она получила бы второе ускорение
-        /// поверх своего из <c>ProjectileDefinition</c> и втыкалась бы в землю задолго до цели,
-        /// пока стрелок видит ровно летящую предсказанную стрелу.
+        /// Стрела в группе гравитации движения получила бы второе ускорение поверх своего и втыкалась бы
+        /// в землю задолго до цели, пока стрелок видит ровно летящую предсказанную стрелу.
         /// </remarks>
         [Test]
         public void Gravity_WhenEntityHasNoCharacterBody_LeavesVelocityAlone()

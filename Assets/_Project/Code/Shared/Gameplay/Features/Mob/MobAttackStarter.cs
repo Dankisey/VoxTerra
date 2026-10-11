@@ -5,10 +5,6 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
     /// <summary>Начинает атаку существа через общую машину фаз и разворачивает его к цели.</summary>
-    /// <remarks>
-    /// Решать, когда бить, — дело поведения существа. Здесь только старт: можно ли с чистого листа, номер действия и курс,
-    /// по которому инструкции поставят объём укуса. Кто прерван или мёртв, не начинает ничего.
-    /// </remarks>
     public static class MobAttackStarter
     {
         public static bool TryStart(GameEntity mob, CombatActionDefinition attack, uint tick, float yaw)
@@ -30,7 +26,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return true;
         }
 
-        /// <summary>Может ли существо начать эту атаку прямо сейчас: действие свободно, не прервано, и атака годится там, где оно стоит.</summary>
         public static bool CanStart(GameEntity mob, CombatActionDefinition attack)
         {
             bool canPerformCombatActions = attack != null && mob.hasCombatActionState && mob.isCanPerformCombatActions;

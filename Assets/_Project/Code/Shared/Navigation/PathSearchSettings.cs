@@ -19,7 +19,7 @@ namespace _Project.Code.Shared.Navigation
 
         public int SearchesPerTick => _searchesPerTick;
 
-        /// <summary>Задаёт пределы. Только для тестов.</summary>
+        /// <summary>Только для тестов.</summary>
         public void ApplyForAuthoring(int maxVisitedNodes, int searchesPerTick)
         {
             _maxVisitedNodes = maxVisitedNodes;

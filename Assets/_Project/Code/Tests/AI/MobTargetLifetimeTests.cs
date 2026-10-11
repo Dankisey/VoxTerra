@@ -16,7 +16,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.AI
 {
-    /// <summary>Память о прежней жизни игрока не заменяет новое обнаружение после возрождения.</summary>
     [TestFixture]
     public sealed class MobTargetLifetimeTests
     {

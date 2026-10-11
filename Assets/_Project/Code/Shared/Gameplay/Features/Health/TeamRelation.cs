@@ -4,7 +4,6 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Сторону моба определяют фракции, сторону двух игроков — их отдельные команды PvP.</summary>
     /// <remarks>
     /// Фильтр PvP считает край наоборот — без команды урон между игроками блокируется. Там умолчание
     /// «не бить, пока непонятно», здесь — «не считать союзником того, про кого ничего не известно».
@@ -39,7 +38,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return AreEnemiesBySide(source, target);
         }
 
-        /// <summary>Враги только по сторонам — фракциям мобов или командам PvP, без провокации.</summary>
         public static bool AreEnemiesBySide(GameEntity source, GameEntity target)
         {
             if (source == target)
@@ -53,7 +51,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             return AreAllies(source, target) == false;
         }
 
-        /// <summary>Та же проверка для тех, кто знает команды из полей моста, а не из сущностей.</summary>
         public static bool AreAllies(byte leftTeam, byte rightTeam)
         {
             return leftTeam == rightTeam;

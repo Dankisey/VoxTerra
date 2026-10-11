@@ -10,11 +10,8 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Сторона лука у стрелы снята с настоящей позы полного натяжения и не разошлась с ней.</summary>
     /// <remarks>
-    /// Стрела вылетает из груди плюс <see cref="ProjectileDefinition.LaunchOffset"/>; видимая стрела лежит между
-    /// кистями (<c>CharacterView.VisibleLaunchPoint</c>). Поменял позу лука — запусти этот тест: сообщение
-    /// покажет новые числа для <c>Arrow.asset</c> (поле <c>_launchOffset</c>) и <c>CombatCatalogDefaults</c>.
+    /// Сообщение теста показывает новые числа для <c>Arrow.asset</c> и <c>CombatCatalogDefaults</c>.
     /// Поза авторится горизонтальной в осях персонажа штатного роста, поэтому её оси и есть оси прицела.
     /// </remarks>
     [TestFixture]

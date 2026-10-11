@@ -23,7 +23,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack
     }
 
     /// <summary>Исходная стая моба при изменении состава этого тика; её память ещё доступна до Cleanup.</summary>
-    /// <remarks>Value — прежний PackId. Ставит и снимает только AssignMobPacksSystem.</remarks>
+    /// <remarks>Value — прежний PackId.</remarks>
     [Game]
     public sealed class MobPackChangedEventComponent : IComponent
     {

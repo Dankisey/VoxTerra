@@ -3,7 +3,6 @@ using _Project.Code.Shared.Gameplay.Features.Health.Systems;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health
 {
-    /// <summary>Урон, здоровье, смерть и возрождение — авторитетно.</summary>
     /// <remarks>
     /// Порядок — часть правил. Защиты — статусы, и к этому тику они уже наложены фичей статусов.
     /// Парирование стоит до неуязвимости, иначе потерялась бы сдача. Вампиризм — сразу после урона.

@@ -6,15 +6,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
 {
-    /// <summary>Списывает прошедший фильтры урон и оставляет однотиковый <c>DamageApplied</c>.</summary>
     /// <remarks>
     /// Множители урона обоих сторон перемножаются здесь, в самом конце: отменённый фильтром урон
-    /// ничего не пересчитывает. В <c>DamageApplied</c> лежат два числа — списанное здоровье
-    /// и полная сила удара для цифры над целью; на добивании они расходятся.
-    ///
-    /// Списанное режется остатком здоровья, поэтому при нескольких ударах по одной цели важен порядок:
-    /// от него зависят добивание и вампиризм. Запросы идут по номеру пачки эффектов — это порядок
-    /// выпуска, — а не по порядку создания сущностей, который у Entitas не гарантирован.
+    /// ничего не пересчитывает.
     /// </remarks>
     public sealed class ApplyDamageSystem : IExecuteSystem
     {
@@ -99,9 +93,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
         }
 
         /// <remarks>
-        /// Снимается здесь, потому что только здесь известно, что урон случился. Обе стороны:
-        /// спрятавшийся выдаёт себя и ударив, и получив удар — статусы невидимости снимаются
-        /// целиком. Непрямой урон (ловушка, горение) не выдаёт никого — бьющего в этот момент нет.
+        /// Снимается здесь, потому что только здесь известно, что урон случился. Непрямой урон не выдаёт
+        /// никого — бьющего в этот момент нет.
         /// </remarks>
         private void RevealBothSides(GameEntity target, GameEntity source, DamageRequestComponent request)
         {
@@ -114,11 +107,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 CombatInvisibility.Reveal(source, _catalog.Definitions);
         }
 
-        /// <remarks>
-        /// Дым прячет и защищает, но бить из-под защиты не даёт: ударивший теряет такую неуязвимость
-        /// так же, как невидимость. Защита появления и кадры рывка ударом не ломаются — это поле
-        /// их длящегося эффекта. Непрямой урон её не снимает — бьющего в этот момент нет.
-        /// </remarks>
         private void EndAttackerInvulnerability(GameEntity source, DamageRequestComponent request)
         {
             bool isDealtByHand = request.IsIndirect == false;

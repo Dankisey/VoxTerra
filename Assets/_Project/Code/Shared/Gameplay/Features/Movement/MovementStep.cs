@@ -8,10 +8,6 @@ using Unity.Mathematics;
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
     /// <summary>Примитивы движения; полный порядок тика игрока принадлежит <see cref="PlayerSimulationStep"/>.</summary>
-    /// <remarks>
-    /// Расталкивания капсул здесь нет: оно многосущностное и остаётся серверной системой.
-    /// Клиент его не предсказывает — чужие позиции у него отстают на RTT.
-    /// </remarks>
     public static class MovementStep
     {
         private const int AXIS_X = 0;
@@ -50,7 +46,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return new float3(horizontal.x, velocity.y, horizontal.z);
         }
 
-        /// <summary>Что остаётся от внешнего толчка к следующему тику.</summary>
         /// <remarks>
         /// Толчок копится и прибавляется каждый тик, иначе ввод перезаписал бы его за тик.
         /// Вертикаль отрабатывается один раз — иначе толчок становится двигателем и держит
@@ -68,7 +63,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return new float3(velocity.x, jumpSpeed, velocity.z);
         }
 
-        /// <summary>Разгоняет вниз на один тик, не быстрее предельной скорости падения.</summary>
         public static float3 Fall(float3 velocity, MovementSettings settings)
         {
             float acceleratedSpeed = velocity.y + settings.Gravity * SimulationTime.TICK_DELTA;
@@ -77,7 +71,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return new float3(velocity.x, fallSpeed, velocity.z);
         }
 
-        /// <summary>Переносит коробку персонажа на скорость тика, не пуская её в твёрдые блоки.</summary>
         /// <remarks>
         /// Подшаги обязательны: на терминальной скорости за тик пролетается 1.67 м, и без них
         /// персонаж проходит сквозь пол. Оси — по отдельности и строго Y, X, Z: порядок влияет

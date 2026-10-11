@@ -7,10 +7,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// <remarks>Двуногого не касается: его пояс над корнем, и опору ему даёт симуляция.</remarks>
     public static class PairGroundProbe
     {
-        /// <summary>Шаг, с которым пояс щупает опору под своим участком тела, метры.</summary>
         private const float SEGMENT_PROBE_STEP = 0.25f;
-
-        /// <summary>Шаг, с которым пояс ищет рядом опору на своём уровне, метры.</summary>
         private const float SUPPORT_SEARCH_STEP = 0.125f;
 
         private const int MIN_SEGMENT_STEPS = 1;

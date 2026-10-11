@@ -3,10 +3,6 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>Ноги и стопы: стойка, шаг, перенос, поиск опоры и носок.</summary>
-    /// <remarks>
-    /// Длина шага — анатомия, частота идёт следом: вылет ноги выводится из высоты таза, частота —
-    /// из вылета. Период считается от опоры, а не от всего цикла: в переносе вылет не тратится.
-    /// </remarks>
     [CreateAssetMenu(fileName = "LegAnimationSettings", menuName = "CubePG/Characters/Animation/Leg Animation")]
     public sealed class LegAnimationSettings : ScriptableObject
     {
@@ -223,14 +219,12 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Перенос ведущей стопы на уступ, пока тело всходит на ступень: примерно время самого подъёма.</summary>
         public float StepUpSwingSeconds => _stepUpSwingSeconds;
 
-        /// <summary>Насколько за кромкой уступа встаёт стопа.</summary>
         public float StepUpFootPastEdge => _stepUpFootPastEdge;
 
         /// <summary>Как далеко впереди тела искать кромку уступа: подъём начинается раньше стены.</summary>
         public float StepUpSearchDistance => _stepUpSearchDistance;
 
         /// <summary>Длина растянутой ноги, которой стопа держит опору внизу, пока тело всходит на ступень.</summary>
-        /// <remarks>Видимых бедра и голени нет, поэтому ногу можно тянуть дальше кости.</remarks>
         public float StepUpLegReach => _stepUpLegReach;
     }
 }

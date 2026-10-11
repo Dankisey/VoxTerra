@@ -19,7 +19,6 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <summary>Воткнувшаяся стрела хранит контакт и следует видимому телу вместо продолжения дуги.</summary>
     [TestFixture]
     public sealed class ProjectileRestPresentationTests
     {
@@ -165,10 +164,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(flying.SurfaceNetworkId, Is.EqualTo(SURFACE_ID));
         }
 
-        /// <remarks>
-        /// Тела встают в позу кадра в LateTick (арматура 40, персонажи 50, существа 65). Стрела, следующая телу
-        /// в Tick, стояла бы по позе прошлого кадра, поэтому сервис следует в своём LateTick (69).
-        /// </remarks>
+        /// <remarks>Тела встают в позу кадра в LateTick: стрела, следующая телу в Tick, стояла бы по позе прошлого кадра.</remarks>
         [Test]
         public void RestingArrow_FollowsTheBodyPoseOfThisFrame_InLateTick()
         {

@@ -79,7 +79,6 @@ namespace _Project.Code.Shared.Gameplay.Features
             return Create(featureType => Array.IndexOf(featureTypes, featureType) >= 0);
         }
 
-        /// <summary>Весь тик без названных фич.</summary>
         public List<Feature> CreateWithout(params Type[] featureTypes)
         {
             RequireKnown(featureTypes);

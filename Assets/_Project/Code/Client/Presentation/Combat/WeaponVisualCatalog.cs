@@ -4,10 +4,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Как выглядит оружие на персонаже: куски и их места в руке и убранными.</summary>
-    /// <remarks>
-    /// Каталог клиентский и в хэш боевого контента не входит. Запись находится по номеру
-    /// оружия из боевого каталога — совпадение держит тест.
-    /// </remarks>
+    /// <remarks>Запись находится по номеру оружия из боевого каталога — совпадение держит тест.</remarks>
     [CreateAssetMenu(fileName = "WeaponVisualCatalog", menuName = "CubePG/Combat/Weapon Visual Catalog")]
     public sealed class WeaponVisualCatalog : ScriptableObject
     {

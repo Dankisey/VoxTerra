@@ -12,12 +12,6 @@ using Zenject;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Показывает предсказанные и подтверждённые попадания, не меняя игровое состояние.</summary>
-    /// <remarks>
-    /// Владелец видит свой удар катаны сразу; подтверждение с тем же ключом подавляется или правит
-    /// только цифру. Зрители предсказания не имеют и показывают лишь подтверждённое. Цифра всюду —
-    /// полная сила удара с множителями обеих сторон, без обрезки по здоровью цели. Жертвой может быть
-    /// и персонаж, и существо: цифра и вспышка спрашивают у неё одно и то же (<see cref="ICombatantView"/>).
-    /// </remarks>
     public sealed class CombatFeedbackPresentationService : IInitializable, IDisposable, ITickable
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;

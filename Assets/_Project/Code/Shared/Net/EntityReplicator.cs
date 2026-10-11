@@ -11,17 +11,8 @@ namespace _Project.Code.Shared.Net
 {
     /// <summary>Возит компоненты, помеченные <c>[Replicated]</c>, из серверной сущности в зеркала клиентов.</summary>
     /// <remarks>
-    /// Обособлен: системы и отображение о нём не знают и его не зовут — он сам раз в тик, после
-    /// симуляции, собирает изменившиеся компоненты и шлёт их зрителям одним пакетом, а у клиента
-    /// кладёт их в компоненты зеркала. Новому компоненту достаточно атрибута, новому существу —
-    /// этого компонента на префабе. Новый зритель получает всё, что знают остальные, отдельным
-    /// пакетом сразу после спавна у себя. На хосте зеркало — сама серверная сущность, и копировать
-    /// нечего: пакеты хосту не идут.
-    ///
     /// Номер сущности едет полем, а не пакетом: он нужен зеркалу с первого кадра и обязан прийти
-    /// вместе со спавном. Выдаёт его только сервер — <c>ObjectId</c> FishNet другое пространство номеров.
-    /// Zenject в объекты FishNet не внедряет, поэтому сущность компонент получает от фабрики
-    /// (сервер) или от зеркала сущностей (клиент).
+    /// вместе со спавном.
     /// </remarks>
     [DisallowMultipleComponent]
     public sealed class EntityReplicator : NetworkBehaviour
@@ -34,11 +25,13 @@ namespace _Project.Code.Shared.Net
         private ReplicatedEntityTracker _tracker;
         private GameEntity _entity;
 
-        /// <summary>Идентификатор сущности, выданный сервером. Ноль до того, как он приехал.</summary>
+        /// <summary>Ноль, пока номер не приехал.</summary>
         public uint NetworkId => _networkId.Value;
 
-        /// <summary>Начинает возить серверную сущность. Зовёт фабрика до спавна, последним шагом сборки.</summary>
-        /// <remarks>Состояние на этот момент станет тем, что получат первые зрители; дальнейшие правки уедут отличиями.</remarks>
+        /// <remarks>
+        /// Зовёт фабрика до спавна, последним шагом сборки: состояние на этот момент получат первые зрители,
+        /// дальнейшие правки уедут отличиями.
+        /// </remarks>
         public void TrackServerEntity(GameEntity entity)
         {
             _entity = entity;
@@ -47,7 +40,6 @@ namespace _Project.Code.Shared.Net
             _tracker.Track(entity);
         }
 
-        /// <summary>Связывает объект с зеркалом клиента и отдаёт ему всё, что пришло раньше.</summary>
         public void LinkMirror(GameEntity mirror)
         {
             _entity = mirror;
@@ -100,7 +92,6 @@ namespace _Project.Code.Shared.Net
             _networkId.OnChange -= OnNetworkIdChanged;
         }
 
-        /// <remarks>После тика, когда симуляция уже всё посчитала.</remarks>
         private void SendChanges()
         {
             _packet.Clear();

@@ -15,15 +15,7 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
 {
-    /// <summary>
-    /// Волколак на настоящих ассетах: нижняя челюсть и хвост — свои кости и свои части, укус открывает
-    /// и захлопывает пасть, не загоняет голову в торс и достаёт мордой ровно до сектора укуса.
-    /// </summary>
-    /// <remarks>
-    /// Ноги волколака проверяет <see cref="WerewolfLegsAssetTests"/>. Здесь — голова, хвост и поза укуса.
-    /// Поза берётся тем же путём, что в игре, — через каталог отображения действий по номеру боевого
-    /// действия, — и ставится на собранное тело.
-    /// </remarks>
+    /// <remarks>Поза берётся тем же путём, что в игре: через каталог отображения действий по номеру боевого действия.</remarks>
     [TestFixture]
     public sealed class WerewolfAssetTests
     {
@@ -44,13 +36,9 @@ namespace _Project.Code.Tests.Characters
         private const uint PHASE_START_TICK = 100u;
         private const float PROGRESS_STEP = 0.1f;
 
-        /// <summary>Пасть на конце замаха раскрыта не меньше чем на столько — иначе укус не читается.</summary>
         private const float MIN_OPEN_JAW_DEGREES = 20f;
 
-        /// <summary>
-        /// Насколько сектор укуса может накрывать больше, чем видно: правило телесных способностей
-        /// из <c>.claude/rules/combat.md</c> — цель засчитывается своим объёмом, а не точкой.
-        /// </summary>
+        /// <summary>Сектор укуса шире видимой морды: цель засчитывается своим объёмом, а не точкой.</summary>
         private const float MAX_SECTOR_OVER_REACH = 1.4f;
 
         private static readonly CombatActionPhase[] BitePhases =
@@ -127,9 +115,8 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Верх челюсти лежит ровно на высоте шарнира и начинается от него: тогда закрытая пасть
-        /// смыкается с верхней частью морды без щели. Ловит разъехавшуюся точку крепления —
-        /// её ставит команда контента по таблице генератора.
+        /// Верх челюсти на высоте шарнира, иначе закрытая пасть смыкается с мордой со щелью.
+        /// Точку крепления ставит команда контента по таблице генератора.
         /// </remarks>
         [Test]
         public void Species_HasTheLowerJawAsItsOwnPartAtTheHinge()
@@ -145,10 +132,7 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(0f, jaw.bounds.center.x, POSITION_TOLERANCE, "челюсть не на средней линии");
         }
 
-        /// <remarks>
-        /// Хвост — своя кость от таза с корнем на заднем краю крупа, и часть висит ровно в её начале:
-        /// поворачивая кость, процедурный слой качает хвост, а торс остаётся на месте.
-        /// </remarks>
+        /// <remarks>Своя кость нужна, чтобы процедурный слой качал хвост, не двигая торс.</remarks>
         [Test]
         public void Rig_HangsTheTailFromTheHipsAtTheCroup()
         {
@@ -173,11 +157,7 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(0f, root.x, POSITION_TOLERANCE, "корень хвоста не на средней линии");
         }
 
-        /// <remarks>
-        /// Стоя хвост спокойно покачивается в пределах idle-настройки; на бегу поднимается на угол из настроек вида плюс-минус
-        /// покачивание в такт шагу. Проверяется поворот кости хвоста относительно таза — так в него не
-        /// попадает ни наклон корпуса, ни волна галопа.
-        /// </remarks>
+        /// <remarks>Поворот кости меряется относительно таза: в него не попадает ни наклон корпуса, ни волна галопа.</remarks>
         [Test]
         public void Tail_RelaxesWhileStandingAndLiftsOnTheRun()
         {
@@ -191,7 +171,7 @@ namespace _Project.Code.Tests.Characters
             for (int frame = 0; frame < STAND_FRAMES; frame++)
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
-            float standingLift = TailTurnDegreesOf(body);
+            float standingLift = TailTurnFromRestDegreesOf(body);
 
             for (int frame = 0; frame < RUN_FRAMES; frame++)
             {
@@ -199,7 +179,7 @@ namespace _Project.Code.Tests.Characters
                 CreaturePoser.Pose(body, true, FRAME, _world);
             }
 
-            float runningLift = TailTurnDegreesOf(body);
+            float runningLift = TailTurnFromRestDegreesOf(body);
             float runningSlack = tail.StrideBobDegrees + ANGLE_TOLERANCE;
 
             Assert.LessOrEqual(standingLift, _species.Idle.TailYawDegrees + ANGLE_TOLERANCE, "стоящий волк качает хвост сильнее idle-настройки");
@@ -221,7 +201,7 @@ namespace _Project.Code.Tests.Characters
 
             Hold(body, PoseAt(CombatActionPhase.Windup, 1f));
 
-            Assert.GreaterOrEqual(JawOpenDegreesOf(body), MIN_OPEN_JAW_DEGREES);
+            Assert.GreaterOrEqual(JawOpenFromRestDegreesOf(body), MIN_OPEN_JAW_DEGREES);
         }
 
         /// <remarks>Урон ложится в начале активной фазы, а к её концу пасть уже захлопнута — это и есть укус.</remarks>
@@ -232,7 +212,7 @@ namespace _Project.Code.Tests.Characters
 
             Hold(body, PoseAt(CombatActionPhase.Active, 1f));
 
-            Assert.LessOrEqual(JawOpenDegreesOf(body), _species.JawBreathDegrees + ANGLE_TOLERANCE);
+            Assert.LessOrEqual(JawOpenFromRestDegreesOf(body), _species.JawBreathDegrees + ANGLE_TOLERANCE);
         }
 
         /// <remarks>В покое пасть закрыта: дышит, но не дальше, чем позволяет дыхание вида.</remarks>
@@ -247,15 +227,11 @@ namespace _Project.Code.Tests.Characters
             {
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
-                Assert.LessOrEqual(JawOpenDegreesOf(body), _species.JawBreathDegrees + ANGLE_TOLERANCE, "кадр " + frame);
+                Assert.LessOrEqual(JawOpenFromRestDegreesOf(body), _species.JawBreathDegrees + ANGLE_TOLERANCE, "кадр " + frame);
             }
         }
 
-        /// <remarks>
-        /// Голова на замахе отводится назад и вниз, но не внутрь корпуса: середина головы во всех
-        /// позах укуса лежит вне торса. Проверяется в осях самого торса — у наклонённой части
-        /// мировой габарит больше её самой.
-        /// </remarks>
+        /// <remarks>Проверяется в осях торса: у наклонённой части мировой габарит больше её самой.</remarks>
         [Test]
         public void Bite_KeepsTheHeadOutOfTheTorso()
         {
@@ -273,9 +249,8 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Морда не дотягивается дальше сектора укуса — иначе пасть смыкалась бы на цели, которой
-        /// урон не достался, — и к концу броска доходит хотя бы до той доли сектора, которую
-        /// правило телесных способностей разрешает накрывать сверх видимого.
+        /// Дальше сектора пасть смыкалась бы на цели, которой урон не достался; к концу броска морда
+        /// доходит хотя бы до доли сектора, которую можно накрывать сверх видимого.
         /// </remarks>
         [Test]
         public void Bite_SnoutReachMatchesTheJawsSector()
@@ -390,8 +365,7 @@ namespace _Project.Code.Tests.Characters
             return farthest;
         }
 
-        /// <summary>Поворот кости хвоста относительно таза, считая от позы покоя.</summary>
-        private static float TailTurnDegreesOf(CreatureBody body)
+        private static float TailTurnFromRestDegreesOf(CreatureBody body)
         {
             CreatureRigView rig = body.Rig;
             Quaternion tailOnHips = Quaternion.Inverse(rig.BoneOf(CreatureBone.Hips).rotation) * rig.BoneOf(CreatureBone.Tail).rotation;
@@ -400,8 +374,7 @@ namespace _Project.Code.Tests.Characters
             return Quaternion.Angle(tailOnHips, tailOnHipsAtRest);
         }
 
-        /// <summary>Угол нижней челюсти относительно головы, считая от позы покоя.</summary>
-        private static float JawOpenDegreesOf(CreatureBody body)
+        private static float JawOpenFromRestDegreesOf(CreatureBody body)
         {
             CreatureRigView rig = body.Rig;
             Quaternion jawOnHead = Quaternion.Inverse(rig.BoneOf(CreatureBone.Head).rotation) * rig.BoneOf(CreatureBone.Jaw).rotation;

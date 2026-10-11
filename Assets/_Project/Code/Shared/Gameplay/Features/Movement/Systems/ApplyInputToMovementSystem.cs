@@ -4,7 +4,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 {
-    /// <summary>Превращает команду ввода в намерение: мировое направление и запрос прыжка.</summary>
     public sealed class ApplyInputToMovementSystem : IteratingSystem
     {
         public ApplyInputToMovementSystem(Contexts contexts)

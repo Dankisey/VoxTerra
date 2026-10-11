@@ -5,11 +5,8 @@ namespace _Project.Code.Shared.Net.Replication
 {
     /// <summary>Помнит, что зрители уже знают о серверной сущности, и собирает в пакет только отличия.</summary>
     /// <remarks>
-    /// Изменения ловятся событиями самой сущности: системы ничего не сообщают и о репликации не знают.
-    /// Помеченный изменённым компонент сериализуется и сравнивается побайтно с тем, что ушло прошлый
-    /// раз, — повторная запись того же значения в пакет не попадает. Полный набор для нового зрителя —
-    /// это последнее разосланное, а не нынешнее состояние: следующие отличия считаются от него, и
-    /// новичок сходится с остальными зрителями без отдельного случая.
+    /// Полный набор для нового зрителя — последнее разосланное, а не нынешнее состояние: следующие
+    /// отличия считаются от него, и новичок сходится с остальными без отдельного случая.
     /// </remarks>
     public sealed class ReplicatedEntityTracker
     {
@@ -33,7 +30,7 @@ namespace _Project.Code.Shared.Net.Replication
         /// <remarks>Сущности Entitas переиспользуются из пула: уничтоженная может вернуться чужой, с другим номером создания.</remarks>
         private bool IsTracking => _entity != null && _entity.isEnabled && _entity.creationIndex == _creationIndex;
 
-        /// <summary>Начинает следить за сущностью. Её нынешнее состояние становится тем, что знают зрители.</summary>
+        /// <summary>Нынешнее состояние сущности становится тем, что знают зрители.</summary>
         public void Track(GameEntity entity)
         {
             Stop();
@@ -64,7 +61,6 @@ namespace _Project.Code.Shared.Net.Replication
             _entity = null;
         }
 
-        /// <summary>Дописывает в пакет компоненты, изменившиеся с прошлого раза. <c>false</c> — менять нечего.</summary>
         /// <remarks>Перебор по номеру, а не foreach: перечислитель интерфейса выделял бы память каждый тик у каждой сущности.</remarks>
         public bool TryWriteChanges(ReplicationWriter packet)
         {
@@ -87,7 +83,6 @@ namespace _Project.Code.Shared.Net.Replication
             return packet.Length > lengthBefore;
         }
 
-        /// <summary>Дописывает в пакет всё, что знают зрители, — для того, кто увидел сущность впервые.</summary>
         public void WriteEverything(ReplicationWriter packet)
         {
             for (int position = 0; position < _catalog.Indices.Count; position++)
