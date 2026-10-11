@@ -7,6 +7,7 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
 using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Gameplay.Features.Pack.Systems;
@@ -347,13 +348,28 @@ namespace _Project.Code.Tests.AI
                     break;
 
                 case TargetSource.Attacker:
-                    mob.ReplaceMobAttackedBy(player.networkId.Value, point, START_TICK, false);
+                    RecordHit(mob, player.networkId.Value, point);
                     break;
 
                 case TargetSource.Pack:
                     pack.ReplacePackTarget(player.networkId.Value, point, START_TICK, false);
                     break;
             }
+        }
+
+        /// <remarks>Как <c>NoticeMobAttackersSystem</c>: удар попадает и в личных нападавших, и в оповещение стаи.</remarks>
+        private static void RecordHit(GameEntity mob, uint attackerId, float3 point)
+        {
+            MobAttackerMemory hit = new MobAttackerMemory
+            {
+                NetworkId = attackerId,
+                Position = point,
+                Tick = START_TICK,
+                LastHitTick = START_TICK,
+                IsProvoked = false
+            };
+            mob.ReplaceMobAttackers(new[] { hit }, 0u);
+            mob.ReplaceMobAttackedBy(attackerId, point, START_TICK, false);
         }
 
         private void TickWithSight(uint tick)

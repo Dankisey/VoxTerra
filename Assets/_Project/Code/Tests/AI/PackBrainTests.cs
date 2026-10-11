@@ -6,6 +6,7 @@ using _Project.Code.Shared.AI.Conditions;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
 using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
 using _Project.Code.Shared.Gameplay.Features.Pack.Systems;
@@ -399,7 +400,7 @@ namespace _Project.Code.Tests.AI
             float3 seenAt = new float3(10f, 0f, 0f);
             CreateTarget(OTHER_TARGET_ID, seenAt);
             mob.AddMobSight(OTHER_TARGET_ID, seenAt);
-            mob.AddMobAttackedBy(TARGET_ID, new float3(0f, 0f, 10f), TICK, false);
+            RecordHit(mob, TARGET_ID, new float3(0f, 0f, 10f), TICK);
             CreatePack(TARGET_ID, new float3(0f, 0f, 10f), TICK);
 
             _decide.Execute();
@@ -415,7 +416,7 @@ namespace _Project.Code.Tests.AI
             GameEntity mob = CreateMob();
             CreateTarget(TARGET_ID, new float3(0f, 0f, 10f));
             CreateTarget(OTHER_TARGET_ID, new float3(10f, 0f, 0f));
-            mob.AddMobAttackedBy(OTHER_TARGET_ID, new float3(10f, 0f, 0f), TICK - 1u, false);
+            RecordHit(mob, OTHER_TARGET_ID, new float3(10f, 0f, 0f), TICK - 1u);
             CreatePack(TARGET_ID, new float3(0f, 0f, 10f), TICK);
 
             _decide.Execute();
@@ -601,6 +602,21 @@ namespace _Project.Code.Tests.AI
             pack.AddPackTarget(targetId, position, seenAtTick, false);
 
             return pack;
+        }
+
+        /// <remarks>Как <c>NoticeMobAttackersSystem</c>: удар попадает и в личных нападавших, и в оповещение стаи.</remarks>
+        private static void RecordHit(GameEntity mob, uint attackerId, float3 position, uint tick)
+        {
+            MobAttackerMemory hit = new MobAttackerMemory
+            {
+                NetworkId = attackerId,
+                Position = position,
+                Tick = tick,
+                LastHitTick = tick,
+                IsProvoked = false
+            };
+            mob.AddMobAttackers(new[] { hit }, 0u);
+            mob.AddMobAttackedBy(attackerId, position, tick, false);
         }
 
         private GameEntity ReadyToAttack()

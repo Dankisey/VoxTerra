@@ -26,6 +26,8 @@ namespace _Project.Code.Tests.Infrastructure
             _container.Bind<SimulationFeatureOrder>().AsSingle();
         }
 
+        public Feature Root => _root;
+
         private SimulationFeatureOrder FeatureOrder => _container.Resolve<SimulationFeatureOrder>();
 
         public SimulationTestHost With<TDependency>(TDependency dependency)

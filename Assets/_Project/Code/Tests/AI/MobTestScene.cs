@@ -70,6 +70,7 @@ namespace _Project.Code.Tests.AI
         public MovementTestWorld World => _world;
         public MobBehaviourDefinition Behaviour => _wolf.Behaviour;
         public uint Tick => (uint)_world.Game.simulationTick.Value;
+        public SimulationTestHost Simulation => _simulation;
 
         public MobTestScene WithPathSearchLimit(int maxVisitedNodes)
         {
