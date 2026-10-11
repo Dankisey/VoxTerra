@@ -1,6 +1,5 @@
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
@@ -15,7 +14,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float PHASE_END = 1f;
         private const bool BOW_ALWAYS_FINISHES = true;
 
-        private readonly PlayerNetworkBridge _bridge;
         private readonly CombatCatalog _combatCatalog;
         private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly CharacterAnimationSettings _settings;
@@ -27,13 +25,11 @@ namespace _Project.Code.Client.Presentation.Characters
         private BowMotionData _lastBowMotion;
 
         public ActionPoseSampler(
-            PlayerNetworkBridge bridge,
             CombatCatalog combatCatalog,
             ActionPresentationCatalog presentationCatalog,
             CharacterAnimationSettings settings
         )
         {
-            _bridge = bridge;
             _combatCatalog = combatCatalog;
             _presentationCatalog = presentationCatalog;
             _settings = settings;
@@ -51,35 +47,31 @@ namespace _Project.Code.Client.Presentation.Characters
             _bow.Stop();
         }
 
-        public bool TryGetStrikeSample(uint tick, float alpha, out StrikeSample sample, out float weight)
+        public bool TryGetStrikeSample(in HumanoidActionInput action, uint tick, float alpha, out StrikeSample sample, out float weight)
         {
-            bool hasAction = _bridge.TryGetVisibleAction(out VisibleCombatAction action);
-
-            if (hasAction && TryFindStrikeMotion(action, out StrikeMotionData motion, out int phaseDurationTicks))
+            if (action.HasVisibleAction && TryFindStrikeMotion(action, out StrikeMotionData motion, out int phaseDurationTicks))
             {
-                _strike.Update(tick, alpha, action, phaseDurationTicks);
+                _strike.Update(tick, alpha, action.VisibleAction, phaseDurationTicks);
                 _lastStrikeMotion = motion;
-                _lastStrikeFinalPhase = ActionMotionFinder.FinalPhaseOf(action.ActionId);
+                _lastStrikeFinalPhase = ActionMotionFinder.FinalPhaseOf(action.VisibleAction.ActionId);
                 sample = StrikeMotion.Evaluate(motion, _strike.Phase, _strike.Progress);
                 weight = FULL_WEIGHT;
 
                 return true;
             }
 
-            return TryReleaseStrike(tick, alpha, hasAction, out sample, out weight);
+            return TryReleaseStrike(action, tick, alpha, out sample, out weight);
         }
 
         /// <remarks>
         /// Проверки «дошёл ли до конца» у лука нет: оборванное натяжение — обычное действие игрока,
         /// а не прерванная анимация.
         /// </remarks>
-        public bool TryGetBowSample(uint tick, float alpha, out BowSample sample, out float weight)
+        public bool TryGetBowSample(in HumanoidActionInput action, uint tick, float alpha, out BowSample sample, out float weight)
         {
-            bool hasAction = _bridge.TryGetVisibleAction(out VisibleCombatAction action);
-
-            if (hasAction && TryFindBowMotion(action, out BowMotionData motion, out int phaseDurationTicks))
+            if (action.HasVisibleAction && TryFindBowMotion(action, out BowMotionData motion, out int phaseDurationTicks))
             {
-                _bow.Update(tick, alpha, action, phaseDurationTicks);
+                _bow.Update(tick, alpha, action.VisibleAction, phaseDurationTicks);
                 _lastBowMotion = motion;
                 sample = BowMotion.Evaluate(motion, _bow.Phase, _bow.Progress);
                 weight = FULL_WEIGHT;
@@ -106,13 +98,13 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Доигрывается удар, дошедший до своей последней фазы, и прерванный: прерывание гасит удар в начале активной
         /// фазы, и без доигрывания отбитый удар выглядел не начавшимся.
         /// </remarks>
-        private bool TryReleaseStrike(uint tick, float alpha, bool hasAction, out StrikeSample sample, out float weight)
+        private bool TryReleaseStrike(in HumanoidActionInput action, uint tick, float alpha, out StrikeSample sample, out float weight)
         {
             sample = default;
             weight = NO_WEIGHT;
 
-            CombatActionPhase visiblePhase = _bridge.VisibleActionPhase;
-            bool wasFinished = hasAction == false
+            CombatActionPhase visiblePhase = action.VisiblePhase;
+            bool wasFinished = action.HasVisibleAction == false
                 && visiblePhase == CombatActionPhase.Neutral
                 && _strike.Phase == _lastStrikeFinalPhase;
             bool wasInterrupted = visiblePhase == CombatActionPhase.Stagger;
@@ -130,26 +122,26 @@ namespace _Project.Code.Client.Presentation.Characters
             return true;
         }
 
-        private bool TryFindStrikeMotion(in VisibleCombatAction action, out StrikeMotionData motion, out int phaseDurationTicks)
+        private bool TryFindStrikeMotion(in HumanoidActionInput action, out StrikeMotionData motion, out int phaseDurationTicks)
         {
             return ActionMotionFinder.TryFindMotion(
                 _combatCatalog,
                 _presentationCatalog,
-                _bridge.EquippedWeaponId,
-                _bridge.Abilities,
-                action,
+                action.EquippedWeaponId,
+                action.Abilities,
+                action.VisibleAction,
                 out motion,
                 out phaseDurationTicks
             );
         }
 
-        private bool TryFindBowMotion(in VisibleCombatAction action, out BowMotionData motion, out int phaseDurationTicks)
+        private bool TryFindBowMotion(in HumanoidActionInput action, out BowMotionData motion, out int phaseDurationTicks)
         {
             return ActionMotionFinder.TryFindBowMotion(
                 _combatCatalog,
                 _presentationCatalog,
-                _bridge.EquippedWeaponId,
-                action,
+                action.EquippedWeaponId,
+                action.VisibleAction,
                 out motion,
                 out phaseDurationTicks
             );

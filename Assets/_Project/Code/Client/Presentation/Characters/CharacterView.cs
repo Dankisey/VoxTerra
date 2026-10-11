@@ -6,7 +6,6 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
-using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -18,35 +17,17 @@ namespace _Project.Code.Client.Presentation.Characters
     /// </remarks>
     public sealed class CharacterView : ICombatantView
     {
-        private const float NO_WEIGHT = 0f;
-        private const float AIMING = 1f;
-        private const float NOT_AIMING = 0f;
         private const float BETWEEN_HANDS = 0.5f;
 
         private readonly CreatureRigView _rig;
         private readonly PlayerNetworkBridge _bridge;
         private readonly CharacterAssembler _assembler;
-        private readonly WeaponAssembler _weaponAssembler;
-        private readonly GliderWingAssembler _gliderAssembler;
         private readonly CombatCatalog _combatCatalog;
-        private readonly ActionPresentationCatalog _presentationCatalog;
-        private readonly CharacterAnimationSettings _settings;
-        private readonly FootPlacement _feet = new FootPlacement();
-        private readonly BodyMotion _body = new BodyMotion();
-        private readonly RigSmoothing _rigSmoothing = new RigSmoothing();
-        private readonly CharacterHitReaction _hitReaction = new CharacterHitReaction();
-        private readonly ActionPoseSampler _poses;
+        private readonly HumanoidPose _pose;
 
         private CharacterAssembly _assembly;
-        private WeaponAssembly _weapon;
-        private GliderWing _gliderWing;
         private AppearanceSet _appliedAppearance;
         private float _appliedHeight;
-        private ushort _appliedWeaponId;
-        private bool _hasAppliedWeapon;
-        private float _aimStance;
-        private float _bowPitch;
-        private bool _hasBowPitch;
         private bool _hasAppliedDamageFlash;
 
         public CharacterView(
@@ -63,12 +44,8 @@ namespace _Project.Code.Client.Presentation.Characters
             _rig = rig;
             _bridge = bridge;
             _assembler = assembler;
-            _weaponAssembler = weaponAssembler;
-            _gliderAssembler = gliderAssembler;
             _combatCatalog = combatCatalog;
-            _presentationCatalog = presentationCatalog;
-            _settings = settings;
-            _poses = new ActionPoseSampler(bridge, combatCatalog, presentationCatalog, settings);
+            _pose = new HumanoidPose(rig, weaponAssembler, gliderAssembler, combatCatalog, presentationCatalog, settings);
         }
 
         /// <summary>Жив ли ещё объект на сцене.</summary>
@@ -76,19 +53,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public CreatureRigView Rig => _rig;
 
-        public FootPlacement Feet => _feet;
-
-        public BodyMotion Body => _body;
-
-        public StaggerHeadMotion HeadStagger { get; } = new StaggerHeadMotion();
-
-        public CharacterStaggerPose StaggerPose { get; } = new CharacterStaggerPose();
-
-        public CharacterClimbPose ClimbPose { get; } = new CharacterClimbPose();
-
-        public CharacterSwimPose SwimPose { get; } = new CharacterSwimPose();
-
-        public CharacterGlidePose GlidePose { get; } = new CharacterGlidePose();
+        public HumanoidPose Pose => _pose;
 
         public ClimbState Climb => ExistsInScene ? _bridge.Climb : default(ClimbState);
 
@@ -195,25 +160,8 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        public bool IsSteppingUp => math.lengthsq(StepUpDirection) > 0f;
-
         /// <summary>Форма столкновений от сервера. С габаритом модели совпадать не обязана — её показывает гизмо.</summary>
         public MovementBody Shape => ExistsInScene ? _bridge.Body : default(MovementBody);
-
-        /// <summary>Телесное ли действие идёт: у него ведущая кисть всегда правая — позы нарисованы для неё.</summary>
-        public bool IsBodyAction =>
-            _bridge != null
-            && _bridge.TryGetVisibleAction(out VisibleCombatAction action)
-            && action.ActionId == (ushort)CombatActionId.Ability
-            && IsAbilityArmed == false;
-
-        /// <summary>Держит ли кисть оружие прямо сейчас, а не просто «персонаж вооружён».</summary>
-        /// <remarks>Катана в бою «взята», но на телесной способности лежит в ножнах: пустую кисть по клинку не доворачивать.</remarks>
-        public bool IsHoldingWeapon => ExistsInScene && _weapon != null && _weapon.IsDrawn && _weapon.IsStowed == false;
-
-        /// <summary>Держит ли идущая способность оружие в ведущей кисти — как парирование, которое вынимает клинок.</summary>
-        /// <remarks>Ножны спрашиваются отдельно: лук в руке всегда, и иначе любая способность лучника уехала бы в кисть с луком.</remarks>
-        private bool IsAbilityArmed => _weapon != null && _weapon.IsStowedInGuard && IsHoldingWeapon;
 
         /// <summary>Боевой режим в этом тике. Ответ целиком у моста: граница режима чужого — в его счётчике тиков.</summary>
         public bool IsCombatMode(uint tick)
@@ -280,158 +228,14 @@ namespace _Project.Code.Client.Presentation.Characters
             return ExistsInScene && _bridge.TryGetSimulationState(out state);
         }
 
-        public bool TryGetOffHandGrip(out WeaponGrip grip)
-        {
-            grip = default(WeaponGrip);
-
-            return ExistsInScene && _weapon != null && _weapon.TryGetOffHandGrip(out grip);
-        }
-
-        public bool TryGetOffHandRest(out Vector3 localPosition, out CreatureBone offHandBone)
-        {
-            localPosition = Vector3.zero;
-            offHandBone = CreatureBone.LeftHand;
-
-            return ExistsInScene && _weapon != null && _weapon.TryGetOffHandRest(out localPosition, out offHandBone);
-        }
-
-        public bool TryGetHeldPiece(out CreatureBone bone, out Quaternion placementRotation)
-        {
-            bone = CreatureBone.RightHand;
-            placementRotation = Quaternion.identity;
-
-            return ExistsInScene && _weapon != null && _weapon.TryGetHeldPiece(out bone, out placementRotation);
-        }
-
-        /// <remarks>
-        /// На возврате из финальной позы стойкой считается хват убранного оружия: иначе кисть едет
-        /// через центр тела, и клинок мелькает посреди него.
-        /// </remarks>
-        public bool TryGetGuard(out Vector3 localPosition, out CreatureBone holdingBone)
-        {
-            localPosition = Vector3.zero;
-            holdingBone = CreatureBone.RightHand;
-
-            return ExistsInScene
-                && _weapon != null
-                && _weapon.TryGetGuard(_poses.Strike.IsReleasing, out localPosition, out holdingBone);
-        }
-
-        public bool TryGetStrikeSample(uint tick, float alpha, out StrikeSample sample, out float weight)
-        {
-            if (ExistsInScene)
-                return _poses.TryGetStrikeSample(tick, alpha, out sample, out weight);
-
-            _poses.StopStrike();
-            sample = default(StrikeSample);
-            weight = NO_WEIGHT;
-
-            return false;
-        }
-
-        public bool TryGetBowSample(uint tick, float alpha, out BowSample sample, out float weight)
-        {
-            if (ExistsInScene)
-                return _poses.TryGetBowSample(tick, alpha, out sample, out weight);
-
-            _poses.StopBow();
-            sample = default(BowSample);
-            weight = NO_WEIGHT;
-
-            return false;
-        }
-
-        public bool IsTwoHandedGrip()
-        {
-            if (_weapon == null || _weapon.IsStowed)
-                return false;
-
-            // Действия нет — клинок уже в ножнах, и вторая кисть лежит на них.
-            if (_bridge.TryGetVisibleAction(out VisibleCombatAction action) == false)
-                return false;
-
-            if (TryFindStrike(action, out StrikeAnimation strike) == false)
-                return true;
-
-            // Кисть сходит с рукояти ровно тогда, когда клинок поехал в ножны: отпущенный раньше хват выглядит
-            // брошенным, а по одной фазе кисть прыгает с ножен на рукоять и обратно.
-            return strike.IsTwoHandedGrip && IsCarryingToSheath(strike) == false;
-        }
-
-        public void SmoothRig(uint tick, float alpha)
-        {
-            if (ExistsInScene == false)
-                return;
-
-            if (_bridge.NeedsOwnSmoothing == false)
-            {
-                _rigSmoothing.Reset();
-
-                return;
-            }
-
-            Transform root = _bridge.transform;
-
-            _rigSmoothing.Sample(tick, root.position, root.rotation);
-            _rig.transform.SetPositionAndRotation(_rigSmoothing.PositionAt(alpha), _rigSmoothing.RotationAt(alpha));
-        }
-
-        /// <summary>Ноль — фронтально, единица — боком.</summary>
-        /// <remarks>Сглаживается по кадрам: поворот боком за один кадр читается рывком всего тела.</remarks>
-        public float AdvanceAimStance(bool isAiming, float deltaTime)
-        {
-            float target = isAiming ? AIMING : NOT_AIMING;
-            _aimStance = FootStepper.SmoothedScalar(_aimStance, target, deltaTime, _settings.Pose.AimStanceTimeConstant);
-
-            return _aimStance;
-        }
-
-        /// <param name="hasAim">Пришли ли от сервера числа прицела. Без них лук смотрит по взгляду.</param>
-        public float AdvanceBowPitch(IWorld world, CombatAimParams aim, bool hasAim, float deltaTime)
-        {
-            float targetPitch = BowPitchTarget(world, aim, hasAim);
-
-            _bowPitch = _hasBowPitch
-                ? FootStepper.SmoothedScalar(_bowPitch, targetPitch, deltaTime, _settings.Pose.BowPitchTimeConstant)
-                : targetPitch;
-            _hasBowPitch = true;
-
-            return _bowPitch;
-        }
-
-        /// <summary>Лук опущен: следующее натяжение начнётся с нового наклона, а не догонит старый.</summary>
-        public void StopBowPitch()
-        {
-            _hasBowPitch = false;
-        }
-
-        public void ApplyBowPose(Vector3 stringHandPosition, Vector3 aimDirection)
-        {
-            if (ExistsInScene)
-                _weapon?.ApplyBowPose(stringHandPosition, aimDirection);
-        }
-
-        public void ResetBowPose()
-        {
-            if (ExistsInScene)
-                _weapon?.ResetBowPose();
-        }
-
-        /// <summary>Освобождает руки до постановки позы и возвращает оружие перед новой атакой.</summary>
-        public void RefreshWeaponForPose(uint tick)
-        {
-            if (ExistsInScene)
-                ApplyWeapon(tick);
-        }
-
         public void ApplyHitStop(float now, float durationSeconds)
         {
-            _hitReaction.ApplyHitStop(now, durationSeconds);
+            _pose.HitReaction.ApplyHitStop(now, durationSeconds);
         }
 
         public bool IsHitStopped(float now)
         {
-            return _hitReaction.IsHitStopped(now);
+            return _pose.HitReaction.IsHitStopped(now);
         }
 
         public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes)
@@ -442,18 +246,42 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
         {
-            _hitReaction.StartWithFlash(direction, now, settings);
+            _pose.HitReaction.StartWithFlash(direction, now, settings);
         }
 
         /// <summary>Тот же толчок в тело, но без красной вспышки: у отбитого удара урона нет.</summary>
         public void ApplyPushReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
         {
-            _hitReaction.StartWithoutFlash(direction, now, settings);
+            _pose.HitReaction.StartWithoutFlash(direction, now, settings);
         }
 
         public bool TryGetDamageReaction(float now, out Vector3 direction, out float leanDegrees)
         {
-            return _hitReaction.TryGetLean(now, out direction, out leanDegrees);
+            return _pose.HitReaction.TryGetLean(now, out direction, out leanDegrees);
+        }
+
+        /// <summary>Вход кадра позы из сети: у владельца — предсказанное, у зрителя — зеркало сервера.</summary>
+        /// <remarks>Прерывание, смерть и прицел дописывает тот, кто ведёт кадр: вью их не знает.</remarks>
+        public HumanoidPoseInput ReadPoseInput(in HumanoidPoseClock clock)
+        {
+            Transform root = _bridge.transform;
+
+            return new HumanoidPoseInput
+            {
+                Clock = clock,
+                Action = ReadActionInput(clock.Tick),
+                RootPosition = root.position,
+                RootRotation = root.rotation,
+                NeedsOwnSmoothing = _bridge.NeedsOwnSmoothing,
+                Look = Look,
+                IsGrounded = IsGrounded,
+                IsSwimming = IsSwimming,
+                StepUpDirection = StepUpDirection,
+                Climb = Climb,
+                Glide = Glide,
+                Shape = Shape,
+                AimCommand = AimCommand()
+            };
         }
 
         public void Update(uint tick)
@@ -463,31 +291,15 @@ namespace _Project.Code.Client.Presentation.Characters
 
             ApplyHeight();
             ApplyAppearance();
-            ApplyWeapon(tick);
+            _pose.RefreshWeapon(ReadActionInput(tick));
             ApplyDamageFlash(Time.unscaledTime);
 
             _assembly?.FitTorso();
         }
 
-        /// <remarks>Зовётся после постановки позы: крыло и кисти берутся из одной её точки.</remarks>
-        public void RefreshGliderWing()
-        {
-            float weight = GlidePose.Weight;
-
-            if (weight <= NO_WEIGHT)
-            {
-                _gliderWing?.Hide();
-
-                return;
-            }
-
-            _gliderWing ??= _gliderAssembler?.Assemble(_rig.transform);
-            _gliderWing?.Place(GlidePose.WingPosition, GlidePose.WingRotation, weight);
-        }
-
         public void Destroy()
         {
-            DestroyWeapon();
+            _pose.DestroyWeapon();
 
             if (_assembly == null)
                 return;
@@ -529,42 +341,16 @@ namespace _Project.Code.Client.Presentation.Characters
             _assembly = _assembler.Assemble(_rig, appearance);
         }
 
-        /// <remarks>Пересборка — на смену номера; состояние ставится каждый кадр, повторы отсекает сама сборка.</remarks>
-        private void ApplyWeapon(uint tick)
-        {
-            ushort weaponId = _bridge.EquippedWeaponId;
-            bool isWeaponChanged = _hasAppliedWeapon == false || weaponId != _appliedWeaponId;
-
-            if (isWeaponChanged)
-            {
-                DestroyWeapon();
-
-                _appliedWeaponId = weaponId;
-                _hasAppliedWeapon = true;
-                _weapon = _weaponAssembler.Assemble(_rig, weaponId);
-            }
-
-            if (_weapon == null)
-                return;
-
-            bool isArmed = IsCombatMode(tick)
-                && StaggerPose.IsSupportingGround == false
-                && ClimbPose.IsHoldingWall == false
-                && SwimPose.IsStroking == false
-                && GlidePose.IsHoldingBar == false;
-            bool isStowed = isArmed && IsBladeStowed();
-
-            _weapon.SetState(isArmed, isStowed, _bridge.VisibleActionPhase);
-        }
-
         private void ApplyDamageFlash(float now)
         {
             if (_assembly == null)
                 return;
 
-            if (_hitReaction.TryGetFlash(now, out float weight))
+            CharacterHitReaction hitReaction = _pose.HitReaction;
+
+            if (hitReaction.TryGetFlash(now, out float weight))
             {
-                _assembly.SetDamageFlash(_hitReaction.FlashColor, weight);
+                _assembly.SetDamageFlash(hitReaction.FlashColor, weight);
                 _hasAppliedDamageFlash = weight > 0f;
 
                 return;
@@ -573,40 +359,12 @@ namespace _Project.Code.Client.Presentation.Characters
             if (_hasAppliedDamageFlash == false)
                 return;
 
-            _assembly.SetDamageFlash(_hitReaction.FlashColor, 0f);
+            _assembly.SetDamageFlash(hitReaction.FlashColor, 0f);
             _hasAppliedDamageFlash = false;
         }
 
-        /// <remarks>Доигрывая отпущенный выстрел после конца действия, лук держит последний наклон.</remarks>
-        private float BowPitchTarget(IWorld world, CombatAimParams aim, bool hasAim)
-        {
-            CombatActionState action = _bridge.ActionState;
-            bool isShooting = action.ActionId == (ushort)CombatActionId.Bow;
-
-            if (isShooting == false)
-                return _hasBowPitch ? _bowPitch : Look.y;
-
-            BowWeaponDefinition bow = _combatCatalog.Definitions.BowWeaponById(_bridge.EquippedWeaponId);
-
-            if (hasAim == false || bow == null)
-                return Look.y;
-
-            bool isLaunchKnown = BowLaunchPitch.TryOf(
-                world,
-                aim,
-                bow.Shot,
-                action,
-                VisibleFeetPosition,
-                Shape.Height,
-                AimInput(),
-                out float launchPitch
-            );
-
-            return isLaunchKnown ? launchPitch : Look.y;
-        }
-
         /// <remarks>Зрителю команды не приезжают: точку под перекрестием заменяет луч взгляда по блокам.</remarks>
-        private InputCommand AimInput()
+        private InputCommand AimCommand()
         {
             if (_bridge.TryGetFreshInput(out InputCommand input))
                 return input;
@@ -622,67 +380,21 @@ namespace _Project.Code.Client.Presentation.Characters
                 && action.ActionId == (ushort)CombatActionId.Bow;
         }
 
-        /// <remarks>
-        /// Выводится из текущего действия без истории, поэтому зритель видит то же, что владелец, без сетевого поля.
-        /// Защёлка «вынул и держит» оставила бы стойку после первого удара с обнажённым клинком.
-        /// </remarks>
-        private bool IsBladeStowed()
+        private HumanoidActionInput ReadActionInput(uint tick)
         {
-            bool stowsInGuard = _weapon != null && _weapon.IsStowedInGuard;
-            StrikeAnimation strike = null;
-            bool hasStrike = _bridge.TryGetVisibleAction(out VisibleCombatAction action)
-                && TryFindStrike(action, out strike);
+            bool hasVisibleAction = _bridge.TryGetVisibleAction(out VisibleCombatAction visibleAction);
 
-            // В стойке — как велит каталог моделей: катана в ножнах, у лука ножен нет.
-            if (hasStrike == false)
-                return stowsInGuard;
-
-            // У способности флаг читается наоборот: связки нет, и «не вынимает» значит «остаётся в ножнах».
-            // Парирование вынимает клинок само и держит его всё действие.
-            if (action.ActionId == (ushort)CombatActionId.Ability)
-                return stowsInGuard && strike.DrawsFromSheath == false;
-
-            return stowsInGuard
-                && strike.DrawsFromSheath
-                && _bridge.VisibleActionPhase == CombatActionPhase.Windup;
-        }
-
-        /// <summary>Идёт ли сейчас перенос клинка в ножны — последняя доля фиксации, по тому же числу, что ведёт дугу.</summary>
-        private bool IsCarryingToSheath(StrikeAnimation strike)
-        {
-            StrikePlayback playback = _poses.Strike;
-
-            return strike.SheathesOnFinish
-                && _bridge.VisibleActionPhase == CombatActionPhase.Finish
-                && playback.IsActive
-                && playback.Progress >= strike.Motion.Finish.HoldShare;
-        }
-
-        private bool TryFindStrike(in VisibleCombatAction action, out StrikeAnimation strike)
-        {
-            return ActionMotionFinder.TryFindStrike(
-                _combatCatalog,
-                _presentationCatalog,
-                _bridge.EquippedWeaponId,
-                _bridge.Abilities,
-                action,
-                out strike
-            );
-        }
-
-        /// <remarks>
-        /// Снятое оружие обязано собраться заново при следующей постановке: пересборка внешности
-        /// уничтожает и его, а номер оружия при этом не меняется.
-        /// </remarks>
-        private void DestroyWeapon()
-        {
-            _hasAppliedWeapon = false;
-
-            if (_weapon == null)
-                return;
-
-            _weapon.Destroy();
-            _weapon = null;
+            return new HumanoidActionInput
+            {
+                HasVisibleAction = hasVisibleAction,
+                VisibleAction = visibleAction,
+                State = _bridge.ActionState,
+                IsCombatMode = IsCombatMode(tick),
+                IsDodging = IsDodging(tick),
+                DodgeYaw = DodgeYaw,
+                EquippedWeaponId = _bridge.EquippedWeaponId,
+                Abilities = _bridge.Abilities
+            };
         }
     }
 }

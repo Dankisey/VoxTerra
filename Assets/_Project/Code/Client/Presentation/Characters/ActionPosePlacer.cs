@@ -22,9 +22,15 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float NO_PITCH = 0f;
 
         /// <summary>Возвращает кость кисти, которую заняла поза.</summary>
-        public static CreatureBone PlaceStrike(CharacterView character, Transform rigTransform, in StrikeSample strike, float weight)
+        public static CreatureBone PlaceStrike(
+            HumanoidPose pose,
+            in HumanoidActionInput action,
+            Transform rigTransform,
+            in StrikeSample strike,
+            float weight
+        )
         {
-            CreatureRigView rig = character.Rig;
+            CreatureRigView rig = pose.Rig;
             float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
 
             TurnTorso(rig, bodyYaw, strike.Lean, strike.Twist, weight);
@@ -34,9 +40,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
             // У телесного действия ведущая кисть правая, чем бы персонаж ни был вооружён: иначе поза,
             // нарисованная для правой, с луком в левой уезжала в чужую кисть.
-            bool holdsWeapon = character.IsBodyAction == false
-                && character.IsHoldingWeapon
-                && character.TryGetHeldPiece(out holdBone, out placement);
+            bool holdsWeapon = pose.IsBodyAction(action) == false
+                && pose.IsHoldingWeapon
+                && pose.TryGetHeldPiece(out holdBone, out placement);
             Transform hand = rig.BoneOf(holdBone);
 
             if (hand == null)
@@ -55,47 +61,47 @@ namespace _Project.Code.Client.Presentation.Characters
             return holdBone;
         }
 
-        public static void PlaceOffHand(CharacterView character, Transform rigTransform, in StrikeSample strike, float weight, CreatureBone posedHand)
+        public static void PlaceOffHand(HumanoidPose pose, Transform rigTransform, in StrikeSample strike, float weight, CreatureBone posedHand)
         {
             // Свободная — та, что не занята позой: у лука точки покоя второй кисти нет вовсе.
             CreatureBone offHand = OppositeHandOf(posedHand);
             float3 point = rigTransform.TransformPoint((Vector3)strike.OffHand);
             float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
 
-            BoneBlender.PlaceTowards(character.Rig, offHand, point, bodyYaw, NO_PITCH, weight);
+            BoneBlender.PlaceTowards(pose.Rig, offHand, point, bodyYaw, NO_PITCH, weight);
         }
 
         /// <summary>Кладёт свободную кисть на рукоять двуручного оружия, а если хват одноручный — на её точку покоя.</summary>
         /// <remarks>Идёт после остальных костей: точка хвата известна, только когда кисть с оружием уже стоит.</remarks>
-        public static void PlaceOffHandOnGrip(CharacterView character)
+        public static void PlaceOffHandOnGrip(HumanoidPose pose, in HumanoidActionInput action)
         {
-            if (character.IsTwoHandedGrip() == false)
+            if (pose.IsTwoHandedGrip(action) == false)
             {
-                PlaceOffHandOnRest(character);
+                PlaceOffHandOnRest(pose);
 
                 return;
             }
 
-            if (character.TryGetOffHandGrip(out WeaponGrip grip) == false)
+            if (pose.TryGetOffHandGrip(out WeaponGrip grip) == false)
                 return;
 
-            Transform hand = character.Rig.BoneOf(grip.OffHandBone);
+            Transform hand = pose.Rig.BoneOf(grip.OffHandBone);
 
             if (hand == null)
                 return;
 
-            hand.SetPositionAndRotation(grip.Position, grip.Rotation * character.Rig.RestRotationOf(grip.OffHandBone));
+            hand.SetPositionAndRotation(grip.Position, grip.Rotation * pose.Rig.RestRotationOf(grip.OffHandBone));
         }
 
         /// <summary>Ставит корпус и обе кисти по позе лука; фактическая точка тянущей кисти становится ноком тетивы и стрелы.</summary>
-        public static void PlaceBow(CharacterView character, Transform rigTransform, in BowSample bow, float weight, float stanceYaw)
+        public static void PlaceBow(HumanoidPose pose, Transform rigTransform, in BowSample bow, float weight, float stanceYaw)
         {
-            CreatureRigView rig = character.Rig;
+            CreatureRigView rig = pose.Rig;
             float bodyYaw = MovementStep.YawOf(rigTransform.rotation) + stanceYaw;
 
             TurnTorso(rig, bodyYaw, bow.Lean, bow.Twist, weight);
 
-            if (character.TryGetHeldPiece(out CreatureBone holdBone, out Quaternion placement) == false)
+            if (pose.TryGetHeldPiece(out CreatureBone holdBone, out Quaternion placement) == false)
                 return;
 
             Transform hand = rig.BoneOf(holdBone);
@@ -108,12 +114,12 @@ namespace _Project.Code.Client.Presentation.Characters
             Quaternion rotation = weapon * Quaternion.Inverse(placement) * rig.RestRotationOf(holdBone);
 
             BoneBlender.MoveTowards(hand, position, rotation, weight);
-            PlaceStringHand(character, rigTransform, bow, weight, OppositeHandOf(holdBone));
+            PlaceStringHand(pose, rigTransform, bow, weight, OppositeHandOf(holdBone));
         }
 
-        private static void PlaceStringHand(CharacterView character, Transform rigTransform, in BowSample bow, float weight, CreatureBone stringBone)
+        private static void PlaceStringHand(HumanoidPose pose, Transform rigTransform, in BowSample bow, float weight, CreatureBone stringBone)
         {
-            CreatureRigView rig = character.Rig;
+            CreatureRigView rig = pose.Rig;
             float3 localAim = BowMotion.AimDirection(bow);
             Vector3 aimDirection = rigTransform.TransformDirection((Vector3)localAim);
             Vector3 bowUp = rigTransform.TransformDirection((Vector3)bow.BowUp);
@@ -125,21 +131,21 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
 
             BoneBlender.MoveTowards(stringHand, nockPosition, nockRotation, weight);
-            character.ApplyBowPose(stringHand.position, aimDirection);
+            pose.ApplyBowPose(stringHand.position, aimDirection);
         }
 
         /// <remarks>Точка в осях персонажа: тело едет и вертится, а кисть обязана оставаться на ножнах.</remarks>
-        private static void PlaceOffHandOnRest(CharacterView character)
+        private static void PlaceOffHandOnRest(HumanoidPose pose)
         {
-            if (character.TryGetOffHandRest(out Vector3 local, out CreatureBone offHandBone) == false)
+            if (pose.TryGetOffHandRest(out Vector3 local, out CreatureBone offHandBone) == false)
                 return;
 
-            Transform hand = character.Rig.BoneOf(offHandBone);
+            Transform hand = pose.Rig.BoneOf(offHandBone);
 
             if (hand == null)
                 return;
 
-            hand.position = character.Rig.transform.TransformPoint(local);
+            hand.position = pose.Rig.transform.TransformPoint(local);
         }
 
         private static void TurnTorso(CreatureRigView rig, float bodyYaw, float leanDegrees, float twistDegrees, float weight)

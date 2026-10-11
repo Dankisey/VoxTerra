@@ -53,8 +53,8 @@ namespace _Project.Code.Client.Presentation.Characters
             DrawCollisionBox();
             DrawMovementCapsule();
             DrawHip();
-            DrawFoot(_character.Feet.LeftHome, _character.Feet.LeftFoot, _character.Feet.IsLeftPlanted);
-            DrawFoot(_character.Feet.RightHome, _character.Feet.RightFoot, _character.Feet.IsRightPlanted);
+            DrawFoot(_character.Pose.Feet.LeftHome, _character.Pose.Feet.LeftFoot, _character.Pose.Feet.IsLeftPlanted);
+            DrawFoot(_character.Pose.Feet.RightHome, _character.Pose.Feet.RightFoot, _character.Pose.Feet.IsRightPlanted);
             DrawActiveAttack();
         }
 
@@ -64,13 +64,13 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private void DrawHip()
         {
-            Vector3 hip = _character.Feet.Hip;
+            Vector3 hip = _character.Pose.Feet.Hip;
 
             Gizmos.color = HipColor;
             Gizmos.DrawLine(transform.position, hip);
             Gizmos.DrawWireSphere(hip, HIP_MARKER_RADIUS);
-            Gizmos.DrawLine(hip, _character.Feet.LeftFoot);
-            Gizmos.DrawLine(hip, _character.Feet.RightFoot);
+            Gizmos.DrawLine(hip, _character.Pose.Feet.LeftFoot);
+            Gizmos.DrawLine(hip, _character.Pose.Feet.RightFoot);
         }
 
         /// <remarks>Коробка рисуется от ступней, а не от центра: позиция сущности — точка опоры.</remarks>

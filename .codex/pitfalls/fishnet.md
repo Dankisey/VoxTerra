@@ -74,7 +74,7 @@ Advance в конце шага заводил фазу на T+1, а на T+1 у�
 
 NetworkTransform на сервере только читает; prediction smoother отказывается без State Forwarding, если хост не controller. Ноги выводят скорость за кадр и перезапускают походку.
 
-RigSmoothing включён CharacterView.SmoothRig по NeedsOwnSmoothing (`IsServerStarted && !IsOwner`). Расширение на клиента/владельца даст второй интерполятор.
+RigSmoothing включён HumanoidPose.SmoothRig по NeedsOwnSmoothing (`IsServerStarted && !IsOwner`). Расширение на клиента/владельца даст второй интерполятор.
 
 ## Клик до спавна стал первым ударом
 

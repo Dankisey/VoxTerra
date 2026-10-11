@@ -1,6 +1,6 @@
 # План системы поз и анимаций
 
-**Статус: схема согласована пользователем 2026-10-09 (вариант А: слои, дорожки поз, якоря, предпросмотр). Этапы не начаты. Перед каждым этапом коротко обсуди с пользователем его объём и открытые решения этапа.** Вырос из пунктов R17–R19 [плана реворка](plan-code-rework.md); эти пункты выполняются здесь.
+**Статус: схема согласована пользователем 2026-10-09 (вариант А: слои, дорожки поз, якоря, предпросмотр). Э1 реализован и принят пользователем 2026-10-11. Следующий — Э2. Перед каждым этапом коротко обсуди с пользователем его объём и открытые решения этапа.** Вырос из пунктов R17–R19 [плана реворка](plan-code-rework.md); эти пункты выполняются здесь.
 
 ## Как пользоваться планом
 
@@ -20,13 +20,13 @@
 
 | Что | Где | Как устроено |
 |---|---|---|
-| Кадр игрока | `Code/Client/Presentation/Characters/CharacterRigDriver.cs` | `ILateTickable`, порядок 40. `Drive` по очереди: сглаживание → снятие прошлых слоёв → выборка удара/лука → `Advance` слоёв → стопы шагателя → корпус, кисти, голова (`BodyMotion`) → `RestoreTorso` → поза действия (`ActionPosePlacer`) → стопы → наклон от урона → лазание → плавание → планер → посадка Stagger → покачивание головы. `FitTorso` вызывает `CharacterView.Update` в отдельном LateTick 50. |
+| Кадр игрока | `Code/Client/Presentation/Characters/CharacterRigDriver.cs` → `HumanoidPoseDriver.cs` | `CharacterRigDriver` (`ILateTickable`, порядок 40) собирает `HumanoidPoseInput` через `CharacterView.ReadPoseInput`, дописывает прерывание, смерть и прицел и вызывает `HumanoidPoseDriver.Drive(HumanoidPose, input)`. Состояние позы между кадрами (шагатель, слои, выборка действия, оружие, крыло, hit-stop) — `HumanoidPose`, про сеть не знает. `Drive` по очереди: сглаживание → снятие прошлых слоёв → выборка удара/лука → `Advance` слоёв → стопы шагателя → корпус, кисти, голова (`BodyMotion`) → `RestoreTorso` → поза действия (`ActionPosePlacer`) → стопы → наклон от урона → лазание → плавание → планер → посадка Stagger → покачивание головы. `FitTorso` вызывает `CharacterView.Update` в отдельном LateTick 50. |
 | Кадр гоблина | `Code/Client/Presentation/Mobs/MobBowPose.cs`, `MobView.cs` | Своя копия последовательности игрока. Лук поворачивается вокруг плеча (`AimRotationOf`), голова ставится после лука, вес лука сглаживается экспонентой. Нет ударов, планера, рывка, наклона от урона, фазы удержания лука. |
 | Удары, способности | `Code/Client/Presentation/Combat/StrikeAnimation.cs` → `StrikeMotionData` → `StrikePhaseMotion` → `StrikePose` | Ассеты в `Settings/Combat/Animations/`. На фазу: поза «от/до», дуга (квадратичная Безье через середину + смещение), `Ease` (`pow`), `HoldShare`. Точки — в осях корня арматуры от ступней (X вправо, Y вверх, Z вперёд). Выборка — `StrikeMotion`, постановка — `ActionPosePlacer`. |
 | Лук | `BowAnimation` → `BowMotionData` → `BowPhaseMotion` → `BowPose` | То же «от/до + дуга» по фазам натяжения, удержания, выпуска и отхода. `BowMotion.WithAimPitch` поворачивает кисти вокруг точки 1.125 м. |
 | Лазание, плавание, планер, посадка Stagger | `CharacterClimbPose` (1004 строки), `CharacterSwimPose`, `CharacterGlidePose`, `CharacterStaggerPose` | Код плюс числа в `BodyAnimationSettings`. Каждый слой хранит свой список костей и четыре массива, сам снимает и восстанавливает позу. |
 | Ходьба | `FootPlacement` (2007 строк), `FootStepper`, `BodyMotion` | Процедурно, числа в `LegAnimationSettings` / `ArmAnimationSettings`. |
-| Тесты поз | `Code/Tests/Combat/StrikeMotionTests.cs`, `BowMotionTests.cs`, `BowLaunchOffsetMeasurementTests.cs`, `CharacterStaggerPoseTests.cs`; `Code/Tests/Characters/SwimPoseTests.cs`, `GlidePoseTests.cs`, `CharacterClimbPoseTests.cs`, `ClimbScenarioPoseTests.cs`; `Code/Tests/Creatures/MobBowIdlePresentationTests.cs`, `GoblinPresentationTests.cs` | Сквозного теста кадра `CharacterRigDriver` нет. |
+| Тесты поз | `Code/Tests/Combat/StrikeMotionTests.cs`, `BowMotionTests.cs`, `BowLaunchOffsetMeasurementTests.cs`, `CharacterStaggerPoseTests.cs`; `Code/Tests/Characters/SwimPoseTests.cs`, `GlidePoseTests.cs`, `CharacterClimbPoseTests.cs`, `ClimbScenarioPoseTests.cs`; `Code/Tests/Creatures/MobBowIdlePresentationTests.cs`, `GoblinPresentationTests.cs` | Сквозной тест кадра — `Code/Tests/Characters/HumanoidPoseReferenceTests.cs`: 12 сценариев `HumanoidPoseScenarios` на стенде `HumanoidPoseStand` (своя `PreviewScene`, настоящая арматура, оружие, крыло) сравниваются с эталонами `Tests/Characters/PoseReferences/*.txt` с допуском 1e-4 м / 0.01°. |
 | Инструменты редактора | — | Окон, кастомных инспекторов, `Handles` и ползунка времени нет. `CharacterGizmos` рисует только формы и шагатель. |
 
 ## Понятия схемы
@@ -59,22 +59,11 @@
 
 ## Этапы
 
-### Э1. Вход кадра и эталоны
+### Э1. Вход кадра и эталоны — сделан
 
-**Сделать:**
-1. Выделить `HumanoidPoseInput` (readonly-структура) и `HumanoidPoseDriver` — нынешнее тело `CharacterRigDriver.Drive` без изменения порядка и формул. `CharacterRigDriver.LateTick` собирает вход из `CharacterView` и вызывает исполнитель.
-2. Тестовая сцена позы: настоящая `CharacterRig.fbx` + `CharacterRig.asset` + `CharacterAnimationSettings.asset` в `PreviewScene`, синтетический вход, N кадров.
-3. Записать эталоны — мировые точки и повороты всех костей — для сценариев:
-   - покой и бег;
-   - удары катаны 1–3 по фазам;
-   - пинок (стопа);
-   - лук: натяжение, удержание, выпуск, с наклоном вверх и вниз;
-   - плавание на месте и в движении;
-   - лазание, подтягивание, карниз;
-   - планер с креном;
-   - посадка Stagger, смерть, hit-stop.
+Принят пользователем 2026-10-11. `HumanoidPoseInput` — структура с открытыми полями, а не readonly: конструктор на два десятка параметров нарушил бы правило стиля. Разделы входа: `HumanoidPoseClock` (тик, alpha, dt, время без масштаба) и `HumanoidActionInput` (действие, оружие, боевой режим, рывок). Эталоны записаны на коде после разреза: совпадение с прежним кодом подтверждено глазами, не автотестом.
 
-**Проверка [авто]:** эталоны записаны, текущий код с ними совпадает, все прежние тесты зелёные. **[глазами]:** игрок в игре выглядит как раньше.
+**Эталоны при следующих этапах:** расхождение — сначала искать ошибку переноса. Перезаписывать только при намеренной смене вида, пунктом меню `CubePG/Poses/Record Humanoid Pose References`, и показать пользователю, какие сценарии изменились. Сценарий лазания и бега идёт настоящей симуляцией: смена её чисел по умолчанию тоже меняет эталон.
 
 ### Э2. Кадр позы и одна запись костей (R18)
 
