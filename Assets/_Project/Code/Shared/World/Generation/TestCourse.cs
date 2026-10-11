@@ -37,7 +37,7 @@ namespace _Project.Code.Shared.World.Generation
         private const int JUMP_GAP_MAX_Z = 12;
         private const int JUMP_GAP_DEPTH = 4;
 
-        /// <remarks>Широкий, чтобы медленный планер мог кружить в нём: на 6 м/с круг в полном крене — около 13 м.</remarks>
+        /// <remarks>Широкий, чтобы медленный планер мог кружить в нём в полном крене.</remarks>
         private const int UPDRAFT_MIN_X = 26;
         private const int UPDRAFT_MAX_X = 40;
         private const int UPDRAFT_MIN_Z = 14;

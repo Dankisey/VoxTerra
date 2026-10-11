@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Кладёт на арматуру позу боевого действия: корпус, кисть с оружием, вторую кисть, лук с тетивой.</summary>
     /// <remarks>
     /// Наклон и скрутка ложатся на позвоночник и грудь абсолютными поворотами, а не на таз: таз держит ноги,
     /// и его разворот увёл бы стопы с земли. Поворот кисти выводится из направления оружия и его
@@ -15,14 +14,14 @@ namespace _Project.Code.Client.Presentation.Characters
     public static class ActionPosePlacer
     {
         /// <summary>Доля угла на позвоночнике. Грудь — вершина цепочки и получает весь угол.</summary>
-        /// <remarks>С долями 0.6 и 0.4 меш торса, берущий среднее, показывал пятую часть скрутки.</remarks>
+        /// <remarks>Меш торса берёт среднее позвоночника и груди: при меньших долях скрутка почти не видна.</remarks>
         public const float SPINE_SHARE = 0.5f;
 
         public const float CHEST_SHARE = 1f;
 
         private const float NO_PITCH = 0f;
 
-        /// <summary>Ставит корпус и ведущую кисть по позе удара. Возвращает кость кисти, которую заняла поза.</summary>
+        /// <summary>Возвращает кость кисти, которую заняла поза.</summary>
         public static CreatureBone PlaceStrike(CharacterView character, Transform rigTransform, in StrikeSample strike, float weight)
         {
             CreatureRigView rig = character.Rig;
@@ -56,7 +55,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return holdBone;
         }
 
-        /// <summary>Ставит свободную кисть в точку позы — жест двумя руками, как клич. Поворот от корпуса.</summary>
         public static void PlaceOffHand(CharacterView character, Transform rigTransform, in StrikeSample strike, float weight, CreatureBone posedHand)
         {
             // Свободная — та, что не занята позой: у лука точки покоя второй кисти нет вовсе.

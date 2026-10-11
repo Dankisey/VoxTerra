@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Клиентская реакция персонажа на удар: hit-stop, короткий наклон корпуса и цветовая вспышка.</summary>
     /// <remarks>
     /// Только картинка, без игрового прерывания. Наклон и вспышка идут одной дугой синуса за время реакции;
     /// у толчка без урона вспышки нет — красный означает ровно «мне прошёл урон».
@@ -91,7 +90,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _isReacting = true;
         }
 
-        /// <summary>Дуга синуса по доле реакции: от нуля к единице посередине и обратно к нулю.</summary>
         private float PulseAt(float now)
         {
             float duration = _endsAtTime - _startedAtTime;

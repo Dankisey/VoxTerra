@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Считает позу удара по фазе и доле внутри неё. Чистая функция без Unity-объектов.</summary>
+    /// <summary>Чистые функции без Unity-объектов.</summary>
     /// <remarks>
     /// Траектория задана в каждом тике и проверяется тестом целиком. Кисть и кончик клинка ведутся своими
     /// дугами, а направление клинка выводится из них: интерполяция углов суставов уводила клинок сквозь голову.
@@ -22,7 +22,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float NO_HOLD = 0f;
         private const float WHOLE_PHASE = 1f;
 
-        /// <summary>Поза удара на доле <paramref name="t"/> указанной фазы.</summary>
         /// <remarks>Ведомую ногу и вторую кисть проставляет этот вход: фаза про них не знает.</remarks>
         public static StrikeSample Evaluate(StrikeMotionData motion, CombatActionPhase phase, float t)
         {
@@ -31,7 +30,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return motion == null ? sample : sample.WithMotion(motion.FootSide, motion.UsesOffHand);
         }
 
-        /// <summary>Фаза удара, из которой берётся движение. Неизвестная считается фиксацией.</summary>
+        /// <summary>Неизвестная фаза считается фиксацией.</summary>
         public static StrikePhaseMotion PhaseOf(StrikeMotionData motion, CombatActionPhase phase)
         {
             if (motion == null)
@@ -93,7 +92,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return sample.Hand + sample.BladeDirection * BLADE_LENGTH;
         }
 
-        /// <summary>Насколько глубоко кисти или клинок заходят в тело на этой позе. Ноль — чисто.</summary>
+        /// <summary>Ноль — кисти и клинок не заходят в тело.</summary>
         /// <param name="withBlade">
         /// У телесной позы клинок в ножнах: отрезка на экране нет, и запрещать по нему точки кисти значит
         /// запрещать законные позы.
@@ -124,7 +123,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.max(hand, blade);
         }
 
-        /// <summary>Поворот оружия в осях персонажа по направлению клинка и крену.</summary>
         /// <remarks>Модель смотрит вверх по своей Y; крен вокруг клинка разворачивает лезвие, иначе катана резала бы плашмя.</remarks>
         public static quaternion WeaponRotation(in StrikeSample sample)
         {

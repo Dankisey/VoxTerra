@@ -12,10 +12,8 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Один персонаж на экране: арматура, мост, собранные части и оружие, постановка стоп.</summary>
     /// <remarks>
-    /// Реестр создаёт и убирает вью, <see cref="CharacterRigDriver"/> правит по нему кости. Масштаб,
-    /// внешность и оружие проверяются каждый кадр: они приезжают полями и в момент спавна могут ещё
+    /// Масштаб, внешность и оружие проверяются каждый кадр: они приезжают полями и в момент спавна могут ещё
     /// не прийти, а сравнение с прошлым значением почти бесплатно.
     /// </remarks>
     public sealed class CharacterView : ICombatantView
@@ -76,30 +74,24 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Жив ли ещё объект на сцене.</summary>
         public bool IsAlive => _rig != null && _bridge != null;
 
-        /// <summary>У уничтоженного объекта равна <c>null</c>.</summary>
         public CreatureRigView Rig => _rig;
 
         public FootPlacement Feet => _feet;
 
-        /// <summary>Вторичное движение: кисти, качание и наклон корпуса, присед, голова.</summary>
         public BodyMotion Body => _body;
 
         public StaggerHeadMotion HeadStagger { get; } = new StaggerHeadMotion();
 
-        /// <summary>Освобождает обе кисти для опоры о землю.</summary>
         public CharacterStaggerPose StaggerPose { get; } = new CharacterStaggerPose();
 
-        /// <summary>Освобождает обе кисти для опоры о стену.</summary>
         public CharacterClimbPose ClimbPose { get; } = new CharacterClimbPose();
 
         public CharacterSwimPose SwimPose { get; } = new CharacterSwimPose();
 
         public CharacterGlidePose GlidePose { get; } = new CharacterGlidePose();
 
-        /// <summary>Лазание персонажа так, как его знает эта машина.</summary>
         public ClimbState Climb => IsAlive ? _bridge.Climb : default(ClimbState);
 
-        /// <summary>Планер персонажа так, как его знает эта машина.</summary>
         public GlideState Glide => IsAlive ? _bridge.Glide : default(GlideState);
 
         /// <summary>Куда смотрит игрок: курс и наклон в радианах.</summary>
@@ -114,7 +106,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Ступни там, где персонаж нарисован: арматуру двигает сглаживание FishNet, а не корень.</summary>
         public float3 VisibleFeetPosition => IsAlive ? (float3)_rig.transform.position : float3.zero;
 
-        /// <remarks>Арматура: на ней висят части, оружие и крыло планера.</remarks>
         public Transform VisibleBody => IsAlive ? _rig.transform : null;
 
         public Transform HeadBone => IsAlive ? _rig.BoneOf(CreatureBone.Head) : null;
@@ -160,7 +151,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Курс, зафиксированный симуляцией на старте текущего рывка.</summary>
         public float DodgeYaw => IsAlive ? _bridge.DodgeYaw : 0f;
 
-        /// <summary>Стоит ли персонаж на опоре по мнению симуляции: щуп объявлял землю за метр до касания.</summary>
+        /// <summary>Опора по мнению симуляции: щуп объявлял землю задолго до касания.</summary>
         public bool IsGrounded
         {
             get
@@ -175,7 +166,6 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        /// <summary>Плывёт ли персонаж по мнению симуляции: у владельца — предсказанное, у зрителя — реплицированное.</summary>
         public bool IsSwimming
         {
             get
@@ -190,7 +180,7 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        /// <summary>Куда персонаж всходит на ступень; ноль — не всходит. Симуляция держит его не на земле, но это не полёт.</summary>
+        /// <summary>Ноль — не всходит. Симуляция держит всходящего не на земле, но это не полёт.</summary>
         public float3 StepUpDirection
         {
             get
@@ -236,7 +226,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return IsAlive && _bridge.IsDodging(tick);
         }
 
-        /// <summary>Текущее действие — только для отображения и отладочных гизмо.</summary>
         public bool TryGetCombatAction(out ushort actionId, out byte phaseIndex, out byte comboIndex, out float lockedYaw)
         {
             if (IsAlive)
@@ -267,7 +256,6 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Точка рядом с костью в позе этого кадра: смещение задано в осях персонажа.</summary>
-        /// <returns><c>false</c>, если у арматуры нет такой кости.</returns>
         public bool TryGetPointNearBone(CreatureBone bone, Vector3 offset, out Vector3 position, out Quaternion rotation)
         {
             position = Vector3.zero;
@@ -292,7 +280,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return IsAlive && _bridge.TryGetSimulationState(out state);
         }
 
-        /// <summary>Точка хвата второй руки на вынутом двуручном оружии. Её знает каталог оружия, а не шагатель.</summary>
         public bool TryGetOffHandGrip(out WeaponGrip grip)
         {
             grip = default(WeaponGrip);
@@ -316,7 +303,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return IsAlive && _weapon != null && _weapon.TryGetHeldPiece(out bone, out placementRotation);
         }
 
-        /// <summary>Точка боевой стойки вынутого оружия и кость, которая его держит.</summary>
         /// <remarks>
         /// На возврате из финальной позы стойкой считается хват убранного оружия: иначе кисть едет
         /// через центр тела, и клинок мелькает посреди него.
@@ -355,7 +341,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return false;
         }
 
-        /// <summary>Кладётся ли сейчас вторая кисть на рукоять. У катаны — только на третьем ударе связки.</summary>
         public bool IsTwoHandedGrip()
         {
             if (_weapon == null || _weapon.IsStowed)
@@ -373,11 +358,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return strike.IsTwoHandedGrip && IsCarryingToSheath(strike) == false;
         }
 
-        /// <summary>Рисует персонажа между тиками, когда его не сглаживает FishNet — чужой игрок на хосте.</summary>
-        /// <remarks>
-        /// Двигается арматура, а не корень: корень читает <c>NetworkTransform</c> и разослал бы сдвиг всем.
-        /// Зовётся первым: шагатель берёт скорость тела по сглаженной арматуре.
-        /// </remarks>
         public void SmoothRig(uint tick, float alpha)
         {
             if (IsAlive == false)
@@ -396,8 +376,8 @@ namespace _Project.Code.Client.Presentation.Characters
             _rig.transform.SetPositionAndRotation(_rigSmoothing.PositionAt(alpha), _rigSmoothing.RotationAt(alpha));
         }
 
-        /// <summary>Насколько персонаж встал в стойку лучника: ноль — фронтально, единица — боком.</summary>
-        /// <remarks>Сглаживается по кадрам: разворот на 90° за кадр читается рывком всего тела.</remarks>
+        /// <summary>Ноль — фронтально, единица — боком.</summary>
+        /// <remarks>Сглаживается по кадрам: поворот боком за один кадр читается рывком всего тела.</remarks>
         public float AdvanceAimStance(bool isAiming, float deltaTime)
         {
             float target = isAiming ? AIMING : NOT_AIMING;
@@ -406,7 +386,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return _aimStance;
         }
 
-        /// <summary>Наклон натянутого лука в этом кадре: туда, куда уйдёт стрела, со сглаживанием по кадрам.</summary>
         /// <param name="hasAim">Пришли ли от сервера числа прицела. Без них лук смотрит по взгляду.</param>
         public float AdvanceBowPitch(IWorld world, CombatAimParams aim, bool hasAim, float deltaTime)
         {
@@ -426,14 +405,12 @@ namespace _Project.Code.Client.Presentation.Characters
             _hasBowPitch = false;
         }
 
-        /// <summary>Сводит тянущую кисть, середину тетивы и хвост стрелы.</summary>
         public void ApplyBowPose(Vector3 stringHandPosition, Vector3 aimDirection)
         {
             if (IsAlive)
                 _weapon?.ApplyBowPose(stringHandPosition, aimDirection);
         }
 
-        /// <summary>Возвращает тетиву в стойку, когда процедурная поза лука закончилась.</summary>
         public void ResetBowPose()
         {
             if (IsAlive)
@@ -463,7 +440,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 BodyZoneMeshes.AddTo(zone, _rig, _assembly?.Renderers, meshes);
         }
 
-        /// <summary>Вспышка и короткий наклон жертвы — без игрового прерывания.</summary>
         public void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
         {
             _hitReaction.StartWithFlash(direction, now, settings);
@@ -493,7 +469,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _assembly?.FitTorso();
         }
 
-        /// <summary>Ставит крыло туда, где его держит поза планера; без позы крыло спрятано.</summary>
         /// <remarks>Зовётся после постановки позы: крыло и кисти берутся из одной её точки.</remarks>
         public void RefreshGliderWing()
         {
@@ -554,7 +529,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _assembly = _assembler.Assemble(_rig, appearance);
         }
 
-        /// <summary>Держит на персонаже модель оружия и её состояние «в руке» или «убрано».</summary>
         /// <remarks>Пересборка — на смену номера; состояние ставится каждый кадр, повторы отсекает сама сборка.</remarks>
         private void ApplyWeapon(uint tick)
         {
@@ -649,9 +623,8 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <remarks>
-        /// Выводится из текущего действия без истории, поэтому зритель видит то же, что владелец, без
-        /// сетевого поля. Защёлки «вынул и держит» нет намеренно: с ней стойка после первого удара
-        /// оставалась с обнажённым клинком.
+        /// Выводится из текущего действия без истории, поэтому зритель видит то же, что владелец, без сетевого поля.
+        /// Защёлка «вынул и держит» оставила бы стойку после первого удара с обнажённым клинком.
         /// </remarks>
         private bool IsBladeStowed()
         {

@@ -45,15 +45,15 @@ namespace _Project.Code.Tests.Characters
         private const float DEEP_TILT = 0.8f;
         private const int SEARCH_BLOCKS = 2;
 
-        /// <summary>Дальше этого от блока кисть держится за воздух. Перехват с грани на грань в углу идёт хордой и отходит от граней до 0.3 м.</summary>
+        /// <summary>Дальше этого от блока кисть держится за воздух. Перехват с грани на грань в углу идёт хордой и отходит от граней, но не дальше этого.</summary>
         private const float MAX_HAND_GAP = 0.35f;
 
         private const float MIN_FEET_APART = 0.2f;
 
-        /// <summary>Сдвиг стопы за тик меньше этого — она стоит, а не едет: 0.15 м/с при 30 тиках.</summary>
+        /// <summary>Сдвиг стопы за тик меньше этого — она стоит, а не едет.</summary>
         private const float STILL_STEP = 0.005f;
 
-        /// <summary>Какую долю тиков стопа обязана стоять: в цикле она стоит 75%, тики на перехвате не в счёт.</summary>
+        /// <summary>Какую долю тиков стопа обязана стоять: меньше доли стояния в цикле, тики на перехвате не в счёт.</summary>
         private const float MIN_STILL_SHARE = 0.6f;
 
         private static readonly float2 Forward = new float2(0f, 1f);

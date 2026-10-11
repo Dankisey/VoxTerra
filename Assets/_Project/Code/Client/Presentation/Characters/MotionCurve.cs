@@ -2,14 +2,12 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Кривые процедурных поз: дуга между двумя точками и разгон во времени. Общие у удара и лука.</summary>
     public static class MotionCurve
     {
         private const float HALF = 0.5f;
         private const float EVEN_EASE = 1f;
         private const float EVEN_EASE_TOLERANCE = 1e-3f;
 
-        /// <summary>Дуга из точки в точку со смещением контрольной точки от прямой.</summary>
         /// <remarks>Квадратичная кривая Безье: одной контрольной точки хватает — рез это дуга, а не змейка.</remarks>
         public static float3 Arc(float3 from, float3 to, float3 bow, float t)
         {

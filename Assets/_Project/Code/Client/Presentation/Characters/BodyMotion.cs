@@ -3,11 +3,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Вторичное движение персонажа: мах кистями, качание и наклон корпуса, присед, в бою голова за взглядом.</summary>
     /// <remarks>
-    /// Всё идёт от фазы походки и скорости, своих таймеров нет — кроме дыхания, которое обязано работать,
-    /// когда походки нет. Кисть — маятник на плече с зазором до торса, плечо едет вместе с тазом.
-    /// Только числа, без костей: проверяется тестами без сцены. Причины чисел — в <c>locomotion-debug-log.md</c>.
+    /// Всё идёт от фазы походки и скорости, своих таймеров нет — кроме дыхания, которое обязано работать, когда
+    /// походки нет. Только числа, без костей: проверяется тестами без сцены.
     /// </remarks>
     public sealed class BodyMotion
     {
@@ -29,7 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private float3 _leftHand;
         private float3 _rightHand;
 
-        // Кисти сглаживаются в осях тела, а не в мире: в мире догон отставал на бегу боком на 0.3 м — сквозь торс.
+        // Кисти сглаживаются в осях тела, а не в мире: в мире догон на бегу боком отставал сквозь торс.
         private float3 _leftLocalHand;
         private float3 _rightLocalHand;
         private float _bob;
@@ -76,7 +74,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <param name="root">Ступни персонажа в мире.</param>
         /// <param name="look">Куда смотрит игрок: курс и наклон в радианах.</param>
-        /// <param name="isCombatMode">В бою голова следует за взглядом, в свободном режиме — за телом.</param>
         /// <param name="velocity">Скорость видимого тела, включая вертикальную.</param>
         /// <param name="isAirborne">Летит ли персонаж — флаг из симуляции.</param>
         public void Update(
@@ -110,11 +107,7 @@ namespace _Project.Code.Client.Presentation.Characters
             UpdateHands(root, rotation, gaitPhase, swingShare, breath, body, deltaTime, settings);
         }
 
-        /// <summary>Обрезает вектор от плеча до кисти длиной руки, не трогая направление.</summary>
-        /// <remarks>
-        /// Беговая поза, подъём и разведение складываются независимыми смещениями и уводили кисть на полторы
-        /// длины руки. Обрезается только превышение: беговая кисть ближе полной длины намеренно — это локоть.
-        /// </remarks>
+        /// <remarks>Беговая поза, подъём и разведение складываются независимыми смещениями и уводили кисть дальше длины руки.</remarks>
         public static float3 WithinArmReach(float3 arm, in CharacterProportions body)
         {
             float length = math.length(arm);
@@ -126,9 +119,8 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <remarks>
-        /// Качание и крен сглаживаются: на быстрой походке крен доходит до шести герц, а подъём таза — до
-        /// двенадцати, и несглаженные они читаются дребезгом. В воздухе качание гаснет, и место занимает
-        /// крен отрыва — сложенные, они тянули корпус обратно весь полёт.
+        /// Качание и крен сглаживаются: на быстрой походке их частота высока, и несглаженные они читаются дребезгом.
+        /// В воздухе качание гаснет, и место занимает крен отрыва — сложенные, они тянули корпус обратно весь полёт.
         /// </remarks>
         private void UpdateSway(
             float gaitPhase,
@@ -195,11 +187,9 @@ namespace _Project.Code.Client.Presentation.Characters
             _rightHand = root + math.mul(rotation, _rightLocalHand);
         }
 
-        /// <summary>Желаемая точка кисти в осях тела: смесь висящего маятника и руки в движении.</summary>
         /// <remarks>
-        /// Плечо едет с тазом и корпусом, от него — вектор до кисти, двумя способами, смешанными по скорости:
-        /// без порога, который читался бы щелчком. Зазор до торса проверяется последним — внутрь тела кисти
-        /// нельзя ни при каких числах.
+        /// Две позы смешиваются по скорости без порога, который читался бы щелчком. Зазор до торса проверяется
+        /// последним — внутрь тела кисти нельзя ни при каких числах.
         /// </remarks>
         private float3 HandOffsetOf(
             quaternion torso,
@@ -229,7 +219,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return local;
         }
 
-        /// <summary>Вектор от плеча до кисти для висящей руки: маятник на полную длину.</summary>
         /// <remarks>Подъём на концах дуги придавлен: маятник дёргает кисть вверх вдвое чаще шагов, а локтя, который это гасит, нет.</remarks>
         private static float3 HangingArmOf(
             float sideSign,
@@ -250,7 +239,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return swung;
         }
 
-        /// <summary>Вектор от плеча до кисти для руки в движении: согнутая рука, ход почти по горизонтали.</summary>
         /// <remarks>
         /// Поперечный ход — от зазора до торса: на выносе кисть приходит ровно на зазор, на отмахе уходит наружу,
         /// и рука идёт по диагонали. Воздух и разведение — линейными смещениями: вращать короткую руку нечем.
@@ -283,7 +271,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return hand;
         }
 
-        /// <summary>Держит кисть снаружи зазора до торса со своей стороны: кисть внутри тела — поломка, а не число.</summary>
         private static float OutsideTorso(float x, float sideSign, in CharacterProportions body)
         {
             return sideSign * math.max(x * sideSign, body.HandClearance);
@@ -348,7 +335,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _lean = FootStepper.SmoothedAngleTowards(_lean, desired, deltaTime, settings.Body.LeanTimeConstant);
         }
 
-        /// <summary>Насколько персонаж «в полёте» с точки зрения рук, сглажено.</summary>
         private void UpdateAirShare(bool isAirborne, float deltaTime, CharacterAnimationSettings settings)
         {
             float target = isAirborne ? ON : OFF;
@@ -357,9 +343,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Крен корпуса на отрыве; знак чередуется от прыжка к прыжку, как толчок то одной ногой, то другой.</summary>
         /// <remarks>
-        /// Ловится фронт «был на земле — стал в воздухе» своим флагом: общий <see cref="_wasAirborne"/> на кадре
-        /// отрыва ещё не поднят. Знак меняется, только если прыжок отклонил корпус, — иначе прыжки с места
-        /// съедали бы очередь. Крен держится весь полёт: затухающий, он возвращался ещё в воздухе.
+        /// Фронт отрыва ловится своим флагом: общий <see cref="_wasAirborne"/> на кадре отрыва ещё не поднят. Знак
+        /// меняется, только если прыжок отклонил корпус, — иначе прыжки с места съедали бы очередь.
         /// </remarks>
         private void UpdateJumpRoll(bool isAirborne, float speedShare, float deltaTime, CharacterAnimationSettings settings)
         {
@@ -393,10 +378,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.sin(_breathTime * HALF_TURNS_PER_WAVE * math.PI / period) * share;
         }
 
-        /// <remarks>
-        /// Присед заводится в момент касания, глубиной от скорости падения, и распрямляется линейно. Работает
-        /// только с честным флагом земли от симуляции: щуп объявлял касание за метр до земли.
-        /// </remarks>
+        /// <remarks>Присед ведёт честный флаг земли от симуляции: щуп объявлял касание задолго до земли.</remarks>
         private void UpdateCrouch(float verticalSpeed, bool isAirborne, float deltaTime, float scale, CharacterAnimationSettings settings)
         {
             if (isAirborne)
@@ -430,7 +412,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.max(crouch - step, 0f);
         }
 
-        /// <summary>Сглаживает долю от нуля до единицы той же функцией, что точки.</summary>
         private static float SmoothedShare(float current, float target, float deltaTime, float timeConstant)
         {
             float3 smoothed = FootStepper.SmoothedTowards(

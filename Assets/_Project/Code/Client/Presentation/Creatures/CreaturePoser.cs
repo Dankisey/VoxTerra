@@ -7,10 +7,8 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Правит кости существа за кадр: ведёт шагатель, наклоняет и качает корпус, ведёт спокойную позу, крылья и хвост, ставит стопы.</summary>
     /// <remarks>
-    /// Тот же процедурный слой, что у игрока: поза действия и спокойное движение накладываются на корпус и голову. Колена нет: кость
-    /// стопы ставится прямо в точку, досягаемость держит шагатель. Считается всё в осях корня,
+    /// Колена нет: кость стопы ставится прямо в точку, досягаемость держит шагатель. Всё считается в осях корня,
     /// который двигает водитель, — по его же смещению шагатель берёт скорость тела.
     /// </remarks>
     public static class CreaturePoser
@@ -129,7 +127,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             body.HeadStagger.Apply(body.Rig);
         }
 
-        /// <summary>Машет крыльями и держит корпус в полёте; на земле складывает крылья.</summary>
         /// <remarks>
         /// В воздухе корпусом правит полёт, на земле — пояса ног: существо, которое и летает, и ходит,
         /// меняет хозяина таза вместе с режимом, а крылья раскрываются и складываются вслед.
@@ -152,10 +149,9 @@ namespace _Project.Code.Client.Presentation.Creatures
             body.FlyingStagger.Apply(body);
         }
 
-        /// <summary>Ставит таз в сустав заднего пояса и наклоняет позвоночник к суставу переднего.</summary>
         /// <remarks>
-        /// На уступе передний пояс выше заднего: ровный корпус висел бы передом в воздухе, и передние
-        /// ноги не доставали бы до ступени. Шея, голова, хвост и торс едут за тазом по иерархии.
+        /// На уступе передний пояс выше заднего: ровный корпус висел бы передом в воздухе, и передние ноги не доставали
+        /// бы до ступени.
         /// </remarks>
         private static void PitchBody(CreatureBody body)
         {
@@ -177,11 +173,9 @@ namespace _Project.Code.Client.Presentation.Creatures
             hips.SetPositionAndRotation((Vector3)rear + pitched * hipsFromRearJoint, pitched * rig.RestRotationOf(rootBone));
         }
 
-        /// <summary>Качает корпус волной, если её просит идущая походка.</summary>
         /// <remarks>
-        /// Корпус качается вокруг середины между поясами, а позвоночник гнётся на четверть цикла
-        /// позже: из двух сдвинутых движений складывается волна, а не кивание. На уступе волна
-        /// гаснет — там зверь карабкается, а не скачет.
+        /// Корпус качается вокруг середины между поясами, а позвоночник гнётся на четверть цикла позже: из двух сдвинутых
+        /// движений складывается волна, а не кивание.
         /// </remarks>
         private static void WaveBody(CreatureBody body, float deltaTime)
         {
@@ -190,8 +184,8 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             float amplitude = body.Species.Gaits[body.Feet.GaitIndex].BodyWaveDegrees * body.WaveWeight;
 
-            // Изгиб кладётся поверх позы покоя, а не прошлого кадра: иначе он копился и за пару
-            // секунд сгибал корпус на 27°. Сбрасывается и без волны, чтобы изгиб не застыл.
+            // Изгиб кладётся поверх позы покоя, а не прошлого кадра, иначе он копился. Сбрасывается и без волны,
+            // чтобы изгиб не застыл.
             body.Rig.RestoreTorso(WHOLE_TORSO);
 
             if (amplitude <= 0f)
@@ -218,12 +212,9 @@ namespace _Project.Code.Client.Presentation.Creatures
             spine.rotation = Quaternion.AngleAxis(spineBendDegrees, right) * spine.rotation;
         }
 
-        /// <summary>Ставит грудь, шею, голову и челюсть по позе действия и дышит пастью в покое.</summary>
         /// <remarks>
-        /// Только у существа с пастью: прочие головы держит их хозяин — полёт крылатого, — и поза
-        /// покоя, записанная поверх, его бы перебила. Повороты кладутся от покоя каждой кости, а не
-        /// от прошлого кадра, поэтому не копятся. Челюсть не уходит внутрь черепа, что бы ни
-        /// написали в позе.
+        /// Только у существа с пастью: прочие головы держит их хозяин — полёт крылатого. Повороты кладутся от покоя
+        /// каждой кости, поэтому не копятся.
         /// </remarks>
         private static void PoseHead(CreatureBody body)
         {
@@ -237,7 +228,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             rig.TurnFromRest(CreatureBone.Jaw, NoseDown(jawOpenDegrees));
         }
 
-        /// <summary>Холостое дыхание пастью: приоткрыта на вдохе, закрыта на выдохе, без отрицательных углов.</summary>
         private static float BreathingJawDegrees(CreatureBody body)
         {
             CreatureSpecies species = body.Species;

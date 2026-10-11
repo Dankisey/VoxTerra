@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Корпус, голова, дыхание и присед.</summary>
     [CreateAssetMenu(fileName = "BodyAnimationSettings", menuName = "CubePG/Characters/Animation/Body Animation")]
     public sealed class BodyAnimationSettings : ScriptableObject
     {
@@ -76,7 +75,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How long the character takes to stand back up after a landing crouch, in seconds.")]
         [SerializeField, Min(0.01f)] private float _crouchRecoverySeconds = 0.28f;
 
-        /// <summary>Период дыхания в покое. В движении его перекрывает качание, в воздухе его нет.</summary>
+        /// <summary>В движении дыхание перекрывает качание, в воздухе его нет.</summary>
         public float BreathSeconds => _breathSeconds;
 
         /// <summary>Половина хода таза на вдохе, метры при единичном масштабе.</summary>
@@ -102,7 +101,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public float MaxLeanDegrees => _maxLeanDegrees;
         public float LeanTimeConstant => _leanTimeConstant;
 
-        /// <summary>Предельный доворот головы относительно курса корпуса.</summary>
         public float MaxHeadYawDegrees => _maxHeadYawDegrees;
 
         public float MaxHeadPitchDegrees => _maxHeadPitchDegrees;
@@ -113,7 +111,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public CharacterSwimPoseSettings SwimPose => _swimPose;
         public CharacterGlidePoseSettings GlidePose => _glidePose;
 
-        /// <summary>Предельная глубина любого приседа относительно позы покоя.</summary>
         public float MaxCrouch => _maxCrouch;
 
         public float LandingCrouchPerFallSpeed => _landingCrouchPerFallSpeed;

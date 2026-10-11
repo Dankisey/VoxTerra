@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Вид существа глазами отображения: арматура, части, походки и взмахи крыльев.</summary>
     /// <remarks>
     /// В клиенте, потому что это только картинка: серверные числа мобов живут в своём ассете
     /// в <c>Shared</c>. Настройки анимации свои: шагатель читает только ноги, а ноги у зверя другие.
@@ -87,7 +86,6 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public float BodyHalfWidth => _bodyHalfWidth;
 
-        /// <summary>На сколько градусов пасть приоткрывается на вдохе в покое.</summary>
         public float JawBreathDegrees => _jawBreathDegrees;
 
         public float BreathSeconds => _breathSeconds;
@@ -101,7 +99,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// <summary>Как существо плывёт. Читает тот, кого симуляция отмечает плывущим.</summary>
         public CreatureSwimSettings Swim => _swim;
 
-        /// <summary>Задаёт то, что выводится из модели: арматуру, части и габарит тела. Только для авторинга.</summary>
+        /// <summary>Только для авторинга: задаёт то, что выводится из модели.</summary>
         public void ApplyBodyForAuthoring(
             string speciesName,
             CreatureRigDefinition rig,
@@ -121,7 +119,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             _bodyHalfWidth = bodyHalfWidth;
         }
 
-        /// <summary>Задаёт настройки ног и походки — то, что подбирается в инспекторе. Только для авторинга нового вида.</summary>
+        /// <summary>Только для авторинга нового вида.</summary>
         public void ApplyMotionForAuthoring(CharacterAnimationSettings animation, GaitSet gaits)
         {
             _animation = animation;

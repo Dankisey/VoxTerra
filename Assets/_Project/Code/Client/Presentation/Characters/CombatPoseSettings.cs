@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Боевые позы: рывок, возврат после удара и стойка лучника. Клипов среди них нет.</summary>
     [CreateAssetMenu(fileName = "CombatPoseSettings", menuName = "CubePG/Characters/Animation/CombatPose")]
     public sealed class CombatPoseSettings : ScriptableObject
     {
@@ -38,15 +37,12 @@ namespace _Project.Code.Client.Presentation.Characters
         public float DodgeFootTrail => _dodgeFootTrail;
         public float DodgePoseTimeConstant => _dodgePoseTimeConstant;
 
-        /// <summary>За сколько тиков поза удара отдаёт кости стойке, когда действие кончилось.</summary>
         /// <remarks>Число ощущений, а не правило боя: следующий удар может начаться посреди возврата и перебить его.</remarks>
         public int StrikeReleaseTicks => _strikeReleaseTicks;
 
-        /// <summary>Сколько тиков прерванный удар продолжает движение, гасясь.</summary>
         /// <remarks>Дольше обычного возврата: прерванный гасят в начале активной фазы, там, где рез только начинается.</remarks>
         public int StrikeInterruptTicks => _strikeInterruptTicks;
 
-        /// <summary>На сколько градусов таз, корпус и стопы разворачиваются от взгляда, пока игрок целится.</summary>
         /// <remarks>
         /// Лучник стоит боком — со стороны камеры натяжение видно в профиль. Кисти остаются на линии
         /// выстрела, голова на курсе взгляда: встречный поворот получается сам.

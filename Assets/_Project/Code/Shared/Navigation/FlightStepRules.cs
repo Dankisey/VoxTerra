@@ -352,8 +352,8 @@ namespace _Project.Code.Shared.Navigation
             if (length <= math.EPSILON)
                 return true;
 
-            // Короткое ребро проверяется охватывающей коробкой целиком: это строже цепочки 0.1 м,
-            // но одна проверка свободного ребра не расходует десять одинаковых чтений воздуха.
+            // Короткое ребро проверяется охватывающей коробкой целиком: это строже цепочки проб,
+            // но одна проверка свободного ребра не расходует ряд одинаковых чтений воздуха.
             bool isVertical = math.all(from.xz == to.xz);
             float checkLength = isVertical ? SHORT_EDGE_LENGTH : LINE_CHECK_STEP;
             int checks = length <= SHORT_EDGE_LENGTH ? 1 : (int)math.ceil(length / checkLength);

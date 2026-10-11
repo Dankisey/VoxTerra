@@ -6,7 +6,7 @@ namespace _Project.Code.Tests.Characters
 {
     /// <remarks>
     /// На хосте чужого игрока между тиками не двигает никто, и шагатель, выводящий скорость тела
-    /// из разницы позиций за кадр, видел то ноль, то 20 м/с.
+    /// из разницы позиций за кадр, видел то ноль, то скачок скорости.
     /// </remarks>
     [TestFixture]
     public sealed class RigSmoothingTests

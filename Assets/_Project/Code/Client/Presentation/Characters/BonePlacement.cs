@@ -6,13 +6,12 @@ namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>Ставит навешенный объект на кость по смещению и повороту, заданным в осях персонажа.</summary>
     /// <remarks>
-    /// Каталоги частей и оружия набираются в осях персонажа — «6 см наружу» читается, а то же
-    /// в осях кости предплечья нет. Разницу гасит поза покоя кости. Класс общий у тела, оружия
-    /// и существ: две копии одной арифметики рано или поздно разъедутся на знаке.
+    /// Каталоги частей и оружия набираются в осях персонажа: смещение «наружу» читается в них, а в осях кости
+    /// предплечья нет. Класс общий у тела, оружия и существ: две копии одной арифметики разъедутся на знаке.
     /// </remarks>
     public static class BonePlacement
     {
-        /// <summary>Вешает объект на кость. <paramref name="boneRest"/> — поворот кости в позе покоя.</summary>
+        /// <summary><paramref name="boneRest"/> — поворот кости в позе покоя.</summary>
         public static void Apply(Transform target, Transform bone, Quaternion boneRest, Vector3 offset, Vector3 rotation)
         {
             Quaternion inverseRest = Quaternion.Inverse(boneRest);
@@ -33,7 +32,6 @@ namespace _Project.Code.Client.Presentation.Characters
             boneTransform.SetPositionAndRotation(point, TargetRotationOf(rig, bone, yaw, pitch));
         }
 
-        /// <summary>Мировой поворот кости с курсом и наклоном в осях существа поверх её позы покоя.</summary>
         public static Quaternion TargetRotationOf(CreatureRigView rig, CreatureBone bone, float yaw, float pitch)
         {
             quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));

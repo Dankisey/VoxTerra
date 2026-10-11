@@ -10,7 +10,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Ведёт персонажей на экране: собирает на каждый заспавненный объект игрока и убирает вместе с ним.</summary>
     /// <remarks>
     /// В отличие от зеркала сущностей, работает и на хосте: персонажа надо собрать везде, где есть экран.
     /// </remarks>
@@ -47,10 +46,8 @@ namespace _Project.Code.Client.Presentation.Characters
             _world = world;
         }
 
-        /// <summary>Персонажи на экране. По этому списку идёт шагатель.</summary>
         public Dictionary<int, CharacterView>.ValueCollection Views => _views.Values;
 
-        /// <summary>Находит отображение по стабильному идентификатору сущности.</summary>
         public bool TryGetByNetworkId(uint networkId, out CharacterView view)
         {
             foreach (KeyValuePair<int, CharacterView> pair in _views)

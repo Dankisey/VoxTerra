@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Корпус и лапы летящего существа: наклон по скорости, крен в поворот, качание в такт взмахам.</summary>
     /// <remarks>
     /// Лапы тянутся назад: перепонка идёт от крыла к лодыжкам. Скорость и разворот мерит сам по смещению корня.
     /// Корпус поворачивается вокруг плеч крыльев: тело висит на них.
@@ -77,7 +76,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             Remember(position, yaw);
         }
 
-        /// <summary>Ставит таз, голову и лапы на этот кадр полёта.</summary>
         /// <param name="flapPhase">Доля взмаха, ноль — крылья наверху: корпус ниже всего наверху взмаха и выше всего внизу.</param>
         public void Apply(CreatureRigView rig, float flapPhase)
         {
@@ -88,7 +86,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             TrailLegs(rig, beat);
         }
 
-        /// <summary>Наклоняет и кренит корпус вокруг плеч крыльев и поднимает его на взмахе вниз.</summary>
         private void PlaceBody(CreatureRigView rig, float beat)
         {
             CreatureBone rootBone = rig.Definition.RootBone;
@@ -107,7 +104,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             hips.SetPositionAndRotation(root.TransformPoint(hipsLocal), root.rotation * attitude * rig.RestRotationOf(rootBone));
         }
 
-        /// <summary>Голова смотрит почти ровно вперёд, пока корпус качается: так её держат и птицы, и мыши.</summary>
         private void KeepHeadLevel(CreatureRigView rig)
         {
             Transform head = rig.BoneOf(CreatureBone.Head);
@@ -120,7 +116,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             head.rotation = Quaternion.Slerp(head.rotation, level, _settings.HeadSteadyShare);
         }
 
-        /// <summary>Отводит лапы назад и в стороны и качает их вслед за крыльями.</summary>
         private void TrailLegs(CreatureRigView rig, float beat)
         {
             float trail = _settings.LegTrailDegrees - _settings.LegSwingDegrees * beat;

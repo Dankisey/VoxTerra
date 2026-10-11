@@ -4,11 +4,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Арифметика постановки стоп: опора, вылет, период, цель шага, дуга, ограничения и сглаживание.</summary>
     /// <remarks>
-    /// Чистые функции без состояния — состояние держит <see cref="FootPlacement"/>, — чтобы их проверяли
-    /// тесты без сцены. Все пределы выводятся из пропорций, настройки задают только доли. Причины —
-    /// в <c>locomotion-debug-log.md</c>.
+    /// Чистые функции без состояния, чтобы их проверяли тесты без сцены; состояние держит <see cref="FootPlacement"/>.
+    /// Все пределы выводятся из пропорций, настройки задают только доли.
     /// </remarks>
     public static class FootStepper
     {
@@ -60,14 +58,10 @@ namespace _Project.Code.Client.Presentation.Characters
             return false;
         }
 
-        /// <summary>
-        /// Опора, на которую можно встать: твёрдый блок со свободным блоком над ним, и её верх не выше
-        /// <paramref name="probeUp"/> над точкой. Для пояса зверя, ищущего уровень тела.
-        /// </summary>
+        /// <summary>Опора со свободным блоком над ней и верхом не выше <paramref name="probeUp"/> над точкой.</summary>
         /// <remarks>
-        /// <see cref="TryFindGround"/> берёт первый твёрдый блок сверху: у стены «полом» становится её верх или
-        /// блок в её толще, и зверь закидывает туда пояс с лапами. Сама <see cref="TryFindGround"/> нужна как есть:
-        /// на неё опираются стопы и проверки, начинающие поиск от бедра.
+        /// <see cref="TryFindGround"/> у стены берёт её верх или блок в её толще, и пояс зверя закидывался туда.
+        /// На ней же стоят стопы и проверки от бедра, поэтому она остаётся как есть.
         /// </remarks>
         public static bool TryFindStandableGround(IWorld world, float3 point, float probeUp, float probeDown, out float groundHeight)
         {
@@ -97,7 +91,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return false;
         }
 
-        /// <summary>Наибольший вылет стопы вперёд от её дома.</summary>
         /// <remarks>Из длины ноги вычитаются перепад высоты и полуширина стойки — оба уже заняты.</remarks>
         public static float MaxStepReachOf(in CharacterProportions body)
         {
@@ -106,11 +99,9 @@ namespace _Project.Code.Client.Presentation.Characters
             return MaxStepReachOf(body, home, Ahead);
         }
 
-        /// <summary>Наибольший вылет стопы от её дома в заданном направлении, в осях тела.</summary>
         /// <remarks>
-        /// Вбок наружу нога достаёт меньше, чем вперёд, а внутрь — больше: дом уже отведён вбок. Так устроен
-        /// приставной шаг. Считается пересечение луча из дома с горизонтальной проекцией шара достижимости:
-        /// <c>|дом + t·направление| = горизонтальныйВылет</c>.
+        /// В осях тела. Вбок наружу нога достаёт меньше, чем вперёд, а внутрь — больше: дом уже отведён вбок.
+        /// Считается пересечение луча из дома с горизонтальной проекцией шара достижимости.
         /// </remarks>
         public static float MaxStepReachOf(in CharacterProportions body, float3 homeOffset, float3 direction)
         {
@@ -134,10 +125,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Период одной ноги: сколько проходит между двумя её постановками.</summary>
         /// <remarks>
-        /// Частота выводится из скорости: длину шага задаёт анатомия. Вылет тратится только на опоре — в переносе
-        /// стопа в воздухе, — и уравнение решается точно тремя случаями: доля переноса между границами в тиках
-        /// или упёрлась в одну из них. Приближение оставляло шаг на полпроцента ниже предела, а на этом сравнении
-        /// стоит <see cref="IsGaitAtReachLimit"/>. Доля переноса приходит параметром: она принадлежит походке.
+        /// Вылет тратится только на опоре, и уравнение решается точно тремя случаями: доля переноса между границами
+        /// в тиках или упёрлась в одну из них. Приближение оставляло шаг ниже предела, а на этом сравнении стоит
+        /// <see cref="IsGaitAtReachLimit"/>.
         /// </remarks>
         public static float StepPeriodOf(float speed, in CharacterProportions body, float swingShare, CharacterAnimationSettings settings)
         {
@@ -157,7 +147,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.clamp(stance + swing, fastest, slowest);
         }
 
-        /// <summary>Период общей фазы с учётом и линейного движения, и разворота корпуса.</summary>
         /// <remarks>
         /// На месте линейный период самый медленный, и при быстром развороте соседняя стопа успевала оказаться
         /// за спиной. Угловой период даёт каждой стопе один предел разворота между отрывами.
@@ -182,7 +171,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.max(math.min(linearPeriod, angularPeriod), fastest);
         }
 
-        /// <summary>Длительность переноса в секундах: доля шагового периода в пределах тиков.</summary>
         public static float SwingSecondsOf(float speed, in CharacterProportions body, float swingShare, CharacterAnimationSettings settings)
         {
             float period = StepPeriodOf(speed, body, swingShare, settings);
@@ -190,7 +178,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return SwingSecondsForPeriod(period, swingShare, settings);
         }
 
-        /// <summary>Длительность переноса для уже выбранного линейного или углового периода.</summary>
         public static float SwingSecondsForPeriod(float period, float swingShare, CharacterAnimationSettings settings)
         {
             float slowest = settings.Legs.MaxSwingTicks * SimulationTime.TICK_DELTA;
@@ -205,7 +192,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return HalfStepLengthOf(speed, MaxStepReachOf(body), body, swingShare, settings);
         }
 
-        /// <summary>Та же половина шага с уже посчитанным пределом вылета в нужную сторону.</summary>
         /// <remarks>Сверху обрезается вылетом ноги — именно он держит стопу у тела, а не настройка.</remarks>
         public static float HalfStepLengthOf(
             float speed,
@@ -222,14 +208,12 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.clamp(stanceSeconds * speed * HALF, math.min(settings.Legs.MinStepLength, usable), usable);
         }
 
-        /// <summary>Часть вылета, которую занимает походка.</summary>
         /// <remarks>Без запаса стопа на отрыве висела на пределе, любое ожидание выносило её за длину ноги, и она скользила.</remarks>
         public static float UsableStepReachOf(float maxReach, CharacterAnimationSettings settings)
         {
             return maxReach * settings.Legs.StepReachUseShare;
         }
 
-        /// <summary>Предел вылета для шага из этого дома в сторону движения.</summary>
         public static float StepReachOf(
             float3 home,
             float3 velocity,
@@ -248,12 +232,10 @@ namespace _Project.Code.Client.Presentation.Characters
             return MaxStepReachOf(body, math.mul(inverse, home - root), math.mul(inverse, horizontal));
         }
 
-        /// <summary>Куда стопа поедет: дом, сдвинутый вперёд по скорости, обрезанный вылетом и соседкой, на опоре уровня тела.</summary>
         /// <remarks>
-        /// Сдвиг вперёд — предсказание: за перенос тело уедет. Плюс полшага, чтобы стопа вставала впереди дома
-        /// и уходила назад на столько же. Вылет и границы обрезаются от дома и тела в конце переноса: от нынешних
-        /// клемп срабатывал на каждом шаге. Боковая и быстрая диагональная раскладки — <see cref="SidewaysTargetOf"/>
-        /// и <see cref="CappedDiagonalTargetOf"/>; какая из них, решает вызывающий.
+        /// Сдвиг вперёд — предсказание: за перенос тело уедет; плюс полшага, чтобы стопа вставала впереди дома и уходила
+        /// назад на столько же. Вылет и границы обрезаются от дома и тела в конце переноса: от нынешних клемп
+        /// срабатывал на каждом шаге.
         /// </remarks>
         public static float3 StepTargetOf(
             IWorld world,
@@ -298,7 +280,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return PushedOutOfSolids(world, target, home);
         }
 
-        /// <summary>Идёт ли видимое тело преимущественно поперёк собственного курса.</summary>
         public static bool IsSidewaysMovement(float3 velocity, quaternion rotation)
         {
             float3 horizontal = new float3(velocity.x, 0f, velocity.z);
@@ -307,7 +288,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.abs(local.x) > math.abs(local.z);
         }
 
-        /// <summary>Работает ли походка на пределе вылета ноги: шаг такой длинный, какой нога вообще позволяет.</summary>
         /// <remarks>
         /// Спрашивать надо про вылет, а не про потолок частоты: потолок на беге не срабатывает,
         /// а нога всё равно вытянута. На этом стоят обе широкие раскладки — боковая и диагональная.
@@ -324,7 +304,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return HalfStepLengthOf(speed, body, swingShare, settings) >= usable * REACH_LIMIT_TOLERANCE;
         }
 
-        /// <summary>Есть ли у движения заметные составляющие и вдоль, и поперёк корпуса.</summary>
         public static bool IsDiagonalMovement(float3 velocity, quaternion rotation)
         {
             float3 horizontal = new float3(velocity.x, 0f, velocity.z);
@@ -333,7 +312,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return local.x > math.EPSILON && local.z > math.EPSILON;
         }
 
-        /// <summary>Не даёт стопе заступить за соседку и уйти слишком широко в сторону.</summary>
         /// <remarks>
         /// Граница по второй стопе, а не по средней линии: иначе при ходьбе боком отставшая нога не могла
         /// догнать тело. Пола на своей половине нет намеренно — он и возвращал запрет. В осях тела.
@@ -358,7 +336,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return root + math.mul(rotation, local);
         }
 
-        /// <summary>Обрезает цель по предельному вылету от дома, не трогая высоту.</summary>
         public static float3 ClampedToReach(float3 target, float3 home, float maxReach)
         {
             float3 offset = new float3(target.x - home.x, 0f, target.z - home.z);
@@ -372,7 +349,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return new float3(home.x + offset.x, target.y, home.z + offset.z);
         }
 
-        /// <summary>Опора под точкой, привязанная к опоре под телом.</summary>
         /// <remarks>
         /// Стопа не уходит ниже опоры тела дальше предела (иначе шпагат с края блока) и не поднимается выше
         /// (иначе щуп находит потолок). На земле опора тела — <c>root.y</c> от симуляции, а не щуп: коробка
@@ -406,7 +382,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return TryFindGround(world, root, settings.Legs.GroundProbeUp, settings.Legs.GroundProbeDown, out float _);
         }
 
-        /// <summary>Не даёт точке уйти от сустава дальше вылета, сохраняя направление: достижимое множество — шар.</summary>
         public static float3 ClampedToJoint(float3 point, float3 joint, float maxDistance)
         {
             float3 offset = point - joint;
@@ -418,7 +393,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return joint + offset / distance * maxDistance;
         }
 
-        /// <summary>Опускает точку под сустав: ноги всегда ниже тела, безусловно и последним.</summary>
         public static float3 BelowJoint(float3 point, float jointHeight, float clearance)
         {
             point.y = math.min(point.y, jointHeight - clearance);
@@ -426,7 +400,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return point;
         }
 
-        /// <summary>Держит точку в пределах длины ноги и больше ничего не требует.</summary>
         /// <remarks>Для авторской стопы действия: «ниже таза» — правило ходьбы, а колено выше таза в пинке — нормальная фаза.</remarks>
         public static float3 WithinJointReach(float3 point, float3 joint, float reach)
         {
@@ -439,12 +412,10 @@ namespace _Project.Code.Client.Presentation.Characters
             return joint + offset * (reach / distance);
         }
 
-        /// <summary>Загоняет стопу в достижимое от таза множество: ниже на зазор, не дальше вылета, с шириной стойки.</summary>
         /// <remarks>
-        /// Три ограничения разом, иначе каждое ломало бы предыдущее. Перепад сверху ограничен так, чтобы на
-        /// полуширину стойки бюджета хватало всегда: при равномерном сжатии стопы сходились под тазом на взлёте.
-        /// Горизонталь ужимается целиком и пропорционально: по осям поочерёдно последний сантиметр поперечного
-        /// ухода сдвигал стопу вперёд на семь, и опорная нога на стрейфе скользила.
+        /// Три ограничения разом, иначе каждое ломало бы предыдущее. Перепад ограничен так, чтобы на полуширину стойки
+        /// бюджета хватало всегда, — иначе стопы сходились под тазом на взлёте. Горизонталь ужимается целиком
+        /// и пропорционально: поочерёдное сжатие по осям сдвигало опорную ногу на стрейфе вперёд.
         /// </remarks>
         public static float3 ConstrainedToJoint(
             float3 point,
@@ -473,7 +444,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return joint + math.mul(rotation, new float3(flat.x, local.y, flat.y));
         }
 
-        /// <summary>Точка стопы в переносе: прямая от старой точки к новой плюс дуга.</summary>
         public static float3 SwingPositionOf(float3 from, float3 to, float phase, float arcHeight)
         {
             float clamped = math.saturate(phase);
@@ -485,7 +455,6 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Точка переноса на уступ: прямо вверх до высоты над кромкой, затем к цели — с постоянной скоростью по ломаной.</summary>
-        /// <param name="clearance">Насколько стопа проходит выше верха уступа, в метрах.</param>
         public static float3 LedgeSwingPositionOf(float3 from, float3 to, float phase, float clearance)
         {
             float3 over = new float3(from.x, math.max(from.y, to.y) + clearance, from.z);
@@ -501,7 +470,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.lerp(over, to, math.saturate(acrossShare));
         }
 
-        /// <summary>Догоняет желаемую точку экспоненциально, независимо от частоты кадров.</summary>
         /// <remarks>Воздух и приземление. Опорную стопу не сглаживать: сглаженная опорная — это и есть проскальзывание.</remarks>
         public static float3 SmoothedTowards(float3 current, float3 desired, float deltaTime, float timeConstant)
         {
@@ -521,7 +489,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.lerp(current, desired, WHOLE - math.exp(-deltaTime / timeConstant));
         }
 
-        /// <summary>Тот же догон для угла — по короткой дуге.</summary>
         public static float SmoothedAngleTowards(float current, float desired, float deltaTime, float timeConstant)
         {
             float difference = WrappedAngle(desired - current);
@@ -543,7 +510,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return wrapped - math.PI;
         }
 
-        /// <summary>Выдавливает точку из твёрдого блока в сторону тела.</summary>
         /// <remarks>Модель шире коробки по построению, и стопа может оказаться в стене там, где тело проходит.</remarks>
         public static float3 PushedOutOfSolids(IWorld world, float3 point, float3 towardsBody)
         {

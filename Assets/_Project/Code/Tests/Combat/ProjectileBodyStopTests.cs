@@ -46,7 +46,7 @@ namespace _Project.Code.Tests.Combat
 
         /// <remarks>
         /// Без остановки стрела летела бы дальше по дуге до серверного rest и прыгала назад к телу:
-        /// за 8 кадров (0.27 с) она ушла бы на 8 м — далеко за коробку цели на 3 м.
+        /// за несколько кадров она ушла бы далеко за коробку цели.
         /// </remarks>
         [Test]
         public void PredictedArrow_StopsAtTheFirstBodyContact_InsteadOfFlyingThrough()
@@ -112,7 +112,7 @@ namespace _Project.Code.Tests.Combat
             return null;
         }
 
-        /// <summary>Одна коробка торса в 3 м перед стрелком, проверяемая общей математикой отрезка.</summary>
+        /// <summary>Одна коробка торса перед стрелком, проверяемая общей математикой отрезка.</summary>
         private sealed class BoxBody : IProjectileBodyFinder
         {
             private readonly List<CombatHitShape> _zones = new List<CombatHitShape>

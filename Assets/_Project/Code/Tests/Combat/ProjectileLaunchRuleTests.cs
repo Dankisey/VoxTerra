@@ -111,7 +111,7 @@ namespace _Project.Code.Tests.Combat
             AssertLaunch(arrow.position.Value, arrow.velocity.Value, expected, aimPoint, _arrow.Speed);
         }
 
-        /// <remarks>Весь серверный путь от прицела до живого полёта; разброс по телу настоящий (голова/торс, 0.7 полуразмера).</remarks>
+        /// <remarks>Весь серверный путь от прицела до живого полёта; разброс по телу настоящий (голова или торс, доля полуразмера).</remarks>
         [TestCase(14f, 0f, 0f)]
         [TestCase(14f, 5f, 0f)]
         [TestCase(20f, -4f, 3f)]

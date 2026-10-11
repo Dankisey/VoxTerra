@@ -5,11 +5,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Плывущее существо: корпус задирает нос, лапы гребут по-собачьи.</summary>
     /// <remarks>
-    /// Накладывается после обычных стоп: таз и стопы ставятся заново абсолютно, поэтому слой не копится
-    /// и снимать его не нужно. Гребок идёт по времени: опоры, от которой мерить шаги, в воде нет.
-    /// Лапы пояса в противофазе, а по диагонали — вместе, как у плывущей собаки.
+    /// Накладывается после обычных стоп: таз и стопы ставятся заново абсолютно, поэтому слой не копится и снимать
+    /// его не нужно. Гребок идёт по времени: опоры, от которой мерить шаги, в воде нет.
     /// </remarks>
     public sealed class CreatureSwimPose
     {
@@ -109,7 +107,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return FULL_TURN * (_phase + shift);
         }
 
-        /// <summary>Смещение лапы в осях корня: вперёд-назад, чуть вверх на ходу вперёд.</summary>
         private Vector3 PaddleOffsetOf(int leg, CreatureSwimSettings settings)
         {
             int pair = leg / LEGS_PER_PAIR;

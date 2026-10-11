@@ -9,9 +9,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation
 {
-    /// <summary>
-    /// Камера от третьего лица: вращается мышью вокруг персонажа и следует за ним.
-    /// </summary>
     /// <remarks>
     /// Поворот не сглаживается, а точка вращения сглаживается: запаздывание за мышью читается
     /// как «ватная камера», а персонаж движется тиками, и сглаживание убирает ступеньки.
@@ -88,7 +85,7 @@ namespace _Project.Code.Client.Presentation
             if (_combatInput.IsCombatMode == false)
                 ApplyFreeZoom();
 
-            // Экспонента, а не линейный коэффициент: иначе на 30 и на 144 FPS камера догоняет по-разному.
+            // Экспонента, а не линейный коэффициент: иначе на разной частоте кадров камера догоняет по-разному.
             float followStep = 1f - Mathf.Exp(-_settings.FollowResponsiveness * Time.deltaTime);
             _pivot = Vector3.Lerp(_pivot, PivotOf(_target.position), followStep);
             ApplyPose();

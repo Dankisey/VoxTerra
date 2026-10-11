@@ -250,7 +250,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
 
         /// <remarks>
         /// Пока прямая к следующей точке задевает блок, существо идёт к середине пройденной: прямую от неё проверил
-        /// путь. Срезав поворот, волк упёрся бы в угол боком — между его боком и стеной всего 5 см.
+        /// путь. Срезав поворот, волк упёрся бы в угол боком — зазора между его боком и стеной почти нет.
         /// </remarks>
         private float3 AimAlongPath(GameEntity mob, MobSpeciesDefinition species, PathWaypoint[] waypoints, int index)
         {
@@ -327,7 +327,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering.Systems
         }
 
         /// <remarks>
-        /// Личная дистанция держит соседей дальше 0.35 м от общей точки вертикали, и иначе к врагу спускалась бы
+        /// Личная дистанция держит соседей дальше <c>WAYPOINT_REACH</c> от общей точки вертикали, и иначе к врагу спускалась бы
         /// одна мышь из стаи. Угол стены так не срезается: горизонталь после вертикали проверяет <see cref="AimAlongPath"/>.
         /// </remarks>
         private bool IsBesideVerticalLeg(GameEntity mob, MobSpeciesDefinition species, PathWaypoint[] waypoints, int index, float flatDistance)

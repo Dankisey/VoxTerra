@@ -2,7 +2,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Одна стопа: где стоит, куда переносится и насколько перенос прошёл.</summary>
     public struct FootState
     {
         /// <summary>Точка, в которой стопа стоит. Пока нога опорная, не меняется вовсе.</summary>
@@ -24,11 +23,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Сколько прошло с последней постановки. По нему ограничена частота шагов.</summary>
         public float SinceStep;
 
-        /// <summary>Идёт ли перенос на землю после полёта, а не обычный шаг.</summary>
         /// <remarks>У приземления носок приходит из воздуха опущенным, и угол отталкивания дал бы два движения подряд.</remarks>
         public bool IsLanding;
 
-        /// <summary>Идёт ли перенос на уступ: сначала вверх над кромкой, потом вперёд, а не по прямой сквозь угол блока.</summary>
         public bool IsOverLedge;
 
         /// <summary>Угол носка в начале переноса. Из него приземление разворачивает стопу в плоскую.</summary>
@@ -44,7 +41,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>На сколько отрисовка опорной стопы опущена или поднята к опоре. Сбрасывается при постановке.</summary>
         /// <remarks>
         /// Хранится, а не считается заново: пересчёт от точки постановки каждый кадр проходил одну и ту же долю
-        /// разрыва, и стопа навсегда висела на двух третях зазора.
+        /// разрыва, и стопа навсегда висела, не дойдя до опоры.
         /// </remarks>
         public float SettleHeight;
 

@@ -4,13 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Поза плывущего игрока: корпус ложится вдоль движения, руки гребут, ноги работают. Корень и симуляция не меняются.</summary>
-    /// <remarks>
-    /// Снимаемый слой: перед кадром кости возвращаются. У поверхности тело ложится не дальше предела, чтобы голова
-    /// оставалась над водой. Корпус поворачивается вокруг точки выше таза: лёжа тело у поверхности, а не у ступней
-    /// своей коробки. Удар и выстрел выпрямляют корпус и забирают руки, ноги продолжают работать. Гребок идёт
-    /// по времени: у воды нет опоры, от которой мерить шаги.
-    /// </remarks>
+    /// <remarks>Гребок идёт по времени: у воды нет опоры, от которой мерить шаги.</remarks>
     public sealed class CharacterSwimPose
     {
         private const float NO_WEIGHT = 0f;
@@ -31,7 +25,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Сколько глубины гребка остаётся рукам над спиной, когда они возвращаются вперёд.</summary>
         private const float RECOVERY_DEPTH_SHARE = 0.3f;
 
-        /// <summary>Насколько ниже плеч держатся кисти, подгребающие на месте, в метрах.</summary>
         private const float TREAD_HAND_DROP = 0.15f;
 
         private const int HIPS = 0;
@@ -121,7 +114,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _bobPhase = (_bobPhase + frameSeconds / settings.BobSeconds) % ONE_CYCLE;
         }
 
-        /// <summary>Возвращает кости, которые слой изменил в прошлом кадре, перед обычной процедурной позой.</summary>
         public void RestorePose(CreatureRigView rig)
         {
             if (_hasAppliedPose == false)
@@ -189,10 +181,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return velocity;
         }
 
-        /// <remarks>
-        /// Наклон от вертикали вдоль движения: вперёд по горизонтали — плашмя, вверх — стоя, вниз — головой вниз.
-        /// Назад тело не ложится на спину: плывущий спиной вперёд держится стоя.
-        /// </remarks>
         private static float WantedLeanOf(Vector3 velocity, Quaternion rotation, bool isHeadUnderWater, CharacterSwimPoseSettings settings)
         {
             if (velocity.magnitude < STILL_SPEED)
@@ -228,7 +216,6 @@ namespace _Project.Code.Client.Presentation.Characters
             );
         }
 
-        /// <summary>Тело покачивается на воде вверх-вниз; и во время удара — ноги и корпус в воде остаются.</summary>
         private void Bob(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings)
         {
             Transform hips = rig.BoneOf(CreatureBone.Hips);
@@ -240,10 +227,6 @@ namespace _Project.Code.Client.Presentation.Characters
             hips.position += Vector3.up * rise;
         }
 
-        /// <remarks>
-        /// Кроль: кисть уходит вперёд по телу, тянет под животом назад и возвращается над спиной; руки — в противофазе.
-        /// На месте кисти подгребают перед грудью вбок. Между ними — смесь по скорости.
-        /// </remarks>
         private void PlaceHand(
             CreatureRigView rig,
             in CharacterProportions body,
@@ -279,13 +262,7 @@ namespace _Project.Code.Client.Presentation.Characters
             hand.SetPositionAndRotation(limited, Quaternion.Slerp(_worldRotations[index], rotation, Weight));
         }
 
-        /// <summary>Нога свисает из таза вниз-назад, чуть согнута, и бьёт ходом и поворотом стопы.</summary>
-        /// <remarks>
-        /// Оси — таза, а не корня: в стойке лучника таз повёрнут боком, и удар вдоль корня выглядел бы приставным
-        /// шагом. У лежащего тела нога немного провисает к низу, иначе стопы торчали бы над водой. Видимых бедра
-        /// и голени нет, поэтому удар читается стопой: она ходит вдоль живота и поворачивается вокруг щиколотки —
-        /// верхней задней кромки, а не своего центра: машет носок, щиколотка идёт по ходу ноги.
-        /// </remarks>
+        /// <remarks>Оси — таза, а не корня: в стойке лучника таз повёрнут боком, и удар вдоль корня выглядел бы приставным шагом.</remarks>
         private void PlaceFoot(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings, int index, float side)
         {
             Transform hips = rig.BoneOf(CreatureBone.Hips);

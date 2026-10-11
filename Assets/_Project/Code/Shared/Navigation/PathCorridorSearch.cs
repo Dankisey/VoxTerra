@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Поиск по графу связности: есть ли путь и через какие куски 8³ он идёт.</summary>
+    /// <summary>Поиск по графу связности: есть ли путь и через какие куски он идёт.</summary>
     public struct PathCorridorSearch
     {
         private const int MAX_VISITED_REGIONS = 16384;
@@ -147,7 +147,7 @@ namespace _Project.Code.Shared.Navigation
             return PathGraphAnswer.NoRoute;
         }
 
-        /// <remarks>Область целиком лежит в одном куске 8³: выбор конца ограничен 512 клетками, без нового обхода мира.</remarks>
+        /// <remarks>Область целиком лежит в одном куске: выбор конца ограничен его клетками, без нового обхода мира.</remarks>
         private bool TryFindClosestFeet(
             ref PathCellFacts<ChunkBlockReader> cells,
             PathGraphView graph,

@@ -11,7 +11,6 @@ using UnityEngine;
 
 namespace _Project.Code.Tests.Combat
 {
-    /// <remarks>Рывок на тике 10 защищает с 11 по 17 включительно (<c>IframeStartTick</c> 1, конец 8).</remarks>
     [TestFixture]
     public sealed class DodgeIframesTests
     {

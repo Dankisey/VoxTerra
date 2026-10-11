@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Раскладывает ноги арматуры по поясам шагателя: где стоит пояс и какие у его ног размеры.</summary>
     /// <remarks>
     /// Всё снимается с позы покоя, а не задаётся числами: число разъехалось бы со скриптом сборки
     /// при первой правке пропорций. Ноги идут парами «левая, правая» в порядке конечностей арматуры —
@@ -16,7 +15,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         private const int LEGS_PER_PAIR = 2;
         private const float HALF = 0.5f;
 
-        /// <summary>Пояса ног и кости стоп по порядку ног.</summary>
         /// <remarks>
         /// Тело делится между поясами пополам между их суставами: передний несёт всё до кончика морды,
         /// задний — всё до конца торса.

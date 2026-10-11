@@ -5,11 +5,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Поза на планере: тело висит под крылом лицом вниз, кисти держат перекладину, ноги тянутся сзади.</summary>
     /// <remarks>
-    /// Снимаемый слой, как плавание: перед кадром кости возвращаются. Крыло и тело поворачиваются вместе по наклону
-    /// и крену из симуляции; корень и коробка столкновений не меняются. Где висит крыло, слой сообщает наружу —
-    /// его модель ставит <see cref="CharacterView"/>, а кисти берутся за ту же перекладину.
+    /// Где висит крыло, слой сообщает наружу: его модель ставит <see cref="CharacterView"/>, а кисти берутся
+    /// за ту же перекладину.
     /// </remarks>
     public sealed class CharacterGlidePose
     {
@@ -65,7 +63,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Середина крыла в мире после последней постановки.</summary>
         public Vector3 WingPosition { get; private set; }
 
-        /// <summary>Поворот крыла: курс тела, наклон носа и крен.</summary>
         public Quaternion WingRotation { get; private set; } = Quaternion.identity;
 
         public void Advance(GlideState glide, bool isDead, float deltaTime, CharacterGlidePoseSettings settings)
@@ -93,7 +90,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _swayPhase = (_swayPhase + frameSeconds / settings.SwaySeconds) % ONE_CYCLE;
         }
 
-        /// <summary>Возвращает кости, которые слой изменил в прошлом кадре, перед обычной процедурной позой.</summary>
         public void RestorePose(CreatureRigView rig)
         {
             if (_hasAppliedPose == false)
@@ -150,7 +146,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _fadeShare = NO_WEIGHT;
         }
 
-        /// <summary>Точка перекладины, за которую держится кисть этой стороны.</summary>
         public Vector3 BarGripOf(float side, float scale, CharacterGlidePoseSettings settings)
         {
             Vector3 grip = new Vector3(side * settings.BarHalfWidth, -settings.BarBelowWing, settings.BarForward);
@@ -209,7 +204,6 @@ namespace _Project.Code.Client.Presentation.Characters
             );
         }
 
-        /// <summary>Ноги тянутся из таза вдоль тела назад, носки вытянуты, стопы чуть покачиваются в потоке.</summary>
         private void PlaceFoot(
             CreatureRigView rig,
             in CharacterProportions body,

@@ -59,7 +59,7 @@ namespace _Project.Code.Tests.Characters
             Assert.Greater(_body.LeftHand.y, HIP_HEIGHT, "кисть оказалась ниже таза");
         }
 
-        /// <remarks>Мах прямым отрезком на отступе 0.3 оставлял бы до бока торса два миллиметра: на крене части пересекаются.</remarks>
+        /// <remarks>Мах прямым отрезком на нынешнем отступе почти касался бы бока торса: на крене части пересекаются.</remarks>
         [Test]
         public void Running_NeverPullsHandsIntoTheTorso()
         {
@@ -108,7 +108,7 @@ namespace _Project.Code.Tests.Characters
 
         /// <remarks>
         /// Зажим по зазору стоит в осях тела, поэтому и сглаживание в осях тела: догон в мировых координатах
-        /// при боковом беге 6 м/с отстаёт на треть метра ровно вдоль охраняемой оси.
+        /// при боковом беге заметно отстаёт ровно вдоль охраняемой оси.
         /// </remarks>
         [Test]
         public void Strafing_KeepsHandsOutsideTheTorso()

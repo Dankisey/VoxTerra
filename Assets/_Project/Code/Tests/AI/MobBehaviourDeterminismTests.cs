@@ -20,7 +20,7 @@ namespace _Project.Code.Tests.AI
         private const int WOLVES = 6;
         private const float PLAYER_SPEED = 3f;
 
-        /// <summary>Дольше самой длинной паузы покоя волколака (150 тиков): брожение успевает начаться у всех.</summary>
+        /// <summary>Дольше самой длинной паузы покоя волколака: брожение успевает начаться у всех.</summary>
         private const int CALM_TICKS = 200;
 
         [Test]

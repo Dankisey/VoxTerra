@@ -77,7 +77,7 @@ namespace _Project.Code.Editor.Mobs
         private const int WALKER_FALL_BLOCKS = 3;
         private const int WALKER_JUMP_BLOCKS = 3;
 
-        /// <summary>Уступ, на который ходячий запрыгивает: 2 блока, как подтягивается игрок.</summary>
+        /// <summary>Уступ, на который ходячий запрыгивает: такой же, на какой подтягивается игрок.</summary>
         private const int WALKER_JUMP_UP_BLOCKS = 2;
         private const int FLYER_FALL_BLOCKS = 8;
         private const int FLYER_JUMP_BLOCKS = 4;

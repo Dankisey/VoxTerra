@@ -93,7 +93,7 @@ namespace _Project.Code.Shared.Combat
         private const int GOBLIN_MAX_LEAD_TICKS = 60;
 
         /// <remarks>
-        /// Замах в 12 тиков читается намерением без поправки на пинг; длинная фиксация даёт паузу между укусами.
+        /// Долгий замах читается намерением без поправки на пинг; длинная фиксация даёт паузу между укусами.
         /// Досягаемость — от ступней: морда четвероногого выдаётся на метр вперёд корня, конус чуть дальше неё.
         /// </remarks>
         private const int WOLF_BITE_WINDUP_TICKS = 12;
@@ -117,8 +117,7 @@ namespace _Project.Code.Shared.Combat
 
         /// <remarks>
         /// Медленный замах, мгновенный рез, короткий отход, длинная фиксация: импакт берётся из контраста
-        /// скоростей, фиксация в финальной позе продаёт вес. Ориентир при 30 Гц: лёгкий удар 20–35 тиков,
-        /// окно продолжения — примерно 70% хвоста.
+        /// скоростей, фиксация в финальной позе продаёт вес.
         /// </remarks>
         private const int FIRST_WINDUP_TICKS = 6;
         private const int FIRST_ACTIVE_TICKS = 2;
@@ -184,7 +183,7 @@ namespace _Project.Code.Shared.Combat
         private const int BOW_ARROW_DELAY_TICKS = 0;
         private const int BOW_RECOVERY_TICKS = 8;
         private const float BOW_MOVEMENT_MULTIPLIER = 0.5f;
-        /// <summary>Медленнее 40 м/с стрела на прямом участке выглядит плывущей.</summary>
+        /// <summary>Медленнее этого стрела на прямом участке выглядит плывущей.</summary>
         private const float BOW_MIN_SPEED = 40f;
         private const float BOW_MAX_SPEED = 60f;
         private const float BOW_MIN_DAMAGE_MULTIPLIER = 0.5f;
@@ -202,7 +201,7 @@ namespace _Project.Code.Shared.Combat
         private const float ARROW_MAX_SUBSTEP = 0.5f;
 
         private const float KNIFE_DAMAGE = 18f;
-        /// <summary>Вылет прямой, без поправки, поэтому нож быстрый и почти плоский: 0.22 м падения на 10 м, 0.5 м на 15 м.</summary>
+        /// <summary>Вылет прямой, без поправки, поэтому нож быстрый и почти плоский.</summary>
         private const float KNIFE_SPEED = 30f;
         private const float KNIFE_GRAVITY = -4f;
         private const float KNIFE_RADIUS = 0.05f;
@@ -227,8 +226,8 @@ namespace _Project.Code.Shared.Combat
         private const int KICK_CHARGES = 1;
 
         /// <remarks>
-        /// Стопа уходит вперёд на 0.87 м, конус чуть дальше: цель засчитывается объёмом, и конус по самой стопе
-        /// дал бы пинок сквозь стоящего вплотную. Тест держит покрытие конуса движением не меньше 60%.
+        /// Конус чуть дальше выноса стопы: цель засчитывается объёмом, и конус по самой стопе
+        /// дал бы пинок сквозь стоящего вплотную. Покрытие конуса движением стопы стережёт тест.
         /// Высота ниже, чем у катаны: пинают в корпус.
         /// </remarks>
         private const float KICK_REACH = 1.4f;
@@ -240,7 +239,6 @@ namespace _Project.Code.Shared.Combat
 
         /// <remarks>
         /// Самое сильное отталкивание в наборе: классу с луком пинок разрывает дистанцию.
-        /// При <c>KnockbackKeptPerTick</c> 0.75 импульс в 23 м/с уносит цель примерно на три метра.
         /// </remarks>
         private const float KICK_KNOCKBACK = 23f;
 
@@ -305,8 +303,8 @@ namespace _Project.Code.Shared.Combat
 
         /// <remarks>
         /// Назад от прицела — уходят, глядя на противника; высоко — плоский уход читается рывком по земле.
-        /// В воздухе горизонталь не затухает: апогей <c>(speed · lift)² / (2 · |g|)</c>, унос <c>2 · lift · speed² / |g|</c>,
-        /// при 14 м/с и 0.75 — 2.2 м и около 11.8 м. Неуязвимость на половину подъёма: без неё отскок опаздывает на удар.
+        /// В воздухе горизонталь не затухает: апогей <c>(speed · lift)² / (2 · |g|)</c>, унос <c>2 · lift · speed² / |g|</c>.
+        /// Неуязвимость на половину подъёма: без неё отскок опаздывает на удар.
         /// </remarks>
         private const float LEAP_SPEED = 14f;
         private const float LEAP_LIFT_SHARE = 0.75f;
@@ -364,7 +362,7 @@ namespace _Project.Code.Shared.Combat
         /// Дальность нужна лишь ради направления и на полёт не влияет.
         /// </remarks>
         private const float TRAP_THROW_DISTANCE = 10f;
-        /// <summary>Вылет прямой, поэтому падение на всю дальность броска (10 м) — не больше 0.5 м.</summary>
+        /// <summary>Вылет прямой, поэтому падение на всю дальность броска едва заметно.</summary>
         private const float TRAP_DART_SPEED = 20f;
         private const float TRAP_DART_GRAVITY = -4f;
         private const float TRAP_DART_RADIUS = 0.1f;
@@ -380,7 +378,7 @@ namespace _Project.Code.Shared.Combat
         private const int PARRY_ACTIVE_TICKS = 1;
 
         /// <remarks>
-        /// Стойка держится ровно столько, сколько открыто окно: активная фаза плюс отход, 1 + 29 = 30.
+        /// Стойка держится ровно столько, сколько открыто окно: активная фаза плюс отход.
         /// Доля стояния позы (<c>HoldShare</c> в <c>Parry.asset</c>) ходит парой с длиной отхода.
         /// </remarks>
         private const int PARRY_RECOVERY_TICKS = 29;

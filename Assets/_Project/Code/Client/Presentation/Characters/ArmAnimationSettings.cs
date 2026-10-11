@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Руки и кисти: поза стоя, поза в движении и разведение в воздухе.</summary>
     /// <remarks>
     /// Поза в движении отдельна от маятника: у маятника продольный ход тянет вертикальный, и движение
     /// читалось ходьбой с прямыми руками.
@@ -62,16 +61,13 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How quickly the airborne arm pose blends in and out, in seconds.")]
         [SerializeField, Min(0.01f)] private float _airArmTimeConstant = 0.1f;
 
-        /// <summary>Предельное расстояние от плеча до кисти, долей длины руки в позе покоя.</summary>
         public float ArmReachShare => _armReachShare;
 
-        /// <summary>Наименьший отступ кости кисти от средней линии тела.</summary>
-        /// <remarks>Зазор в целый воксель до бока торса: при двух миллиметрах части сливались и пересекались на крене.</remarks>
+        /// <remarks>Зазор в целый воксель до бока торса: при меньшем части сливались и пересекались на крене.</remarks>
         public float HandClearance => _handClearance;
 
         public float HandRestDrop => _handRestDrop;
 
-        /// <summary>Размах маха висящей руки вокруг плеча, градусы: дуга и даёт подъём кисти на махе.</summary>
         public float HandSwingDegrees => _handSwingDegrees;
 
         /// <summary>Доля подъёма кисти на концах дуги. Единица — честный маятник, ноль — плоский мах.</summary>
@@ -81,7 +77,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public float HandSwingFullSpeed => _handSwingFullSpeed;
         public float HandTimeConstant => _handTimeConstant;
 
-        /// <summary>Насколько ниже плеча несётся кисть в движении, долей длины руки. Меньше единицы — согнутый локоть.</summary>
         public float RunHandDropShare => _runHandDropShare;
 
         public float RunHandForwardShare => _runHandForwardShare;
@@ -95,7 +90,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Половина поперечного хода: рука идёт по диагонали, а не по рельсу вдоль борта.</summary>
         public float RunSwingSidewaysShare => _runSwingSidewaysShare;
 
-        /// <summary>Доворот рук назад в полёте. Отрицательный — вперёд.</summary>
         public float AirArmSwingDegrees => _airArmSwingDegrees;
 
         public float AirArmSpreadDegrees => _airArmSpreadDegrees;

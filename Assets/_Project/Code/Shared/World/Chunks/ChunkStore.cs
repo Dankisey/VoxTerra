@@ -16,7 +16,7 @@ namespace _Project.Code.Shared.World.Chunks
         /// <summary>Длина таблицы обратного поиска по палитре.</summary>
         private const int BLOCK_TYPE_VALUE_COUNT = 256;
 
-        /// <summary>Признак «этого типа в палитре ещё нет». Настоящим индексом быть не может: их всего 16.</summary>
+        /// <summary>Признак «этого типа в палитре ещё нет». Настоящим индексом быть не может: их меньше <see cref="WorldConstants.MAX_PALETTE_SIZE"/>.</summary>
         private const byte NOT_IN_PALETTE = 0xFF;
 
         private readonly int _slotCapacity;

@@ -5,7 +5,7 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>F2 / Shift+F2 — волколак / мышь; F1 / Shift+F1 — стая. Ctrl+F1 / Ctrl+Shift+F1 — стрелок / стая стрелков.</summary>
+    /// <summary>Отладочный спавн мобов рядом с игроком: волколак, мышь, стая, стрелок и стая стрелков.</summary>
     public sealed class MobDebugKeys : ITickable
     {
         private readonly NetworkManager _network;

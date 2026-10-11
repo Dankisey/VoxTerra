@@ -10,7 +10,6 @@ using Zenject;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Раз в кадр правит кости персонажей: таз, кисти, голова, поза действия, стопы.</summary>
     /// <remarks>
     /// Сервис с явным порядком в кадре, а не <c>MonoBehaviour</c>: шагатель обязан идти до подтяжки торса.
     /// Оси берутся у объекта арматуры, а не у корня — сглаживание двигает их отдельно, и от корня стопы
@@ -56,7 +55,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 Drive(character, tick, alpha, deltaTime);
         }
 
-        /// <remarks>Подъём на ступень — не полёт: симуляция держит тело не на земле, но ноги всходят на уступ.</remarks>
         private static bool IsAirborne(CharacterView character)
         {
             return character.IsGrounded == false && character.IsSteppingUp == false;
@@ -129,7 +127,6 @@ namespace _Project.Code.Client.Presentation.Characters
             character.GlidePose.Advance(character.Glide, isDead, deltaTime, _settings.Body.GlidePose);
             character.RefreshWeaponForPose(tick);
 
-            // Целясь, персонаж встаёт боком: таз, корпус и стопы разворачиваются, кисти и голова — нет.
             float stanceYaw = math.radians(_settings.Pose.AimStanceDegrees) * character.AdvanceAimStance(poses.HasBow, deltaTime);
             Quaternion stanceRotation = rigTransform.rotation * Quaternion.Euler(0f, math.degrees(stanceYaw), 0f);
 
@@ -137,8 +134,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
             DriveBody(character, rigTransform, body, tick, deltaTime, poses.HeadPitch, stanceYaw);
 
-            // Удар и лук пишут позвоночник абсолютно: возвращаем основу, иначе спад веса смешивал
-            // финальную позу с ней же, и спина оставалась скрученной навсегда.
+            // Удар и лук пишут позвоночник абсолютно: без возврата основы спад веса смешивал финальную позу с ней же,
+            // и спина оставалась скрученной.
             rig.RestoreTorso(BoneBlender.FULL_WEIGHT);
 
             PlaceActionPose(character, rigTransform, poses, stanceYaw);
@@ -172,10 +169,7 @@ namespace _Project.Code.Client.Presentation.Characters
             character.HeadStagger.Apply(character.Rig);
         }
 
-        /// <remarks>
-        /// Удар и натяжение исключают друг друга: обе позы сразу — кисти в двух местах. Лук наклоняется туда,
-        /// куда уйдёт стрела, а не по взгляду: <see cref="BowLaunchPitch"/>.
-        /// </remarks>
+        /// <remarks>Удар и натяжение исключают друг друга: обе позы сразу — кисти в двух местах.</remarks>
         private ActionPoses SampleActionPoses(
             CharacterView character,
             uint tick,
@@ -287,10 +281,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 character.ResetBowPose();
         }
 
-        /// <remarks>
-        /// Курс стопы — от шагателя, а не от корпуса: опорная стопа держит курс, с которым встала, иначе
-        /// выглядит приклеенной. В рывке стопы отлетают назад, в пинке одну забирает поза.
-        /// </remarks>
+        /// <remarks>Курс стопы — от шагателя, а не от корпуса: опорная стопа держит курс, с которым встала, иначе выглядит приклеенной.</remarks>
         private void PlaceFeet(CharacterView character, Transform rigTransform, in CharacterProportions body, in ActionPoses poses)
         {
             FootPlacement feet = character.Feet;
@@ -320,10 +311,9 @@ namespace _Project.Code.Client.Presentation.Characters
             BoneBlender.PlaceTowards(character.Rig, CreatureBone.RightFoot, rightFoot, feet.RightYaw, rightPitch, PROCEDURAL);
         }
 
-        /// <summary>Забирает одну стопу у шагателя на время действия, которое бьёт ногой.</summary>
         /// <remarks>
-        /// Вторая держит вес и остаётся у шагателя. Нога возвращается тем же весом, что кисть, и вместе с точкой
-        /// приходит наклон стопы: без него пинок бьёт подъёмом, как по мячу.
+        /// Вторая стопа держит вес и остаётся у шагателя. Вместе с точкой приходит наклон стопы: без него пинок
+        /// бьёт подъёмом, как по мячу.
         /// </remarks>
         private static void DriveFootByPose(
             CharacterView character,
@@ -360,7 +350,6 @@ namespace _Project.Code.Client.Presentation.Characters
             rightPitch = math.lerp(rightPitch, drivenPitch, weight);
         }
 
-        /// <summary>Наклоняет верх тела от источника удара, не прерывая игровое действие.</summary>
         private static void ApplyDamageReaction(CharacterView character, CreatureRigView rig, float now)
         {
             if (character.TryGetDamageReaction(now, out Vector3 direction, out float leanDegrees) == false)
@@ -418,7 +407,6 @@ namespace _Project.Code.Client.Presentation.Characters
             BoneBlender.MoveTowards(hips, targetPosition, targetRotation, PROCEDURAL);
         }
 
-        /// <summary>Позы действия на этот кадр: удар или лук, с весами против процедурной стойки.</summary>
         private struct ActionPoses
         {
             public bool HasStrike;

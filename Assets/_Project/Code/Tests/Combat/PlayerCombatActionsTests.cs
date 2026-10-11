@@ -248,7 +248,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(state.Action.PhaseIndex, Is.EqualTo((byte)CombatActionPhase.Finish));
             Assert.That(state.Action.PhaseEndsAtTick, Is.EqualTo(30u), "фиксация первого удара кончается не там");
 
-            // Окно продолжения открывается за 13 тиков до конца, в тике 17: пять тиков до него
+            // Окно продолжения открывается позже входа в фиксацию: до него
             // персонаж обязан простоять в финальной позе, и нажатие ждёт.
             state = PlayerCombatActions.AcceptInput(
                 state,
@@ -292,7 +292,7 @@ namespace _Project.Code.Tests.Combat
             };
         }
 
-        /// <remarks>Фиксация кончается в тике 22, окно открыто с 15: нажатие в 16 обязано дать второй удар, а не первый заново.</remarks>
+        /// <remarks>Нажатие в открытом окне продолжения обязано дать второй удар, а не первый заново.</remarks>
         [Test]
         public void TryStartBufferedAction_ContinuesComboInsideFinishWindow()
         {
@@ -403,8 +403,8 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Первый удар тестовой катаны: замах 0-3, активная 4-5, отход 6-11, фиксация 12-21;
-        /// окно продолжения открывается в тике 15.
+        /// Фазы первого удара задаёт <c>Katana()</c>: нажатие до конца фиксации даёт второй удар внутри окна продолжения,
+        /// но не раньше его открытия.
         /// </remarks>
         [Test]
         public void ComboTimeline_AcceptsEarlyAndLatePressesButNeverStartsBeforeTheWindow()

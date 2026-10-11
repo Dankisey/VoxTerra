@@ -12,7 +12,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Гуманоид с луком: общий шагатель, движение тела и кистей, натяжение и посадка при прерывании.</summary>
     /// <remarks>Только отображение. Стрела появляется по серверной инструкции, а не по положению тетивы.</remarks>
     public sealed class MobBowPose
     {
@@ -191,7 +190,6 @@ namespace _Project.Code.Client.Presentation.Mobs
         }
 
         /// <summary>Наклон того же вылета, которым сервер выпускает снаряд: со стороны лука прямо в точку прицела.</summary>
-        /// <remarks>Навес уже заложен в саму точку прицелом существа (<c>ProjectileArcAim</c>), поза его не добавляет.</remarks>
         public static float LaunchPitch(IWorld world, float3 feet, float height, float3 aimPoint, float3 forward, ProjectileDefinition projectile)
         {
             float3 direction = LaunchDirection(world, feet, height, aimPoint, forward, projectile);

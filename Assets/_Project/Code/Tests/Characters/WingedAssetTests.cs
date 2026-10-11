@@ -292,7 +292,7 @@ namespace _Project.Code.Tests.Characters
             return widest;
         }
 
-        /// <summary>Запястье крыла — начало кости кисти, в 0.8 м от плеча.</summary>
+        /// <summary>Запястье крыла — начало кости кисти.</summary>
         private static Vector3 WristOf(CreatureBody body, int side)
         {
             CreatureBone wrist = side == LEFT ? CreatureBone.LeftWingTip : CreatureBone.RightWingTip;

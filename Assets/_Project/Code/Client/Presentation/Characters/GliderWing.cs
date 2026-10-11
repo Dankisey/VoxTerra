@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Модель крыла планера над персонажем: ставится туда, где её держит поза, и раскрывается вширь.</summary>
     /// <remarks>Дочерний объект арматуры: он едет со сглаживанием тела и масштабом формы и уничтожается вместе с ним.</remarks>
     public sealed class GliderWing
     {

@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Ведёт спокойную стоячую позу существа поверх шагающего и боевого слоёв.</summary>
     /// <remarks>Только отображение. Перед новым кадром снимает свою прошлую добавку, чтобы повороты не накапливались.</remarks>
     public sealed class CreatureIdleMotion
     {

@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Собирает персонажа из частей каталога: вешает меши на кости и красит их тонировкой.</summary>
     /// <remarks>
     /// Цвет — через <see cref="MaterialPropertyBlock"/>: тонировка instanced, и шесть частей разных цветов
     /// уходят одним инстансовым вызовом.
@@ -34,7 +33,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 view.Bind(_rig);
         }
 
-        /// <summary>Строит персонажа по набору внешности. Сборку надо уничтожить при смене.</summary>
+        /// <summary>Сборку надо уничтожить при смене внешности.</summary>
         /// <remarks>
         /// Незнакомый номер части молча пропускается: набор уже проверил сервер, и такое бывает
         /// только при расхождении версий — лучше без одной части, чем без персонажа.

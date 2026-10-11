@@ -8,11 +8,9 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Показывает атаку существа его телом: находит позу действия и ведёт к ней тело по кадрам.</summary>
     /// <remarks>
-    /// Где сейчас действие, говорят поля моста с тиком начала фазы, поэтому поза — функция от тика, и зритель
-    /// видит тот же укус на пол-пинга позже. Выпад тела — часть позы: тело сдвигается под сетевым корнем,
-    /// и шагатель переставляет лапы по смещению. Целится перекрестие и бьёт сервер по сетевому корню, а не по телу.
+    /// Поза — функция от тика начала фазы, поэтому зритель видит тот же укус на пол-пинга позже. Выпад тела — часть
+    /// позы: тело сдвигается под сетевым корнем, а целится и бьёт сервер по сетевому корню.
     /// </remarks>
     public sealed class MobAttackPoser
     {
@@ -36,7 +34,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             _settings = settings;
         }
 
-        /// <summary>Ведёт тело к позе текущего действия. Зовётся до шагателя: он берёт скорость по смещению тела.</summary>
+        /// <summary>Зовётся до шагателя: он берёт скорость по смещению тела.</summary>
         public void Advance(
             CreatureBody body,
             ushort actionDefinitionId,
@@ -51,7 +49,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             body.Root.transform.localPosition = Vector3.forward * body.ActionPose.BodyForward;
         }
 
-        /// <summary>Поза, в которой тело должно быть на этом тике. Нет позы у действия — стойка.</summary>
+        /// <summary>Нет позы у действия — стойка.</summary>
         public CreatureActionPose WantedPoseOf(
             ushort actionDefinitionId,
             CombatActionPhase phase,

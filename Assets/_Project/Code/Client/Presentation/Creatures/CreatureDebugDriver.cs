@@ -13,11 +13,9 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Отладочный водитель: спавнит существо рядом с игроком и гоняет его по миру без ИИ.</summary>
     /// <remarks>
-    /// Способ проверить походку глазами в игре, поэтому живёт в обычной сборке, а не в редакторе.
-    /// F11 — следующий вид, после последнего существо убирается; F12 — следующий режим; минус и равно —
-    /// скорость. Существо только у этого клиента: в симуляции и сети его нет.
+    /// Способ проверить походку глазами в игре, поэтому живёт в обычной сборке, а не в редакторе. Существо только
+    /// у этого клиента: в симуляции и сети его нет.
     /// </remarks>
     public sealed class CreatureDebugDriver : IInitializable, ITickable, ILateTickable, IDisposable
     {
@@ -136,7 +134,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             _motion.Restart(_settings);
         }
 
-        /// <summary>Спавнит следующий вид перед игроком. После последнего — убирает существо.</summary>
+        /// <summary>После последнего вида существо убирается.</summary>
         private void SpawnNextSpecies()
         {
             RemoveCreature();
@@ -222,7 +220,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return _crosshairTarget;
         }
 
-        /// <summary>Точка блока под прицелом. Прицел смотрит в небо — остаётся прошлая цель.</summary>
+        /// <summary>Прицел смотрит в небо — остаётся прошлая цель.</summary>
         private void UpdateCrosshairTarget()
         {
             UnityEngine.Camera camera = UnityEngine.Camera.main;

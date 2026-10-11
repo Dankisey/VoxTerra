@@ -114,8 +114,8 @@ namespace _Project.Code.Tests.Combat
 
         [Test]
         /// <remarks>
-        /// Заявленный тик 6 уже в общей оси сети, поэтому начало фазы и тик ввода совпадают,
-        /// а разницу с серверным тиком 9 отрабатывает догон на три шага.
+        /// Заявленный тик уже в общей оси сети, поэтому начало фазы и тик ввода совпадают,
+        /// а разницу с более поздним серверным тиком отрабатывает догон.
         /// </remarks>
         public void SpawnRelease_FastForwardMatchesSteppingFromTheClaimedTick_WhenSimulationTickDiffers()
         {

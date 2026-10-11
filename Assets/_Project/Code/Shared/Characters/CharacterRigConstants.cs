@@ -6,12 +6,12 @@ namespace _Project.Code.Shared.Characters
     /// <remarks>Правишь <c>HEIGHT</c> в <c>Tools/Blender/build_character_rig.py</c> — правь и тут.</remarks>
     public static class CharacterRigConstants
     {
-        /// <summary>Рост арматуры в метрах. 32 арт-вокселя.</summary>
+        /// <summary>Рост арматуры в метрах.</summary>
         public const float RIG_HEIGHT = 2f;
 
         /// <summary>
-        /// Высота формы столкновений, под которую собрана арматура, в метрах. 31 арт-воксель:
-        /// на воксель ниже модели, чтобы проходить под потолком в два блока.
+        /// Высота формы столкновений, под которую собрана арматура, в метрах:
+        /// на арт-воксель ниже модели, чтобы проходить под потолком высотой в её рост.
         /// </summary>
         public const float SHAPE_HEIGHT = 1.9375f;
 

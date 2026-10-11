@@ -291,7 +291,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <remarks>
         /// Держится наконечник, а не начало меша: торс гуманоида растягивается по длине, и начало меша
-        /// в 0.8 м от тела уводило бы наконечник из модели.
+        /// далеко от тела уводило бы наконечник из модели.
         /// </remarks>
         private void HoldOn(Transform bone)
         {

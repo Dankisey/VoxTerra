@@ -34,7 +34,7 @@ namespace _Project.Code.Editor.Mobs
         private const float ARCHER_PREFERRED_DISTANCE = 10f;
         private const float ARCHER_MAX_DISTANCE = 16f;
 
-        /// <summary>Сколько волк ищет путь к недостижимому врагу, прежде чем сдаться: 20 с.</summary>
+        /// <summary>Сколько волк ищет путь к недостижимому врагу, прежде чем сдаться.</summary>
         private const int FIND_WAY_TICKS = 600;
         private const int FIND_WAY_STEP_TICKS = 75;
         private const float FIND_WAY_RADIUS = 5f;
@@ -66,7 +66,7 @@ namespace _Project.Code.Editor.Mobs
         }
 
         /// <summary>
-        /// Волколак: стоит и бродит у дома, гонится за замеченным, кусает в упор; к недостижимому ищет путь 20 с
+        /// Волколак: стоит и бродит у дома, гонится за замеченным, кусает в упор; к недостижимому ищет путь ограниченное время
         /// и сдаётся; за пределом привязки уходит домой.
         /// </summary>
         public static MobBehaviourDefinition CreateWolf(StatusDefinition returnHomeShield)

@@ -2,7 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Размеры, от которых считается процедурная анимация: высоты суставов, вылет конечностей, зазоры. Метры мира.</summary>
+    /// <summary>Размеры, от которых считается процедурная анимация, в метрах мира.</summary>
     /// <remarks>
     /// Пределы выводятся из позы покоя и заданы долями: числа в настройках разъезжались с арматурой
     /// молча. Все ограничения считаются от сустава, а не от корня — от корня стопа поднималась к тазу,
@@ -18,10 +18,8 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Отношение высоты формы столкновений к росту арматуры.</summary>
         public readonly float Scale;
 
-        /// <summary>Высота щиколотки над ступнями в позе покоя.</summary>
         public readonly float AnkleHeight;
 
-        /// <summary>Высота сустава таза над ступнями в позе покоя.</summary>
         public readonly float HipHeight;
 
         public readonly float ShoulderHeight;
@@ -78,7 +76,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Перепад высоты от таза до щиколотки в покое.</summary>
         public float LegDrop => math.max(HipHeight - AnkleHeight, 0f);
 
-        /// <summary>Пропорции по позе покоя арматуры и долям из настроек.</summary>
         /// <remarks>Стороны по модулю: у арматуры из Blender левые кости в <c>+X</c>, знак ставит вызывающий.</remarks>
         public static CharacterProportions Of(CreatureRigView rig, float scale, CharacterAnimationSettings settings)
         {
@@ -92,7 +89,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return From(scale, ankleHeight, hipHeight, shoulderHeight, shoulderHalfWidth, armRestLength, settings);
         }
 
-        /// <summary>Пропорции по уже пересчитанным в мир размерам — тот же код, что в игре, но без арматуры, для тестов.</summary>
+        /// <summary>Тот же расчёт без арматуры — для тестов.</summary>
         public static CharacterProportions From(
             float scale,
             float ankleHeight,
@@ -130,7 +127,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return From(scale, ankleHeight, hipHeight, NO_ARM, NO_ARM, NO_ARM, settings);
         }
 
-        /// <summary>Предел отвода стопы вбок, обрезанный тем, куда нога вообще достаёт.</summary>
         /// <remarks>
         /// Больше поперечного вылета нельзя: ограничение вылета схлопнуло бы разные точки постановки
         /// в одну, и при ходьбе боком стопы сливались.

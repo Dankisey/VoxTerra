@@ -19,7 +19,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float NO_PROBE_UP = 0f;
 
         /// <summary>Наибольшая опора под участком тела, который несёт пояс: по середине и по краям.</summary>
-        /// <remarks>Иначе вынесенная голова въезжает в уступ раньше пояса, а угол ступени режет брюхо.</remarks>
         public static float SegmentGroundOf(
             float3 root,
             quaternion rotation,
@@ -49,11 +48,9 @@ namespace _Project.Code.Client.Presentation.Characters
             return highest == float.MinValue ? fallback : highest;
         }
 
-        /// <summary>Ищет рядом с поясом, вдоль тела, опору на уровне самого пояса.</summary>
         /// <remarks>
-        /// На лестнице пояс часто стоит над нижней ступенью, поднятый к верхней, и лапы до низа не достают —
-        /// «плавание». Лапы встают на ближайший край своей ступени в пределах
-        /// вылета. К найденному краю добавляется ещё шаг: на самом ребре стопа висела бы половиной в воздухе.
+        /// На лестнице пояс часто стоит над нижней ступенью, поднятый к верхней, и лапы до низа не достают. К найденному
+        /// краю добавляется ещё шаг: на самом ребре стопа висела бы половиной в воздухе.
         /// </remarks>
         public static bool TryFindSupportShift(
             float3 root,
@@ -91,7 +88,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return false;
         }
 
-        /// <summary>Опора под точкой при щупе только вниз; нет её — запасное значение.</summary>
         public static float GroundBelow(IWorld world, float3 point, float probeDown, float fallback)
         {
             return FootStepper.TryFindGround(world, point, NO_PROBE_UP, probeDown, out float ground) ? ground : fallback;

@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Собранный персонаж: объекты частей, растяжение торса и вспышка урона.</summary>
     /// <remarks>
     /// Торс не висит на кости, а стоит на отрезке <c>Hips</c>→<c>UpperChest</c> и тянется по нему:
     /// иначе на стыке с головой при наклоне открывалась бы щель. Считается в осях арматуры —
@@ -33,7 +32,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public CreatureRigView View => _view;
         public IReadOnlyList<MeshRenderer> Renderers => _renderers;
 
-        /// <summary>Ставит торс на отрезок между тазом и верхом груди и тянет его по длине отрезка.</summary>
         public void FitTorso()
         {
             _torso.Fit();
@@ -45,7 +43,6 @@ namespace _Project.Code.Client.Presentation.Characters
             DamageFlashPainter.Paint(_renderers, _properties, color, weight);
         }
 
-        /// <summary>Убирает все созданные объекты: при смене внешности и уходе персонажа.</summary>
         public void Destroy()
         {
             foreach (GameObject partObject in _objects)

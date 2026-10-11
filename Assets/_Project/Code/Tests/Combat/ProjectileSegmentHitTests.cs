@@ -26,7 +26,7 @@ namespace _Project.Code.Tests.Combat
 
         private const float CORNER_DEPTH = 0.02f;
 
-        /// <summary>Ближняя грань стены-блока (0, 1, 0); стрела летит к ней вдоль +Z из z = −0.3, в первом же подшаге.</summary>
+        /// <summary>Ближняя грань стены-блока; стрела летит к ней вдоль +Z и достаёт её в первом же подшаге.</summary>
         private const float WALL_FACE_Z = 0f;
         private const float BODY_BEFORE_WALL_FACE_Z = -0.1f;
         private const float BODY_BEHIND_WALL_FACE_Z = 0.2f;
@@ -59,7 +59,7 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <remarks>
-        /// Путь заходит в угол коробки на 2 см под 45°, а концы подшага лежат по обе стороны угла дальше
+        /// Путь заходит в угол коробки на <c>CORNER_DEPTH</c> под 45°, а концы подшага лежат по обе стороны угла дальше
         /// радиуса стрелы: проверка шаром в концах подшага промахивалась, отрезок попадает.
         /// </remarks>
         [Test]

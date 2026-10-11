@@ -127,7 +127,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Sector_HitsABoxCrossingItsEdge_WithNoCornerInside()
         {
-            // Узкая доска справа вдоль курса: ближайшая точка под 90°, углы дальше радиуса — достаёт только луч края на 30°.
+            // Узкая доска справа вдоль курса: ближайшая точка под 90°, углы дальше радиуса — достаёт только луч края сектора.
             BodyHitbox plank = new BodyHitbox(new BodyBox(new float3(1f, 0.5f, 1.5f), new float3(0.2f, 1f, 3f)), default);
             CombatHitShape narrowSector = new CombatHitShape(CombatHitShapeType.YawSector, float3.zero, 0f, 2f, 1f, math.radians(30f), ZONE, FULL);
             CombatHitShape sectorLookingAway = new CombatHitShape(CombatHitShapeType.YawSector, float3.zero, math.PI, 2f, 1f, math.radians(30f), ZONE, FULL);

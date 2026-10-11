@@ -8,15 +8,12 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Собирает существо: кладёт модель арматуры под пустой корень, привязывает вью и вешает части на кости.</summary>
     /// <remarks>
-    /// Путь тот же, что у игрока, на тех же <see cref="CreatureRigView"/> и <see cref="BonePlacement"/>.
-    /// Отличие одно: у игрока вью лежит в сетевом префабе, а существо собирается кодом, поэтому вью
-    /// привязывается к арматуре явно, когда модель уже легла внутрь.
+    /// У игрока вью лежит в сетевом префабе, а существо собирается кодом, поэтому вью привязывается к арматуре явно,
+    /// когда модель уже легла внутрь.
     /// </remarks>
     public sealed class CreatureAssembler
     {
-        /// <summary>Существа собираются в натуральную величину: масштаб корня — единица.</summary>
         private const float NATURAL_SCALE = 1f;
 
         private static readonly int TintId = Shader.PropertyToID("_Tint");

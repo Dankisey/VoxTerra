@@ -6,7 +6,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
-    /// <summary>Как существа выглядят: какое тело носит вид и как оно следует позе атаки.</summary>
     /// <remarks>
     /// Клиентский: в хэш боевого контента не входит, и выделенный сервер его не тащит. Вид назван
     /// ссылкой на свой ассет, а тело — ассетом вида существа: одно и то же тело могут носить разные виды.
@@ -58,7 +57,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             return false;
         }
 
-        /// <summary>Надевает виду тело, заменяя прежнее. Только для авторинга.</summary>
+        /// <summary>Только для авторинга: заменяет прежнее тело.</summary>
         public void ApplyVisualForAuthoring(MobSpeciesDefinition species, CreatureSpecies body, MobBowVisual bow = null)
         {
             _visuals.RemoveAll(visual => visual == null || visual.Species == species);
@@ -95,9 +94,9 @@ namespace _Project.Code.Client.Presentation.Mobs
     }
 
     /// <remarks>
-    /// Поза атаки — функция от тика, и догонять её незачем, пока фаза идёт. Сглаживание нужно на
-    /// стыках, которых поза не рисует: прерывание посреди замаха, фаза, увиденная с опозданием.
-    /// Поэтому оно короткое — иначе съело бы захлопывание пасти за два активных тика.
+    /// Поза атаки — функция от тика, и догонять её незачем, пока фаза идёт. Сглаживание нужно на стыках, которых
+    /// поза не рисует: прерывание посреди замаха, фаза, увиденная с опозданием. Поэтому оно короткое — иначе съело бы
+    /// захлопывание пасти за короткую активную фазу.
     /// </remarks>
     [Serializable]
     public sealed class MobAttackPoseSettings

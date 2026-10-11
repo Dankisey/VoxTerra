@@ -30,7 +30,6 @@ namespace _Project.Code.Client.Presentation.Characters
             bone.rotation = weight >= FULL_WEIGHT ? rotation : Quaternion.Slerp(bone.rotation, rotation, weight);
         }
 
-        /// <summary>Ставит кость в точку мира с курсом и наклоном в осях существа.</summary>
         /// <remarks>Наклон носка — до позы покоя, в осях персонажа: в осях кости его пришлось бы искать вручную.</remarks>
         public static void PlaceTowards(CreatureRigView rig, CreatureBone bone, float3 point, float yaw, float pitch, float weight)
         {

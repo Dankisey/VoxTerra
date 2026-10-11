@@ -16,7 +16,7 @@ namespace _Project.Code.Shared.Combat
         private const float DEFAULT_UPDRAFT_ACCELERATION = 30f;
         private const float DEFAULT_UPDRAFT_RISE_SPEED = 9f;
         private const float DEFAULT_PARRY_SPEED_SHARE = 0.65f;
-        /// <summary>Вода оставляет 60% скорости за 1/20 с; число пересчитано на тик 30 Гц.</summary>
+        /// <summary>Доля скорости, которую вода оставляет за тик: при смене частоты тика её пересчитывают.</summary>
         private const float DEFAULT_WATER_SPEED_KEPT_PER_TICK = 0.711f;
 
         private const float UNTOUCHED_BY_WATER = 1f;

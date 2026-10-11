@@ -218,7 +218,7 @@ namespace _Project.Code.Tests.Combat
         {
             Fixture fixture = new Fixture();
 
-            // Ноль активных тиков — неверные фазы; окно продолжения 9 при фиксации 7 —
+            // Ноль активных тиков — неверные фазы; окно продолжения длиннее фиксации —
             // следующий удар начался бы раньше, чем персонаж пришёл в финальную позу.
             CombatActionDefinition strike = CombatActionDefinition.Create(101)
                 .WithWindupTicks(4)

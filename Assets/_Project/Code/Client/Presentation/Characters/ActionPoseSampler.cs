@@ -4,7 +4,6 @@ using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Поза удара и поза лука на этот кадр, с весом против процедурной стойки.</summary>
     /// <remarks>
     /// Положение внутри движения — чистая функция от тика. Вес нужен только на выходе: когда действие
     /// кончилось, поза ещё несколько тиков отдаёт кости стойке, иначе каждая связка кончалась щелчком.
@@ -40,7 +39,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _settings = settings;
         }
 
-        /// <summary>Где сейчас удар: фаза, доля и идёт ли возврат в стойку.</summary>
         public StrikePlayback Strike => _strike;
 
         public void StopStrike()
@@ -105,9 +103,8 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <remarks>
-        /// Доигрывается удар, дошедший до своей последней фазы (у способности это отход, фиксации у неё
-        /// нет), и прерванный: прерывание гасит удар в начале активной фазы, и без доигрывания отбитый
-        /// удар выглядел не начинавшимся. Незаконченный по другим причинам не доигрывается.
+        /// Доигрывается удар, дошедший до своей последней фазы, и прерванный: прерывание гасит удар в начале активной
+        /// фазы, и без доигрывания отбитый удар выглядел не начавшимся.
         /// </remarks>
         private bool TryReleaseStrike(uint tick, float alpha, bool hasAction, out StrikeSample sample, out float weight)
         {

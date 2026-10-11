@@ -25,7 +25,7 @@ namespace _Project.Code.Tests.Movement
         private const int WALL_BOTTOM = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
         private const int WALL_TOP = WALL_BOTTOM + 1;
 
-        /// <summary>Центр блока по горизонтали. Персонаж шириной 0.8 помещается в блок только отсюда.</summary>
+        /// <summary>Центр блока по горизонтали. Персонаж шириной почти в блок помещается в блок только отсюда.</summary>
         private const float BLOCK_CENTER = 0.5f;
 
         private MovementTestWorld _world;

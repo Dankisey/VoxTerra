@@ -18,7 +18,7 @@ namespace _Project.Code.Shared.World
 
         public const int WORLD_HEIGHT_CHUNKS = WORLD_HEIGHT_BLOCKS / CHUNK_SIZE;
 
-        /// <summary>До 16 типов блоков на чанк, 16 КБ на неоднородный чанк.</summary>
+        /// <summary>Задаёт и предел типов блоков в чанке, и размер неоднородного чанка.</summary>
         public const int PALETTE_BITS = 4;
 
         public const int MAX_PALETTE_SIZE = 1 << PALETTE_BITS;

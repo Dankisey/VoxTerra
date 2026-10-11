@@ -2,7 +2,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Navigation
 {
-    /// <summary>Связная область внутри куска 8³: клетки, между которыми эталонное тело ходит шагом и ступенью.</summary>
+    /// <summary>Связная область внутри куска графа: клетки, между которыми эталонное тело ходит шагом и ступенью.</summary>
     public struct PathGraphRegion
     {
         public int3 Key;

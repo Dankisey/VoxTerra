@@ -49,7 +49,7 @@ namespace _Project.Code.Editor.Mobs
             const int DEPTH = 7;
             const int BELLY = 1;
             const int FRONT = DEPTH - 1;
-            // Спина на 4 вокселя за пивотом: застрявшая со спины стрела прячет наконечник в настоящем меше.
+            // Спина отнесена за пивот: застрявшая со спины стрела прячет наконечник в настоящем меше.
             const float BACK_TO_PIVOT = 4f;
             Cells cells = new Cells(WIDTH, HEIGHT, DEPTH + BELLY);
             cells.BoxWithCutVerticalEdges(0, 0, 0, WIDTH, HEIGHT, DEPTH, SKIN);
@@ -87,7 +87,7 @@ namespace _Project.Code.Editor.Mobs
             cells.Box(0, 1, 0, 3, 1, 5, LEATHER);
             cells.Box(0, 2, 0, 3, 1, 3, LEATHER);
 
-            // Пивот на общей щиколотке 0.125 м: подошва стоит на земле.
+            // Пивот на общей щиколотке: подошва стоит на земле.
             return cells.Build("Goblin Boot", new Vector3(1.5f, 2f, 2f));
         }
 

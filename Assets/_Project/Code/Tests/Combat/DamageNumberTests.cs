@@ -65,7 +65,7 @@ namespace _Project.Code.Tests.Combat
             Object.DestroyImmediate(_catalog);
         }
 
-        /// <remarks>Предсказание по одной базе удара показало бы 20 против 31.2 в здоровье.</remarks>
+        /// <remarks>Предсказание по одной базе удара показало бы меньше, чем сервер снимет со здоровья.</remarks>
         [Test]
         public void PredictedKatanaDamage_UnderBattleCryAndMark_MatchesServerDamage()
         {

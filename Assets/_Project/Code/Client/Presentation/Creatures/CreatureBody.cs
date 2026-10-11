@@ -9,10 +9,9 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Собранное существо на экране: объект, его арматура, шагатель его ног и крылья, если они есть.</summary>
     /// <remarks>
-    /// Не <c>MonoBehaviour</c>: логики нет, а владеет им создатель — отображение моба или отладочный
-    /// водитель. Корень — ступни существа, как у игрока; кости правит <see cref="CreaturePoser"/>.
+    /// Не <c>MonoBehaviour</c>: логики нет, а владеет им создатель — отображение моба или отладочный водитель.
+    /// Корень — ступни существа, как у игрока.
     /// </remarks>
     public sealed class CreatureBody
     {
@@ -48,7 +47,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         public CreatureRigView Rig { get; }
         public FootPlacement Feet { get; }
 
-        /// <summary>Пояса ног, снятые с позы покоя арматуры.</summary>
         public LegPairLayout[] Pairs { get; }
 
         /// <summary>Кость стопы каждой ноги в порядке ног шагателя.</summary>
@@ -57,7 +55,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         /// <summary>Сустав заднего пояса в позе покоя, в осях корня: вокруг него наклоняется корпус.</summary>
         public Vector3 RearJointRest { get; }
 
-        /// <summary>Отрисовщики частей тела: по ним идёт вспышка урона.</summary>
         public IReadOnlyList<MeshRenderer> Renderers { get; }
 
         /// <summary>Насколько включена волна корпуса, от нуля до единицы. Гаснет, пока пояс перепрыгивает перепад.</summary>
@@ -79,7 +76,6 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public StaggerHeadMotion HeadStagger { get; } = new StaggerHeadMotion();
 
-        /// <summary>Боевую позу и дыхание пасти ведёт процедурный слой.</summary>
         public bool HasJaw => Rig.BoneOf(CreatureBone.Jaw) != null;
 
         /// <summary>Взмахи крыльев. <c>null</c> у существа без крыльев.</summary>
@@ -119,7 +115,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return this;
         }
 
-        /// <summary>Обновляет цельный гуманоидный торс после окончательной кадровой позы костей.</summary>
         public void FitTorso()
         {
             _torso?.Fit();
@@ -140,7 +135,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return this;
         }
 
-        /// <summary>Снимает живое ошеломление целиком до существующего падения на смерти.</summary>
         public void ResetStaggerPose()
         {
             HeadStagger.Reset(Rig);

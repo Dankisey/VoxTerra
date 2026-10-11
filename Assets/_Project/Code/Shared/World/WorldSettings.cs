@@ -72,9 +72,9 @@ namespace _Project.Code.Shared.World
 
         public int PathGraphJobsPerFrame => _pathGraphJobsPerFrame;
 
-        /// <summary>Неоднородные чанки, по 16 КБ на слот.</summary>
+        /// <summary>Неоднородные чанки, по одному на слот.</summary>
         /// <remarks>
-        /// При визуальном радиусе 8 и гистерезисе 2 резидентна область 21 на 21 колонну по 8 слоёв — 3528 чанков,
+        /// Резидентна область <see cref="VisualRadiusChunks"/> плюс <see cref="UnloadHysteresisChunks"/> на всю высоту мира,
         /// однородные слота не занимают. Ошибка хранилища о нехватке слотов — сигнал поднять число.
         /// </remarks>
         public int ChunkSlotCapacity => _chunkSlotCapacity;

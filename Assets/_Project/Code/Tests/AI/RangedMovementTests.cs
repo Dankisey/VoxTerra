@@ -105,7 +105,7 @@ namespace _Project.Code.Tests.AI
 
             while (_tick < lastActiveTick)
             {
-                // Игрок следует за отступающим мобом, сохраняя 3 м: тот не успевает выйти из ближней полосы.
+                // Игрок следует за отступающим мобом, сохраняя ближнюю дистанцию: тот не успевает выйти из ближней полосы.
                 player.ReplacePosition(goblin.position.Value + math.forward() * CLOSE_DISTANCE);
                 RunTick();
                 CombatActionState action = goblin.combatActionState.Value;

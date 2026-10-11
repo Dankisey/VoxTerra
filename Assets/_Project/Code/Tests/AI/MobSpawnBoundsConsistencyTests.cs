@@ -96,7 +96,7 @@ namespace _Project.Code.Tests.AI
             }
         }
 
-        /// <remarks>Опора поднимает оба места с 27 м до 33 м: первоначальная полная коробка лежит в верхнем чанке.</remarks>
+        /// <remarks>Опора поднимает оба места; первоначальная полная коробка лежит в верхнем чанке.</remarks>
         private static GameEntity CreateRaisedCamp(MobSpawnTestScene scene)
         {
             scene.Settings.Spawning.WithRespawnTicks(2);

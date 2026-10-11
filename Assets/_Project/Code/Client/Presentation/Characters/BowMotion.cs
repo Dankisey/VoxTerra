@@ -4,14 +4,11 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Считает позу натяжения по фазе и доле внутри неё. Чистая функция без Unity-объектов.</summary>
-    /// <remarks>
-    /// Поза авторится горизонтальной: питч взгляда в движение не входит, поэтому
-    /// <see cref="WithAimPitch"/> доворачивает её вокруг плеч, и лук смотрит туда же, куда прицел.
-    /// </remarks>
+    /// <summary>Чистые функции без Unity-объектов.</summary>
+    /// <remarks>Поза авторится горизонтальной: <see cref="WithAimPitch"/> доворачивает её вокруг плеч на наклон выстрела.</remarks>
     public static class BowMotion
     {
-        /// <summary>Высота, вокруг которой поза доворачивается за наклоном взгляда: уровень плеч арматуры.</summary>
+        /// <summary>Уровень плеч арматуры.</summary>
         public const float AIM_PIVOT_HEIGHT = 1.125f;
 
         /// <summary>Ближе этого кисти считаются сомкнутыми, и лук смотрит вперёд.</summary>
@@ -31,7 +28,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return EvaluatePhase(PhaseOf(motion, phase), t);
         }
 
-        /// <summary>Фаза выстрела, из которой берётся движение. Неизвестная считается отходом.</summary>
+        /// <summary>Неизвестная фаза считается отходом.</summary>
         public static BowPhaseMotion PhaseOf(BowMotionData motion, CombatActionPhase phase)
         {
             if (motion == null)
@@ -73,8 +70,7 @@ namespace _Project.Code.Client.Presentation.Characters
             );
         }
 
-        /// <summary>Доворачивает позу за наклоном взгляда вокруг плеч.</summary>
-        /// <param name="pitch">Наклон взгляда в радианах: положительный смотрит вниз.</param>
+        /// <param name="pitch">Наклон выстрела в радианах: положительный смотрит вниз.</param>
         /// <param name="scale">Масштаб персонажа: у мелкого и плечи ниже.</param>
         public static BowSample WithAimPitch(in BowSample sample, float pitch, float scale)
         {
@@ -124,7 +120,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.mul(quaternion.AxisAngle(aim, math.radians(sample.BowRoll)), look);
         }
 
-        /// <summary>Насколько глубоко кисти заходят в тело на этой позе. Ноль — чисто.</summary>
+        /// <summary>Ноль — кисти не заходят в тело.</summary>
         public static float BodyPenetration(in BowSample sample, float scale)
         {
             float bowHand = CharacterBodyVolume.Penetration(sample.BowHand, CharacterBodyVolume.HAND_MARGIN, scale);
@@ -139,17 +135,15 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.distance(sample.BowHand, sample.StringHand);
         }
 
-        /// <summary>Хвост стрелы и фактическая точка тянущей кисти.</summary>
         /// <remarks>
-        /// Авторская точка задаёт длину и сторону натяжения, а стрела обязана проходить через середину
-        /// лука: хвост строится назад от кисти с луком по линии выстрела, и кисть ставится сюда.
+        /// Авторская точка задаёт длину и сторону натяжения, а стрела обязана проходить через середину лука: хвост
+        /// строится назад от кисти с луком по линии выстрела, и тянущая кисть ставится сюда.
         /// </remarks>
         public static float3 ArrowNock(in BowSample sample)
         {
             return sample.BowHand - AimDirection(sample) * DrawLength(sample);
         }
 
-        /// <summary>Составляющая вектора в плоскости, перпендикулярной длинной оси лука.</summary>
         private static float3 InPlane(float3 direction, float3 up)
         {
             float3 flattened = direction - up * math.dot(direction, up);

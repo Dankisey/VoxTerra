@@ -3,10 +3,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Что происходит с одной стопой: постановка, перенос, догон, отрисовка и угол носка.</summary>
     /// <remarks>
-    /// Опорная стопа не двигается и не сглаживается — проскальзывание невозможно по построению. Переносимая
-    /// идёт по дуге и в конце встаёт точно в цель. Догоняющая (воздух, прыжок пояса) сглаженно тянется к точке.
+    /// Опорная стопа не двигается и не сглаживается — проскальзывание невозможно по построению. Переносимая в конце
+    /// встаёт точно в цель.
     /// </remarks>
     public static class FootMotion
     {
@@ -31,7 +30,6 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.SettleHeight = 0f;
         }
 
-        /// <summary>Заводит перенос стопы на землю после полёта.</summary>
         /// <remarks>Переносом, а не догоном: он кончается точной постановкой. Без дуги — подъём по пути читался бы подскоком.</remarks>
         public static void StartLanding(ref FootState foot, float3 home, float bodyYaw, float swingSeconds)
         {
@@ -69,7 +67,6 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.Mode = FootMode.Stepping;
         }
 
-        /// <summary>Перенос на уступ, пока тело всходит на ступень: вверх над кромкой, затем вперёд на верх уступа.</summary>
         /// <remarks>По прямой стопа прошла бы сквозь угол блока. Ниже таза её держит общее ограничение ноги.</remarks>
         public static void StartLedgeStep(ref FootState foot, float3 target, float targetYaw, float swingSeconds, CharacterAnimationSettings settings)
         {
@@ -94,7 +91,6 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.Yaw = foot.RenderedYaw;
         }
 
-        /// <summary>Продвигает перенос; дошедшая до конца стопа встаёт точно в цель.</summary>
         public static void Advance(ref FootState foot, float deltaTime)
         {
             if (foot.Mode != FootMode.Stepping)
@@ -108,7 +104,6 @@ namespace _Project.Code.Client.Presentation.Characters
             Plant(ref foot, foot.SwingTo, foot.SwingToYaw);
         }
 
-        /// <summary>Точка и курс для отрисовки: у опорной — где стоит, у переносимой — на дуге.</summary>
         public static void Render(ref FootState foot)
         {
             if (foot.Mode != FootMode.Stepping)
@@ -128,10 +123,9 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.RenderedYaw = foot.SwingFromYaw + FootStepper.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.Phase);
         }
 
-        /// <summary>Доворачивает носок: вниз в воздухе и на отталкивании, в ноль на опоре.</summary>
         /// <remarks>
-        /// В переносе — напрямую: за две-шесть тиков сглаживание не доходит до угла. Приземление разворачивает носок
-        /// из воздушного угла в плоскую стопу одним движением, без угла отталкивания.
+        /// В переносе — напрямую: за несколько тиков переноса сглаживание не доходит до угла. Приземление разворачивает
+        /// носок из воздушного угла в плоскую стопу одним движением, без угла отталкивания.
         /// </remarks>
         public static void ApplyPitch(ref FootState foot, float deltaTime, CharacterAnimationSettings settings)
         {
@@ -150,7 +144,6 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.Pitch = FootStepper.SmoothedAngleTowards(foot.Pitch, desired, deltaTime, settings.Legs.PitchTimeConstant);
         }
 
-        /// <summary>Подтягивает опорную стопу по высоте к найденной опоре.</summary>
         /// <remarks>
         /// Правится только высота отрисовки, точка постановки не двигается — проскальзывания нет. Нужно потому,
         /// что точка ставится от сглаженного корня, который в момент касания ещё не осел.
@@ -175,7 +168,6 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.Rendered.y = foot.Position.y + foot.SettleHeight;
         }
 
-        /// <summary>Достала ли нога до предела так, что отрисовку уже подтягивает.</summary>
         /// <remarks>
         /// Меряется тем же ограничением, каким правится отрисовка, а не расстоянием до таза: сфера ещё цела,
         /// а поперечный вылет уже съел продольный запас, и стопу тянуло рывком.
@@ -194,7 +186,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.distance(constrained, foot.Position) > ALLOWED_PULL;
         }
 
-        /// <summary>Курс, с которым стопа встанет: курс корпуса плюс небольшой доворот в сторону разворота.</summary>
         public static float PlantYawOf(float bodyYaw, float turnRate, CharacterAnimationSettings settings)
         {
             float lead = turnRate * settings.Legs.FootTurnLeadSeconds;

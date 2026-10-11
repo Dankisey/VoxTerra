@@ -8,7 +8,7 @@ using UnityEngine.Rendering;
 
 namespace _Project.Code.Client.Presentation.WorldDebug
 {
-    /// <summary>Одна цветная сетка: золотые края чанка, оранжевые половины, голубые деления по восемь блоков.</summary>
+    /// <summary>Одна цветная сетка: золотые края чанка, оранжевые половины, голубые деления на <c>GRID_PARTS</c> частей.</summary>
     public sealed class ChunkBoundaryView : MonoBehaviour
     {
         private const string OBJECT_NAME = "ChunkBoundaries";

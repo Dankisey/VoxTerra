@@ -9,7 +9,6 @@ namespace _Project.Code.Client.Presentation.Characters
     /// </remarks>
     public static class WallLimbReach
     {
-        /// <param name="target">Желаемая точка на стене.</param>
         /// <param name="joint">Плечо или таз.</param>
         /// <param name="toWall">Единичный вектор к стене: нормаль её плоскости, обращённая от тела.</param>
         public static float3 OnWallWithinReach(float3 target, float3 joint, float reach, float3 toWall)

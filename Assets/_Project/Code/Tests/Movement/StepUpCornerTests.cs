@@ -220,7 +220,7 @@ namespace _Project.Code.Tests.Movement
 
         private static float3 CornerFeet(MovementBody body)
         {
-            // У игрока тот же зазор от стены; высота — настоящая форма из CharacterRigConstants, не тестовые 2 м.
+            // У игрока тот же зазор от стены; высота — настоящая форма из CharacterRigConstants, а не тестовая.
             float z = CORNER_Z + body.Radius - WOLF_RADIUS;
 
             return new float3(body.Radius, FEET_HEIGHT, z);

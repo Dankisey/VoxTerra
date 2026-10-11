@@ -234,7 +234,7 @@ namespace _Project.Code.Tests.Combat
 
             GameEntity reflected = ReflectWithGuard(isLateGuard);
 
-            // Контакт — точка входа на грани коробки, в 0.4 м сбоку от оси взгляда защитника;
+            // Контакт — точка входа на грани коробки, сбоку от оси взгляда защитника;
             // путь к точке на луче взгляда отклоняется от курса на доли градуса, а не на четверть метра в секунду.
             float sidewaysDegrees = math.degrees(math.atan2(math.abs(reflected.velocity.Value.z), reflected.velocity.Value.x));
             Assert.That(reflected.velocity.Value.x, Is.GreaterThan(FLIGHT_SPEED * PARRY_SPEED_SHARE * 0.99f));

@@ -4,7 +4,7 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Считает позу укуса по фазе и доле внутри неё. Чистая функция без Unity-объектов.</summary>
+    /// <summary>Чистые функции без Unity-объектов.</summary>
     /// <remarks>
     /// Поза — функция от тика, а не накопление по кадрам: зритель, увидевший фазу позже, видит тот же
     /// укус позже, а не другой. Фазы, которых у укуса нет, — прерывание, смерть, — дают стойку.
@@ -14,7 +14,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         private const float NO_HOLD = 0f;
         private const float WHOLE_PHASE = 1f;
 
-        /// <summary>Есть ли у фазы поза укуса. Остальные фазы действия рисуются стойкой.</summary>
+        /// <summary>Остальные фазы действия рисуются стойкой.</summary>
         public static bool IsShownIn(CombatActionPhase phase)
         {
             return phase == CombatActionPhase.Windup

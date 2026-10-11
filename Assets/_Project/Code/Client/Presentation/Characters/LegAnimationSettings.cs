@@ -2,7 +2,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Ноги и стопы: стойка, шаг, перенос, поиск опоры и носок.</summary>
     [CreateAssetMenu(fileName = "LegAnimationSettings", menuName = "CubePG/Characters/Animation/Leg Animation")]
     public sealed class LegAnimationSettings : ScriptableObject
     {
@@ -121,14 +120,12 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How long a leg may stretch from the hip, in meters, while the body walks up a step: the foot below keeps its support, the foot going up reaches for the ledge. There are no visible thighs or shins, so a leg may stretch far past its bones.")]
         [SerializeField, Min(0.1f)] private float _stepUpLegReach = 2.5f;
 
-        /// <summary>Полуширина стойки. Число — ощущение походки, а не размер арматуры.</summary>
+        /// <remarks>Число — ощущение походки, а не размер арматуры.</remarks>
         public float StanceHalfWidth => _stanceHalfWidth;
 
-        /// <summary>Насколько близко к соседней стопе разрешено ставить стопу.</summary>
         /// <remarks>
-        /// Граница по второй стопе, а не по средней линии, иначе ходьба боком невозможна. Число близко
-        /// к полной ширине стойки — оно и задаёт приставной шаг; больше неё нельзя: страховка от слияния
-        /// начала бы растаскивать стоящего персонажа.
+        /// Граница по второй стопе, а не по средней линии, иначе ходьба боком невозможна. Больше полной ширины стойки
+        /// нельзя: страховка от слияния начала бы растаскивать стоящего персонажа.
         /// </remarks>
         public float MinFootSeparation => _minFootSeparation;
 
@@ -142,16 +139,13 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Потолок частоты шагов, а не желаемая частота: частота выводится из скорости и длины шага.</summary>
         /// <remarks>
-        /// По скорости он не срабатывает ни у одного вида. Работает на разворотах: угловой период — два предела
-        /// поворота стопы на скорость разворота, и у игрока, который крутит корпус за камерой на 720°/с, без потолка
-        /// вышло бы 24 шага в секунду. Замер — в <c>locomotion-debug-log.md</c>.
+        /// По скорости он не срабатывает ни у одного вида. Работает на разворотах: угловой период — два предела поворота
+        /// стопы на скорость разворота, и при быстром развороте корпуса за камерой шаги без потолка мелькали бы.
         /// </remarks>
         public float MaxStepsPerSecond => _maxStepsPerSecond;
 
         public float MinStepsPerSecond => _minStepsPerSecond;
 
-        /// <summary>Доля вылета, которую занимает походка.</summary>
-        /// <remarks>С единицей стопа на отрыве висела на пределе, любое ожидание выносило её за длину ноги, и она скользила.</remarks>
         public float StepReachUseShare => _stepReachUseShare;
 
         /// <summary>Наименьшая половина шага: ниже неё стопа не перешагивает.</summary>
@@ -167,20 +161,17 @@ namespace _Project.Code.Client.Presentation.Characters
         public int MaxSwingTicks => _maxSwingTicks;
         public int MinSwingTicks => _minSwingTicks;
 
-        /// <summary>Высота дуги переноса. Соразмерна ноге: при большой колено поднимается выше таза.</summary>
         public float SwingArcHeight => _swingArcHeight;
 
         /// <summary>Насколько ниже опоры тела искать опору стопы: на краю блока обе стопы стоят на этом же блоке.</summary>
         public float MaxFootGroundDrop => _maxFootGroundDrop;
 
-        /// <summary>Насколько курс корпуса может уйти от курса стопы, прежде чем стопа перешагнёт.</summary>
         public float MaxFootYawDrift => _maxFootYawDrift;
 
         public float FootTurnLeadSeconds => _footTurnLeadSeconds;
         public float MaxFootYawOffsetDegrees => _maxFootYawOffsetDegrees;
         public float MaxFootRise => _maxFootRise;
 
-        /// <summary>Время осадки опорной стопы на найденную опору: сглаженный корень касается земли не сразу.</summary>
         public float GroundSettleTimeConstant => _groundSettleTimeConstant;
 
         /// <summary>Насколько выше точки поиска смотрит щуп. Почти ноль: дальше щуп находит потолок.</summary>
@@ -193,38 +184,29 @@ namespace _Project.Code.Client.Presentation.Characters
         public float PushOffPitchDegrees => _pushOffPitchDegrees;
         public float PitchTimeConstant => _pitchTimeConstant;
 
-        /// <summary>Поджатие стоп в полёте долей длины ноги — от таза, а не от дома: дом в полёте у самых ступней.</summary>
         public float AirTuckShare => _airTuckShare;
 
         public float ChaseTimeConstant => _chaseTimeConstant;
 
-        /// <summary>Смещение корня за кадр, после которого постановка сбрасывается целиком.</summary>
         public float TeleportThreshold => _teleportThreshold;
 
-        /// <summary>Насколько выше тела ищет опору вынесенный пояс: передние ноги должны встать на уступ раньше корня.</summary>
         public float GirdleProbeUp => _girdleProbeUp;
 
         public float GirdleHeightTimeConstant => _girdleHeightTimeConstant;
 
-        /// <summary>Перепад опоры, с которого пояс не шагает, а запрыгивает: блок выше ноги зверя.</summary>
         public float GirdleHopHeight => _girdleHopHeight;
 
         /// <summary>Догон поджатой стопы прыгающего пояса: быстрее обычного, иначе на лестнице лапы висели в воздухе.</summary>
         public float HopChaseTimeConstant => _hopChaseTimeConstant;
 
-        /// <summary>Сколько разворот обязан продержаться, чтобы пояса, вынесенные от корня, планировали шаг под него.</summary>
-        /// <remarks>Рывок курса на один кадр, продлённый на полшага вперёд, ставил лапы враскоряку. Разбор — в <c>locomotion-debug-log.md</c>.</remarks>
         public float SteadyTurnTimeConstant => _steadyTurnTimeConstant;
 
-        /// <summary>Перенос ведущей стопы на уступ, пока тело всходит на ступень: примерно время самого подъёма.</summary>
         public float StepUpSwingSeconds => _stepUpSwingSeconds;
 
         public float StepUpFootPastEdge => _stepUpFootPastEdge;
 
-        /// <summary>Как далеко впереди тела искать кромку уступа: подъём начинается раньше стены.</summary>
         public float StepUpSearchDistance => _stepUpSearchDistance;
 
-        /// <summary>Длина растянутой ноги, которой стопа держит опору внизу, пока тело всходит на ступень.</summary>
         public float StepUpLegReach => _stepUpLegReach;
     }
 }

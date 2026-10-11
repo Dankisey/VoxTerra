@@ -3,7 +3,6 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Поза удара на заданной доле фазы: кисть, направление клинка и корпус.</summary>
     public readonly struct StrikeSample
     {
         public readonly float3 Hand;

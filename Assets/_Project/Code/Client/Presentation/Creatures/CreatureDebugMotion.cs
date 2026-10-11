@@ -4,26 +4,21 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Движение существа у отладочного водителя: куда оно хочет в режиме, как поворачивает и держится за землю.</summary>
     /// <remarks>
     /// Подставка для глаз, а не симуляция: существо водителя живёт только у клиента, поэтому шаг кадровый
-    /// и столкновений нет. Без чего походку не проверить, взято всерьёз: уступ выше
-    /// <see cref="CreatureDebugSettings.MaxStepUp"/> и обрыв глубже <see cref="CreatureDebugSettings.MaxStepDown"/>
-    /// останавливают существо. Без Unity-объектов — его проверяют тестом на настоящих блоках.
-    ///
+    /// и столкновений нет. Уступ выше <see cref="CreatureDebugSettings.MaxStepUp"/> и обрыв глубже
+    /// <see cref="CreatureDebugSettings.MaxStepDown"/> всё же останавливают существо: без этого походку не проверить.
     /// Летящее держит высоту над самой высокой землёй впереди: поднимается до холма, а не в него.
     /// </remarks>
     public sealed class CreatureDebugMotion
     {
-        /// <summary>Насколько близко к концу прямой существо разворачивается обратно, метры.</summary>
         private const float LINE_END_DISTANCE = 0.5f;
 
-        /// <summary>Насколько выше и ниже себя летящее существо ищет землю, метры.</summary>
         private const float FLIGHT_PROBE_UP = 32f;
 
         private const float FLIGHT_PROBE_DOWN = 64f;
 
-        /// <summary>Шаг, с которым проверяется земля впереди по курсу, метры. Меньше блока — уступ не проскочит.</summary>
+        /// <summary>Меньше блока — уступ не проскочит.</summary>
         private const float LOOK_AHEAD_STEP = 0.5f;
 
         /// <summary>Какая доля скорости остаётся у самой цели: без неё существо подползало бы к ней вечно.</summary>
@@ -64,7 +59,6 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public quaternion Rotation => quaternion.RotateY(_yaw);
 
-        /// <summary>Упёрлось ли существо в этом кадре в стену или в обрыв.</summary>
         public bool IsBlocked => _isBlocked;
 
         /// <summary>Начинает режим с текущего места: круг ложится справа, прямая идёт вперёд по курсу.</summary>
@@ -91,8 +85,8 @@ namespace _Project.Code.Client.Presentation.Creatures
             bool hasDirection = TryDesiredDirection(mode, target, settings, out float3 direction);
             float wantedSpeed = hasDirection ? speed * ArrivalShareOf(mode, target, settings) : 0f;
 
-            // Скорость меняется разгоном, а не скачком: скачок 0 — 5 м/с за кадр у самой цели давал
-            // двенадцать стартов и остановок в секунду и смену походки на каждом.
+            // Скорость меняется разгоном, а не скачком: скачок у самой цели давал частые старты и остановки
+            // и смену походки на каждом.
             _speed = MovedTowards(_speed, wantedSpeed, settings.Acceleration * deltaTime);
 
             if (hasDirection)
@@ -116,7 +110,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             _renderedHeight = FootStepper.SmoothedScalar(_renderedHeight, _position.y, deltaTime, settings.HeightTimeConstant);
         }
 
-        /// <summary>Высота ступней над землёй прямо под существом. Нет земли в окне поиска — высота полёта.</summary>
+        /// <summary>Нет земли в окне поиска — высота полёта.</summary>
         public float HeightAboveGround(IWorld world, CreatureDebugSettings settings)
         {
             float3 rendered = RenderedPosition;
@@ -124,7 +118,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return rendered.y - GroundUnder(world, rendered, settings);
         }
 
-        /// <summary>Самая высокая земля под существом и на отрезке впереди по курсу.</summary>
         public float HighestGroundAhead(IWorld world, CreatureDebugSettings settings)
         {
             float3 rendered = RenderedPosition;
@@ -137,7 +130,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return highest;
         }
 
-        /// <summary>Держит высоту над землёй впереди сглаженно, но ниже зазора над землёй под собой не опускается.</summary>
         private void HoldFlightHeight(IWorld world, CreatureDebugSettings settings, float deltaTime)
         {
             float wantedHeight = HighestGroundAhead(world, settings) + settings.HoverHeight;
@@ -219,7 +211,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             return toEnd / distance;
         }
 
-        /// <summary>Куда идти к цели. Дошедшее существо трогается снова, только когда цель отошла дальше зазора.</summary>
+        /// <summary>Дошедшее существо трогается снова, только когда цель отошла дальше зазора.</summary>
         /// <remarks>Без зазора игрок, шагнувший на сантиметр, каждый раз будил существо на полный шаг.</remarks>
         private bool TryDirectionTo(float3 target, CreatureDebugSettings settings, out float3 direction)
         {
@@ -234,7 +226,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return isFar;
         }
 
-        /// <summary>Доля скорости на подходе к цели: за дистанцию торможения она спадает к малой доле у самой цели.</summary>
         private float ArrivalShareOf(CreatureDebugMode mode, float3 target, CreatureDebugSettings settings)
         {
             bool hasTarget = mode == CreatureDebugMode.FollowPlayer || mode == CreatureDebugMode.ToCrosshair;
@@ -253,7 +244,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return current + math.clamp(wanted - current, -maxChange, maxChange);
         }
 
-        /// <summary>Доля скорости при взгляде под углом к цели: косинус угла, но не меньше остатка на разворот.</summary>
         /// <remarks>Существо, которому надо назад, почти стоит и разворачивается на месте, а не описывает петлю.</remarks>
         private float AlignedShareOf(float3 direction, float turningShare)
         {
@@ -271,7 +261,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _yaw = FootStepper.WrappedAngle(_yaw + math.clamp(difference, -limit, limit));
         }
 
-        /// <summary>Шаг вперёд по курсу, если впереди есть на что встать.</summary>
         /// <remarks>
         /// Идёт туда, куда смотрит, а не туда, куда хочет, — поэтому поворачивает дугой, а не боком.
         /// Упёрлось — на прямой разворачивается, в остальных режимах стоит и доворачивает.

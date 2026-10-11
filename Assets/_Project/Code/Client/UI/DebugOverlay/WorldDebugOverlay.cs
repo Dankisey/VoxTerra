@@ -12,8 +12,7 @@ using Object = UnityEngine.Object;
 namespace _Project.Code.Client.UI.DebugOverlay
 {
     /// <summary>
-    /// F3: числа, по которым решается, окупится ли greedy meshing, плюс снаряды и аллокации для приёмки боя.
-    /// F4 выключает тени чанков, F5–F7 перебирают настройки теней.
+    /// Числа, по которым решается, окупится ли greedy meshing, плюс снаряды и аллокации для приёмки боя.
     /// </summary>
     /// <remarks>
     /// Время тиков меряют сами сервисы, а не <c>ProfilerRecorder</c> по маркеру: рекордер

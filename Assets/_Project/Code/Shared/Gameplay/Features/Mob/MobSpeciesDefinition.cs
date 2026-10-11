@@ -19,7 +19,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         /// <summary>Рост тела волколака по холке с гривой — модель <c>Tools/Vox/build_werewolf_parts.py</c>.</summary>
         public const float DEFAULT_HEIGHT = 1.25f;
 
-        /// <summary>Скорость прыжка волколака: при тяжести 25 м/с² поднимает ступни на 2.2 м — на уступ в 2 блока с запасом.</summary>
+        /// <summary>Скорость прыжка волколака: поднимает ступни с запасом на уступ, на который подтягивается игрок.</summary>
         public const float DEFAULT_JUMP_SPEED = 10.5f;
 
         private const int DEFAULT_TYPICAL_BOX_WIDTH = 1;

@@ -10,7 +10,7 @@ namespace _Project.Code.Shared.Characters
     /// </remarks>
     public static class WingedRigConstants
     {
-        /// <summary>Высота таза над стопами, метры. 5 арт-вокселей: лапки висят под телом.</summary>
+        /// <summary>Высота таза над стопами, метры: лапки висят под телом.</summary>
         public const float HIP_HEIGHT = 0.3125f;
 
         /// <summary>Высота щиколотки над стопами.</summary>
@@ -22,7 +22,7 @@ namespace _Project.Code.Shared.Characters
         /// <summary>Отвод плечевого сустава крыла от средней линии.</summary>
         public const float WING_ROOT_SIDE = 0.125f;
 
-        /// <summary>Полуразмах: от средней линии до кончика крыла в позе покоя, 20 арт-вокселей.</summary>
+        /// <summary>Полуразмах: от средней линии до кончика крыла в позе покоя.</summary>
         public const float WING_TIP_SIDE = 1.25f;
     }
 }

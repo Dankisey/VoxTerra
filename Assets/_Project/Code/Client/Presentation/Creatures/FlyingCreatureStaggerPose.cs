@@ -58,7 +58,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _hasAppliedPose = false;
         }
 
-        /// <summary>Накладывает текущую позу поверх уже поставленного корпуса.</summary>
         public void Apply(CreatureBody body)
         {
             CreatureRigView rig = body.Rig;
@@ -124,7 +123,6 @@ namespace _Project.Code.Client.Presentation.Creatures
                 LiftAboveGround(body, supportHeight, true);
         }
 
-        /// <summary>Смерть сразу снимает живую позу до существующего падения на бок.</summary>
         public void Reset(CreatureRigView rig)
         {
             RestorePose(rig);

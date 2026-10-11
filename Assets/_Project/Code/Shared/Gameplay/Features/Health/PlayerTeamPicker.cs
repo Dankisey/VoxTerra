@@ -66,7 +66,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             }
         }
 
-        /// <remarks>Все номера заняты только при 255 игроках разом; тогда лишние делят последнюю команду.</remarks>
+        /// <remarks>Все номера заняты, только если игроков разом почти столько же, сколько значений в байте; тогда лишние делят последнюю команду.</remarks>
         private byte FirstFreeTeam()
         {
             for (int team = 0; team < TEAM_NUMBER_COUNT; team++)

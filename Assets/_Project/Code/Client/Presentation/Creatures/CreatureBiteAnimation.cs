@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Укус существа, посчитанный кодом: выпад тела, шея, голова и пасть по фазам действия.</summary>
     /// <remarks>
     /// Длительности фаз принадлежат бою; здесь только то, куда тело приходит к концу каждой фазы. Отход
     /// и фиксация возвращают в стойку, иначе следующий укус начинался бы рывком из чужой позы.
@@ -62,7 +61,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         public CreatureBitePhase Active => _active;
         public CreatureBitePhase Recovery => _recovery;
 
-        /// <summary>Форма возврата в стойку на фиксации. Сама фиксация всегда кончается стойкой.</summary>
+        /// <summary>Сама фиксация всегда кончается стойкой.</summary>
         public float FinishEase => _finishEase < MIN_EASE ? EVEN_EASE : _finishEase;
 
         public float FinishHoldShare => _finishHoldShare <= 0f ? 0f : Mathf.Min(_finishHoldShare, MAX_HOLD_SHARE);
@@ -78,7 +77,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        /// <summary>Собирает укус в памяти — для тестов.</summary>
+        /// <summary>Для тестов.</summary>
         public static CreatureBiteAnimation Create(CreatureBitePhase windup, CreatureBitePhase active, CreatureBitePhase recovery)
         {
             CreatureBiteAnimation animation = CreateInstance<CreatureBiteAnimation>();

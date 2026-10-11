@@ -4,7 +4,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Одна походка: с какой скорости включается, как ноги распределены по циклу и сколько стопа в воздухе.</summary>
     /// <remarks>
     /// Фаза ноги — доля периода; ноги с одной фазой отрываются вместе. Порядок ног — порядок
     /// конечностей арматуры парами «левая, правая» спереди назад. Доля переноса своя у каждой
@@ -57,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Размах волны корпуса за цикл, градусы: лапы отталкиваются парами, и корпус качается между ними.</summary>
         public float BodyWaveDegrees => _bodyWaveDegrees;
 
-        /// <summary>Задаёт размах волны корпуса. Только для авторинга нового вида.</summary>
+        /// <summary>Только для авторинга нового вида.</summary>
         public Gait WithBodyWaveDegrees(float degrees)
         {
             _bodyWaveDegrees = degrees;

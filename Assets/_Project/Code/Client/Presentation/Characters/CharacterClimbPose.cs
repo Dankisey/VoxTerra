@@ -7,11 +7,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Прижимает лазающего игрока к стене и переставляет его кисти и стопы по пройденному пути.</summary>
-    /// <remarks>
-    /// Снимаемый слой поверх обычной позы: перед кадром кости возвращаются, поэтому добавка не копится.
-    /// Лазание целиком считает симуляция, слой лишь читает её состояние.
-    /// </remarks>
+    /// <remarks>Снимаемый слой: перед кадром кости возвращаются, поэтому добавка не копится.</remarks>
     public sealed class CharacterClimbPose
     {
         private const float NO_WEIGHT = 0f;
@@ -31,22 +27,19 @@ namespace _Project.Code.Client.Presentation.Characters
         private const int HEAD = 7;
         private const int LIMB_COUNT = 4;
 
-        /// <summary>Насколько точка, из которой конечность тянется, держится внутри коробки тела, в метрах.</summary>
         private const float BODY_INSIDE_MARGIN = 0.1f;
 
         /// <summary>Шаг тела короче этого за кадр не меняет направление перехвата: висящий не поворачивает цикл.</summary>
         private const float MIN_MOTION_STEP = 0.0005f;
 
-        /// <summary>За сколько секунд направление перехвата догоняет новое направление движения.</summary>
         private const float MOTION_TURN_SECONDS = 0.08f;
 
-        /// <summary>Как далеко вперёд за плоскость стены кисть ищет грань, в метрах.</summary>
+        /// <summary>Вперёд за плоскость стены, в метрах.</summary>
         private const float HAND_REACH_AHEAD = 0.4f;
 
         /// <summary>Как далеко вперёд за плоскость стены стопа ищет грань, в метрах: под карнизом стена отступает.</summary>
         private const float FOOT_REACH_AHEAD = 0.6f;
 
-        /// <summary>Во сколько длин ноги стопа ещё дотягивается до найденной грани.</summary>
         private const float FOOT_REACH_SHARE = 1f;
 
         /// <summary>Дальше этого от своего места опора забывается, в метрах: тело ушло рывком, например по reconcile.</summary>
@@ -55,27 +48,21 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Зазор между левой и правой конечностью в самой близкой точке хода вбок, в метрах.</summary>
         private const float NO_CROSS_GAP = 0.05f;
 
-        /// <summary>В вогнутом углу лучи стоп сходятся к ребру.</summary>
         private const float MIN_FEET_GAP = 0.3f;
 
         private const float MIN_HANDS_GAP = 0.35f;
 
-        /// <summary>Во сколько длин конечности опора ещё держится; дальше конечность её отпускает и перехватывается.</summary>
         private const float RELEASE_REACH_SHARE = 1.15f;
 
-        /// <summary>Зазор между телом и нижней гранью глубокого карниза при срыве, в метрах.</summary>
         private const float SLIP_CEILING_CLEARANCE = 0.1f;
 
-        /// <summary>Насколько выше верха головы искать потолок, в метрах.</summary>
         private const float CEILING_SEARCH_MARGIN = 0.1f;
 
         /// <summary>Полтолщины корпуса, в метрах: лёжа на спине, грудь выше таза на столько.</summary>
         private const float BODY_HALF_DEPTH = 0.25f;
 
-        /// <summary>За сколько секунд отпустившая опору конечность перехватывается на новую.</summary>
         private const float REGRAB_SECONDS = 0.12f;
 
-        /// <summary>Сколько раз делить пополам наклон, подбирая самый сильный, при котором кисти ещё держатся.</summary>
         private const int LEAN_SEARCH_STEPS = 5;
 
         private const float REACH_TOLERANCE = 0.02f;
@@ -83,17 +70,14 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>С какой доли выхода из-под карниза тело можно подбросить к кромке: раньше голова зашла бы в него.</summary>
         private const float LIFT_START_OUT_SHARE = 0.85f;
 
-        /// <summary>За какую долю перелезания через карниз кисти перебираются со стены на его кромку.</summary>
         private const float LIP_REACH_SHARE = 0.3f;
 
         /// <summary>За сколько секунд показанная доля перехода догоняет симуляцию: она меняется раз в тик.</summary>
         private const float PROGRESS_FOLLOW_SECONDS = 0.05f;
 
-        /// <summary>Насколько выше нижней грани карниза кисть берётся за его кромку, в метрах.</summary>
-        private const float LIP_GRIP = 0.05f;
+        private const float GRIP_ABOVE_LIP_BOTTOM = 0.05f;
 
-        /// <summary>С какой доли подъёма при подтягивании передняя стопа уходит со стены на уступ.</summary>
-        private const float LEAD_FOOT_START = 0.6f;
+        private const float LEAD_FOOT_START_RISE_SHARE = 0.6f;
 
         private static readonly CreatureBone[] _bones =
         {
@@ -119,18 +103,16 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly ClimbHold[] _swingStarts = new ClimbHold[LIMB_COUNT];
         private readonly bool[] _hasSwingStarts = new bool[LIMB_COUNT];
 
-        /// <summary>Откуда конечность перехватывается, отпустив опору, до которой больше не дотянуться.</summary>
         private readonly Vector3[] _regrabStarts = new Vector3[LIMB_COUNT];
         private readonly float[] _regrabSecondsLeft = new float[LIMB_COUNT];
 
         private ClimbState _climb;
 
-        /// <summary>Доля перехода, сглаженная между тиками.</summary>
         private float _shownProgress;
         private float _fadeShare;
         private float _pathMeters;
 
-        /// <summary>Куда тело движется по стене, в мире: вдоль неё и вверх-вниз. Единичный вектор.</summary>
+        /// <summary>Единичное направление движения тела по стене, в мире.</summary>
         private Vector3 _motion = Vector3.up;
         private Vector3 _lastRoot;
         private bool _hasLastRoot;
@@ -185,7 +167,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 _regrabSecondsLeft[limb] = math.max(0f, _regrabSecondsLeft[limb] - math.max(deltaTime, 0f));
         }
 
-        /// <summary>Возвращает кости, которые слой изменил в прошлом кадре, перед обычной процедурной позой.</summary>
         public void RestorePose(CreatureRigView rig)
         {
             if (_hasAppliedPose == false)
@@ -247,11 +228,6 @@ namespace _Project.Code.Client.Presentation.Characters
             ForgetHolds();
         }
 
-        /// <remarks>
-        /// Корпус отогнут от стены, голова смотрит вверх: прижатое лицо уходило в блоки. Тело идёт
-        /// рывками за руками, кисти и стопы стоят на настоящих гранях и редко, но резко перехватываются.
-        /// Всё считается от курса тела из симуляции: у вогнутого угла он смотрит в угол.
-        /// </remarks>
         private void ApplyClimb(CreatureRigView rig, in CharacterProportions body, CharacterClimbPoseSettings settings, WallFrame frame)
         {
             float stride = settings.Stride * body.Scale;
@@ -262,8 +238,8 @@ namespace _Project.Code.Client.Presentation.Characters
             bool isPassingOverhang = _climb.Mode == ClimbMode.PassingOverhang;
             float firstLean = isPassingOverhang ? settings.LeanBackDegrees : leanBack;
 
-            // Корпус ставится до поиска опор: досягаемость меряется от настоящих плеч и таза, иначе при сильном
-            // наклоне опора бралась по прикидке и тут же отпускалась по суставу — конечность дёргалась.
+            // Корпус ставится до поиска опор: досягаемость меряется от настоящих плеч и таза, иначе опора
+            // бралась по прикидке и тут же отпускалась по суставу — конечность дёргалась.
             PlaceTorso(rig, body, settings, frame, -firstLean, surge + Vector3.up * slipLift);
 
             float handHeight = body.ShoulderHeight + settings.HandRaise * body.Scale + slipLift;
@@ -300,10 +276,6 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceFoot(rig, body, RIGHT_FOOT, rightFoot, frame);
         }
 
-        /// <remarks>
-        /// Модель на воксель выше коробки, голова запрокинута, а под карнизом тело ещё и поднято к нему — верх
-        /// головы заходил в блок. Он меряется по поставленной голове, и всё тело опускается на превышение.
-        /// </remarks>
         private void KeepHeadUnderCeiling(CreatureRigView rig, in CharacterProportions body, WallFrame frame)
         {
             Transform head = rig.BoneOf(CreatureBone.Head);
@@ -328,7 +300,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 hips.position -= Vector3.up * sink;
         }
 
-        /// <summary>Сустав конечности в мире; нет кости — точка над ступнями, чтобы поиск опор не ломался.</summary>
         private static Vector3 JointOf(CreatureRigView rig, CreatureBone bone, WallFrame frame)
         {
             Transform joint = rig.BoneOf(bone);
@@ -336,12 +307,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return joint != null ? joint.position : frame.Root;
         }
 
-        /// <remarks>
-        /// Под глубоким карнизом тело уходит в горизонталь, а коробка симуляции остаётся внизу: из неё кисти не
-        /// достали бы до его нижней грани и держались бы за воздух. Тело поднимается к ней ровно настолько, чтобы
-        /// при нынешнем наклоне верх головы и грудь оставались под гранью: подъём по одной доле срыва заводил
-        /// голову в карниз, пока корпус ещё не отклонился.
-        /// </remarks>
+        /// <remarks>Под глубоким карнизом коробка симуляции остаётся внизу, и из неё кисти не достали бы до его нижней грани.</remarks>
         private float SlipLift(in CharacterProportions body, CharacterClimbPoseSettings settings, WallFrame frame, float leanBackDegrees)
         {
             if (_climb.Mode != ClimbMode.Slipping)
@@ -357,13 +323,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return Mathf.Max(0f, highestHips - frame.HipsAt(body, settings).y);
         }
 
-        /// <summary>Куда конечности тянуться в этом кадре: стоящая — на запомненную опору, тянущаяся — к новой.</summary>
-        /// <remarks>
-        /// Новая опора берётся там, где конечность стояла бы на ровной стене со сдвигом по циклу перехвата,
-        /// и ищется по вокселям. Взявшись, конечность запоминает её в мире и не едет, даже если тело
-        /// поворачивает за угол или меняет стену. Опоры нет: кисть тянется к плоскости перед собой,
-        /// стопа остаётся в обычной позе в воздухе.
-        /// </remarks>
         private ClimbHold AimLimb(
             in CharacterProportions body,
             CharacterClimbPoseSettings settings,
@@ -439,11 +398,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return ClimbHold.Between(_swingStarts[limb], aim, Mathf.SmoothStep(0f, 1f, swing));
         }
 
-        /// <summary>Насколько конечность в стороне от середины тела, в метрах: при движении вбок шире.</summary>
-        /// <remarks>
-        /// Стоящая конечность проходит относительно тела весь ход опоры. Вбок он больше расстояния между
-        /// стопами, и они перешагивали бы друг через друга, меняясь местами. Шире на половину хода — и уже не встречаются.
-        /// </remarks>
         private float StanceSide(float side, float plantedTravel, WallFrame frame)
         {
             float sideways = Mathf.Abs(Vector3.Dot(_motion, frame.Right));
@@ -452,7 +406,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return Mathf.Lerp(side, apart, sideways);
         }
 
-        /// <param name="joint">Плечо или таз: дальше длины конечности от него опора не берётся.</param>
         private bool TryFindHold(
             in CharacterProportions body,
             CharacterClimbPoseSettings settings,
@@ -486,11 +439,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 || TryFindHoldAhead(body, settings, frame, index, start, joint, aroundTheEdge, out hold);
         }
 
-        /// <remarks>
-        /// Сначала вперёд по курсу тела, потом прямо к стене, у которой оно сейчас и с которой ушло: за ребром
-        /// выгнутого угла луч по диагональному курсу уходит в пустоту, а грань — сбоку. Последний луч — наискось
-        /// внутрь, к середине тела: у самого ребра конечность, вышедшая за край, обхватывает угол боковой гранью.
-        /// </remarks>
         private bool TryFindHoldAhead(
             in CharacterProportions body,
             CharacterClimbPoseSettings settings,
@@ -544,14 +492,11 @@ namespace _Project.Code.Client.Presentation.Characters
             return hasFoothold && Vector3.Distance(hold.Point, joint) <= body.LegReach * FOOT_REACH_SHARE;
         }
 
-        /// <summary>Конечность без опоры остаётся в обычной позе: тянуться в пустоту она не должна.</summary>
         private ClimbHold WithoutHold(WallFrame frame, int index)
         {
             return new ClimbHold(_worldPositions[index], frame.Facing);
         }
 
-        /// <summary>Раздвигает левую и правую опору вдоль их граней, если они сошлись ближе зазора.</summary>
-        /// <remarks>В вогнутом углу обе ищутся вперёд по курсу в угол и сходятся у ребра — конечности входили друг в друга.</remarks>
         private static void KeepApart(ref ClimbHold left, ref ClimbHold right, float minGap, WallFrame frame)
         {
             Vector3 between = right.Point - left.Point;
@@ -567,7 +512,6 @@ namespace _Project.Code.Client.Presentation.Characters
             right = new ClimbHold(right.Point + AlongSurface(apart, right.ToSurface, frame) * push, right.ToSurface);
         }
 
-        /// <summary>Направление по грани: его составляющая вдоль нормали убрана, чтобы опора не уходила в блок или от него.</summary>
         private static Vector3 AlongSurface(Vector3 direction, Vector3 toSurface, WallFrame frame)
         {
             Vector3 along = Vector3.ProjectOnPlane(direction, toSurface);
@@ -575,11 +519,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return along.sqrMagnitude > MIN_MOTION_STEP ? along.normalized : Vector3.ProjectOnPlane(frame.Right, toSurface).normalized;
         }
 
-        /// <remarks>
-        /// Перехват идёт туда, куда тело движется по стене: вверх, вбок или по диагонали. Цикл считает
-        /// только длину пути, а направление — отдельно, в мире: при смене стены у угла оно поворачивается
-        /// плавно, а не скачком. Движение от стены и к ней (на карнизе) направление не меняет.
-        /// </remarks>
+        /// <remarks>Направление ведётся отдельно от длины пути, в мире: при смене стены у угла оно поворачивается плавно.</remarks>
         private void FollowMotion(Vector3 step, Vector3 facing, float deltaTime)
         {
             Vector3 stepOnWall = step - facing * Vector3.Dot(step, facing);
@@ -612,11 +552,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return forward.sqrMagnitude > 0f ? forward.normalized : fallback;
         }
 
-        /// <remarks>
-        /// Кисти лежат на верху уступа у края всё подтягивание. Сначала тело висит на руках, отогнувшись
-        /// и глядя вверх, стопы упираются в стену; по мере подъёма корпус переваливается через край,
-        /// передняя стопа закидывается на уступ, а с шагом вперёд за ней встаёт вторая.
-        /// </remarks>
         private void ApplyMantle(CreatureRigView rig, in CharacterProportions body, CharacterClimbPoseSettings settings, WallFrame frame)
         {
             Vector3 from = _climb.TransitionFrom;
@@ -643,18 +578,13 @@ namespace _Project.Code.Client.Presentation.Characters
             float feetHeightOnWall = frame.Root.y - from.y + settings.FootRaise * body.Scale;
             Vector3 feetOnWall = wallFaceAtStart - frame.Facing * (settings.OffWall * body.Scale) + Vector3.up * feetHeightOnWall;
             Vector3 feetOnLedge = edge + frame.Facing * (settings.MantleFootOverEdge * body.Scale) + Vector3.up * body.AnkleHeight;
-            float leadFoot = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LEAD_FOOT_START, 1f, rise));
+            float leadFoot = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LEAD_FOOT_START_RISE_SHARE, 1f, rise));
             float trailFoot = Mathf.SmoothStep(0f, 1f, forward);
 
             PlaceMantleFoot(rig, body, settings, frame, LEFT_FOOT, LEFT, feetOnWall, feetOnLedge, leadFoot);
             PlaceMantleFoot(rig, body, settings, frame, RIGHT_FOOT, RIGHT, feetOnWall, feetOnLedge, trailFoot);
         }
 
-        /// <remarks>
-        /// На карнизе в блок тело к середине перелезания отгибается назад и выпрямляется, взявшись за его
-        /// грань. Под глубоким карнизом оно всё сильнее уходит в горизонталь и в ней срывается: наклон —
-        /// доля срыва, которую ведёт симуляция.
-        /// </remarks>
         private float LeanBackOnWall(CharacterClimbPoseSettings settings)
         {
             switch (_climb.Mode)
@@ -674,11 +604,7 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        /// <remarks>
-        /// Корпус отгибается не дальше, чем позволяют руки: они коротки, и сильно отогнутое тело
-        /// держалось бы за воздух. Подбирается самый сильный наклон, при котором обе кисти достают опору;
-        /// не достают и без наклона — остаётся обычный.
-        /// </remarks>
+        /// <remarks>Руки коротки: сильно отогнутое тело держалось бы за воздух.</remarks>
         private void PlaceTorsoKeepingHands(
             CreatureRigView rig,
             in CharacterProportions body,
@@ -718,11 +644,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 && IsWithinReach(rig.BoneOf(CreatureBone.RightUpperArm), rightHand, frame.HandReach);
         }
 
-        /// <summary>Насколько кисти на перелезании через карниз держатся за его кромку.</summary>
-        /// <remarks>
-        /// Начав перелезание, тело сразу тянется к кромке и отгибается назад; на спуске кисти держатся за
-        /// неё до самого возвращения под карниз.
-        /// </remarks>
         private float LipHoldWeight()
         {
             if (_climb.Mode != ClimbMode.PassingOverhang)
@@ -791,7 +712,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return Mathf.Max(0f, offset.y - allowedHeight);
         }
 
-        /// <summary>Концы перелезания: под карнизом у стены и на его передней грани — в какую бы сторону оно ни шло.</summary>
+        /// <summary>Концы перелезания в какую бы сторону оно ни шло: под карнизом у стены и на его передней грани.</summary>
         private void LipEnds(out Vector3 underLip, out Vector3 onLipFace)
         {
             bool isGoingUp = _climb.TransitionTo.y >= _climb.TransitionFrom.y;
@@ -799,18 +720,14 @@ namespace _Project.Code.Client.Presentation.Characters
             onLipFace = isGoingUp ? _climb.TransitionTo : _climb.TransitionFrom;
         }
 
-        /// <summary>Кисть на нижней кромке передней грани карниза.</summary>
-        /// <remarks>
-        /// Где кромка, знает сам переход: на передней грани карниза стоит его верхний конец, а нижний
-        /// упирается макушкой в нижнюю грань.
-        /// </remarks>
+        /// <remarks>Где кромка, знает сам переход: на передней грани карниза стоит его верхний конец, а нижний упирается макушкой в нижнюю грань.</remarks>
         private ClimbHold OnLipEdge(in CharacterProportions body, CharacterClimbPoseSettings settings, WallFrame frame, float side)
         {
             LipEnds(out Vector3 underLip, out Vector3 onLipFace);
             float lipFace = Vector3.Dot(onLipFace - frame.Root, frame.Facing) + frame.Radius - settings.OffWall * body.Scale;
             float lipBottom = underLip.y + frame.Height;
             Vector3 point = frame.Root + frame.Facing * lipFace + frame.Right * (side * settings.HandSide * body.Scale);
-            point.y = lipBottom + LIP_GRIP;
+            point.y = lipBottom + GRIP_ABOVE_LIP_BOTTOM;
 
             return new ClimbHold(point, frame.Facing);
         }
@@ -839,7 +756,6 @@ namespace _Project.Code.Client.Presentation.Characters
             PlaceFoot(rig, body, index, new ClimbHold(target, frame.Facing), frame);
         }
 
-        /// <summary>Стопа на стене, если за ней блок, иначе там, где её держит обычная поза в воздухе.</summary>
         private Vector3 FootholdOrAir(WallFrame frame, int index, Vector3 target)
         {
             bool hasFoothold = frame.World == null || WallGrip.HasWallBehind(frame.World, target, frame.Facing);
@@ -898,10 +814,7 @@ namespace _Project.Code.Client.Presentation.Characters
             Place(rig, index, limited, frame.Rotation * rig.RestRotationOf(_bones[index]));
         }
 
-        /// <remarks>
-        /// Тело ушло от опоры, например за ребро угла: не дотягиваясь, конечность скользила бы по продолжению
-        /// грани в пустоту. Она отпускает опору и за долю секунды перехватывается на новую из того места, где была.
-        /// </remarks>
+        /// <remarks>Тело ушло от опоры, например за ребро угла: не дотягиваясь, конечность скользила бы по продолжению грани в пустоту.</remarks>
         private void ReleaseIfOutOfReach(int index, Vector3 hold, Vector3 joint, float reach, Vector3 placed)
         {
             int limb = index - LEFT_HAND;
@@ -952,7 +865,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 bone.rotation = Quaternion.Slerp(_worldRotations[index], rotation, Weight);
         }
 
-        /// <summary>Тело на этот кадр: откуда и куда искать опоры кистям и стопам.</summary>
         private readonly struct WallFrame
         {
             public readonly Vector3 Root;
@@ -988,7 +900,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 return Root + Vector3.up * body.HipHeight + Facing * (settings.HipsToWall * body.Scale);
             }
 
-            /// <summary>Точка на оси тела на этой высоте, не выходящая за его коробку: из неё конечность тянется к опоре.</summary>
             public Vector3 BodyCenterAt(float height)
             {
                 float inside = Mathf.Clamp(height, Root.y + BODY_INSIDE_MARGIN, Root.y + Height - BODY_INSIDE_MARGIN);

@@ -12,7 +12,7 @@ using Object = UnityEngine.Object;
 
 namespace _Project.Code.Client.Presentation.WorldDebug
 {
-    /// <summary>F3+G: границы чанка, в котором находятся ступни своего игрока.</summary>
+    /// <summary>Границы чанка, в котором находятся ступни своего игрока.</summary>
     /// <remarks>Читает сущность владельца на хосте и её зеркало на отдельном клиенте; симуляцию не меняет.</remarks>
     public sealed class ChunkBoundaryDisplay : IInitializable, ILateTickable, IDisposable
     {

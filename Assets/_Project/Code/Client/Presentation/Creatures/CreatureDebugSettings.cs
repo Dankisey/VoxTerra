@@ -3,7 +3,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Настройки отладочного водителя существ: кого он спавнит и как гоняет.</summary>
     /// <remarks>Скорости — точки проверки походок, а не игровые скорости существ: те задаются у мобов.</remarks>
     [CreateAssetMenu(fileName = "CreatureDebugSettings", menuName = "CubePG/Creatures/Creature Debug Settings")]
     public sealed class CreatureDebugSettings : ScriptableObject
@@ -106,7 +105,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         public float FlightLookAhead => _flightLookAhead;
         public float ClimbTimeConstant => _climbTimeConstant;
 
-        /// <summary>Добавляет вид в перебор отладочной клавиши, если его там ещё нет. Только для авторинга.</summary>
+        /// <summary>Только для авторинга: добавляет вид в перебор отладочной клавиши, если его там ещё нет.</summary>
         public void AddSpeciesForAuthoring(CreatureSpecies species)
         {
             if (species != null && _species.Contains(species) == false)

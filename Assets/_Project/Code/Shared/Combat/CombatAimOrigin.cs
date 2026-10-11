@@ -12,7 +12,7 @@ namespace _Project.Code.Shared.Combat
     public static class CombatAimOrigin
     {
         /// <remarks>
-        /// Свободная камера отъезжает на 12 м (<c>CameraSettings.FreeMaxDistance</c>), здесь тот же предел
+        /// Свободная камера отъезжает не дальше <c>CameraSettings.FreeMaxDistance</c>, здесь тот же предел
         /// с запасом. Это граница доверия к клиенту, а не число для подбора, поэтому константа.
         /// </remarks>
         private const float MAX_DISTANCE = 16f;

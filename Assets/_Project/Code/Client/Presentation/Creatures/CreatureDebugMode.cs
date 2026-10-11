@@ -1,6 +1,5 @@
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Как отладочный водитель гоняет существо.</summary>
     public enum CreatureDebugMode
     {
         /// <summary>Стоит на месте: видно стойку и старт с места.</summary>

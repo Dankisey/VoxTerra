@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Рисует в сцене коробку столкновений, дома стоп, щуп опоры, точки постановки и сектор удара.</summary>
     /// <remarks>
     /// Модель и коробка не совпадают сознательно, поэтому расхождение не запретить тестом — только сделать
     /// видимым. Только в редакторе, в <c>OnDrawGizmos</c>: смотреть надо, пока персонаж бежит, а не выделен.
@@ -37,7 +36,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private CombatCatalog _combatCatalog;
         private IWorld _world;
 
-        /// <summary>Зовёт реестр при создании.</summary>
         public void Bind(CharacterView character, CharacterAnimationSettings settings, CombatCatalog combatCatalog, IWorld world)
         {
             _character = character;
@@ -53,7 +51,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
 
             DrawCollisionBox();
-            DrawTargetHitbox();
+            DrawMovementCapsule();
             DrawHip();
             DrawFoot(_character.Feet.LeftHome, _character.Feet.LeftFoot, _character.Feet.IsLeftPlanted);
             DrawFoot(_character.Feet.RightHome, _character.Feet.RightFoot, _character.Feet.IsRightPlanted);
@@ -91,8 +89,7 @@ namespace _Project.Code.Client.Presentation.Characters
             Gizmos.DrawWireCube(feet + Vector3.up * (shape.Height * HALF), size);
         }
 
-        /// <summary>Показывает именно аналитическую капсулу цели, которой пользуется melee query.</summary>
-        private void DrawTargetHitbox()
+        private void DrawMovementCapsule()
         {
             MovementBody shape = _character.Shape;
 
@@ -112,7 +109,6 @@ namespace _Project.Code.Client.Presentation.Characters
             Gizmos.DrawLine(bottom - Vector3.forward * shape.Radius, top - Vector3.forward * shape.Radius);
         }
 
-        /// <summary>Рисует authoring-сектор катаны в текущей фазе и его центральную DDA-линию.</summary>
         private void DrawActiveAttack()
         {
             if (_combatCatalog == null)

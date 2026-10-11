@@ -204,7 +204,7 @@ namespace _Project.Code.Tests.Characters
 
         /// <remarks>
         /// Сдвиг меньше сантиметра за кадр — подтяжка к пределу ноги перед шагом, на глаз не видна;
-        /// скольжение со скоростью тела — 2–8 см за кадр.
+        /// скольжение со скоростью тела заметно больше.
         /// </remarks>
         [TestCase(1.2f, false)]
         [TestCase(2f, false)]
@@ -427,7 +427,7 @@ namespace _Project.Code.Tests.Characters
             Object.DestroyImmediate(settings);
         }
 
-        /// <remarks>Без сборки пар на 5 м/с внутри быстрой походки идёт рысь, и походку почти не видно.</remarks>
+        /// <remarks>Без сборки пар на скорости быстрой походки внутри неё идёт рысь, и походку почти не видно.</remarks>
         [Test]
         public void AfterAGaitChange_PairsLiftTogether()
         {
@@ -511,7 +511,7 @@ namespace _Project.Code.Tests.Characters
             Assert.LessOrEqual(share, allowedAllInAir, "все лапы в воздухе " + (share * 100f).ToString("F0") + "% пути");
         }
 
-        /// <remarks>Режим «прямая» разворачивается почти на месте; разъехавшейся считается лапа дальше 0.4 м от средней линии пояса при стойке 0.19 м.</remarks>
+        /// <remarks>Режим «прямая» разворачивается почти на месте; разъехавшейся считается лапа заметно дальше стойки от средней линии пояса.</remarks>
         [TestCase(1.2f)]
         [TestCase(2f)]
         public void TurningOnTheSpot_KeepsPawsUnderTheirGirdle(float speed)
@@ -567,7 +567,7 @@ namespace _Project.Code.Tests.Characters
 
             for (int frame = 0; frame < 900; frame++)
             {
-                // Первые 3 с игрок стоит в 8 м, потом отходит: полсекунды идёт 1 м/с, полсекунды стоит.
+                // Сначала игрок стоит поодаль, потом отходит, чередуя шаг и остановку.
                 bool isPlayerWalking = frame >= 180 && ((frame - 180) / 30) % 2 == 0;
 
                 if (isPlayerWalking)
@@ -600,8 +600,8 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>
-        /// Водитель доворачивает курс рывками: два градуса за кадр — это 120°/с. Продли шагатель эту скорость
-        /// до середины опоры, он ставил бы лапы под разворот на 36° враскоряку и укорачивал период.
+        /// Водитель доворачивает курс рывками. Продли шагатель скорость рывка
+        /// до середины опоры, он ставил бы лапы под крутой разворот враскоряку и укорачивал период.
         /// Раскоряка — лапы пояса шире стойки больше чем на треть; ритм — разброс промежутков между отрывами.
         /// </remarks>
         [TestCase(1.5f)]
@@ -687,7 +687,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        /// <remarks>Корень стоит в 0.45 м от стены, а передний пояс длинного тела уже в ней.</remarks>
+        /// <remarks>Корень стоит у стены, а передний пояс длинного тела уже в ней.</remarks>
         [TestCase(2)]
         [TestCase(3)]
         public void AtAWall_PawsStayDownAndOutOfIt_EvenWhileTurning(int wallBlocks)
@@ -700,7 +700,7 @@ namespace _Project.Code.Tests.Characters
             float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, wallFace - 3f);
             CreatureBody body = Assemble(root);
 
-            // Подбегает на 3 м/с и упирается, как упирается в стену движение, затем разворачивается у стены.
+            // Подбегает и упирается, как упирается в стену движение, затем разворачивается у стены.
             for (int frame = 0; frame < 360; frame++)
             {
                 root.z = math.min(root.z + 3f * FRAME, wallFace);

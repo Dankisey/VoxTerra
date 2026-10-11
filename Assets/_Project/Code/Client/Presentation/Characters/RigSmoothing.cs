@@ -2,10 +2,9 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Рисует положение персонажа между тиками там, где его никто не интерполирует.</summary>
     /// <remarks>
-    /// Без него шагатель видел скорость тела скачками от нуля до двадцати м/с и дёргал ноги. Отстаёт на
-    /// один тик, как смузер владельца: иначе пришлось бы гадать о чужом вводе.
+    /// Без него шагатель видел скорость тела скачками и дёргал ноги. Отстаёт на тик, как смузер владельца: иначе
+    /// пришлось бы гадать о чужом вводе.
     /// </remarks>
     public sealed class RigSmoothing
     {
@@ -19,10 +18,9 @@ namespace _Project.Code.Client.Presentation.Characters
         private uint _sampledTick;
         private bool _hasSample;
 
-        /// <summary>Есть ли что рисовать: до первого снимка интерполировать нечего.</summary>
         public bool HasSample => _hasSample;
 
-        /// <summary>Запоминает положение корня на новом тике. В пределах тика ничего не делает.</summary>
+        /// <summary>В пределах тика ничего не делает.</summary>
         public void Sample(uint tick, float3 position, quaternion rotation)
         {
             bool isSameTick = _hasSample && tick == _sampledTick;
@@ -46,7 +44,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _previousRotation = _currentRotation;
         }
 
-        /// <summary>Положение на долю <paramref name="alpha"/> внутри текущего тика.</summary>
         public float3 PositionAt(float alpha)
         {
             return math.lerp(_previousPosition, _currentPosition, math.saturate(alpha));
@@ -57,7 +54,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return math.slerp(_previousRotation, _currentRotation, math.saturate(alpha));
         }
 
-        /// <summary>Забывает историю: следующий снимок начнёт с места, а не от старого.</summary>
         public void Reset()
         {
             _hasSample = false;

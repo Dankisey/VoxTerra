@@ -1,6 +1,5 @@
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Что стопа делает в этом кадре.</summary>
     public enum FootMode
     {
         /// <summary>Стоит на земле. Точка не меняется вообще.</summary>

@@ -5,7 +5,6 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <summary>Поза боевого действия существа: выпад тела, наклоны груди, шеи и головы и раскрытие пасти.</summary>
     /// <remarks>
     /// Углы — поверх позы покоя каждой кости, вокруг оси вправо в осях существа: плюс опускает нос,
     /// у челюсти плюс открывает пасть. Нулевая поза — стойка. Кости ведутся цепочкой: наклон груди
@@ -45,7 +44,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _jawOpenDegrees = jawOpenDegrees;
         }
 
-        /// <summary>Стойка: тело на месте, кости в покое, пасть закрыта.</summary>
         public static CreatureActionPose Stance => default(CreatureActionPose);
 
         public float BodyForward => _bodyForward;
@@ -67,7 +65,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             );
         }
 
-        /// <summary>Догоняет нужную позу по кадрам тем же законом, каким шагатель догоняет свои цели.</summary>
         /// <remarks>Нужен на стыках, которых поза не рисует: прерывание посреди замаха, фаза, увиденная с опозданием.</remarks>
         public static CreatureActionPose Smoothed(CreatureActionPose current, CreatureActionPose wanted, float deltaTime, float timeConstant)
         {
