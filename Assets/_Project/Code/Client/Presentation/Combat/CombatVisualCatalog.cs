@@ -4,7 +4,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Как выглядит то, что бой ставит в мир: летящие снаряды, стоящие области, искры и кубики смерти.</summary>
-    /// <remarks>Записи нет — вещь просто не рисуется: ронять сессию из-за косметики не за что.</remarks>
+    /// <remarks>Записи нет — вещь не рисуется и пишет ошибку (<see cref="MissingVisualLog"/>): ронять сессию из-за косметики не за что.</remarks>
     [CreateAssetMenu(fileName = "CombatVisualCatalog", menuName = "CubePG/Combat/Visual Catalog")]
     public sealed class CombatVisualCatalog : ScriptableObject
     {

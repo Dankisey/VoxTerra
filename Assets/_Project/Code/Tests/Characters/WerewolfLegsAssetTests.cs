@@ -283,7 +283,7 @@ namespace _Project.Code.Tests.Characters
             Assert.IsNotNull(wolf, WOLF_PATH);
 
             int ground = (int)MovementTestWorld.GROUND_HEIGHT;
-            _world.PlaceWall(new int3(-4, ground, WALL_FROM_Z), new int3(4, ground + WALL_BLOCKS - 1, WALL_TO_Z), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-4, ground, WALL_FROM_Z), new int3(4, ground + WALL_BLOCKS - 1, WALL_TO_Z), BlockType.Stone);
 
             float wallStop = WALL_TO_Z + 1f + wolf.Radius;
             float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0.5f);
@@ -468,13 +468,13 @@ namespace _Project.Code.Tests.Characters
             int z = 4;
 
             for (int step = 1; step <= 5; step++, z += DEPTH)
-                _world.PlaceWall(new int3(-4, 11, z), new int3(4, 10 + step, z + DEPTH - 1), BlockType.Stone);
+                _world.PlaceBlocksInBox(new int3(-4, 11, z), new int3(4, 10 + step, z + DEPTH - 1), BlockType.Stone);
 
-            _world.PlaceWall(new int3(-4, 11, z), new int3(4, 15, z + 3), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-4, 11, z), new int3(4, 15, z + 3), BlockType.Stone);
             z += 4;
 
             for (int step = 4; step >= 1; step--, z += DEPTH)
-                _world.PlaceWall(new int3(-4, 11, z), new int3(4, 10 + step, z + DEPTH - 1), BlockType.Stone);
+                _world.PlaceBlocksInBox(new int3(-4, 11, z), new int3(4, 10 + step, z + DEPTH - 1), BlockType.Stone);
 
             CreatureBody body = Assemble(new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0f));
             float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0f);
@@ -657,7 +657,7 @@ namespace _Project.Code.Tests.Characters
             CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
 
             PlaceStep();
-            _world.PlaceWall(new int3(-3, 12, 12), new int3(3, 13, 12), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-3, 12, 12), new int3(3, 13, 12), BlockType.Stone);
 
             CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0.5f), 0f);
             float3 target = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 30f);
@@ -680,7 +680,7 @@ namespace _Project.Code.Tests.Characters
 
         private void PlaceStep()
         {
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(-3, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, STEP_FROM_Z),
                 new int3(3, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, STEP_TO_Z),
                 BlockType.Stone
@@ -695,7 +695,7 @@ namespace _Project.Code.Tests.Characters
             const float RADIUS = 0.45f;
             const float RAISED = 0.5f;
             int ground = (int)MovementTestWorld.GROUND_HEIGHT;
-            _world.PlaceWall(new int3(-4, ground, 2), new int3(4, ground + wallBlocks - 1, 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-4, ground, 2), new int3(4, ground + wallBlocks - 1, 4), BlockType.Stone);
             float wallFace = 2f - RADIUS;
             float3 root = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, wallFace - 3f);
             CreatureBody body = Assemble(root);

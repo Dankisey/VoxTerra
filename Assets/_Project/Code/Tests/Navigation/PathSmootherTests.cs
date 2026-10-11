@@ -47,7 +47,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void WallInTheWay_EveryStraightPieceIsWalkable()
         {
-            _world.PlaceWall(new int3(5, GROUND, -5), new int3(5, GROUND + 2, 5), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(5, GROUND, -5), new int3(5, GROUND + 2, 5), BlockType.Stone);
 
             FindAndSmooth(Feet(0, 0), Feet(10, 0));
 
@@ -61,7 +61,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void Ledge_KeepsTheStepUpAndThePointBeforeIt()
         {
-            _world.PlaceWall(new int3(5, GROUND, -10), new int3(20, GROUND, 10), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(5, GROUND, -10), new int3(20, GROUND, 10), BlockType.Stone);
 
             FindAndSmooth(Feet(0, 3), new float3(12.5f, GROUND + 1, 0.5f));
 

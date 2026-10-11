@@ -214,7 +214,7 @@ namespace _Project.Code.Tests.AI
                 MobSpawnKey key = KeyOf(scene, column, 5);
                 float2 point = MobSpawnLayout.ColumnOf(key, scene.Settings.Spawning);
                 int3 block = new int3((int)math.floor(point.x), 12, (int)math.floor(point.y));
-                scene.World.PlaceWall(block, block);
+                scene.World.PlaceBlocksInBox(block, block);
                 scene.Step(10u);
 
                 for (ushort slot = 0; slot < 6; slot++)

@@ -57,7 +57,7 @@ namespace _Project.Code.Tests.AI
             _bat = TestSpeciesFrom(BAT_PATH);
             _settings.AddSpeciesForAuthoring(_wolf);
             _settings.AddSpeciesForAuthoring(_bat);
-            _pathSearch.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
+            _pathSearch.ApplyForTests(MAX_VISITED_NODES, SEARCHES_PER_TICK);
             _networkIds = new NetworkIdAllocator(_world.Contexts);
             _mobs = new MobEntityFactory(_world.Contexts, _networkIds, _catalog, _settings);
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
@@ -73,7 +73,7 @@ namespace _Project.Code.Tests.AI
 
         public MobTestScene WithPathSearchLimit(int maxVisitedNodes)
         {
-            _pathSearch.ApplyForAuthoring(maxVisitedNodes, SEARCHES_PER_TICK);
+            _pathSearch.ApplyForTests(maxVisitedNodes, SEARCHES_PER_TICK);
 
             return this;
         }

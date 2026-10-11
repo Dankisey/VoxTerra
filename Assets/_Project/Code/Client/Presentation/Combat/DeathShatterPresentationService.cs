@@ -71,7 +71,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private void Present(ICombatantView view)
         {
-            if (view.IsAlive == false)
+            if (view.ExistsInScene == false)
                 return;
 
             uint networkId = view.NetworkId;
@@ -123,7 +123,8 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             for (int index = _shatters.Count - 1; index >= 0; index--)
             {
-                bool isGone = _shatters[index].Advance(deltaTime);
+                _shatters[index].Advance(deltaTime);
+                bool isGone = _shatters[index].IsFinished;
 
                 if (isGone == false)
                     continue;

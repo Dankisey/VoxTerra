@@ -202,7 +202,7 @@ namespace _Project.Code.Server.Features.Players
             CombatCatalogData definitions = _combatCatalog.Definitions;
             AbilityLoadout loadout = _settings.StartingAbilities;
             CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(definitions.Stats);
-            stats.SetBase(CombatStatKind.MoveSpeed, _settings.Speed);
+            stats.SetBaseIfPresent(CombatStatKind.MoveSpeed, _settings.Speed);
             stats.Resolve(default(CombatStatModifierBuffer));
 
             entity.AddCombatStats(stats);

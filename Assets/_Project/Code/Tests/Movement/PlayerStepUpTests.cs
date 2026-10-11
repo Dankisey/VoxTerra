@@ -124,7 +124,7 @@ namespace _Project.Code.Tests.Movement
         {
             PlaceStep(1);
             int ceilingY = MovementTestWorld.FLAT_SURFACE_HEIGHT + 3;
-            _world.PlaceWall(new int3(-STEP_HALF_WIDTH, ceilingY, -2), new int3(STEP_HALF_WIDTH, ceilingY, STEP_Z + 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-STEP_HALF_WIDTH, ceilingY, -2), new int3(STEP_HALF_WIDTH, ceilingY, STEP_Z + 2), BlockType.Stone);
             PlayerSimulationState state = Standing();
 
             state = StepMany(state, Forward, false, WALK_TICKS);
@@ -261,7 +261,7 @@ namespace _Project.Code.Tests.Movement
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             int top = bottom + heightInBlocks - 1;
-            _world.PlaceWall(new int3(-STEP_HALF_WIDTH, bottom, STEP_Z), new int3(STEP_HALF_WIDTH, top, STEP_Z + STEP_DEPTH), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-STEP_HALF_WIDTH, bottom, STEP_Z), new int3(STEP_HALF_WIDTH, top, STEP_Z + STEP_DEPTH), BlockType.Stone);
         }
 
         private static float GroundHeightPlus(int blocks)

@@ -78,9 +78,9 @@ namespace _Project.Code.Tests.Characters
             AppearanceSet set = default(AppearanceSet);
 
             for (int attachment = 0; attachment < CharacterCatalogLimits.MAX_ATTACHMENTS; attachment++)
-                Assert.IsTrue(set.AddAttachment(7), "часть " + attachment);
+                Assert.IsTrue(set.TryAddAttachment(7), "часть " + attachment);
 
-            Assert.IsFalse(set.AddAttachment(7));
+            Assert.IsFalse(set.TryAddAttachment(7));
             Assert.AreEqual(CharacterCatalogLimits.MAX_ATTACHMENTS, set.AttachmentCount);
         }
 

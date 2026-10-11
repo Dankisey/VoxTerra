@@ -36,7 +36,7 @@ namespace _Project.Code.Shared.Net
                 byte id = reader.ReadUInt8Unpacked();
 
                 if (id != 0)
-                    value.AddAttachment(id);
+                    value.TryAddAttachment(id);
             }
 
             return value;

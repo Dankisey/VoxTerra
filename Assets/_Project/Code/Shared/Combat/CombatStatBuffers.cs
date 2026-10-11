@@ -182,28 +182,24 @@ namespace _Project.Code.Shared.Combat
         }
 
         /// <summary>Задаёт базовое значение стата: пересчёт остаётся за системой.</summary>
-        public bool SetBase(CombatStatKind kind, float value)
+        public void SetBaseIfPresent(CombatStatKind kind, float value)
         {
             int index = IndexOf(kind);
 
             if (index == NOT_FOUND)
-                return false;
+                return;
 
             _baseValues[index] = value;
-
-            return true;
         }
 
-        public bool SetResolved(CombatStatKind kind, float value)
+        public void SetResolvedIfPresent(CombatStatKind kind, float value)
         {
             int index = IndexOf(kind);
 
             if (index == NOT_FOUND)
-                return false;
+                return;
 
             _resolvedValues[index] = value;
-
-            return true;
         }
 
         /// <summary>Считает каждый стат как <c>(Base + сумма Add) * произведение Multiply</c>.</summary>

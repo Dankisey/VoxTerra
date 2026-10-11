@@ -92,7 +92,7 @@ namespace _Project.Code.Tests.Navigation
         public void BankAStepAboveTheWater_SwimmerClimbsOutOntoIt()
         {
             PlaceDeepRiver();
-            _world.PlaceWall(new int3(WORLD_MIN, GROUND, RIVER_FAR_Z + 1), new int3(WORLD_MAX, GROUND, RIVER_FAR_Z + 12), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(WORLD_MIN, GROUND, RIVER_FAR_Z + 1), new int3(WORLD_MAX, GROUND, RIVER_FAR_Z + 12), BlockType.Stone);
 
             Find(Wolf(true), Feet(0, 0), new float3(0.5f, GROUND + 1, 20.5f));
 
@@ -172,7 +172,7 @@ namespace _Project.Code.Tests.Navigation
         {
             const int EXTRA_DEPTH = 20;
             int surface = SURFACE + EXTRA_DEPTH;
-            _world.PlaceWall(new int3(-LAKE_HALF_SIZE, GROUND, -LAKE_HALF_SIZE),
+            _world.PlaceBlocksInBox(new int3(-LAKE_HALF_SIZE, GROUND, -LAKE_HALF_SIZE),
                 new int3(LAKE_HALF_SIZE, surface, LAKE_HALF_SIZE), BlockType.Water);
 
             Find(Wolf(true), Feet(0, 0), Feet(5, 0));
@@ -186,20 +186,20 @@ namespace _Project.Code.Tests.Navigation
         private void PlaceDeepRiver()
         {
             int bottom = SURFACE - DEEP_WATER_BLOCKS + 1;
-            _world.PlaceWall(new int3(WORLD_MIN, bottom, RIVER_NEAR_Z), new int3(WORLD_MAX, SURFACE, RIVER_FAR_Z), BlockType.Water);
+            _world.PlaceBlocksInBox(new int3(WORLD_MIN, bottom, RIVER_NEAR_Z), new int3(WORLD_MAX, SURFACE, RIVER_FAR_Z), BlockType.Water);
         }
 
         /// <summary>Брод: в этих столбцах дно поднято, вода в блок глубиной.</summary>
         private void PlaceFord()
         {
             int bottom = SURFACE - DEEP_WATER_BLOCKS + 1;
-            _world.PlaceWall(new int3(FORD_X, bottom, RIVER_NEAR_Z), new int3(FORD_X + 2, SURFACE - 1, RIVER_FAR_Z), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(FORD_X, bottom, RIVER_NEAR_Z), new int3(FORD_X + 2, SURFACE - 1, RIVER_FAR_Z), BlockType.Stone);
         }
 
         private void PlaceDeepLake()
         {
             int bottom = SURFACE - DEEP_WATER_BLOCKS + 1;
-            _world.PlaceWall(new int3(-LAKE_HALF_SIZE, bottom, -LAKE_HALF_SIZE), new int3(LAKE_HALF_SIZE, SURFACE, LAKE_HALF_SIZE), BlockType.Water);
+            _world.PlaceBlocksInBox(new int3(-LAKE_HALF_SIZE, bottom, -LAKE_HALF_SIZE), new int3(LAKE_HALF_SIZE, SURFACE, LAKE_HALF_SIZE), BlockType.Water);
         }
 
         private void Find(PathAgent agent, float3 start, float3 goal)

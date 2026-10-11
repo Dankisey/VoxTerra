@@ -88,7 +88,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
                 return;
             }
 
-            if (MayPerform(source, definition) == false)
+            if (CanPerform(source, definition) == false)
                 return;
 
             uint tick = ActionStepTiming.JudgedTickOf(source, CurrentTick);
@@ -155,7 +155,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
         /// Способность исполняет только тот, у кого она в наборе: номер в состоянии кладёт шаг по слотам,
         /// и чужой номер там значит, что состояние пришло не из шага.
         /// </remarks>
-        private static bool MayPerform(GameEntity source, CombatActionDefinition definition)
+        private static bool CanPerform(GameEntity source, CombatActionDefinition definition)
         {
             bool isAbility = definition is AbilityDefinition;
 
@@ -177,7 +177,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             if (firing.Instruction.Targeting is StrikeVolumeCombatTargetingData strike)
             {
                 AbilityTargetBuffer struck = _strikes.Strike(firing, strike.Volume, targets, _records);
-                ActionEventRecorder.RememberHitTarget(firing.Source, struck);
+                ActionEventRecorder.RememberHitTargetIfAny(firing.Source, struck);
 
                 return;
             }
@@ -191,7 +191,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             AbilityTargetBuffer affected = firing.IsRepeating ? WithoutAlreadyHit(firing, picked) : picked;
 
             Emit(firing, affected);
-            ActionEventRecorder.RememberHitTarget(firing.Source, affected);
+            ActionEventRecorder.RememberHitTargetIfAny(firing.Source, affected);
 
             if (firing.IsRepeating)
                 RecordHits(firing, affected);

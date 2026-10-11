@@ -148,7 +148,7 @@ namespace _Project.Code.Tests.AI
         {
             MobTestScene scene = new MobTestScene(seed);
             int ground = MobTestScene.GROUND;
-            scene.World.PlaceWall(new int3(-3, ground, 2), new int3(3, ground + 2, 2), BlockType.Stone);
+            scene.World.PlaceBlocksInBox(new int3(-3, ground, 2), new int3(3, ground + 2, 2), BlockType.Stone);
 
             return scene;
         }

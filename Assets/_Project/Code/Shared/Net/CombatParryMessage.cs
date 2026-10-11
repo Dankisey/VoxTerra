@@ -11,7 +11,7 @@ namespace _Project.Code.Shared.Net
     public readonly struct CombatParryMessage : IBroadcast
     {
         /// <summary>Кто парировал.</summary>
-        public readonly uint TargetNetworkId;
+        public readonly uint ParrierNetworkId;
 
         public readonly uint SourceNetworkId;
 
@@ -26,9 +26,9 @@ namespace _Project.Code.Shared.Net
 
         public readonly bool ReactsOnSource;
 
-        public CombatParryMessage(uint targetNetworkId, uint sourceNetworkId, Vector3 position, uint originalTick, bool reactsOnSource = true)
+        public CombatParryMessage(uint parrierNetworkId, uint sourceNetworkId, Vector3 position, uint originalTick, bool reactsOnSource = true)
         {
-            TargetNetworkId = targetNetworkId;
+            ParrierNetworkId = parrierNetworkId;
             SourceNetworkId = sourceNetworkId;
             Position = position;
             OriginalTick = originalTick;

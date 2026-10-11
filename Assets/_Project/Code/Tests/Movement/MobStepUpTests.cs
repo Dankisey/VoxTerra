@@ -134,7 +134,7 @@ namespace _Project.Code.Tests.Movement
         {
             PlaceStep(1);
             int ceilingY = MovementTestWorld.FLAT_SURFACE_HEIGHT + 3;
-            _world.PlaceWall(new int3(-2, ceilingY, -2), new int3(STEP_X + 2, ceilingY, 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-2, ceilingY, -2), new int3(STEP_X + 2, ceilingY, 2), BlockType.Stone);
             GameEntity wolf = CreateWalkingWolf();
 
             RunTicks(WALK_TICKS);
@@ -156,7 +156,7 @@ namespace _Project.Code.Tests.Movement
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             int top = bottom + heightInBlocks - 1;
-            _world.PlaceWall(new int3(STEP_X, bottom, -2), new int3(STEP_X + PLATEAU_LENGTH, top, 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(STEP_X, bottom, -2), new int3(STEP_X + PLATEAU_LENGTH, top, 2), BlockType.Stone);
         }
 
         private void RunTicks(int count)

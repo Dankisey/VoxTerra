@@ -107,7 +107,8 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             for (int index = _bursts.Count - 1; index >= 0; index--)
             {
-                bool hasBurnedOut = _bursts[index].Advance(deltaTime);
+                _bursts[index].Advance(deltaTime);
+                bool hasBurnedOut = _bursts[index].IsFinished;
 
                 if (hasBurnedOut == false)
                     continue;

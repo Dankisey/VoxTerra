@@ -24,7 +24,7 @@ namespace _Project.Code.Tests.Movement
         {
             using MovementTestWorld world = new MovementTestWorld();
             int ground = (int)MovementTestWorld.GROUND_HEIGHT;
-            world.PlaceWall(new int3(3, ground, 7), new int3(3, ground + 1, 12), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(3, ground, 7), new int3(3, ground + 1, 12), BlockType.Stone);
             float3 start = new float3(3.55f, ground, 9.55f);
             float3 position = start;
             float3 velocity = float3.zero;

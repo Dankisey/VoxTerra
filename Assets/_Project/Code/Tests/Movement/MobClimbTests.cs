@@ -72,7 +72,7 @@ namespace _Project.Code.Tests.Movement
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_goblin);
             _searchSettings = ScriptableObject.CreateInstance<PathSearchSettings>();
-            _searchSettings.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
+            _searchSettings.ApplyForTests(MAX_VISITED_NODES, SEARCHES_PER_TICK);
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _settings);
 
@@ -97,7 +97,7 @@ namespace _Project.Code.Tests.Movement
         [TestCase(6, 0.5f)]
         public void GoblinBehaviour_PursuesTheHiddenPlayerAndClimbsOntoTheWall(int wallHeight, float startX)
         {
-            PlaceWall(wallHeight);
+            PlaceBlocksInBox(wallHeight);
             _systems.TearDown();
             _systems = CreateSystems(true);
             _systems.Initialize();
@@ -152,7 +152,7 @@ namespace _Project.Code.Tests.Movement
         [TestCase(6, false)]
         public void Goblin_FollowsAClimbPathOntoTheWall(int wallHeight, bool hasGraph)
         {
-            PlaceWall(wallHeight);
+            PlaceBlocksInBox(wallHeight);
 
             if (hasGraph)
                 _world.BuildPathGraph();
@@ -186,7 +186,7 @@ namespace _Project.Code.Tests.Movement
         {
             const int WALL_HEIGHT = 3;
             const float CLOSE_STOP_DISTANCE = 1.4f;
-            PlaceWall(WALL_HEIGHT);
+            PlaceBlocksInBox(WALL_HEIGHT);
             GameEntity goblin = CreateGoblin(WALL_HEIGHT);
             goblin.ReplaceMobMoveGoal(new float3(WALL_X + 0.5f, GROUND + WALL_HEIGHT, 0.5f), FULL_SPEED, CLOSE_STOP_DISTANCE);
 
@@ -200,7 +200,7 @@ namespace _Project.Code.Tests.Movement
         public void Goblin_DoesNotClimbAboveItsPathLimit()
         {
             int tooHigh = _goblin.ToPathAgent().ClimbBlocks + 1;
-            PlaceWall(tooHigh);
+            PlaceBlocksInBox(tooHigh);
             GameEntity goblin = CreateGoblin(tooHigh);
 
             for (int index = 0; index < WALK_TICKS; index++)
@@ -217,8 +217,8 @@ namespace _Project.Code.Tests.Movement
         public void CeilingAboveTheGoblin_PreventsAClimb()
         {
             const int WALL_HEIGHT = 3;
-            PlaceWall(WALL_HEIGHT);
-            _world.PlaceWall(new int3(WORLD_MIN, GROUND + 2, WORLD_MIN), new int3(WORLD_MAX, GROUND + 2, WORLD_MAX), BlockType.Stone);
+            PlaceBlocksInBox(WALL_HEIGHT);
+            _world.PlaceBlocksInBox(new int3(WORLD_MIN, GROUND + 2, WORLD_MIN), new int3(WORLD_MAX, GROUND + 2, WORLD_MAX), BlockType.Stone);
             GameEntity goblin = CreateGoblin(WALL_HEIGHT);
 
             for (int index = 0; index < WALK_TICKS; index++)
@@ -234,7 +234,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void BlockAppearingOnAMantlePath_StopsItWithoutEnteringTheBlock()
         {
-            PlaceWall(3);
+            PlaceBlocksInBox(3);
             GameEntity goblin = CreateGoblin(3);
             RunUntilMode(goblin, ClimbMode.Mantling);
             float3 destination = goblin.climb.Value.TransitionTo;
@@ -255,7 +255,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void StaggerOnTheWall_ReleasesTheGoblinAndReturnsGravity()
         {
-            PlaceWall(6);
+            PlaceBlocksInBox(6);
             GameEntity goblin = CreateGoblin(6);
             RunUntilMode(goblin, ClimbMode.Climbing);
             RunTicks(8);
@@ -274,7 +274,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void ExternalPushOnTheWall_ReleasesItAndMovesTheGoblinAway()
         {
-            PlaceWall(6);
+            PlaceBlocksInBox(6);
             GameEntity goblin = CreateGoblin(6);
             RunUntilMode(goblin, ClimbMode.Climbing);
             float xOnWall = goblin.position.Value.x;
@@ -290,7 +290,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void ClimbState_ReplicatesItsProgressAndRemovalToTheViewer()
         {
-            PlaceWall(3);
+            PlaceBlocksInBox(3);
             GameEntity goblin = CreateGoblin(3);
             RunUntilMode(goblin, ClimbMode.Climbing);
             ReplicatedComponentCatalog catalog = ReplicatedComponentCatalog.Game;
@@ -328,7 +328,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void SameClimb_RepeatsExactlyAtTheSameTicks()
         {
-            PlaceWall(3);
+            PlaceBlocksInBox(3);
             GameEntity first = CreateGoblin(3);
             uint networkId = first.networkId.Value;
             List<float3> positions = new List<float3>(WALK_TICKS);
@@ -358,7 +358,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void NeighbouringClimbers_KeepClimbingDespitePersonalSeparation()
         {
-            PlaceWall(3);
+            PlaceBlocksInBox(3);
             GameEntity left = CreateGoblin(3);
             GameEntity right = CreateGoblin(3);
             right.ReplacePosition(right.position.Value + new float3(0f, 0f, 0.1f));
@@ -437,9 +437,9 @@ namespace _Project.Code.Tests.Movement
             return goblin;
         }
 
-        private void PlaceWall(int height)
+        private void PlaceBlocksInBox(int height)
         {
-            _world.PlaceWall(new int3(WALL_X, GROUND, -WALL_HALF_WIDTH), new int3(WALL_END_X, GROUND + height - 1, WALL_HALF_WIDTH), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(WALL_X, GROUND, -WALL_HALF_WIDTH), new int3(WALL_END_X, GROUND + height - 1, WALL_HALF_WIDTH), BlockType.Stone);
         }
 
         private void RunTicks(int count)

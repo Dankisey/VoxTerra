@@ -24,8 +24,8 @@ namespace _Project.Code.Tests.Characters
                 original.SetMainTint(slot, new Color32((byte)(slot * 10), 20, 30, 255));
             }
 
-            original.AddAttachment(7);
-            original.AddAttachment(9);
+            original.TryAddAttachment(7);
+            original.TryAddAttachment(9);
 
             AppearanceSet restored = Roundtrip(original);
 
@@ -62,7 +62,7 @@ namespace _Project.Code.Tests.Characters
             AppearanceSet full = default(AppearanceSet);
 
             for (int attachment = 0; attachment < CharacterCatalogLimits.MAX_ATTACHMENTS; attachment++)
-                full.AddAttachment(7);
+                full.TryAddAttachment(7);
 
             Writer fullWriter = new Writer();
 

@@ -82,7 +82,7 @@ namespace _Project.Code.Tests.Navigation
             const int LEDGE_HEIGHT = 6;
             const int RETREAT_SEARCH_NODES = 1000;
             int top = GROUND + LEDGE_HEIGHT;
-            _world.PlaceWall(new int3(32, GROUND, -6), new int3(35, top - 1, 6), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(32, GROUND, -6), new int3(35, top - 1, 6), BlockType.Stone);
             _world.BuildPathGraph();
             PathAgent goblin = Wolf();
             goblin.Radius = 0.28f;
@@ -145,7 +145,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void ClimbingSpecies_GraphKnowsTheClimbAndWalkerGetsNoRoute()
         {
-            _world.PlaceWall(new int3(5, GROUND, -5), new int3(15, GROUND + 3, 5), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(5, GROUND, -5), new int3(15, GROUND + 3, 5), BlockType.Stone);
             _world.BuildPathGraph();
             float3 cliffTop = new float3(10.5f, GROUND + 4, 0.5f);
             PathAgent climber = Wolf();
@@ -206,14 +206,14 @@ namespace _Project.Code.Tests.Navigation
 
         private void PlaceEnclosureAround(int x, int z)
         {
-            _world.PlaceWall(new int3(x - 4, GROUND, z - 4), new int3(x + 4, GROUND + 3, z + 4), BlockType.Stone);
-            _world.PlaceWall(new int3(x - 3, GROUND, z - 3), new int3(x + 3, GROUND + 3, z + 3), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(x - 4, GROUND, z - 4), new int3(x + 4, GROUND + 3, z + 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(x - 3, GROUND, z - 3), new int3(x + 3, GROUND + 3, z + 3), BlockType.Air);
         }
 
         private void PlaceWallAcrossTheWorld(int gapFromX, int gapToX, int z)
         {
-            _world.PlaceWall(new int3(WORLD_MIN, GROUND, z), new int3(WORLD_MAX, GROUND + 2, z), BlockType.Stone);
-            _world.PlaceWall(new int3(gapFromX, GROUND, z), new int3(gapToX, GROUND + 2, z), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(WORLD_MIN, GROUND, z), new int3(WORLD_MAX, GROUND + 2, z), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(gapFromX, GROUND, z), new int3(gapToX, GROUND + 2, z), BlockType.Air);
         }
 
         private int3 Last()

@@ -168,7 +168,7 @@ namespace _Project.Code.Tests.Characters
         {
             using MovementTestWorld world = new MovementTestWorld();
             int wallTop = MovementTestWorld.FLAT_SURFACE_HEIGHT + 2;
-            world.PlaceWall(new int3(-2, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, WALL_FACE_Z), new int3(2, wallTop - 1, WALL_FACE_Z + 2), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(-2, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, WALL_FACE_Z), new int3(2, wallTop - 1, WALL_FACE_Z + 2), BlockType.Stone);
             _root.transform.position = new Vector3(0.5f, MovementTestWorld.GROUND_HEIGHT, WALL_FACE_Z - WALL_DISTANCE);
 
             SettlePose(Climbing(), world);
@@ -182,7 +182,7 @@ namespace _Project.Code.Tests.Characters
         {
             using MovementTestWorld world = new MovementTestWorld();
             int lipBottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 2;
-            world.PlaceWall(new int3(-2, lipBottom, WALL_FACE_Z), new int3(2, lipBottom + 3, WALL_FACE_Z + 2), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(-2, lipBottom, WALL_FACE_Z), new int3(2, lipBottom + 3, WALL_FACE_Z + 2), BlockType.Stone);
             _root.transform.position = new Vector3(0.5f, MovementTestWorld.GROUND_HEIGHT, WALL_FACE_Z - WALL_DISTANCE);
 
             SettlePose(Climbing(), world);
@@ -202,8 +202,8 @@ namespace _Project.Code.Tests.Characters
             using MovementTestWorld world = new MovementTestWorld();
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             int top = bottom + 3;
-            world.PlaceWall(new int3(-3, bottom, WALL_FACE_Z), new int3(3, top, WALL_FACE_Z + 2), BlockType.Stone);
-            world.PlaceWall(new int3(SIDE_WALL_X, bottom, WALL_FACE_Z - 3), new int3(SIDE_WALL_X + 2, top, WALL_FACE_Z - 1), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(-3, bottom, WALL_FACE_Z), new int3(3, top, WALL_FACE_Z + 2), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(SIDE_WALL_X, bottom, WALL_FACE_Z - 3), new int3(SIDE_WALL_X + 2, top, WALL_FACE_Z - 1), BlockType.Stone);
             _root.transform.SetPositionAndRotation(
                 new Vector3(IN_THE_CORNER, MovementTestWorld.GROUND_HEIGHT, IN_THE_CORNER),
                 Quaternion.Euler(0f, CORNER_DIAGONAL_DEGREES, 0f)
@@ -223,7 +223,7 @@ namespace _Project.Code.Tests.Characters
         {
             using MovementTestWorld world = new MovementTestWorld();
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            world.PlaceWall(new int3(-3, bottom, WALL_FACE_Z), new int3(3, bottom + 3, WALL_FACE_Z + 2), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(-3, bottom, WALL_FACE_Z), new int3(3, bottom + 3, WALL_FACE_Z + 2), BlockType.Stone);
             _root.transform.position = new Vector3(0.5f, MovementTestWorld.GROUND_HEIGHT, WALL_FACE_Z - WALL_DISTANCE);
             SettlePose(Climbing(), world);
             Vector3 leftHandBefore = _rig.BoneOf(CreatureBone.LeftHand).position;

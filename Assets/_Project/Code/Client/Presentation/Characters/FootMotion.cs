@@ -26,7 +26,7 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.Mode = FootMode.Planted;
             foot.IsLanding = false;
             foot.IsOverLedge = false;
-            foot.SinceStep = 0f;
+            foot.SecondsSinceStep = 0f;
             foot.SettleHeight = 0f;
         }
 
@@ -38,7 +38,7 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.SwingToYaw = bodyYaw;
             foot.SwingSeconds = swingSeconds;
             foot.ArcHeight = NO_ARC;
-            foot.Phase = PHASE_START;
+            foot.SwingProgress = PHASE_START;
             foot.Mode = FootMode.Stepping;
             foot.IsLanding = true;
         }
@@ -50,7 +50,7 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.SwingToYaw = bodyYaw;
             foot.SwingSeconds = swingSeconds;
             foot.ArcHeight = settings.Legs.SwingArcHeight;
-            foot.Phase = PHASE_START;
+            foot.SwingProgress = PHASE_START;
             foot.Mode = FootMode.Stepping;
             foot.IsLanding = false;
         }
@@ -63,7 +63,7 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.SwingToYaw = targetYaw;
             foot.SwingSeconds = swingSeconds;
             foot.ArcHeight = settings.Legs.SwingArcHeight;
-            foot.Phase = PHASE_START;
+            foot.SwingProgress = PHASE_START;
             foot.Mode = FootMode.Stepping;
         }
 
@@ -77,7 +77,7 @@ namespace _Project.Code.Client.Presentation.Characters
             foot.SwingToYaw = targetYaw;
             foot.SwingSeconds = swingSeconds;
             foot.ArcHeight = settings.Legs.SwingArcHeight;
-            foot.Phase = PHASE_START;
+            foot.SwingProgress = PHASE_START;
             foot.Mode = FootMode.Stepping;
         }
 
@@ -96,9 +96,9 @@ namespace _Project.Code.Client.Presentation.Characters
             if (foot.Mode != FootMode.Stepping)
                 return;
 
-            foot.Phase += deltaTime / math.max(foot.SwingSeconds, math.EPSILON);
+            foot.SwingProgress += deltaTime / math.max(foot.SwingSeconds, math.EPSILON);
 
-            if (foot.Phase < PHASE_END)
+            if (foot.SwingProgress < PHASE_END)
                 return;
 
             Plant(ref foot, foot.SwingTo, foot.SwingToYaw);
@@ -118,9 +118,9 @@ namespace _Project.Code.Client.Presentation.Characters
             }
 
             foot.Rendered = foot.IsOverLedge
-                ? FootStepper.LedgeSwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.Phase, foot.ArcHeight)
-                : FootStepper.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.Phase, foot.ArcHeight);
-            foot.RenderedYaw = foot.SwingFromYaw + FootStepper.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.Phase);
+                ? FootStepper.LedgeSwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight)
+                : FootStepper.SwingPositionOf(foot.SwingFrom, foot.SwingTo, foot.SwingProgress, foot.ArcHeight);
+            foot.RenderedYaw = foot.SwingFromYaw + FootStepper.WrappedAngle(foot.SwingToYaw - foot.SwingFromYaw) * math.saturate(foot.SwingProgress);
         }
 
         /// <remarks>
@@ -131,7 +131,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             if (foot.Mode == FootMode.Stepping)
             {
-                float phase = math.saturate(foot.Phase);
+                float phase = math.saturate(foot.SwingProgress);
 
                 foot.Pitch = foot.IsLanding
                     ? math.lerp(foot.SwingFromPitch, FLAT, phase)

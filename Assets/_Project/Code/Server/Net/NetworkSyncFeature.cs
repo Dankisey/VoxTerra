@@ -11,7 +11,7 @@ namespace _Project.Code.Server.Net
             Add(systems.Get<WriteEntityStateToTransformSystem>());
             Add(systems.Get<SynchronizeProjectileVisualsSystem>());
             Add(systems.Get<SynchronizeZoneVisualsSystem>());
-            Add(systems.Get<SendZonesToNewPlayersSystem>());
+            Add(systems.Get<SendLastingCombatVisualsToNewPlayersSystem>());
             Add(systems.Get<SynchronizeCombatFeedbackSystem>());
         }
     }

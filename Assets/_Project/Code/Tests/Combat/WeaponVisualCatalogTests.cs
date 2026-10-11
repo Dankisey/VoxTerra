@@ -24,7 +24,7 @@ namespace _Project.Code.Tests.Combat
         private const string CHARACTER_RIG_PATH = "Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset";
 
         /// <summary>Четыре вокселя модели.</summary>
-        private const float TSUBA_ABOVE_GRIP = 0.125f;
+        private const float GUARD_ABOVE_GRIP = 0.125f;
 
         /// <summary>Мельче этого задевание тела незаметно на глаз.</summary>
         private const float ALLOWED_BODY_PENETRATION = 0.02f;
@@ -111,7 +111,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(nock.IsVisibleIn(CombatActionPhase.Windup), Is.False);
             Assert.That(nock.Held.IsVisible, Is.True, "Стрела обязана быть видима в руке");
             Assert.That(nock.Holstered.IsVisible, Is.False, "У убранного лука стрелы на тетиве нет");
-            Assert.That(nock.FollowsBowString, Is.True, "Хвост стрелы не следует за тянущей кистью");
+            Assert.That(nock.IsOnBowString, Is.True, "Хвост стрелы не следует за тянущей кистью");
             Assert.That(nock.Mesh.bounds.min.y, Is.EqualTo(0f).Within(POSITION_TOLERANCE),
                 "пивот стрелы стоит не на хвосте"
             );
@@ -190,7 +190,7 @@ namespace _Project.Code.Tests.Combat
             {
                 WeaponVisualPiece piece = bow.Pieces[index];
 
-                if (piece.IsPosed == false && piece.FollowsBowString == false)
+                if (piece.IsPosed == false && piece.IsOnBowString == false)
                     continue;
 
                 GameObject pieceObject = new GameObject(piece.Name);
@@ -314,7 +314,7 @@ namespace _Project.Code.Tests.Combat
                 bladeBounds.center.z, Is.EqualTo(0f).Within(0.001f), "Пивот клинка смещён по глубине"
             );
 
-            Vector3 tsuba = blade.Offset + Quaternion.Euler(blade.Rotation) * new Vector3(0f, TSUBA_ABOVE_GRIP, 0f);
+            Vector3 tsuba = blade.Offset + Quaternion.Euler(blade.Rotation) * new Vector3(0f, GUARD_ABOVE_GRIP, 0f);
             Vector3 mouth = sheath.Offset + Quaternion.Euler(sheath.Rotation) * new Vector3(0f, sheathBounds.max.y, 0f);
 
             Assert.That((tsuba - mouth).magnitude, Is.EqualTo(0f).Within(0.005f), "Цуба не села в устье ножен");

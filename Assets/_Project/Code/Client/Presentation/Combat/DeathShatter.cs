@@ -45,7 +45,9 @@ namespace _Project.Code.Client.Presentation.Combat
         public IReadOnlyList<ShatterCube> Cubes => _cubes;
 
         /// <summary>Возвращает <c>true</c>, когда все кубики исчезли и тело можно убрать.</summary>
-        public bool Advance(float deltaTime)
+        public bool IsFinished => _elapsedSeconds >= _visual.LifetimeSeconds;
+
+        public void Advance(float deltaTime)
         {
             _elapsedSeconds += deltaTime;
 
@@ -57,8 +59,6 @@ namespace _Project.Code.Client.Presentation.Combat
             }
 
             WriteVertices();
-
-            return _elapsedSeconds >= _visual.LifetimeSeconds;
         }
 
         public float ScaleOf(int index)

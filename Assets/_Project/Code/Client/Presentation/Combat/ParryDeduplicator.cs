@@ -40,7 +40,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private static long KeyOf(CombatParryMessage message)
         {
-            return ((long)message.TargetNetworkId << TARGET_SHIFT)
+            return ((long)message.ParrierNetworkId << TARGET_SHIFT)
                 ^ ((long)message.SourceNetworkId << SOURCE_SHIFT)
                 ^ message.OriginalTick;
         }

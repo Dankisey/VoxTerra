@@ -53,7 +53,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
             foreach (ICombatantView view in _views)
             {
-                uint networkId = view.IsAlive ? view.NetworkId : NO_BODY;
+                uint networkId = view.ExistsInScene ? view.NetworkId : NO_BODY;
                 bool isSkipped = networkId == NO_BODY || networkId == sourceNetworkId || networkId == passedNetworkId;
 
                 if (isSkipped)

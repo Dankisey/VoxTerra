@@ -70,7 +70,7 @@ namespace _Project.Code.Tests.Characters
             };
 
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            _world.PlaceWall(new int3(-STEP_HALF_WIDTH, bottom, STEP_Z), new int3(STEP_HALF_WIDTH, bottom, STEP_Z + STEP_DEPTH), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-STEP_HALF_WIDTH, bottom, STEP_Z), new int3(STEP_HALF_WIDTH, bottom, STEP_Z + STEP_DEPTH), BlockType.Stone);
         }
 
         [TearDown]

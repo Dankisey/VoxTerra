@@ -47,7 +47,7 @@ namespace _Project.Code.Client.Presentation.Characters
 #if UNITY_EDITOR
         private void OnDrawGizmos()
         {
-            if (_character == null || _character.IsAlive == false || _settings == null)
+            if (_character == null || _character.ExistsInScene == false || _settings == null)
                 return;
 
             DrawCollisionBox();

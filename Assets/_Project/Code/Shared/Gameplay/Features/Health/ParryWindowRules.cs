@@ -13,7 +13,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public const int NO_WINDOW = LastingEffectFinder.NOT_FOUND;
         public const uint NEVER_CAUGHT = 0u;
 
-        public static int OpenWindowAt(GameEntity target, CombatCatalogData definitions, uint tick)
+        public static int IndexOfOpenWindowAt(GameEntity target, CombatCatalogData definitions, uint tick)
         {
             if (LastingEffectFinder.CanCarryStatuses(target) == false)
                 return NO_WINDOW;

@@ -163,15 +163,11 @@ namespace _Project.Code.Tests.Combat
         {
             GameEntity mob = CreateMob(float3.zero);
             GameEntity player = CreatePlayer(new float3(0f, 0f, WITHIN_BITE));
-            CombatParty playerParty = CombatParty.Player(PLAYER_TEAM, false);
-            CombatParty mobParty = CombatParty.Creature(CombatTeams.CREATURES);
 
             Assert.That(TeamRelation.AreAllies(mob, player), Is.False);
             Assert.That(PlayerInteraction.CanDamage(player, mob), Is.True);
             Assert.That(PlayerInteraction.CanDamage(mob, player), Is.True);
             Assert.That(PlayerInteraction.CanAffect(player, mob), Is.True);
-            Assert.That(PlayerInteraction.CanDamage(playerParty, mobParty), Is.True, "косметика по полям моста решает иначе, чем сервер");
-            Assert.That(PlayerInteraction.CanAffect(playerParty, mobParty), Is.True);
         }
 
         [TestCase(MobFactionRelation.Neutral, false)]

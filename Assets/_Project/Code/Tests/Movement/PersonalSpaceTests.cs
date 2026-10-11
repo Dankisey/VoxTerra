@@ -148,7 +148,7 @@ namespace _Project.Code.Tests.Movement
         public void BodyPinnedToWall_LeavesTheOtherItsBudgetWithoutEnteringBlocks()
         {
             int ground = (int)MovementTestWorld.GROUND_HEIGHT;
-            _world.PlaceWall(new int3(0, ground, -2), new int3(0, ground + WALL_HEIGHT, 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(0, ground, -2), new int3(0, ground + WALL_HEIGHT, 2), BlockType.Stone);
             GameEntity left = CreateBody(_world, FIRST_ID, new float2(WALL_EDGE + RADIUS, CENTER), SPACE_RADIUS);
             GameEntity right = CreateBody(_world, FIRST_ID + 1u, new float2(WALL_EDGE + RADIUS + START_GAP, CENTER), SPACE_RADIUS);
             float3 rightStart = right.position.Value;

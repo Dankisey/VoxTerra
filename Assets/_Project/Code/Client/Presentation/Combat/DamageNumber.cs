@@ -43,6 +43,8 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public CombatFeedbackKey Key { get; }
 
+        public bool IsFinished => _age >= _lifetime;
+
         public void ShowAmount(float amount)
         {
             int shownAmount = Mathf.RoundToInt(amount);
@@ -50,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         /// <summary>Возвращает <c>false</c>, когда цифра догорела.</summary>
-        public bool Advance(float deltaTime, Transform cameraTransform)
+        public void Advance(float deltaTime, Transform cameraTransform)
         {
             _age += Mathf.Max(0f, deltaTime);
 
@@ -62,8 +64,6 @@ namespace _Project.Code.Client.Presentation.Combat
 
             if (cameraTransform != null)
                 _object.transform.rotation = cameraTransform.rotation;
-
-            return _age < _lifetime;
         }
 
         public void Destroy()

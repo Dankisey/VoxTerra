@@ -72,7 +72,8 @@ namespace _Project.Code.Client.Presentation.Combat
 
             for (int index = _bursts.Count - 1; index >= 0; index--)
             {
-                bool hasBurnedOut = _bursts[index].Advance(deltaTime);
+                _bursts[index].Advance(deltaTime);
+                bool hasBurnedOut = _bursts[index].IsFinished;
 
                 if (hasBurnedOut == false)
                     continue;
@@ -119,7 +120,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (_characters.TryGetByNetworkId(message.SourceNetworkId, out CharacterView attacker) == false)
                 return;
 
-            Vector3 direction = DirectionAwayFromTarget(attacker, message.TargetNetworkId);
+            Vector3 direction = DirectionAwayFromTarget(attacker, message.ParrierNetworkId);
             float now = Time.unscaledTime;
             CombatFeedbackSettings settings = _presentationCatalog.Feedback;
 
@@ -159,7 +160,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <remarks>Из обоих участников: разные пары выглядят по-разному, одна пара — одинаково у всех.</remarks>
         private static uint SeedOf(CombatParryMessage message)
         {
-            return message.TargetNetworkId * PAIR_SEED_MULTIPLIER + message.SourceNetworkId;
+            return message.ParrierNetworkId * PAIR_SEED_MULTIPLIER + message.SourceNetworkId;
         }
 
         private void DestroyBursts()

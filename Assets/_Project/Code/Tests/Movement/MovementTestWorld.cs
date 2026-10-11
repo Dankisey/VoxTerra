@@ -99,7 +99,7 @@ namespace _Project.Code.Tests.Movement
 
         /// <summary>Заполняет прямоугольный объём: стену, столб или ступеньку.</summary>
         /// <remarks>Чанки пересобираются по разу, а не на каждый блок: пересборка стоит целой генерации.</remarks>
-        public void PlaceWall(int3 from, int3 to, BlockType blockType)
+        public void PlaceBlocksInBox(int3 from, int3 to, BlockType blockType)
         {
             HashSet<int3> touchedChunks = new HashSet<int3>();
 

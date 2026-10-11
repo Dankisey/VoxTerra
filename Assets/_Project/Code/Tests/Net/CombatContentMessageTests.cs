@@ -193,7 +193,7 @@ namespace _Project.Code.Tests.Net
             Reader reader = new Reader(bytes, null);
             CombatParryMessage received = reader.ReadCombatParryMessage();
 
-            Assert.That(received.TargetNetworkId, Is.EqualTo(message.TargetNetworkId));
+            Assert.That(received.ParrierNetworkId, Is.EqualTo(message.ParrierNetworkId));
             Assert.That(received.SourceNetworkId, Is.EqualTo(message.SourceNetworkId));
             Assert.That(received.Position, Is.EqualTo(message.Position));
             Assert.That(received.OriginalTick, Is.EqualTo(message.OriginalTick));

@@ -68,7 +68,7 @@ namespace _Project.Code.Tests.AI
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_goblin);
             _searchSettings = ScriptableObject.CreateInstance<PathSearchSettings>();
-            _searchSettings.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
+            _searchSettings.ApplyForTests(MAX_VISITED_NODES, SEARCHES_PER_TICK);
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
             _networkIds = new NetworkIdAllocator(_world.Contexts);
             _mobs = new MobEntityFactory(_world.Contexts, _networkIds, _catalog, _settings);
@@ -191,7 +191,7 @@ namespace _Project.Code.Tests.AI
         public void GoblinOnShortLedge_RetreatsToTheEdgeThenShootsFromTheAvailableDistance()
         {
             int ground = (int)MovementTestWorld.GROUND_HEIGHT;
-            _world.PlaceWall(new int3(-2, ground, -3), new int3(2, ground + LEDGE_RISE - 1, 3), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-2, ground, -3), new int3(2, ground + LEDGE_RISE - 1, 3), BlockType.Stone);
             _world.AddAirLayerAbove();
             _world.BuildPathGraph();
             float3 feet = new float3(0.5f, ground + LEDGE_RISE, 0.5f);
@@ -241,8 +241,8 @@ namespace _Project.Code.Tests.AI
         {
             int ground = (int)MovementTestWorld.GROUND_HEIGHT;
             const int REPORTED_LEDGE_RISE = 6;
-            _world.PlaceWall(new int3(32, ground, -6), new int3(35, ground + REPORTED_LEDGE_RISE - 1, 0), BlockType.Stone);
-            _world.PlaceWall(new int3(33, ground, 1), new int3(35, ground + REPORTED_LEDGE_RISE - 1, 6), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(32, ground, -6), new int3(35, ground + REPORTED_LEDGE_RISE - 1, 0), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(33, ground, 1), new int3(35, ground + REPORTED_LEDGE_RISE - 1, 6), BlockType.Stone);
             _world.AddAirLayerAbove();
             _world.BuildPathGraph();
             float height = ground + REPORTED_LEDGE_RISE;

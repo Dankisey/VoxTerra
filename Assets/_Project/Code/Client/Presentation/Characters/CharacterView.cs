@@ -72,7 +72,7 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Жив ли ещё объект на сцене.</summary>
-        public bool IsAlive => _rig != null && _bridge != null;
+        public bool ExistsInScene => _rig != null && _bridge != null;
 
         public CreatureRigView Rig => _rig;
 
@@ -90,34 +90,34 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public CharacterGlidePose GlidePose { get; } = new CharacterGlidePose();
 
-        public ClimbState Climb => IsAlive ? _bridge.Climb : default(ClimbState);
+        public ClimbState Climb => ExistsInScene ? _bridge.Climb : default(ClimbState);
 
-        public GlideState Glide => IsAlive ? _bridge.Glide : default(GlideState);
+        public GlideState Glide => ExistsInScene ? _bridge.Glide : default(GlideState);
 
         /// <summary>Куда смотрит игрок: курс и наклон в радианах.</summary>
-        public float2 Look => IsAlive ? _bridge.Look : float2.zero;
+        public float2 Look => ExistsInScene ? _bridge.Look : float2.zero;
 
-        public bool IsOwner => IsAlive && _bridge.IsOwner;
-        public uint NetworkId => IsAlive ? _bridge.NetworkId : 0u;
+        public bool IsOwner => ExistsInScene && _bridge.IsOwner;
+        public uint NetworkId => ExistsInScene ? _bridge.NetworkId : 0u;
 
         /// <summary>Логическая точка ступней из сетевого корня, без смещения арматуры.</summary>
-        public float3 FeetPosition => IsAlive ? (float3)_bridge.transform.position : float3.zero;
+        public float3 FeetPosition => ExistsInScene ? (float3)_bridge.transform.position : float3.zero;
 
         /// <summary>Ступни там, где персонаж нарисован: арматуру двигает сглаживание FishNet, а не корень.</summary>
-        public float3 VisibleFeetPosition => IsAlive ? (float3)_rig.transform.position : float3.zero;
+        public float3 VisibleFeetPosition => ExistsInScene ? (float3)_rig.transform.position : float3.zero;
 
-        public Transform VisibleBody => IsAlive ? _rig.transform : null;
+        public Transform VisibleBody => ExistsInScene ? _rig.transform : null;
 
-        public Transform HeadBone => IsAlive ? _rig.BoneOf(CreatureBone.Head) : null;
+        public Transform HeadBone => ExistsInScene ? _rig.BoneOf(CreatureBone.Head) : null;
 
-        public Transform TorsoBone => IsAlive ? CombatantTorsoBone.Of(_rig) : null;
+        public Transform TorsoBone => ExistsInScene ? CombatantTorsoBone.Of(_rig) : null;
 
         public Vector3 VisibleHeadTop
         {
             get
             {
                 Vector3 fallback = (Vector3)VisibleFeetPosition + Vector3.up * Shape.Height;
-                Transform head = IsAlive ? _rig.BoneOf(CreatureBone.Head) : null;
+                Transform head = ExistsInScene ? _rig.BoneOf(CreatureBone.Head) : null;
 
                 return CombatantHeadTop.Of(head, _assembly?.Renderers, fallback);
             }
@@ -132,7 +132,7 @@ namespace _Project.Code.Client.Presentation.Characters
             get
             {
                 Vector3 chest = ProjectileLaunchPoint.AtChestOf(VisibleFeetPosition, Shape.Height);
-                Transform rightHand = IsAlive ? _rig.BoneOf(CreatureBone.RightHand) : null;
+                Transform rightHand = ExistsInScene ? _rig.BoneOf(CreatureBone.RightHand) : null;
 
                 if (rightHand == null)
                     return chest;
@@ -146,17 +146,17 @@ namespace _Project.Code.Client.Presentation.Characters
             }
         }
 
-        public ushort EquippedWeaponId => IsAlive ? _bridge.EquippedWeaponId : (ushort)0;
+        public ushort EquippedWeaponId => ExistsInScene ? _bridge.EquippedWeaponId : (ushort)0;
 
         /// <summary>Курс, зафиксированный симуляцией на старте текущего рывка.</summary>
-        public float DodgeYaw => IsAlive ? _bridge.DodgeYaw : 0f;
+        public float DodgeYaw => ExistsInScene ? _bridge.DodgeYaw : 0f;
 
         /// <summary>Опора по мнению симуляции: щуп объявлял землю задолго до касания.</summary>
         public bool IsGrounded
         {
             get
             {
-                if (IsAlive == false)
+                if (ExistsInScene == false)
                     return false;
 
                 PlayerSimulationState state = default(PlayerSimulationState);
@@ -170,7 +170,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             get
             {
-                if (IsAlive == false)
+                if (ExistsInScene == false)
                     return false;
 
                 PlayerSimulationState state = default(PlayerSimulationState);
@@ -185,7 +185,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             get
             {
-                if (IsAlive == false)
+                if (ExistsInScene == false)
                     return float3.zero;
 
                 PlayerSimulationState state = default(PlayerSimulationState);
@@ -198,7 +198,7 @@ namespace _Project.Code.Client.Presentation.Characters
         public bool IsSteppingUp => math.lengthsq(StepUpDirection) > 0f;
 
         /// <summary>Форма столкновений от сервера. С габаритом модели совпадать не обязана — её показывает гизмо.</summary>
-        public MovementBody Shape => IsAlive ? _bridge.Body : default(MovementBody);
+        public MovementBody Shape => ExistsInScene ? _bridge.Body : default(MovementBody);
 
         /// <summary>Телесное ли действие идёт: у него ведущая кисть всегда правая — позы нарисованы для неё.</summary>
         public bool IsBodyAction =>
@@ -209,26 +209,26 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Держит ли кисть оружие прямо сейчас, а не просто «персонаж вооружён».</summary>
         /// <remarks>Катана в бою «взята», но на телесной способности лежит в ножнах: пустую кисть по клинку не доворачивать.</remarks>
-        public bool IsHoldingWeapon => IsAlive && _weapon != null && _weapon.IsDrawn && _weapon.IsStowed == false;
+        public bool IsHoldingWeapon => ExistsInScene && _weapon != null && _weapon.IsDrawn && _weapon.IsStowed == false;
 
         /// <summary>Держит ли идущая способность оружие в ведущей кисти — как парирование, которое вынимает клинок.</summary>
         /// <remarks>Ножны спрашиваются отдельно: лук в руке всегда, и иначе любая способность лучника уехала бы в кисть с луком.</remarks>
-        private bool IsAbilityArmed => _weapon != null && _weapon.StowsInGuard && IsHoldingWeapon;
+        private bool IsAbilityArmed => _weapon != null && _weapon.IsStowedInGuard && IsHoldingWeapon;
 
         /// <summary>Боевой режим в этом тике. Ответ целиком у моста: граница режима чужого — в его счётчике тиков.</summary>
         public bool IsCombatMode(uint tick)
         {
-            return IsAlive && _bridge.IsInCombatMode(tick);
+            return ExistsInScene && _bridge.IsInCombatMode(tick);
         }
 
         public bool IsDodging(uint tick)
         {
-            return IsAlive && _bridge.IsDodging(tick);
+            return ExistsInScene && _bridge.IsDodging(tick);
         }
 
         public bool TryGetCombatAction(out ushort actionId, out byte phaseIndex, out byte comboIndex, out float lockedYaw)
         {
-            if (IsAlive)
+            if (ExistsInScene)
                 return _bridge.TryGetCombatAction(out actionId, out phaseIndex, out comboIndex, out lockedYaw);
 
             actionId = 0;
@@ -244,7 +244,7 @@ namespace _Project.Code.Client.Presentation.Characters
             action = default(VisibleCombatAction);
             definition = null;
 
-            bool hasAction = IsAlive && _bridge.TryGetVisibleAction(out action);
+            bool hasAction = ExistsInScene && _bridge.TryGetVisibleAction(out action);
 
             return hasAction && VisibleActionDefinitionFinder.TryFind(
                 _combatCatalog,
@@ -261,7 +261,7 @@ namespace _Project.Code.Client.Presentation.Characters
             position = Vector3.zero;
             rotation = Quaternion.identity;
 
-            Transform boneTransform = IsAlive ? _rig.BoneOf(bone) : null;
+            Transform boneTransform = ExistsInScene ? _rig.BoneOf(bone) : null;
 
             if (boneTransform == null)
                 return false;
@@ -277,14 +277,14 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             state = default(PlayerSimulationState);
 
-            return IsAlive && _bridge.TryGetSimulationState(out state);
+            return ExistsInScene && _bridge.TryGetSimulationState(out state);
         }
 
         public bool TryGetOffHandGrip(out WeaponGrip grip)
         {
             grip = default(WeaponGrip);
 
-            return IsAlive && _weapon != null && _weapon.TryGetOffHandGrip(out grip);
+            return ExistsInScene && _weapon != null && _weapon.TryGetOffHandGrip(out grip);
         }
 
         public bool TryGetOffHandRest(out Vector3 localPosition, out CreatureBone offHandBone)
@@ -292,7 +292,7 @@ namespace _Project.Code.Client.Presentation.Characters
             localPosition = Vector3.zero;
             offHandBone = CreatureBone.LeftHand;
 
-            return IsAlive && _weapon != null && _weapon.TryGetOffHandRest(out localPosition, out offHandBone);
+            return ExistsInScene && _weapon != null && _weapon.TryGetOffHandRest(out localPosition, out offHandBone);
         }
 
         public bool TryGetHeldPiece(out CreatureBone bone, out Quaternion placementRotation)
@@ -300,7 +300,7 @@ namespace _Project.Code.Client.Presentation.Characters
             bone = CreatureBone.RightHand;
             placementRotation = Quaternion.identity;
 
-            return IsAlive && _weapon != null && _weapon.TryGetHeldPiece(out bone, out placementRotation);
+            return ExistsInScene && _weapon != null && _weapon.TryGetHeldPiece(out bone, out placementRotation);
         }
 
         /// <remarks>
@@ -312,14 +312,14 @@ namespace _Project.Code.Client.Presentation.Characters
             localPosition = Vector3.zero;
             holdingBone = CreatureBone.RightHand;
 
-            return IsAlive
+            return ExistsInScene
                 && _weapon != null
                 && _weapon.TryGetGuard(_poses.Strike.IsReleasing, out localPosition, out holdingBone);
         }
 
         public bool TryGetStrikeSample(uint tick, float alpha, out StrikeSample sample, out float weight)
         {
-            if (IsAlive)
+            if (ExistsInScene)
                 return _poses.TryGetStrikeSample(tick, alpha, out sample, out weight);
 
             _poses.StopStrike();
@@ -331,7 +331,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public bool TryGetBowSample(uint tick, float alpha, out BowSample sample, out float weight)
         {
-            if (IsAlive)
+            if (ExistsInScene)
                 return _poses.TryGetBowSample(tick, alpha, out sample, out weight);
 
             _poses.StopBow();
@@ -360,7 +360,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void SmoothRig(uint tick, float alpha)
         {
-            if (IsAlive == false)
+            if (ExistsInScene == false)
                 return;
 
             if (_bridge.NeedsOwnSmoothing == false)
@@ -407,20 +407,20 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void ApplyBowPose(Vector3 stringHandPosition, Vector3 aimDirection)
         {
-            if (IsAlive)
+            if (ExistsInScene)
                 _weapon?.ApplyBowPose(stringHandPosition, aimDirection);
         }
 
         public void ResetBowPose()
         {
-            if (IsAlive)
+            if (ExistsInScene)
                 _weapon?.ResetBowPose();
         }
 
         /// <summary>Освобождает руки до постановки позы и возвращает оружие перед новой атакой.</summary>
         public void RefreshWeaponForPose(uint tick)
         {
-            if (IsAlive)
+            if (ExistsInScene)
                 ApplyWeapon(tick);
         }
 
@@ -436,7 +436,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes)
         {
-            if (IsAlive)
+            if (ExistsInScene)
                 BodyZoneMeshes.AddTo(zone, _rig, _assembly?.Renderers, meshes);
         }
 
@@ -458,7 +458,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void Update(uint tick)
         {
-            if (IsAlive == false)
+            if (ExistsInScene == false)
                 return;
 
             ApplyHeight();
@@ -628,7 +628,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private bool IsBladeStowed()
         {
-            bool stowsInGuard = _weapon != null && _weapon.StowsInGuard;
+            bool stowsInGuard = _weapon != null && _weapon.IsStowedInGuard;
             StrikeAnimation strike = null;
             bool hasStrike = _bridge.TryGetVisibleAction(out VisibleCombatAction action)
                 && TryFindStrike(action, out strike);

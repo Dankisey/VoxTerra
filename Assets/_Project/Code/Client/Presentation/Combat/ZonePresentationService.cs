@@ -22,6 +22,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly Material _propMaterial;
         private readonly Dictionary<uint, ZoneArea> _areas = new Dictionary<uint, ZoneArea>();
         private readonly List<uint> _expiredKeys = new List<uint>();
+        private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Зоны");
 
         public ZonePresentationService(
             NetworkManager network,
@@ -62,7 +63,8 @@ namespace _Project.Code.Client.Presentation.Combat
 
             foreach (KeyValuePair<uint, ZoneArea> pair in _areas)
             {
-                bool hasExpired = pair.Value.Advance(deltaTime);
+                pair.Value.Advance(deltaTime);
+                bool hasExpired = pair.Value.IsFinished;
 
                 if (hasExpired)
                     _expiredKeys.Add(pair.Key);
@@ -78,7 +80,11 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
 
             if (_catalog.TryGetZone(message.DefinitionId, out ZoneVisual visual) == false)
+            {
+                _missingVisuals.Report(message.DefinitionId);
+
                 return;
+            }
 
             _areas.Add(message.Key, new ZoneArea(message, visual, _material, _propMaterial));
         }

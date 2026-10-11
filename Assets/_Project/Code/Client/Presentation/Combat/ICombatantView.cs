@@ -10,7 +10,7 @@ namespace _Project.Code.Client.Presentation.Combat
     public interface ICombatantView
     {
         /// <summary>Жив ли ещё объект на сцене; боевую смерть отвечают компоненты.</summary>
-        bool IsAlive { get; }
+        bool ExistsInScene { get; }
 
         uint NetworkId { get; }
         bool IsOwner { get; }

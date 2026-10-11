@@ -75,7 +75,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void JumpAtATwoBlockLedge_PullsTheBodyOntoIt()
         {
-            PlaceWall(2);
+            PlaceBlocksInBox(2);
             PlayerSimulationState state = Standing();
             bool hasMantled = false;
 
@@ -98,7 +98,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Mantle_NeverPutsTheBodyIntoBlocks()
         {
-            PlaceWall(2);
+            PlaceBlocksInBox(2);
             PlayerSimulationState state = Standing();
 
             state = Step(state, Forward, true);
@@ -115,7 +115,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void TallWall_IsClimbedWithJumpHeldAndLeftOverTheTop()
         {
-            PlaceWall(CLIMBABLE_WALL_HEIGHT);
+            PlaceBlocksInBox(CLIMBABLE_WALL_HEIGHT);
             PlayerSimulationState state = Standing();
             float lowestStamina = FULL_STAMINA;
             bool hasClimbed = false;
@@ -136,7 +136,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void TallWall_WithoutJumpHeld_IsNotClimbed()
         {
-            PlaceWall(CLIMBABLE_WALL_HEIGHT);
+            PlaceBlocksInBox(CLIMBABLE_WALL_HEIGHT);
             PlayerSimulationState state = Standing();
 
             state = Step(state, Forward, true);
@@ -154,7 +154,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void EndlessWall_RunsOutOfStaminaAndFallsBack()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             PlayerSimulationState state = Standing();
             bool hasClimbed = false;
 
@@ -181,7 +181,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void NewJumpPressOnTheWall_LeapsAwayAndCostsStamina()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
 
@@ -199,7 +199,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void OnTheWall_AttackPressStartsNoAction()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             CombatCatalogData catalog = CombatCatalogDefaults.CreateBaseline();
             MeleeWeaponDefinition katana = catalog.MeleeWeaponById((ushort)CombatActionId.Katana);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
@@ -226,7 +226,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void Climbing_ReplaysIdenticallyFromTheSameState()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
             InputCommand input = new InputCommand(_tick + 1u, new float2(0.5f, 1f), 0f, 0f, true);
 
@@ -241,7 +241,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void HangingStill_SpendsNoStamina()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
             Assert.That(state.Climb.Mode, Is.EqualTo(ClimbMode.Climbing));
             float staminaBeforeHanging = state.Stamina;
@@ -255,9 +255,9 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void SidewaysIntoAPerpendicularWall_TurnsToFaceIt()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            _world.PlaceWall(new int3(SIDE_WALL_X, bottom, -WALL_HALF_WIDTH), new int3(SIDE_WALL_X + 3, bottom + ENDLESS_WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(SIDE_WALL_X, bottom, -WALL_HALF_WIDTH), new int3(SIDE_WALL_X + 3, bottom + ENDLESS_WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
 
             state = StepMany(state, Sideways, true, SIDEWAYS_TICKS);
@@ -271,7 +271,7 @@ namespace _Project.Code.Tests.Movement
         public void SidewaysPastTheWallEnd_WrapsAroundTheOuterCorner()
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + ENDLESS_WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + ENDLESS_WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
             bool hasTurned = false;
 
@@ -291,7 +291,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void OneBlockOverhang_IsClimbedPastSlowerThanTheWall()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             PlaceOverhang(1);
             PlayerSimulationState state = Standing();
             int overhangTicks = 0;
@@ -312,7 +312,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void DeepOverhang_GoesFlatAndFallsOff()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             PlaceOverhang(2);
             PlayerSimulationState state = Standing();
             bool hasSlipped = false;
@@ -338,7 +338,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void ClimbingDownTheOverhangFace_GoesBackUnderItToTheWall()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             PlaceOverhang(1);
             PlayerSimulationState state = Standing();
             bool hasPassedUp = false;
@@ -370,7 +370,7 @@ namespace _Project.Code.Tests.Movement
         public void OuterCornerTurn_StopsWithoutInput_AndGoesBackOnReverse()
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + ENDLESS_WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + ENDLESS_WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
 
             for (int index = 0; index < SIDEWAYS_TICKS && state.Climb.Mode != ClimbMode.Shifting; index++)
@@ -397,7 +397,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void OverhangPass_StopsWithoutInput_AndGoesBackOnReverse()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             PlaceOverhang(1);
             PlayerSimulationState state = Standing();
 
@@ -424,7 +424,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void DeepOverhang_LettingGoHoldsTheTilt_AndPushingDownSwingsBack()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             PlaceOverhang(2);
             PlayerSimulationState state = Standing();
 
@@ -450,9 +450,9 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void NearAnInnerCorner_BodyTurnsTowardItSmoothly()
         {
-            PlaceWall(ENDLESS_WALL_HEIGHT);
+            PlaceBlocksInBox(ENDLESS_WALL_HEIGHT);
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            _world.PlaceWall(new int3(SIDE_WALL_X, bottom, -WALL_HALF_WIDTH), new int3(SIDE_WALL_X + 3, bottom + ENDLESS_WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(SIDE_WALL_X, bottom, -WALL_HALF_WIDTH), new int3(SIDE_WALL_X + 3, bottom + ENDLESS_WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
             PlayerSimulationState state = StepMany(Standing(), Forward, true, CLIMB_A_BIT_TICKS);
             float facingWall = WallFinder.YawFacing(ClimbWallSide.PositiveZ);
             Assert.That(state.Movement.Yaw, Is.EqualTo(facingWall).Within(TOLERANCE), "вдали от угла лицом в стену");
@@ -513,7 +513,7 @@ namespace _Project.Code.Tests.Movement
         private void PlaceOverhang(int depth)
         {
             int layer = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1 + OVERHANG_HEIGHT;
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, layer, WALL_Z - depth), new int3(WALL_HALF_WIDTH, layer, WALL_Z - 1), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, layer, WALL_Z - depth), new int3(WALL_HALF_WIDTH, layer, WALL_Z - 1), BlockType.Stone);
         }
 
         private static float OverhangTop()
@@ -556,11 +556,11 @@ namespace _Project.Code.Tests.Movement
         }
 
         /// <summary>Стена поперёк пути вперёд, по <see cref="WALL_Z"/>, заданной высоты над полом.</summary>
-        private void PlaceWall(int heightInBlocks)
+        private void PlaceBlocksInBox(int heightInBlocks)
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             int top = bottom + heightInBlocks - 1;
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(WALL_HALF_WIDTH, top, WALL_Z + WALL_DEPTH), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(WALL_HALF_WIDTH, top, WALL_Z + WALL_DEPTH), BlockType.Stone);
         }
 
         private static float GroundHeightPlus(int blocks)

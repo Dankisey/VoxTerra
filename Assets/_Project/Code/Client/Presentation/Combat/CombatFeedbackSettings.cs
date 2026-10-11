@@ -51,7 +51,7 @@ namespace _Project.Code.Client.Presentation.Combat
         [Range(0f, 1f)] [SerializeField] private float _invisibleGhost = 1f;
 
         [Header("Health bar over anybody hit a moment ago")]
-        [Tooltip("The same bar over players and creatures, the own character included.")]
+        [Tooltip("The same bar over players and creatures. The own character shows its health in the HUD instead.")]
         [SerializeField] private HealthBarSettings _healthBar = new HealthBarSettings();
 
         public float HitStopSeconds => _hitStopSeconds;

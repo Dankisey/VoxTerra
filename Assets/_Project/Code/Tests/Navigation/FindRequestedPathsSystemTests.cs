@@ -32,7 +32,7 @@ namespace _Project.Code.Tests.Navigation
             _world = new MovementTestWorld();
             _settings = ScriptableObject.CreateInstance<PathSearchSettings>();
             _mobs = ScriptableObject.CreateInstance<MobSettings>();
-            _settings.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
+            _settings.ApplyForTests(MAX_VISITED_NODES, SEARCHES_PER_TICK);
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
             _system = new FindRequestedPathsSystem(_world.Contexts, _pathfinder, _settings, _mobs);
             _world.Game.SetSimulationTick(SEARCH_TICK);
@@ -104,8 +104,8 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void PackWithOneGoal_EveryMemberGetsAPathToIt()
         {
-            _settings.ApplyForAuthoring(MAX_VISITED_NODES, REQUESTERS);
-            _world.PlaceWall(new int3(6, GROUND, -6), new int3(6, GROUND + 2, 12), BlockType.Stone);
+            _settings.ApplyForTests(MAX_VISITED_NODES, REQUESTERS);
+            _world.PlaceBlocksInBox(new int3(6, GROUND, -6), new int3(6, GROUND + 2, 12), BlockType.Stone);
             float3 sharedGoal = MovementTestWorld.GroundPosition(12.5f, 2.5f);
             GameEntity[] pack = new GameEntity[REQUESTERS];
 

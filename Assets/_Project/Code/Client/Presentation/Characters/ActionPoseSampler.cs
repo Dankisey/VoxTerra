@@ -91,7 +91,7 @@ namespace _Project.Code.Client.Presentation.Characters
             weight = NO_WEIGHT;
 
             bool isReleasing = _lastBowMotion != null
-                && _bow.Release(tick, alpha, _settings.Pose.StrikeReleaseTicks, BOW_ALWAYS_FINISHES);
+                && _bow.TryContinueRelease(tick, alpha, _settings.Pose.StrikeReleaseTicks, BOW_ALWAYS_FINISHES);
 
             if (isReleasing == false)
                 return false;
@@ -119,7 +119,7 @@ namespace _Project.Code.Client.Presentation.Characters
             int releaseTicks = wasInterrupted ? _settings.Pose.StrikeInterruptTicks : _settings.Pose.StrikeReleaseTicks;
 
             bool isReleasing = _lastStrikeMotion != null
-                && _strike.Release(tick, alpha, releaseTicks, wasFinished || wasInterrupted);
+                && _strike.TryContinueRelease(tick, alpha, releaseTicks, wasFinished || wasInterrupted);
 
             if (isReleasing == false)
                 return false;

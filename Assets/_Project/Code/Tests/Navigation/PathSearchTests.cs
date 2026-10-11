@@ -60,7 +60,7 @@ namespace _Project.Code.Tests.Navigation
             const int LEDGE_HEIGHT = 6;
             const int RETREAT_SEARCH_NODES = 1000;
             int top = GROUND + LEDGE_HEIGHT;
-            _world.PlaceWall(new int3(32, GROUND, -6), new int3(35, top - 1, 6), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(32, GROUND, -6), new int3(35, top - 1, 6), BlockType.Stone);
 
             if (hasGraph)
                 _world.BuildPathGraph();
@@ -94,9 +94,9 @@ namespace _Project.Code.Tests.Navigation
             const int WALL_HEIGHT = 3;
             const int RETREAT_SEARCH_NODES = 1000;
             int top = GROUND + LEDGE_HEIGHT;
-            _world.PlaceWall(new int3(32, GROUND, 0), new int3(39, top - 1, 7), BlockType.Stone);
-            _world.PlaceWall(new int3(35, top, 0), new int3(36, top + WALL_HEIGHT - 1, 7), BlockType.Stone);
-            _world.PlaceWall(new int3(35, top, 3), new int3(36, top + WALL_HEIGHT - 1, 3), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(32, GROUND, 0), new int3(39, top - 1, 7), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(35, top, 0), new int3(36, top + WALL_HEIGHT - 1, 7), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(35, top, 3), new int3(36, top + WALL_HEIGHT - 1, 3), BlockType.Air);
 
             if (hasGraph)
                 _world.BuildPathGraph();
@@ -123,7 +123,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void WallInTheWay_PathGoesAroundItThroughStandableCells()
         {
-            _world.PlaceWall(new int3(5, GROUND, -5), new int3(5, GROUND + 2, 5), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(5, GROUND, -5), new int3(5, GROUND + 2, 5), BlockType.Stone);
             PathAgent wolf = Wolf();
 
             Find(wolf, Feet(0, 0), Feet(10, 0));
@@ -137,7 +137,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void OneBlockLedge_IsWalkedUpWithoutClimbing()
         {
-            _world.PlaceWall(new int3(5, GROUND, -10), new int3(20, GROUND, 10), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(5, GROUND, -10), new int3(20, GROUND, 10), BlockType.Stone);
             PathAgent wolf = Wolf();
 
             Find(wolf, Feet(0, 0), new float3(10.5f, GROUND + 1, 0.5f));
@@ -207,8 +207,8 @@ namespace _Project.Code.Tests.Navigation
         public void GoalOutOfReach_SearchStopsAtTheNodeLimit()
         {
             const int NODE_LIMIT = 200;
-            _world.PlaceWall(new int3(14, GROUND, -4), new int3(22, GROUND + 3, 4), BlockType.Stone);
-            _world.PlaceWall(new int3(15, GROUND, -3), new int3(21, GROUND + 3, 3), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(14, GROUND, -4), new int3(22, GROUND + 3, 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(15, GROUND, -3), new int3(21, GROUND + 3, 3), BlockType.Air);
 
             Find(Wolf(), Feet(0, 0), Feet(18, 0), NODE_LIMIT);
 
@@ -220,7 +220,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void SameQuery_GivesTheSamePath()
         {
-            _world.PlaceWall(new int3(5, GROUND, -5), new int3(5, GROUND + 2, 5), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(5, GROUND, -5), new int3(5, GROUND + 2, 5), BlockType.Stone);
             PathAgent wolf = Wolf();
 
             Find(wolf, Feet(0, 0), Feet(10, 0));
@@ -271,7 +271,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void DeepTrench_JumperJumpsItAndWalkerCannotCross()
         {
-            _world.PlaceWall(new int3(WORLD_MIN, SURFACE - 4, 8), new int3(WORLD_MAX, SURFACE, 9), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(WORLD_MIN, SURFACE - 4, 8), new int3(WORLD_MAX, SURFACE, 9), BlockType.Air);
             PathAgent jumper = Wolf();
             jumper.JumpBlocks = 3;
 
@@ -287,7 +287,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void ShallowDrop_IsWalkedOff()
         {
-            _world.PlaceWall(new int3(5, SURFACE - 1, -10), new int3(20, SURFACE, 10), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(5, SURFACE - 1, -10), new int3(20, SURFACE, 10), BlockType.Air);
 
             Find(Wolf(), Feet(0, 0), new float3(10.5f, GROUND - 2, 0.5f));
 
@@ -316,7 +316,7 @@ namespace _Project.Code.Tests.Navigation
 
         private void PlaceCliff()
         {
-            _world.PlaceWall(new int3(5, GROUND, -5), new int3(15, GROUND + 3, 5), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(5, GROUND, -5), new int3(15, GROUND + 3, 5), BlockType.Stone);
         }
 
         private static float3 CliffTop()
@@ -326,15 +326,15 @@ namespace _Project.Code.Tests.Navigation
 
         private void PlaceWallAcrossTheWorld(int gapFromX, int gapToX)
         {
-            _world.PlaceWall(new int3(WORLD_MIN, GROUND, 10), new int3(WORLD_MAX, GROUND + 2, 10), BlockType.Stone);
-            _world.PlaceWall(new int3(gapFromX, GROUND, 10), new int3(gapToX, GROUND + 2, 10), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(WORLD_MIN, GROUND, 10), new int3(WORLD_MAX, GROUND + 2, 10), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(gapFromX, GROUND, 10), new int3(gapToX, GROUND + 2, 10), BlockType.Air);
         }
 
         /// <remarks>Река в блок глубиной течёт вдоль X; мост — два сухих блока поперёк неё.</remarks>
         private void PlaceRiverAcrossTheWorld(int bridgeX)
         {
-            _world.PlaceWall(new int3(WORLD_MIN, SURFACE, 8), new int3(WORLD_MAX, SURFACE, 10), BlockType.Water);
-            _world.PlaceWall(new int3(bridgeX, SURFACE, 8), new int3(bridgeX + 1, SURFACE, 10), BlockType.Grass);
+            _world.PlaceBlocksInBox(new int3(WORLD_MIN, SURFACE, 8), new int3(WORLD_MAX, SURFACE, 10), BlockType.Water);
+            _world.PlaceBlocksInBox(new int3(bridgeX, SURFACE, 8), new int3(bridgeX + 1, SURFACE, 10), BlockType.Grass);
         }
 
         private bool IsInWater(int3 cell)

@@ -77,7 +77,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private void Drive(CharacterView character, uint tick, float alpha, float deltaTime)
         {
-            if (character.IsAlive == false)
+            if (character.ExistsInScene == false)
                 return;
 
             // Сглаживание первым: стопы ставятся по разнице позиций арматуры за кадр.

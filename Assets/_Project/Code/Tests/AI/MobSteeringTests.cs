@@ -58,7 +58,7 @@ namespace _Project.Code.Tests.AI
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_wolf);
             _pathSearch = ScriptableObject.CreateInstance<PathSearchSettings>();
-            _pathSearch.ApplyForAuthoring(MAX_VISITED_NODES, SEARCHES_PER_TICK);
+            _pathSearch.ApplyForTests(MAX_VISITED_NODES, SEARCHES_PER_TICK);
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _settings);
 
@@ -93,7 +93,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void Wolf_WalksAroundAWallToItsGoal()
         {
-            _world.PlaceWall(new int3(4, GROUND, -6), new int3(4, GROUND + 2, 6), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(4, GROUND, -6), new int3(4, GROUND + 2, 6), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             float3 goal = new float3(9.5f, GROUND, 0.5f);
             wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
@@ -114,7 +114,7 @@ namespace _Project.Code.Tests.AI
 
             // Прыжок пути меряется от клетки отрыва до клетки приземления: разрыв между ними на блок короче.
             // Ров во всю тестовую сетку — обойти его негде, за краем сетки мир отвечает камнем.
-            _world.PlaceWall(new int3(takeoffX + 1, SURFACE - 4, -32), new int3(landingX - 1, SURFACE, 63), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(takeoffX + 1, SURFACE - 4, -32), new int3(landingX - 1, SURFACE, 63), BlockType.Air);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             float3 goal = new float3(landingX + 4.5f, GROUND, 0.5f);
             wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
@@ -135,7 +135,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void UnreachableGoal_StopsAtTheNearestPlace_WithoutSearchingAgainAndAgain()
         {
-            _world.PlaceWall(new int3(3, SURFACE - 4, -32), new int3(8, SURFACE, 63), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(3, SURFACE - 4, -32), new int3(8, SURFACE, 63), BlockType.Air);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             wolf.AddMobMoveGoal(new float3(12.5f, GROUND, 0.5f), FULL_SPEED, STOP_DISTANCE);
 
@@ -170,7 +170,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void Wolf_JumpsOntoATwoBlockLedge()
         {
-            _world.PlaceWall(new int3(4, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(4, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             float3 goal = new float3(7.5f, GROUND + 2, 0.5f);
             wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
@@ -191,7 +191,7 @@ namespace _Project.Code.Tests.AI
         [TestCase(7.5f, STOP_DISTANCE)]
         public void Wolf_ClimbsATwoBlockLedge_WithOneJump(float targetX, float stopDistance)
         {
-            _world.PlaceWall(new int3(4, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(4, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             wolf.AddMobMoveGoal(new float3(targetX, GROUND + 2, 0.5f), FULL_SPEED, stopDistance);
             // На подъёме ступни на тик касаются верха уступа и снова отрываются — это тот же прыжок, а не новый.
@@ -223,7 +223,7 @@ namespace _Project.Code.Tests.AI
         [TestCase(4.5f, 2.5f)]
         public void Wolf_TurnsAroundAWallCorner_WithoutCatchingOnIt(float startZ, float targetZ)
         {
-            _world.PlaceWall(new int3(4, GROUND, 0), new int3(5, GROUND + 2, 8), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(4, GROUND, 0), new int3(5, GROUND + 2, 8), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(3.5f, GROUND, startZ));
             float3 goal = new float3(8.5f, GROUND, targetZ);
             wolf.AddMobMoveGoal(goal, FULL_SPEED, STOP_DISTANCE);
@@ -244,7 +244,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void GoalOnALedgeRightAbove_IsNotReachedFromBelow()
         {
-            _world.PlaceWall(new int3(3, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(3, GROUND, -32), new int3(12, GROUND + 1, 63), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(1.5f, GROUND, 0.5f));
             wolf.AddMobMoveGoal(new float3(3.5f, GROUND + 2, 0.5f), FULL_SPEED, CHASE_STOP_DISTANCE);
             RunTicks(WALK_TICKS);
@@ -261,7 +261,7 @@ namespace _Project.Code.Tests.AI
         {
             MobSpeciesDefinition bat = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(BAT_PATH);
             _settings.AddSpeciesForAuthoring(bat);
-            _world.PlaceWall(new int3(3, SURFACE - 3, -32), new int3(12, SURFACE, 63), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(3, SURFACE - 3, -32), new int3(12, SURFACE, 63), BlockType.Air);
             GameEntity flyer = _mobs.Create(bat, MobSpawn.At(new float3(0.5f, GROUND, 0.5f), 0f));
             RunTicks(2);
             float3 goal = new float3(9.5f, GROUND - 4, 0.5f);
@@ -276,7 +276,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void ThreeBlockLedge_IsOutOfTheWolfsReach()
         {
-            _world.PlaceWall(new int3(4, GROUND, -32), new int3(12, GROUND + 2, 63), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(4, GROUND, -32), new int3(12, GROUND + 2, 63), BlockType.Stone);
             GameEntity wolf = CreateWolf(new float3(0.5f, GROUND, 0.5f));
             wolf.AddMobMoveGoal(new float3(7.5f, GROUND + 3, 0.5f), FULL_SPEED, STOP_DISTANCE);
 

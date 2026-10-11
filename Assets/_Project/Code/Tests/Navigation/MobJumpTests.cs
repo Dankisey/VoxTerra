@@ -82,7 +82,7 @@ namespace _Project.Code.Tests.Navigation
             MobSpeciesDefinition wolf = LoadWolf();
             int jumpBlocks = wolf.ToPathAgent().JumpBlocks;
             int landingX = TAKEOFF_X + jumpBlocks;
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(TAKEOFF_X + 1, SURFACE - TRENCH_DEPTH + 1, -8),
                 new int3(landingX - 1, SURFACE, 8),
                 BlockType.Air

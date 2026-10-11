@@ -121,7 +121,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void DeepOverhang_KeepsEveryNumberFinite()
         {
-            PlaceWall();
+            PlaceBlocksInBox();
             PlaceOverhang(2);
 
             RunAndAssertFinite(Forward, RUN_TICKS);
@@ -130,7 +130,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void OneBlockOverhangUpAndDown_KeepsEveryNumberFinite()
         {
-            PlaceWall();
+            PlaceBlocksInBox();
             PlaceOverhang(1);
             PlayerSimulationState state = RunAndAssertFinite(Forward, RUN_TICKS / 2);
 
@@ -150,7 +150,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void DeepOverhangTilt_HandsHoldTheLipHeadStaysOutAndLimbsStayStill()
         {
-            PlaceWall();
+            PlaceBlocksInBox();
             PlaceOverhang(2);
             float headSize = CharacterRigConstants.RIG_HEIGHT - _rig.RestPositionOf(CreatureBone.Head).y;
             PlayerSimulationState state = RunAndAssertFinite(Forward, 1);
@@ -219,7 +219,7 @@ namespace _Project.Code.Tests.Characters
         [TestCase(-1f)]
         public void ClimbingSideways_FeetNeverSwapSidesAndStandStill(float direction)
         {
-            PlaceWall();
+            PlaceBlocksInBox();
             PlayerSimulationState state = RunAndAssertFinite(Forward, CLIMB_UP_TICKS);
             int frames = 0;
             int swappedFrames = 0;
@@ -291,16 +291,16 @@ namespace _Project.Code.Tests.Characters
             return state;
         }
 
-        private void PlaceWall()
+        private void PlaceBlocksInBox()
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(WALL_HALF_WIDTH, bottom + WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(WALL_HALF_WIDTH, bottom + WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
         }
 
         private void PlaceOverhang(int depth)
         {
             int layer = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1 + OVERHANG_HEIGHT;
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, layer, WALL_Z - depth), new int3(WALL_HALF_WIDTH, layer, WALL_Z - 1), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, layer, WALL_Z - depth), new int3(WALL_HALF_WIDTH, layer, WALL_Z - 1), BlockType.Stone);
         }
 
         private static float SimulationTimeFrame()
@@ -333,8 +333,8 @@ namespace _Project.Code.Tests.Characters
         private void PlaceBothCorners()
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH - 4, bottom, -WALL_HALF_WIDTH), new int3(-WALL_HALF_WIDTH - 1, bottom + WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, bottom, WALL_Z), new int3(SIDE_WALL_X - 1, bottom + WALL_HEIGHT, WALL_Z + WALL_DEPTH), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH - 4, bottom, -WALL_HALF_WIDTH), new int3(-WALL_HALF_WIDTH - 1, bottom + WALL_HEIGHT, WALL_Z - 1), BlockType.Stone);
         }
 
         /// <summary>Расстояние от точки до ближайшего твёрдого блока, в метрах; дальше двух блоков не ищется.</summary>

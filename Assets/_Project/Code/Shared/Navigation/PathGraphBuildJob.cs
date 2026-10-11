@@ -54,7 +54,7 @@ namespace _Project.Code.Shared.Navigation
             for (int index = 0; index < piecesToLabel; index++)
             {
                 Facts.Clear();
-                PathRegionLabeler.LabelPiece(ref regionCells, firstPiece + PathGraphLimits.PieceOffsetInChunk(index), Parents, RegionSteps, PiecesSeen, KeyByCell, Sums);
+                PathRegionLabeler.LabelPieceIfNew(ref regionCells, firstPiece + PathGraphLimits.PieceOffsetInChunk(index), Parents, RegionSteps, PiecesSeen, KeyByCell, Sums);
             }
 
             WriteRegions();

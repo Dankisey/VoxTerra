@@ -158,7 +158,7 @@ namespace _Project.Code.Tests.AI
             using MobTestScene scene = new MobTestScene(SEED);
             int3 ledgeFrom = new int3(LEDGE_START_X, MobTestScene.GROUND, -LEDGE_HALF_WIDTH);
             int3 ledgeTo = new int3(LEDGE_END_X, MobTestScene.GROUND + LEDGE_HEIGHT - 1, LEDGE_HALF_WIDTH);
-            scene.World.PlaceWall(ledgeFrom, ledgeTo, BlockType.Stone);
+            scene.World.PlaceBlocksInBox(ledgeFrom, ledgeTo, BlockType.Stone);
             GameEntity bat = scene.SpawnBat(new float3(CENTER, MobTestScene.GROUND, CENTER), 0f);
             bat.RemoveMobBehaviourState();
             float3 enemyFeet = new float3(ENEMY_ON_LEDGE_X, MobTestScene.GROUND + LEDGE_HEIGHT, CENTER);

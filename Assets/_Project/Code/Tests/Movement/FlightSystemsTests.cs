@@ -306,7 +306,7 @@ namespace _Project.Code.Tests.Movement
 
         private void PlaceCeiling()
         {
-            _world.PlaceWall(new int3(-2, CEILING_HEIGHT, -2), new int3(2, CEILING_HEIGHT, 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-2, CEILING_HEIGHT, -2), new int3(2, CEILING_HEIGHT, 2), BlockType.Stone);
         }
 
         private static CombatActionDefinition FindBite(CombatCatalogData definitions)

@@ -51,12 +51,15 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         /// <summary>Возвращает <c>true</c>, когда вспышка догорела и её пора убрать.</summary>
-        public bool Advance(float deltaTime)
+        public bool IsFinished => _elapsedSeconds >= Lifetime;
+
+        private float Lifetime => Mathf.Max(_visual.LifetimeSeconds, MIN_LIFETIME_SECONDS);
+
+        public void Advance(float deltaTime)
         {
             _elapsedSeconds += deltaTime;
 
-            float lifetime = Mathf.Max(_visual.LifetimeSeconds, MIN_LIFETIME_SECONDS);
-            float burnedShare = Mathf.Clamp01(_elapsedSeconds / lifetime);
+            float burnedShare = Mathf.Clamp01(_elapsedSeconds / Lifetime);
             float remainingShare = 1f - burnedShare;
             Color color = _visual.Color;
             color.a = _visual.Color.a * remainingShare;
@@ -69,8 +72,6 @@ namespace _Project.Code.Client.Presentation.Combat
                 _sparks[index].localScale = Vector3.one * Mathf.Max(remainingShare, MIN_SCALE);
                 _renderers[index].SetPropertyBlock(_properties);
             }
-
-            return _elapsedSeconds >= lifetime;
         }
 
         public void Destroy()

@@ -40,7 +40,7 @@ namespace _Project.Code.Tests.AI
         public void SurfaceHill_BatRisesBeforeCrossingTheLedge()
         {
             using MobTestScene scene = new MobTestScene(SEED);
-            scene.World.PlaceWall(new int3(4, MobTestScene.GROUND, -4), new int3(8, MobTestScene.GROUND + 3, 4), BlockType.Stone);
+            scene.World.PlaceBlocksInBox(new int3(4, MobTestScene.GROUND, -4), new int3(8, MobTestScene.GROUND + 3, 4), BlockType.Stone);
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             float3 goal = new float3(12.5f, MobTestScene.GROUND, 0.5f);
             bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE);
@@ -56,7 +56,7 @@ namespace _Project.Code.Tests.AI
         public void SurfaceRoof_BatFliesUnderItUsingTheDefaultBudget()
         {
             using MobTestScene scene = new MobTestScene(SEED);
-            scene.World.PlaceWall(new int3(-3, MobTestScene.GROUND + 3, -4), new int3(16, MobTestScene.GROUND + 3, 4), BlockType.Stone);
+            scene.World.PlaceBlocksInBox(new int3(-3, MobTestScene.GROUND + 3, -4), new int3(16, MobTestScene.GROUND + 3, 4), BlockType.Stone);
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             float3 goal = new float3(12.5f, MobTestScene.GROUND, 0.5f);
             bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE);
@@ -74,8 +74,8 @@ namespace _Project.Code.Tests.AI
         public void SurfaceRoofWithAWall_BatFliesTheSideDetourWithTheDefaultBudget()
         {
             using MobTestScene scene = new MobTestScene(SEED);
-            scene.World.PlaceWall(new int3(-3, MobTestScene.GROUND + 5, -6), new int3(18, MobTestScene.GROUND + 5, 6), BlockType.Stone);
-            scene.World.PlaceWall(new int3(4, MobTestScene.GROUND, -2), new int3(4, MobTestScene.GROUND + 2, 2), BlockType.Stone);
+            scene.World.PlaceBlocksInBox(new int3(-3, MobTestScene.GROUND + 5, -6), new int3(18, MobTestScene.GROUND + 5, 6), BlockType.Stone);
+            scene.World.PlaceBlocksInBox(new int3(4, MobTestScene.GROUND, -2), new int3(4, MobTestScene.GROUND + 2, 2), BlockType.Stone);
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             float3 goal = new float3(14.5f, MobTestScene.GROUND, 0.5f);
             bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE);
@@ -172,7 +172,7 @@ namespace _Project.Code.Tests.AI
         public void LocalAirWall_DefaultBudgetFindsADetourAndTheBatFliesIt()
         {
             using MobTestScene scene = new MobTestScene(SEED);
-            scene.World.PlaceWall(new int3(2, MobTestScene.GROUND, -2), new int3(2, MobTestScene.GROUND + 3, 2), BlockType.Stone);
+            scene.World.PlaceBlocksInBox(new int3(2, MobTestScene.GROUND, -2), new int3(2, MobTestScene.GROUND + 3, 2), BlockType.Stone);
             GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND, 0.5f));
             GameEntity player = scene.SpawnPlayer(new float3(4.5f, MobTestScene.GROUND + 1f, 0.5f));
             float stopDistance = TargetStopDistance(bat, player);

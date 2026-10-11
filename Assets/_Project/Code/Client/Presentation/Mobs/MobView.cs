@@ -59,13 +59,13 @@ namespace _Project.Code.Client.Presentation.Mobs
             _world = world;
         }
 
-        public bool IsAlive => _replicator != null;
-        public uint NetworkId => IsAlive ? _replicator.NetworkId : NO_NETWORK_ID;
+        public bool ExistsInScene => _replicator != null;
+        public uint NetworkId => ExistsInScene ? _replicator.NetworkId : NO_NETWORK_ID;
 
         /// <remarks>Существом не владеет никто: им правит сервер.</remarks>
         public bool IsOwner => false;
 
-        public float3 FeetPosition => IsAlive ? (float3)_replicator.transform.position : float3.zero;
+        public float3 FeetPosition => ExistsInScene ? (float3)_replicator.transform.position : float3.zero;
 
         /// <remarks>Поза атаки — косметика тела: целится перекрестие в сетевой корень, туда же бьёт сервер.</remarks>
         public float3 VisibleFeetPosition => FeetPosition;
@@ -146,7 +146,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         /// <param name="tick">Тик сети и доля <paramref name="alpha"/> внутри него — для сглаживания на хосте.</param>
         public void Update(float deltaTime, uint tick, float alpha)
         {
-            GameEntity mob = IsAlive ? Entity : null;
+            GameEntity mob = ExistsInScene ? Entity : null;
 
             if (mob == null)
                 return;

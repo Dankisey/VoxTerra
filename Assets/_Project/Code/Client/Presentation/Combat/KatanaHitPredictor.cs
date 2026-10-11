@@ -274,7 +274,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
             foreach (ICombatantView view in _combatantBuffer)
             {
-                bool isOther = view.IsAlive && view.NetworkId != NO_NETWORK_ID && view.NetworkId != ownerNetworkId;
+                bool isOther = view.ExistsInScene && view.NetworkId != NO_NETWORK_ID && view.NetworkId != ownerNetworkId;
                 bool hasBody = view.Shape.Radius > 0f && view.Shape.Height > 0f;
 
                 if (isOther && hasBody)

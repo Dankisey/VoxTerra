@@ -33,6 +33,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly Dictionary<ulong, FlyingProjectile> _visuals = new Dictionary<ulong, FlyingProjectile>();
         private readonly List<ulong> _expiredKeys = new List<ulong>();
         private readonly BodyRestFitter _restFitter = new BodyRestFitter();
+        private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Снаряда");
         private readonly List<MeshFilter> _zoneMeshes = new List<MeshFilter>();
 
         public ProjectilePresentationService(
@@ -85,7 +86,8 @@ namespace _Project.Code.Client.Presentation.Combat
 
             foreach (KeyValuePair<ulong, FlyingProjectile> pair in _visuals)
             {
-                bool hasExpired = pair.Value.Advance(deltaTime, _world, tick);
+                pair.Value.Advance(deltaTime, _world, tick);
+                bool hasExpired = pair.Value.IsFinishedAt(tick);
 
                 if (hasExpired)
                     _expiredKeys.Add(pair.Key);
@@ -141,7 +143,11 @@ namespace _Project.Code.Client.Presentation.Combat
         private bool AddVisual(ulong key, ProjectileVisualMessage message)
         {
             if (_catalog.TryGetProjectile(message.DefinitionId, out ProjectileVisual visual) == false)
+            {
+                _missingVisuals.Report(message.DefinitionId);
+
                 return false;
+            }
 
             ProjectileDefinition definition = _combatCatalog.Definitions.ProjectileById(message.DefinitionId);
             FlyingProjectile flying = new FlyingProjectile(message, definition, visual.Mesh, _material)
@@ -167,7 +173,11 @@ namespace _Project.Code.Client.Presentation.Combat
             ulong key = KeyOf(message.SourceNetworkId, message.PredictionKey);
 
             if (_catalog.TryGetProjectile(message.DefinitionId, out ProjectileVisual visual) == false)
+            {
+                _missingVisuals.Report(message.DefinitionId);
+
                 return;
+            }
 
             if (_visuals.TryGetValue(key, out FlyingProjectile flying) == false)
             {
@@ -242,7 +252,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (_combatants.TryGetByNetworkId(networkId, out ICombatantView view) == false)
                 return null;
 
-            return view.IsAlive ? view.VisibleBody : null;
+            return view.ExistsInScene ? view.VisibleBody : null;
         }
 
         private void RemoveVisual(ulong key)

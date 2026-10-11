@@ -12,7 +12,7 @@ namespace _Project.Code.Server.Net.Systems
     /// не запоминается и получит досылку следующим тиком. Ушедшие вычёркиваются, чтобы
     /// переподключившийся получил досылку заново.
     /// </remarks>
-    public sealed class SendZonesToNewPlayersSystem : IExecuteSystem
+    public sealed class SendLastingCombatVisualsToNewPlayersSystem : IExecuteSystem
     {
         private const int INITIAL_BUFFER_CAPACITY = 16;
 
@@ -31,7 +31,7 @@ namespace _Project.Code.Server.Net.Systems
         private readonly IGroup<GameEntity> _players;
         private readonly IGroup<GameEntity> _restingProjectiles;
 
-        public SendZonesToNewPlayersSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog)
+        public SendLastingCombatVisualsToNewPlayersSystem(Contexts contexts, ICombatVisualSender sender, CombatCatalog catalog)
         {
             _game = contexts.game;
             _sender = sender;

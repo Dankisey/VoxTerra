@@ -88,7 +88,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <c>false</c>, когда отдавать нечего. Прерванный на замахе удар не доигрывается:
         /// показывал бы то, чего в симуляции нет.
         /// </remarks>
-        public bool Release(uint tick, float alpha, int releaseTicks, bool wasFinished)
+        public bool TryContinueRelease(uint tick, float alpha, int releaseTicks, bool wasFinished)
         {
             if (_isActive == false)
                 return false;

@@ -27,7 +27,7 @@ namespace _Project.Code.Tests.Navigation
             _follower = new PathSearchSlot();
             _leaderResult = new PathSearchResult();
             _followerResult = new PathSearchResult();
-            _world.PlaceWall(new int3(8, GROUND, -10), new int3(8, GROUND + 2, 10), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(8, GROUND, -10), new int3(8, GROUND + 2, 10), BlockType.Stone);
         }
 
         [TearDown]

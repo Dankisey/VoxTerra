@@ -1,6 +1,7 @@
 using System;
 using _Project.Code.Shared.Combat;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
@@ -32,13 +33,13 @@ namespace _Project.Code.Client.Presentation.Combat
         [SerializeField] private bool _isPosed;
 
         [Tooltip("Whether the piece rides the bow string, so it is pulled back with the draw.")]
-        [SerializeField] private bool _followsBowString;
+        [FormerlySerializedAs("_followsBowString")] [SerializeField] private bool _isOnBowString;
 
-        [Tooltip("Where the hand holds this piece while the character stands in the combat guard, relative to the piece.")]
+        [Tooltip("Where the hand holds this piece while the character stands in the combat guard, in character space from the feet.")]
         [SerializeField] private Vector3 _guardHandLocalPosition;
 
         // Точкой, а не трансформом ножен: держаться надо за устье, а начало модели у другого конца.
-        [Tooltip("Where the second hand rests on this piece when it is not on the grip, relative to the piece.")]
+        [Tooltip("Where the second hand rests on this piece when it is not on the grip, in character space from the feet.")]
         [SerializeField] private Vector3 _offHandRestLocalPosition;
 
         public WeaponVisualPiece()
@@ -73,7 +74,7 @@ namespace _Project.Code.Client.Presentation.Combat
         public bool IsPosed => _isPosed;
 
         /// <summary>Стрела на тетиве: пивот на хвосте, код ставит его в тянущую кисть.</summary>
-        public bool FollowsBowString => _followsBowString;
+        public bool IsOnBowString => _isOnBowString;
 
         /// <summary>В осях персонажа от ступней.</summary>
         public Vector3 GuardHandLocalPosition => _guardHandLocalPosition;

@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public bool TryCatch(GameEntity target, uint judgedTick, uint currentTick, out ushort replyId)
         {
             replyId = 0;
-            int windowIndex = ParryWindowRules.OpenWindowAt(target, _definitions, judgedTick);
+            int windowIndex = ParryWindowRules.IndexOfOpenWindowAt(target, _definitions, judgedTick);
 
             if (windowIndex == ParryWindowRules.NO_WINDOW)
                 return false;

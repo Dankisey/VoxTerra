@@ -27,7 +27,7 @@ namespace _Project.Code.Shared.Combat
         [Tooltip("Downward acceleration in meters per second squared. Zero flies straight.")]
         [SerializeField] private float _gravity;
 
-        [Tooltip("How far the projectile flies straight before gravity starts to pull it down, in meters, as with bows in Zelda: Breath of the Wild. Zero falls from the start. In water it always falls.")]
+        [Tooltip("How far the projectile flies straight before gravity starts to pull it down, in meters. Zero falls from the start. In water it always falls.")]
         [Min(0f)] [SerializeField] private float _straightDistance;
 
         [Tooltip("Radius of the projectile in meters, used for both the world and the target check.")]

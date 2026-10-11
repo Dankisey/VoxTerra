@@ -112,7 +112,7 @@ namespace _Project.Code.Tests.AI
             int3 bottom = new int3(cell.x, ground, cell.y);
             int3 top = new int3(cell.x, ground + PILLAR_BLOCKS - 1, cell.y);
 
-            _scene.World.PlaceWall(bottom, top, BlockType.Stone);
+            _scene.World.PlaceBlocksInBox(bottom, top, BlockType.Stone);
         }
 
         private static float3 TopOf(int2 cell)

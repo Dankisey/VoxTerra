@@ -205,7 +205,7 @@ namespace _Project.Code.Tests.Combat
         public void Mover_BouncesOffAWallAndStopsSliding()
         {
             int groundTop = (int)MovementTestWorld.GROUND_HEIGHT;
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(WALL_X, groundTop, -WALL_HALF_WIDTH),
                 new int3(WALL_X, groundTop + WALL_HEIGHT, WALL_HALF_WIDTH),
                 BlockType.Stone
@@ -253,7 +253,8 @@ namespace _Project.Code.Tests.Combat
                 if (isBeforeShrink)
                     Assert.That(shatter.ScaleOf(0), Is.EqualTo(1f));
 
-                isGone = shatter.Advance(FRAME_SECONDS);
+                shatter.Advance(FRAME_SECONDS);
+                isGone = shatter.IsFinished;
                 seconds += FRAME_SECONDS;
             }
 

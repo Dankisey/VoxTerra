@@ -213,7 +213,7 @@ namespace _Project.Code.Tests.Combat
                 FeetPosition = feet;
             }
 
-            public bool IsAlive => true;
+            public bool ExistsInScene => true;
             public uint NetworkId => TARGET_ID;
             public bool IsOwner => false;
             public float3 FeetPosition { get; }

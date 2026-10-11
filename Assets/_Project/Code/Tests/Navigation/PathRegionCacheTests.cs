@@ -82,7 +82,7 @@ namespace _Project.Code.Tests.Navigation
             using (MovementTestWorld world = new MovementTestWorld())
             {
                 world.AddAirLayerAbove();
-                world.PlaceWall(new int3(32, 0, 32), new int3(63, 31, 63), BlockType.Stone);
+                world.PlaceBlocksInBox(new int3(32, 0, 32), new int3(63, 31, 63), BlockType.Stone);
                 world.BuildPathGraph();
                 PathGraphView view = world.PathGraph.View;
 
@@ -103,12 +103,12 @@ namespace _Project.Code.Tests.Navigation
         /// <remarks>Ступени, стены, яма, вода и навес — всё, что различает флаги и области.</remarks>
         private void PlaceRoughGround()
         {
-            _world.PlaceWall(new int3(2, GROUND, -6), new int3(9, GROUND, 6), BlockType.Stone);
-            _world.PlaceWall(new int3(6, GROUND + 1, -6), new int3(9, GROUND + 3, 6), BlockType.Stone);
-            _world.PlaceWall(new int3(-10, SURFACE - 2, -4), new int3(-4, SURFACE, 4), BlockType.Air);
-            _world.PlaceWall(new int3(-10, SURFACE - 2, -4), new int3(-7, SURFACE - 2, 4), BlockType.Water);
-            _world.PlaceWall(new int3(12, GROUND + 2, 10), new int3(20, GROUND + 2, 18), BlockType.Stone);
-            _world.PlaceWall(new int3(-20, GROUND, 20), new int3(-20, GROUND + 4, 31), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(2, GROUND, -6), new int3(9, GROUND, 6), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(6, GROUND + 1, -6), new int3(9, GROUND + 3, 6), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-10, SURFACE - 2, -4), new int3(-4, SURFACE, 4), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(-10, SURFACE - 2, -4), new int3(-7, SURFACE - 2, 4), BlockType.Water);
+            _world.PlaceBlocksInBox(new int3(12, GROUND + 2, 10), new int3(20, GROUND + 2, 18), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-20, GROUND, 20), new int3(-20, GROUND + 4, 31), BlockType.Stone);
         }
 
         private static void ForEachCheckedCell(System.Action<int3> check)

@@ -148,7 +148,7 @@ namespace _Project.Code.Tests.Movement
         {
             int top = MovementTestWorld.FLAT_SURFACE_HEIGHT;
             int bottom = top - POOL_DEPTH_BLOCKS + 1;
-            _world.PlaceWall(new int3(POOL_NEAR_X, bottom, -POOL_HALF_WIDTH), new int3(POOL_FAR_X, top, POOL_HALF_WIDTH), BlockType.Water);
+            _world.PlaceBlocksInBox(new int3(POOL_NEAR_X, bottom, -POOL_HALF_WIDTH), new int3(POOL_FAR_X, top, POOL_HALF_WIDTH), BlockType.Water);
         }
 
         private static float PoolBottomFeet()

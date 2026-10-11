@@ -41,15 +41,15 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         /// <summary>Возвращает <c>true</c>, когда область пора убрать по своему сроку.</summary>
-        public bool Advance(float deltaTime)
+        public bool IsFinished => _elapsedSeconds >= _lifetimeSeconds;
+
+        public void Advance(float deltaTime)
         {
             _elapsedSeconds += deltaTime;
 
             _object.transform.Rotate(Vector3.up, _visual.SpinDegreesPerSecond * deltaTime, Space.World);
             _object.transform.position += Vector3.up * (_visual.RiseMetersPerSecond * deltaTime);
             ApplyVisibility(VisibilityNow());
-
-            return _elapsedSeconds >= _lifetimeSeconds;
         }
 
         public void Destroy()

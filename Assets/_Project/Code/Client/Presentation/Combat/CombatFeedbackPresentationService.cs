@@ -158,7 +158,8 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             for (int index = _numbers.Count - 1; index >= 0; index--)
             {
-                bool isStillShown = _numbers[index].Advance(deltaTime, _camera.transform);
+                _numbers[index].Advance(deltaTime, _camera.transform);
+                bool isStillShown = _numbers[index].IsFinished == false;
 
                 if (isStillShown)
                     continue;

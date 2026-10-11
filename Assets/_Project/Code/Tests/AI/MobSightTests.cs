@@ -166,7 +166,7 @@ namespace _Project.Code.Tests.AI
             GameEntity player = AcquireEnemy(wolf);
             player.ReplacePosition(wolf.position.Value + new float3(0f, 0f, FAR_DISTANCE));
             int beamY = (int)MovementTestWorld.GROUND_HEIGHT + 1;
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, beamY, WALL_Z), new int3(WALL_HALF_WIDTH, beamY, WALL_Z), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, beamY, WALL_Z), new int3(WALL_HALF_WIDTH, beamY, WALL_Z), BlockType.Stone);
             Assert.That(HasBlockedRay(wolf, player, HEAD_SHARE), Is.True, "балка закрывает голову");
             Assert.That(HasBlockedRay(wolf, player, CHEST_SHARE), Is.True, "балка закрывает грудь");
             Assert.That(HasBlockedRay(wolf, player, FEET_SHARE), Is.False, "ноги открыты — не все лучи перекрыты");
@@ -330,7 +330,7 @@ namespace _Project.Code.Tests.AI
         private void PlaceFullWall(BlockType block)
         {
             int floor = (int)MovementTestWorld.GROUND_HEIGHT;
-            _world.PlaceWall(new int3(-WALL_HALF_WIDTH, floor, WALL_Z), new int3(WALL_HALF_WIDTH, floor + WALL_HEIGHT, WALL_Z), block);
+            _world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, floor, WALL_Z), new int3(WALL_HALF_WIDTH, floor + WALL_HEIGHT, WALL_Z), block);
         }
 
         private void ApplyRule(TargetRule rule, GameEntity wolf, GameEntity player)

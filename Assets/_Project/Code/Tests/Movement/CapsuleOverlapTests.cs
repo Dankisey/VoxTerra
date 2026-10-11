@@ -77,7 +77,7 @@ namespace _Project.Code.Tests.Movement
         public void CapsulePinnedToWall_LeavesRoomForTheOtherWithoutEnteringBlocks()
         {
             using MovementTestWorld world = new MovementTestWorld();
-            world.PlaceWall(new int3(0, (int)MovementTestWorld.GROUND_HEIGHT, -2), new int3(0, (int)MovementTestWorld.GROUND_HEIGHT + WALL_HEIGHT, 2), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(0, (int)MovementTestWorld.GROUND_HEIGHT, -2), new int3(0, (int)MovementTestWorld.GROUND_HEIGHT + WALL_HEIGHT, 2), BlockType.Stone);
             GameEntity pinned = CreateCapsule(world, FIRST_NETWORK_ID, MovementTestWorld.GroundPosition(WALL_FAR_EDGE + RADIUS, BLOCK_CENTER));
             GameEntity other = CreateCapsule(world, FIRST_NETWORK_ID + 1u, MovementTestWorld.GroundPosition(NEAR_WALL_X, BLOCK_CENTER));
             ResolveCapsuleOverlapsSystem overlaps = new ResolveCapsuleOverlapsSystem(world.Contexts, world, world.MovementSettings);
@@ -95,10 +95,10 @@ namespace _Project.Code.Tests.Movement
         {
             using MovementTestWorld world = new MovementTestWorld();
             int floor = (int)MovementTestWorld.GROUND_HEIGHT;
-            world.PlaceWall(new int3(-1, floor, -1), new int3(-1, floor + WALL_HEIGHT, 1), BlockType.Stone);
-            world.PlaceWall(new int3(1, floor, -1), new int3(1, floor + WALL_HEIGHT, 1), BlockType.Stone);
-            world.PlaceWall(new int3(0, floor, -1), new int3(0, floor + WALL_HEIGHT, -1), BlockType.Stone);
-            world.PlaceWall(new int3(0, floor, 1), new int3(0, floor + WALL_HEIGHT, 1), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(-1, floor, -1), new int3(-1, floor + WALL_HEIGHT, 1), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(1, floor, -1), new int3(1, floor + WALL_HEIGHT, 1), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(0, floor, -1), new int3(0, floor + WALL_HEIGHT, -1), BlockType.Stone);
+            world.PlaceBlocksInBox(new int3(0, floor, 1), new int3(0, floor + WALL_HEIGHT, 1), BlockType.Stone);
             GameEntity left = CreateCapsule(world, FIRST_NETWORK_ID, MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER));
             GameEntity right = CreateCapsule(world, FIRST_NETWORK_ID + 1u, MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER));
             ResolveCapsuleOverlapsSystem overlaps = new ResolveCapsuleOverlapsSystem(world.Contexts, world, world.MovementSettings);

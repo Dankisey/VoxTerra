@@ -205,7 +205,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float stanceSeconds = math.max(period - SwingSecondsOf(speed, body, swingShare, settings), 0f);
             float usable = UsableStepReachOf(maxReach, settings);
 
-            return math.clamp(stanceSeconds * speed * HALF, math.min(settings.Legs.MinStepLength, usable), usable);
+            return math.clamp(stanceSeconds * speed * HALF, math.min(settings.Legs.MinHalfStepLength, usable), usable);
         }
 
         /// <remarks>Без запаса стопа на отрыве висела на пределе, любое ожидание выносило её за длину ноги, и она скользила.</remarks>

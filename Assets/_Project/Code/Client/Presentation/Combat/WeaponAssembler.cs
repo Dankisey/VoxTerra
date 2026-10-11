@@ -10,8 +10,11 @@ namespace _Project.Code.Client.Presentation.Combat
     /// </remarks>
     public sealed class WeaponAssembler
     {
+        private const ushort NO_WEAPON = 0;
+
         private readonly WeaponVisualCatalog _catalog;
         private readonly Material _material;
+        private readonly MissingVisualLog _missingVisuals = new MissingVisualLog("Оружия");
 
         public WeaponAssembler(WeaponVisualCatalog catalog, Material material)
         {
@@ -29,7 +32,14 @@ namespace _Project.Code.Client.Presentation.Combat
                 return null;
 
             if (_catalog.TryGetWeapon(weaponId, out WeaponVisual weapon) == false)
+            {
+                bool hasWeapon = weaponId != NO_WEAPON;
+
+                if (hasWeapon)
+                    _missingVisuals.Report(weaponId);
+
                 return null;
+            }
 
             List<WeaponPieceObject> pieces = new List<WeaponPieceObject>();
 
@@ -42,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 pieces.Add(new WeaponPieceObject(pieceObject, piece));
             }
 
-            return new WeaponAssembly(view, pieces, _material, weapon.StowsInGuard);
+            return new WeaponAssembly(view, pieces, _material, weapon.IsStowedInGuard);
         }
 
         private GameObject CreatePieceObject(WeaponVisualPiece piece)

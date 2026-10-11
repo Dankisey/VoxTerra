@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
@@ -21,7 +22,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         // Флагом, а не выводом из анимации: в стойке действия нет, и лук без флага не попадал в руку никогда.
         [Tooltip("Whether the weapon stays put away while the character stands in the combat guard. True for a katana, which waits in its sheath; false for a bow, which has no sheath at all.")]
-        [SerializeField] private bool _stowsInGuard;
+        [FormerlySerializedAs("_stowsInGuard")] [SerializeField] private bool _isStowedInGuard;
 
         [Tooltip("Separate pieces the weapon is drawn from: blade, sheath, quiver, arrow.")]
         [SerializeField] private List<WeaponVisualPiece> _pieces = new List<WeaponVisualPiece>();
@@ -43,7 +44,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public string Name => _name;
 
-        public bool StowsInGuard => _stowsInGuard;
+        public bool IsStowedInGuard => _isStowedInGuard;
 
         public IReadOnlyList<WeaponVisualPiece> Pieces => _pieces;
     }

@@ -139,10 +139,15 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         /// <summary>Возвращает <c>true</c>, когда снаряд пора убрать: по страховочному сроку полёта или по сроку отдыха.</summary>
-        public bool Advance(float deltaTime, IWorld world, uint tick)
+        public bool IsFinishedAt(uint tick)
+        {
+            return _isResting ? tick >= _rest.UntilTick : _remainingSeconds <= 0f;
+        }
+
+        public void Advance(float deltaTime, IWorld world, uint tick)
         {
             if (_isResting)
-                return tick >= _rest.UntilTick;
+                return;
 
             _elapsedSeconds += deltaTime;
             _remainingSeconds -= deltaTime;
@@ -153,8 +158,6 @@ namespace _Project.Code.Client.Presentation.Combat
                 Fly(deltaTime, world, tick);
 
             Show();
-
-            return _remainingSeconds <= 0f;
         }
 
         public void FollowRest(Transform surface)

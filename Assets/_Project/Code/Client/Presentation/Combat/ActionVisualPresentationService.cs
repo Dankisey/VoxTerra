@@ -59,7 +59,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
             foreach (CharacterView character in _characters.Views)
             {
-                if (character.IsAlive == false)
+                if (character.ExistsInScene == false)
                     continue;
 
                 _seen.Add(character);

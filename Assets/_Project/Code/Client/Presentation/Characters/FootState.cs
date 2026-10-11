@@ -18,10 +18,10 @@ namespace _Project.Code.Client.Presentation.Characters
         public float ArcHeight;
 
         /// <summary>Доля пройденного переноса.</summary>
-        public float Phase;
+        public float SwingProgress;
 
         /// <summary>Сколько прошло с последней постановки. По нему ограничена частота шагов.</summary>
-        public float SinceStep;
+        public float SecondsSinceStep;
 
         /// <remarks>У приземления носок приходит из воздуха опущенным, и угол отталкивания дал бы два движения подряд.</remarks>
         public bool IsLanding;

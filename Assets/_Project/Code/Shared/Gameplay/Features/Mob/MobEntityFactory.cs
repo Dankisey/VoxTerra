@@ -104,7 +104,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         private void AddStats(GameEntity entity, MobSpeciesDefinition species)
         {
             CombatStatBuffer stats = CombatStatBuffer.FromDefinitions(_catalog.Definitions.Stats);
-            stats.SetBase(CombatStatKind.MoveSpeed, species.MoveSpeed);
+            stats.SetBaseIfPresent(CombatStatKind.MoveSpeed, species.MoveSpeed);
             stats.Resolve(default(CombatStatModifierBuffer));
 
             entity.AddCombatStats(stats);

@@ -181,8 +181,8 @@ namespace _Project.Code.Tests.Movement
         public void WadingInShallowWater_RunsAtFullSpeed()
         {
             int floorY = MovementTestWorld.FLAT_SURFACE_HEIGHT;
-            _world.PlaceWall(new int3(-POOL_HALF_WIDTH, floorY, POOL_FAR_Z + 2), new int3(POOL_HALF_WIDTH, floorY, POOL_FAR_Z + 8), BlockType.Water);
-            _world.PlaceWall(new int3(-POOL_HALF_WIDTH, floorY - 1, POOL_FAR_Z + 2), new int3(POOL_HALF_WIDTH, floorY - 1, POOL_FAR_Z + 8), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-POOL_HALF_WIDTH, floorY, POOL_FAR_Z + 2), new int3(POOL_HALF_WIDTH, floorY, POOL_FAR_Z + 8), BlockType.Water);
+            _world.PlaceBlocksInBox(new int3(-POOL_HALF_WIDTH, floorY - 1, POOL_FAR_Z + 2), new int3(POOL_HALF_WIDTH, floorY - 1, POOL_FAR_Z + 8), BlockType.Stone);
             PlayerSimulationState state = Standing(new float3(0.5f, floorY, POOL_FAR_Z + 3.5f));
 
             state = Step(state, Forward, false, false);
@@ -440,7 +440,7 @@ namespace _Project.Code.Tests.Movement
         {
             int top = MovementTestWorld.FLAT_SURFACE_HEIGHT;
             int bottom = top - POOL_DEPTH_BLOCKS + 1;
-            _world.PlaceWall(new int3(-POOL_HALF_WIDTH, bottom, POOL_NEAR_Z), new int3(POOL_HALF_WIDTH, top, POOL_FAR_Z), BlockType.Water);
+            _world.PlaceBlocksInBox(new int3(-POOL_HALF_WIDTH, bottom, POOL_NEAR_Z), new int3(POOL_HALF_WIDTH, top, POOL_FAR_Z), BlockType.Water);
         }
 
         /// <summary>Стена берега у дальнего края бассейна заданной высоты над водой.</summary>
@@ -448,7 +448,7 @@ namespace _Project.Code.Tests.Movement
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
             int top = bottom + heightInBlocks - 1;
-            _world.PlaceWall(new int3(-POOL_HALF_WIDTH, bottom, POOL_FAR_Z + 1), new int3(POOL_HALF_WIDTH, top, POOL_FAR_Z + BANK_LENGTH), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-POOL_HALF_WIDTH, bottom, POOL_FAR_Z + 1), new int3(POOL_HALF_WIDTH, top, POOL_FAR_Z + BANK_LENGTH), BlockType.Stone);
         }
 
         private static float PoolBottomFeet()

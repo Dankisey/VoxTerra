@@ -38,7 +38,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 performer.ReplaceActionEventMemory(memory);
         }
 
-        public static void RememberHitTarget(GameEntity performer, in AbilityTargetBuffer takenTargets)
+        public static void RememberHitTargetIfAny(GameEntity performer, in AbilityTargetBuffer takenTargets)
         {
             uint performerNetworkId = performer.networkId.Value;
             ActionEventMemory memory = MemoryOf(performer);

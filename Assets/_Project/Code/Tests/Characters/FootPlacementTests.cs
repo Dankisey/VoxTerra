@@ -172,7 +172,7 @@ namespace _Project.Code.Tests.Characters
             Assert.Greater(run, crawl, "на бегу шаг обязан быть длиннее");
             Assert.LessOrEqual(run, FootStepper.MaxStepReachOf(_body) + 0.0001f, "шаг вышел за предел вылета");
             Assert.AreEqual(usable, run, 0.0001f, "на бегу шаг обязан упираться в разрешённый вылет");
-            Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _body, _settings.Legs.SwingShare, _settings), _settings.Legs.MinStepLength - 0.0001f);
+            Assert.GreaterOrEqual(FootStepper.HalfStepLengthOf(0f, _body, _settings.Legs.SwingShare, _settings), _settings.Legs.MinHalfStepLength - 0.0001f);
         }
 
         /// <remarks>
@@ -277,7 +277,7 @@ namespace _Project.Code.Tests.Characters
         public void CeilingAboveTheHead_NeverBecomesGround()
         {
             // Потолок в двух блоках над персонажем, во всю окрестность.
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(-4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 3, -4),
                 new int3(4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 3, 4),
                 BlockType.Stone
@@ -302,7 +302,7 @@ namespace _Project.Code.Tests.Characters
         public void StandingOnAStepEdge_DoesNotOscillate()
         {
             // Уступ вплотную к персонажу: половина тела над верхним блоком, половина — над нижним.
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -4),
                 new int3(4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 4),
                 BlockType.Stone
@@ -465,7 +465,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void Running_NeverPutsAFootInsideASolidBlock()
         {
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(-4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 1),
                 new int3(20, MovementTestWorld.FLAT_SURFACE_HEIGHT + 3, 1),
                 BlockType.Stone
@@ -612,7 +612,7 @@ namespace _Project.Code.Tests.Characters
         public void StandingOnAnEdge_KeepsBothFeetOnTheSupportingBlock()
         {
             // Столб на одну колонку: персонаж стоит на его краю, слева и справа — обрыв.
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 0),
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 2, 0),
                 BlockType.Stone
@@ -631,7 +631,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void StepUp_FindsTheTopOfTheBlock()
         {
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 0),
                 new int3(4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 4),
                 BlockType.Stone
@@ -880,7 +880,7 @@ namespace _Project.Code.Tests.Characters
 
             // Графический корень после отпускания ввода может ещё едва ползти из-за сетевого
             // сглаживания. Это уже остановка для походки, хотя скорость математически не ноль.
-            float residualSpeed = _settings.Legs.MinStepLength * _settings.Legs.MinStepsPerSecond * 0.5f;
+            float residualSpeed = _settings.Legs.MinHalfStepLength * _settings.Legs.MinStepsPerSecond * 0.5f;
             root += new float3(0f, 0f, residualSpeed * FRAME);
             Step(root, 0f, true);
 
@@ -984,7 +984,7 @@ namespace _Project.Code.Tests.Characters
         public void StandingOverALowerColumn_KeepsFeetApartAndOnTheBlock()
         {
             // Ступенька обрывается на x = 0: слева верхний блок, справа — уровень земли.
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(-4, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -4),
                 new int3(0, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, 4),
                 BlockType.Stone

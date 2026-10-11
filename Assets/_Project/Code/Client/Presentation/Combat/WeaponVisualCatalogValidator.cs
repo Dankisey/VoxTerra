@@ -48,7 +48,7 @@ namespace _Project.Code.Client.Presentation.Combat
             {
                 ValidatePiece(piece, name, errors);
 
-                if (piece.FollowsBowString)
+                if (piece.IsOnBowString)
                     bowStringFollowers++;
             }
 
@@ -62,7 +62,7 @@ namespace _Project.Code.Client.Presentation.Combat
             string pieceName = hasName ? piece.Name : "без имени";
             string title = "Кусок " + weaponName + "/" + pieceName;
             bool isNeverVisible = piece.Held.IsVisible == false && piece.Holstered.IsVisible == false;
-            bool followsStringUnseen = piece.FollowsBowString && piece.Held.IsVisible == false;
+            bool followsStringUnseen = piece.IsOnBowString && piece.Held.IsVisible == false;
 
             if (hasName == false)
                 errors.Add(title + ": пустое имя");

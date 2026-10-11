@@ -125,7 +125,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Execute_DodgeStopsAtVoxelWallAndReplaysIdentically()
         {
-            _world.PlaceWall(new int3(0, 11, 2), new int3(0, 12, 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(0, 11, 2), new int3(0, 12, 2), BlockType.Stone);
             PlayerSimulationState source = StateAt(MovementTestWorld.GroundPosition(0.5f, 0.5f));
             MovementBody body = Body();
             InputCommand input = Command(0u, PlayerInputButtons.Dodge, new float2(0f, 1f));

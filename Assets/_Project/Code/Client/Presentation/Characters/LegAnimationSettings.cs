@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
@@ -14,10 +15,10 @@ namespace _Project.Code.Client.Presentation.Characters
         [Tooltip("How far a foot may stand out to the side of the hip, in meters.")]
         [SerializeField, Min(0.1f)] private float _maxFootSideways = 0.7704f;
 
-        [Tooltip("How far a foot may leave its hip, as a share of leg length. Above one the leg is straight and the step stops growing.")]
+        [Tooltip("How far a foot may leave its hip, as a share of hip height. Past the straight leg the step stops growing.")]
         [SerializeField, Range(0.5f, 2.5f)] private float _legReachShare = 1.85f;
 
-        [Tooltip("How high a foot lifts during a step, as a share of leg length.")]
+        [Tooltip("How far below the hip the ankle always stays, as a share of hip height.")]
         [SerializeField, Range(0.05f, 0.9f)] private float _footClearanceShare = 0.35f;
 
         [Tooltip("Upper limit on step frequency. Speed never reaches it; fast turns do, when the body spins after the camera.")]
@@ -30,7 +31,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField, Range(0.2f, 4f)] private float _minStepsPerSecond = 1.2f;
 
         [Tooltip("Shortest movement, in meters, that still starts a step instead of a shuffle.")]
-        [SerializeField, Min(0.02f)] private float _minStepLength = 0.0948f;
+        [FormerlySerializedAs("_minStepLength")] [SerializeField, Min(0.02f)] private float _minHalfStepLength = 0.0948f;
 
         [Tooltip("How far ahead of the body a foot is planted, as a share of the half step.")]
         [SerializeField, Range(0f, 2f)] private float _stepLeadShare = 1f;
@@ -149,7 +150,7 @@ namespace _Project.Code.Client.Presentation.Characters
         public float StepReachUseShare => _stepReachUseShare;
 
         /// <summary>Наименьшая половина шага: ниже неё стопа не перешагивает.</summary>
-        public float MinStepLength => _minStepLength;
+        public float MinHalfStepLength => _minHalfStepLength;
 
         /// <summary>Насколько вперёд по скорости ставится цель переноса, долей пути тела за перенос.</summary>
         public float StepLeadShare => _stepLeadShare;

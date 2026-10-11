@@ -54,7 +54,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void KnownWall_AllowsHiddenWanderer()
         {
-            _world.PlaceWall(new int3(-2, 11, 20), new int3(2, 15, 20));
+            _world.PlaceBlocksInBox(new int3(-2, 11, 20), new int3(2, 15, 20));
 
             Assert.That(IsAllowed(new float3(0f, MobSpawnTestWorld.FEET, 40f)), Is.True);
         }
@@ -71,7 +71,7 @@ namespace _Project.Code.Tests.AI
         public void VisibleHead_StillBlocksSpawnWhenLowerBodyIsHidden()
         {
             _body.Height = 4f;
-            _world.PlaceWall(new int3(-2, 11, 20), new int3(2, 12, 20));
+            _world.PlaceBlocksInBox(new int3(-2, 11, 20), new int3(2, 12, 20));
 
             Assert.That(IsAllowed(new float3(0f, MobSpawnTestWorld.FEET, 40f)), Is.False);
         }
@@ -83,7 +83,7 @@ namespace _Project.Code.Tests.AI
             AddPlayer(new float3(0.9f, MobSpawnTestWorld.FEET, -30f), 0f, 0f);
             _body.Radius = 0.45f;
             _body.Height = 1.25f;
-            _world.PlaceWall(new int3(0, 11, 0), new int3(0, 15, 0));
+            _world.PlaceBlocksInBox(new int3(0, 11, 0), new int3(0, 15, 0));
 
             Assert.That(IsAllowed(new float3(0.9f, MobSpawnTestWorld.FEET, 5f)), Is.False);
         }
@@ -100,7 +100,7 @@ namespace _Project.Code.Tests.AI
             _players[0].ReplaceInput(command);
             _body.Radius = 0.35f;
             _body.Height = 0.75f;
-            _world.PlaceWall(new int3(-2, MobSpawnTestWorld.SURFACE + 1, WALL_Z), new int3(2, MobSpawnTestWorld.SURFACE + 2, WALL_Z));
+            _world.PlaceBlocksInBox(new int3(-2, MobSpawnTestWorld.SURFACE + 1, WALL_Z), new int3(2, MobSpawnTestWorld.SURFACE + 2, WALL_Z));
             float3 feet = new float3(0f, height, TARGET_Z);
             float3 top = feet + new float3(0f, _body.Height, 0f);
             float3 ray = top - command.CameraPosition;

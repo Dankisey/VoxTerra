@@ -15,7 +15,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (CombatInvulnerability.IsInvulnerable(combatant, definitions, tick))
                 return CombatantOutline.Invulnerable;
 
-            bool isParrying = ParryWindowRules.OpenWindowAt(combatant, definitions, tick) != ParryWindowRules.NO_WINDOW;
+            bool isParrying = ParryWindowRules.IndexOfOpenWindowAt(combatant, definitions, tick) != ParryWindowRules.NO_WINDOW;
 
             if (isParrying)
                 return CombatantOutline.Parrying;

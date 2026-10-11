@@ -96,7 +96,7 @@ namespace _Project.Code.Tests.Movement
         {
             GameEntity breather = CreateBreather(MovementTestWorld.GroundPosition(0.5f, POOL_HALF_WIDTH + 3.5f));
             CombatStatBuffer stats = breather.combatStats.Value;
-            stats.SetBase(CombatStatKind.MaxBreath, SMALL_MAX_BREATH);
+            stats.SetBaseIfPresent(CombatStatKind.MaxBreath, SMALL_MAX_BREATH);
             stats.Resolve(default(CombatStatModifierBuffer));
             breather.ReplaceCombatStats(stats);
             breather.ReplaceBreath(0, 0u);
@@ -151,7 +151,7 @@ namespace _Project.Code.Tests.Movement
         {
             int top = MovementTestWorld.FLAT_SURFACE_HEIGHT;
             int bottom = top - POOL_DEPTH_BLOCKS + 1;
-            _world.PlaceWall(new int3(-POOL_HALF_WIDTH, bottom, -POOL_HALF_WIDTH), new int3(POOL_HALF_WIDTH, top, POOL_HALF_WIDTH), BlockType.Water);
+            _world.PlaceBlocksInBox(new int3(-POOL_HALF_WIDTH, bottom, -POOL_HALF_WIDTH), new int3(POOL_HALF_WIDTH, top, POOL_HALF_WIDTH), BlockType.Water);
         }
 
         private void RunTicks(int count)

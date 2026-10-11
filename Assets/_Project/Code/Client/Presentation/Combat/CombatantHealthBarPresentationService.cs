@@ -81,7 +81,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private void Present(ICombatantView view, uint tick, HealthBarSettings settings)
         {
-            GameEntity combatant = view.IsAlive ? _game.GetEntityWithNetworkId(view.NetworkId) : null;
+            GameEntity combatant = view.ExistsInScene ? _game.GetEntityWithNetworkId(view.NetworkId) : null;
 
             // Своё здоровье — в HUD экрана, полоска над своей головой его бы повторяла.
             bool isShown = view.IsOwner == false && HealthBarRules.IsShownAt(combatant, tick, settings.ShownTicks);

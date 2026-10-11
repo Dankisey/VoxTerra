@@ -38,27 +38,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
             );
         }
 
-        public static bool CanAffect(in CombatParty source, in CombatParty target)
-        {
-            bool isBetweenPlayers = source.IsPlayer && target.IsPlayer;
-
-            if (isBetweenPlayers == false || TeamRelation.AreAllies(source.TeamId, target.TeamId))
-                return true;
-
-            return IsMutualPvP(source.IsPvPEnabled, target.IsPvPEnabled);
-        }
-
-        /// <remarks>Существо PvP не касается: игрок бьёт его и оно бьёт игрока при любом флаге.</remarks>
-        public static bool CanDamage(in CombatParty source, in CombatParty target)
-        {
-            bool isBetweenPlayers = source.IsPlayer && target.IsPlayer;
-
-            if (isBetweenPlayers == false)
-                return true;
-
-            return CanPlayerDamagePlayer(source.TeamId, source.IsPvPEnabled, target.TeamId, target.IsPvPEnabled);
-        }
-
         public static bool CanPlayerDamagePlayer(byte sourceTeam, bool isSourcePvPEnabled, byte targetTeam, bool isTargetPvPEnabled)
         {
             bool bothWantPvP = IsMutualPvP(isSourcePvPEnabled, isTargetPvPEnabled);

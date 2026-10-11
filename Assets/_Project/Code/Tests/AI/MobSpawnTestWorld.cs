@@ -65,7 +65,7 @@ namespace _Project.Code.Tests.AI
             _solidBlocks.Remove(position);
         }
 
-        public void PlaceWall(int3 first, int3 last)
+        public void PlaceBlocksInBox(int3 first, int3 last)
         {
             for (int y = first.y; y <= last.y; y++)
             {

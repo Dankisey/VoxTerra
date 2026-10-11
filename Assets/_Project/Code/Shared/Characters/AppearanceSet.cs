@@ -53,7 +53,7 @@ namespace _Project.Code.Shared.Characters
             int attachmentCount = Mathf.Min(preset.Attachments.Length, CharacterCatalogLimits.MAX_ATTACHMENTS);
 
             for (int index = 0; index < attachmentCount; index++)
-                set.AddAttachment(preset.Attachments[index]);
+                set.TryAddAttachment(preset.Attachments[index]);
 
             return set;
         }
@@ -101,7 +101,7 @@ namespace _Project.Code.Shared.Characters
         }
 
         /// <returns><c>false</c>, если предел навесных частей уже набран.</returns>
-        public bool AddAttachment(byte id)
+        public bool TryAddAttachment(byte id)
         {
             if (_attachmentCount >= CharacterCatalogLimits.MAX_ATTACHMENTS)
                 return false;

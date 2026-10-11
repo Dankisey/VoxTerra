@@ -83,7 +83,7 @@ namespace _Project.Code.Client.Presentation.Camera
         /// <remarks>Жив ли — по компонентам сущности: у клиента смерть в зеркало кладёт репликатор.</remarks>
         private bool IsOtherLivingCharacter(ICombatantView view)
         {
-            bool isShown = view.IsAlive && view.IsOwner == false && LivingEntityFinder.Find(_game, view.NetworkId) != null;
+            bool isShown = view.ExistsInScene && view.IsOwner == false && LivingEntityFinder.Find(_game, view.NetworkId) != null;
             bool hasIdentity = view.NetworkId != CrosshairAim.NO_TARGET;
             bool hasShape = view.Shape.Height > MIN_DISTANCE;
 

@@ -21,7 +21,7 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private readonly CreatureRigView _view;
         private readonly List<WeaponPieceObject> _pieces;
-        private readonly bool _stowsInGuard;
+        private readonly bool _isStowedInGuard;
         private readonly BowStringVisual _bowString;
 
         private bool _isDrawn;
@@ -38,13 +38,13 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             _view = view;
             _pieces = pieces;
-            _stowsInGuard = stowsInGuard;
+            _isStowedInGuard = stowsInGuard;
             _bowString = BowStringVisual.Create(pieces, material);
         }
 
         public bool IsDrawn => _isDrawn;
 
-        public bool StowsInGuard => _stowsInGuard;
+        public bool IsStowedInGuard => _isStowedInGuard;
 
         public bool IsStowed => _isStowed;
 

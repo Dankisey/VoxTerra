@@ -42,7 +42,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void FreeGround_KeepsRequestedFeetExactly()
         {
-            _world.PlaceWall(_liveGroundMin, _liveGroundMax, BlockType.Stone);
+            _world.PlaceBlocksInBox(_liveGroundMin, _liveGroundMax, BlockType.Stone);
 
             bool wasPlaced = GroundSpawnPlacement.TryAt(_world, _liveFeet, _wolfBody, out float3 safeFeet);
 
@@ -54,8 +54,8 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void LiveWolfBesideStep_RaisesWholeBodyWithoutChangingHorizontalPosition()
         {
-            _world.PlaceWall(_liveGroundMin, _liveGroundMax, BlockType.Stone);
-            _world.PlaceWall(_liveStepMin, _liveStepMax, BlockType.Stone);
+            _world.PlaceBlocksInBox(_liveGroundMin, _liveGroundMax, BlockType.Stone);
+            _world.PlaceBlocksInBox(_liveStepMin, _liveStepMax, BlockType.Stone);
             Assert.That(VoxelBox.IsBlocked(_world, _liveFeet, WOLF_RADIUS, WOLF_HEIGHT, out _, out _), Is.True);
 
             bool wasPlaced = GroundSpawnPlacement.TryAt(_world, _liveFeet, _wolfBody, out float3 safeFeet);
@@ -151,7 +151,7 @@ namespace _Project.Code.Tests.Movement
             float3 feet = MovementTestWorld.GroundPosition(HALF_BLOCK, HALF_BLOCK);
             int firstBlockY = (int)feet.y;
             int lastBlockY = firstBlockY + blocks - BLOCK_HEIGHT;
-            _world.PlaceWall(new int3(0, firstBlockY, 0), new int3(0, lastBlockY, 0), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(0, firstBlockY, 0), new int3(0, lastBlockY, 0), BlockType.Stone);
 
             bool wasPlaced = GroundSpawnPlacement.TryAt(_world, feet, _wolfBody, out float3 safeFeet);
 

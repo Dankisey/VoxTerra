@@ -40,7 +40,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void SurfaceHill_RisesBeforeTheWallAndKeepsClearance()
         {
-            _world.PlaceWall(new int3(4, GROUND, -4), new int3(8, GROUND + 3, 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(4, GROUND, -4), new int3(8, GROUND + 3, 4), BlockType.Stone);
             float3 start = new float3(0.5f, GROUND + HOVER, 0.5f);
             float3 goal = new float3(12.5f, GROUND, 0.5f);
 
@@ -60,10 +60,10 @@ namespace _Project.Code.Tests.Navigation
         [TestCase(true)]
         public void SurfaceLedge_StartAboveItsColumnDoesNotDescendBeforeClimbing(bool hasPillarInTheWay)
         {
-            _world.PlaceWall(new int3(4, GROUND, -4), new int3(12, GROUND + 2, 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(4, GROUND, -4), new int3(12, GROUND + 2, 4), BlockType.Stone);
 
             if (hasPillarInTheWay)
-                _world.PlaceWall(new int3(5, GROUND + 3, 0), new int3(5, GROUND + 14, 0), BlockType.Stone);
+                _world.PlaceBlocksInBox(new int3(5, GROUND + 3, 0), new int3(5, GROUND + 14, 0), BlockType.Stone);
 
             float3 start = new float3(3.5f, GROUND + HOVER + 1.5f, 0.5f);
             float3 goal = new float3(10.5f, GROUND + 3, 0.5f);
@@ -91,7 +91,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void SurfaceValley_DescendsOverTheLowerColumn()
         {
-            _world.PlaceWall(new int3(4, GROUND - 3, -4), new int3(9, GROUND - 1, 4), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(4, GROUND - 3, -4), new int3(9, GROUND - 1, 4), BlockType.Air);
             float3 start = new float3(0.5f, GROUND + HOVER, 0.5f);
             float3 goal = new float3(8.5f, GROUND - 3, 0.5f);
 
@@ -105,7 +105,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void SurfaceWater_IsFlownOverAtTheWaterTop()
         {
-            _world.PlaceWall(new int3(3, GROUND - 4, -4), new int3(9, GROUND - 1, 4), BlockType.Water);
+            _world.PlaceBlocksInBox(new int3(3, GROUND - 4, -4), new int3(9, GROUND - 1, 4), BlockType.Water);
 
             _pathfinder.Find(Query(new float3(0.5f, GROUND + HOVER, 0.5f), new float3(12.5f, GROUND, 0.5f), false), _result);
 
@@ -119,7 +119,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void SurfaceRoof_StartAndNeighbourColumnsUseTheAccessibleFloor()
         {
-            _world.PlaceWall(new int3(-3, GROUND + 3, -4), new int3(16, GROUND + 3, 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-3, GROUND + 3, -4), new int3(16, GROUND + 3, 4), BlockType.Stone);
             float3 start = new float3(0.5f, GROUND + HOVER, 0.5f);
             float3 goal = new float3(12.5f, GROUND, 0.5f);
 
@@ -134,8 +134,8 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void SurfaceRoof_WithALedgeChangesHeightBelowTheCeiling()
         {
-            _world.PlaceWall(new int3(-3, GROUND + 5, -4), new int3(16, GROUND + 5, 4), BlockType.Stone);
-            _world.PlaceWall(new int3(4, GROUND, -4), new int3(8, GROUND, 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-3, GROUND + 5, -4), new int3(16, GROUND + 5, 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(4, GROUND, -4), new int3(8, GROUND, 4), BlockType.Stone);
             float3 start = new float3(0.5f, GROUND + HOVER, 0.5f);
             float3 goal = new float3(12.5f, GROUND, 0.5f);
 
@@ -150,8 +150,8 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void SurfaceRoof_WithAWallFindsASideDetourInsideTheDefaultBudget()
         {
-            _world.PlaceWall(new int3(-3, GROUND + 5, -6), new int3(18, GROUND + 5, 6), BlockType.Stone);
-            _world.PlaceWall(new int3(4, GROUND, -2), new int3(4, GROUND + 2, 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-3, GROUND + 5, -6), new int3(18, GROUND + 5, 6), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(4, GROUND, -2), new int3(4, GROUND + 2, 2), BlockType.Stone);
             float3 start = new float3(0.5f, GROUND + HOVER, 0.5f);
             float3 goal = new float3(14.5f, GROUND, 0.5f);
 
@@ -167,9 +167,9 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void SurfaceRoof_WithATwoBlockLedgeKeepsTheLastReachableHeight()
         {
-            _world.PlaceWall(new int3(-3, GROUND + 5, -6), new int3(16, GROUND + 5, 6), BlockType.Stone);
-            _world.PlaceWall(new int3(4, GROUND, -2), new int3(4, GROUND + 2, 2), BlockType.Stone);
-            _world.PlaceWall(new int3(8, GROUND, -4), new int3(10, GROUND + 1, 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-3, GROUND + 5, -6), new int3(16, GROUND + 5, 6), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(4, GROUND, -2), new int3(4, GROUND + 2, 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(8, GROUND, -4), new int3(10, GROUND + 1, 4), BlockType.Stone);
             float3 start = new float3(0.5f, GROUND + HOVER, 0.5f);
             float3 goal = new float3(9.5f, GROUND + 2, 0.5f);
 
@@ -185,7 +185,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void SurfaceRoof_WithoutHoverRoomDoesNotInventABuriedSurfaceOrCrossTheRoof()
         {
-            _world.PlaceWall(new int3(-3, GROUND + 2, -4), new int3(16, GROUND + 2, 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-3, GROUND + 2, -4), new int3(16, GROUND + 2, 4), BlockType.Stone);
             float3 start = new float3(0.5f, GROUND + 0.25f, 0.5f);
             float3 goal = new float3(12.5f, GROUND, 0.5f);
 
@@ -241,7 +241,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void LocalAirWall_ChangesHeightOrGoesAroundWithoutCrossingBlocks()
         {
-            _world.PlaceWall(new int3(2, GROUND, -2), new int3(2, GROUND + 3, 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(2, GROUND, -2), new int3(2, GROUND + 3, 2), BlockType.Stone);
             float3 start = new float3(0.5f, GROUND + HOVER, 0.5f);
             float3 goal = new float3(4.5f, GROUND + 1f, 0.5f);
 
@@ -256,7 +256,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void LocalAirWall_OffCenterStartUsesItsActualFeetForTheWholeVolume()
         {
-            _world.PlaceWall(new int3(2, GROUND, -2), new int3(2, GROUND + 3, 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(2, GROUND, -2), new int3(2, GROUND + 3, 2), BlockType.Stone);
             float3 start = new float3(0.15f, GROUND + HOVER, 0.85f);
             float3 goal = new float3(4.5f, GROUND + 1f, 0.5f);
 
@@ -271,8 +271,8 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void LocalOneBlockGap_DoesNotFitAThreeBlockBody()
         {
-            _world.PlaceWall(new int3(3, GROUND, -8), new int3(3, GROUND + 12, 8), BlockType.Stone);
-            _world.PlaceWall(new int3(3, GROUND, 0), new int3(3, GROUND + 12, 0), BlockType.Air);
+            _world.PlaceBlocksInBox(new int3(3, GROUND, -8), new int3(3, GROUND + 12, 8), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(3, GROUND, 0), new int3(3, GROUND + 12, 0), BlockType.Air);
             PathQuery query = Query(new float3(0.5f, GROUND + HOVER, 0.5f), new float3(5.5f, GROUND + 1f, 0.5f), true);
             query.Agent.Radius = 1.4f;
 
@@ -312,7 +312,7 @@ namespace _Project.Code.Tests.Navigation
         [Test]
         public void RepeatedFlightSearch_ReturnsTheSamePositionsAndBudget()
         {
-            _world.PlaceWall(new int3(2, GROUND, -2), new int3(2, GROUND + 3, 2), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(2, GROUND, -2), new int3(2, GROUND + 3, 2), BlockType.Stone);
             PathQuery query = Query(new float3(0.5f, GROUND + HOVER, 0.5f), new float3(4.5f, GROUND + 1f, 0.5f), true);
             _pathfinder.Find(query, _result);
             PathWaypoint[] first = _result.Waypoints.ToArray();

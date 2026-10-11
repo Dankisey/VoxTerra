@@ -52,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 if (piece.Piece.IsPosed)
                     bow = piece.Instance.transform;
 
-                if (piece.Piece.FollowsBowString)
+                if (piece.Piece.IsOnBowString)
                     nock = piece.Instance.transform;
             }
 

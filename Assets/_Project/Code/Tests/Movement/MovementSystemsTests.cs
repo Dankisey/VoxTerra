@@ -399,7 +399,7 @@ namespace _Project.Code.Tests.Movement
             const int WALL_X = 2;
             const float MIN_TRAVELLED_DISTANCE = 3f;
 
-            _world.PlaceWall(new int3(WALL_X, WALL_BOTTOM, -4), new int3(WALL_X, WALL_TOP, 8), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(WALL_X, WALL_BOTTOM, -4), new int3(WALL_X, WALL_TOP, 8), BlockType.Stone);
 
             GameEntity character = _world.CreateCharacter(
                 MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER),
@@ -423,8 +423,8 @@ namespace _Project.Code.Tests.Movement
         {
             const int WALL_Z = 2;
 
-            _world.PlaceWall(new int3(-4, WALL_BOTTOM, WALL_Z), new int3(-1, WALL_TOP, WALL_Z), BlockType.Stone);
-            _world.PlaceWall(new int3(1, WALL_BOTTOM, WALL_Z), new int3(4, WALL_TOP, WALL_Z), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-4, WALL_BOTTOM, WALL_Z), new int3(-1, WALL_TOP, WALL_Z), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(1, WALL_BOTTOM, WALL_Z), new int3(4, WALL_TOP, WALL_Z), BlockType.Stone);
 
             GameEntity character = _world.CreateCharacter(
                 MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER),
@@ -444,7 +444,7 @@ namespace _Project.Code.Tests.Movement
         {
             const int WALL_Z = 2;
 
-            _world.PlaceWall(new int3(-4, WALL_BOTTOM, WALL_Z), new int3(4, WALL_TOP, WALL_Z), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-4, WALL_BOTTOM, WALL_Z), new int3(4, WALL_TOP, WALL_Z), BlockType.Stone);
 
             GameEntity character = _world.CreateCharacter(
                 MovementTestWorld.GroundPosition(BLOCK_CENTER, BLOCK_CENTER),
@@ -467,7 +467,7 @@ namespace _Project.Code.Tests.Movement
         {
             const int LEDGE_HEIGHT = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
 
-            _world.PlaceWall(new int3(0, LEDGE_HEIGHT, 0), new int3(0, LEDGE_HEIGHT, 0), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(0, LEDGE_HEIGHT, 0), new int3(0, LEDGE_HEIGHT, 0), BlockType.Stone);
 
             GameEntity character = _world.CreateCharacter(
                 new float3(BLOCK_CENTER, LEDGE_HEIGHT + 1, BLOCK_CENTER),

@@ -294,7 +294,7 @@ namespace _Project.Code.Tests.Net
             CreatePlayer();
             _sender.Players.Add(PLAYER_ID);
             _contexts.game.ReplaceSimulationTick((int)(FIRST_TICK + 15u));
-            IExecuteSystem sync = CreateSync("SendZonesToNewPlayersSystem");
+            IExecuteSystem sync = CreateSync("SendLastingCombatVisualsToNewPlayersSystem");
 
             sync.Execute();
             sync.Execute();
@@ -311,7 +311,7 @@ namespace _Project.Code.Tests.Net
         {
             CreatePlayer();
             CreateZone(MOB_ID);
-            IExecuteSystem sync = CreateSync("SendZonesToNewPlayersSystem");
+            IExecuteSystem sync = CreateSync("SendLastingCombatVisualsToNewPlayersSystem");
             sync.Execute();
             Assert.That(_sender.Snapshots, Is.Empty);
 
@@ -332,7 +332,7 @@ namespace _Project.Code.Tests.Net
             CreatePlayer();
             CreateZone(MOB_ID);
             _sender.Players.Add(PLAYER_ID);
-            IExecuteSystem sync = CreateSync("SendZonesToNewPlayersSystem");
+            IExecuteSystem sync = CreateSync("SendLastingCombatVisualsToNewPlayersSystem");
             sync.Execute();
             _sender.Players.Remove(PLAYER_ID);
             sync.Execute();
@@ -355,7 +355,7 @@ namespace _Project.Code.Tests.Net
             _contexts.game.ReplaceSimulationTick((int)EXPIRES_AT_TICK);
 
             CreateSync("SynchronizeZoneVisualsSystem").Execute();
-            CreateSync("SendZonesToNewPlayersSystem").Execute();
+            CreateSync("SendLastingCombatVisualsToNewPlayersSystem").Execute();
 
             Assert.That(_sender.Zones, Is.Empty);
             Assert.That(_sender.Snapshots, Is.Empty);
@@ -370,7 +370,7 @@ namespace _Project.Code.Tests.Net
             GameEntity projectile = CreateProjectile(MOB_ID, PREDICTION_KEY);
             projectile.AddProjectileResting(restEndsAtTick, 0u, _position, new float3(0f, 0f, 1f));
             _contexts.game.ReplaceSimulationTick((int)(EXPIRES_AT_TICK + 15u));
-            IExecuteSystem sync = CreateSync("SendZonesToNewPlayersSystem");
+            IExecuteSystem sync = CreateSync("SendLastingCombatVisualsToNewPlayersSystem");
 
             sync.Execute();
             sync.Execute();
@@ -390,7 +390,7 @@ namespace _Project.Code.Tests.Net
             GameEntity projectile = CreateProjectile(MOB_ID, PREDICTION_KEY);
             projectile.AddProjectileResting(EXPIRES_AT_TICK, 0u, _position, new float3(0f, 0f, 1f));
             _sender.CanSendRestSnapshot = false;
-            IExecuteSystem sync = CreateSync("SendZonesToNewPlayersSystem");
+            IExecuteSystem sync = CreateSync("SendLastingCombatVisualsToNewPlayersSystem");
             sync.Execute();
             _sender.CanSendRestSnapshot = true;
 
@@ -410,7 +410,7 @@ namespace _Project.Code.Tests.Net
             projectile.AddProjectileResting(EXPIRES_AT_TICK, 0u, _position, new float3(0f, 0f, 1f));
             _contexts.game.ReplaceSimulationTick((int)EXPIRES_AT_TICK);
 
-            CreateSync("SendZonesToNewPlayersSystem").Execute();
+            CreateSync("SendLastingCombatVisualsToNewPlayersSystem").Execute();
 
             Assert.That(_sender.RestSnapshots, Is.Empty);
         }

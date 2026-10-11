@@ -105,7 +105,7 @@ namespace _Project.Code.Tests.AI
             for (ushort slot = FIRST_SLOT; slot < CAMP_MOBS; slot++)
             {
                 SupportRange(scene, slot, out int3 min, out int3 max);
-                scene.World.PlaceWall(min, max);
+                scene.World.PlaceBlocksInBox(min, max);
             }
 
             GameEntity player = scene.AddPlayer(new float3(0f, MobSpawnTestWorld.FEET, 0f));

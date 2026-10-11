@@ -143,7 +143,7 @@ namespace _Project.Code.Tests.AI
             GameEntity wolf = CreateWolf(0.5f, 0.5f);
             CreatePlayer(0.5f, 8.5f);
             int beamHeight = MovementTestWorld.FLAT_SURFACE_HEIGHT + 2;
-            _world.PlaceWall(new int3(-3, beamHeight, 4), new int3(3, beamHeight, 4), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-3, beamHeight, 4), new int3(3, beamHeight, 4), BlockType.Stone);
 
             RunTicks(1);
 
@@ -560,7 +560,7 @@ namespace _Project.Code.Tests.AI
         {
             int floor = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
 
-            _world.PlaceWall(new int3(fromX, floor, z), new int3(toX, floor + 2, z), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(fromX, floor, z), new int3(toX, floor + 2, z), BlockType.Stone);
         }
 
         private void MakeInvisible(GameEntity player)

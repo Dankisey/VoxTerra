@@ -101,13 +101,16 @@ namespace _Project.Code.Tests.Combat
             flying.StartFrom(new Vector3(100f, 20f, 30f), 5f);
 
             flying.ApplyRest(rest, null, null);
-            bool hasExpiredEarly = flying.Advance(10f, null, UNTIL_TICK - 1u);
+            flying.Advance(10f, null, UNTIL_TICK - 1u);
+            bool hasExpiredEarly = flying.IsFinishedAt(UNTIL_TICK - 1u);
 
             Transform visual = VisualTransform();
             AssertPosition(visual.position, contact - Vector3.forward * TIP_OFFSET);
             AssertPosition(visual.up, Vector3.forward);
             Assert.That(hasExpiredEarly, Is.False);
-            Assert.That(flying.Advance(0.001f, null, UNTIL_TICK), Is.True);
+            flying.Advance(0.001f, null, UNTIL_TICK);
+
+            Assert.That(flying.IsFinishedAt(UNTIL_TICK), Is.True);
         }
 
         [Test]
@@ -218,7 +221,8 @@ namespace _Project.Code.Tests.Combat
             flying.ApplyRest(rest, _surface.transform, null);
             Vector3 lastPosition = VisualTransform().position;
 
-            bool hasExpired = flying.Advance(5f, null, UNTIL_TICK - 1u);
+            flying.Advance(5f, null, UNTIL_TICK - 1u);
+            bool hasExpired = flying.IsFinishedAt(UNTIL_TICK - 1u);
             flying.FollowRest(null);
 
             Assert.That(hasExpired, Is.False);
@@ -285,7 +289,11 @@ namespace _Project.Code.Tests.Combat
             float deltaTime = SimulationTime.TICK_DELTA / framesPerTick;
 
             for (int frame = 0; frame < TICKS * framesPerTick; frame++)
-                Assert.That(flying.Advance(deltaTime, world, 0u), Is.False);
+            {
+                flying.Advance(deltaTime, world, 0u);
+
+                Assert.That(flying.IsFinishedAt(0u), Is.False);
+            }
 
             // В начале следующего кадра alpha=0: показывается предыдущий полный тик.
             // Сама дуга уже на тик впереди и берёт ту же формулу, что сервер.

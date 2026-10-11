@@ -188,7 +188,7 @@ namespace _Project.Code.Tests.Movement
 
         private void PlaceCorner()
         {
-            _world.PlaceWall(new int3(-4, 11, -1), new int3(4, 16, -1), BlockType.Stone);
+            _world.PlaceBlocksInBox(new int3(-4, 11, -1), new int3(4, 16, -1), BlockType.Stone);
             _world.PlaceBlock(new int3(-1, 11, 0), BlockType.Stone);
         }
 

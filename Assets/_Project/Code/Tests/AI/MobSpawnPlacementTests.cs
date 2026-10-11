@@ -79,7 +79,7 @@ namespace _Project.Code.Tests.AI
         [Test]
         public void SeparateCeiling_DoesNotMoveCreatureThroughRoof()
         {
-            _world.PlaceWall(new int3(4, 12, 4), new int3(4, 12, 4));
+            _world.PlaceBlocksInBox(new int3(4, 12, 4), new int3(4, 12, 4));
 
             Assert.That(TryAt(new float2(4.5f, 4.5f), out _), Is.False);
         }
@@ -90,7 +90,7 @@ namespace _Project.Code.Tests.AI
             _species.ApplyBodyForAuthoring(0.4f, 0.8f);
             _species.ApplyFlightForAuthoring(3f, 2f, 4f);
             Assert.That(TryAt(new float2(4.5f, 4.5f), out _), Is.True);
-            _world.PlaceWall(new int3(4, 13, 4), new int3(4, 13, 4));
+            _world.PlaceBlocksInBox(new int3(4, 13, 4), new int3(4, 13, 4));
 
             Assert.That(TryAt(new float2(4.5f, 4.5f), out _), Is.False);
         }

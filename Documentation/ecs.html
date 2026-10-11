@@ -224,7 +224,7 @@ NetworkSyncFeature</code></pre>
       <tr><td>1</td><td><code>WriteEntityStateToTransformSystem</code></td><td>NetworkId, Position, Rotation</td><td>Transform сетевого объекта для NetworkTransform</td></tr>
       <tr><td>2</td><td><code>SynchronizeProjectileVisualsSystem</code></td><td>Projectile-entities и bow release</td><td>reliable broadcast spawn/rest/cancel косметического снаряда через CombatVisualBroadcaster</td></tr>
       <tr><td>3</td><td><code>SynchronizeZoneVisualsSystem</code></td><td>Zone-entities</td><td>появление и исчезновение зоны</td></tr>
-      <tr><td>4</td><td><code>SendZonesToNewPlayersSystem</code></td><td>живые зоны, застрявшие стрелы, новые игроки</td><td>самодостаточные снимки с остаточным сроком подключившемуся</td></tr>
+      <tr><td>4</td><td><code>SendLastingCombatVisualsToNewPlayersSystem</code></td><td>живые зоны, застрявшие стрелы, новые игроки</td><td>самодостаточные снимки с остаточным сроком подключившемуся</td></tr>
       <tr><td>5</td><td><code>SynchronizeCombatFeedbackSystem</code></td><td>подтверждённый урон и парирование</td><td>разовые сообщения косметики</td></tr>
     </tbody></table></div>
     <p>Состояние сущностей для зрителей переносит отдельный <code>EntityReplicator</code> по компонентам с <code>[Replicated]</code>. После тика он отправляет изменившиеся значения и удаления, новому зрителю — полный набор. Системы и вью читают компоненты и не вызывают репликатор. Transform передаётся отдельно через NetworkTransform — см. <a href="replication.html">доставку состояния</a>.</p>

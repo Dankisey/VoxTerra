@@ -47,7 +47,7 @@ namespace _Project.Code.Tests.Movement
         {
             int wallBottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
 
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(3, wallBottom, -3),
                 new int3(3, wallBottom + 1, 3),
                 _Project.Code.Shared.World.BlockType.Stone

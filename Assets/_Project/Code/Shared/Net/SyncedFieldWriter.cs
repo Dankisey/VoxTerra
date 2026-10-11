@@ -67,7 +67,7 @@ namespace _Project.Code.Shared.Net
             if (entity.hasCombatStats)
             {
                 CombatStatBuffer stats = entity.combatStats.Value;
-                stats.SetBase(CombatStatKind.MoveSpeed, speed);
+                stats.SetBaseIfPresent(CombatStatKind.MoveSpeed, speed);
                 entity.ReplaceCombatStats(stats);
                 entity.isCombatStatsDirty = true;
             }

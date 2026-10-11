@@ -17,7 +17,7 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Размечает кусок, если он ещё не размечен.</summary>
         /// <param name="keyByCell">Сюда ложится ключ области каждой клетки, где тело стоит.</param>
         /// <param name="sums">Сюда ложится сумма координат клеток области (xyz) и их число (w).</param>
-        public static void LabelPiece<TBlocks>(
+        public static void LabelPieceIfNew<TBlocks>(
             ref PathCellFacts<TBlocks> regionCells,
             int3 piece,
             NativeArray<int> parents,
@@ -49,7 +49,7 @@ namespace _Project.Code.Shared.Navigation
         )
             where TBlocks : struct, IBlockReader
         {
-            LabelPiece(ref regionCells, PathGraphLimits.PieceOf(cell), parents, steps, labeledPieces, keyByCell, sums);
+            LabelPieceIfNew(ref regionCells, PathGraphLimits.PieceOf(cell), parents, steps, labeledPieces, keyByCell, sums);
 
             return keyByCell.TryGetValue(cell, out key);
         }

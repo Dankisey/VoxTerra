@@ -312,7 +312,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float swingSeconds = FootStepper.SwingSecondsForPeriod(gaitPeriod, swingShare, settings);
 
             for (int leg = 0; leg < LegCount; leg++)
-                _feet[leg].SinceStep += deltaTime;
+                _feet[leg].SecondsSinceStep += deltaTime;
 
             if (isGrounded == false)
             {
@@ -554,7 +554,7 @@ namespace _Project.Code.Client.Presentation.Characters
             for (int leg = 0; leg < LegCount; leg++)
             {
                 FootMotion.Plant(ref _feet[leg], _homes[leg], bodyYaw);
-                _feet[leg].SinceStep = INITIAL_REST_SECONDS;
+                _feet[leg].SecondsSinceStep = INITIAL_REST_SECONDS;
                 _feet[leg].Pitch = 0f;
             }
 
@@ -587,7 +587,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private void UpdateGrounded(in StepFrame frame, in GroundedMotion motion)
         {
             CharacterAnimationSettings settings = frame.Settings;
-            float stoppingSpeed = settings.Legs.MinStepLength * settings.Legs.MinStepsPerSecond;
+            float stoppingSpeed = settings.Legs.MinHalfStepLength * settings.Legs.MinStepsPerSecond;
             bool isMoving = motion.BodySpeed > stoppingSpeed;
             bool wasMoving = motion.PreviousBodySpeed > stoppingSpeed;
             bool justStopped = _wasAirborne == false && isMoving == false && wasMoving;
@@ -1496,7 +1496,7 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterProportions body = frame.Pairs[pair].Body;
             float swingShare = frame.SwingShare;
             CharacterAnimationSettings settings = frame.Settings;
-            float remainingSwing = math.max(foot.SwingSeconds * (FULL_PHASE - foot.Phase) - deltaTime, 0f);
+            float remainingSwing = math.max(foot.SwingSeconds * (FULL_PHASE - foot.SwingProgress) - deltaTime, 0f);
             bool isCarriedByTurn = IsCarriedByTurn(frame.Pairs[pair]);
             quaternion turn = TurnOver(remainingSwing, frame);
             quaternion rotation = isCarriedByTurn ? math.mul(turn, frame.Rotation) : frame.Rotation;
@@ -1554,7 +1554,7 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings = frame.Settings;
             bool isOutOfReach = FootMotion.IsOutOfReach(foot, _hips[pair], frame.Rotation, body) || IsPastSidewaysRoom(leg, frame.Pairs);
             float shortestStepInterval = STEPS_PER_PERIOD / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON);
-            bool isTooSoon = isForced == false && isOutOfReach == false && foot.SinceStep < shortestStepInterval;
+            bool isTooSoon = isForced == false && isOutOfReach == false && foot.SecondsSinceStep < shortestStepInterval;
 
             if (isTooSoon)
                 return false;
@@ -1661,7 +1661,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float speed = math.length(new float3(_bodyVelocity.x, 0f, _bodyVelocity.z));
             float usable = FootStepper.UsableStepReachOf(reach, frame.Settings);
             float stanceSeconds = math.max(frame.GaitPeriod - frame.SwingSeconds, 0f);
-            float shortest = math.min(frame.Settings.Legs.MinStepLength, usable);
+            float shortest = math.min(frame.Settings.Legs.MinHalfStepLength, usable);
 
             return math.clamp(stanceSeconds * speed * EVEN_SHARE, shortest, usable);
         }

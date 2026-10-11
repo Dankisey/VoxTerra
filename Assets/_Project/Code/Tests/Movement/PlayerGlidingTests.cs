@@ -282,7 +282,7 @@ namespace _Project.Code.Tests.Movement
         [Test]
         public void FlyingIntoAWall_StaggersAndFalls()
         {
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3(WALL_X, MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -WALL_HALF_WIDTH),
                 new int3(WALL_X + 2, WALL_TOP, WALL_HALF_WIDTH),
                 BlockType.Stone
@@ -391,7 +391,7 @@ namespace _Project.Code.Tests.Movement
 
         private void PlaceUpdraft()
         {
-            _world.PlaceWall(
+            _world.PlaceBlocksInBox(
                 new int3((int)math.floor(START_X), MovementTestWorld.FLAT_SURFACE_HEIGHT + 1, -UPDRAFT_HALF_WIDTH),
                 new int3(UPDRAFT_END_X, UPDRAFT_TOP, UPDRAFT_HALF_WIDTH),
                 BlockType.Updraft
