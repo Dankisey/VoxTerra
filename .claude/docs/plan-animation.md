@@ -1,6 +1,6 @@
 # План системы поз и анимаций
 
-**Статус: схема согласована пользователем 2026-10-09 (вариант А: слои, дорожки поз, якоря, предпросмотр). Э1 реализован и принят пользователем 2026-10-11. Схема Э2 пересмотрена с пользователем 2026-10-11: сборщик кадра по приоритетам вместо снятия и восстановления слоёв ([решение](../decisions/presentation.md#сборка-кадра-гуманоида)). Э2 (а, б, в) реализован и принят пользователем 2026-10-11: у игрока все слои в сборщике, снятия и возврата костей нет. Следующий — Э3. Перед каждым этапом коротко обсуди с пользователем его объём и открытые решения этапа.** Вырос из пунктов R17–R19 [плана реворка](plan-code-rework.md); эти пункты выполняются здесь.
+**Статус: схема согласована пользователем 2026-10-09 (вариант А: слои, дорожки поз, якоря, предпросмотр). Э1 реализован и принят пользователем 2026-10-11. Схема Э2 пересмотрена с пользователем 2026-10-11: сборщик кадра по приоритетам вместо снятия и восстановления слоёв ([решение](../decisions/presentation.md#сборка-кадра-гуманоида)). Э2 (а, б, в) реализован и принят пользователем 2026-10-11: у игрока все слои в сборщике, снятия и возврата костей нет. Э3а принят 2026-10-11. Следующий — Э3б. Перед каждым этапом коротко обсуди с пользователем его объём и открытые решения этапа.** Вырос из пунктов R17–R19 [плана реворка](plan-code-rework.md); эти пункты выполняются здесь.
 
 ## Как пользоваться планом
 
@@ -23,7 +23,7 @@
 | Кадр игрока | `Code/Client/Presentation/Characters/CharacterRigDriver.cs` → `HumanoidPoseDriver.cs` | `CharacterRigDriver` (`ILateTickable`, порядок 40) собирает `HumanoidPoseInput` через `CharacterView.ReadPoseInput`, дописывает прерывание, смерть и прицел и вызывает `HumanoidPoseDriver.Drive(HumanoidPose, input)`. Состояние позы между кадрами (шагатель, слои, выборка действия, оружие, крыло, hit-stop) — `HumanoidPose`, про сеть не знает. `Drive` по очереди: сглаживание → выборка удара/лука → `Advance` посадки, лазания, плавания, планера → оружие → шагатель и тело → выбор кистей удара, второй кисти и лука → наклон от урона → покачивание головы → сборка `HumanoidPoseComposer` по `CharacterAnimationSettings.LayerOrder` (Stepper, BodyMotion, Strike, OffHand, Bow, DamageLean, Climb, Swim, Glide, StaggerSeat, StaggerHead) → тетива → крыло планера. `FitTorso` вызывает `CharacterView.Update` в отдельном LateTick 50. |
 | Кадр гоблина | `Code/Client/Presentation/Mobs/MobBowPose.cs`, `MobView.cs` | Своя копия последовательности игрока. Лук поворачивается вокруг плеча (`AimRotationOf`), голова ставится после лука, вес лука сглаживается экспонентой. Нет ударов, планера, рывка, наклона от урона, фазы удержания лука. |
 | Удары, способности | `Code/Client/Presentation/Combat/StrikeAnimation.cs` → `StrikeMotionData` → `StrikePhaseMotion` → `StrikePose` | Ассеты в `Settings/Combat/Animations/`. На фазу: поза «от/до», дуга (квадратичная Безье через середину + смещение), `Ease` (`pow`), `HoldShare`. Точки — в осях корня арматуры от ступней (X вправо, Y вверх, Z вперёд). Выборка — `StrikeMotion`, постановка — слои `StrikeLayer`, `OffHandLayer`, `BowLayer` в `Characters/Poses/`. |
-| Лук | `BowAnimation` → `BowMotionData` → `BowPhaseMotion` → `BowPose` | То же «от/до + дуга» по фазам натяжения, удержания, выпуска и отхода. `BowMotion.WithAimPitch` поворачивает кисти вокруг точки 1.125 м. |
+| Лук | `BowAnimation` → `BowMotionData` → `BowPhaseMotion` → `BowPose` | То же «от/до + дуга» по фазам натяжения, удержания, выпуска и отхода. Всю позу на линию вылета поворачивает `BowAim.AimRotationOf` вокруг плеч (`BowLayer`). |
 | Лазание, плавание, планер, посадка Stagger | `CharacterClimbPose` и его части, `CharacterSwimPose`, `CharacterGlidePose`, `CharacterStaggerPose` | Код плюс числа в `BodyAnimationSettings`. У игрока все четыре — позы поверх собранной (`IOverlayPose`, слой `OverlayPoseLayer`). Их старые `Apply`/`RestorePose` со снятием живут только для гоблина и тестов слоёв и удаляются в Э3. |
 | Ходьба | `FootPlacement` (2007 строк), `FootStepper`, `BodyMotion` | Процедурно, числа в `LegAnimationSettings` / `ArmAnimationSettings`. |
 | Тесты поз | `Code/Tests/Combat/StrikeMotionTests.cs`, `BowMotionTests.cs`, `BowLaunchOffsetMeasurementTests.cs`, `CharacterStaggerPoseTests.cs`; `Code/Tests/Characters/SwimPoseTests.cs`, `GlidePoseTests.cs`, `CharacterClimbPoseTests.cs`, `ClimbScenarioPoseTests.cs`; `Code/Tests/Creatures/MobBowIdlePresentationTests.cs`, `GoblinPresentationTests.cs` | Сквозной тест кадра — `Code/Tests/Characters/HumanoidPoseReferenceTests.cs`: 12 сценариев `HumanoidPoseScenarios` на стенде `HumanoidPoseStand` (своя `PreviewScene`, настоящая арматура, оружие, крыло) сравниваются с эталонами `Tests/Characters/PoseReferences/*.txt` с допуском 1e-4 м / 0.01°. |
@@ -86,22 +86,18 @@
 
 ### Э3. Гоблин на общем исполнителе (R19)
 
-**Сделать:**
-1. `MobView` заполняет `HumanoidPoseInput`:
-   - прицел — из `MobAimPoint`, голова — к цели, `LookPointOf`;
-   - фаза лука — из `CombatActionState` по `ActionMotionFinder`;
-   - масштаб — из арматуры.
-2. `MobBowPose` удаляется. Вместе с ним удаляются старые `Apply`/`RestorePose`/`RestoreHead` у `CharacterClimbPose`, `CharacterSwimPose`, `CharacterGlidePose`, `CharacterStaggerPose`, `StaggerHeadMotion`; их тесты переводятся на сборщик (стенд с одним нужным слоем).
-3. Записать эталоны гоблина до правки, потом сравнить.
+Решено с пользователем 2026-10-11: лук целится, как у гоблина, — вся поза поворачивается вокруг плеч точно на линию вылета по наклону и курсу; вес позы лука — как у игрока, по тикам, как у ударов. Порядок «голова до/после лука» снят сборщиком: голова всегда ставится после корпуса. Три шага, каждый — приёмка и коммит.
 
-**Открытое решение (спросить пользователя до начала):** у игрока и гоблина три разных варианта одних и тех же вещей:
-- лук: наклон вокруг точки 1.125 м у игрока или курс и наклон вокруг плеча у гоблина;
-- голова: до лука у игрока или после у гоблина;
-- вес лука: линейный спад у игрока или экспонента у гоблина.
+**Э3а. Прицел лука игрока по способу гоблина — сделан.** Принят пользователем 2026-10-11. Вход кадра несёт точку прицела лука (`HasBowAim`, `BowAimPoint`, `BowProjectile`); общие формулы — `BowAim` (точка выстрела игрока, линия вылета, поворот позы); `BowLaunchPitch` и `BowMotion.WithAimPitch` удалены, `MobBowPose` уже берёт формулы из `BowAim`. Точки позы переводятся в оси тела через `HumanoidPoseFrame.PosePoint` (множитель `ArmatureScale`: у игрока 1, у гоблина 0.72). Эталоны лука перезаписаны после проверки (до 5.75° и 7 см у кистей и лука), добавлен `BowAtPointAsideAndUp`; остальные совпали в пределах округления.
 
-Нужно выбрать один вариант для обоих. Предварительная рекомендация — вариант гоблина для поворота лука (он верен и при вертикальном прицеле) и порядок «голова после лука».
+**Э3б. Гоблин на общем исполнителе.**
+1. Записать эталоны гоблина на нынешнем `MobBowPose` (стенд гоблина: покой, натяжение и выпуск в цель вбок и вверх, отход, плавание, стена, прерывание).
+2. `MobView` заполняет `HumanoidPoseInput`: действие с фазами лука (Windup → Draw, Active → Release, Recovery) и границами фаз из состояния, точка прицела из `MobAimPoint`, взгляд — углы от головы на цель (`LookPointOf`), плавание, стена, ступень, прерывание. Оружие — `MobBowVisual` через общий `WeaponAssembler`. Выборка лука существа — в общей `ActionPoseSampler`/`ActionMotionFinder` по `DefinitionId`. Сглаживание корня тела остаётся общим путём мобов в `MobView`.
+3. `MobBowPose` удаляется.
 
-**Проверка:** `MobBowIdlePresentationTests`, `GoblinPresentationTests`, эталоны игрока без изменений; эталоны гоблина меняются только в выбранных пунктах. **[глазами]:** гоблин стреляет, отходит, плавает, лезет. После этапа гоблин умеет всё, что умеет игрок, если симуляция выдаст ему такое действие.
+**Проверка:** `MobBowIdlePresentationTests`, `GoblinPresentationTests` переведены на общий исполнитель с прежними смыслами; эталоны игрока без изменений; эталоны гоблина расходятся только в выбранных пунктах (вес лука по тикам, общая база тела) — показать пользователю. **[глазами]:** гоблин стреляет, отходит, плавает, лезет. После этапа гоблин умеет всё, что умеет игрок, если симуляция выдаст ему такое действие.
+
+**Э3в. Уборка старого пути.** Удалить старые `Apply`/`RestorePose`/`RestoreHead` у `CharacterClimbPose`, `CharacterSwimPose`, `CharacterGlidePose`, `CharacterStaggerPose`, `StaggerHeadMotion`; их тесты перевести на постановку от позы покоя (`PlaceOver`). Эталоны без изменений.
 
 ### Э4. Формат дорожки и пилот на посадке Stagger
 

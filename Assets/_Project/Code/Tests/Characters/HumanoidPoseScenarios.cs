@@ -6,6 +6,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -37,6 +38,9 @@ namespace _Project.Code.Tests.Characters
         private const float STEP_SPEED = 6f;
         private const float FULL_STAMINA = 100f;
         private const float BOW_PITCH = 0.45f;
+        private const float AIM_ASIDE = 6f;
+        private const float AIM_RISE = 5f;
+        private const float AIM_DISTANCE = 14f;
         private const int BOW_HOLD_TICKS = 20;
         private const int SETTLE_TICKS = 10;
         private const int RELEASE_TICKS = 15;
@@ -103,6 +107,7 @@ namespace _Project.Code.Tests.Characters
             new Scenario("Kick", PlayKick),
             new Scenario("BowAimedUp", (stand, recording) => PlayBow(stand, recording, BOW_PITCH)),
             new Scenario("BowAimedDown", (stand, recording) => PlayBow(stand, recording, -BOW_PITCH)),
+            new Scenario("BowAtPointAsideAndUp", PlayBowAtPointAsideAndUp),
             new Scenario("SwimInPlaceAndForward", PlaySwim),
             new Scenario("ClimbAndMantle", PlayClimbAndMantle),
             new Scenario("ClimbUnderOverhang", PlayClimbUnderOverhang),
@@ -231,6 +236,46 @@ namespace _Project.Code.Tests.Characters
                 },
                 recording
             );
+        }
+
+        /// <remarks>Лук целится в точку, а не по взгляду: поза доворачивается на линию вылета и по курсу, и по наклону.</remarks>
+        private static void PlayBowAtPointAsideAndUp(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        {
+            AbilitySlots noAbilities = default(AbilitySlots);
+            CombatActionDefinition shotAction = stand.Combat.Definitions.BowWeaponById(BOW_WEAPON_ID).Shot;
+            ProjectileDefinition arrow = ChargedShotProjectileOf(shotAction);
+            ActionScript shot = ActionScript.BowShot(stand.Combat, BOW_WEAPON_ID, BOW_HOLD_TICKS, stand.Tick + SETTLE_TICKS + 1);
+            int ticks = (int)(shot.EndTick - stand.Tick) + RELEASE_TICKS;
+            float3 chest = ProjectileLaunchPoint.AtChestOf(MovementTestWorld.GroundPosition(0.5f, 0.5f), SimulatedBody.Shape.Height);
+            float3 aimPoint = chest + new float3(AIM_ASIDE, AIM_RISE, AIM_DISTANCE);
+
+            stand.RunTicks(
+                ticks,
+                (uint tick, ref HumanoidPoseInput input) =>
+                {
+                    StandStill(tick, ref input);
+                    ArmWith(BOW_WEAPON_ID, noAbilities, ref input.Action);
+                    shot.WriteIfRunning(tick, ref input.Action);
+                    input.HasBowAim = input.Action.HasVisibleAction;
+                    input.BowAimPoint = aimPoint;
+                    input.BowProjectile = arrow;
+                },
+                recording
+            );
+        }
+
+        private static ProjectileDefinition ChargedShotProjectileOf(CombatActionDefinition shotAction)
+        {
+            foreach (ActionInstructionData instruction in shotAction.Instructions)
+            {
+                foreach (CombatEffectData effect in instruction.Effects)
+                {
+                    if (effect is ChargedShotCombatEffectData shot)
+                        return shot.Projectile;
+                }
+            }
+
+            throw new InvalidOperationException("у выстрела из лука нет заряженного снаряда");
         }
 
         private static void PlaySwim(HumanoidPoseStand stand, HumanoidPoseRecording recording)
@@ -532,7 +577,9 @@ namespace _Project.Code.Tests.Characters
             input.IsStaggered = false;
             input.IsDead = false;
             input.Action = default(HumanoidActionInput);
-            input.AimCommand = new InputCommand(tick, float2.zero, 0f, 0f, false);
+            input.HasBowAim = false;
+            input.BowAimPoint = float3.zero;
+            input.BowProjectile = null;
         }
 
         private static void Swim(Vector3 position, ref HumanoidPoseInput input)
@@ -608,16 +655,16 @@ namespace _Project.Code.Tests.Characters
                     new PlayerCombatContent(DodgeDefinition.Default)
                 );
 
-                WriteState(tick, command, ref input);
+                WriteState(tick, ref input);
             }
 
             /// <summary>Тело замерло в последнем состоянии: шаг симуляции не делается.</summary>
             public void Hold(uint tick, ref HumanoidPoseInput input)
             {
-                WriteState(tick, new InputCommand(tick, float2.zero, 0f, 0f, false), ref input);
+                WriteState(tick, ref input);
             }
 
-            private void WriteState(uint tick, InputCommand command, ref HumanoidPoseInput input)
+            private void WriteState(uint tick, ref HumanoidPoseInput input)
             {
                 StandStill(tick, ref input);
                 input.RootPosition = _state.Movement.Position;
@@ -627,7 +674,6 @@ namespace _Project.Code.Tests.Characters
                 input.StepUpDirection = _state.Movement.StepUpDirection;
                 input.Climb = _state.Climb;
                 input.Glide = _state.Glide;
-                input.AimCommand = command;
             }
         }
 

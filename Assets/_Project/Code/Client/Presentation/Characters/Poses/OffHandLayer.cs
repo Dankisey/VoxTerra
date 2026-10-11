@@ -69,7 +69,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (bone != _strikeHand)
                 return false;
 
-            Vector3 point = frame.RigTransform.TransformPoint((Vector3)_strike.Sample.OffHand);
+            Vector3 point = frame.PosePoint((Vector3)_strike.Sample.OffHand);
             Quaternion rotation = BonePlacement.TargetRotationOf(frame.Rig, bone, frame.BodyYaw, NO_PITCH);
             target = BoneTarget.Place(point, rotation, _strike.Weight);
 
@@ -98,7 +98,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (hasRest == false || restBone != bone)
                 return false;
 
-            target = BoneTarget.Move(frame.RigTransform.TransformPoint(local), BoneTarget.FULL_WEIGHT);
+            target = BoneTarget.Move(frame.PosePoint(local), BoneTarget.FULL_WEIGHT);
 
             return true;
         }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
@@ -6,6 +7,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -261,12 +263,13 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Вход кадра позы из сети: у владельца — предсказанное, у зрителя — зеркало сервера.</summary>
-        /// <remarks>Прерывание, смерть и прицел дописывает тот, кто ведёт кадр: вью их не знает.</remarks>
-        public HumanoidPoseInput ReadPoseInput(in HumanoidPoseClock clock)
+        /// <remarks>Прерывание и смерть дописывает тот, кто ведёт кадр: вью их не знает.</remarks>
+        /// <param name="combatContent">Числа прицела от сервера: без них лук смотрит по взгляду.</param>
+        public HumanoidPoseInput ReadPoseInput(in HumanoidPoseClock clock, IWorld world, CombatContentState combatContent)
         {
             Transform root = _bridge.transform;
 
-            return new HumanoidPoseInput
+            HumanoidPoseInput input = new HumanoidPoseInput
             {
                 Clock = clock,
                 Action = ReadActionInput(clock.Tick),
@@ -279,9 +282,12 @@ namespace _Project.Code.Client.Presentation.Characters
                 StepUpDirection = StepUpDirection,
                 Climb = Climb,
                 Glide = Glide,
-                Shape = Shape,
-                AimCommand = AimCommand()
+                Shape = Shape
             };
+
+            input.HasBowAim = TryReadBowAim(world, combatContent, input.Action, out input.BowAimPoint, out input.BowProjectile);
+
+            return input;
         }
 
         public void Update(uint tick)
@@ -372,6 +378,26 @@ namespace _Project.Code.Client.Presentation.Characters
             float2 look = Look;
 
             return new InputCommand(0u, float2.zero, look.x, look.y, false);
+        }
+
+        private bool TryReadBowAim(
+            IWorld world,
+            CombatContentState combatContent,
+            in HumanoidActionInput action,
+            out float3 point,
+            out ProjectileDefinition projectile
+        )
+        {
+            point = float3.zero;
+            projectile = null;
+
+            bool isShooting = action.State.ActionId == (ushort)CombatActionId.Bow;
+            BowWeaponDefinition bow = isShooting ? _combatCatalog.Definitions.BowWeaponById(action.EquippedWeaponId) : null;
+
+            if (combatContent.IsValidated == false || bow == null)
+                return false;
+
+            return BowAim.TryGetShotPoint(world, combatContent.Aim, bow.Shot, action.State, FeetPosition, AimCommand(), out point, out projectile);
         }
 
         private bool IsShootingBow()

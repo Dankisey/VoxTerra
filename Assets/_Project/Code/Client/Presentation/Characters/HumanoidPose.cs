@@ -35,8 +35,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private ushort _appliedWeaponId;
         private bool _hasAppliedWeapon;
         private float _aimStance;
-        private float _bowPitch;
-        private bool _hasBowPitch;
 
         public HumanoidPose(
             CreatureRigView rig,
@@ -58,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Characters
             BodyMotionLayer = new BodyMotionLayer(this, settings);
             StrikeLayer = new StrikeLayer(this);
             OffHandLayer = new OffHandLayer(this, StrikeLayer);
-            BowLayer = new BowLayer(this);
+            BowLayer = new BowLayer(this, settings);
             DamageLeanLayer = new DamageLeanLayer(_hitReaction);
             ClimbLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Climb, ClimbPose);
             SwimLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Swim, SwimPose);
@@ -224,24 +222,6 @@ namespace _Project.Code.Client.Presentation.Characters
             return _aimStance;
         }
 
-        public float AdvanceBowPitch(IWorld world, in HumanoidPoseInput input)
-        {
-            float targetPitch = BowPitchTarget(world, input);
-
-            _bowPitch = _hasBowPitch
-                ? FootStepper.SmoothedScalar(_bowPitch, targetPitch, input.Clock.DeltaTime, _settings.Pose.BowPitchTimeConstant)
-                : targetPitch;
-            _hasBowPitch = true;
-
-            return _bowPitch;
-        }
-
-        /// <summary>Лук опущен: следующее натяжение начнётся с нового наклона, а не догонит старый.</summary>
-        public void StopBowPitch()
-        {
-            _hasBowPitch = false;
-        }
-
         public void ApplyBowPose(Vector3 stringHandPosition, Vector3 aimDirection)
         {
             _weapon?.ApplyBowPose(stringHandPosition, aimDirection);
@@ -355,34 +335,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "слой без объекта")
             };
-        }
-
-        /// <remarks>Доигрывая отпущенный выстрел после конца действия, лук держит последний наклон.</remarks>
-        private float BowPitchTarget(IWorld world, in HumanoidPoseInput input)
-        {
-            CombatActionState action = input.Action.State;
-            bool isShooting = action.ActionId == (ushort)CombatActionId.Bow;
-
-            if (isShooting == false)
-                return _hasBowPitch ? _bowPitch : input.Look.y;
-
-            BowWeaponDefinition bow = _combatCatalog.Definitions.BowWeaponById(input.Action.EquippedWeaponId);
-
-            if (input.HasAim == false || bow == null)
-                return input.Look.y;
-
-            bool isLaunchKnown = BowLaunchPitch.TryOf(
-                world,
-                input.Aim,
-                bow.Shot,
-                action,
-                _rig.transform.position,
-                input.Shape.Height,
-                input.AimCommand,
-                out float launchPitch
-            );
-
-            return isLaunchKnown ? launchPitch : input.Look.y;
         }
 
         /// <remarks>

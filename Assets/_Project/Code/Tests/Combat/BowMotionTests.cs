@@ -74,41 +74,6 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void WithAimPitch_Zero_KeepsThePose()
-        {
-            BowSample sample = new BowSample(
-                new float3(0f, 1.2f, 0.6f), new float3(0.4f, 1.05f, 0.1f), math.up(), 0f, 0f, 0f, 0f
-            );
-
-            BowSample aimed = BowMotion.WithAimPitch(sample, 0f, SCALE);
-
-            Assert.That(math.distance(aimed.BowHand, sample.BowHand), Is.LessThan(1e-5f));
-        }
-
-        /// <remarks>Положительный наклон смотрит вниз: ошибка знака целит лук в противоположную от прицела сторону.</remarks>
-        [Test]
-        public void WithAimPitch_LookingDown_LowersTheBowHand()
-        {
-            BowSample sample = new BowSample(
-                new float3(0f, BowMotion.AIM_PIVOT_HEIGHT, 0.6f), float3.zero, math.up(), 0f, 0f, 0f, 0f
-            );
-
-            BowSample aimed = BowMotion.WithAimPitch(sample, math.radians(30f), SCALE);
-
-            Assert.That(aimed.BowHand.y, Is.LessThan(sample.BowHand.y));
-
-            // Поза поворачивается целиком, поэтому у лука, целящего вниз, верх уходит вперёд.
-            Assert.That(aimed.BowUp.z, Is.GreaterThan(0f), "ось лука не наклонилась вслед за взглядом");
-            float3 pivot = new float3(0f, BowMotion.AIM_PIVOT_HEIGHT * SCALE, 0f);
-            float3 expectedNock = pivot
-                + math.mul(quaternion.RotateX(math.radians(30f)), BowMotion.ArrowNock(sample) - pivot);
-
-            Assert.That(math.distance(BowMotion.ArrowNock(aimed), expectedNock), Is.LessThan(1e-4f),
-                "хвост стрелы и тянущая кисть не повернулись вслед за взглядом"
-            );
-        }
-
-        [Test]
         public void ArrowNock_PutsArrowThroughTheMiddleOfTheBow()
         {
             BowSample sample = new BowSample(

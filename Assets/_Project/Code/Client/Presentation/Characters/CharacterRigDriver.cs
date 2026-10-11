@@ -17,6 +17,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly GameContext _game;
         private readonly NetworkManager _network;
         private readonly CombatContentState _combatContent;
+        private readonly IWorld _world;
         private readonly HumanoidPoseDriver _poseDriver;
 
         public CharacterRigDriver(
@@ -32,6 +33,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _game = contexts.game;
             _network = network;
             _combatContent = combatContent;
+            _world = world;
             _poseDriver = new HumanoidPoseDriver(world, settings);
         }
 
@@ -53,11 +55,9 @@ namespace _Project.Code.Client.Presentation.Characters
             if (character.ExistsInScene == false)
                 return;
 
-            HumanoidPoseInput input = character.ReadPoseInput(clock);
+            HumanoidPoseInput input = character.ReadPoseInput(clock, _world, _combatContent);
             GameEntity entity = _game.GetEntityWithNetworkId(character.NetworkId);
             input.IsStaggered = StaggerPresentationRules.IsActiveAt(character, entity, clock.Tick, out input.IsDead);
-            input.HasAim = _combatContent.IsValidated;
-            input.Aim = _combatContent.Aim;
 
             _poseDriver.Drive(character.Pose, input);
         }

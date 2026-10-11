@@ -190,30 +190,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             return head != null && world.GetBlock((int3)math.floor((float3)head.position)) == BlockType.Water;
         }
 
-        /// <summary>Наклон того же вылета, которым сервер выпускает снаряд: со стороны лука прямо в точку прицела.</summary>
-        public static float LaunchPitch(IWorld world, float3 feet, float height, float3 aimPoint, float3 forward, ProjectileDefinition projectile)
-        {
-            float3 direction = LaunchDirection(world, feet, height, aimPoint, forward, projectile);
-
-            return -math.atan2(direction.y, math.max(math.length(direction.xz), MIN_HORIZONTAL_SPEED));
-        }
-
-        private static float3 LaunchDirection(IWorld world, float3 feet, float height, float3 aimPoint, float3 forward, ProjectileDefinition projectile)
-        {
-            float3 chest = ProjectileLaunchPoint.AtChestOf(feet, height);
-            float3 direction = aimPoint - chest;
-
-            if (math.lengthsq(direction) < MIN_DIRECTION_SQUARED)
-                direction = forward;
-
-            if (projectile == null)
-                return direction;
-
-            ProjectileLaunch launch = ProjectileLaunch.FromBody(world, projectile, feet, height, aimPoint, direction, projectile.Speed);
-
-            return launch.Velocity;
-        }
-
         private void UpdateBow(
             in BowSample sample,
             bool hasBow,
@@ -241,9 +217,9 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
 
             Transform root = _body.Rig.transform;
-            float3 direction = LaunchDirection(world, root.position, bodyHeight, aimPoint, root.forward, projectile);
-            float pitch = -math.atan2(direction.y, math.max(math.length(direction.xz), MIN_HORIZONTAL_SPEED));
-            float yaw = math.atan2(direction.x, direction.z);
+            float3 direction = BowAim.LaunchDirectionOf(world, root.position, bodyHeight, aimPoint, root.forward, projectile);
+            float pitch = BowAim.PitchOf(direction);
+            float yaw = BowAim.YawOf(direction);
             _bowPitch = _hasPitch && isReleased == false
                 ? FootStepper.SmoothedScalar(_bowPitch, pitch, deltaTime, settings.Pose.BowPitchTimeConstant)
                 : pitch;
@@ -339,7 +315,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 return;
 
             Transform hand = rig.BoneOf(handBone);
-            Quaternion aimRotation = AimRotationOf(_lastBow, _bowYaw, _bowPitch);
+            Quaternion aimRotation = BowAim.AimRotationOf(_lastBow, _bowYaw, _bowPitch);
             Quaternion aimTurn = aimRotation * Quaternion.Inverse(root.rotation);
             Vector3 shoulder = root.TransformPoint(new Vector3(0f, _sizes.ShoulderHeight, 0f));
             Vector3 bowHand = shoulder + aimTurn * (root.TransformPoint((Vector3)_lastBow.BowHand) - shoulder);
@@ -354,18 +330,6 @@ namespace _Project.Code.Client.Presentation.Mobs
             Quaternion stringRotation = Quaternion.LookRotation(aim, up) * rig.RestRotationOf(stringBone);
             BoneBlender.MoveTowards(stringHand, nock, stringRotation, _bowWeight);
             _weapon.ApplyBowPose(stringHand.position, aim);
-        }
-
-        /// <summary>Общая поза кистей и лука доворачивается точно на направление серверного вылета.</summary>
-        /// <remarks>Поворот ненаклонённой позы сохраняет плоскость лука даже при вертикальном прицеле.</remarks>
-        public static Quaternion AimRotationOf(in BowSample sample, float yaw, float pitch)
-        {
-            Quaternion yawRotation = Quaternion.AngleAxis(math.degrees(yaw), Vector3.up);
-            Quaternion launchRotation = yawRotation * Quaternion.AngleAxis(math.degrees(pitch), Vector3.right);
-            Vector3 wanted = launchRotation * Vector3.forward;
-            Vector3 authored = yawRotation * (Vector3)BowMotion.AimDirection(sample);
-
-            return Quaternion.FromToRotation(authored, wanted) * yawRotation;
         }
 
         private void TurnTorso(CreatureBone bone, float yaw, float share)

@@ -1,6 +1,5 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
-using _Project.Code.Shared.Net;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -36,13 +35,14 @@ namespace _Project.Code.Client.Presentation.Characters
         public bool IsStaggered;
         public bool IsDead;
 
-        /// <summary>Пришли ли от сервера числа прицела. Без них лук смотрит по взгляду.</summary>
-        public bool HasAim;
+        /// <summary>Есть ли точка, в которую уйдёт выстрел из лука. Без неё лук смотрит по взгляду.</summary>
+        public bool HasBowAim;
 
-        public CombatAimParams Aim;
+        /// <summary>Точка выстрела в мире: у игрока — из его команды, у существа — от сервера.</summary>
+        public float3 BowAimPoint;
 
-        /// <summary>Команда, по которой целится лук; зрителю её заменяет луч взгляда.</summary>
-        public InputCommand AimCommand;
+        /// <summary>Снаряд выстрела: от него зависит сторона лука, из которой выходит стрела.</summary>
+        public ProjectileDefinition BowProjectile;
 
         public bool IsSteppingUp => math.lengthsq(StepUpDirection) > 0f;
 

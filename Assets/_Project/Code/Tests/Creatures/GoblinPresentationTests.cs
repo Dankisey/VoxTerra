@@ -112,7 +112,7 @@ namespace _Project.Code.Tests.Creatures
             const float DISTANCE = 14f;
             float3 point = new float3(0f, targetHeight, DISTANCE);
             EmptyWorld world = new EmptyWorld();
-            float pitch = MobBowPose.LaunchPitch(world, float3.zero, HEIGHT, point, math.forward(), _arrow);
+            float pitch = BowAim.PitchOf(BowAim.LaunchDirectionOf(world, float3.zero, HEIGHT, point, math.forward(), _arrow));
             float3 chest = ProjectileLaunchPoint.AtChestOf(float3.zero, HEIGHT);
             ProjectileLaunch launch = ProjectileLaunch.FromBody(world, _arrow, float3.zero, HEIGHT, point, point - chest, _arrow.Speed);
             float wanted = -math.atan2(launch.Velocity.y, math.length(launch.Velocity.xz));
@@ -133,7 +133,7 @@ namespace _Project.Code.Tests.Creatures
                 sample.BowUp, sample.BowRoll, sample.Lean, sample.Twist, sample.HeadPitch);
             float yaw = math.radians(yawDegrees);
             float pitch = math.radians(pitchDegrees);
-            Quaternion rotation = MobBowPose.AimRotationOf(scaled, yaw, pitch);
+            Quaternion rotation = BowAim.AimRotationOf(scaled, yaw, pitch);
             Vector3 expected = (Quaternion)math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch)) * Vector3.forward;
             Vector3 actual = rotation * (Vector3)BowMotion.AimDirection(scaled);
             Vector3 up = rotation * (Vector3)scaled.BowUp;

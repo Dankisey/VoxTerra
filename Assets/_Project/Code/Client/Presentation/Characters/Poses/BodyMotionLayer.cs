@@ -24,14 +24,16 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.BodyMotion;
 
-        public void Advance(in HumanoidPoseInput input, Transform rigTransform, in CharacterProportions body)
+        /// <param name="headTurnOffset">Насколько курс, от которого голова смотрит, повёрнут от курса тела.</param>
+        public void Advance(in HumanoidPoseInput input, Transform rigTransform, in CharacterProportions body, float headTurnOffset)
         {
             FootPlacement feet = _pose.Feet;
+            float2 look = new float2(input.Look.x - headTurnOffset, input.Look.y);
 
             _pose.Body.Update(
                 rigTransform.position,
                 rigTransform.rotation,
-                input.Look,
+                look,
                 input.Action.IsCombatMode,
                 feet.BodyVelocity,
                 feet.GaitPhase,
@@ -99,7 +101,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             bool hasGuard = _pose.TryGetGuard(out Vector3 guardLocal, out CreatureBone holdingBone);
 
             if (hasGuard && holdingBone == bone)
-                point = frame.RigTransform.TransformPoint(guardLocal);
+                point = frame.PosePoint(guardLocal);
 
             Quaternion rotation = BonePlacement.TargetRotationOf(frame.Rig, bone, frame.BodyYaw, NO_PITCH);
 
@@ -112,7 +114,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private BoneTarget HeadTarget(in HumanoidPoseFrame frame)
         {
             BodyMotion body = _pose.Body;
-            float yaw = frame.BodyYaw + body.HeadYaw;
+            float yaw = frame.HeadBaseYaw + body.HeadYaw;
             float pitch = body.HeadPitch + frame.HeadPitchOffset;
             quaternion orientation = math.mul(quaternion.RotateY(yaw), quaternion.RotateX(pitch));
             Quaternion rotation = math.mul(orientation, frame.Rig.RestRotationOf(CreatureBone.Head));

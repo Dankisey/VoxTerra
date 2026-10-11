@@ -5,12 +5,9 @@ using Unity.Mathematics;
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>Чистые функции без Unity-объектов.</summary>
-    /// <remarks>Поза авторится горизонтальной: <see cref="WithAimPitch"/> доворачивает её вокруг плеч на наклон выстрела.</remarks>
+    /// <remarks>Поза авторится горизонтальной: на линию выстрела её доворачивает <see cref="BowAim.AimRotationOf"/>.</remarks>
     public static class BowMotion
     {
-        /// <summary>Уровень плеч арматуры.</summary>
-        public const float AIM_PIVOT_HEIGHT = 1.125f;
-
         /// <summary>Ближе этого кисти считаются сомкнутыми, и лук смотрит вперёд.</summary>
         private const float LOOSE_STRING_LENGTH = 0.2f;
 
@@ -19,7 +16,6 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private const float MIN_DIRECTION_LENGTH = 1e-8f;
         private const float MIN_AXIS_LENGTH = 1e-4f;
-        private const float MIN_AIM_PITCH = 1e-4f;
 
         private static readonly float3 Ahead = new float3(0f, 0f, 1f);
 
@@ -67,27 +63,6 @@ namespace _Project.Code.Client.Presentation.Characters
                 math.lerp(phase.From.LeanDegrees, phase.To.LeanDegrees, s),
                 math.lerp(phase.From.TwistDegrees, phase.To.TwistDegrees, s),
                 math.lerp(phase.From.HeadPitchDegrees, phase.To.HeadPitchDegrees, s)
-            );
-        }
-
-        /// <param name="pitch">Наклон выстрела в радианах: положительный смотрит вниз.</param>
-        /// <param name="scale">Масштаб персонажа: у мелкого и плечи ниже.</param>
-        public static BowSample WithAimPitch(in BowSample sample, float pitch, float scale)
-        {
-            if (math.abs(pitch) < MIN_AIM_PITCH)
-                return sample;
-
-            float3 pivot = new float3(0f, AIM_PIVOT_HEIGHT * scale, 0f);
-            quaternion rotation = quaternion.RotateX(pitch);
-
-            return new BowSample(
-                pivot + math.mul(rotation, sample.BowHand - pivot),
-                pivot + math.mul(rotation, sample.StringHand - pivot),
-                math.mul(rotation, sample.BowUp),
-                sample.BowRoll,
-                sample.Lean,
-                sample.Twist,
-                sample.HeadPitch
             );
         }
 

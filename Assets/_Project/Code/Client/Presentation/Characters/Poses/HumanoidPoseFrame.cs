@@ -13,6 +13,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             in CharacterProportions body,
             float stanceYaw,
             float headPitchOffset,
+            float headBaseYaw,
             IWorld world,
             CharacterAnimationSettings settings
         )
@@ -22,6 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Body = body;
             StanceYaw = stanceYaw;
             HeadPitchOffset = headPitchOffset;
+            HeadBaseYaw = headBaseYaw;
             World = world;
             Settings = settings;
         }
@@ -38,6 +40,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         /// <summary>Встречный наклон головы из позы действия: держит её горизонтально, когда корпус складывается.</summary>
         public float HeadPitchOffset { get; }
 
+        /// <summary>Курс, от которого голова отсчитывает поворот к взгляду: с луком — курс прицела, иначе курс тела.</summary>
+        public float HeadBaseYaw { get; }
+
         /// <summary>Воксели, по которым слои ищут опоры.</summary>
         public IWorld World { get; }
 
@@ -47,5 +52,14 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public Transform RigTransform => Rig.transform;
 
         public float BodyYaw => MovementStep.YawOf(Rig.transform.rotation);
+
+        /// <summary>Во сколько раз арматура меньше трансформа тела: у гоблина масштаб внутри арматуры, у игрока — в трансформе.</summary>
+        public float ArmatureScale => Body.Scale / Rig.transform.lossyScale.y;
+
+        /// <summary>Точка позы, заданная для обычного роста в осях тела от ступней, в мире.</summary>
+        public Vector3 PosePoint(Vector3 authored)
+        {
+            return Rig.transform.TransformPoint(authored * ArmatureScale);
+        }
     }
 }

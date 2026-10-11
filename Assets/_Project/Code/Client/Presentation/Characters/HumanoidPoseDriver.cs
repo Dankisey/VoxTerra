@@ -1,5 +1,6 @@
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
@@ -54,7 +55,7 @@ namespace _Project.Code.Client.Presentation.Characters
             BowLayer bow = pose.BowLayer;
 
             strike.SampleAt(input.Action, clock.Tick, clock.Alpha);
-            bow.SampleAt(input, strike.HasStrike, body, _world);
+            bow.SampleAt(input, strike.HasStrike, rigTransform, _world);
 
             float actionWeight = input.Action.IsDodging ? PROCEDURAL : math.max(strike.Weight, bow.Weight);
 
@@ -77,7 +78,9 @@ namespace _Project.Code.Client.Presentation.Characters
             Quaternion stanceRotation = rigTransform.rotation * Quaternion.Euler(0f, math.degrees(stanceYaw), 0f);
 
             pose.StepperLayer.Advance(input, rigTransform.position, stanceRotation, body, _world);
-            pose.BodyMotionLayer.Advance(input, rigTransform, body);
+            float bodyYaw = MovementStep.YawOf(rigTransform.rotation);
+            float headBaseYaw = bow.HeadBaseYawOf(bodyYaw);
+            pose.BodyMotionLayer.Advance(input, rigTransform, body, headBaseYaw - bodyYaw);
             strike.ChooseHand(input.Action);
             pose.OffHandLayer.ChooseHold(input.Action);
             bow.ChooseHands(rigTransform);
@@ -87,7 +90,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 pose.HeadStagger.Advance(input.IsStaggered, deltaTime, _settings.Body.HeadStagger);
 
             float headPitchOffset = strike.HasStrike ? strike.HeadPitch : bow.HeadPitch;
-            HumanoidPoseFrame frame = new HumanoidPoseFrame(input, rig, body, stanceYaw, headPitchOffset, _world, _settings);
+            HumanoidPoseFrame frame = new HumanoidPoseFrame(input, rig, body, stanceYaw, headPitchOffset, headBaseYaw, _world, _settings);
 
             _composer.Compose(pose.Layers, frame, pose.FirstHand);
             bow.FitStringToHand(rig);

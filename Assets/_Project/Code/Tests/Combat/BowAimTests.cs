@@ -10,7 +10,7 @@ using UnityEngine;
 namespace _Project.Code.Tests.Combat
 {
     [TestFixture]
-    public sealed class BowLaunchPitchTests
+    public sealed class BowAimTests
     {
         private const float HEIGHT = 1.9375f;
         private const float WALL_DISTANCE = 8f;
@@ -44,16 +44,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void OpenSkyShot_KeepsTheBowAlongTheLook()
         {
-            bool isFound = BowLaunchPitch.TryOf(
-                new WallWorld(float.MaxValue),
-                _catalog.Aim,
-                _shotAction,
-                Drawing(),
-                float3.zero,
-                HEIGHT,
-                LevelLook(),
-                out float pitch
-            );
+            bool isFound = TryGetShotPitch(new WallWorld(float.MaxValue), Drawing(), out float pitch);
 
             Assert.That(isFound, Is.True);
             Assert.That(math.abs(math.degrees(pitch)), Is.LessThan(OPEN_SKY_MAX_PARALLAX_DEGREES), "без поправки на дальность стрела уходит по взгляду");
@@ -64,7 +55,7 @@ namespace _Project.Code.Tests.Combat
         {
             WallWorld world = new WallWorld(WALL_DISTANCE);
 
-            BowLaunchPitch.TryOf(world, _catalog.Aim, _shotAction, Drawing(), float3.zero, HEIGHT, LevelLook(), out float pitch);
+            TryGetShotPitch(world, Drawing(), out float pitch);
 
             Assert.That(pitch, Is.EqualTo(LaunchPitch(world, FULL_CHARGE)).Within(TOLERANCE));
         }
@@ -77,12 +68,27 @@ namespace _Project.Code.Tests.Combat
             released.PhaseIndex = (byte)CombatActionPhase.Release;
             released.ReleasedAtTick = (uint)_draw.MinChargeTicks;
 
-            BowLaunchPitch.TryOf(world, _catalog.Aim, _shotAction, released, float3.zero, HEIGHT, LevelLook(), out float pitch);
+            TryGetShotPitch(world, released, out float pitch);
 
             float weakestPitch = LaunchPitch(world, NO_CHARGE);
 
             // Без поправки на дальность заряд меняет только скорость, а не наклон.
             Assert.That(pitch, Is.EqualTo(weakestPitch).Within(TOLERANCE));
+        }
+
+        /// <summary>Наклон позы лука: точка выстрела этой командой и линия вылета в неё со стороны лука.</summary>
+        private bool TryGetShotPitch(IWorld world, CombatActionState action, out float pitch)
+        {
+            pitch = 0f;
+            bool hasPoint = BowAim.TryGetShotPoint(world, _catalog.Aim, _shotAction, action, float3.zero, LevelLook(), out float3 point, out ProjectileDefinition projectile);
+
+            if (hasPoint == false)
+                return false;
+
+            float3 direction = BowAim.LaunchDirectionOf(world, float3.zero, HEIGHT, point, math.forward(), projectile);
+            pitch = BowAim.PitchOf(direction);
+
+            return true;
         }
 
         private float LaunchPitch(IWorld world, float charge)

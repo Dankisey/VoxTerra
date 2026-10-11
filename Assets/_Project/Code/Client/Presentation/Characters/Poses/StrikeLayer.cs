@@ -87,7 +87,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private BoneTarget HandTarget(in HumanoidPoseFrame frame)
         {
             Transform rigTransform = frame.RigTransform;
-            Vector3 position = rigTransform.TransformPoint((Vector3)_sample.Hand);
+            Vector3 position = frame.PosePoint((Vector3)_sample.Hand);
             Quaternion weapon = _holdsWeapon
                 ? rigTransform.rotation * (Quaternion)StrikeMotion.WeaponRotation(_sample)
                 : rigTransform.rotation;
@@ -110,7 +110,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             FootPlacement feet = _pose.Feet;
             float3 driven = FootStepper.WithinJointReach(
-                frame.RigTransform.TransformPoint((Vector3)_sample.Foot),
+                frame.PosePoint((Vector3)_sample.Foot),
                 feet.Hip,
                 frame.Body.LegReach
             );
