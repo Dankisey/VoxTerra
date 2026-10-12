@@ -10,9 +10,6 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("Pose of the strike: one track phase per action phase — windup, active, recovery, finish.")]
         [SerializeField] private PoseTrack _track;
 
-        [Tooltip("Old movement data, kept only to move it into the track. Not read by the game.")]
-        [SerializeField] private StrikeMotionData _motion = new StrikeMotionData();
-
         [Tooltip("Whether this strike draws the weapon out of its sheath. A property of the strike, not of the weapon: only the first strike of the katana combo draws.")]
         [SerializeField] private bool _drawsFromSheath;
 
@@ -23,9 +20,6 @@ namespace _Project.Code.Client.Presentation.Combat
         [SerializeField] private bool _sheathesOnFinish;
 
         public PoseTrack Track => _track;
-
-        /// <summary>Прежний формат движения: из него переносится дорожка.</summary>
-        public StrikeMotionData Motion => _motion;
 
         public override bool HasMotion => _track != null;
         public bool DrawsFromSheath => _drawsFromSheath;

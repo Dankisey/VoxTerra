@@ -1,10 +1,8 @@
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
 using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Чистые функции без Unity-объектов.</summary>
+    /// <summary>Геометрия лука в позе: куда он смотрит, как повёрнут и где нок стрелы.</summary>
     /// <remarks>Поза авторится горизонтальной: на линию выстрела её доворачивает <see cref="BowAim.AimRotationOf"/>.</remarks>
     public static class BowMotion
     {
@@ -15,56 +13,8 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float FULL_DRAW_LENGTH = 0.5f;
 
         private const float MIN_DIRECTION_LENGTH = 1e-8f;
-        private const float MIN_AXIS_LENGTH = 1e-4f;
 
         private static readonly float3 Ahead = new float3(0f, 0f, 1f);
-
-        public static BowSample Evaluate(BowMotionData motion, CombatActionPhase phase, float t)
-        {
-            return EvaluatePhase(PhaseOf(motion, phase), t);
-        }
-
-        /// <summary>Неизвестная фаза считается отходом.</summary>
-        public static BowPhaseMotion PhaseOf(BowMotionData motion, CombatActionPhase phase)
-        {
-            if (motion == null)
-                return null;
-
-            switch (phase)
-            {
-                case CombatActionPhase.Draw:
-                    return motion.Draw;
-
-                case CombatActionPhase.Hold:
-                    return motion.Hold;
-
-                case CombatActionPhase.Release:
-                    return motion.Release;
-
-                default:
-                    return motion.Recovery;
-            }
-        }
-
-        public static BowSample EvaluatePhase(BowPhaseMotion phase, float t)
-        {
-            if (phase == null)
-                return new BowSample(float3.zero, float3.zero, math.up(), 0f, 0f, 0f, 0f);
-
-            float s = MotionCurve.Eased(math.saturate(t), phase.Ease);
-            float3 bowUp = math.lerp((float3)phase.From.BowUp, (float3)phase.To.BowUp, s);
-            float length = math.length(bowUp);
-
-            return new BowSample(
-                MotionCurve.Arc(phase.From.BowHand, phase.To.BowHand, phase.BowHandArc, s),
-                MotionCurve.Arc(phase.From.StringHand, phase.To.StringHand, phase.StringHandArc, s),
-                length < MIN_AXIS_LENGTH ? math.up() : bowUp / length,
-                math.lerp(phase.From.BowRollDegrees, phase.To.BowRollDegrees, s),
-                math.lerp(phase.From.LeanDegrees, phase.To.LeanDegrees, s),
-                math.lerp(phase.From.TwistDegrees, phase.To.TwistDegrees, s),
-                math.lerp(phase.From.HeadPitchDegrees, phase.To.HeadPitchDegrees, s)
-            );
-        }
 
         /// <summary>Куда смотрит плоскость лука: чем сильнее натянута тетива, тем сильнее он довёрнут на тянущую кисть.</summary>
         /// <remarks>

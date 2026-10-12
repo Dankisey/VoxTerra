@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
 using NUnit.Framework;
@@ -34,43 +35,27 @@ namespace _Project.Code.Tests.Combat
         };
 
         [Test]
-        public void EvaluatePhase_StartsAtFromAndEndsAtTo()
+        public void TrackPhase_GivesEveryBowPhaseItsOwnPhase()
         {
-            BowPose from = new BowPose(new Vector3(0f, 1.1f, 0.5f), new Vector3(0.2f, 1.1f, 0.4f), Vector3.up);
-            BowPose to = new BowPose(new Vector3(0f, 1.2f, 0.6f), new Vector3(0.5f, 1f, 0.1f), Vector3.up);
-            BowPhaseMotion phase = new BowPhaseMotion(from, to);
+            int[] phases =
+            {
+                ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Draw),
+                ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Hold),
+                ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Release),
+                ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Recovery)
+            };
 
-            BowSample start = BowMotion.EvaluatePhase(phase, 0f);
-            BowSample end = BowMotion.EvaluatePhase(phase, 1f);
-
-            Assert.That(math.distance(start.BowHand, (float3)from.BowHand), Is.LessThan(1e-4f));
-            Assert.That(math.distance(start.StringHand, (float3)from.StringHand), Is.LessThan(1e-4f));
-            Assert.That(math.distance(end.BowHand, (float3)to.BowHand), Is.LessThan(1e-4f));
-            Assert.That(math.distance(end.StringHand, (float3)to.StringHand), Is.LessThan(1e-4f));
-        }
-
-        [Test]
-        public void PhaseOf_GivesEveryBowPhaseItsOwnMotion()
-        {
-            BowMotionData motion = new BowMotionData(
-                new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion()
-            );
-
-            Assert.That(BowMotion.PhaseOf(motion, CombatActionPhase.Draw), Is.SameAs(motion.Draw));
-            Assert.That(BowMotion.PhaseOf(motion, CombatActionPhase.Hold), Is.SameAs(motion.Hold));
-            Assert.That(BowMotion.PhaseOf(motion, CombatActionPhase.Release), Is.SameAs(motion.Release));
-            Assert.That(BowMotion.PhaseOf(motion, CombatActionPhase.Recovery), Is.SameAs(motion.Recovery));
+            Assert.That(phases, Is.Unique);
         }
 
         /// <remarks>Иначе поза стала бы нулевой в центре персонажа.</remarks>
         [Test]
-        public void PhaseOf_UnknownPhase_FallsBackToRecovery()
+        public void TrackPhase_UnknownPhase_FallsBackToRecovery()
         {
-            BowMotionData motion = new BowMotionData(
-                new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion(), new BowPhaseMotion()
+            Assert.That(
+                ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Windup),
+                Is.EqualTo(ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Recovery))
             );
-
-            Assert.That(BowMotion.PhaseOf(motion, CombatActionPhase.Windup), Is.SameAs(motion.Recovery));
         }
 
         [Test]
@@ -112,7 +97,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_HandsStayOutOfTheBody()
         {
-            BowMotionData motion = LoadBowMotion();
+            PoseTrack track = LoadBowTrack();
 
             for (int index = 0; index < PHASES.Length; index++)
             {
@@ -123,7 +108,7 @@ namespace _Project.Code.Tests.Combat
                     worst = math.max(
                         worst,
                         BowMotion.BodyPenetration(
-                            BowMotion.Evaluate(motion, PHASES[index], (float)sample / SAMPLES),
+                            ActionTrackPoses.SampleBow(track, PHASES[index], (float)sample / SAMPLES),
                             SCALE
                         )
                     );
@@ -136,10 +121,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_DrawPullsTheStringBack()
         {
-            BowMotionData motion = LoadBowMotion();
+            PoseTrack track = LoadBowTrack();
 
-            float start = BowMotion.DrawLength(BowMotion.Evaluate(motion, CombatActionPhase.Draw, 0f));
-            float full = BowMotion.DrawLength(BowMotion.Evaluate(motion, CombatActionPhase.Draw, 1f));
+            float start = BowMotion.DrawLength(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f));
+            float full = BowMotion.DrawLength(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f));
 
             Assert.That(full, Is.GreaterThan(start + 0.2f), "натяжение не читается");
         }
@@ -147,12 +132,12 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_FullDrawTiltsBowTowardNegativeLocalZ()
         {
-            BowMotionData motion = LoadBowMotion();
+            PoseTrack track = LoadBowTrack();
 
-            Assert.That(motion.Draw.To.BowRollDegrees, Is.LessThan(0f));
-            Assert.That(motion.Hold.From.BowRollDegrees, Is.LessThan(0f));
-            Assert.That(motion.Hold.To.BowRollDegrees, Is.LessThan(0f));
-            Assert.That(motion.Release.From.BowRollDegrees, Is.LessThan(0f));
+            Assert.That(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f).BowRoll, Is.LessThan(0f));
+            Assert.That(ActionTrackPoses.SampleBow(track, CombatActionPhase.Hold, 0f).BowRoll, Is.LessThan(0f));
+            Assert.That(ActionTrackPoses.SampleBow(track, CombatActionPhase.Hold, 1f).BowRoll, Is.LessThan(0f));
+            Assert.That(ActionTrackPoses.SampleBow(track, CombatActionPhase.Release, 0f).BowRoll, Is.LessThan(0f));
         }
 
         /// <remarks>
@@ -162,10 +147,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_BowTurnsFromCharacterTowardAimOnlyWhileDrawn()
         {
-            BowMotionData motion = LoadBowMotion();
+            PoseTrack track = LoadBowTrack();
 
-            float3 guard = BowMotion.AimDirection(BowMotion.Evaluate(motion, CombatActionPhase.Draw, 0f));
-            float3 full = BowMotion.AimDirection(BowMotion.Evaluate(motion, CombatActionPhase.Draw, 1f));
+            float3 guard = BowMotion.AimDirection(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f));
+            float3 full = BowMotion.AimDirection(ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f));
 
             Assert.That(math.abs(math.degrees(math.atan2(guard.x, guard.z))), Is.LessThan(5f), "в стойке лук уже развёрнут");
             Assert.That(math.degrees(math.atan2(full.x, full.z)), Is.GreaterThan(2f),
@@ -176,13 +161,13 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_BowHandStaysInFrontOfTheBody()
         {
-            BowMotionData motion = LoadBowMotion();
+            PoseTrack track = LoadBowTrack();
 
             for (int index = 0; index < PHASES.Length; index++)
             {
                 for (int sample = 0; sample <= SAMPLES; sample++)
                 {
-                    float3 hand = BowMotion.Evaluate(motion, PHASES[index], (float)sample / SAMPLES).BowHand;
+                    float3 hand = ActionTrackPoses.SampleBow(track, PHASES[index], (float)sample / SAMPLES).BowHand;
 
                     Assert.That(hand.z, Is.GreaterThan(MIN_BOW_HAND_FORWARD), PHASES[index] + ": лук ушёл за корпус");
                 }
@@ -192,13 +177,13 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_BowHandNeverPassesItsSideLimit()
         {
-            BowMotionData motion = LoadBowMotion();
+            PoseTrack track = LoadBowTrack();
 
             for (int index = 0; index < PHASES.Length; index++)
             {
                 for (int sample = 0; sample <= SAMPLES; sample++)
                 {
-                    BowSample pose = BowMotion.Evaluate(motion, PHASES[index], (float)sample / SAMPLES);
+                    BowSample pose = ActionTrackPoses.SampleBow(track, PHASES[index], (float)sample / SAMPLES);
 
                     Assert.That(pose.BowHand.x, Is.LessThanOrEqualTo(MAX_BOW_HAND_HORIZONTAL),
                         PHASES[index] + ": кисть с луком ушла вправо дальше предела"
@@ -211,7 +196,7 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_StringHandStaysLeftOfTheBowHandAtFullDraw()
         {
-            BowSample fullDraw = BowMotion.Evaluate(LoadBowMotion(), CombatActionPhase.Draw, 1f);
+            BowSample fullDraw = ActionTrackPoses.SampleBow(LoadBowTrack(), CombatActionPhase.Draw, 1f);
 
             Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.LessThan(fullDraw.BowHand.x - 0.02f),
                 "на полном натяжении правая кисть должна оставаться левее левой"
@@ -222,10 +207,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_StringHandKeepsItsAuthoredSidePosition()
         {
-            BowMotionData motion = LoadBowMotion();
-            BowSample fullDraw = BowMotion.Evaluate(motion, CombatActionPhase.Draw, 1f);
+            PoseTrack track = LoadBowTrack();
+            BowSample fullDraw = ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 1f);
 
-            Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.EqualTo(motion.Draw.To.StringHand.x).Within(0.03f),
+            Assert.That(BowMotion.ArrowNock(fullDraw).x, Is.EqualTo(fullDraw.StringHand.x).Within(0.03f),
                 "фактическая правая кисть уехала от авторской точки"
             );
         }
@@ -233,20 +218,20 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Asset_RecoveryReturnsToTheStartOfTheDraw()
         {
-            BowMotionData motion = LoadBowMotion();
+            PoseTrack track = LoadBowTrack();
 
-            BowSample end = BowMotion.Evaluate(motion, CombatActionPhase.Recovery, 1f);
-            BowSample start = BowMotion.Evaluate(motion, CombatActionPhase.Draw, 0f);
+            BowSample end = ActionTrackPoses.SampleBow(track, CombatActionPhase.Recovery, 1f);
+            BowSample start = ActionTrackPoses.SampleBow(track, CombatActionPhase.Draw, 0f);
 
             Assert.That(math.distance(end.BowHand, start.BowHand), Is.LessThan(0.01f));
             Assert.That(math.distance(end.StringHand, start.StringHand), Is.LessThan(0.01f));
         }
 
-        private static BowMotionData LoadBowMotion()
+        private static PoseTrack LoadBowTrack()
         {
             LoadPresentation().TryGetBow(LoadBow(), out BowAnimation animation);
 
-            return animation.Motion;
+            return animation.Track;
         }
 
         private static BowWeaponDefinition LoadBow()

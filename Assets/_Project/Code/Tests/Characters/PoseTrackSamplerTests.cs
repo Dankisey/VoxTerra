@@ -1,6 +1,4 @@
-using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Poses;
-using _Project.Code.Client.Presentation.Combat;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -54,66 +52,54 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void StrikePhase_WrittenAsATrack_SamplesLikeTheStrikeMotion()
+        public void Phase_StartsAtTheFromKeyAndEndsAtTheToKey()
         {
-            StrikePose from = new StrikePose(new Vector3(-0.3f, 0.9f, 0.2f), new Vector3(-0.5f, -0.4f, 0.6f), -20f, 10f, -35f, 5f);
-            StrikePose to = new StrikePose(new Vector3(0.5f, 1.6f, 0.4f), new Vector3(0.3f, 1f, 0.2f), 40f, -8f, 25f, -12f);
-            Vector3 handArc = new Vector3(0.1f, 0.25f, 0.3f);
-            Vector3 tipArc = new Vector3(0.6f, 0.4f, 0.9f);
-            StrikePhaseMotion strike = new StrikePhaseMotion(from, to, handArc, tipArc, ease: 1.7f, holdShare: 0.2f);
-            PoseTrackPhase track = PoseTrackPhase.Create(
+            Vector3 from = new Vector3(0.2f, 1f, 0.3f);
+            Vector3 to = new Vector3(-0.2f, 0.6f, 0.5f);
+            PoseTrackPhase phase = PoseTrackPhase.Create(
                 "Cut",
-                PosePartMotion.Between(PosePart.WeaponHand, HandKeyOf(from), HandKeyOf(to))
-                    .WithArc(handArc)
-                    .WithTipArc(tipArc),
-                PosePartMotion.Between(PosePart.Torso, TorsoKeyOf(from), TorsoKeyOf(to)),
-                PosePartMotion.Between(PosePart.Head, HeadKeyOf(from), HeadKeyOf(to))
-            ).WithEase(1.7f).WithHoldShare(0.2f);
+                PosePartMotion.Between(
+                    PosePart.WeaponHand,
+                    PosePartKey.At(from).WithWeapon(Vector3.up, 0f),
+                    PosePartKey.At(to).WithWeapon(Vector3.forward, 0f)
+                )
+                    .WithArc(new Vector3(0f, 0.3f, 0f))
+                    .WithTipArc(new Vector3(0f, 0.4f, 0f))
+            );
 
-            foreach (float share in _shares)
-            {
-                StrikeSample expected = StrikeMotion.EvaluatePhase(strike, share);
-                PosePartSample hand = SampleOf(track, share, PosePart.WeaponHand);
-                PosePartSample torso = SampleOf(track, share, PosePart.Torso);
-                PosePartSample head = SampleOf(track, share, PosePart.Head);
+            PosePartSample start = SampleOf(phase, 0f, PosePart.WeaponHand);
+            PosePartSample end = SampleOf(phase, 1f, PosePart.WeaponHand);
 
-                Assert.AreEqual(0f, math.distance(expected.Hand, hand.Point), TOLERANCE, "кисть на доле " + share);
-                Assert.AreEqual(0f, math.distance(expected.BladeDirection, hand.WeaponDirection), TOLERANCE, "клинок на доле " + share);
-                Assert.AreEqual(expected.BladeRoll, hand.WeaponRollDegrees, TOLERANCE, "крен на доле " + share);
-                Assert.AreEqual(expected.Lean, torso.LeanDegrees, TOLERANCE, "наклон на доле " + share);
-                Assert.AreEqual(expected.Twist, torso.TwistDegrees, TOLERANCE, "скрутка на доле " + share);
-                Assert.AreEqual(expected.HeadPitch, head.LeanDegrees, TOLERANCE, "голова на доле " + share);
-            }
+            Assert.AreEqual(0f, math.distance(start.Point, (float3)from), TOLERANCE);
+            Assert.AreEqual(0f, math.distance(end.Point, (float3)to), TOLERANCE);
+            Assert.That(math.dot(start.WeaponDirection, math.up()), Is.GreaterThan(0.999f));
+            Assert.That(math.dot(end.WeaponDirection, new float3(0f, 0f, 1f)), Is.GreaterThan(0.999f));
         }
 
-        /// <remarks>У лука ось смешивается прямо: кончик с дугой кисти даёт ту же смесь направлений.</remarks>
+        /// <remarks>Так у лука смешивается ось: кончик с той же дугой, что у кисти, даёт прямую смесь направлений.</remarks>
         [Test]
-        public void BowPhase_WrittenAsATrack_SamplesLikeTheBowMotion()
+        public void TipArcEqualToHandArc_BlendsTheWeaponDirectionEvenly()
         {
-            BowPose from = new BowPose(new Vector3(0.2f, 1.3f, 0.4f), new Vector3(0.15f, 1.35f, 0.35f), new Vector3(0.1f, 1f, 0f), -5f, 2f, 10f, 3f);
-            BowPose to = new BowPose(new Vector3(0.43f, 1.45f, 0.55f), new Vector3(0.4f, 1.5f, -0.1f), new Vector3(-0.3f, 0.9f, 0.2f), -10f, -6f, 80f, -4f);
-            Vector3 bowHandArc = new Vector3(0.05f, 0.1f, 0.2f);
-            Vector3 stringHandArc = new Vector3(0.2f, 0f, -0.1f);
-            BowPhaseMotion bow = new BowPhaseMotion(from, to, bowHandArc, stringHandArc, 0.6f);
-            PoseTrackPhase track = PoseTrackPhase.Create(
+            Vector3 arc = new Vector3(0.3f, 0.1f, -0.2f);
+            Vector3 fromDirection = new Vector3(0.1f, 1f, 0f).normalized;
+            Vector3 toDirection = new Vector3(-0.3f, 0.9f, 0.2f).normalized;
+            PoseTrackPhase phase = PoseTrackPhase.Create(
                 "Draw",
-                PosePartMotion.Between(PosePart.WeaponHand, BowHandKeyOf(from), BowHandKeyOf(to))
-                    .WithArc(bowHandArc)
-                    .WithTipArc(bowHandArc),
-                PosePartMotion.Between(PosePart.FreeHand, PosePartKey.At(from.StringHand), PosePartKey.At(to.StringHand))
-                    .WithArc(stringHandArc)
-            ).WithEase(0.6f);
+                PosePartMotion.Between(
+                    PosePart.WeaponHand,
+                    PosePartKey.At(new Vector3(0.2f, 1.3f, 0.4f)).WithWeapon(fromDirection, 0f),
+                    PosePartKey.At(new Vector3(0.43f, 1.45f, 0.55f)).WithWeapon(toDirection, 0f)
+                )
+                    .WithArc(arc)
+                    .WithTipArc(arc)
+            );
 
             foreach (float share in _shares)
             {
-                BowSample expected = BowMotion.EvaluatePhase(bow, share);
-                PosePartSample bowHand = SampleOf(track, share, PosePart.WeaponHand);
-                PosePartSample stringHand = SampleOf(track, share, PosePart.FreeHand);
+                float3 expected = math.normalize(math.lerp((float3)fromDirection, (float3)toDirection, share));
+                float3 actual = SampleOf(phase, share, PosePart.WeaponHand).WeaponDirection;
 
-                Assert.AreEqual(0f, math.distance(expected.BowHand, bowHand.Point), TOLERANCE, "кисть с луком на доле " + share);
-                Assert.AreEqual(0f, math.distance(expected.BowUp, bowHand.WeaponDirection), TOLERANCE, "ось лука на доле " + share);
-                Assert.AreEqual(expected.BowRoll, bowHand.WeaponRollDegrees, TOLERANCE, "крен на доле " + share);
-                Assert.AreEqual(0f, math.distance(expected.StringHand, stringHand.Point), TOLERANCE, "тянущая кисть на доле " + share);
+                Assert.AreEqual(0f, math.distance(expected, actual), TOLERANCE, "доля " + share);
             }
         }
 
@@ -123,26 +109,6 @@ namespace _Project.Code.Tests.Characters
             PoseTrackSampler.Sample(phase, share, samples);
 
             return samples[(int)part];
-        }
-
-        private static PosePartKey HandKeyOf(StrikePose pose)
-        {
-            return PosePartKey.At(pose.Hand).WithWeapon(pose.BladeDirection, pose.BladeRollDegrees);
-        }
-
-        private static PosePartKey TorsoKeyOf(StrikePose pose)
-        {
-            return PosePartKey.At(Vector3.zero).WithLean(pose.LeanDegrees).WithTwist(pose.TwistDegrees);
-        }
-
-        private static PosePartKey HeadKeyOf(StrikePose pose)
-        {
-            return PosePartKey.At(Vector3.zero).WithLean(pose.HeadPitchDegrees);
-        }
-
-        private static PosePartKey BowHandKeyOf(BowPose pose)
-        {
-            return PosePartKey.At(pose.BowHand).WithWeapon(pose.BowUp, pose.BowRollDegrees);
         }
     }
 }

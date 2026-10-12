@@ -13,8 +13,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         /// <summary>
         /// Расстояние от кисти до кончика оружия, по которому дуга кончика переводится в направление.
         /// </summary>
-        /// <remarks>Длина клинка катаны: ею авторились дуги кончика ударов.</remarks>
-        public const float WEAPON_TIP_DISTANCE = StrikeMotion.BLADE_LENGTH;
+        /// <remarks>Длина клинка катаны от точки хвата до кончика: по ней авторятся дуги кончика ударов.</remarks>
+        public const float WEAPON_TIP_DISTANCE = 1.469f;
 
         private const float MIN_DIRECTION_LENGTH = 1e-4f;
 

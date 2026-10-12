@@ -13,13 +13,7 @@ namespace _Project.Code.Client.Presentation.Combat
         [Tooltip("Pose of the shot: one track phase per shot phase — draw, hold, release, recovery. The track is authored level; the game turns it onto the launch line.")]
         [SerializeField] private PoseTrack _track;
 
-        [Tooltip("Old movement data, kept only to move it into the track. Not read by the game.")]
-        [SerializeField] private BowMotionData _motion = new BowMotionData();
-
         public PoseTrack Track => _track;
-
-        /// <summary>Прежний формат движения: из него переносится дорожка.</summary>
-        public BowMotionData Motion => _motion;
 
         public override bool HasMotion => _track != null;
 

@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
@@ -29,9 +30,9 @@ namespace _Project.Code.Tests.Combat
         private const float MAX_DIFFERENCE = 0.005f;
 
         /// <summary>Середина кистей в начале удержания — на полном натяжении — от точки груди штатного персонажа.</summary>
-        public static float3 MeasureBowSide(BowMotionData motion)
+        public static float3 MeasureBowSide(PoseTrack track)
         {
-            BowSample fullDraw = BowMotion.Evaluate(motion, CombatActionPhase.Hold, FULL_DRAW);
+            BowSample fullDraw = ActionTrackPoses.SampleBow(track, CombatActionPhase.Hold, FULL_DRAW);
             float3 nock = BowMotion.ArrowNock(fullDraw);
             float3 betweenHands = math.lerp(fullDraw.BowHand, nock, BETWEEN_HANDS);
             float3 chest = ProjectileLaunchPoint.AtChestOf(float3.zero, CharacterRigConstants.SHAPE_HEIGHT);
@@ -66,7 +67,7 @@ namespace _Project.Code.Tests.Combat
 
         private static void AssertMatches(float3 offset, string owner)
         {
-            float3 measured = MeasureBowSide(LoadBowMotion());
+            float3 measured = MeasureBowSide(LoadBowTrack());
             float difference = math.distance(offset, measured);
             string measuredText = measured.x.ToString("F4") + ", " + measured.y.ToString("F4") + ", " + measured.z.ToString("F4");
             TestContext.WriteLine("Сторона лука по позе: (" + measuredText + ")");
@@ -78,7 +79,7 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private static BowMotionData LoadBowMotion()
+        private static PoseTrack LoadBowTrack()
         {
             ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH);
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_CATALOG_PATH);
@@ -91,7 +92,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.That(hasBow, Is.True, "у лука нет позы");
 
-            return animation.Motion;
+            return animation.Track;
         }
     }
 }
