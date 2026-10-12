@@ -315,7 +315,7 @@ PathSearchJob (675 строк) ведёт ground/legacy-flight/surface-flight, l
 
 Climb/Swim/Glide/Stagger повторяют набор костей, local/world массивы, capture/restore и blend. CharacterClimbPose (1004 строки) дополнительно ведёт опоры, перехваты, стену, mantle и потолок. Восстановление и применение слоёв вручную имеют сложный порядок.
 
-**Доказательства:** [CharacterClimbPose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterClimbPose.cs):101–116, 193, 922–945; [CharacterSwimPose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterSwimPose.cs):49–65, 329; [CharacterGlidePose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterGlidePose.cs):36–52, 245; [CharacterStaggerPose.cs](../../Assets/_Project/Code/Client/Presentation/Combat/CharacterStaggerPose.cs):33–52, 145.
+**Доказательства:** [CharacterClimbPose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterClimbPose.cs):101–116, 193, 922–945; [CharacterSwimPose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterSwimPose.cs):49–65, 329; [CharacterGlidePose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterGlidePose.cs):36–52, 245; [StaggerSeatFader.cs](../../Assets/_Project/Code/Client/Presentation/Combat/StaggerSeatFader.cs) (до Э4 — CharacterStaggerPose):33–52, 145.
 
 **Сделать:** композиционный BonePoseSnapshot; отдельно ClimbLimbPlacement/ClimbHoldMemory/MantlePosePlacer. Без универсальной наследуемой иерархии Pose. Полный BonePoseBuffer — отдельный архитектурный вариант ниже.
 

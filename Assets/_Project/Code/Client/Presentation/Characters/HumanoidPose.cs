@@ -61,7 +61,7 @@ namespace _Project.Code.Client.Presentation.Characters
             ClimbLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Climb, ClimbPose);
             SwimLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Swim, SwimPose);
             GlideLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Glide, GlidePose);
-            StaggerSeatLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.StaggerSeat, StaggerPose);
+            StaggerSeatLayer = new PoseTrackLayer(HumanoidPoseLayerKind.StaggerSeat);
             StaggerHeadLayer = new StaggerHeadLayer(HeadStagger);
         }
 
@@ -75,7 +75,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public StaggerHeadMotion HeadStagger { get; } = new StaggerHeadMotion();
 
-        public CharacterStaggerPose StaggerPose { get; } = new CharacterStaggerPose();
+        public StaggerSeatFader StaggerSeat { get; } = new StaggerSeatFader();
 
         public CharacterClimbPose ClimbPose { get; } = new CharacterClimbPose();
 
@@ -101,7 +101,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public OverlayPoseLayer GlideLayer { get; }
 
-        public OverlayPoseLayer StaggerSeatLayer { get; }
+        public PoseTrackLayer StaggerSeatLayer { get; }
 
         public StaggerHeadLayer StaggerHeadLayer { get; }
 
@@ -252,7 +252,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 return;
 
             bool isArmed = action.IsCombatMode
-                && StaggerPose.IsSupportingGround == false
+                && StaggerSeat.IsSupportingGround == false
                 && ClimbPose.IsHoldingWall == false
                 && SwimPose.IsStroking == false
                 && GlidePose.IsHoldingBar == false;

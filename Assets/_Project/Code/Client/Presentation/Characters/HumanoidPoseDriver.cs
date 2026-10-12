@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
@@ -38,7 +39,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (input.IsDead)
             {
                 pose.HeadStagger.Reset(rig);
-                pose.StaggerPose.Reset();
+                pose.StaggerSeat.Reset();
                 pose.ClimbPose.Reset();
                 pose.SwimPose.Reset();
                 pose.GlidePose.Reset();
@@ -59,7 +60,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             float actionWeight = input.Action.IsDodging ? PROCEDURAL : math.max(strike.Weight, bow.Weight);
 
-            pose.StaggerPose.Advance(input.IsStaggered, input.IsGrounded, input.IsDead, actionWeight, deltaTime, _settings.Body.StaggerPose);
+            pose.StaggerSeat.Advance(input.IsStaggered, input.IsGrounded, input.IsDead, actionWeight, deltaTime, _settings.Body.StaggerPose);
             pose.ClimbPose.Advance(input.Climb, rigTransform.position, rigTransform.rotation, deltaTime, _settings.Body.ClimbPose);
             pose.SwimPose.Advance(
                 input.IsSwimming,
@@ -84,6 +85,7 @@ namespace _Project.Code.Client.Presentation.Characters
             strike.ChooseHand(input.Action);
             pose.OffHandLayer.ChooseHold(input.Action);
             bow.ChooseHands(rigTransform);
+            ShowStaggerSeat(pose);
             pose.DamageLeanLayer.Advance(clock.Now);
 
             if (input.IsDead == false)
@@ -97,12 +99,23 @@ namespace _Project.Code.Client.Presentation.Characters
             pose.RefreshGliderWing();
         }
 
+        /// <remarks>Кисть с оружием известна только после обновления оружия в этом кадре.</remarks>
+        private void ShowStaggerSeat(HumanoidPose pose)
+        {
+            pose.StaggerSeatLayer.ShowAt(
+                _settings.Body.StaggerPose.Seat,
+                CharacterStaggerPoseSettings.SEAT_PHASE,
+                CharacterStaggerPoseSettings.SEAT_PHASE_SHARE,
+                pose.StaggerSeat.Weight,
+                pose.FirstHand
+            );
+        }
+
         private bool IsHeadUnderWater(CreatureRigView rig)
         {
             Transform head = rig.BoneOf(CreatureBone.Head);
 
             return head != null && _world.GetBlock((int3)math.floor((float3)head.position)) == BlockType.Water;
         }
-
     }
 }

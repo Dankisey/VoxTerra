@@ -1,6 +1,6 @@
 # План системы поз и анимаций
 
-**Статус: схема согласована пользователем 2026-10-09 (вариант А: слои, дорожки поз, якоря, предпросмотр). Э1 реализован и принят пользователем 2026-10-11. Схема Э2 пересмотрена с пользователем 2026-10-11: сборщик кадра по приоритетам вместо снятия и восстановления слоёв ([решение](../decisions/presentation.md#сборка-кадра-гуманоида)). Э2 (а, б, в) реализован и принят пользователем 2026-10-11: у игрока все слои в сборщике, снятия и возврата костей нет. Э3 (а, б, в) принят 2026-10-12: игрок и гоблин на одном исполнителе, у гуманоидов снятия и возврата костей нет. Следующий — Э4. Перед каждым этапом коротко обсуди с пользователем его объём и открытые решения этапа.** Вырос из пунктов R17–R19 [плана реворка](plan-code-rework.md); эти пункты выполняются здесь.
+**Статус: схема согласована пользователем 2026-10-09 (вариант А: слои, дорожки поз, якоря, предпросмотр). Э1 реализован и принят пользователем 2026-10-11. Схема Э2 пересмотрена с пользователем 2026-10-11: сборщик кадра по приоритетам вместо снятия и восстановления слоёв ([решение](../decisions/presentation.md#сборка-кадра-гуманоида)). Э2 (а, б, в) реализован и принят пользователем 2026-10-11: у игрока все слои в сборщике, снятия и возврата костей нет. Э3 (а, б, в) принят 2026-10-12: игрок и гоблин на одном исполнителе, у гуманоидов снятия и возврата костей нет. Э4 принят 2026-10-12: формат дорожки и посадка Stagger на ней. Следующий — Э5. Перед каждым этапом коротко обсуди с пользователем его объём и открытые решения этапа.** Вырос из пунктов R17–R19 [плана реворка](plan-code-rework.md); эти пункты выполняются здесь.
 
 ## Как пользоваться планом
 
@@ -24,7 +24,8 @@
 | Кадр гоблина | `Code/Client/Presentation/Mobs/MobHumanoidPose.cs`, `MobView.cs` | Тот же `HumanoidPose` и сборщик, что у игрока; `MobView` заполняет `MobPoseFrame`, `MobHumanoidPose` переводит его во вход кадра. Сглаживание корня тела и выпад атаки — общий путь мобов в `MobView`. |
 | Удары, способности | `Code/Client/Presentation/Combat/StrikeAnimation.cs` → `StrikeMotionData` → `StrikePhaseMotion` → `StrikePose` | Ассеты в `Settings/Combat/Animations/`. На фазу: поза «от/до», дуга (квадратичная Безье через середину + смещение), `Ease` (`pow`), `HoldShare`. Точки — в осях корня арматуры от ступней (X вправо, Y вверх, Z вперёд). Выборка — `StrikeMotion`, постановка — слои `StrikeLayer`, `OffHandLayer`, `BowLayer` в `Characters/Poses/`. |
 | Лук | `BowAnimation` → `BowMotionData` → `BowPhaseMotion` → `BowPose` | То же «от/до + дуга» по фазам натяжения, удержания, выпуска и отхода. Всю позу на линию вылета поворачивает `BowAim.AimRotationOf` вокруг плеч (`BowLayer`). |
-| Лазание, плавание, планер, посадка Stagger | `CharacterClimbPose` и его части, `CharacterSwimPose`, `CharacterGlidePose`, `CharacterStaggerPose` | Код плюс числа в `BodyAnimationSettings`. У игрока все четыре — позы поверх собранной (`IOverlayPose`, слой `OverlayPoseLayer`). Их старые `Apply`/`RestorePose` со снятием живут только для гоблина и тестов слоёв и удаляются в Э3. |
+| Лазание, плавание, планер | `CharacterClimbPose` и его части, `CharacterSwimPose`, `CharacterGlidePose` | Код плюс числа в `BodyAnimationSettings`; позы поверх собранной (`IOverlayPose`, слой `OverlayPoseLayer`). |
+| Посадка Stagger | `StaggerSeatFader`, `PoseTrackLayer`, `Settings/Characters/Animation/StaggerSeat.asset` | Вес — по секундам, поза — дорожка (Э4). |
 | Ходьба | `FootPlacement` (2007 строк), `FootStepper`, `BodyMotion` | Процедурно, числа в `LegAnimationSettings` / `ArmAnimationSettings`. |
 | Тесты поз | `Code/Tests/Combat/StrikeMotionTests.cs`, `BowMotionTests.cs`, `BowLaunchOffsetMeasurementTests.cs`, `CharacterStaggerPoseTests.cs`; `Code/Tests/Characters/SwimPoseTests.cs`, `GlidePoseTests.cs`, `CharacterClimbPoseTests.cs`, `ClimbScenarioPoseTests.cs`; `Code/Tests/Creatures/MobBowIdlePresentationTests.cs`, `GoblinPresentationTests.cs` | Сквозной тест кадра — `Code/Tests/Characters/HumanoidPoseReferenceTests.cs`: 12 сценариев `HumanoidPoseScenarios` на стенде `HumanoidPoseStand` (своя `PreviewScene`, настоящая арматура, оружие, крыло) сравниваются с эталонами `Tests/Characters/PoseReferences/*.txt` с допуском 1e-4 м / 0.01°. |
 | Инструменты редактора | — | Окон, кастомных инспекторов, `Handles` и ползунка времени нет. `CharacterGizmos` рисует только формы и шагатель. |
@@ -94,13 +95,15 @@
 
 **Э3в. Уборка старого пути — сделан.** Старые `Apply`/`RestorePose` и локальные снимки удалены у `CharacterClimbPose`, `CharacterSwimPose`, `CharacterGlidePose`, `CharacterStaggerPose` (у посадки остались локальные точки покоя — по ним приседает торс); `Reset()` без арматуры. Тесты слоёв ставят позу от покоя (`RigRest.Place` + `PlaceOver`), два теста «снятие не оставляет следа» заменены одним «корень слой не двигает». `StaggerHeadMotion.Apply`/`RestoreHead` остаются для существ (`CreaturePoser`) до их этапа. Эталоны без изменений.
 
-### Э4. Формат дорожки и пилот на посадке Stagger
+### Э4. Формат дорожки и пилот на посадке Stagger — сделан
 
-**Сделать:**
-1. Ассет `PoseTrack` в `Code/Client/Presentation/Characters/Poses/` (namespace по пути). Фазы, ключи частей, системы координат, якоря.
-2. Посадка Stagger переводится на дорожку с якорями земли для кистей и стоп. Числа переносятся из `CharacterStaggerPoseSettings` один в один.
+Объём решён с пользователем 2026-10-12 ([решение](../decisions/presentation.md#дорожка-позы)): формат сразу целиком, высота корпуса — поле ключа, посадка — через общий `PoseTrackLayer` родными целями сборщика.
 
-**Проверка [авто]:** эталон посадки совпадает, `CharacterStaggerPoseTests` без смены ожиданий. **[глазами]:** посадка игрока и гоблина.
+**Сделано:** `PoseTrack` → `PoseTrackPhase` (имя, `Ease`, `HoldShare`) → `PosePartMotion` (часть, `PoseSpace`, ключи, дуга, дуга кончика, `HasReachLimit`) → `PosePartKey`; выборка `PoseTrackSampler`, проверка `PoseTrackValidator`. Якоря сейчас — `Ground` и `StanceFoot`; прицел, взгляд головы и якоря стены добавляются со своими этапами. `CharacterStaggerPose` стал `StaggerSeatFader` (только вес), числа позы — `Settings/Characters/Animation/StaggerSeat.asset`. Доля хода фазы — общая `MotionCurve.MovingShare` (удар, укус, дорожка).
+
+**Отображение старых форматов (для Э6, проверено `PoseTrackSamplerTests`):** `StrikePose.Hand/BladeDirection/BladeRoll` → `WeaponHand` (точка, оружие); `HandArc`/`TipArc` → `Arc`/`TipArc`; `Lean/Twist` → `Torso`; `HeadPitch` → `Head.Lean`; `OffHand` + `OffHandArc` → `FreeHand`; стопа пинка → `LeftFoot`/`RightFoot` с `Lean` = наклон носка и `HasReachLimit`. У лука `BowUp` → направление оружия, `TipArc` = `BowHandArc` (прямая смесь осей), `StringHand` → `FreeHand`. В Э6 слою остаётся добавить: поворот кисти по оружию и хвату, пространство прицела (вся поза вокруг плеч, корпус — только курс), голову как добавку к взгляду, курс стопы пинка от шагателя.
+
+**Проверка [авто], 2026-10-12:** EditMode 2006/2006. `CharacterStaggerPoseTests`: проверка длины руки в середине перехода заменена проверкой на полной посадке и тестом `SeatStart_MovesAStretchedHandOnlyByItsWeight`; остальные ожидания прежние. Эталоны StaggerThenDeath (7 из 30 кадров, до 34 см у кисти в первом кадре), GlideIntoStaggerSeat (2 из 38, до 12° у шеи) и GoblinStagger (все кадры: масштаб) перезаписаны. **[глазами]:** посадка игрока и гоблина, её начало из стойки с катаной и из планера приняты пользователем 2026-10-12 (на время проверки стрела прерывала цель на 60 тиков; убрано).
 
 ### Э5. Предпросмотр
 

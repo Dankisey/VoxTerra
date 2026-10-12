@@ -79,6 +79,17 @@ namespace _Project.Code.Client.Presentation.Characters
             return hasSlot ? _restPositions[index] : Vector3.zero;
         }
 
+        /// <summary>Положение кости в позе покоя в осях родителя. У вида без слота — ноль.</summary>
+        public Vector3 RestLocalPositionOf(CreatureBone bone)
+        {
+            Transform target = BoneOf(bone);
+
+            if (target == null || _restLocalPositions.TryGetValue(target, out Vector3 position) == false)
+                return Vector3.zero;
+
+            return position;
+        }
+
         /// <summary>Ставит кость в её позу покоя в осях родителя. Кость без слота остаётся как есть.</summary>
         public void PlaceAtLocalRest(CreatureBone bone)
         {

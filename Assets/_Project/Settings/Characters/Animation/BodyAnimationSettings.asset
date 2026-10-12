@@ -34,16 +34,9 @@ MonoBehaviour:
     _fadeInSeconds: 0.12
     _fadeOutSeconds: 0.2
   _staggerPose:
+    _seat: {fileID: 11400000, guid: 0a804b82c0044b94a6b573e5c576ffc7, type: 2}
     _sitDownSeconds: 0.18
     _standUpSeconds: 0.24
-    _seatHeight: 0.09375
-    _seatBack: 0.05
-    _backLeanDegrees: 32
-    _torsoHeightShare: 0.82
-    _handHeight: 0.125
-    _handSide: 0.28
-    _handBack: 0.36
-    _footForward: 0.55
   _climbPose:
     _grabSeconds: 0.08
     _releaseSeconds: 0.15

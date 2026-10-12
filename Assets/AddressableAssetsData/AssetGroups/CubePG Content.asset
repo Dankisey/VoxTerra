@@ -33,6 +33,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0a804b82c0044b94a6b573e5c576ffc7
+    m_Address: Assets/_Project/Settings/Characters/Animation/StaggerSeat.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 0dcb876c712f8954f916bb3a99762514
     m_Address: Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset
     m_ReadOnly: 0

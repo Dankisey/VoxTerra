@@ -1,0 +1,82 @@
+using System;
+using UnityEngine;
+
+namespace _Project.Code.Client.Presentation.Characters.Poses
+{
+    /// <summary>Ключ одной части тела: где она и как повёрнута. Части читают только свои поля.</summary>
+    /// <remarks>
+    /// Один вид ключа на все части, а не свой на каждую: дорожка, предпросмотр и выборка обходят части одинаково.
+    /// Точку читают таз, кисти и стопы; наклон и скрутку — все; оружие — кисть; высоту — корпус.
+    /// </remarks>
+    [Serializable]
+    public sealed class PosePartKey
+    {
+        private const float MIN_DIRECTION_SQR_LENGTH = 1e-6f;
+        private const float FULL_HEIGHT = 1f;
+
+        [Tooltip("Where the part is, in meters at the natural character size. Read by the hips, the hands and the feet; what it is measured from is the space of the part.")]
+        [SerializeField] private Vector3 _point;
+
+        [Tooltip("Forward lean of the part, in degrees. Minus leans back. For a foot this is the toe: plus points it down.")]
+        [SerializeField, Range(-90f, 90f)] private float _leanDegrees;
+
+        [Tooltip("Turn of the part around the body, in degrees.")]
+        [SerializeField, Range(-180f, 180f)] private float _twistDegrees;
+
+        [Tooltip("Which way the held weapon points from the hand: the blade of a sword, the upper limb of a bow. Length is ignored.")]
+        [SerializeField] private Vector3 _weaponDirection = Vector3.up;
+
+        [Tooltip("Roll of the held weapon around its own length, in degrees.")]
+        [SerializeField, Range(-180f, 180f)] private float _weaponRollDegrees;
+
+        [Tooltip("Torso height as a share of its natural height. Below one shortens the spine and lowers the shoulders, so short arms reach the ground.")]
+        [SerializeField, Range(0.5f, 1f)] private float _heightShare = FULL_HEIGHT;
+
+        public Vector3 Point => _point;
+
+        public float LeanDegrees => _leanDegrees;
+
+        public float TwistDegrees => _twistDegrees;
+
+        public Vector3 WeaponDirection =>
+            _weaponDirection.sqrMagnitude < MIN_DIRECTION_SQR_LENGTH ? Vector3.up : _weaponDirection.normalized;
+
+        public float WeaponRollDegrees => _weaponRollDegrees;
+
+        public float HeightShare => _heightShare;
+
+        public static PosePartKey At(Vector3 point)
+        {
+            return new PosePartKey { _point = point };
+        }
+
+        public PosePartKey WithLean(float degrees)
+        {
+            _leanDegrees = degrees;
+
+            return this;
+        }
+
+        public PosePartKey WithTwist(float degrees)
+        {
+            _twistDegrees = degrees;
+
+            return this;
+        }
+
+        public PosePartKey WithWeapon(Vector3 direction, float rollDegrees)
+        {
+            _weaponDirection = direction;
+            _weaponRollDegrees = rollDegrees;
+
+            return this;
+        }
+
+        public PosePartKey WithHeightShare(float share)
+        {
+            _heightShare = share;
+
+            return this;
+        }
+    }
+}

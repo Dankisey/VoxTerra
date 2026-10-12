@@ -1,6 +1,5 @@
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Combat;
-using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
@@ -11,9 +10,6 @@ namespace _Project.Code.Client.Presentation.Creatures
     /// </remarks>
     public static class CreatureBiteMotion
     {
-        private const float NO_HOLD = 0f;
-        private const float WHOLE_PHASE = 1f;
-
         /// <summary>Остальные фазы действия рисуются стойкой.</summary>
         public static bool IsShownIn(CombatActionPhase phase)
         {
@@ -42,7 +38,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         private static CreatureActionPose Moved(CreatureActionPose from, CreatureActionPose to, float ease, float holdShare, float progress)
         {
-            float share = MotionCurve.Eased(MovingShareOf(holdShare, progress), ease);
+            float share = MotionCurve.Eased(MotionCurve.MovingShare(progress, holdShare), ease);
 
             return CreatureActionPose.Lerp(from, to, share);
         }
@@ -79,14 +75,6 @@ namespace _Project.Code.Client.Presentation.Creatures
                 default:
                     return CreatureActionPose.Stance;
             }
-        }
-
-        private static float MovingShareOf(float holdShare, float progress)
-        {
-            if (holdShare <= NO_HOLD)
-                return math.saturate(progress);
-
-            return math.saturate((progress - holdShare) / (WHOLE_PHASE - holdShare));
         }
     }
 }

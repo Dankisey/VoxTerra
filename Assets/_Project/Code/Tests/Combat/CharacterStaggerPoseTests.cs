@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
@@ -26,6 +27,11 @@ namespace _Project.Code.Tests.Combat
         private const uint START_TICK = 100u;
         private const uint END_TICK = 130u;
 
+        /// <summary>С запасом дальше любой точки посадки от вытянутой кисти, м.</summary>
+        private const float MAX_SEAT_HAND_DISTANCE = 3f;
+
+        private static readonly Vector3 _stretchedHand = new Vector3(0.3f, 1.2f, 0.9f);
+
         private static readonly CreatureBone[] _bones =
         {
             CreatureBone.Hips, CreatureBone.Spine, CreatureBone.Chest, CreatureBone.UpperChest, CreatureBone.Neck,
@@ -39,7 +45,10 @@ namespace _Project.Code.Tests.Combat
         private CharacterAssembly _assembly;
         private CharacterAnimationSettings _animation;
         private CharacterStaggerPoseSettings _settings;
-        private CharacterStaggerPose _pose;
+        private StaggerSeatFader _fader;
+        private PoseTrackLayer _layer;
+        private IHumanoidPoseLayer[] _layers;
+        private HumanoidPoseComposer _composer;
         private CharacterProportions _body;
         private MovementTestWorld _world;
 
@@ -63,8 +72,13 @@ namespace _Project.Code.Tests.Combat
             _rig.Bind(definition);
             _assembly = new CharacterAssembler(parts, null).Assemble(_rig, AppearanceSet.FromPreset(parts.DefaultPreset));
             _body = CharacterProportions.Of(_rig, 1f, _animation);
-            _settings = new CharacterStaggerPoseSettings();
-            _pose = new CharacterStaggerPose();
+            _settings = _animation.Body.StaggerPose;
+            Assert.IsNotNull(_settings.Seat, "посадке не назначена дорожка");
+
+            _fader = new StaggerSeatFader();
+            _layer = new PoseTrackLayer(HumanoidPoseLayerKind.StaggerSeat);
+            _layers = new IHumanoidPoseLayer[] { _layer };
+            _composer = new HumanoidPoseComposer();
             _world = new MovementTestWorld();
         }
 
@@ -83,10 +97,10 @@ namespace _Project.Code.Tests.Combat
             PoseSnapshot[] before = Snapshot();
             Vector3 rootPosition = _root.transform.position;
 
-            _pose.Advance(false, true, false, 0f, FRAME, _settings);
+            _fader.Advance(false, true, false, 0f, FRAME, _settings);
             PlaceFromRest();
 
-            Assert.AreEqual(0f, _pose.Weight);
+            Assert.AreEqual(0f, _fader.Weight);
             AssertPoseMatches(before);
             Assert.AreEqual(rootPosition, _root.transform.position);
         }
@@ -107,7 +121,7 @@ namespace _Project.Code.Tests.Combat
 
             Assert.Less(hipInRoot.y, _rig.RestPositionOf(CreatureBone.Hips).y * 0.5f);
             Assert.Less(hipInRoot.z, 0f);
-            Assert.IsTrue(_pose.IsSupportingGround);
+            Assert.IsTrue(_fader.IsSupportingGround);
 
             AssertSupportingHand(CreatureBone.LeftHand, "HandLeft", scale);
             AssertSupportingHand(CreatureBone.RightHand, "HandRight", scale);
@@ -147,30 +161,47 @@ namespace _Project.Code.Tests.Combat
             for (int step = 0; step < FADE_STEPS; step++)
             {
                 RigRest.Place(_rig);
-                _pose.Advance(true, true, false, 0f, entryStep, _settings);
+                _fader.Advance(true, true, false, 0f, entryStep, _settings);
                 PlaceFromRest();
 
-                Assert.Greater(_pose.Weight, previousWeight);
-                AssertReachLimits();
-                previousWeight = _pose.Weight;
+                Assert.Greater(_fader.Weight, previousWeight);
+                previousWeight = _fader.Weight;
             }
 
-            Assert.That(_pose.Weight, Is.EqualTo(1f).Within(POSITION_TOLERANCE));
+            Assert.That(_fader.Weight, Is.EqualTo(1f).Within(POSITION_TOLERANCE));
+            AssertReachLimits();
             float exitStep = _settings.StandUpSeconds / FADE_STEPS;
 
             for (int step = 0; step < FADE_STEPS; step++)
             {
                 RigRest.Place(_rig);
-                _pose.Advance(false, true, false, 0f, exitStep, _settings);
+                _fader.Advance(false, true, false, 0f, exitStep, _settings);
                 PlaceFromRest();
 
-                Assert.Less(_pose.Weight, previousWeight);
-                previousWeight = _pose.Weight;
+                Assert.Less(_fader.Weight, previousWeight);
+                previousWeight = _fader.Weight;
             }
 
-            Assert.That(_pose.Weight, Is.EqualTo(0f).Within(POSITION_TOLERANCE));
+            Assert.That(_fader.Weight, Is.EqualTo(0f).Within(POSITION_TOLERANCE));
             AssertPoseMatches(before);
-            Assert.IsFalse(_pose.IsSupportingGround);
+            Assert.IsFalse(_fader.IsSupportingGround);
+        }
+
+        /// <remarks>Посадка тянет кисть к своей цели долей веса, а не подрезает вытянутую руку разом в первом кадре.</remarks>
+        [Test]
+        public void SeatStart_MovesAStretchedHandOnlyByItsWeight()
+        {
+            Vector3 stretched = _root.transform.TransformPoint(_stretchedHand);
+            IHumanoidPoseLayer[] layers = { new FixedHandLayer(CreatureBone.RightHand, stretched), _layer };
+
+            _fader.Advance(true, true, false, 0f, FRAME, _settings);
+            ShowSeat();
+            _composer.Compose(layers, Frame(), CreatureBone.RightHand);
+
+            float moved = Vector3.Distance(stretched, _rig.BoneOf(CreatureBone.RightHand).position);
+
+            Assert.Greater(Vector3.Distance(stretched, _rig.BoneOf(CreatureBone.RightUpperArm).position), _body.ArmReach);
+            Assert.LessOrEqual(moved, _fader.Weight * MAX_SEAT_HAND_DISTANCE, "кисть дёрнулась в начале посадки");
         }
 
         [Test]
@@ -181,7 +212,7 @@ namespace _Project.Code.Tests.Combat
 
             for (int frame = 0; frame < REPEATED_FRAMES; frame++)
             {
-                _pose.Advance(true, true, false, 0f, FRAME, _settings);
+                _fader.Advance(true, true, false, 0f, FRAME, _settings);
                 PlaceFromRest();
             }
 
@@ -192,17 +223,15 @@ namespace _Project.Code.Tests.Combat
         public void NewAction_TakesTheHandsAndBodyFromTheReleasingSeat()
         {
             SitFully();
-            RigRest.Place(_rig);
-            Transform rightHand = _rig.BoneOf(CreatureBone.RightHand);
-            rightHand.localPosition += Vector3.forward;
-            PoseSnapshot[] newAction = Snapshot();
 
-            _pose.Advance(false, true, false, 1f, FRAME, _settings);
-            PlaceIfShown();
+            _fader.Advance(false, true, false, 1f, FRAME, _settings);
+            ShowSeat();
 
-            Assert.AreEqual(0f, _pose.Weight, "сидячая добавка перебивает новое действие");
-            Assert.IsFalse(_pose.IsSupportingGround, "новое действие не может взять оружие");
-            AssertPoseMatches(newAction);
+            Assert.AreEqual(0f, _fader.Weight, "сидячая добавка перебивает новое действие");
+            Assert.IsFalse(_fader.IsSupportingGround, "новое действие не может взять оружие");
+
+            foreach (CreatureBone bone in _bones)
+                Assert.IsFalse(_layer.TryGetTarget(bone, Frame(), out _), "посадка держит кость " + bone);
         }
 
         [Test]
@@ -210,16 +239,16 @@ namespace _Project.Code.Tests.Combat
         {
             PoseSnapshot[] before = Snapshot();
 
-            _pose.Advance(true, false, false, 0f, _settings.SitDownSeconds, _settings);
+            _fader.Advance(true, false, false, 0f, _settings.SitDownSeconds, _settings);
             PlaceFromRest();
 
-            Assert.AreEqual(0f, _pose.Weight);
-            Assert.IsFalse(_pose.IsSupportingGround);
+            Assert.AreEqual(0f, _fader.Weight);
+            Assert.IsFalse(_fader.IsSupportingGround);
             AssertPoseMatches(before);
 
-            _pose.Advance(true, true, false, 0f, _settings.SitDownSeconds, _settings);
+            _fader.Advance(true, true, false, 0f, _settings.SitDownSeconds, _settings);
 
-            Assert.AreEqual(1f, _pose.Weight, "приземлившийся ошеломлённый персонаж не садится");
+            Assert.AreEqual(1f, _fader.Weight, "приземлившийся ошеломлённый персонаж не садится");
         }
 
         [Test]
@@ -234,14 +263,14 @@ namespace _Project.Code.Tests.Combat
             };
             bool isActive = StaggerPresentationRules.IsActiveAt(action, false, END_TICK - 1u);
 
-            _pose.Advance(isActive, true, false, 0f, _settings.SitDownSeconds, _settings);
+            _fader.Advance(isActive, true, false, 0f, _settings.SitDownSeconds, _settings);
 
-            Assert.AreEqual(1f, _pose.Weight);
+            Assert.AreEqual(1f, _fader.Weight);
 
             isActive = StaggerPresentationRules.IsActiveAt(action, false, END_TICK);
-            _pose.Advance(isActive, true, false, 0f, FRAME, _settings);
+            _fader.Advance(isActive, true, false, 0f, FRAME, _settings);
 
-            Assert.That(_pose.Weight, Is.GreaterThan(0f).And.LessThan(1f));
+            Assert.That(_fader.Weight, Is.GreaterThan(0f).And.LessThan(1f));
         }
 
         [Test]
@@ -260,31 +289,42 @@ namespace _Project.Code.Tests.Combat
             Assert.Greater(Quaternion.Angle(seatedHead, head.rotation), ANGLE_TOLERANCE, "сидячая поза погасила круговое движение головы");
 
             headMotion.Reset(_rig);
-            _pose.Reset();
-            _pose.Advance(true, true, true, 0f, FRAME, _settings);
+            _fader.Reset();
+            _fader.Advance(true, true, true, 0f, FRAME, _settings);
             PlaceFromRest();
 
-            Assert.AreEqual(0f, _pose.Weight);
-            Assert.IsFalse(_pose.IsSupportingGround);
+            Assert.AreEqual(0f, _fader.Weight);
+            Assert.IsFalse(_fader.IsSupportingGround);
             AssertPoseMatches(before);
         }
 
-        /// <summary>Как сборщик кадра без слоёв ниже: от позы покоя, поза — если видна.</summary>
+        /// <summary>Как сборщик кадра, в котором под посадкой нет других слоёв: от позы покоя.</summary>
         private void PlaceFromRest()
         {
             RigRest.Place(_rig);
-            PlaceIfShown();
+            ShowSeat();
+            _composer.Compose(_layers, Frame(), CreatureBone.RightHand);
         }
 
-        private void PlaceIfShown()
+        private void ShowSeat()
         {
-            if (_pose.IsShown)
-                _pose.PlaceOver(_rig, _body, _settings, _world);
+            _layer.ShowAt(
+                _settings.Seat,
+                CharacterStaggerPoseSettings.SEAT_PHASE,
+                CharacterStaggerPoseSettings.SEAT_PHASE_SHARE,
+                _fader.Weight,
+                CreatureBone.RightHand
+            );
+        }
+
+        private HumanoidPoseFrame Frame()
+        {
+            return new HumanoidPoseFrame(new HumanoidPoseInput(), _rig, _body, 0f, 0f, 0f, _world, _animation);
         }
 
         private void SitFully()
         {
-            _pose.Advance(true, true, false, 0f, _settings.SitDownSeconds, _settings);
+            _fader.Advance(true, true, false, 0f, _settings.SitDownSeconds, _settings);
             PlaceFromRest();
             _assembly.FitTorso();
         }
@@ -356,6 +396,28 @@ namespace _Project.Code.Tests.Combat
 
                 Assert.LessOrEqual(Vector3.Distance(expected[index].Position, bone.localPosition), POSITION_TOLERANCE, "позиция " + _bones[index]);
                 Assert.LessOrEqual(Quaternion.Angle(expected[index].Rotation, bone.localRotation), ANGLE_TOLERANCE, "поворот " + _bones[index]);
+            }
+        }
+
+        /// <summary>Нижняя поза, которая держит кисть в одной мировой точке.</summary>
+        private sealed class FixedHandLayer : IHumanoidPoseLayer
+        {
+            private readonly CreatureBone _hand;
+            private readonly Vector3 _point;
+
+            public FixedHandLayer(CreatureBone hand, Vector3 point)
+            {
+                _hand = hand;
+                _point = point;
+            }
+
+            public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.BodyMotion;
+
+            public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+            {
+                target = BoneTarget.Move(_point, BoneTarget.FULL_WEIGHT);
+
+                return bone == _hand;
             }
         }
 

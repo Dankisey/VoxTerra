@@ -19,8 +19,6 @@ namespace _Project.Code.Client.Presentation.Characters
         public const int BLADE_STEPS = 14;
 
         private const float MIN_BLADE_LENGTH = 1e-4f;
-        private const float NO_HOLD = 0f;
-        private const float WHOLE_PHASE = 1f;
 
         /// <remarks>Ведомую ногу и вторую кисть проставляет этот вход: фаза про них не знает.</remarks>
         public static StrikeSample Evaluate(StrikeMotionData motion, CombatActionPhase phase, float t)
@@ -57,7 +55,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (phase == null)
                 return new StrikeSample(float3.zero, math.up(), 0f, 0f, 0f, 0f);
 
-            float s = MotionCurve.Eased(MovingShareOf(phase, t), phase.Ease);
+            float s = MotionCurve.Eased(MotionCurve.MovingShare(t, phase.HoldShare), phase.Ease);
 
             float3 fromHand = phase.From.Hand;
             float3 toHand = phase.To.Hand;
@@ -130,17 +128,6 @@ namespace _Project.Code.Client.Presentation.Characters
             Quaternion roll = Quaternion.AngleAxis(sample.BladeRoll, sample.BladeDirection);
 
             return roll * aim;
-        }
-
-        /// <summary>Доля фазы, пройденная движением: сначала поза стоит <see cref="StrikePhaseMotion.HoldShare"/>.</summary>
-        private static float MovingShareOf(StrikePhaseMotion phase, float t)
-        {
-            float hold = phase.HoldShare;
-
-            if (hold <= NO_HOLD)
-                return math.saturate(t);
-
-            return math.saturate((t - hold) / (WHOLE_PHASE - hold));
         }
     }
 }
