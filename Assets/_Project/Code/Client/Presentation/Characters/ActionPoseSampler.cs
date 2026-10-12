@@ -23,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private PoseTrack _lastStrikeTrack;
         private CombatActionPhase _lastStrikeFinalPhase = CombatActionPhase.Finish;
-        private BowMotionData _lastBowMotion;
+        private PoseTrack _lastBowTrack;
 
         public ActionPoseSampler(
             CombatCatalog combatCatalog,
@@ -68,28 +68,28 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Проверки «дошёл ли до конца» у лука нет: оборванное натяжение — обычное действие игрока,
         /// а не прерванная анимация.
         /// </remarks>
-        public bool TryGetBowSample(in HumanoidActionInput action, uint tick, float alpha, out BowSample sample, out float weight)
+        public bool TryGetBowMoment(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
-            if (action.HasVisibleAction && TryFindBowMotion(action, out BowMotionData motion, out int phaseDurationTicks))
+            if (action.HasVisibleAction && TryFindBowTrack(action, out PoseTrack track, out int phaseDurationTicks))
             {
                 _bow.Update(tick, alpha, action.VisibleAction, phaseDurationTicks);
-                _lastBowMotion = motion;
-                sample = BowMotion.Evaluate(motion, _bow.Phase, _bow.Progress);
+                _lastBowTrack = track;
+                moment = new PoseTrackMoment(track, ActionMotionFinder.BowTrackPhaseOf(_bow.Phase), _bow.Progress);
                 weight = FULL_WEIGHT;
 
                 return true;
             }
 
-            sample = default;
+            moment = default;
             weight = NO_WEIGHT;
 
-            bool isReleasing = _lastBowMotion != null
+            bool isReleasing = _lastBowTrack != null
                 && _bow.TryContinueRelease(tick, alpha, _settings.Pose.StrikeReleaseTicks, BOW_ALWAYS_FINISHES);
 
             if (isReleasing == false)
                 return false;
 
-            sample = BowMotion.Evaluate(_lastBowMotion, CombatActionPhase.Recovery, PHASE_END);
+            moment = new PoseTrackMoment(_lastBowTrack, ActionMotionFinder.BowTrackPhaseOf(CombatActionPhase.Recovery), PHASE_END);
             weight = _bow.Weight;
 
             return true;
@@ -142,28 +142,28 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <remarks>У существа лук — поза его атаки, у игрока — оружия.</remarks>
-        private bool TryFindBowMotion(in HumanoidActionInput action, out BowMotionData motion, out int phaseDurationTicks)
+        private bool TryFindBowTrack(in HumanoidActionInput action, out PoseTrack track, out int phaseDurationTicks)
         {
             bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
 
             if (isCreatureAttack)
             {
-                return ActionMotionFinder.TryFindCreatureBowMotion(
+                return ActionMotionFinder.TryFindCreatureBowTrack(
                     _combatCatalog,
                     _presentationCatalog,
                     action.State.DefinitionId,
                     action.VisibleAction,
-                    out motion,
+                    out track,
                     out phaseDurationTicks
                 );
             }
 
-            return ActionMotionFinder.TryFindBowMotion(
+            return ActionMotionFinder.TryFindBowTrack(
                 _combatCatalog,
                 _presentationCatalog,
                 action.EquippedWeaponId,
                 action.VisibleAction,
-                out motion,
+                out track,
                 out phaseDurationTicks
             );
         }

@@ -177,9 +177,9 @@ namespace _Project.Code.Client.Presentation.Characters
             return _actions.TryGetStrikeMoment(action, tick, alpha, out moment, out weight);
         }
 
-        public bool TryGetBowSample(in HumanoidActionInput action, uint tick, float alpha, out BowSample sample, out float weight)
+        public bool TryGetBowMoment(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
-            return _actions.TryGetBowSample(action, tick, alpha, out sample, out weight);
+            return _actions.TryGetBowMoment(action, tick, alpha, out moment, out weight);
         }
 
         public bool IsTwoHandedGrip(in HumanoidActionInput action)

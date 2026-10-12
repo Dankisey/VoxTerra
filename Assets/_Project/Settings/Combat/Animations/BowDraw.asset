@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17c6e4f5f7d74539b7d4431b0819beb3, type: 3}
   m_Name: BowDraw
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.BowAnimation
+  _track: {fileID: 11400000, guid: 2eb52233ea34c3240a3cde0b23a50b8b, type: 2}
   _motion:
     _draw:
       _from:

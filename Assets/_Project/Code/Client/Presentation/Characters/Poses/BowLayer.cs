@@ -1,4 +1,3 @@
-using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
@@ -8,31 +7,30 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Натяжение лука: корпус и обе кисти; вся поза повёрнута вокруг плеч точно на линию вылета.</summary>
+    /// <summary>Натяжение лука: играет дорожку выстрела, повёрнутую вокруг плеч точно на линию вылета.</summary>
     /// <remarks>
-    /// Так кисти, лук, тетива и стрела совпадают с серверным вылетом и при крутом прицеле. Лук ведёт обе кисти,
-    /// и хват второй руки ему не нужен. Удар и натяжение исключают друг друга.
+    /// Так кисти, лук, тетива и стрела совпадают с серверным вылетом и при крутом прицеле. Кости ставит общий слой
+    /// дорожки; здесь — фаза, вес, куда смотрит прицел и какая кисть держит лук. Удар и натяжение исключают друг друга.
     /// </remarks>
     public sealed class BowLayer : IHumanoidPoseLayer
     {
         private readonly HumanoidPose _pose;
         private readonly CharacterAnimationSettings _settings;
+        private readonly PoseTrackLayer _track;
 
-        private BowSample _sample;
-        private CreatureBone _bowHand;
-        private CreatureBone _stringHand;
-        private Quaternion _placement = Quaternion.identity;
+        private PoseTrackMoment _moment;
+        private CreatureBone _stringHand = CreatureBone.LeftHand;
         private bool _hasHeldBow;
         private bool _hasAim;
         private float _yaw;
         private float _pitch;
-        private Quaternion _aimRotation = Quaternion.identity;
         private Vector3 _aimDirection;
 
         public BowLayer(HumanoidPose pose, CharacterAnimationSettings settings)
         {
             _pose = pose;
             _settings = settings;
+            _track = new PoseTrackLayer(HumanoidPoseLayerKind.Bow, pose.Feet);
         }
 
         public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.Bow;
@@ -42,7 +40,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public float Weight { get; private set; }
 
         /// <summary>Встречный наклон головы позы, радианы с весом.</summary>
-        public float HeadPitch => HasBow ? math.radians(_sample.HeadPitch) * Weight : 0f;
+        public float HeadPitch => _track.HeadLookPitch;
 
         /// <param name="hasStrike">Идёт удар: натяжение не выбирается, а направление лука забывается.</param>
         /// <param name="rigTransform">Видимое тело: стрела выходит из видимых ступней.</param>
@@ -53,10 +51,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Weight = 0f;
 
             float weight = 0f;
-            bool hasSample = hasStrike == false
-                && _pose.TryGetBowSample(input.Action, clock.Tick, clock.Alpha, out _sample, out weight);
+            bool hasMoment = hasStrike == false
+                && _pose.TryGetBowMoment(input.Action, clock.Tick, clock.Alpha, out _moment, out weight);
 
-            if (hasSample == false)
+            if (hasMoment == false)
             {
                 _hasAim = false;
 
@@ -84,58 +82,34 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <summary>Кисть с луком известна только после обновления оружия в этом кадре.</summary>
+        /// <remarks>Лука в руке нет — корпус всё равно встаёт в натяжение, а кисти остаются позам ниже.</remarks>
         public void ChooseHands(Transform rigTransform)
         {
+            CreatureBone bowHand = CreatureBone.RightHand;
+            Quaternion placement = Quaternion.identity;
+            _hasHeldBow = HasBow && _pose.TryGetHeldPiece(out bowHand, out placement);
+            _stringHand = HumanoidPoseComposer.OppositeHandOf(bowHand);
+
+            PoseTrackHands hands = _hasHeldBow
+                ? PoseTrackHands.HoldingBow(bowHand, placement)
+                : PoseTrackHands.WithoutWeapon(bowHand);
+            _track.ShowAt(_moment.Track, _moment.PhaseIndex, _moment.PhaseShare, Weight, hands);
+
             if (HasBow == false)
-            {
-                _hasHeldBow = false;
-
                 return;
-            }
-
-            _hasHeldBow = _pose.TryGetHeldPiece(out _bowHand, out _placement);
-            _stringHand = HumanoidPoseComposer.OppositeHandOf(_bowHand);
 
             float yaw = _hasAim ? _yaw : MovementStep.YawOf(rigTransform.rotation);
             float pitch = _hasAim ? _pitch : 0f;
-            _aimRotation = BowAim.AimRotationOf(_sample, yaw, pitch);
-            _aimDirection = _aimRotation * (Vector3)BowMotion.AimDirection(_sample);
+            BowSample shape = _track.BowShape();
+            Quaternion aimRotation = BowAim.AimRotationOf(shape, yaw, pitch);
+
+            _aimDirection = aimRotation * (Vector3)BowMotion.AimDirection(shape);
+            _track.AimAt(new PoseTrackAim(aimRotation, yaw));
         }
 
         public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
         {
-            target = default(BoneTarget);
-
-            if (HasBow == false)
-                return false;
-
-            if (TorsoTurn.TryGetShare(bone, out float share))
-            {
-                float aimYaw = _hasAim ? _yaw : frame.BodyYaw;
-                Quaternion turn = TorsoTurn.RotationOf(frame.Rig, bone, aimYaw + frame.StanceYaw, _sample.Lean, _sample.Twist, share);
-                target = BoneTarget.Turn(turn, Weight);
-
-                return true;
-            }
-
-            if (_hasHeldBow == false)
-                return false;
-
-            if (bone == _bowHand)
-            {
-                target = BowHandTarget(frame);
-
-                return true;
-            }
-
-            if (bone == _stringHand)
-            {
-                target = StringHandTarget(frame);
-
-                return true;
-            }
-
-            return false;
+            return _track.TryGetTarget(bone, frame, out target);
         }
 
         /// <summary>Фактическая точка тянущей кисти становится ноком тетивы и стрелы; без натяжения тетива прямая.</summary>
@@ -172,40 +146,6 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _pitch = isSmoothed ? FootStepper.SmoothedScalar(_pitch, pitch, deltaTime, timeConstant) : pitch;
             _yaw = isSmoothed ? FootStepper.SmoothedAngleTowards(_yaw, yaw, deltaTime, timeConstant) : yaw;
             _hasAim = true;
-        }
-
-        /// <summary>Плечи — ось, вокруг которой вся поза доворачивается на линию вылета.</summary>
-        private static Vector3 ShoulderOf(in HumanoidPoseFrame frame)
-        {
-            Transform rigTransform = frame.RigTransform;
-
-            return rigTransform.position + rigTransform.rotation * new Vector3(0f, frame.Body.ShoulderHeight, 0f);
-        }
-
-        private Vector3 AimedPoint(in HumanoidPoseFrame frame, Vector3 authored)
-        {
-            Vector3 shoulder = ShoulderOf(frame);
-            Quaternion aimTurn = _aimRotation * Quaternion.Inverse(frame.RigTransform.rotation);
-
-            return shoulder + aimTurn * (frame.PosePoint(authored) - shoulder);
-        }
-
-        private BoneTarget BowHandTarget(in HumanoidPoseFrame frame)
-        {
-            Vector3 position = AimedPoint(frame, (Vector3)_sample.BowHand);
-            Quaternion bow = _aimRotation * (Quaternion)BowMotion.WeaponRotation(_sample);
-            Quaternion rotation = bow * Quaternion.Inverse(_placement) * frame.Rig.RestRotationOf(_bowHand);
-
-            return BoneTarget.Place(position, rotation, Weight);
-        }
-
-        private BoneTarget StringHandTarget(in HumanoidPoseFrame frame)
-        {
-            Vector3 bowUp = _aimRotation * (Vector3)_sample.BowUp;
-            Vector3 nock = AimedPoint(frame, (Vector3)BowMotion.ArrowNock(_sample));
-            Quaternion rotation = Quaternion.LookRotation(_aimDirection, bowUp) * frame.Rig.RestRotationOf(_stringHand);
-
-            return BoneTarget.Place(nock, rotation, Weight);
         }
     }
 }

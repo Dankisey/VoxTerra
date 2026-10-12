@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Characters.Poses;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -9,16 +10,23 @@ namespace _Project.Code.Client.Presentation.Combat
     [CreateAssetMenu(fileName = "BowAnimation", menuName = "CubePG/Combat/Animation/Bow")]
     public sealed class BowAnimation : ActionAnimation
     {
-        [Tooltip("Movement of both hands and the bow, phase by phase.")]
+        [Tooltip("Pose of the shot: one track phase per shot phase — draw, hold, release, recovery. The track is authored level; the game turns it onto the launch line.")]
+        [SerializeField] private PoseTrack _track;
+
+        [Tooltip("Old movement data, kept only to move it into the track. Not read by the game.")]
         [SerializeField] private BowMotionData _motion = new BowMotionData();
 
-        public BowMotionData Motion => _motion;
-        public override bool HasMotion => _motion != null && _motion.IsFilled;
+        public PoseTrack Track => _track;
 
-        public static BowAnimation Create(BowMotionData motion)
+        /// <summary>Прежний формат движения: из него переносится дорожка.</summary>
+        public BowMotionData Motion => _motion;
+
+        public override bool HasMotion => _track != null;
+
+        public static BowAnimation Create(PoseTrack track)
         {
             BowAnimation animation = CreateInstance<BowAnimation>();
-            animation._motion = motion;
+            animation._track = track;
 
             return animation;
         }

@@ -52,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 && _pose.IsHoldingWeapon
                 && _pose.TryGetHeldPiece(out holdBone, out placement);
 
-            PoseTrackHands hands = holdsWeapon ? PoseTrackHands.Holding(holdBone, placement) : PoseTrackHands.EmptyLeading(holdBone);
+            PoseTrackHands hands = holdsWeapon ? PoseTrackHands.HoldingBlade(holdBone, placement) : PoseTrackHands.EmptyLeading(holdBone);
             _track.ShowAt(_moment.Track, _moment.PhaseIndex, _moment.PhaseShare, Weight, hands);
         }
 

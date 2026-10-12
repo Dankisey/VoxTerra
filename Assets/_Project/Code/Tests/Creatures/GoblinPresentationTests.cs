@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
@@ -46,15 +47,17 @@ namespace _Project.Code.Tests.Creatures
             _combat = Keep(ScriptableObject.CreateInstance<CombatCatalog>());
             _combat.ApplyDefinitionsForAuthoring(new CombatCatalogData().WithActions(action));
             _presentation = Keep(ScriptableObject.CreateInstance<ActionPresentationCatalog>());
-            BowPose guard = new BowPose(new Vector3(0.44f, 1.1f, 0.55f), new Vector3(0.4f, 1.1f, 0.45f), Vector3.up);
-            BowPose drawn = new BowPose(new Vector3(0.44f, 1.1f, 0.55f), new Vector3(0.4f, 1.1f, -0.05f), Vector3.up);
-            BowPose released = new BowPose(new Vector3(0.44f, 1.1f, 0.55f), new Vector3(0.4f, 1.1f, 0.6f), Vector3.up);
-            BowAnimation bow = Keep(BowAnimation.Create(new BowMotionData(
-                new BowPhaseMotion(guard, drawn),
-                new BowPhaseMotion(drawn, drawn),
-                new BowPhaseMotion(drawn, released),
-                new BowPhaseMotion(released, guard)
-            )));
+            Vector3 bowHand = new Vector3(0.44f, 1.1f, 0.55f);
+            Vector3 guard = new Vector3(0.4f, 1.1f, 0.45f);
+            Vector3 drawn = new Vector3(0.4f, 1.1f, -0.05f);
+            Vector3 released = new Vector3(0.4f, 1.1f, 0.6f);
+            PoseTrack track = Keep(PoseTrack.Create(
+                BowPhase(bowHand, guard, drawn),
+                BowPhase(bowHand, drawn, drawn),
+                BowPhase(bowHand, drawn, released),
+                BowPhase(bowHand, released, guard)
+            ));
+            BowAnimation bow = Keep(BowAnimation.Create(track));
             _presentation.ApplyPoseForAuthoring(action, bow);
             _animation = Keep(CharacterAnimationSettings.CreateDefault());
         }
@@ -194,8 +197,34 @@ namespace _Project.Code.Tests.Creatures
         private bool TrySample(in CombatActionState state, uint tick, float alpha, out BowSample sample)
         {
             ActionPoseSampler sampler = new ActionPoseSampler(_combat, _presentation, _animation);
+            bool hasMoment = sampler.TryGetBowMoment(MobHumanoidPose.ActionInputOf(state, BOW_WEAPON_ID), tick, alpha, out PoseTrackMoment moment, out float _);
+            sample = default(BowSample);
 
-            return sampler.TryGetBowSample(MobHumanoidPose.ActionInputOf(state, BOW_WEAPON_ID), tick, alpha, out sample, out float _);
+            if (hasMoment == false)
+                return false;
+
+            PosePartSample[] parts = new PosePartSample[PoseTrackSampler.PartCount];
+            Assert.That(moment.Track.TryGetPhase(moment.PhaseIndex, out PoseTrackPhase phase), Is.True);
+            PoseTrackSampler.Sample(phase, moment.PhaseShare, parts);
+            sample = BowSample.Of(
+                parts[(int)PosePart.WeaponHand],
+                parts[(int)PosePart.FreeHand],
+                parts[(int)PosePart.Torso],
+                parts[(int)PosePart.Head]
+            );
+
+            return true;
+        }
+
+        private static PoseTrackPhase BowPhase(Vector3 bowHand, Vector3 stringFrom, Vector3 stringTo)
+        {
+            PosePartKey bow = PosePartKey.At(bowHand).WithWeapon(Vector3.up, 0f);
+
+            return PoseTrackPhase.Create(
+                "Bow",
+                PosePartMotion.Between(PosePart.WeaponHand, bow, bow).WithSpace(PoseSpace.Aim),
+                PosePartMotion.Between(PosePart.FreeHand, PosePartKey.At(stringFrom), PosePartKey.At(stringTo)).WithSpace(PoseSpace.Aim)
+            );
         }
 
         private static CombatActionState State(CombatActionPhase phase)

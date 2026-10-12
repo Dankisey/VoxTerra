@@ -19,6 +19,10 @@ namespace _Project.Code.Client.Presentation.Combat
         private const int ACTIVE_TRACK_PHASE = 1;
         private const int RECOVERY_TRACK_PHASE = 2;
         private const int FINISH_TRACK_PHASE = 3;
+        private const int DRAW_TRACK_PHASE = 0;
+        private const int HOLD_TRACK_PHASE = 1;
+        private const int RELEASE_TRACK_PHASE = 2;
+        private const int BOW_RECOVERY_TRACK_PHASE = 3;
 
         public static bool TryFindStrike(
             CombatCatalog combat,
@@ -57,6 +61,26 @@ namespace _Project.Code.Client.Presentation.Combat
 
                 default:
                     return FINISH_TRACK_PHASE;
+            }
+        }
+
+        /// <summary>Фаза дорожки лука для фазы выстрела: натяжение, удержание, выпуск, отход.</summary>
+        /// <remarks>Неизвестная фаза считается отходом.</remarks>
+        public static int BowTrackPhaseOf(CombatActionPhase phase)
+        {
+            switch (phase)
+            {
+                case CombatActionPhase.Draw:
+                    return DRAW_TRACK_PHASE;
+
+                case CombatActionPhase.Hold:
+                    return HOLD_TRACK_PHASE;
+
+                case CombatActionPhase.Release:
+                    return RELEASE_TRACK_PHASE;
+
+                default:
+                    return BOW_RECOVERY_TRACK_PHASE;
             }
         }
 
@@ -99,16 +123,16 @@ namespace _Project.Code.Client.Presentation.Combat
 
         /// <summary>Поза лука у атаки существа: определение по номеру, длина фазы — по её границам.</summary>
         /// <param name="action">Действие с фазами лука; другие фазы — не натяжение, позы нет.</param>
-        public static bool TryFindCreatureBowMotion(
+        public static bool TryFindCreatureBowTrack(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ushort definitionId,
             in VisibleCombatAction action,
-            out BowMotionData motion,
+            out PoseTrack track,
             out int phaseDurationTicks
         )
         {
-            motion = null;
+            track = null;
             phaseDurationTicks = NO_TICKS;
 
             CombatActionPhase phase = (CombatActionPhase)action.PhaseIndex;
@@ -128,22 +152,22 @@ namespace _Project.Code.Client.Presentation.Combat
             if (ticks <= NO_TICKS)
                 return false;
 
-            motion = animation.Motion;
+            track = animation.Track;
             phaseDurationTicks = ticks;
 
             return true;
         }
 
-        public static bool TryFindBowMotion(
+        public static bool TryFindBowTrack(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ushort weaponId,
             in VisibleCombatAction action,
-            out BowMotionData motion,
+            out PoseTrack track,
             out int phaseDurationTicks
         )
         {
-            motion = null;
+            track = null;
             phaseDurationTicks = NO_TICKS;
 
             bool isShot = combat != null && presentation != null && action.ActionId == (ushort)CombatActionId.Bow;
@@ -164,7 +188,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (ticks <= NO_TICKS)
                 return false;
 
-            motion = animation.Motion;
+            track = animation.Track;
             phaseDurationTicks = ticks;
 
             return true;

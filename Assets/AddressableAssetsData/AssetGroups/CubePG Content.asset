@@ -159,6 +159,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2eb52233ea34c3240a3cde0b23a50b8b
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/BowDraw.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2f3224af3ab94912a93a04495e486dab
     m_Address: Assets/_Project/Settings/Combat/Animations/KatanaSecondStrike.asset
     m_ReadOnly: 0

@@ -7,33 +7,43 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     /// <remarks>Знает это только оружие персонажа, поэтому кисти даёт тот, кто играет дорожку, а не сама дорожка.</remarks>
     public readonly struct PoseTrackHands
     {
-        private PoseTrackHands(CreatureBone weaponHand, bool holdsWeapon, Quaternion weaponPlacement)
+        private PoseTrackHands(CreatureBone weaponHand, PoseTrackGrip grip, Quaternion weaponPlacement)
         {
             WeaponHand = weaponHand;
-            HoldsWeapon = holdsWeapon;
+            Grip = grip;
             WeaponPlacement = weaponPlacement;
         }
 
         /// <summary>Пустые кисти: ведущая — правая, поворот кистей — от тела.</summary>
-        public static PoseTrackHands Empty => new PoseTrackHands(CreatureBone.RightHand, false, Quaternion.identity);
+        public static PoseTrackHands Empty => new PoseTrackHands(CreatureBone.RightHand, PoseTrackGrip.EmptyHands, Quaternion.identity);
 
         public CreatureBone WeaponHand { get; }
 
-        /// <summary>Поворачивать ли ведущую кисть по оружию, а не по телу.</summary>
-        public bool HoldsWeapon { get; }
+        public PoseTrackGrip Grip { get; }
 
         /// <summary>Постоянный доворот оружия на кости: без него заданное направление оружия не получить.</summary>
         public Quaternion WeaponPlacement { get; }
 
-        public static PoseTrackHands Holding(CreatureBone weaponHand, Quaternion weaponPlacement)
+        public static PoseTrackHands HoldingBlade(CreatureBone weaponHand, Quaternion weaponPlacement)
         {
-            return new PoseTrackHands(weaponHand, true, weaponPlacement);
+            return new PoseTrackHands(weaponHand, PoseTrackGrip.Blade, weaponPlacement);
+        }
+
+        public static PoseTrackHands HoldingBow(CreatureBone bowHand, Quaternion bowPlacement)
+        {
+            return new PoseTrackHands(bowHand, PoseTrackGrip.Bow, bowPlacement);
         }
 
         /// <summary>Ведущая кисть названа, но пуста: телесное действие или оружие в ножнах.</summary>
         public static PoseTrackHands EmptyLeading(CreatureBone weaponHand)
         {
-            return new PoseTrackHands(weaponHand, false, Quaternion.identity);
+            return new PoseTrackHands(weaponHand, PoseTrackGrip.EmptyHands, Quaternion.identity);
+        }
+
+        /// <summary>Оружия, которое должны держать кисти, нет: кисти дорожки остаются позам ниже.</summary>
+        public static PoseTrackHands WithoutWeapon(CreatureBone weaponHand)
+        {
+            return new PoseTrackHands(weaponHand, PoseTrackGrip.NoHands, Quaternion.identity);
         }
     }
 }

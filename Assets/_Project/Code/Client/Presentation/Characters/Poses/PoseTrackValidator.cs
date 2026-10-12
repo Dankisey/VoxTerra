@@ -76,6 +76,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 case PoseSpace.Look:
                     return part == PosePart.Head;
 
+                case PoseSpace.Aim:
+                    return part != PosePart.Head;
+
                 default:
                     return false;
             }

@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Characters.Poses;
 using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
@@ -30,6 +31,20 @@ namespace _Project.Code.Client.Presentation.Characters
             Lean = lean;
             Twist = twist;
             HeadPitch = headPitch;
+        }
+
+        /// <summary>Лук из выборки дорожки: кисть с луком и его осью, тянущая кисть, корпус и голова.</summary>
+        public static BowSample Of(in PosePartSample bowHand, in PosePartSample stringHand, in PosePartSample torso, in PosePartSample head)
+        {
+            return new BowSample(
+                bowHand.Point,
+                stringHand.Point,
+                bowHand.WeaponDirection,
+                bowHand.WeaponRollDegrees,
+                torso.LeanDegrees,
+                torso.TwistDegrees,
+                head.LeanDegrees
+            );
         }
     }
 }
