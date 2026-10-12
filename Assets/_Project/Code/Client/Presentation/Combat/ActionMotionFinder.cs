@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Net;
@@ -14,6 +15,10 @@ namespace _Project.Code.Client.Presentation.Combat
         private const int BOW_HOLD_CYCLE_TICKS = 30;
 
         private const int NO_TICKS = 0;
+        private const int WINDUP_TRACK_PHASE = 0;
+        private const int ACTIVE_TRACK_PHASE = 1;
+        private const int RECOVERY_TRACK_PHASE = 2;
+        private const int FINISH_TRACK_PHASE = 3;
 
         public static bool TryFindStrike(
             CombatCatalog combat,
@@ -35,17 +40,37 @@ namespace _Project.Code.Client.Presentation.Combat
             return isAbility ? CombatActionPhase.Recovery : CombatActionPhase.Finish;
         }
 
-        public static bool TryFindMotion(
+        /// <summary>Фаза дорожки удара для фазы действия: по одной на замах, активную, отход и фиксацию.</summary>
+        /// <remarks>Неизвестная фаза считается фиксацией.</remarks>
+        public static int StrikeTrackPhaseOf(CombatActionPhase phase)
+        {
+            switch (phase)
+            {
+                case CombatActionPhase.Windup:
+                    return WINDUP_TRACK_PHASE;
+
+                case CombatActionPhase.Active:
+                    return ACTIVE_TRACK_PHASE;
+
+                case CombatActionPhase.Recovery:
+                    return RECOVERY_TRACK_PHASE;
+
+                default:
+                    return FINISH_TRACK_PHASE;
+            }
+        }
+
+        public static bool TryFindStrikeTrack(
             CombatCatalog combat,
             ActionPresentationCatalog presentation,
             ushort weaponId,
             in AbilitySlots abilities,
             in VisibleCombatAction action,
-            out StrikeMotionData motion,
+            out PoseTrack track,
             out int phaseDurationTicks
         )
         {
-            motion = null;
+            track = null;
             phaseDurationTicks = NO_TICKS;
 
             bool hasStrike = TryFindStrikeOf(
@@ -66,7 +91,7 @@ namespace _Project.Code.Client.Presentation.Combat
             if (ticks <= NO_TICKS)
                 return false;
 
-            motion = strike.Motion;
+            track = strike.Track;
             phaseDurationTicks = ticks;
 
             return true;

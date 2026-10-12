@@ -11,6 +11,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         Ground = 1,
 
         /// <summary>Смещение от места стопы в обычной стойке. Только для стоп.</summary>
-        StanceFoot = 2
+        StanceFoot = 2,
+
+        /// <summary>Голова следит за взглядом, а ключ лишь добавляет наклон. Только для головы.</summary>
+        Look = 3
     }
 }

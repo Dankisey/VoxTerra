@@ -45,6 +45,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0eb7f5066cbbf714881b12ac8209881a
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/Trap.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 10763d8d00420ad4b9ee69708321e884
     m_Address: Assets/_Project/Settings/Mobs/Paths/GoblinPaths.asset
     m_ReadOnly: 0
@@ -57,8 +63,20 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 183f4dd2e77498a45b9a523969ba2b10
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/KatanaThirdStrike.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 19737f40f5525eb40aa4ae3a779944c6
     m_Address: Assets/_Project/Settings/Combat/Statuses/Inspiration.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1bd393062777b9b479b2149160088b62
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/SmokeScreen.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -101,6 +119,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 25be90d03c9aec629be3f88837421616
     m_Address: Assets/_Project/Settings/Characters/Rigs/CreatureRigCatalog.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 263f49a9c11a9134cb2680067cd84492
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/KatanaFirstStrike.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -159,8 +183,20 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3584ffb2479c5b540b40fb3fe35f82a7
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/KnifeThrow.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 35a9ff0e04fd41b1b019dd696b3855f8
     m_Address: Assets/_Project/Settings/Characters/Animation/ArmAnimationSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 366f71314cd8f8f469918d568b178519
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/Leap.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -203,6 +239,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 44b828190e329104fb5f01cfdba75910
     m_Address: Assets/_Project/Settings/Mobs/Paths/WalkerPaths.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4919a3eaff8b3984db8c6ead11655158
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/KatanaSecondStrike.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -375,6 +417,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 910388cf78ae0a94aa5791ec3042790c
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/BattleCry.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 912af64d0c610704da8e2d4d703c91ec
     m_Address: Assets/_Project/Settings/Combat/Statuses/Slow.asset
     m_ReadOnly: 0
@@ -425,6 +473,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9f6fce53dac6483aa5cd2c054a1f6bc0
     m_Address: Assets/_Project/Settings/Combat/Abilities/SmokeScreen.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a06a9f291f9324c4dbe41d5ab3c7b6eb
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/SecondWind.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -501,6 +555,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b8a32fc02e4172e4390ece90ea1966f1
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/Parry.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b9abe4e970078b94fb309e3aab09e8f4
     m_Address: Assets/_Project/Settings/Combat/Statuses/Invisibility.asset
     m_ReadOnly: 0
@@ -509,6 +569,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: be00056c6556fb047b74012b0aa68226
     m_Address: Assets/_Project/Settings/Mobs/Species/Wolf.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bfbe4f8e966765d408b467541a521b5c
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/Kick.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -623,6 +689,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e85dc36bca0ed71458ae9030135fe7e8
     m_Address: Assets/_Project/Settings/Combat/EffectSets/GliderHitStagger.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ebab2811cc3a0d04095ecd0c10519bba
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/Mark.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

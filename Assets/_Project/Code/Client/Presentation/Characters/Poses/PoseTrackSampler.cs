@@ -50,7 +50,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 WeaponDirectionOf(motion, point, share),
                 math.lerp(from.WeaponRollDegrees, to.WeaponRollDegrees, share),
                 math.lerp(from.HeightShare, to.HeightShare, share),
-                motion.HasReachLimit
+                motion.HasReachLimit,
+                motion.KeepsWalkerStance
             );
         }
 

@@ -76,7 +76,7 @@ namespace _Project.Code.Tests.Combat
             Assert.IsNotNull(_settings.Seat, "посадке не назначена дорожка");
 
             _fader = new StaggerSeatFader();
-            _layer = new PoseTrackLayer(HumanoidPoseLayerKind.StaggerSeat);
+            _layer = new PoseTrackLayer(HumanoidPoseLayerKind.StaggerSeat, new FootPlacement());
             _layers = new IHumanoidPoseLayer[] { _layer };
             _composer = new HumanoidPoseComposer();
             _world = new MovementTestWorld();
@@ -313,7 +313,7 @@ namespace _Project.Code.Tests.Combat
                 CharacterStaggerPoseSettings.SEAT_PHASE,
                 CharacterStaggerPoseSettings.SEAT_PHASE_SHARE,
                 _fader.Weight,
-                CreatureBone.RightHand
+                PoseTrackHands.Empty
             );
         }
 

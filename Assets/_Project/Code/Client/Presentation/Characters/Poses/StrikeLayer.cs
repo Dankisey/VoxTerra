@@ -1,27 +1,24 @@
-using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
-using Unity.Mathematics;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Удар или телесная способность: корпус, ведущая кисть и стопа пинка по дуге позы.</summary>
+    /// <summary>Удар или телесная способность: играет дорожку действия по тикам его фаз.</summary>
     /// <remarks>
-    /// Поворот кисти выводится из направления оружия и его постоянного доворота на кости — без доворота заданное
-    /// направление клинка не получить. Вторая стопа держит вес и остаётся у шагателя.
+    /// Кости ставит общий слой дорожки; здесь — какая фаза и с каким весом, и какой кистью бить. Вторая стопа
+    /// держит вес и остаётся у шагателя.
     /// </remarks>
     public sealed class StrikeLayer : IHumanoidPoseLayer
     {
         private readonly HumanoidPose _pose;
+        private readonly PoseTrackLayer _track;
 
-        private StrikeSample _sample;
-        private CreatureBone _holdBone = CreatureBone.RightHand;
-        private Quaternion _placement = Quaternion.identity;
-        private bool _holdsWeapon;
+        private PoseTrackMoment _moment;
 
         public StrikeLayer(HumanoidPose pose)
         {
             _pose = pose;
+            _track = new PoseTrackLayer(HumanoidPoseLayerKind.Strike, pose.Feet);
         }
 
         public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.Strike;
@@ -30,18 +27,16 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public float Weight { get; private set; }
 
-        public StrikeSample Sample => _sample;
-
-        /// <summary>Кисть, которую ведёт удар; без удара — правая.</summary>
-        public CreatureBone PosedHand => HasStrike ? _holdBone : CreatureBone.RightHand;
+        /// <summary>Ведёт ли удар и вторую кисть: тогда она главнее хвата и ножен.</summary>
+        public bool PosesFreeHand => _track.IsPosed(PosePart.FreeHand);
 
         /// <summary>Встречный наклон головы позы, радианы с весом.</summary>
-        public float HeadPitch => HasStrike ? math.radians(_sample.HeadPitch) * Weight : 0f;
+        public float HeadPitch => _track.HeadLookPitch;
 
         public void SampleAt(in HumanoidActionInput action, uint tick, float alpha)
         {
-            HasStrike = _pose.TryGetStrikeSample(action, tick, alpha, out _sample, out float weight);
-            Weight = weight;
+            HasStrike = _pose.TryGetStrikeMoment(action, tick, alpha, out _moment, out float weight);
+            Weight = HasStrike ? weight : 0f;
         }
 
         /// <summary>Какой кистью бить: состояние оружия известно только после его обновления в этом кадре.</summary>
@@ -51,86 +46,19 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         /// </remarks>
         public void ChooseHand(in HumanoidActionInput action)
         {
-            _holdBone = CreatureBone.RightHand;
-            _placement = Quaternion.identity;
-            _holdsWeapon = _pose.IsBodyAction(action) == false
+            CreatureBone holdBone = CreatureBone.RightHand;
+            Quaternion placement = Quaternion.identity;
+            bool holdsWeapon = _pose.IsBodyAction(action) == false
                 && _pose.IsHoldingWeapon
-                && _pose.TryGetHeldPiece(out _holdBone, out _placement);
+                && _pose.TryGetHeldPiece(out holdBone, out placement);
+
+            PoseTrackHands hands = holdsWeapon ? PoseTrackHands.Holding(holdBone, placement) : PoseTrackHands.EmptyLeading(holdBone);
+            _track.ShowAt(_moment.Track, _moment.PhaseIndex, _moment.PhaseShare, Weight, hands);
         }
 
         public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
         {
-            target = default(BoneTarget);
-
-            if (HasStrike == false)
-                return false;
-
-            if (TorsoTurn.TryGetShare(bone, out float share))
-            {
-                Quaternion turn = TorsoTurn.RotationOf(frame.Rig, bone, frame.BodyYaw, _sample.Lean, _sample.Twist, share);
-                target = BoneTarget.Turn(turn, Weight);
-
-                return true;
-            }
-
-            if (bone == _holdBone)
-            {
-                target = HandTarget(frame);
-
-                return true;
-            }
-
-            return TryGetFootTarget(bone, frame, out target);
-        }
-
-        /// <remarks>Пустая кисть доворачивается по корпусу: послушная невидимому клинку, она проворачивалась вокруг себя.</remarks>
-        private BoneTarget HandTarget(in HumanoidPoseFrame frame)
-        {
-            Transform rigTransform = frame.RigTransform;
-            Vector3 position = frame.PosePoint((Vector3)_sample.Hand);
-            Quaternion weapon = _holdsWeapon
-                ? rigTransform.rotation * (Quaternion)StrikeMotion.WeaponRotation(_sample)
-                : rigTransform.rotation;
-            Quaternion rotation = weapon * Quaternion.Inverse(_placement) * frame.Rig.RestRotationOf(_holdBone);
-
-            return BoneTarget.Place(position, rotation, Weight);
-        }
-
-        /// <remarks>
-        /// Только длиной ноги: «стопа ниже таза» — правило ходьбы, а колено выше таза в пинке — нормальная фаза.
-        /// Вместе с точкой приходит наклон стопы: без него пинок бьёт подъёмом, как по мячу.
-        /// </remarks>
-        private bool TryGetFootTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
-        {
-            target = default(BoneTarget);
-            CreatureBone drivenFoot = DrivenFootOf(_sample.FootSide);
-
-            if (bone != drivenFoot)
-                return false;
-
-            FootPlacement feet = _pose.Feet;
-            float3 driven = FootStepper.WithinJointReach(
-                frame.PosePoint((Vector3)_sample.Foot),
-                feet.Hip,
-                frame.Body.LegReach
-            );
-            float yaw = bone == CreatureBone.LeftFoot ? feet.LeftYaw : feet.RightYaw;
-            Quaternion rotation = BonePlacement.TargetRotationOf(frame.Rig, bone, yaw, math.radians(_sample.FootPitchDegrees));
-            target = BoneTarget.Place((Vector3)driven, rotation, Weight);
-
-            return true;
-        }
-
-        private static CreatureBone DrivenFootOf(StrikeFootSide side)
-        {
-            return side switch
-            {
-                StrikeFootSide.Left => CreatureBone.LeftFoot,
-
-                StrikeFootSide.Right => CreatureBone.RightFoot,
-
-                _ => CreatureBone.None
-            };
+            return _track.TryGetTarget(bone, frame, out target);
         }
     }
 }

@@ -27,7 +27,7 @@
 <tr><td><strong>Окно парирования</strong></td><td>Длящийся эффект статуса: ловит один вражеский удар, гасит его и выпускает набор-ответ.</td><td>Способность «Парирование».</td><td><code>ParryWindowLastingEffectData</code>, <code>ParryWindowRules</code></td></tr>
 <tr><td><strong>Каталог</strong></td><td>Список, без которого определение для игры не существует. Боевой каталог входит в хэш контента, каталоги отображения — нет.</td><td><code>CombatCatalog</code>, <code>ActionPresentationCatalog</code>, <code>CombatVisualCatalog</code>.</td><td><code>Settings/Combat/</code></td></tr>
 <tr><td><strong>Визуальная дорожка</strong></td><td>Клиентская запись на боевое действие: поза и визуальные инструкции с теми же триггерами, что у боевых. Сервер про неё не знает.</td><td>Позы ударов и способностей; префаб или вспышка кубиков в точке кости.</td><td><code>ActionPresentationCatalog</code>, <code>ActionVisualPresentationService</code></td></tr>
-<tr><td><strong>Поза</strong></td><td>Ассет с дугами кисти, клинка, стопы и корпуса по фазам. Клипов нет — только код.</td><td><code>KatanaFirstStrike</code>, поза пинка.</td><td><code>StrikeAnimation</code>, <code>BowAnimation</code>, <code>Settings/Combat/Animations/</code></td></tr>
+<tr><td><strong>Поза</strong></td><td>Дорожка позы — ассет с фазами, в каждой части тела идут от ключа к ключу по дугам. Клипов нет — только код.</td><td><code>KatanaFirstStrike</code>, поза пинка, посадка.</td><td><code>PoseTrack</code>, <code>StrikeAnimation</code>, <code>BowAnimation</code>, <code>Settings/Combat/Animations/</code></td></tr>
 </tbody></table></div>
 <h2>Платформа</h2>
 <div class="table-wrap"><table><thead><tr><th>Термин</th><th>Значение в проекте</th></tr></thead><tbody>

@@ -49,6 +49,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 if (IsSpaceAllowed(motion.Part, motion.Space) == false)
                     problems.Add($"{where}: {motion.Part} cannot be placed from {motion.Space}");
 
+                if (motion.KeepsWalkerStance && IsFoot(motion.Part) == false)
+                    problems.Add($"{where}: only a foot can keep the walker stance, not {motion.Part}");
+
                 hasHandBySide |= motion.Part == PosePart.LeftHand || motion.Part == PosePart.RightHand;
                 hasHandByRole |= motion.Part == PosePart.WeaponHand || motion.Part == PosePart.FreeHand;
             }
@@ -68,11 +71,19 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                     return HasPoint(part);
 
                 case PoseSpace.StanceFoot:
-                    return part == PosePart.LeftFoot || part == PosePart.RightFoot;
+                    return IsFoot(part);
+
+                case PoseSpace.Look:
+                    return part == PosePart.Head;
 
                 default:
                     return false;
             }
+        }
+
+        private static bool IsFoot(PosePart part)
+        {
+            return part == PosePart.LeftFoot || part == PosePart.RightFoot;
         }
 
         private static bool HasPoint(PosePart part)

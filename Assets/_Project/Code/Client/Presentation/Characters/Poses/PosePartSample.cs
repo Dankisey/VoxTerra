@@ -14,6 +14,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public readonly float WeaponRollDegrees;
         public readonly float HeightShare;
         public readonly bool HasReachLimit;
+        public readonly bool KeepsWalkerStance;
 
         public PosePartSample(
             PoseSpace space,
@@ -23,7 +24,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float3 weaponDirection,
             float weaponRollDegrees,
             float heightShare,
-            bool hasReachLimit
+            bool hasReachLimit,
+            bool keepsWalkerStance
         )
         {
             IsPosed = true;
@@ -35,6 +37,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             WeaponRollDegrees = weaponRollDegrees;
             HeightShare = heightShare;
             HasReachLimit = hasReachLimit;
+            KeepsWalkerStance = keepsWalkerStance;
         }
     }
 }

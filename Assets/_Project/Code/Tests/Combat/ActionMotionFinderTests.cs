@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
@@ -39,18 +40,18 @@ namespace _Project.Code.Tests.Combat
             CombatCatalog combat = CatalogWith(Katana());
             ActionPresentationCatalog presentation = PresentationWithAbilityMotion(ability);
 
-            bool resolved = ActionMotionFinder.TryFindMotion(
+            bool resolved = ActionMotionFinder.TryFindStrikeTrack(
                 combat,
                 presentation,
                 KATANA_WEAPON_ID,
                 Loadout(ability),
                 Ability(1),
-                out StrikeMotionData motion,
+                out PoseTrack track,
                 out int phaseDurationTicks
             );
 
             Assert.That(resolved, Is.True);
-            Assert.That(motion, Is.Not.Null);
+            Assert.That(track, Is.Not.Null);
             Assert.That(phaseDurationTicks, Is.EqualTo(ABILITY_WINDUP_TICKS));
         }
 
@@ -66,13 +67,13 @@ namespace _Project.Code.Tests.Combat
             ActionPresentationCatalog presentation = PresentationWithAbilityMotion(ability);
             AbilitySlots swapped = new AbilitySlots(ability, FirstAbility(), null);
 
-            bool resolved = ActionMotionFinder.TryFindMotion(
+            bool resolved = ActionMotionFinder.TryFindStrikeTrack(
                 combat,
                 presentation,
                 KATANA_WEAPON_ID,
                 swapped,
                 Ability(0),
-                out StrikeMotionData _,
+                out PoseTrack _,
                 out int phaseDurationTicks
             );
 
@@ -103,13 +104,13 @@ namespace _Project.Code.Tests.Combat
             ActionPresentationCatalog presentation = PresentationWithAbilityMotion(ability);
 
             Assert.That(
-                ActionMotionFinder.TryFindMotion(
+                ActionMotionFinder.TryFindStrikeTrack(
                     combat,
                     presentation,
                     KATANA_WEAPON_ID,
                     Loadout(ability),
                     Ability(2),
-                    out StrikeMotionData _,
+                    out PoseTrack _,
                     out int _
                 ),
                 Is.False
@@ -155,15 +156,15 @@ namespace _Project.Code.Tests.Combat
 
         private static ActionPresentationCatalog PresentationWithAbilityMotion(AbilityDefinition ability)
         {
-            StrikePose from = new StrikePose(new Vector3(-0.35f, 0.82f, 0.52f), Vector3.down);
-            StrikePose to = new StrikePose(new Vector3(0.3f, 1.1f, 0.6f), Vector3.forward);
-            StrikePhaseMotion phase = new StrikePhaseMotion(from, to, Vector3.zero, Vector3.zero);
+            PosePartKey from = PosePartKey.At(new Vector3(-0.35f, 0.82f, 0.52f)).WithWeapon(Vector3.down, 0f);
+            PosePartKey to = PosePartKey.At(new Vector3(0.3f, 1.1f, 0.6f)).WithWeapon(Vector3.forward, 0f);
+            PoseTrackPhase phase = PoseTrackPhase.Create("Swing", PosePartMotion.Between(PosePart.WeaponHand, from, to));
 
             ActionPresentationCatalog catalog = ScriptableObject.CreateInstance<ActionPresentationCatalog>();
 
             catalog.ApplyForAuthoring(new[]
             {
-                ActionPresentation.Create(ability, StrikeAnimation.Create(new StrikeMotionData(phase, phase, phase)))
+                ActionPresentation.Create(ability, StrikeAnimation.Create(PoseTrack.Create(phase, phase, phase, phase)))
             });
 
             return catalog;

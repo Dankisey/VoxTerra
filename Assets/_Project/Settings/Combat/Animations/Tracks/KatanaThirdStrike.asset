@@ -1,0 +1,271 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74c2314cf2704fa3ace408631d022962, type: 3}
+  m_Name: KatanaThirdStrike
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.Poses.PoseTrack
+  _phases:
+  - _name: Windup
+    _ease: 0.55
+    _holdShare: 0
+    _parts:
+    - _part: 5
+      _space: 0
+      _from:
+        _point: {x: -0.3, y: 0.885, z: 0.49}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: -0.45108724, y: -0.55138445, z: 0.70178014}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: -0.5, y: 1.1, z: 0.26}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: -0.7008108, y: 0.060100924, z: -0.7108109}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: -0.16, y: 0.135, z: 0.13}
+      _tipArc: {x: -0.0078, y: 1.5367, z: 0.6633}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+    - _part: 1
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 10
+        _twistDegrees: -18
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 6
+        _twistDegrees: -50
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+    - _part: 2
+      _space: 3
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -7
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -4
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+  - _name: Active
+    _ease: 0.9
+    _holdShare: 0
+    _parts:
+    - _part: 5
+      _space: 0
+      _from:
+        _point: {x: -0.5, y: 1.1, z: 0.26}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: -0.7008108, y: 0.060100924, z: -0.7108109}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0.54, y: 1.06, z: 0.36}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0.7008108, y: 0.060100924, z: 0.7108109}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0.04, z: 0.42}
+      _tipArc: {x: -0.04, y: -0.0365, z: 3.18}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+    - _part: 1
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 6
+        _twistDegrees: -50
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 10
+        _twistDegrees: 50
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+    - _part: 2
+      _space: 3
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -4
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -7
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+  - _name: Recovery
+    _ease: 0.6
+    _holdShare: 0
+    _parts:
+    - _part: 5
+      _space: 0
+      _from:
+        _point: {x: 0.54, y: 1.06, z: 0.36}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0.7008108, y: 0.060100924, z: 0.7108109}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0.56, y: 1.1, z: 0.34}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0.72173554, y: -0.120305926, z: 0.68163353}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0.06, y: 0, z: 0.02}
+      _tipArc: {x: 0.2103, y: -0.0715, z: 0.0545}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+    - _part: 1
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 10
+        _twistDegrees: 50
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 6
+        _twistDegrees: 30
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+    - _part: 2
+      _space: 3
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -7
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -4
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+  - _name: Finish
+    _ease: 0.75
+    _holdShare: 0.867
+    _parts:
+    - _part: 5
+      _space: 0
+      _from:
+        _point: {x: 0.56, y: 1.1, z: 0.34}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0.72173554, y: -0.120305926, z: 0.68163353}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: -0.35, y: 0.816, z: 0.52}
+        _leanDegrees: 0
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: -0.25880772, z: -0.96592885}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0.59, y: 0.584, z: 0.24}
+      _tipArc: {x: -3.9702, y: 2.1409, z: 0.5576}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+    - _part: 1
+      _space: 0
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 6
+        _twistDegrees: 30
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: 4
+        _twistDegrees: -26
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0
+    - _part: 2
+      _space: 3
+      _from:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -4
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _to:
+        _point: {x: 0, y: 0, z: 0}
+        _leanDegrees: -3
+        _twistDegrees: 0
+        _weaponDirection: {x: 0, y: 1, z: 0}
+        _weaponRollDegrees: 0
+        _heightShare: 1
+      _arc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _hasReachLimit: 0
+      _keepsWalkerStance: 0

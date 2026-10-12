@@ -7,8 +7,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     /// <summary>Играет дорожку позы: на кость отдаёт цель её части тела на нынешней доле фазы с весом дорожки.</summary>
     /// <remarks>
     /// Корпус наклоняется от таза: поворот таза уносит позвоночник и грудь, а их наклон и скрутка ложатся сверху
-    /// с долями <see cref="TorsoTurn"/>. Шея берёт середину между грудью и головой, когда голову ведёт дорожка:
-    /// голова, оставленная ровно над откинутым корпусом, иначе ломалась бы на одном суставе.
+    /// с долями <see cref="TorsoTurn"/>. Шея берёт середину между грудью и головой, когда голову ставит дорожка:
+    /// голова, оставленная ровно над откинутым корпусом, иначе ломалась бы на одном суставе. Голову, которая
+    /// следит за взглядом, слой не ставит вовсе, а отдаёт её наклон движению тела.
     /// </remarks>
     public sealed class PoseTrackLayer : IHumanoidPoseLayer
     {
@@ -22,13 +23,16 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private const float RIGHT = 1f;
 
         private readonly PosePartSample[] _samples = new PosePartSample[PoseTrackSampler.PartCount];
+        private readonly FootPlacement _walker;
 
-        private CreatureBone _weaponHand = CreatureBone.RightHand;
+        private PoseTrackHands _hands = PoseTrackHands.Empty;
         private bool _hasReportedBrokenTrack;
 
-        public PoseTrackLayer(HumanoidPoseLayerKind kind)
+        /// <param name="walker">Шагатель: от него стопа в шаге берёт курс и тазовую точку.</param>
+        public PoseTrackLayer(HumanoidPoseLayerKind kind, FootPlacement walker)
         {
             Kind = kind;
+            _walker = walker;
         }
 
         public HumanoidPoseLayerKind Kind { get; }
@@ -36,6 +40,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public float Weight { get; private set; }
 
         public bool IsShown => Weight > NO_WEIGHT;
+
+        /// <summary>Наклон, который дорожка добавляет к взгляду головы, радианы с весом.</summary>
+        public float HeadLookPitch => IsHeadFollowingLook ? math.radians(Head.LeanDegrees) * Weight : 0f;
 
         private PosePartSample Hips => _samples[(int)PosePart.Hips];
 
@@ -47,14 +54,17 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         private bool IsTorsoLowered => math.abs(HeightShare - FULL_HEIGHT) > HEIGHT_TOLERANCE;
 
+        private bool IsHeadFollowingLook => Head.IsPosed && Head.Space == PoseSpace.Look;
+
+        private bool IsHeadPlaced => Head.IsPosed && Head.Space != PoseSpace.Look;
+
         private Quaternion HipsTurn => TurnOf(Hips, WHOLE_TURN);
 
         private Quaternion ChestTurn => HipsTurn * TurnOf(Torso, TorsoTurn.CHEST_SHARE);
 
         /// <param name="phaseShare">Доля фазы от нуля до единицы.</param>
         /// <param name="weight">Ноль — дорожка не видна и костей не трогает.</param>
-        /// <param name="weaponHand">Кисть с оружием: по ней роли кистей становятся сторонами.</param>
-        public void ShowAt(PoseTrack track, int phaseIndex, float phaseShare, float weight, CreatureBone weaponHand)
+        public void ShowAt(PoseTrack track, int phaseIndex, float phaseShare, float weight, in PoseTrackHands hands)
         {
             Weight = NO_WEIGHT;
 
@@ -69,8 +79,14 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
 
             PoseTrackSampler.Sample(phase, phaseShare, _samples);
-            _weaponHand = weaponHand;
+            _hands = hands;
             Weight = math.saturate(weight);
+        }
+
+        /// <summary>Ведёт ли видимая дорожка эту часть тела.</summary>
+        public bool IsPosed(PosePart part)
+        {
+            return IsShown && _samples[(int)part].IsPosed;
         }
 
         public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
@@ -135,6 +151,16 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return frame.RigTransform.rotation * turn * frame.Rig.RestRotationOf(bone);
         }
 
+        /// <remarks>Модель смотрит вверх по своей Y; крен вокруг клинка разворачивает лезвие, иначе катана резала бы плашмя.</remarks>
+        private static Quaternion BladeTurnOf(in PosePartSample sample)
+        {
+            Vector3 direction = sample.WeaponDirection;
+            Quaternion aim = Quaternion.FromToRotation(Vector3.up, direction);
+            Quaternion roll = Quaternion.AngleAxis(sample.WeaponRollDegrees, direction);
+
+            return roll * aim;
+        }
+
         private void ReportBrokenTrack(PoseTrack track, int phaseIndex)
         {
             if (_hasReportedBrokenTrack)
@@ -189,7 +215,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         {
             target = default(BoneTarget);
 
-            if (Head.IsPosed == false)
+            if (IsHeadPlaced == false)
                 return TryGetLoweredTarget(CreatureBone.Neck, frame, out target);
 
             Quaternion turn = Quaternion.Slerp(ChestTurn, TurnOf(Head, WHOLE_TURN), NECK_SHARE);
@@ -205,7 +231,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         {
             target = default(BoneTarget);
 
-            if (Head.IsPosed == false)
+            if (IsHeadPlaced == false)
                 return false;
 
             target = BoneTarget.Turn(InBody(frame, TurnOf(Head, WHOLE_TURN), CreatureBone.Head), Weight);
@@ -236,7 +262,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private bool TryGetHandTarget(CreatureBone bone, CreatureBone upperArm, float side, in HumanoidPoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
-            PosePartSample sample = _samples[(int)HandPartOf(bone)];
+            PosePart part = HandPartOf(bone);
+            PosePartSample sample = _samples[(int)part];
 
             if (sample.IsPosed == false)
                 return false;
@@ -247,9 +274,22 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (sample.HasReachLimit && shoulder != null)
                 point = (Vector3)FootStepper.WithinJointReach(point, shoulder.position, frame.Body.ArmReach);
 
-            target = BoneTarget.Place(point, InBody(frame, TurnOf(sample, WHOLE_TURN), bone), Weight);
+            target = BoneTarget.Place(point, HandRotationOf(bone, part, sample, frame), Weight);
 
             return true;
+        }
+
+        /// <remarks>Пустая кисть доворачивается по телу: послушная невидимому оружию, она проворачивалась вокруг себя.</remarks>
+        private Quaternion HandRotationOf(CreatureBone bone, PosePart part, in PosePartSample sample, in HumanoidPoseFrame frame)
+        {
+            bool isHoldingWeapon = part == PosePart.WeaponHand && _hands.HoldsWeapon;
+
+            if (isHoldingWeapon == false)
+                return InBody(frame, TurnOf(sample, WHOLE_TURN), bone);
+
+            Quaternion weapon = frame.RigTransform.rotation * BladeTurnOf(sample);
+
+            return weapon * Quaternion.Inverse(_hands.WeaponPlacement) * frame.Rig.RestRotationOf(bone);
         }
 
         private bool TryGetFootTarget(CreatureBone bone, PosePart part, float side, in HumanoidPoseFrame frame, out BoneTarget target)
@@ -261,14 +301,44 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return false;
 
             Vector3 point = PointOf(sample, side, frame);
-            Transform hips = frame.Rig.BoneOf(CreatureBone.Hips);
 
-            if (sample.HasReachLimit && hips != null)
-                point = (Vector3)FootStepper.WithinJointReach(point, hips.position, frame.Body.LegReach);
+            if (sample.HasReachLimit && TryGetLegRoot(sample, frame, out Vector3 legRoot))
+                point = (Vector3)FootStepper.WithinJointReach(point, legRoot, frame.Body.LegReach);
 
-            target = BoneTarget.Place(point, InBody(frame, TurnOf(sample, WHOLE_TURN), bone), Weight);
+            target = BoneTarget.Place(point, FootRotationOf(bone, sample, frame), Weight);
 
             return true;
+        }
+
+        /// <remarks>
+        /// Стопа в шаге меряется от тазовой точки шагателя, а не от кости таза: пинок идёт из стойки, у которой
+        /// своя высота, без проседания и покачивания тела.
+        /// </remarks>
+        private bool TryGetLegRoot(in PosePartSample sample, in HumanoidPoseFrame frame, out Vector3 legRoot)
+        {
+            if (sample.KeepsWalkerStance)
+            {
+                legRoot = _walker.Hip;
+
+                return true;
+            }
+
+            Transform hips = frame.Rig.BoneOf(CreatureBone.Hips);
+            legRoot = hips == null ? Vector3.zero : hips.position;
+
+            return hips != null;
+        }
+
+        /// <remarks>Стопа в шаге сохраняет курс, который ей дал шагатель, — с разворотом носка стойки.</remarks>
+        private Quaternion FootRotationOf(CreatureBone bone, in PosePartSample sample, in HumanoidPoseFrame frame)
+        {
+            if (sample.KeepsWalkerStance == false)
+                return InBody(frame, TurnOf(sample, WHOLE_TURN), bone);
+
+            float walkerYaw = bone == CreatureBone.LeftFoot ? _walker.LeftYaw : _walker.RightYaw;
+            float yaw = walkerYaw + math.radians(sample.TwistDegrees);
+
+            return BonePlacement.TargetRotationOf(frame.Rig, bone, yaw, math.radians(sample.LeanDegrees));
         }
 
         /// <summary>Часть, которая ведёт кисть: по стороне, если дорожка их называет, иначе по роли.</summary>
@@ -279,7 +349,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (_samples[(int)bySide].IsPosed)
                 return bySide;
 
-            return hand == _weaponHand ? PosePart.WeaponHand : PosePart.FreeHand;
+            return hand == _hands.WeaponHand ? PosePart.WeaponHand : PosePart.FreeHand;
         }
 
         /// <param name="side">Сторона части: по ней ищется место стопы в стойке.</param>

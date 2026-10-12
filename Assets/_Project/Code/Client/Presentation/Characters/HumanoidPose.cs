@@ -61,7 +61,7 @@ namespace _Project.Code.Client.Presentation.Characters
             ClimbLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Climb, ClimbPose);
             SwimLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Swim, SwimPose);
             GlideLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Glide, GlidePose);
-            StaggerSeatLayer = new PoseTrackLayer(HumanoidPoseLayerKind.StaggerSeat);
+            StaggerSeatLayer = new PoseTrackLayer(HumanoidPoseLayerKind.StaggerSeat, _feet);
             StaggerHeadLayer = new StaggerHeadLayer(HeadStagger);
         }
 
@@ -172,9 +172,9 @@ namespace _Project.Code.Client.Presentation.Characters
             return _weapon != null && _weapon.TryGetGuard(_actions.Strike.IsReleasing, out localPosition, out holdingBone);
         }
 
-        public bool TryGetStrikeSample(in HumanoidActionInput action, uint tick, float alpha, out StrikeSample sample, out float weight)
+        public bool TryGetStrikeMoment(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
-            return _actions.TryGetStrikeSample(action, tick, alpha, out sample, out weight);
+            return _actions.TryGetStrikeMoment(action, tick, alpha, out moment, out weight);
         }
 
         public bool TryGetBowSample(in HumanoidActionInput action, uint tick, float alpha, out BowSample sample, out float weight)
@@ -365,11 +365,15 @@ namespace _Project.Code.Client.Presentation.Characters
         private bool IsCarryingToSheath(in HumanoidActionInput action, StrikeAnimation strike)
         {
             StrikePlayback playback = _actions.Strike;
+            int finishPhase = ActionMotionFinder.StrikeTrackPhaseOf(CombatActionPhase.Finish);
+            PoseTrackPhase finish = null;
+            bool hasFinish = strike.HasMotion && strike.Track.TryGetPhase(finishPhase, out finish);
 
             return strike.SheathesOnFinish
+                && hasFinish
                 && action.VisiblePhase == CombatActionPhase.Finish
                 && playback.IsActive
-                && playback.Progress >= strike.Motion.Finish.HoldShare;
+                && playback.Progress >= finish.HoldShare;
         }
 
         private bool TryFindStrike(in HumanoidActionInput action, out StrikeAnimation strike)

@@ -12,115 +12,116 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ea50229e1dce4fed82005aca4dc545eb, type: 3}
   m_Name: Kick
   m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.StrikeAnimation
+  _track: {fileID: 11400000, guid: bfbe4f8e966765d408b467541a521b5c, type: 2}
   _motion:
     _windup:
       _from:
-        _hand: {x: -0.3500, y: 0.8160, z: 0.5200}
-        _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
+        _hand: {x: -0.35, y: 0.816, z: 0.52}
+        _bladeDirection: {x: 0, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
         _leanDegrees: 4
         _twistDegrees: -26
         _headPitchDegrees: -3
-        _offHand: {x: -0.3800, y: 0.7800, z: 0.2200}
+        _offHand: {x: -0.38, y: 0.78, z: 0.22}
       _to:
-        _hand: {x: -0.4000, y: 0.8600, z: 0.3400}
-        _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
+        _hand: {x: -0.4, y: 0.86, z: 0.34}
+        _bladeDirection: {x: 0, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
         _leanDegrees: -6
         _twistDegrees: -18
         _headPitchDegrees: 2
-        _offHand: {x: -0.3800, y: 0.7800, z: 0.2200}
-      _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _footFrom: {x: 0.2370, y: 0.0600, z: 0.0000}
-      _footTo: {x: 0.1400, y: 0.5800, z: 0.2200}
-      _footArc: {x: 0.0000, y: 0.1000, z: 0.0000}
-      _ease: 0.85
-      _holdShare: 0
+        _offHand: {x: -0.38, y: 0.78, z: 0.22}
+      _handArc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _footFrom: {x: 0.237, y: 0.06, z: 0}
+      _footTo: {x: 0.14, y: 0.58, z: 0.22}
+      _footArc: {x: 0, y: 0.1, z: 0}
+      _offHandArc: {x: 0, y: 0, z: 0}
       _footPitchFromDegrees: 0
       _footPitchToDegrees: -40
-      _offHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _ease: 0.85
+      _holdShare: 0
     _active:
       _from:
-        _hand: {x: -0.4000, y: 0.8600, z: 0.3400}
-        _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
+        _hand: {x: -0.4, y: 0.86, z: 0.34}
+        _bladeDirection: {x: 0, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
         _leanDegrees: -6
         _twistDegrees: -18
         _headPitchDegrees: 2
-        _offHand: {x: -0.3800, y: 0.7800, z: 0.2200}
+        _offHand: {x: -0.38, y: 0.78, z: 0.22}
       _to:
-        _hand: {x: -0.4600, y: 0.7800, z: 0.1400}
-        _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
+        _hand: {x: -0.46, y: 0.78, z: 0.14}
+        _bladeDirection: {x: 0, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
         _leanDegrees: -28
         _twistDegrees: -8
         _headPitchDegrees: 12
-        _offHand: {x: -0.3800, y: 0.7800, z: 0.2200}
-      _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _footFrom: {x: 0.1400, y: 0.5800, z: 0.2200}
-      _footTo: {x: 0.0900, y: 0.4400, z: 0.8700}
-      _footArc: {x: 0.0000, y: 0.0400, z: 0.0600}
-      _ease: 1
-      _holdShare: 0
+        _offHand: {x: -0.38, y: 0.78, z: 0.22}
+      _handArc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _footFrom: {x: 0.14, y: 0.58, z: 0.22}
+      _footTo: {x: 0.09, y: 0.44, z: 0.87}
+      _footArc: {x: 0, y: 0.04, z: 0.06}
+      _offHandArc: {x: 0, y: 0, z: 0}
       _footPitchFromDegrees: -40
       _footPitchToDegrees: -55
-      _offHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _ease: 1
+      _holdShare: 0
     _recovery:
       _from:
-        _hand: {x: -0.4600, y: 0.7800, z: 0.1400}
-        _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
+        _hand: {x: -0.46, y: 0.78, z: 0.14}
+        _bladeDirection: {x: 0, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
         _leanDegrees: -28
         _twistDegrees: -8
         _headPitchDegrees: 12
-        _offHand: {x: -0.3800, y: 0.7800, z: 0.2200}
+        _offHand: {x: -0.38, y: 0.78, z: 0.22}
       _to:
-        _hand: {x: -0.3500, y: 0.8160, z: 0.5200}
-        _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
+        _hand: {x: -0.35, y: 0.816, z: 0.52}
+        _bladeDirection: {x: 0, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
         _leanDegrees: 4
         _twistDegrees: -26
         _headPitchDegrees: -3
-        _offHand: {x: -0.3800, y: 0.7800, z: 0.2200}
-      _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _footFrom: {x: 0.0900, y: 0.4400, z: 0.8700}
-      _footTo: {x: 0.2370, y: 0.0600, z: 0.0000}
-      _footArc: {x: 0.0000, y: 0.1400, z: 0.0600}
-      _ease: 1.2
-      _holdShare: 0
+        _offHand: {x: -0.38, y: 0.78, z: 0.22}
+      _handArc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _footFrom: {x: 0.09, y: 0.44, z: 0.87}
+      _footTo: {x: 0.237, y: 0.06, z: 0}
+      _footArc: {x: 0, y: 0.14, z: 0.06}
+      _offHandArc: {x: 0, y: 0, z: 0}
       _footPitchFromDegrees: -55
       _footPitchToDegrees: 0
-      _offHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _ease: 1.2
+      _holdShare: 0
     _finish:
       _from:
-        _hand: {x: -0.3500, y: 0.8160, z: 0.5200}
-        _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
+        _hand: {x: -0.35, y: 0.816, z: 0.52}
+        _bladeDirection: {x: 0, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
         _leanDegrees: 4
         _twistDegrees: -26
         _headPitchDegrees: -3
-        _offHand: {x: -0.3800, y: 0.7800, z: 0.2200}
+        _offHand: {x: -0.38, y: 0.78, z: 0.22}
       _to:
-        _hand: {x: -0.3500, y: 0.8160, z: 0.5200}
-        _bladeDirection: {x: 0.0000, y: -0.2588, z: -0.9659}
+        _hand: {x: -0.35, y: 0.816, z: 0.52}
+        _bladeDirection: {x: 0, y: -0.2588, z: -0.9659}
         _bladeRollDegrees: 0
         _leanDegrees: 4
         _twistDegrees: -26
         _headPitchDegrees: -3
-        _offHand: {x: -0.3800, y: 0.7800, z: 0.2200}
-      _handArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _tipArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _footFrom: {x: 0.2370, y: 0.0600, z: 0.0000}
-      _footTo: {x: 0.2370, y: 0.0600, z: 0.0000}
-      _footArc: {x: 0.0000, y: 0.0000, z: 0.0000}
-      _ease: 1
-      _holdShare: 0
+        _offHand: {x: -0.38, y: 0.78, z: 0.22}
+      _handArc: {x: 0, y: 0, z: 0}
+      _tipArc: {x: 0, y: 0, z: 0}
+      _footFrom: {x: 0.237, y: 0.06, z: 0}
+      _footTo: {x: 0.237, y: 0.06, z: 0}
+      _footArc: {x: 0, y: 0, z: 0}
+      _offHandArc: {x: 0, y: 0, z: 0}
       _footPitchFromDegrees: 0
       _footPitchToDegrees: 0
-      _offHandArc: {x: 0.0000, y: 0.0000, z: 0.0000}
+      _ease: 1
+      _holdShare: 0
     _footSide: 2
     _usesOffHand: 0
   _drawsFromSheath: 0

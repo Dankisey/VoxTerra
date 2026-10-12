@@ -34,6 +34,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [Tooltip("Keep the hand or the foot within the natural length of its limb. Leave off where the pose stretches the limb on purpose.")]
         [SerializeField] private bool _hasReachLimit;
 
+        [Tooltip("Keep the heading the walker gave this foot and measure its reach from the walker's hip. Used by kicks: the other foot still stands on the walker.")]
+        [SerializeField] private bool _keepsWalkerStance;
+
         public PosePart Part => _part;
 
         public PoseSpace Space => _space;
@@ -48,6 +51,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public Vector3 TipArc => _tipArc;
 
         public bool HasReachLimit => _hasReachLimit;
+
+        public bool KeepsWalkerStance => _keepsWalkerStance;
 
         public static PosePartMotion Between(PosePart part, PosePartKey from, PosePartKey to)
         {
@@ -84,6 +89,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PosePartMotion WithReachLimit()
         {
             _hasReachLimit = true;
+
+            return this;
+        }
+
+        public PosePartMotion WithWalkerStance()
+        {
+            _keepsWalkerStance = true;
 
             return this;
         }

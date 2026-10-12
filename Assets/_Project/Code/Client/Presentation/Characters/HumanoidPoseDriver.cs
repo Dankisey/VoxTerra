@@ -99,7 +99,7 @@ namespace _Project.Code.Client.Presentation.Characters
             pose.RefreshGliderWing();
         }
 
-        /// <remarks>Кисть с оружием известна только после обновления оружия в этом кадре.</remarks>
+        /// <remarks>Посадка называет кисти сторонами и оружие не держит: оно убрано, пока руки на земле.</remarks>
         private void ShowStaggerSeat(HumanoidPose pose)
         {
             pose.StaggerSeatLayer.ShowAt(
@@ -107,7 +107,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 CharacterStaggerPoseSettings.SEAT_PHASE,
                 CharacterStaggerPoseSettings.SEAT_PHASE_SHARE,
                 pose.StaggerSeat.Weight,
-                pose.FirstHand
+                PoseTrackHands.Empty
             );
         }
 

@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
 
@@ -20,7 +21,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly StrikePlayback _strike = new StrikePlayback();
         private readonly StrikePlayback _bow = new StrikePlayback();
 
-        private StrikeMotionData _lastStrikeMotion;
+        private PoseTrack _lastStrikeTrack;
         private CombatActionPhase _lastStrikeFinalPhase = CombatActionPhase.Finish;
         private BowMotionData _lastBowMotion;
 
@@ -47,20 +48,20 @@ namespace _Project.Code.Client.Presentation.Characters
             _bow.Stop();
         }
 
-        public bool TryGetStrikeSample(in HumanoidActionInput action, uint tick, float alpha, out StrikeSample sample, out float weight)
+        public bool TryGetStrikeMoment(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
-            if (action.HasVisibleAction && TryFindStrikeMotion(action, out StrikeMotionData motion, out int phaseDurationTicks))
+            if (action.HasVisibleAction && TryFindStrikeTrack(action, out PoseTrack track, out int phaseDurationTicks))
             {
                 _strike.Update(tick, alpha, action.VisibleAction, phaseDurationTicks);
-                _lastStrikeMotion = motion;
+                _lastStrikeTrack = track;
                 _lastStrikeFinalPhase = ActionMotionFinder.FinalPhaseOf(action.VisibleAction.ActionId);
-                sample = StrikeMotion.Evaluate(motion, _strike.Phase, _strike.Progress);
+                moment = StrikeMomentOf(track);
                 weight = FULL_WEIGHT;
 
                 return true;
             }
 
-            return TryReleaseStrike(action, tick, alpha, out sample, out weight);
+            return TryReleaseStrike(action, tick, alpha, out moment, out weight);
         }
 
         /// <remarks>
@@ -98,9 +99,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Доигрывается удар, дошедший до своей последней фазы, и прерванный: прерывание гасит удар в начале активной
         /// фазы, и без доигрывания отбитый удар выглядел не начавшимся.
         /// </remarks>
-        private bool TryReleaseStrike(in HumanoidActionInput action, uint tick, float alpha, out StrikeSample sample, out float weight)
+        private bool TryReleaseStrike(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
-            sample = default;
+            moment = default;
             weight = NO_WEIGHT;
 
             CombatActionPhase visiblePhase = action.VisiblePhase;
@@ -110,27 +111,32 @@ namespace _Project.Code.Client.Presentation.Characters
             bool wasInterrupted = visiblePhase == CombatActionPhase.Stagger;
             int releaseTicks = wasInterrupted ? _settings.Pose.StrikeInterruptTicks : _settings.Pose.StrikeReleaseTicks;
 
-            bool isReleasing = _lastStrikeMotion != null
+            bool isReleasing = _lastStrikeTrack != null
                 && _strike.TryContinueRelease(tick, alpha, releaseTicks, wasFinished || wasInterrupted);
 
             if (isReleasing == false)
                 return false;
 
-            sample = StrikeMotion.Evaluate(_lastStrikeMotion, _strike.Phase, _strike.Progress);
+            moment = StrikeMomentOf(_lastStrikeTrack);
             weight = _strike.Weight;
 
             return true;
         }
 
-        private bool TryFindStrikeMotion(in HumanoidActionInput action, out StrikeMotionData motion, out int phaseDurationTicks)
+        private PoseTrackMoment StrikeMomentOf(PoseTrack track)
         {
-            return ActionMotionFinder.TryFindMotion(
+            return new PoseTrackMoment(track, ActionMotionFinder.StrikeTrackPhaseOf(_strike.Phase), _strike.Progress);
+        }
+
+        private bool TryFindStrikeTrack(in HumanoidActionInput action, out PoseTrack track, out int phaseDurationTicks)
+        {
+            return ActionMotionFinder.TryFindStrikeTrack(
                 _combatCatalog,
                 _presentationCatalog,
                 action.EquippedWeaponId,
                 action.Abilities,
                 action.VisibleAction,
-                out motion,
+                out track,
                 out phaseDurationTicks
             );
         }
