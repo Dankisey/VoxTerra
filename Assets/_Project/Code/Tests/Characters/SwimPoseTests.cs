@@ -4,6 +4,7 @@ using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Editor.Poses;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using UnityEditor;
@@ -59,7 +60,7 @@ namespace _Project.Code.Tests.Characters
         [SetUp]
         public void SetUp()
         {
-            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
+            _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             GameObject root = new GameObject("Swim pose test");
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH);
             CreatureRigDefinition definition = AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH);

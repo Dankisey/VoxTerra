@@ -4,6 +4,7 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.Net;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Editor.Poses;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -28,7 +29,7 @@ namespace _Project.Code.Tests.Combat
         [SetUp]
         public void SetUp()
         {
-            _pool = new GameObjectPool(new PreloadedTestAssetsLoader());
+            _pool = new GameObjectPool(new PreloadedAssetsLoader());
             _player = new ActionVisualPlayer(null, _pool);
             _prefab = new GameObject("Action visual prefab");
             _root = new GameObject("Action visual character");

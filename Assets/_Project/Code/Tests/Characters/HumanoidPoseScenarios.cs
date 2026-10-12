@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Editor.Poses;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
@@ -105,8 +106,8 @@ namespace _Project.Code.Tests.Characters
             new Scenario("RunOverStepAndStop", PlayRunOverStepAndStop),
             new Scenario("KatanaCombo", PlayKatanaCombo),
             new Scenario("Kick", PlayKick),
-            new Scenario("BowAimedUp", (stand, recording) => PlayBow(stand, recording, BOW_PITCH)),
-            new Scenario("BowAimedDown", (stand, recording) => PlayBow(stand, recording, -BOW_PITCH)),
+            new Scenario("BowAimedUp", (stand, world, recording) => PlayBow(stand, world, recording, BOW_PITCH)),
+            new Scenario("BowAimedDown", (stand, world, recording) => PlayBow(stand, world, recording, -BOW_PITCH)),
             new Scenario("BowAtPointAsideAndUp", PlayBowAtPointAsideAndUp),
             new Scenario("SwimInPlaceAndForward", PlaySwim),
             new Scenario("ClimbAndMantle", PlayClimbAndMantle),
@@ -132,8 +133,9 @@ namespace _Project.Code.Tests.Characters
         {
             HumanoidPoseRecording recording = new HumanoidPoseRecording();
 
-            using (HumanoidPoseStand stand = new HumanoidPoseStand())
-                ScenarioNamed(name).Play(stand, recording);
+            using (MovementTestWorld world = new MovementTestWorld())
+            using (HumanoidPoseStand stand = new HumanoidPoseStand(world))
+                ScenarioNamed(name).Play(stand, world, recording);
 
             return recording;
         }
@@ -149,22 +151,22 @@ namespace _Project.Code.Tests.Characters
             throw new ArgumentException($"нет сценария «{name}»");
         }
 
-        private static void PlayIdle(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayIdle(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             stand.RunTicks(IDLE_TICKS, StandStill, recording);
         }
 
-        private static void PlayRunOverStepAndStop(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayRunOverStepAndStop(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             int ground = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            stand.World.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, ground, STEP_Z), new int3(WALL_HALF_WIDTH, ground, WALL_DEPTH), BlockType.Stone);
-            SimulatedBody body = new SimulatedBody(stand.World, MovementTestWorld.GroundPosition(0.5f, 0.5f));
+            world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, ground, STEP_Z), new int3(WALL_HALF_WIDTH, ground, WALL_DEPTH), BlockType.Stone);
+            SimulatedBody body = new SimulatedBody(world, MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
             stand.RunTicks(RUN_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, false, ref input), recording);
             stand.RunTicks(STOP_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), recording);
         }
 
-        private static void PlayKatanaCombo(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayKatanaCombo(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
             List<ActionScript> strikes = new List<ActionScript>();
@@ -193,7 +195,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayKick(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayKick(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             AbilitySlots abilities = AbilitySlots.FromCatalog(stand.Combat.Definitions, KICK_ABILITY_ID, NO_ABILITY_ID, NO_ABILITY_ID);
             uint start = stand.Tick + SETTLE_TICKS + 1;
@@ -219,7 +221,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayBow(HumanoidPoseStand stand, HumanoidPoseRecording recording, float pitch)
+        private static void PlayBow(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording, float pitch)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
             ActionScript shot = ActionScript.BowShot(stand.Combat, BOW_WEAPON_ID, BOW_HOLD_TICKS, stand.Tick + SETTLE_TICKS + 1);
@@ -239,7 +241,7 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>Лук целится в точку, а не по взгляду: поза доворачивается на линию вылета и по курсу, и по наклону.</remarks>
-        private static void PlayBowAtPointAsideAndUp(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayBowAtPointAsideAndUp(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
             CombatActionDefinition shotAction = stand.Combat.Definitions.BowWeaponById(BOW_WEAPON_ID).Shot;
@@ -278,10 +280,10 @@ namespace _Project.Code.Tests.Characters
             throw new InvalidOperationException("у выстрела из лука нет заряженного снаряда");
         }
 
-        private static void PlaySwim(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlaySwim(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             int surface = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            stand.World.PlaceBlocksInBox(
+            world.PlaceBlocksInBox(
                 new int3(-WATER_HALF_SIZE, surface, -WATER_HALF_SIZE),
                 new int3(WATER_HALF_SIZE, surface + WATER_DEPTH - 1, WATER_LENGTH),
                 BlockType.Water
@@ -302,20 +304,20 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayClimbAndMantle(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayClimbAndMantle(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
-            PlayClimb(stand, recording, LEDGE_HEIGHT, false, MANTLE_TICKS);
+            PlayClimb(stand, world, recording, LEDGE_HEIGHT, false, MANTLE_TICKS);
         }
 
-        private static void PlayClimbUnderOverhang(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayClimbUnderOverhang(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
-            PlayClimb(stand, recording, TALL_WALL_HEIGHT, true, OVERHANG_TICKS);
+            PlayClimb(stand, world, recording, TALL_WALL_HEIGHT, true, OVERHANG_TICKS);
         }
 
-        private static void PlayClimb(HumanoidPoseStand stand, HumanoidPoseRecording recording, int wallHeight, bool hasOverhang, int ticks)
+        private static void PlayClimb(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording, int wallHeight, bool hasOverhang, int ticks)
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            stand.World.PlaceBlocksInBox(
+            world.PlaceBlocksInBox(
                 new int3(-WALL_HALF_WIDTH, bottom, WALL_Z),
                 new int3(WALL_HALF_WIDTH, bottom + wallHeight - 1, WALL_Z + WALL_DEPTH),
                 BlockType.Stone
@@ -324,15 +326,15 @@ namespace _Project.Code.Tests.Characters
             if (hasOverhang)
             {
                 int layer = bottom + OVERHANG_HEIGHT;
-                stand.World.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, layer, WALL_Z - 1), new int3(WALL_HALF_WIDTH, layer, WALL_Z - 1), BlockType.Stone);
+                world.PlaceBlocksInBox(new int3(-WALL_HALF_WIDTH, layer, WALL_Z - 1), new int3(WALL_HALF_WIDTH, layer, WALL_Z - 1), BlockType.Stone);
             }
 
             ClimbSettings climb = ScriptableObject.CreateInstance<ClimbSettings>();
 
             try
             {
-                stand.World.MovementSettings.ApplyClimbForAuthoring(climb);
-                SimulatedBody body = new SimulatedBody(stand.World, MovementTestWorld.GroundPosition(0.5f, 0.5f));
+                world.MovementSettings.ApplyClimbForAuthoring(climb);
+                SimulatedBody body = new SimulatedBody(world, MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
                 stand.RunTicks(ticks, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, true, ref input), recording);
             }
@@ -343,16 +345,16 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>Вода вровень с полом, берег на два блока выше: пловец выпрыгивает и подтягивается, как в игре.</remarks>
-        private static void PlaySwimToBankAndMantle(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlaySwimToBankAndMantle(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             int surface = MovementTestWorld.FLAT_SURFACE_HEIGHT;
             int poolBottom = surface - POOL_DEPTH + 1;
-            stand.World.PlaceBlocksInBox(
+            world.PlaceBlocksInBox(
                 new int3(-POOL_HALF_WIDTH, poolBottom, POOL_NEAR_Z),
                 new int3(POOL_HALF_WIDTH, surface, POOL_FAR_Z),
                 BlockType.Water
             );
-            stand.World.PlaceBlocksInBox(
+            world.PlaceBlocksInBox(
                 new int3(-POOL_HALF_WIDTH, surface + 1, POOL_FAR_Z + 1),
                 new int3(POOL_HALF_WIDTH, surface + BANK_HEIGHT, POOL_FAR_Z + BANK_LENGTH),
                 BlockType.Stone
@@ -362,10 +364,10 @@ namespace _Project.Code.Tests.Characters
             float3 start = new float3(0.5f, floatingFeet, SWIMMER_START_Z);
 
             RunWithClimbAndSwim(
-                stand,
+                world,
                 () =>
                 {
-                    SimulatedBody body = new SimulatedBody(stand.World, start);
+                    SimulatedBody body = new SimulatedBody(world, start);
 
                     stand.RunTicks(SWIM_FLOAT_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, float2.zero, false, ref input), recording);
                     stand.RunTicks(SWIM_TO_BANK_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, false, ref input), recording);
@@ -376,7 +378,7 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>Сбитый планерист падает и садится на землю, всё ещё в прерывании.</remarks>
-        private static void PlayGlideIntoStaggerSeat(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayGlideIntoStaggerSeat(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             Vector3 ground = (Vector3)MovementTestWorld.GroundPosition(0.5f, 0.5f);
             Vector3 start = ground + Vector3.up * GLIDE_LOW_HEIGHT;
@@ -428,20 +430,20 @@ namespace _Project.Code.Tests.Characters
         }
 
         /// <remarks>Смерть снимает слой лазания разом, посреди стены.</remarks>
-        private static void PlayDeathOnTheWall(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayDeathOnTheWall(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             int bottom = MovementTestWorld.FLAT_SURFACE_HEIGHT + 1;
-            stand.World.PlaceBlocksInBox(
+            world.PlaceBlocksInBox(
                 new int3(-WALL_HALF_WIDTH, bottom, WALL_Z),
                 new int3(WALL_HALF_WIDTH, bottom + TALL_WALL_HEIGHT - 1, WALL_Z + WALL_DEPTH),
                 BlockType.Stone
             );
 
             RunWithClimbAndSwim(
-                stand,
+                world,
                 () =>
                 {
-                    SimulatedBody body = new SimulatedBody(stand.World, MovementTestWorld.GroundPosition(0.5f, 0.5f));
+                    SimulatedBody body = new SimulatedBody(world, MovementTestWorld.GroundPosition(0.5f, 0.5f));
 
                     stand.RunTicks(CLIMB_BEFORE_DEATH_TICKS, (uint tick, ref HumanoidPoseInput input) => body.Step(tick, Forward, true, ref input), recording);
                     stand.RunTicks(
@@ -457,15 +459,15 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void RunWithClimbAndSwim(HumanoidPoseStand stand, Action play)
+        private static void RunWithClimbAndSwim(MovementTestWorld world, Action play)
         {
             ClimbSettings climb = ScriptableObject.CreateInstance<ClimbSettings>();
             SwimSettings swim = ScriptableObject.CreateInstance<SwimSettings>();
 
             try
             {
-                stand.World.MovementSettings.ApplyClimbForAuthoring(climb);
-                stand.World.MovementSettings.ApplySwimForAuthoring(swim);
+                world.MovementSettings.ApplyClimbForAuthoring(climb);
+                world.MovementSettings.ApplySwimForAuthoring(swim);
                 play();
             }
             finally
@@ -475,7 +477,7 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        private static void PlayGlide(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayGlide(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             Vector3 start = (Vector3)MovementTestWorld.GroundPosition(0.5f, 0.5f) + Vector3.up * GLIDE_HEIGHT;
             int glideTick = 0;
@@ -503,7 +505,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayStaggerThenDeath(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayStaggerThenDeath(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
 
@@ -539,7 +541,7 @@ namespace _Project.Code.Tests.Characters
             );
         }
 
-        private static void PlayHitStopAndDamageLean(HumanoidPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayHitStopAndDamageLean(HumanoidPoseStand stand, MovementTestWorld world, HumanoidPoseRecording recording)
         {
             AbilitySlots noAbilities = default(AbilitySlots);
             CombatFeedbackSettings feedback = new CombatFeedbackSettings();
@@ -599,7 +601,7 @@ namespace _Project.Code.Tests.Characters
 
         private readonly struct Scenario
         {
-            public Scenario(string name, Action<HumanoidPoseStand, HumanoidPoseRecording> play)
+            public Scenario(string name, Action<HumanoidPoseStand, MovementTestWorld, HumanoidPoseRecording> play)
             {
                 Name = name;
                 Play = play;
@@ -607,7 +609,7 @@ namespace _Project.Code.Tests.Characters
 
             public string Name { get; }
 
-            public Action<HumanoidPoseStand, HumanoidPoseRecording> Play { get; }
+            public Action<HumanoidPoseStand, MovementTestWorld, HumanoidPoseRecording> Play { get; }
         }
 
         /// <summary>Тело на настоящем шаге симуляции владельца: бег, ступени, лазание.</summary>

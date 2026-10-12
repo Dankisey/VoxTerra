@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Editor.Poses;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -28,6 +29,24 @@ namespace _Project.Code.Tests.Characters
             }
 
             Assert.IsEmpty(problems, string.Join("\n", problems));
+        }
+
+        /// <remarks>Дорожку, которую никто не играет, окно предпросмотра не покажет, а игра не увидит.</remarks>
+        [Test]
+        public void EveryPoseTrack_IsPlayedBySomethingInTheGame()
+        {
+            PoseTrackPlayFinder finder = new PoseTrackPlayFinder();
+
+            foreach (string guid in AssetDatabase.FindAssets("t:" + nameof(PoseTrack)))
+            {
+                PoseTrack track = AssetDatabase.LoadAssetAtPath<PoseTrack>(AssetDatabase.GUIDToAssetPath(guid));
+                List<PoseTrackPlay> plays = finder.FindPlaysOf(track);
+
+                Assert.IsNotEmpty(plays, track.name + ": дорожку никто не играет");
+
+                foreach (PoseTrackPlay play in plays)
+                    Assert.Greater(play.ActionTicks, 0, play.Label + ": у действия нет фаз");
+            }
         }
 
         [Test]

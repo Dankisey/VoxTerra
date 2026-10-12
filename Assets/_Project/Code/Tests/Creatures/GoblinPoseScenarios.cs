@@ -5,6 +5,7 @@ using _Project.Code.Shared.World;
 using _Project.Code.Tests.Characters;
 using Unity.Mathematics;
 using UnityEngine;
+using _Project.Code.Editor.Poses;
 
 namespace _Project.Code.Tests.Creatures
 {

@@ -12,6 +12,7 @@ using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Editor.Poses;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -157,7 +158,7 @@ namespace _Project.Code.Tests.Creatures
             List<string> errors = new List<string>();
             Assert.That(CreatureSpeciesValidator.TryValidate(species, errors), Is.True, string.Join("; ", errors));
 
-            using (GameObjectFactory objects = new GameObjectFactory(new PreloadedTestAssetsLoader()))
+            using (GameObjectFactory objects = new GameObjectFactory(new PreloadedAssetsLoader()))
             {
                 CreatureBody body = new CreatureAssembler(null, objects).Assemble(species, Vector3.zero, Quaternion.identity);
 

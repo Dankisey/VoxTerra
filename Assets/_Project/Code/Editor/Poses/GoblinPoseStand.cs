@@ -7,18 +7,16 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World;
-using _Project.Code.Tests.Characters;
-using _Project.Code.Tests.Infrastructure;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace _Project.Code.Tests.Creatures
+namespace _Project.Code.Editor.Poses
 {
     /// <summary>Что гоблин знает о себе в кадре: всё, что отображению моба даёт сеть.</summary>
-    internal struct GoblinPoseFrame
+    public struct GoblinPoseFrame
     {
         public CombatActionState Action;
 
@@ -37,7 +35,7 @@ namespace _Project.Code.Tests.Creatures
 
     /// <summary>Настоящий гоблин из каталога, которого кадр за кадром ведёт отображение моба.</summary>
     /// <remarks>Сцена своя, а не открытая в редакторе. Два кадра на тик, как при 60 кадрах в секунду.</remarks>
-    internal sealed class GoblinPoseStand : IDisposable
+    public sealed class GoblinPoseStand : IDisposable
     {
         public const int FRAMES_PER_TICK = 2;
         public const float FRAME_SECONDS = 1f / 60f;
@@ -71,15 +69,15 @@ namespace _Project.Code.Tests.Creatures
 
             CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
             MobBowVisual bow = AssetDatabase.LoadAssetAtPath<MobBowVisual>(BOW_PATH);
-            ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
+            Presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
             Material material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);
             Combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
 
-            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
+            _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _body = new CreatureAssembler(material, _objects).Assemble(species, Vector3.zero, Quaternion.identity);
             SceneManager.MoveGameObjectToScene(_body.Root, _scene);
 
-            _pose = new MobHumanoidPose(_body, bow, Combat, presentation, world);
+            _pose = new MobHumanoidPose(_body, bow, Combat, Presentation, world);
         }
 
         public delegate void FrameChange(uint tick, ref GoblinPoseFrame frame);
@@ -88,20 +86,30 @@ namespace _Project.Code.Tests.Creatures
 
         public Transform Root => _body.Root.transform;
 
+        public ActionPresentationCatalog Presentation { get; }
+
         public uint Tick => _tick;
 
         public static MovementBody Shape => new MovementBody { Radius = RADIUS, Height = HEIGHT };
 
-        public void RunTicks(int ticks, FrameChange change, HumanoidPoseRecording recording)
+        public void RunTicks(int ticks, FrameChange change, IPoseFrameWatcher watcher)
         {
-            for (int index = 0; index < ticks; index++)
+            for (int index = 0; index < ticks * FRAMES_PER_TICK; index++)
+                RunFrame(change, watcher);
+        }
+
+        /// <summary>Один кадр; на первом кадре тика хозяин меняет то, что гоблин знает о себе.</summary>
+        public void RunFrame(FrameChange change, IPoseFrameWatcher watcher)
+        {
+            int frameInTick = _frameIndex % FRAMES_PER_TICK;
+
+            if (frameInTick == 0)
             {
                 _tick++;
                 change(_tick, ref _frame);
-
-                for (int frame = 0; frame < FRAMES_PER_TICK; frame++)
-                    DriveFrame(frame, recording);
             }
+
+            DriveFrame(frameInTick, watcher);
         }
 
         public void Dispose()
@@ -110,7 +118,7 @@ namespace _Project.Code.Tests.Creatures
             _objects.Dispose();
         }
 
-        private void DriveFrame(int frameInTick, HumanoidPoseRecording recording)
+        private void DriveFrame(int frameInTick, IPoseFrameWatcher watcher)
         {
             float alpha = frameInTick / (float)FRAMES_PER_TICK;
             MobPoseFrame frame = new MobPoseFrame
@@ -129,7 +137,7 @@ namespace _Project.Code.Tests.Creatures
             _pose.Drive(frame, new HumanoidPoseClock(_tick, alpha, FRAME_SECONDS, _now));
             _body.FitTorso();
 
-            recording.CaptureIfDue(_frameIndex, _body.Root.transform);
+            watcher?.CaptureIfDue(_frameIndex, _body.Root.transform);
             _frameIndex++;
             _now += FRAME_SECONDS;
         }

@@ -9,6 +9,7 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Editor.Poses;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -252,7 +253,7 @@ namespace _Project.Code.Tests.Combat
             MobVisualCatalog visuals = Load<MobVisualCatalog>(VISUALS_PATH);
             Assert.That(visuals.TryGetBody(speciesId, out CreatureSpecies species), Is.True);
             Quaternion turn = Quaternion.Euler(0f, BODY_TURN_DEGREES, 0f);
-            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
+            _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _body = new CreatureAssembler(null, _objects).Assemble(species, _bodyPosition, turn);
 
             return _body.Root.transform;

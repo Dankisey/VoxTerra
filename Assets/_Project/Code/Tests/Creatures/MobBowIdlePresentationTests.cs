@@ -9,6 +9,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Editor.Poses;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -57,7 +58,7 @@ namespace _Project.Code.Tests.Creatures
             Assert.That(combat, Is.Not.Null);
             Assert.That(presentation, Is.Not.Null);
             Assert.That(material, Is.Not.Null);
-            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
+            _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _body = new CreatureAssembler(material, _objects).Assemble(species, Vector3.zero, Quaternion.identity);
             _action = combat.Definitions.ActionById(ACTION_ID);
             _bow = bow;

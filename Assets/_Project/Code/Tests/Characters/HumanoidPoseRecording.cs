@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using _Project.Code.Editor.Poses;
 using UnityEngine;
 
 namespace _Project.Code.Tests.Characters
@@ -12,7 +13,7 @@ namespace _Project.Code.Tests.Characters
     /// <see cref="RECORD_EVERY_FRAMES"/>-й кадр, чтобы файлы оставались читаемыми в диффе. Состав объектов
     /// меняется законно — клинок уходит из ножен в руку, — и список путей пишется заново, когда сменился.
     /// </remarks>
-    internal sealed class HumanoidPoseRecording
+    internal sealed class HumanoidPoseRecording : IPoseFrameWatcher
     {
         public const int RECORD_EVERY_FRAMES = 4;
 

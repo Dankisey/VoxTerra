@@ -5,6 +5,7 @@ using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Editor.Poses;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using UnityEditor;
@@ -33,7 +34,7 @@ namespace _Project.Code.Tests.Characters
         [SetUp]
         public void SetUp()
         {
-            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
+            _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
             _world = new MovementTestWorld();
 

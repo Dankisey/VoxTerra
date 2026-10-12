@@ -3,21 +3,21 @@ using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Tests.Movement;
+using _Project.Code.Shared.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
-namespace _Project.Code.Tests.Characters
+namespace _Project.Code.Editor.Poses
 {
     /// <summary>Настоящая арматура игрока с оружием и крылом, которую кадр за кадром ведёт исполнитель позы.</summary>
     /// <remarks>
-    /// Сцена своя, а не открытая в редакторе: тест не делает её изменённой. Вход задаёт сценарий, время —
-    /// стенд: два кадра на тик, как при 60 кадрах в секунду.
+    /// Сцена своя, а не открытая в редакторе: стенд не делает её изменённой. Вход задаёт хозяин стенда, время —
+    /// стенд: два кадра на тик, как при 60 кадрах в секунду. Мир даёт хозяин и сам его освобождает.
     /// </remarks>
-    internal sealed class HumanoidPoseStand : IDisposable
+    public sealed class HumanoidPoseStand : IDisposable
     {
         public const int FRAMES_PER_TICK = 2;
         public const float FRAME_SECONDS = 1f / 60f;
@@ -28,6 +28,7 @@ namespace _Project.Code.Tests.Characters
         private const string COMBAT_PATH = "Assets/_Project/Settings/Combat/CombatCatalog.asset";
         private const string PRESENTATION_PATH = "Assets/_Project/Settings/Combat/ActionPresentationCatalog.asset";
         private const string WEAPONS_PATH = "Assets/_Project/Settings/Combat/WeaponModels/WeaponVisualCatalog.asset";
+        private const string PARTS_PATH = "Assets/_Project/Settings/Characters/CharacterPartCatalog.asset";
         private const string MATERIAL_PATH = "Assets/_Project/Art/Materials/Character.mat";
         private const uint START_TICK = 1000u;
 
@@ -38,28 +39,27 @@ namespace _Project.Code.Tests.Characters
         private readonly CreatureRigView _rig;
         private readonly HumanoidPose _pose;
         private readonly HumanoidPoseDriver _driver;
-        private readonly MovementTestWorld _world;
 
+        private CharacterAssembly _body;
         private HumanoidPoseInput _input;
         private uint _tick = START_TICK;
         private int _frame;
         private float _now = START_TIME;
 
-        public HumanoidPoseStand()
+        public HumanoidPoseStand(IWorld world)
         {
             _scene = EditorSceneManager.NewPreviewScene();
-            _world = new MovementTestWorld();
 
             CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
             Material material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);
             Combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
-            ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
+            Presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
             WeaponVisualCatalog weapons = AssetDatabase.LoadAssetAtPath<WeaponVisualCatalog>(WEAPONS_PATH);
 
-            GameObject rigObject = new GameObject("Humanoid pose stand");
-            SceneManager.MoveGameObjectToScene(rigObject, _scene);
-            Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH), rigObject.transform, false);
-            _rig = rigObject.AddComponent<CreatureRigView>();
+            Root = new GameObject("Humanoid pose stand");
+            SceneManager.MoveGameObjectToScene(Root, _scene);
+            Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(MODEL_PATH), Root.transform, false);
+            _rig = Root.AddComponent<CreatureRigView>();
             _rig.Bind(AssetDatabase.LoadAssetAtPath<CreatureRigDefinition>(RIG_PATH));
 
             _pose = new HumanoidPose(
@@ -67,10 +67,10 @@ namespace _Project.Code.Tests.Characters
                 new WeaponAssembler(weapons, material),
                 new GliderWingAssembler(material, animation),
                 Combat,
-                presentation,
+                Presentation,
                 animation
             );
-            _driver = new HumanoidPoseDriver(_world, animation);
+            _driver = new HumanoidPoseDriver(world, animation);
             _input.NeedsOwnSmoothing = true;
             _input.RootRotation = Quaternion.identity;
         }
@@ -79,7 +79,10 @@ namespace _Project.Code.Tests.Characters
 
         public CombatCatalog Combat { get; }
 
-        public MovementTestWorld World => _world;
+        public ActionPresentationCatalog Presentation { get; }
+
+        /// <summary>Корень тела: его можно перенести в другую сцену предпросмотра, тогда удаляет его хозяин.</summary>
+        public GameObject Root { get; }
 
         public HumanoidPose Pose => _pose;
 
@@ -89,36 +92,48 @@ namespace _Project.Code.Tests.Characters
 
         public float Now => _now;
 
-        /// <summary>Идёт заданное число тиков; перед каждым сценарий меняет вход.</summary>
-        public void RunTicks(int ticks, InputChange change, HumanoidPoseRecording recording)
+        /// <summary>Надевает видимое тело — голову, торс, кисти и стопы штатного набора.</summary>
+        /// <remarks>Тесты эталонов тела не надевают: записывается вся иерархия, и части изменили бы эталон.</remarks>
+        public void AssembleBody()
         {
-            for (int index = 0; index < ticks; index++)
+            CharacterPartCatalog parts = AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(PARTS_PATH);
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);
+            _body = new CharacterAssembler(parts, material).Assemble(_rig, AppearanceSet.FromPreset(parts.DefaultPreset));
+        }
+
+        /// <summary>Идёт заданное число тиков; перед каждым хозяин меняет вход.</summary>
+        public void RunTicks(int ticks, InputChange change, IPoseFrameWatcher watcher)
+        {
+            for (int index = 0; index < ticks * FRAMES_PER_TICK; index++)
+                RunFrame(change, watcher);
+        }
+
+        /// <summary>Один кадр; на первом кадре тика хозяин меняет вход.</summary>
+        public void RunFrame(InputChange change, IPoseFrameWatcher watcher)
+        {
+            int frameInTick = _frame % FRAMES_PER_TICK;
+
+            if (frameInTick == 0)
             {
                 _tick++;
                 change(_tick, ref _input);
-
-                for (int frame = 0; frame < FRAMES_PER_TICK; frame++)
-                    DriveFrame(frame, recording);
             }
+
+            float alpha = frameInTick / (float)FRAMES_PER_TICK;
+            _input.Clock = new HumanoidPoseClock(_tick, alpha, FRAME_SECONDS, _now);
+            _driver.Drive(_pose, _input);
+            _body?.FitTorso();
+
+            watcher?.CaptureIfDue(_frame, Root.transform);
+
+            _frame++;
+            _now += FRAME_SECONDS;
         }
 
         /// <remarks>Оружие и крыло уходят вместе со сценой: их собственное удаление рассчитано на игру, не на редактор.</remarks>
         public void Dispose()
         {
             EditorSceneManager.ClosePreviewScene(_scene);
-            _world.Dispose();
-        }
-
-        private void DriveFrame(int frameInTick, HumanoidPoseRecording recording)
-        {
-            float alpha = frameInTick / (float)FRAMES_PER_TICK;
-            _input.Clock = new HumanoidPoseClock(_tick, alpha, FRAME_SECONDS, _now);
-            _driver.Drive(_pose, _input);
-
-            recording.CaptureIfDue(_frame, _rig.transform);
-
-            _frame++;
-            _now += FRAME_SECONDS;
         }
     }
 }

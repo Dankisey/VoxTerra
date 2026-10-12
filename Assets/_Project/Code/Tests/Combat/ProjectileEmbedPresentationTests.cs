@@ -7,6 +7,7 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.Net;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Editor.Poses;
 using FishNet.Transporting;
 using NUnit.Framework;
 using UnityEditor;
@@ -106,7 +107,7 @@ namespace _Project.Code.Tests.Combat
             MobSpeciesDefinition gameplay = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_GAMEPLAY_PATH);
             Assert.That(species, Is.Not.Null);
             Assert.That(gameplay, Is.Not.Null);
-            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
+            _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _body = new CreatureAssembler(_material, _objects).Assemble(species, Vector3.zero, Quaternion.identity);
             MeshRenderer torso = TorsoOf(_body);
             Bounds bounds = torso.bounds;

@@ -4,6 +4,7 @@ using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World.Generation;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Editor.Poses;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -34,7 +35,7 @@ namespace _Project.Code.Tests.Characters
         [SetUp]
         public void SetUp()
         {
-            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
+            _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
 
             Assert.IsNotNull(_species, SPECIES_PATH);

@@ -8,6 +8,7 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Editor.Poses;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -76,7 +77,7 @@ namespace _Project.Code.Tests.Combat
             MobVisualCatalog visuals = Load<MobVisualCatalog>(VISUALS_PATH);
             Assert.That(visuals.TryGetBody(speciesId, out CreatureSpecies body), Is.True);
 
-            using GameObjectFactory objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
+            using GameObjectFactory objects = new GameObjectFactory(new PreloadedAssetsLoader());
             CreatureBody assembled = new CreatureAssembler(null, objects).Assemble(body, Vector3.zero, Quaternion.identity);
             Bounds torso = TorsoBoundsOf(assembled, body);
             Bounds head = HeadBoundsOf(assembled, body);

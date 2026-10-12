@@ -2,6 +2,7 @@ using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Editor.Poses;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -19,7 +20,7 @@ namespace _Project.Code.Tests.Creatures
         [SetUp]
         public void SetUp()
         {
-            _objects = new GameObjectFactory(new PreloadedTestAssetsLoader());
+            _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
             Assert.That(species, Is.Not.Null);
             _body = new CreatureAssembler(null, _objects).Assemble(species, Vector3.zero, Quaternion.identity);
