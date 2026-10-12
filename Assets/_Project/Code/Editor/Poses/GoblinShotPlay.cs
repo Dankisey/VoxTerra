@@ -1,4 +1,6 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Mobs;
 
 namespace _Project.Code.Editor.Poses
 {
@@ -9,6 +11,7 @@ namespace _Project.Code.Editor.Poses
 
         public GoblinShotPlay(string label, CombatCatalog combat, ushort definitionId) : base(label)
         {
+            HasWeaponPose = true;
             _definitionId = definitionId;
             CombatActionDefinition shot = combat.Definitions.ActionById(definitionId);
 
@@ -18,6 +21,14 @@ namespace _Project.Code.Editor.Poses
             AddPhase(CombatActionPhase.Windup, shot.WindupTicks);
             AddPhase(CombatActionPhase.Active, shot.ActiveTicks);
             AddPhase(CombatActionPhase.Recovery, shot.RecoveryTicks);
+        }
+
+        public override int TrackPhaseOf(CombatActionPhase phase)
+        {
+            CombatActionState action = new CombatActionState { PhaseIndex = (byte)phase };
+            CombatActionPhase shown = MobHumanoidPose.ActionInputOf(action, 0).VisiblePhase;
+
+            return ActionMotionFinder.BowTrackPhaseOf(shown);
         }
 
         protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref GoblinPoseFrame frame)
@@ -33,5 +44,6 @@ namespace _Project.Code.Editor.Poses
                 ActionInstanceId = startTick
             };
         }
+
     }
 }

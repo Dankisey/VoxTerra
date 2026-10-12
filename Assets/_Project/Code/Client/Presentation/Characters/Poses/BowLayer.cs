@@ -14,6 +14,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     /// </remarks>
     public sealed class BowLayer : IHumanoidPoseLayer
     {
+        private const int STRING_RELEASE_TICKS = 1;
+
         private readonly HumanoidPose _pose;
         private readonly CharacterAnimationSettings _settings;
         private readonly PoseTrackLayer _track;
@@ -25,6 +27,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private float _yaw;
         private float _pitch;
         private Vector3 _aimDirection;
+        private CombatActionPhase _stringPhase;
+        private float _stringReleaseShare;
 
         public BowLayer(HumanoidPose pose, CharacterAnimationSettings settings)
         {
@@ -49,6 +53,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             HumanoidPoseClock clock = input.Clock;
             HasBow = false;
             Weight = 0f;
+            _stringPhase = CombatActionPhase.Neutral;
 
             float weight = 0f;
             bool hasMoment = hasStrike == false
@@ -63,6 +68,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             HasBow = true;
             Weight = weight;
+
+            if (input.Action.HasVisibleAction)
+            {
+                _stringPhase = (CombatActionPhase)input.Action.VisibleAction.PhaseIndex;
+                _stringReleaseShare = math.saturate(_pose.BowPhaseElapsedTicks / STRING_RELEASE_TICKS);
+            }
 
             // Доигрывая отпущенный выстрел после конца действия, лук держит последнее направление.
             if (input.Action.HasVisibleAction)
@@ -112,21 +123,27 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return _track.TryGetTarget(bone, frame, out target);
         }
 
-        /// <summary>Фактическая точка тянущей кисти становится ноком тетивы и стрелы; без натяжения тетива прямая.</summary>
-        /// <remarks>После сборки: тетива берёт кисть там, где она в итоге встала.</remarks>
+        /// <summary>При натяжении тетива следует кисти; на выпуске сама возвращается, пока кисть продолжает жест.</summary>
+        /// <remarks>После сборки: точка отпускания запоминается в осях лука, и движение корпуса её не уводит.</remarks>
         public void FitStringToHand(CreatureRigView rig)
         {
-            if (HasBow == false)
+            bool isReleasing = HasBow && _hasHeldBow && _stringPhase == CombatActionPhase.Release;
+
+            if (isReleasing)
             {
-                _pose.ResetBowPose();
+                _pose.ReleaseBowString(_stringReleaseShare);
 
                 return;
             }
 
-            Transform stringHand = _hasHeldBow ? rig.BoneOf(_stringHand) : null;
+            bool isDrawing = HasBow && _hasHeldBow
+                && (_stringPhase == CombatActionPhase.Draw || _stringPhase == CombatActionPhase.Hold);
+            Transform stringHand = isDrawing ? rig.BoneOf(_stringHand) : null;
 
             if (stringHand != null)
                 _pose.ApplyBowPose(stringHand.position, _aimDirection);
+            else
+                _pose.ResetBowPose();
         }
 
         /// <remarks>На выпуске сглаживание снимается: видимая стрела обязана уйти туда же, куда серверная.</remarks>

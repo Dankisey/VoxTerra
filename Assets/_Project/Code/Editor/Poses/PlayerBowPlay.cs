@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 
@@ -13,6 +14,7 @@ namespace _Project.Code.Editor.Poses
 
         public PlayerBowPlay(string label, CombatCatalog combat, ushort bowWeaponId) : base(label, bowWeaponId, default(AbilitySlots))
         {
+            HasWeaponPose = true;
             CombatActionDefinition shot = combat.Definitions.BowWeaponById(bowWeaponId)?.Shot;
             ChargeHoldRuleData charge = shot == null ? null : ActionInputRules.ChargeOf(shot);
 
@@ -23,6 +25,11 @@ namespace _Project.Code.Editor.Poses
             AddPhase(CombatActionPhase.Hold, HOLD_TICKS);
             AddPhase(CombatActionPhase.Release, shot.ActiveTicks);
             AddPhase(CombatActionPhase.Recovery, shot.RecoveryTicks);
+        }
+
+        public override int TrackPhaseOf(CombatActionPhase phase)
+        {
+            return ActionMotionFinder.BowTrackPhaseOf(phase);
         }
 
         protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref HumanoidPoseInput input)

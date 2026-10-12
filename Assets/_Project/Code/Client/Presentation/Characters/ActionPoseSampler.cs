@@ -38,6 +38,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public StrikePlayback Strike => _strike;
 
+        public float BowPhaseElapsedTicks => _bow.PhaseElapsedTicks;
+
         public void StopStrike()
         {
             _strike.Stop();

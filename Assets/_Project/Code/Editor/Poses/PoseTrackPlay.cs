@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Client.Presentation.Combat;
 
 namespace _Project.Code.Editor.Poses
 {
@@ -28,6 +29,20 @@ namespace _Project.Code.Editor.Poses
 
         /// <summary>Сколько тиков видно на шкале: всё действие и возврат в стойку.</summary>
         public int ShownTicks => ActionTicks + RELEASE_TICKS;
+
+        public bool HasWeaponPose { get; protected set; }
+
+        public PoseTrackPlay WithWeaponPose()
+        {
+            HasWeaponPose = true;
+
+            return this;
+        }
+
+        public virtual int TrackPhaseOf(CombatActionPhase phase)
+        {
+            return ActionMotionFinder.StrikeTrackPhaseOf(phase);
+        }
 
         protected void AddPhase(CombatActionPhase phase, int ticks)
         {

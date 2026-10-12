@@ -1,0 +1,163 @@
+using _Project.Code.Client.Presentation.Characters.Poses;
+using UnityEditor;
+using UnityEngine;
+
+namespace _Project.Code.Editor.Poses
+{
+    /// <summary>Компактные настройки выбранной части и ключа: показывает только поля, которые читает её игровой исполнитель.</summary>
+    public sealed class PoseTrackEditPanel
+    {
+        private const float MIN_EASE = 0.25f;
+        private const float MAX_EASE = 4f;
+        private const float MAX_HOLD = 0.9f;
+        private const float MIN_LEAN = -90f;
+        private const float MAX_LEAN = 90f;
+        private const float MIN_TURN = -180f;
+        private const float MAX_TURN = 180f;
+        private const float MIN_HEIGHT = 0.5f;
+        private const float MAX_HEIGHT = 1f;
+        private const float MIN_HORIZONTAL = 1e-4f;
+        private const float MIN_TURN_CHANGE = 1e-3f;
+
+        private static readonly string[] _keys = { "From", "To" };
+
+        private int _key;
+        private Object _rotationTrack;
+        private string _rotationPath;
+        private float _weaponTurn;
+        private bool _showDirection;
+
+        public bool Draw(PoseTrackEdit edit, int phaseIndex, int partIndex, PosePartMotion motion, bool hasWeapon, bool isBow)
+        {
+            edit.Update();
+            SerializedProperty phase = edit.PhaseAt(phaseIndex);
+            EditorGUILayout.LabelField("Phase motion", EditorStyles.boldLabel);
+            Slider(phase, "_ease", "Ease", MIN_EASE, MAX_EASE);
+            Slider(phase, "_holdShare", "Hold", 0f, MAX_HOLD);
+
+            if (motion == null)
+                return edit.Apply();
+
+            PosePart part = motion.Part;
+            SerializedProperty piece = edit.PartAt(phaseIndex, partIndex);
+            bool hasPoint = PoseTrackEdit.HasPoint(part);
+            bool isWeaponHand = hasWeapon && part == PosePart.WeaponHand;
+            bool isStringHand = isBow && part == PosePart.FreeHand;
+
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Key", EditorStyles.boldLabel);
+            _key = GUILayout.Toolbar(_key, _keys);
+            SerializedProperty key = piece.FindPropertyRelative(_key == 0 ? "_from" : "_to");
+
+            if (hasPoint)
+                Field(key, "_point", "Point");
+
+            if (isWeaponHand)
+            {
+                DrawWeaponRotation(key, isBow);
+            }
+            else if (isStringHand == false)
+            {
+                Slider(key, "_leanDegrees", PoseTrackEdit.IsFoot(part) ? "Toe lean" : "Lean", MIN_LEAN, MAX_LEAN);
+
+                if (motion.Space != PoseSpace.Look)
+                    Slider(key, "_twistDegrees", "Turn", MIN_TURN, MAX_TURN);
+            }
+
+            if (part == PosePart.Torso)
+                Slider(key, "_heightShare", "Height", MIN_HEIGHT, MAX_HEIGHT);
+
+            if (hasPoint)
+            {
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("Path, meters", EditorStyles.boldLabel);
+                Field(piece, "_arc", "Arc");
+
+                if (isWeaponHand)
+                    Field(piece, "_tipArc", isBow ? "Up arc" : "Tip arc");
+
+                if (PoseTrackEdit.IsFoot(part) || (PoseTrackEdit.IsHand(part) && isStringHand == false))
+                    Field(piece, "_hasReachLimit", "Limit reach");
+
+                if (PoseTrackEdit.IsFoot(part))
+                    Field(piece, "_keepsWalkerStance", "Walker heading");
+
+                EditorGUILayout.LabelField("Space", motion.Space.ToString());
+                string direction = isWeaponHand
+                    ? (isBow ? "Drag an up point to turn the bow." : "Drag a tip to turn the weapon.")
+                    : string.Empty;
+                EditorGUILayout.HelpBox("Drag From, To or Arc on the model. Arc marks the middle of the path. " + direction, MessageType.None);
+            }
+
+            if (isWeaponHand && isBow)
+                EditorGUILayout.HelpBox("Up points edit the track's reference direction, not the tips of the bow mesh.", MessageType.None);
+
+            if (isStringHand)
+                EditorGUILayout.HelpBox("This point sets draw length and side. The game places the string hand on the arrow nock.", MessageType.Info);
+
+            return edit.Apply();
+        }
+
+        private void DrawWeaponRotation(SerializedProperty key, bool isBow)
+        {
+            SerializedProperty direction = key.FindPropertyRelative("_weaponDirection");
+            Object track = key.serializedObject.targetObject;
+            bool isNewKey = track != _rotationTrack || key.propertyPath != _rotationPath;
+
+            if (isNewKey)
+            {
+                _rotationTrack = track;
+                _rotationPath = key.propertyPath;
+                _weaponTurn = 0f;
+            }
+
+            Vector3 point = direction.vector3Value;
+            float horizontal = new Vector2(point.x, point.z).magnitude;
+
+            // У вертикального направления курс не определён: сохраняем выбранный, чтобы следующим движением наклона его проявить.
+            if (horizontal > MIN_HORIZONTAL)
+            {
+                float turn = Mathf.Atan2(point.x, point.z) * Mathf.Rad2Deg;
+                bool hasNewTurn = isNewKey || Mathf.Abs(Mathf.DeltaAngle(_weaponTurn, turn)) > MIN_TURN_CHANGE;
+
+                if (hasNewTurn)
+                    _weaponTurn = turn;
+            }
+
+            float tilt = Mathf.Atan2(point.y, horizontal) * Mathf.Rad2Deg;
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Rotation, degrees", EditorStyles.boldLabel);
+            EditorGUI.BeginChangeCheck();
+            _weaponTurn = EditorGUILayout.Slider("Direction turn", _weaponTurn, MIN_TURN, MAX_TURN);
+            tilt = EditorGUILayout.Slider("Direction tilt", tilt, MIN_LEAN, MAX_LEAN);
+
+            if (EditorGUI.EndChangeCheck())
+            {
+                float turnRadians = _weaponTurn * Mathf.Deg2Rad;
+                float tiltRadians = tilt * Mathf.Deg2Rad;
+                float radius = Mathf.Cos(tiltRadians);
+                direction.vector3Value = new Vector3(
+                    Mathf.Sin(turnRadians) * radius,
+                    Mathf.Sin(tiltRadians),
+                    Mathf.Cos(turnRadians) * radius
+                );
+            }
+
+            Slider(key, "_weaponRollDegrees", isBow ? "Bow roll" : "Weapon roll", MIN_TURN, MAX_TURN);
+            _showDirection = EditorGUILayout.Foldout(_showDirection, "Direction vector", true);
+
+            if (_showDirection)
+                Field(key, "_weaponDirection", isBow ? "Bow up" : "Weapon direction");
+        }
+
+        private static void Slider(SerializedProperty parent, string name, string label, float min, float max)
+        {
+            EditorGUILayout.Slider(parent.FindPropertyRelative(name), min, max, new GUIContent(label));
+        }
+
+        private static void Field(SerializedProperty parent, string name, string label)
+        {
+            EditorGUILayout.PropertyField(parent.FindPropertyRelative(name), new GUIContent(label));
+        }
+    }
+}

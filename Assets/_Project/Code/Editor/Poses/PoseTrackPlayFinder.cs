@@ -19,8 +19,32 @@ namespace _Project.Code.Editor.Poses
         private const ushort NO_ABILITY = 0;
         private const ushort NO_WEAPON = 0;
 
-        private readonly CombatCatalog _combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
-        private readonly ActionPresentationCatalog _presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
+        private readonly CombatCatalog _combat;
+        private readonly ActionPresentationCatalog _presentation;
+
+        public PoseTrackPlayFinder() : this(
+            AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH),
+            AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH)
+        )
+        {
+        }
+
+        public PoseTrackPlayFinder(CombatCatalog combat, ActionPresentationCatalog presentation)
+        {
+            _combat = combat;
+            _presentation = presentation;
+        }
+
+        public string WeaponNameOf(ushort id)
+        {
+            foreach (WeaponDefinition weapon in _combat.Definitions.Weapons)
+            {
+                if (weapon != null && weapon.Id == id)
+                    return weapon.name;
+            }
+
+            return "Unarmed";
+        }
 
         public List<PoseTrackPlay> FindPlaysOf(PoseTrack track)
         {
@@ -44,12 +68,13 @@ namespace _Project.Code.Editor.Poses
                 if (weapon is MeleeWeaponDefinition melee)
                     AddStrikePlays(track, melee, plays);
 
-                bool isPlayingBow = weapon is BowWeaponDefinition bow
+                BowWeaponDefinition bow = weapon as BowWeaponDefinition;
+                bool isPlayingBow = bow != null
                     && _presentation.TryGetBow(bow, out BowAnimation shot)
                     && shot.Track == track;
 
                 if (isPlayingBow)
-                    plays.Add(new PlayerBowPlay($"Player: {weapon.name} shot", _combat, weapon.Id));
+                    plays.Add(new PlayerBowPlay($"Player: {bow.Shot.name}", _combat, weapon.Id));
             }
         }
 
@@ -61,17 +86,15 @@ namespace _Project.Code.Editor.Poses
 
                 if (isPlayingTrack)
                 {
-                    string label = $"Player: {melee.name} strike {index + 1}";
+                    string label = $"Player: {melee.StrikeActionAt(index).name}, strike {index + 1}";
                     plays.Add(new PlayerStrikePlay(label, _combat, melee.Id, default(AbilitySlots), CombatActionId.Katana, (byte)index));
                 }
             }
         }
 
-        /// <remarks>Способность показывается с первым оружием ближнего боя: часть способностей вынимает клинок.</remarks>
+        /// <remarks>Телесный жест совместим с любым оружием; вынимающий клинок — с оружием ближнего боя.</remarks>
         private void AddAbilityPlays(PoseTrack track, List<PoseTrackPlay> plays)
         {
-            ushort weaponId = FirstMeleeWeaponId();
-
             foreach (AbilityDefinition ability in _combat.Definitions.Abilities)
             {
                 bool isPlayingTrack = _presentation.TryGetAbility(ability, out StrikeAnimation strike) && strike.Track == track;
@@ -81,7 +104,24 @@ namespace _Project.Code.Editor.Poses
 
                 AbilitySlots abilities = AbilitySlots.FromCatalog(_combat.Definitions, ability.Id, NO_ABILITY, NO_ABILITY);
                 string label = $"Player: ability {ability.name}";
-                plays.Add(new PlayerStrikePlay(label, _combat, weaponId, abilities, CombatActionId.Ability, AbilityRules.FIRST_SLOT));
+
+                if (strike.DrawsFromSheath == false)
+                    plays.Add(new PlayerStrikePlay(label, _combat, NO_WEAPON, abilities, CombatActionId.Ability, AbilityRules.FIRST_SLOT));
+
+                foreach (WeaponDefinition weapon in _combat.Definitions.Weapons)
+                {
+                    bool isCompatible = weapon != null && (strike.DrawsFromSheath == false || weapon is MeleeWeaponDefinition);
+
+                    if (isCompatible)
+                    {
+                        PoseTrackPlay play = new PlayerStrikePlay(label, _combat, weapon.Id, abilities, CombatActionId.Ability, AbilityRules.FIRST_SLOT);
+
+                        if (strike.DrawsFromSheath)
+                            play.WithWeaponPose();
+
+                        plays.Add(play);
+                    }
+                }
             }
         }
 
@@ -106,7 +146,15 @@ namespace _Project.Code.Editor.Poses
             CreatureSpecies goblin = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(GOBLIN_PATH);
 
             if (SeatOf(player) == track)
-                plays.Add(new PlayerSeatPlay("Player: stagger seat", FirstMeleeWeaponId()));
+            {
+                plays.Add(new PlayerSeatPlay("Player: stagger seat", NO_WEAPON));
+
+                foreach (WeaponDefinition weapon in _combat.Definitions.Weapons)
+                {
+                    if (weapon != null)
+                        plays.Add(new PlayerSeatPlay("Player: stagger seat", weapon.Id));
+                }
+            }
 
             if (goblin != null && SeatOf(goblin.Animation) == track)
                 plays.Add(new GoblinSeatPlay("Goblin: stagger seat"));
@@ -128,15 +176,5 @@ namespace _Project.Code.Editor.Poses
             return false;
         }
 
-        private ushort FirstMeleeWeaponId()
-        {
-            foreach (WeaponDefinition weapon in _combat.Definitions.Weapons)
-            {
-                if (weapon is MeleeWeaponDefinition)
-                    return weapon.Id;
-            }
-
-            return NO_WEAPON;
-        }
     }
 }

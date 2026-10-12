@@ -40,6 +40,11 @@ namespace _Project.Code.Editor.Poses
         private const float START_YAW = 200f;
         private const float START_PITCH = 12f;
         private const float START_DISTANCE = 4.5f;
+        private const float PANEL_WIDTH = 320f;
+        private const float MIN_WINDOW_WIDTH = 720f;
+        private const float MIN_WINDOW_HEIGHT = 480f;
+        private const float WEAPON_LABEL_WIDTH = 55f;
+        private const float PHASE_MIDDLE = 0.5f;
 
         private static readonly Vector3 KeyLightAngles = new Vector3(40f, 40f, 0f);
         private static readonly Color Ambient = new Color(0.35f, 0.35f, 0.38f);
@@ -60,8 +65,13 @@ namespace _Project.Code.Editor.Poses
         [SerializeField] private float _yaw = START_YAW;
         [SerializeField] private float _pitch = START_PITCH;
         [SerializeField] private float _distance = START_DISTANCE;
+        [SerializeField] private int _phaseIndex;
+        [SerializeField] private int _partIndex;
+        [SerializeField] private bool _showUses;
 
         private readonly List<PoseTrackPlay> _plays = new List<PoseTrackPlay>();
+        private readonly PoseTrackEditPanel _panel = new PoseTrackEditPanel();
+        private readonly PoseTrackPreviewHandles _handles = new PoseTrackPreviewHandles();
 
         private PreviewRenderUtility _preview;
         private GameObject _ground;
@@ -71,6 +81,9 @@ namespace _Project.Code.Editor.Poses
         private bool _isPlaying;
         private double _lastUpdateTime;
         private int _trackVersion;
+        private PoseTrackPlayFinder _finder;
+        private PoseTrackEdit _edit;
+        private Vector2 _panelScroll;
 
         [MenuItem("CubePG/Poses/Pose Track Preview")]
         public static void OpenEmpty()
@@ -92,7 +105,7 @@ namespace _Project.Code.Editor.Poses
                 float line = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
                 float timeline = PHASE_BAR_HEIGHT + TIMELINE_LINES * line + TIMELINE_PADDING;
 
-                return Mathf.Max(MIN_VIEW_HEIGHT, position.height - EditorStyles.toolbar.fixedHeight - timeline);
+                return Mathf.Max(MIN_VIEW_HEIGHT, position.height - 2f * EditorStyles.toolbar.fixedHeight - timeline);
             }
         }
 
@@ -102,6 +115,7 @@ namespace _Project.Code.Editor.Poses
 
         private void OnEnable()
         {
+            minSize = new Vector2(MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT);
             CreatePreview();
             EditorApplication.update += OnEditorUpdate;
             Undo.undoRedoPerformed += OnUndoRedo;
@@ -111,6 +125,9 @@ namespace _Project.Code.Editor.Poses
 
         private void OnDisable()
         {
+            _handles.EndDrag();
+            _edit?.Dispose();
+            _edit = null;
             EditorApplication.update -= OnEditorUpdate;
             Undo.undoRedoPerformed -= OnUndoRedo;
             _runner?.Dispose();
@@ -137,21 +154,37 @@ namespace _Project.Code.Editor.Poses
                 return;
             }
 
-            Rect view = GUILayoutUtility.GetRect(position.width, ViewHeight, GUILayout.ExpandWidth(true));
-            OrbitCamera(view);
-            DrawModel(view);
+            DrawWeaponToolbar();
+            _runner.ShowFrame(Mathf.FloorToInt(_frame));
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                Rect view = GUILayoutUtility.GetRect(MIN_VIEW_HEIGHT, ViewHeight, GUILayout.ExpandWidth(true));
+                PlaceCamera();
+                DrawModel(view);
+                DrawHandles(view);
+                OrbitCamera(view);
+                DrawEditPanel();
+            }
+
             DrawTimeline();
         }
 
         private void ShowTrack(PoseTrack track)
         {
             _track = track;
+            _handles.EndDrag();
+            _edit?.Dispose();
+            _edit = track == null ? null : new PoseTrackEdit(track);
+            _finder = new PoseTrackPlayFinder();
             _plays.Clear();
 
             if (track != null)
-                _plays.AddRange(new PoseTrackPlayFinder().FindPlaysOf(track));
+                _plays.AddRange(_finder.FindPlaysOf(track));
 
             _frame = 0f;
+            _phaseIndex = 0;
+            _partIndex = 0;
             _isPlaying = false;
             StartPlay();
         }
@@ -160,6 +193,7 @@ namespace _Project.Code.Editor.Poses
         {
             _runner?.Dispose();
             _runner = null;
+            _playIndex = Mathf.Clamp(_playIndex, 0, Mathf.Max(_plays.Count - 1, 0));
             PoseTrackPlay play = CurrentPlay;
 
             if (play != null && _preview != null)
@@ -199,7 +233,7 @@ namespace _Project.Code.Editor.Poses
 
         private void OnUndoRedo()
         {
-            RestartIfTrackChanged();
+            _runner?.Restart();
             Repaint();
         }
 
@@ -231,19 +265,231 @@ namespace _Project.Code.Editor.Poses
                 if (_plays.Count == 0)
                     return;
 
-                string[] labels = new string[_plays.Count];
+                List<string> labels = UsageLabels();
+                int selected = labels.IndexOf(CurrentPlay.Label);
+                int chosen = EditorGUILayout.Popup(selected, labels.ToArray(), EditorStyles.toolbarPopup);
 
-                for (int index = 0; index < _plays.Count; index++)
-                    labels[index] = _plays[index].Label;
-
-                int playIndex = EditorGUILayout.Popup(Mathf.Clamp(_playIndex, 0, _plays.Count - 1), labels, EditorStyles.toolbarPopup);
-
-                if (playIndex != _playIndex)
+                if (chosen != selected)
                 {
-                    _playIndex = playIndex;
+                    _handles.EndDrag();
+                    _playIndex = _plays.FindIndex(play => play.Label == labels[chosen]);
                     StartPlay();
                 }
             }
+        }
+
+        private void DrawWeaponToolbar()
+        {
+            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
+            {
+                EditorGUILayout.LabelField("Weapon", GUILayout.Width(WEAPON_LABEL_WIDTH));
+                PoseTrackPlay current = CurrentPlay;
+
+                if (current is not PlayerTrackPlay)
+                {
+                    EditorGUILayout.LabelField("From creature species");
+
+                    return;
+                }
+
+                List<int> indices = new List<int>();
+                List<string> labels = new List<string>();
+
+                for (int index = 0; index < _plays.Count; index++)
+                {
+                    if (_plays[index].Label != current.Label || _plays[index] is not PlayerTrackPlay player)
+                        continue;
+
+                    indices.Add(index);
+                    labels.Add(_finder.WeaponNameOf(player.WeaponId));
+                }
+
+                int selected = indices.IndexOf(_playIndex);
+                int chosen = EditorGUILayout.Popup(selected, labels.ToArray(), EditorStyles.toolbarPopup);
+
+                if (chosen != selected)
+                {
+                    _handles.EndDrag();
+                    _playIndex = indices[chosen];
+                    StartPlay();
+                }
+            }
+        }
+
+        private List<string> UsageLabels()
+        {
+            List<string> labels = new List<string>();
+
+            foreach (PoseTrackPlay play in _plays)
+            {
+                if (labels.Contains(play.Label) == false)
+                    labels.Add(play.Label);
+            }
+
+            return labels;
+        }
+
+        private PosePartMotion SelectedMotion()
+        {
+            if (_track.TryGetPhase(Mathf.Clamp(_phaseIndex, 0, _track.PhaseCount - 1), out PoseTrackPhase phase) == false || phase.Parts.Length == 0)
+                return null;
+
+            return phase.Parts[Mathf.Clamp(_partIndex, 0, phase.Parts.Length - 1)];
+        }
+
+        private void DrawEditPanel()
+        {
+            using (new EditorGUILayout.VerticalScope(GUILayout.Width(PANEL_WIDTH), GUILayout.Height(ViewHeight)))
+            {
+                _panelScroll = EditorGUILayout.BeginScrollView(_panelScroll);
+                List<string> usages = UsageLabels();
+                EditorGUILayout.HelpBox("Editing shared track: " + _track.name + ". Changes affect every use below.", MessageType.Info);
+                _showUses = EditorGUILayout.Foldout(_showUses, "Used by " + usages.Count + " actions / actors", true);
+
+                if (_showUses)
+                {
+                    foreach (string usage in usages)
+                        EditorGUILayout.LabelField(usage, EditorStyles.wordWrappedMiniLabel);
+                }
+
+                if (GUILayout.Button("Select track asset"))
+                    Selection.activeObject = _track;
+
+                DrawSaveButtons();
+                DrawPartSelection();
+
+                if (_track.PhaseCount > 0)
+                {
+                    PosePartMotion motion = SelectedMotion();
+                    bool hasWeapon = CurrentPlay.HasWeaponPose;
+
+                    if (_panel.Draw(_edit, _phaseIndex, _partIndex, motion, hasWeapon, _runner.IsBow))
+                    {
+                        _isPlaying = false;
+                        RestartIfTrackChanged();
+                    }
+                }
+
+                EditorGUILayout.EndScrollView();
+            }
+        }
+
+        private void DrawSaveButtons()
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button(new GUIContent("Save track", "Save this track only. This becomes the new saved version.")))
+                    AssetDatabase.SaveAssetIfDirty(_track);
+
+                using (new EditorGUI.DisabledScope(_edit.CanRestoreSaved == false))
+                {
+                    if (GUILayout.Button(new GUIContent("Revert saved", "Restore the whole track from its last save on disk. Undo can bring your edits back.")))
+                    {
+                        _handles.EndDrag();
+
+                        if (_edit.TryRestoreSaved())
+                        {
+                            _isPlaying = false;
+                            RestartIfTrackChanged();
+                            Repaint();
+                            GUIUtility.ExitGUI();
+                        }
+                    }
+                }
+            }
+        }
+
+        private void DrawPartSelection()
+        {
+            if (_track.PhaseCount == 0)
+                return;
+
+            string[] names = new string[_track.PhaseCount];
+
+            for (int index = 0; index < names.Length; index++)
+                names[index] = _track.TryGetPhase(index, out PoseTrackPhase phase) ? phase.Name : "Missing phase";
+
+            _phaseIndex = Mathf.Clamp(_phaseIndex, 0, names.Length - 1);
+            int chosen = EditorGUILayout.Popup("Edit phase", _phaseIndex, names);
+
+            if (chosen != _phaseIndex)
+            {
+                _handles.EndDrag();
+                _phaseIndex = chosen;
+                _partIndex = 0;
+                ShowSelectedPhase();
+            }
+
+            if (_track.TryGetPhase(_phaseIndex, out PoseTrackPhase selected) == false || selected.Parts.Length == 0)
+                return;
+
+            string[] parts = new string[selected.Parts.Length];
+
+            for (int index = 0; index < parts.Length; index++)
+                parts[index] = selected.Parts[index]?.Part.ToString() ?? "Missing part";
+
+            _partIndex = Mathf.Clamp(_partIndex, 0, parts.Length - 1);
+            _partIndex = EditorGUILayout.Popup("Edit part", _partIndex, parts);
+
+            bool hasPhase = TryGetSelectedPhase(out PosePhaseMark _);
+
+            using (new EditorGUI.DisabledScope(hasPhase == false))
+            {
+                if (GUILayout.Button("Show phase on model"))
+                    ShowSelectedPhase();
+            }
+
+            if (hasPhase == false)
+                EditorGUILayout.HelpBox("This phase is not played by the selected action.", MessageType.Info);
+        }
+
+        private void ShowSelectedPhase()
+        {
+            _isPlaying = false;
+
+            if (TryGetSelectedPhase(out PosePhaseMark phase) == false)
+                return;
+
+            _frame = (phase.StartTick + phase.Ticks * PHASE_MIDDLE) * HumanoidPoseStand.FRAMES_PER_TICK;
+            Repaint();
+        }
+
+        private bool TryGetSelectedPhase(out PosePhaseMark selected)
+        {
+            foreach (PosePhaseMark phase in CurrentPlay.Phases)
+            {
+                if (CurrentPlay.TrackPhaseOf(phase.Phase) != _phaseIndex)
+                    continue;
+
+                selected = phase;
+
+                return true;
+            }
+
+            selected = default(PosePhaseMark);
+
+            return false;
+        }
+
+        private void DrawHandles(Rect view)
+        {
+            PosePartMotion motion = SelectedMotion();
+
+            if (motion == null || PoseTrackEdit.HasPoint(motion.Part) == false)
+                return;
+
+            PoseTrackPreviewSpace space = _runner.SpaceOf(_track, motion);
+            bool hasWeapon = CurrentPlay.HasWeaponPose && motion.Part == PosePart.WeaponHand;
+
+            if (_handles.Draw(view, _preview.camera, _edit, _phaseIndex, _partIndex, motion, space, hasWeapon, _runner.IsBow))
+            {
+                _isPlaying = false;
+                RestartIfTrackChanged();
+                Repaint();
+            }
+
+            if (_handles.IsDragging)
+                _isPlaying = false;
         }
 
         private void OrbitCamera(Rect view)
@@ -251,17 +497,19 @@ namespace _Project.Code.Editor.Poses
             Event input = Event.current;
             bool isInView = view.Contains(input.mousePosition);
 
-            if (input.type == EventType.MouseDrag && input.button == LEFT_MOUSE_BUTTON && isInView)
+            if (input.type == EventType.MouseDrag && input.button == LEFT_MOUSE_BUTTON && isInView && GUIUtility.hotControl == 0)
             {
                 _yaw += input.delta.x * ORBIT_DEGREES_PER_PIXEL;
                 _pitch = Mathf.Clamp(_pitch + input.delta.y * ORBIT_DEGREES_PER_PIXEL, MIN_PITCH, MAX_PITCH);
                 input.Use();
+                Repaint();
             }
 
             if (input.type == EventType.ScrollWheel && isInView)
             {
                 _distance = Mathf.Clamp(_distance * (1f + input.delta.y * ZOOM_PER_SCROLL), MIN_DISTANCE, MAX_DISTANCE);
                 input.Use();
+                Repaint();
             }
         }
 
@@ -270,15 +518,15 @@ namespace _Project.Code.Editor.Poses
             if (Event.current.type != EventType.Repaint)
                 return;
 
-            _runner.ShowFrame(Mathf.FloorToInt(_frame));
-
-            Camera camera = _preview.camera;
-            Quaternion orbit = Quaternion.Euler(_pitch, _yaw, 0f);
-            camera.transform.SetPositionAndRotation(_runner.FocusPoint + orbit * new Vector3(0f, 0f, -_distance), orbit);
-
             _preview.BeginPreview(view, GUIStyle.none);
             _preview.Render(true);
             _preview.EndAndDrawPreview(view);
+        }
+
+        private void PlaceCamera()
+        {
+            Quaternion orbit = Quaternion.Euler(_pitch, _yaw, 0f);
+            _preview.camera.transform.SetPositionAndRotation(_runner.FocusPoint + orbit * new Vector3(0f, 0f, -_distance), orbit);
         }
 
         private void DrawTimeline()

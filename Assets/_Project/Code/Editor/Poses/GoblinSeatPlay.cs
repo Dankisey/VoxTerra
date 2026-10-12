@@ -12,6 +12,11 @@ namespace _Project.Code.Editor.Poses
             AddPhase(CombatActionPhase.Stagger, STAGGER_TICKS);
         }
 
+        public override int TrackPhaseOf(CombatActionPhase phase)
+        {
+            return 0;
+        }
+
         protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref GoblinPoseFrame frame)
         {
             frame.IsStaggered = true;

@@ -1,5 +1,6 @@
 using System;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
@@ -39,6 +40,8 @@ namespace _Project.Code.Editor.Poses
         private readonly CreatureRigView _rig;
         private readonly HumanoidPose _pose;
         private readonly HumanoidPoseDriver _driver;
+        private readonly IWorld _world;
+        private readonly CharacterAnimationSettings _animation;
 
         private CharacterAssembly _body;
         private HumanoidPoseInput _input;
@@ -51,6 +54,8 @@ namespace _Project.Code.Editor.Poses
             _scene = EditorSceneManager.NewPreviewScene();
 
             CharacterAnimationSettings animation = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(ANIMATION_PATH);
+            _animation = animation;
+            _world = world;
             Material material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);
             Combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
             Presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
@@ -85,6 +90,17 @@ namespace _Project.Code.Editor.Poses
         public GameObject Root { get; }
 
         public HumanoidPose Pose => _pose;
+
+        public HumanoidPoseFrame PreviewFrame => new HumanoidPoseFrame(
+            _input,
+            _rig,
+            CharacterProportions.Of(_rig, _rig.transform.lossyScale.y, _animation),
+            0f,
+            0f,
+            0f,
+            _world,
+            _animation
+        );
 
         public Transform RigTransform => _rig.transform;
 

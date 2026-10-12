@@ -1,0 +1,263 @@
+using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using UnityEditor;
+using UnityEngine;
+
+namespace _Project.Code.Editor.Poses
+{
+    /// <summary>Рукоятки выбранной части в окне: точки и середины дуг, с перетаскиванием в плоскости камеры и Undo.</summary>
+    public sealed class PoseTrackPreviewHandles
+    {
+        private const float RADIUS = 6f;
+        private const float PICK_RADIUS = 12f;
+        private const float HALF = 0.5f;
+        private const float ARC_MULTIPLIER = 2f;
+        private const float LINE_WIDTH = 2f;
+        private const int CURVE_SEGMENTS = 24;
+        private const int NO_HANDLE = -1;
+        private const int LEFT_BUTTON = 0;
+        private const float MIN_DIRECTION = 1e-6f;
+        private const float LABEL_WIDTH = 80f;
+        private const float LABEL_HEIGHT = 20f;
+        private const int FROM_HANDLE = 0;
+        private const int TO_HANDLE = 1;
+        private const int ARC_HANDLE = 2;
+        private const int FROM_WEAPON_HANDLE = 3;
+        private const int TO_WEAPON_HANDLE = 4;
+        private const int WEAPON_ARC_HANDLE = 5;
+
+        private static readonly Color _pointColor = new Color(0.35f, 0.85f, 1f);
+        private static readonly Color _arcColor = new Color(0.35f, 1f, 0.4f);
+        private static readonly Color _tipColor = new Color(1f, 0.8f, 0.25f);
+
+        private readonly List<HandlePoint> _points = new List<HandlePoint>();
+
+        private int _drag = NO_HANDLE;
+        private int _control;
+        private int _undoGroup;
+        private Plane _plane;
+        private Vector3 _grabOffset;
+        private PoseTrackPreviewSpace _dragSpace;
+        private int _phase;
+        private int _part;
+
+        private readonly struct HandlePoint
+        {
+            public HandlePoint(string label, Vector3 authored, Color color)
+            {
+                Label = label;
+                Authored = authored;
+                Color = color;
+            }
+
+            public string Label { get; }
+            public Vector3 Authored { get; }
+            public Color Color { get; }
+        }
+
+        public bool IsDragging => _drag != NO_HANDLE;
+
+        public bool Draw(Rect view, Camera camera, PoseTrackEdit edit, int phase, int part, PosePartMotion motion, in PoseTrackPreviewSpace space, bool hasWeapon, bool isBow)
+        {
+            _control = GUIUtility.GetControlID(nameof(PoseTrackPreviewHandles).GetHashCode(), FocusType.Passive);
+            BuildPoints(motion, hasWeapon, isBow);
+            Event input = Event.current;
+
+            if (input.type == EventType.Repaint)
+                DrawPoints(view, camera, motion, space, hasWeapon);
+
+            if (input.type == EventType.MouseDown && input.button == LEFT_BUTTON && view.Contains(input.mousePosition))
+                BeginDrag(view, camera, input, space, phase, part);
+
+            if (IsDragging == false || GUIUtility.hotControl != _control)
+                return false;
+
+            if (input.type == EventType.MouseDrag)
+            {
+                Ray ray = RayOf(view, camera, input.mousePosition);
+
+                if (_plane.Raycast(ray, out float distance))
+                    WritePoint(edit, motion, _dragSpace.AuthoredPoint(ray.GetPoint(distance) + _grabOffset));
+
+                input.Use();
+
+                return true;
+            }
+
+            if (input.type == EventType.MouseUp)
+            {
+                EndDrag();
+                input.Use();
+            }
+
+            return false;
+        }
+
+        public void EndDrag()
+        {
+            if (IsDragging == false)
+                return;
+
+            Undo.CollapseUndoOperations(_undoGroup);
+            GUIUtility.hotControl = 0;
+            _drag = NO_HANDLE;
+        }
+
+        private void BuildPoints(PosePartMotion motion, bool hasWeapon, bool isBow)
+        {
+            _points.Clear();
+            _points.Add(new HandlePoint("From", motion.From.Point, _pointColor));
+            _points.Add(new HandlePoint("To", motion.To.Point, _pointColor));
+            Vector3 middle = (motion.From.Point + motion.To.Point) * HALF + motion.Arc * HALF;
+            _points.Add(new HandlePoint("Arc", middle, _arcColor));
+
+            if (hasWeapon == false)
+                return;
+
+            Vector3 fromTip = motion.From.Point + motion.From.WeaponDirection * PoseTrackSampler.WEAPON_TIP_DISTANCE;
+            Vector3 toTip = motion.To.Point + motion.To.WeaponDirection * PoseTrackSampler.WEAPON_TIP_DISTANCE;
+            _points.Add(new HandlePoint(isBow ? "From up" : "From tip", fromTip, _tipColor));
+            _points.Add(new HandlePoint(isBow ? "To up" : "To tip", toTip, _tipColor));
+            _points.Add(new HandlePoint(isBow ? "Up arc" : "Tip arc", (fromTip + toTip) * HALF + motion.TipArc * HALF, _tipColor));
+        }
+
+        private void BeginDrag(Rect view, Camera camera, Event input, in PoseTrackPreviewSpace space, int phase, int part)
+        {
+            float best = PICK_RADIUS;
+            int picked = NO_HANDLE;
+
+            for (int index = 0; index < _points.Count; index++)
+            {
+                Vector3 world = space.WorldPoint(_points[index].Authored);
+                Vector3 viewport = camera.WorldToViewportPoint(world);
+
+                if (viewport.z <= 0f)
+                    continue;
+
+                float distance = Vector2.Distance(GuiPoint(view, viewport), input.mousePosition);
+
+                if (distance < best)
+                {
+                    best = distance;
+                    picked = index;
+                }
+            }
+
+            if (picked == NO_HANDLE)
+                return;
+
+            _drag = picked;
+            _phase = phase;
+            _part = part;
+            _dragSpace = space;
+            Vector3 point = space.WorldPoint(_points[picked].Authored);
+            _plane = new Plane(camera.transform.forward, point);
+            Ray ray = RayOf(view, camera, input.mousePosition);
+            _plane.Raycast(ray, out float hit);
+            _grabOffset = point - ray.GetPoint(hit);
+            Undo.IncrementCurrentGroup();
+            _undoGroup = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Move pose " + _points[picked].Label);
+            GUIUtility.hotControl = _control;
+            input.Use();
+        }
+
+        private void WritePoint(PoseTrackEdit edit, PosePartMotion motion, Vector3 point)
+        {
+            switch (_drag)
+            {
+                case FROM_HANDLE:
+                    edit.SetVector(_phase, _part, "_from", "_point", point);
+                    break;
+
+                case TO_HANDLE:
+                    edit.SetVector(_phase, _part, "_to", "_point", point);
+                    break;
+
+                case ARC_HANDLE:
+                    Vector3 middle = (motion.From.Point + motion.To.Point) * HALF;
+                    edit.SetVector(_phase, _part, null, "_arc", (point - middle) * ARC_MULTIPLIER);
+                    break;
+
+                case FROM_WEAPON_HANDLE:
+                case TO_WEAPON_HANDLE:
+                    PosePartKey key = _drag == FROM_WEAPON_HANDLE ? motion.From : motion.To;
+                    Vector3 direction = point - key.Point;
+
+                    if (direction.sqrMagnitude >= MIN_DIRECTION)
+                        edit.SetVector(_phase, _part, _drag == FROM_WEAPON_HANDLE ? "_from" : "_to", "_weaponDirection", direction.normalized);
+
+                    break;
+
+                case WEAPON_ARC_HANDLE:
+                    Vector3 from = motion.From.Point + motion.From.WeaponDirection * PoseTrackSampler.WEAPON_TIP_DISTANCE;
+                    Vector3 to = motion.To.Point + motion.To.WeaponDirection * PoseTrackSampler.WEAPON_TIP_DISTANCE;
+                    edit.SetVector(_phase, _part, null, "_tipArc", (point - (from + to) * HALF) * ARC_MULTIPLIER);
+                    break;
+            }
+        }
+
+        private void DrawPoints(Rect view, Camera camera, PosePartMotion motion, in PoseTrackPreviewSpace space, bool hasWeapon)
+        {
+            Handles.BeginGUI();
+            DrawCurve(view, camera, space, motion.From.Point, motion.To.Point, motion.Arc, _pointColor);
+
+            if (hasWeapon)
+            {
+                Vector3 from = motion.From.Point + motion.From.WeaponDirection * PoseTrackSampler.WEAPON_TIP_DISTANCE;
+                Vector3 to = motion.To.Point + motion.To.WeaponDirection * PoseTrackSampler.WEAPON_TIP_DISTANCE;
+                DrawCurve(view, camera, space, from, to, motion.TipArc, _tipColor);
+            }
+
+            foreach (HandlePoint handle in _points)
+            {
+                Vector3 viewport = camera.WorldToViewportPoint(space.WorldPoint(handle.Authored));
+                Vector2 point = GuiPoint(view, viewport);
+
+                if (viewport.z <= 0f || view.Contains(point) == false)
+                    continue;
+
+                EditorGUI.DrawRect(new Rect(point.x - RADIUS, point.y - RADIUS, RADIUS * 2f, RADIUS * 2f), handle.Color);
+                GUI.Label(new Rect(point.x + RADIUS, point.y - RADIUS, LABEL_WIDTH, LABEL_HEIGHT), handle.Label, EditorStyles.whiteMiniLabel);
+            }
+
+            Handles.EndGUI();
+        }
+
+        private static void DrawCurve(Rect view, Camera camera, in PoseTrackPreviewSpace space, Vector3 from, Vector3 to, Vector3 arc, Color color)
+        {
+            Vector3[] points = new Vector3[CURVE_SEGMENTS + 1];
+
+            for (int index = 0; index <= CURVE_SEGMENTS; index++)
+            {
+                float share = index / (float)CURVE_SEGMENTS;
+                Vector3 world = space.WorldPoint((Vector3)MotionCurve.Arc(from, to, arc, share));
+                Vector3 viewport = camera.WorldToViewportPoint(world);
+
+                if (viewport.z <= 0f)
+                    return;
+
+                Vector2 point = GuiPoint(view, viewport);
+
+                if (view.Contains(point) == false)
+                    return;
+
+                points[index] = new Vector3(point.x, point.y, 0f);
+            }
+
+            Handles.color = color;
+            Handles.DrawAAPolyLine(LINE_WIDTH, points);
+        }
+
+        private static Vector2 GuiPoint(Rect view, Vector3 viewport)
+        {
+            return new Vector2(view.x + viewport.x * view.width, view.y + (1f - viewport.y) * view.height);
+        }
+
+        private static Ray RayOf(Rect view, Camera camera, Vector2 point)
+        {
+            return camera.ViewportPointToRay(new Vector3((point.x - view.x) / view.width, 1f - (point.y - view.y) / view.height, 0f));
+        }
+    }
+}

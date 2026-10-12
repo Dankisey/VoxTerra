@@ -108,6 +108,8 @@ namespace _Project.Code.Tests.Combat
             Assert.That(nock, Is.Not.Null, "У лука нет куска, который виден только при натяжении");
             Assert.That(nock.IsVisibleIn(CombatActionPhase.Draw), Is.True);
             Assert.That(nock.IsVisibleIn(CombatActionPhase.Hold), Is.True);
+            Assert.That(nock.IsVisibleIn(CombatActionPhase.Release), Is.False);
+            Assert.That(nock.IsVisibleIn(CombatActionPhase.Recovery), Is.False);
             Assert.That(nock.IsVisibleIn(CombatActionPhase.Windup), Is.False);
             Assert.That(nock.Held.IsVisible, Is.True, "Стрела обязана быть видима в руке");
             Assert.That(nock.Holstered.IsVisible, Is.False, "У убранного лука стрелы на тетиве нет");

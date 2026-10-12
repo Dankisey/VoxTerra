@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Две половины тетивы и стрела, которые следуют за тянущей кистью.</summary>
+    /// <summary>Тетива следует за кистью при натяжении и сама возвращается после отпускания; стрела следует ноку.</summary>
     /// <remarks>Тетива не запечена в меш лука: натянутой её строят здесь, из двух вытянутых кубов.</remarks>
     public sealed class BowStringVisual
     {
@@ -19,6 +19,8 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly Vector3 _upperTip;
         private readonly Vector3 _lowerTip;
         private readonly Vector3 _relaxedNock;
+
+        private Vector3 _drawnNock;
 
         private BowStringVisual(Transform bow, Transform nock, Material material, Bounds bowBounds)
         {
@@ -69,8 +71,17 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public void Reset()
         {
+            _drawnNock = _relaxedNock;
             PlaceSegment(_upperString, _upperTip, _relaxedNock);
             PlaceSegment(_lowerString, _lowerTip, _relaxedNock);
+        }
+
+        /// <summary>Возвращает обе половины из последней точки натяжения; кисть после выпуска их больше не ведёт.</summary>
+        public void Release(float share)
+        {
+            Vector3 nock = Vector3.Lerp(_drawnNock, _relaxedNock, Mathf.Clamp01(share));
+            PlaceSegment(_upperString, _upperTip, nock);
+            PlaceSegment(_lowerString, _lowerTip, nock);
         }
 
         public void Apply(Vector3 stringHandPosition, Vector3 aimDirection)
@@ -79,6 +90,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
 
             Vector3 localNock = _bow.InverseTransformPoint(stringHandPosition);
+            _drawnNock = localNock;
 
             PlaceSegment(_upperString, _upperTip, localNock);
             PlaceSegment(_lowerString, _lowerTip, localNock);

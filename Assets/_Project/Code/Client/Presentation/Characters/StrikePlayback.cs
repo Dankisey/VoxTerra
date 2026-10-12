@@ -37,6 +37,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Доля пройденной фазы от нуля до единицы.</summary>
         public float Progress { get; private set; }
 
+        /// <summary>Сколько тиков пройдено внутри фазы: короткие детали оружия используют те же часы, что поза.</summary>
+        public float PhaseElapsedTicks => Progress * _phaseDurationTicks;
+
         /// <summary>Насколько поза удара перевешивает процедурную. Единица — целиком удар.</summary>
         public float Weight { get; private set; }
 

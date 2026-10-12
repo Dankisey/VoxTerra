@@ -4,6 +4,7 @@ paths:
   - "Assets/_Project/Code/Client/Presentation/Characters/**"
   - "Assets/_Project/Code/Client/Presentation/Creatures/**"
   - "Assets/_Project/Code/Client/Presentation/Mobs/**"
+  - "Assets/_Project/Code/Editor/Poses/**"
   - "Assets/_Project/Code/Editor/Mobs/GoblinContentBuilder.cs"
   - "Assets/_Project/Code/Editor/Mobs/GoblinVoxelParts.cs"
   - "Assets/_Project/Settings/Characters/**"

@@ -15,7 +15,7 @@ MonoBehaviour:
   _weapons:
   - _weapon: {fileID: 11400000, guid: d164b6dbd7b8fff46b28d94530e53de1, type: 2}
     _name: Katana
-    _stowsInGuard: 1
+    _isStowedInGuard: 1
     _pieces:
     - _name: Blade
       _mesh: {fileID: -8670151273213183110, guid: c89d01bf7a7047c3a8fb9945816c6aea, type: 3}
@@ -32,7 +32,7 @@ MonoBehaviour:
       _visibleInPhases: 2047
       _offHandGripDistance: 0.25
       _isPosed: 1
-      _followsBowString: 0
+      _isOnBowString: 0
       _guardHandLocalPosition: {x: 0.18, y: 0.8, z: 0.42}
       _offHandRestLocalPosition: {x: -0.38, y: 0.78, z: 0.22}
     - _name: Sheath
@@ -50,12 +50,12 @@ MonoBehaviour:
       _visibleInPhases: 2047
       _offHandGripDistance: 0
       _isPosed: 0
-      _followsBowString: 0
+      _isOnBowString: 0
       _guardHandLocalPosition: {x: 0, y: 0, z: 0}
       _offHandRestLocalPosition: {x: 0, y: 0, z: 0}
   - _weapon: {fileID: 11400000, guid: 76362bf529516fb4d8fc4cafaa635044, type: 2}
     _name: Bow
-    _stowsInGuard: 0
+    _isStowedInGuard: 0
     _pieces:
     - _name: Bow
       _mesh: {fileID: -8670151273213183110, guid: 54d20cc630374c6b90f571e3123daee8, type: 3}
@@ -72,7 +72,7 @@ MonoBehaviour:
       _visibleInPhases: 2047
       _offHandGripDistance: 0
       _isPosed: 1
-      _followsBowString: 0
+      _isOnBowString: 0
       _guardHandLocalPosition: {x: 0, y: 0, z: 0}
       _offHandRestLocalPosition: {x: 0, y: 0, z: 0}
     - _name: Quiver
@@ -90,7 +90,7 @@ MonoBehaviour:
       _visibleInPhases: 2047
       _offHandGripDistance: 0
       _isPosed: 0
-      _followsBowString: 0
+      _isOnBowString: 0
       _guardHandLocalPosition: {x: 0, y: 0, z: 0}
       _offHandRestLocalPosition: {x: 0, y: 0, z: 0}
     - _name: Nock
@@ -105,9 +105,9 @@ MonoBehaviour:
         _bone: 10
         _offset: {x: 0, y: 0, z: 0}
         _rotation: {x: 0, y: 0, z: 0}
-      _visibleInPhases: 112
+      _visibleInPhases: 48
       _offHandGripDistance: 0
       _isPosed: 0
-      _followsBowString: 1
+      _isOnBowString: 1
       _guardHandLocalPosition: {x: 0, y: 0, z: 0}
       _offHandRestLocalPosition: {x: 0, y: 0, z: 0}

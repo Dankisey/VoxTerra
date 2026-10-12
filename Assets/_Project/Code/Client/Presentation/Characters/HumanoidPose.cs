@@ -93,6 +93,8 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public BowLayer BowLayer { get; }
 
+        public float BowPhaseElapsedTicks => _actions.BowPhaseElapsedTicks;
+
         public DamageLeanLayer DamageLeanLayer { get; }
 
         public OverlayPoseLayer ClimbLayer { get; }
@@ -230,6 +232,11 @@ namespace _Project.Code.Client.Presentation.Characters
         public void ResetBowPose()
         {
             _weapon?.ResetBowPose();
+        }
+
+        public void ReleaseBowString(float share)
+        {
+            _weapon?.ReleaseBowString(share);
         }
 
         /// <summary>Собирает оружие по номеру и ставит его состояние: освобождает руки слоям и возвращает перед атакой.</summary>

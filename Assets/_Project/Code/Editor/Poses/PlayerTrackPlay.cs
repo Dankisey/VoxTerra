@@ -23,6 +23,8 @@ namespace _Project.Code.Editor.Poses
             _abilities = abilities;
         }
 
+        public ushort WeaponId => _weaponId;
+
         /// <param name="startTick">Тик, с которого идёт действие.</param>
         public void Write(uint tick, uint startTick, ref HumanoidPoseInput input)
         {

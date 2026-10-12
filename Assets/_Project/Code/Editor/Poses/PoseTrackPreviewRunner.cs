@@ -1,5 +1,7 @@
 using System;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Shared.Characters;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -25,6 +27,7 @@ namespace _Project.Code.Editor.Poses
         private GameObject _root;
         private uint _startTick;
         private int _ranFrames;
+        private int _shownFrame;
 
         /// <param name="place">Переносит тело в сцену, где его рисуют; удаляет тело проигрыватель.</param>
         public PoseTrackPreviewRunner(PoseTrackPlay play, Action<GameObject> place)
@@ -39,6 +42,8 @@ namespace _Project.Code.Editor.Poses
         /// <summary>Куда смотрит камера: середина тела.</summary>
         public Vector3 FocusPoint => new Vector3(0f, _play is GoblinTrackPlay ? GOBLIN_FOCUS_HEIGHT : PLAYER_FOCUS_HEIGHT, 0f);
 
+        public bool IsBow => _play is PlayerBowPlay || _play is GoblinShotPlay;
+
         /// <param name="frame">Кадр от начала действия.</param>
         public void ShowFrame(int frame)
         {
@@ -50,6 +55,49 @@ namespace _Project.Code.Editor.Poses
 
             while (_ranFrames < wantedFrames)
                 RunFrame();
+
+            _shownFrame = frame;
+        }
+
+        /// <summary>Оси ключей снимаются с настоящего кадра и общей геометрии лука, а не с отдельной позы редактора.</summary>
+        public PoseTrackPreviewSpace SpaceOf(PoseTrack track, PosePartMotion motion)
+        {
+            HumanoidPose pose = _player != null ? _player.Pose : _goblin.Pose;
+            HumanoidPoseFrame frame = _player != null ? _player.PreviewFrame : _goblin.PreviewFrame;
+            PoseTrackAim aim = default(PoseTrackAim);
+
+            if (IsBow && TryGetBowShape(track, out BowSample shape) && pose.TryGetHeldPiece(out CreatureBone bone, out Quaternion placement))
+            {
+                Transform hand = pose.Rig.BoneOf(bone);
+                Quaternion weapon = hand.rotation * Quaternion.Inverse(pose.Rig.RestRotationOf(bone)) * placement;
+                Quaternion rotation = weapon * Quaternion.Inverse((Quaternion)BowMotion.WeaponRotation(shape));
+                aim = new PoseTrackAim(rotation, frame.BodyYaw);
+            }
+
+            return new PoseTrackPreviewSpace(motion.Space, motion.Part, frame, aim);
+        }
+
+        private bool TryGetBowShape(PoseTrack track, out BowSample shape)
+        {
+            float tick = _shownFrame / (float)HumanoidPoseStand.FRAMES_PER_TICK;
+
+            foreach (PosePhaseMark mark in _play.Phases)
+            {
+                bool isInPhase = tick >= mark.StartTick && tick < mark.EndTick;
+
+                if (isInPhase == false || track.TryGetPhase(_play.TrackPhaseOf(mark.Phase), out PoseTrackPhase phase) == false)
+                    continue;
+
+                PosePartSample[] samples = new PosePartSample[PoseTrackSampler.PartCount];
+                PoseTrackSampler.Sample(phase, (tick - mark.StartTick) / mark.Ticks, samples);
+                shape = BowSample.Of(samples[(int)PosePart.WeaponHand], samples[(int)PosePart.FreeHand], samples[(int)PosePart.Torso], samples[(int)PosePart.Head]);
+
+                return true;
+            }
+
+            shape = default(BowSample);
+
+            return false;
         }
 
         /// <summary>Следующий показ соберёт стенд заново: дорожку поправили.</summary>

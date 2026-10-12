@@ -72,7 +72,11 @@ namespace _Project.Code.Client.Presentation.Combat
             foreach (WeaponPieceObject piece in _pieces)
                 Place(piece, isInHand, phase);
 
-            _bowString?.Reset();
+            bool keepsString = isInHand
+                && (phase == CombatActionPhase.Draw || phase == CombatActionPhase.Hold || phase == CombatActionPhase.Release);
+
+            if (keepsString == false)
+                _bowString?.Reset();
         }
 
         /// <summary>Сводит тянущую кисть, середину тетивы и хвост стрелы в одну мировую точку.</summary>
@@ -84,6 +88,11 @@ namespace _Project.Code.Client.Presentation.Combat
         public void ResetBowPose()
         {
             _bowString?.Reset();
+        }
+
+        public void ReleaseBowString(float share)
+        {
+            _bowString?.Release(share);
         }
 
         /// <remarks>

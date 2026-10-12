@@ -24,6 +24,7 @@ namespace _Project.Code.Editor.Poses
         {
             _kind = kind;
             _index = index;
+            HasWeaponPose = kind == CombatActionId.Katana;
 
             VisibleCombatAction probe = new VisibleCombatAction((ushort)kind, index, 0u, 0u, false);
 

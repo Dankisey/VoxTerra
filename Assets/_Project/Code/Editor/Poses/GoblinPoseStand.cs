@@ -1,5 +1,6 @@
 using System;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
@@ -57,6 +58,8 @@ namespace _Project.Code.Editor.Poses
         private readonly GameObjectFactory _objects;
         private readonly CreatureBody _body;
         private readonly MobHumanoidPose _pose;
+        private readonly IWorld _world;
+        private readonly CharacterAnimationSettings _animation;
 
         private GoblinPoseFrame _frame;
         private uint _tick = START_TICK;
@@ -68,6 +71,8 @@ namespace _Project.Code.Editor.Poses
             _scene = EditorSceneManager.NewPreviewScene();
 
             CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+            _animation = species.Animation;
+            _world = world;
             MobBowVisual bow = AssetDatabase.LoadAssetAtPath<MobBowVisual>(BOW_PATH);
             Presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
             Material material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);
@@ -89,6 +94,19 @@ namespace _Project.Code.Editor.Poses
         public ActionPresentationCatalog Presentation { get; }
 
         public uint Tick => _tick;
+
+        public HumanoidPose Pose => _pose.Pose;
+
+        public HumanoidPoseFrame PreviewFrame => new HumanoidPoseFrame(
+            default(HumanoidPoseInput),
+            _body.Rig,
+            CharacterProportions.Of(_body.Rig, _body.Rig.transform.lossyScale.y, _animation),
+            0f,
+            0f,
+            0f,
+            _world,
+            _animation
+        );
 
         public static MovementBody Shape => new MovementBody { Radius = RADIUS, Height = HEIGHT };
 
