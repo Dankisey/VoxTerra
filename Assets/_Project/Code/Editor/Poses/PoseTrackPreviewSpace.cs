@@ -9,9 +9,21 @@ namespace _Project.Code.Editor.Poses
     {
         private readonly Matrix4x4 _toWorld;
         private readonly Matrix4x4 _toAuthored;
+        private readonly PoseAnchorSpace _anchor;
+        private readonly bool _hasAnchor;
+
+        public PoseTrackPreviewSpace(PoseAnchorSpace anchor)
+        {
+            _anchor = anchor;
+            _hasAnchor = true;
+            _toWorld = Matrix4x4.identity;
+            _toAuthored = Matrix4x4.identity;
+        }
 
         public PoseTrackPreviewSpace(PoseSpace space, PosePart part, in HumanoidPoseFrame frame, in PoseTrackAim aim)
         {
+            _anchor = default(PoseAnchorSpace);
+            _hasAnchor = false;
             TrackPointFinder points = new TrackPointFinder();
             points.AimAt(aim);
             float side = part == PosePart.LeftFoot ? -1f : 1f;
@@ -30,12 +42,19 @@ namespace _Project.Code.Editor.Poses
 
         public Vector3 WorldPoint(Vector3 authored)
         {
-            return _toWorld.MultiplyPoint3x4(authored);
+            return _hasAnchor ? _anchor.PointOf(authored) : _toWorld.MultiplyPoint3x4(authored);
+        }
+
+        public Vector3 WorldPoint(in PosePartSample sample)
+        {
+            return _hasAnchor
+                ? _anchor.PointOf(sample)
+                : WorldPoint(sample.Point) + (Vector3)sample.WorldPointAddition + (Vector3)sample.WorldLegsAddition;
         }
 
         public Vector3 AuthoredPoint(Vector3 world)
         {
-            return _toAuthored.MultiplyPoint3x4(world);
+            return _hasAnchor ? _anchor.AuthoredPointOf(world) : _toAuthored.MultiplyPoint3x4(world);
         }
 
         private static Vector3 PointOf(TrackPointFinder points, PoseSpace space, Vector3 point, float side, in HumanoidPoseFrame frame)

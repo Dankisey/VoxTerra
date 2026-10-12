@@ -21,19 +21,27 @@ namespace _Project.Code.Editor.Poses
 
         private static readonly string[] _keys = { "From", "To" };
 
+        private readonly PoseTrackCyclePanel _cycles = new PoseTrackCyclePanel();
+
         private int _key;
         private Object _rotationTrack;
         private string _rotationPath;
         private float _weaponTurn;
         private bool _showDirection;
+        private bool _showPlacement;
 
         public bool Draw(PoseTrackEdit edit, int phaseIndex, int partIndex, PosePartMotion motion, bool hasWeapon, bool isBow)
         {
             edit.Update();
             SerializedProperty phase = edit.PhaseAt(phaseIndex);
-            EditorGUILayout.LabelField("Phase motion", EditorStyles.boldLabel);
-            Slider(phase, "_ease", "Ease", MIN_EASE, MAX_EASE);
-            Slider(phase, "_holdShare", "Hold", 0f, MAX_HOLD);
+            bool isCycle = phase.FindPropertyRelative("_isCycle").boolValue;
+
+            if (isCycle == false)
+            {
+                EditorGUILayout.LabelField("Phase motion", EditorStyles.boldLabel);
+                Slider(phase, "_ease", "Ease", MIN_EASE, MAX_EASE);
+                Slider(phase, "_holdShare", "Hold", 0f, MAX_HOLD);
+            }
 
             if (motion == null)
                 return edit.Apply();
@@ -43,14 +51,22 @@ namespace _Project.Code.Editor.Poses
             bool hasPoint = PoseTrackEdit.HasPoint(part);
             bool isWeaponHand = hasWeapon && part == PosePart.WeaponHand;
             bool isStringHand = isBow && part == PosePart.FreeHand;
+            bool hasTurn = isCycle || motion.Space != PoseSpace.Look;
 
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Key", EditorStyles.boldLabel);
-            _key = GUILayout.Toolbar(_key, _keys);
-            SerializedProperty key = piece.FindPropertyRelative(_key == 0 ? "_from" : "_to");
+            EditorGUILayout.LabelField(isCycle ? "Cycle base" : "Key", EditorStyles.boldLabel);
+
+            if (isCycle == false)
+                _key = GUILayout.Toolbar(_key, _keys);
+
+            string keyName = isCycle || _key == 0 ? "_from" : "_to";
+            SerializedProperty key = piece.FindPropertyRelative(keyName);
 
             if (hasPoint)
-                Field(key, "_point", "Point");
+            {
+                bool hasLegUnits = piece.FindPropertyRelative("_pointScale").intValue == (int)PosePointScale.Leg;
+                Field(key, "_point", hasLegUnits && isCycle ? "Point, leg axes" : "Point, meters");
+            }
 
             if (isWeaponHand)
             {
@@ -60,14 +76,14 @@ namespace _Project.Code.Editor.Poses
             {
                 Slider(key, "_leanDegrees", PoseTrackEdit.IsFoot(part) ? "Toe lean" : "Lean", MIN_LEAN, MAX_LEAN);
 
-                if (motion.Space != PoseSpace.Look)
+                if (hasTurn)
                     Slider(key, "_twistDegrees", "Turn", MIN_TURN, MAX_TURN);
             }
 
-            if (part == PosePart.Torso)
+            if (part == PosePart.Torso && isCycle == false)
                 Slider(key, "_heightShare", "Height", MIN_HEIGHT, MAX_HEIGHT);
 
-            if (hasPoint)
+            if (hasPoint && isCycle == false)
             {
                 EditorGUILayout.Space();
                 EditorGUILayout.LabelField("Path, meters", EditorStyles.boldLabel);
@@ -95,7 +111,66 @@ namespace _Project.Code.Editor.Poses
             if (isStringHand)
                 EditorGUILayout.HelpBox("This point sets draw length and side. The game places the string hand on the arrow nock.", MessageType.Info);
 
+            bool hasRotation = isWeaponHand == false && isStringHand == false;
+
+            if (isCycle)
+            {
+                DrawPlacement(piece, part, hasPoint, hasRotation);
+                _cycles.Draw(piece, hasPoint, hasRotation, hasTurn);
+            }
+
             return edit.Apply();
+        }
+
+        private void DrawPlacement(SerializedProperty piece, PosePart part, bool hasPoint, bool hasRotation)
+        {
+            EditorGUILayout.Space();
+            _showPlacement = EditorGUILayout.Foldout(_showPlacement, "Placement", true);
+
+            if (_showPlacement == false)
+                return;
+
+            if (hasRotation && part != PosePart.Torso)
+                Field(piece, "_leanInputShare", "Dynamic lean share");
+
+            if (hasPoint == false)
+                return;
+
+            Field(piece, "_anchor", "Anchor");
+            Field(piece, "_pointFrame", "Point axes");
+
+            if (hasRotation && part != PosePart.Hips)
+                Field(piece, "_rotationFrame", "Rotation axes");
+
+            Field(piece, "_pointScale", "Point units");
+            SerializedProperty pointScale = piece.FindPropertyRelative("_pointScale");
+
+            if (pointScale.intValue == (int)PosePointScale.Leg)
+            {
+                Field(piece, "_axisY", "Y axis");
+                Field(piece, "_gravityY", "World down share");
+                EditorGUILayout.HelpBox("X uses the stance half width, Y uses the leg length, and Z is in meters. Y axis and world down are combined before normalization.", MessageType.None);
+            }
+
+            if (PoseTrackEdit.IsFoot(part))
+            {
+                Field(piece, "_pivot", "Pivot");
+                SerializedProperty pivot = piece.FindPropertyRelative("_pivot");
+
+                if (pivot.intValue == (int)PosePointPivot.Ankle)
+                    Field(piece, "_ankleBack", "Ankle back, meters");
+            }
+
+            if (part != PosePart.Hips)
+            {
+                Field(piece, "_reachMode", "Reach limit");
+
+                if (piece.FindPropertyRelative("_reachMode").intValue != (int)PoseReachMode.None)
+                {
+                    Field(piece, "_reachDistance", "Reach, meters");
+                    EditorGUILayout.HelpBox("Zero reach uses the natural limb length.", MessageType.None);
+                }
+            }
         }
 
         private void DrawWeaponRotation(SerializedProperty key, bool isBow)

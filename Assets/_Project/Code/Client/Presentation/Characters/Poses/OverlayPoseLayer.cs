@@ -35,9 +35,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             for (int index = 0; index < _bones.Count; index++)
             {
                 Transform bone = rig.BoneOf(_bones[index]);
-                _hasBones[index] = bone != null;
+                bool isPosed = _pose is not IPartialOverlayPose partial || partial.IsPosed(_bones[index]);
+                _hasBones[index] = bone != null && isPosed;
 
-                if (bone == null)
+                if (_hasBones[index] == false)
                     continue;
 
                 _positions[index] = bone.position;

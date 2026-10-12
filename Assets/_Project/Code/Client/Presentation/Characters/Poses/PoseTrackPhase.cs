@@ -25,6 +25,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [Tooltip("Parts of the body this phase moves. A part that is not listed is left to the poses below.")]
         [SerializeField] private PosePartMotion[] _parts = Array.Empty<PosePartMotion>();
 
+        [SerializeField] private bool _isCycle;
+
+        public bool IsCycle => _isCycle;
+
         public string Name => _name;
 
         public float Ease => _ease < MIN_EASE ? EVEN_EASE : _ease;
@@ -48,6 +52,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PoseTrackPhase WithHoldShare(float share)
         {
             _holdShare = share;
+
+            return this;
+        }
+
+        public PoseTrackPhase WithCycle(bool isCycle = true)
+        {
+            _isCycle = isCycle;
 
             return this;
         }

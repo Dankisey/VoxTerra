@@ -18,9 +18,12 @@ namespace _Project.Code.Editor.Poses
         private const string GOBLIN_PATH = "Assets/_Project/Settings/Creatures/Goblin/Goblin.asset";
         private const ushort NO_ABILITY = 0;
         private const ushort NO_WEAPON = 0;
+        private const ushort PREVIEW_ABILITY_ID = 1;
 
         private readonly CombatCatalog _combat;
         private readonly ActionPresentationCatalog _presentation;
+
+        private PoseMotionPreview _motion = new PoseMotionPreview();
 
         public PoseTrackPlayFinder() : this(
             AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH),
@@ -46,6 +49,13 @@ namespace _Project.Code.Editor.Poses
             return "Unarmed";
         }
 
+        public PoseTrackPlayFinder WithMotion(PoseMotionPreview motion)
+        {
+            _motion = motion;
+
+            return this;
+        }
+
         public List<PoseTrackPlay> FindPlaysOf(PoseTrack track)
         {
             List<PoseTrackPlay> plays = new List<PoseTrackPlay>();
@@ -57,8 +67,50 @@ namespace _Project.Code.Editor.Poses
             AddAbilityPlays(track, plays);
             AddCreatureShotPlays(track, plays);
             AddSeatPlays(track, plays);
+            AddMotionPlays(track, plays);
 
             return plays;
+        }
+
+        private void AddMotionPlays(PoseTrack track, List<PoseTrackPlay> plays)
+        {
+            CharacterAnimationSettings player = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(PLAYER_ANIMATION_PATH);
+            CreatureSpecies goblin = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(GOBLIN_PATH);
+
+            if (player != null && player.Body != null)
+            {
+                if (player.Body.SwimPose.Track == track)
+                    AddPlayerMotionPlays(plays, player, PosePreviewMotionKind.Swim);
+
+                if (player.Body.GlidePose.Track == track)
+                    AddPlayerMotionPlays(plays, player, PosePreviewMotionKind.Glide);
+            }
+
+            bool isGoblinSwimming = goblin != null && goblin.Animation != null && goblin.Animation.Body != null
+                && goblin.Animation.Body.SwimPose.Track == track;
+
+            if (isGoblinSwimming)
+                plays.Add(new GoblinSwimPlay("Goblin: swimming", _combat, goblin.Animation, _motion));
+        }
+
+        private void AddPlayerMotionPlays(List<PoseTrackPlay> plays, CharacterAnimationSettings animation, PosePreviewMotionKind kind)
+        {
+            AbilitySlots abilities = AbilitySlots.FromCatalog(_combat.Definitions, PREVIEW_ABILITY_ID, NO_ABILITY, NO_ABILITY);
+            string label = kind == PosePreviewMotionKind.Swim ? "Player: swimming" : "Player: gliding";
+            plays.Add(PlayerMotionOf(label, NO_WEAPON, kind, animation, abilities));
+
+            foreach (WeaponDefinition weapon in _combat.Definitions.Weapons)
+            {
+                if (weapon != null)
+                    plays.Add(PlayerMotionOf(label, weapon.Id, kind, animation, abilities));
+            }
+        }
+
+        private PlayerMotionPlay PlayerMotionOf(string label, ushort weaponId, PosePreviewMotionKind kind, CharacterAnimationSettings animation, AbilitySlots abilities)
+        {
+            PlayerStrikePlay attack = new PlayerStrikePlay("Swimming ability", _combat, weaponId, abilities, CombatActionId.Ability, AbilityRules.FIRST_SLOT);
+
+            return new PlayerMotionPlay(label, weaponId, kind, animation, _motion).WithAttack(attack);
         }
 
         private void AddWeaponPlays(PoseTrack track, List<PoseTrackPlay> plays)

@@ -37,6 +37,34 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [Tooltip("Keep the heading the walker gave this foot and measure its reach from the walker's hip. Used by kicks: the other foot still stands on the walker.")]
         [SerializeField] private bool _keepsWalkerStance;
 
+        [SerializeField] private PosePointCycle[] _pointCycles = Array.Empty<PosePointCycle>();
+        [SerializeField] private PoseAngleCycle[] _angleCycles = Array.Empty<PoseAngleCycle>();
+        [SerializeField] private PoseAnchor _anchor;
+        [SerializeField] private PosePointFrame _pointFrame;
+        [SerializeField] private PosePointFrame _rotationFrame;
+        [SerializeField] private PosePointScale _pointScale;
+        [SerializeField] private PoseReachMode _reachMode;
+        [SerializeField] private PosePointPivot _pivot;
+        [SerializeField] private float _leanInputShare;
+        [SerializeField] private Vector3 _axisY = Vector3.down;
+        [SerializeField] private float _gravityY;
+        [SerializeField, Min(0f)] private float _ankleBack;
+        [SerializeField, Min(0f)] private float _reachDistance;
+
+        public PosePointCycle[] PointCycles => _pointCycles ?? Array.Empty<PosePointCycle>();
+        public PoseAngleCycle[] AngleCycles => _angleCycles ?? Array.Empty<PoseAngleCycle>();
+        public PoseAnchor Anchor => _anchor;
+        public PosePointFrame PointFrame => _pointFrame;
+        public PosePointFrame RotationFrame => _rotationFrame;
+        public PosePointScale PointScale => _pointScale;
+        public PoseReachMode ReachMode => _reachMode;
+        public PosePointPivot Pivot => _pivot;
+        public float LeanInputShare => _leanInputShare;
+        public Vector3 AxisY => _axisY;
+        public float GravityY => _gravityY;
+        public float AnkleBack => _ankleBack;
+        public float ReachDistance => _reachDistance;
+
         public PosePart Part => _part;
 
         public PoseSpace Space => _space;
@@ -96,6 +124,68 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PosePartMotion WithWalkerStance()
         {
             _keepsWalkerStance = true;
+
+            return this;
+        }
+
+        public PosePartMotion WithPointCycles(params PosePointCycle[] cycles)
+        {
+            _pointCycles = cycles;
+
+            return this;
+        }
+
+        public PosePartMotion WithAngleCycles(params PoseAngleCycle[] cycles)
+        {
+            _angleCycles = cycles;
+
+            return this;
+        }
+
+        public PosePartMotion FromAnchor(PoseAnchor anchor, PosePointFrame frame = PosePointFrame.Root)
+        {
+            _anchor = anchor;
+            _pointFrame = frame;
+            _rotationFrame = frame;
+
+            return this;
+        }
+
+        public PosePartMotion WithRotationFrame(PosePointFrame frame)
+        {
+            _rotationFrame = frame;
+
+            return this;
+        }
+
+        public PosePartMotion WithLegScale(Vector3 axisY, float gravityY = 0f)
+        {
+            _pointScale = PosePointScale.Leg;
+            _axisY = axisY;
+            _gravityY = gravityY;
+
+            return this;
+        }
+
+        public PosePartMotion WithReach(PoseReachMode mode, float distance = 0f)
+        {
+            _reachMode = mode;
+            _reachDistance = distance;
+
+            return this;
+        }
+
+        public PosePartMotion WithAnklePivot(float back)
+        {
+            _pivot = PosePointPivot.Ankle;
+            _ankleBack = back;
+
+            return this;
+        }
+
+        public PosePartMotion WithLeanInput(float share)
+        {
+            _leanInputShare = share;
 
             return this;
         }

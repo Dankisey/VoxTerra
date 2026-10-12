@@ -105,6 +105,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 245b3981c9e111645a8608794a678320
+    m_Address: configs/BodyAnimationSettingsSwim
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2587ae2cde404c8e2d03ace8c48b3a56
     m_Address: Assets/_Project/Settings/Characters/Rigs/CharacterRig.asset
     m_ReadOnly: 0
@@ -677,6 +683,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d4dc31f4fffd2e04186f3a838ed5ee87
     m_Address: Assets/_Project/Settings/Mobs/PathSearchSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e058c76f9a4f61540845ff7f55aa4abb
+    m_Address: configs/BodyAnimationSettingsGlide
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

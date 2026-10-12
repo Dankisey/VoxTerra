@@ -26,7 +26,7 @@ namespace _Project.Code.Editor.Poses
         public ushort WeaponId => _weaponId;
 
         /// <param name="startTick">Тик, с которого идёт действие.</param>
-        public void Write(uint tick, uint startTick, ref HumanoidPoseInput input)
+        public virtual void Write(uint tick, uint startTick, ref HumanoidPoseInput input)
         {
             StandStill(ref input);
             input.Action.IsCombatMode = true;

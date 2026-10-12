@@ -45,6 +45,10 @@ namespace _Project.Code.Editor.Poses
         private const float MIN_WINDOW_HEIGHT = 480f;
         private const float WEAPON_LABEL_WIDTH = 55f;
         private const float PHASE_MIDDLE = 0.5f;
+        private const float MIN_GLIDE_ANGLE = -60f;
+        private const float MAX_GLIDE_ANGLE = 60f;
+        private const float GLIDE_START_DISTANCE = 6.5f;
+        private const int ATTACK_PREVIEW_TICK = 36;
 
         private static readonly Vector3 KeyLightAngles = new Vector3(40f, 40f, 0f);
         private static readonly Color Ambient = new Color(0.35f, 0.35f, 0.38f);
@@ -68,10 +72,12 @@ namespace _Project.Code.Editor.Poses
         [SerializeField] private int _phaseIndex;
         [SerializeField] private int _partIndex;
         [SerializeField] private bool _showUses;
+        [SerializeField] private PoseMotionPreview _motionPreview = new PoseMotionPreview();
 
         private readonly List<PoseTrackPlay> _plays = new List<PoseTrackPlay>();
         private readonly PoseTrackEditPanel _panel = new PoseTrackEditPanel();
         private readonly PoseTrackPreviewHandles _handles = new PoseTrackPreviewHandles();
+        private readonly List<string> _trackProblems = new List<string>();
 
         private PreviewRenderUtility _preview;
         private GameObject _ground;
@@ -176,7 +182,7 @@ namespace _Project.Code.Editor.Poses
             _handles.EndDrag();
             _edit?.Dispose();
             _edit = track == null ? null : new PoseTrackEdit(track);
-            _finder = new PoseTrackPlayFinder();
+            _finder = new PoseTrackPlayFinder().WithMotion(_motionPreview);
             _plays.Clear();
 
             if (track != null)
@@ -187,6 +193,12 @@ namespace _Project.Code.Editor.Poses
             _partIndex = 0;
             _isPlaying = false;
             StartPlay();
+
+            if (CurrentPlay?.MotionKind == PosePreviewMotionKind.Glide && Mathf.Approximately(_distance, START_DISTANCE))
+                _distance = GLIDE_START_DISTANCE;
+
+            if (CurrentPlay != null && CurrentPlay.MotionKind != PosePreviewMotionKind.None)
+                ShowSelectedPhase();
         }
 
         private void StartPlay()
@@ -209,7 +221,7 @@ namespace _Project.Code.Editor.Poses
             if (_track == null)
                 return "Pick a pose track to preview.";
 
-            return "Nothing in the game plays this track yet. Link it to a strike, an ability, a bow shot or the stagger seat to see it here.";
+            return "Nothing in the game plays this track yet. Link it to an action, a movement pose or the stagger seat to see it here.";
         }
 
         private void OnEditorUpdate()
@@ -232,6 +244,12 @@ namespace _Project.Code.Editor.Poses
         }
 
         private void OnUndoRedo()
+        {
+            _runner?.Restart();
+            Repaint();
+        }
+
+        private void OnProjectChange()
         {
             _runner?.Restart();
             Repaint();
@@ -356,7 +374,9 @@ namespace _Project.Code.Editor.Poses
                     Selection.activeObject = _track;
 
                 DrawSaveButtons();
+                DrawMotionPreview();
                 DrawPartSelection();
+                DrawTrackProblems();
 
                 if (_track.PhaseCount > 0)
                 {
@@ -372,6 +392,64 @@ namespace _Project.Code.Editor.Poses
 
                 EditorGUILayout.EndScrollView();
             }
+        }
+
+        private void DrawMotionPreview()
+        {
+            PoseTrackPlay play = CurrentPlay;
+
+            if (play.MotionKind == PosePreviewMotionKind.None)
+                return;
+
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Preview conditions", EditorStyles.boldLabel);
+            bool wasShowingAttack = _motionPreview.ShowsAttack;
+            EditorGUI.BeginChangeCheck();
+
+            if (play.MotionKind == PosePreviewMotionKind.Swim)
+            {
+                _motionPreview.SwimSpeed = EditorGUILayout.Slider("Swim speed, m/s", _motionPreview.SwimSpeed, 0f, play.FullSwimSpeed);
+                _motionPreview.IsUnderWater = EditorGUILayout.Toggle("Under water", _motionPreview.IsUnderWater);
+                _motionPreview.ShowsAttack = EditorGUILayout.Toggle("Attack while swimming", _motionPreview.ShowsAttack);
+                PoseTrackPreviewCycle cycle = _runner.Cycle;
+
+                if (cycle.IsActive)
+                    EditorGUILayout.LabelField("Tread / stroke blend", cycle.Blend.ToString("0.00"));
+            }
+            else
+            {
+                _motionPreview.PitchDegrees = EditorGUILayout.Slider("Nose up, degrees", _motionPreview.PitchDegrees, MIN_GLIDE_ANGLE, MAX_GLIDE_ANGLE);
+                _motionPreview.BankDegrees = EditorGUILayout.Slider("Bank right, degrees", _motionPreview.BankDegrees, MIN_GLIDE_ANGLE, MAX_GLIDE_ANGLE);
+                EditorGUILayout.LabelField("Main drives the sway. Secondary stays at its starting phase.", EditorStyles.wordWrappedMiniLabel);
+            }
+
+            if (EditorGUI.EndChangeCheck())
+            {
+                _isPlaying = false;
+
+                if (wasShowingAttack == false && _motionPreview.ShowsAttack && play.MotionKind == PosePreviewMotionKind.Swim)
+                    _frame = ATTACK_PREVIEW_TICK * HumanoidPoseStand.FRAMES_PER_TICK;
+
+                _runner.Restart();
+                Repaint();
+            }
+        }
+
+        private void DrawTrackProblems()
+        {
+            _trackProblems.Clear();
+            PoseTrackValidator.AddProblemsOf(_track, _trackProblems);
+
+            if (CurrentPlay.MotionKind == PosePreviewMotionKind.Swim)
+                PoseTrackValidator.AddBlendProblemsOf(_track, 0, 1, _trackProblems);
+
+            PosePartMotion motion = SelectedMotion();
+
+            if (motion != null && motion.Anchor == PoseAnchor.GliderBar && CurrentPlay.MotionKind != PosePreviewMotionKind.Glide)
+                _trackProblems.Add("Glider grip anchors are available only during gliding.");
+
+            foreach (string problem in _trackProblems)
+                EditorGUILayout.HelpBox(problem, MessageType.Error);
         }
 
         private void DrawSaveButtons()
@@ -447,6 +525,12 @@ namespace _Project.Code.Editor.Poses
         {
             _isPlaying = false;
 
+            if (CurrentPlay.MotionKind == PosePreviewMotionKind.Swim)
+            {
+                _motionPreview.SwimSpeed = _phaseIndex == 0 ? 0f : CurrentPlay.FullSwimSpeed;
+                _runner.Restart();
+            }
+
             if (TryGetSelectedPhase(out PosePhaseMark phase) == false)
                 return;
 
@@ -458,7 +542,7 @@ namespace _Project.Code.Editor.Poses
         {
             foreach (PosePhaseMark phase in CurrentPlay.Phases)
             {
-                if (CurrentPlay.TrackPhaseOf(phase.Phase) != _phaseIndex)
+                if (CurrentPlay.IsPlayingTrackPhase(_phaseIndex, phase.Phase) == false)
                     continue;
 
                 selected = phase;
@@ -478,10 +562,16 @@ namespace _Project.Code.Editor.Poses
             if (motion == null || PoseTrackEdit.HasPoint(motion.Part) == false)
                 return;
 
+            PoseTrackPreviewCycle cycle = _runner.Cycle;
+            bool isMotionHidden = CurrentPlay.MotionKind != PosePreviewMotionKind.None && cycle.IsActive == false;
+
+            if (isMotionHidden)
+                return;
+
             PoseTrackPreviewSpace space = _runner.SpaceOf(_track, motion);
             bool hasWeapon = CurrentPlay.HasWeaponPose && motion.Part == PosePart.WeaponHand;
 
-            if (_handles.Draw(view, _preview.camera, _edit, _phaseIndex, _partIndex, motion, space, hasWeapon, _runner.IsBow))
+            if (_handles.Draw(view, _preview.camera, _edit, _phaseIndex, _partIndex, motion, space, hasWeapon, _runner.IsBow, cycle))
             {
                 _isPlaying = false;
                 RestartIfTrackChanged();
@@ -557,7 +647,7 @@ namespace _Project.Code.Editor.Poses
                 bool isInPhase = tick >= phase.StartTick && tick < phase.EndTick;
 
                 if (isInPhase)
-                    return phase.Phase + ", tick";
+                    return play.PhaseNameOf(phase.Phase) + ", tick";
             }
 
             return "Back to stance, tick";
@@ -577,7 +667,7 @@ namespace _Project.Code.Editor.Poses
                 Rect segment = new Rect(start, bar.y, width, bar.height);
 
                 EditorGUI.DrawRect(segment, PhaseColors[index % PhaseColors.Length]);
-                GUI.Label(segment, phase.Phase.ToString(), EditorStyles.miniLabel);
+                GUI.Label(segment, play.PhaseNameOf(phase.Phase), EditorStyles.miniLabel);
             }
 
             float cursor = bar.x + bar.width * _frame / Mathf.Max(LastFrame, 1);

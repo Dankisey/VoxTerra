@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Editor.Poses;
 using UnityEngine;
 
@@ -130,6 +131,11 @@ namespace _Project.Code.Tests.Characters
         private static void AddDescendants(Transform transform, string path, RecordedFrame frame)
         {
             frame.Add(path, transform.position, transform.rotation);
+
+            // Внутренние части сменной модели и точки хвата не являются костями позы.
+            // Положение крыла сравнивается здесь; геометрию и реальные хваты проверяет GliderModelTests.
+            if (transform.GetComponent<GliderModel>() != null)
+                return;
 
             for (int index = 0; index < transform.childCount; index++)
             {

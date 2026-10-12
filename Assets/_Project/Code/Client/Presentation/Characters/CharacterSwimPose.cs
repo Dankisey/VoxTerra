@@ -6,55 +6,19 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <remarks>Гребок идёт по времени: у воды нет опоры, от которой мерить шаги.</remarks>
-    public sealed class CharacterSwimPose : IOverlayPose
+    /// <summary>Владелец часов плавания: движение по скорости и наклон тела; позу ставит общая дорожка.</summary>
+    public sealed class CharacterSwimPose : IPartialOverlayPose
     {
-        private const float NO_WEIGHT = 0f;
-        private const float FULL_WEIGHT = 1f;
         private const float MIN_SECONDS = 0.01f;
         private const float ARMS_BUSY_WEIGHT = 0.5f;
         private const float STILL_SPEED = 0.05f;
-        private const float UPRIGHT_DEGREES = 0f;
         private const float FLAT_DEGREES = 90f;
         private const float HEAD_DOWN_DEGREES = 180f;
-        private const float ONE_CYCLE = 1f;
-        private const float HALF_CYCLE = 0.5f;
-        private const float FULL_TURN = 2f * math.PI;
-        private const float QUARTER_TURN = 0.5f * math.PI;
-        private const float LEFT = -1f;
-        private const float RIGHT = 1f;
+        private const int TREAD_PHASE = 0;
+        private const int STROKE_PHASE = 1;
 
-        /// <summary>Сколько глубины гребка остаётся рукам над спиной, когда они возвращаются вперёд.</summary>
-        private const float RECOVERY_DEPTH_SHARE = 0.3f;
-
-        private const float TREAD_HAND_DROP = 0.15f;
-
-        private const int HIPS = 0;
-        private const int SPINE = 1;
-        private const int CHEST = 2;
-        private const int NECK = 3;
-        private const int HEAD = 4;
-        private const int LEFT_HAND = 5;
-        private const int RIGHT_HAND = 6;
-        private const int LEFT_FOOT = 7;
-        private const int RIGHT_FOOT = 8;
-
-        private static readonly CreatureBone[] _bones =
-        {
-            CreatureBone.Hips,
-            CreatureBone.Spine,
-            CreatureBone.Chest,
-            CreatureBone.Neck,
-            CreatureBone.Head,
-            CreatureBone.LeftHand,
-            CreatureBone.RightHand,
-            CreatureBone.LeftFoot,
-            CreatureBone.RightFoot
-        };
-
-        private readonly Vector3[] _worldPositions = new Vector3[_bones.Length];
-        private readonly Quaternion[] _worldRotations = new Quaternion[_bones.Length];
-
+        private readonly PoseTrackDraft _draft = new PoseTrackDraft();
+        private CharacterSwimPoseSettings _settings;
         private float _fadeShare;
         private float _actionShare;
         private float _leanDegrees;
@@ -64,20 +28,20 @@ namespace _Project.Code.Client.Presentation.Characters
         private Vector3 _lastRoot;
         private bool _hasLastRoot;
 
-        /// <summary>Вес корпуса и рук: его забирает удар или выстрел.</summary>
-        public float Weight => LegsWeight * (FULL_WEIGHT - math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _actionShare));
-
-        /// <summary>Вес ног: работают всё время, пока тело в воде.</summary>
-        public float LegsWeight => math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _fadeShare);
-
-        /// <summary>Руки заняты гребками: оружие на это время визуально убрано.</summary>
+        public float Weight => LegsWeight * (1f - math.smoothstep(0f, 1f, _actionShare));
+        public float LegsWeight => math.smoothstep(0f, 1f, _fadeShare);
         public bool IsStroking => Weight > ARMS_BUSY_WEIGHT;
+        public bool IsShown => LegsWeight > 0f;
+        public IReadOnlyList<CreatureBone> PlacedBones => _draft.PlacedBones;
+        public PoseTrack Track => _settings?.Track;
+        public float MainCycle => _strokePhase;
+        public float SecondaryCycle => _bobPhase;
+        public float Blend => _moveShare;
+        public int FirstPhase => TREAD_PHASE;
+        public int SecondPhase => STROKE_PHASE;
+        public float MainPeriodSeconds => _settings == null ? 0f : Mathf.Lerp(_settings.TreadSeconds, _settings.StrokeSeconds, _moveShare);
+        public float SecondaryPeriodSeconds => _settings?.BobSeconds ?? 0f;
 
-        public bool IsShown => LegsWeight > NO_WEIGHT;
-
-        public IReadOnlyList<CreatureBone> PlacedBones => _bones;
-
-        /// <param name="isHeadUnderWater">Голова под водой: тело ложится вдоль движения целиком, а не до предела поверхности.</param>
         public void Advance(
             bool isSwimming,
             bool isDead,
@@ -89,224 +53,117 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterSwimPoseSettings settings
         )
         {
+            _settings = settings;
+
             if (isDead)
             {
-                _fadeShare = NO_WEIGHT;
+                _fadeShare = 0f;
 
                 return;
             }
 
-            float frameSeconds = math.max(deltaTime, 0f);
+            float seconds = math.max(deltaTime, 0f);
             float fadeSeconds = isSwimming ? settings.EnterSeconds : settings.ExitSeconds;
-            float fadeStep = frameSeconds / math.max(fadeSeconds, MIN_SECONDS);
-
-            float actionStep = frameSeconds / math.max(settings.ActionBlendSeconds, MIN_SECONDS);
-
-            _fadeShare = Mathf.MoveTowards(_fadeShare, isSwimming ? FULL_WEIGHT : NO_WEIGHT, fadeStep);
+            float fadeStep = seconds / math.max(fadeSeconds, MIN_SECONDS);
+            float actionStep = seconds / math.max(settings.ActionBlendSeconds, MIN_SECONDS);
+            _fadeShare = Mathf.MoveTowards(_fadeShare, isSwimming ? 1f : 0f, fadeStep);
             _actionShare = Mathf.MoveTowards(_actionShare, math.saturate(actionWeight), actionStep);
-
-            Vector3 velocity = MeasureVelocity(root, frameSeconds);
+            Vector3 velocity = MeasureVelocity(root, seconds);
             _moveShare = math.saturate(velocity.magnitude / settings.FullStrokeSpeed);
-
             float wantedLean = WantedLeanOf(velocity, rotation, isHeadUnderWater, settings);
-            float leanStep = math.saturate(frameSeconds / settings.LeanTimeConstant);
+            float leanStep = math.saturate(seconds / settings.LeanTimeConstant);
             _leanDegrees = Mathf.Lerp(_leanDegrees, wantedLean, leanStep);
-
-            float cycleSeconds = Mathf.Lerp(settings.TreadSeconds, settings.StrokeSeconds, _moveShare);
-            _strokePhase = (_strokePhase + frameSeconds / cycleSeconds) % ONE_CYCLE;
-            _bobPhase = (_bobPhase + frameSeconds / settings.BobSeconds) % ONE_CYCLE;
+            _strokePhase = (_strokePhase + seconds / MainPeriodSeconds) % 1f;
+            _bobPhase = (_bobPhase + seconds / SecondaryPeriodSeconds) % 1f;
         }
 
         public void PlaceOver(in HumanoidPoseFrame frame)
         {
-            PlaceOver(frame.Rig, frame.Body, frame.Settings.Body.SwimPose);
+            PlaceTrack(frame, frame.Settings.Body.SwimPose);
         }
 
-        /// <summary>Ставит позу поверх того, что сейчас стоит на костях.</summary>
-        /// <remarks>Корпус — до кистей и стоп: они дети таза, и сдвинутый после таз унёс бы их.</remarks>
         public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings)
         {
-            CapturePose(rig);
+            HumanoidPoseFrame frame = new HumanoidPoseFrame(default, rig, body, 0f, 0f, 0f, null, null);
+            PlaceTrack(frame, settings);
+        }
 
-            Transform root = rig.transform;
-            Quaternion leanInRoot = Quaternion.AngleAxis(_leanDegrees, Vector3.right);
-            Quaternion lean = root.rotation * leanInRoot;
-            float headLean = _leanDegrees * (FULL_WEIGHT - settings.HeadUpShare);
-            Quaternion headTurn = root.rotation * Quaternion.AngleAxis(headLean, Vector3.right);
-            Quaternion neckTurn = Quaternion.Slerp(lean, headTurn, HALF_CYCLE);
+        public bool TryGetPointSpace(PosePartMotion motion, out PoseAnchorSpace space)
+        {
+            return _draft.TryGetPointSpace(motion, out space);
+        }
 
-            PlaceHips(rig, root, leanInRoot, lean, settings);
-            Bob(rig, body, settings);
-            Turn(rig, SPINE, lean * rig.RestRotationOf(CreatureBone.Spine));
-            Turn(rig, CHEST, lean * rig.RestRotationOf(CreatureBone.Chest));
-            Turn(rig, NECK, neckTurn * rig.RestRotationOf(CreatureBone.Neck));
-            Turn(rig, HEAD, headTurn * rig.RestRotationOf(CreatureBone.Head));
-
-            Vector3 bodyUp = lean * Vector3.up;
-            Vector3 belly = lean * Vector3.forward;
-            PlaceHand(rig, body, settings, LEFT_HAND, CreatureBone.LeftUpperArm, LEFT, bodyUp, belly, lean);
-            PlaceHand(rig, body, settings, RIGHT_HAND, CreatureBone.RightUpperArm, RIGHT, bodyUp, belly, lean);
-            PlaceFoot(rig, body, settings, LEFT_FOOT, LEFT);
-            PlaceFoot(rig, body, settings, RIGHT_FOOT, RIGHT);
+        public bool IsPosed(CreatureBone bone)
+        {
+            return _draft.IsPosed(bone);
         }
 
         public void Reset()
         {
-            _fadeShare = NO_WEIGHT;
-            _actionShare = NO_WEIGHT;
-            _leanDegrees = UPRIGHT_DEGREES;
+            _fadeShare = 0f;
+            _actionShare = 0f;
+            _leanDegrees = 0f;
             _hasLastRoot = false;
         }
 
-        private Vector3 MeasureVelocity(Vector3 root, float frameSeconds)
+        private void PlaceTrack(in HumanoidPoseFrame frame, CharacterSwimPoseSettings settings)
         {
-            Vector3 velocity = _hasLastRoot && frameSeconds > 0f ? (root - _lastRoot) / frameSeconds : Vector3.zero;
+            PoseTrackDraftContext context = new PoseTrackDraftContext
+            {
+                Track = settings.Track,
+                FirstPhase = FirstPhase,
+                SecondPhase = SecondPhase,
+                Blend = Blend,
+                Clocks = new PoseCycleTime(MainCycle, SecondaryCycle),
+                Frame = frame,
+                PoseRotation = frame.RigTransform.rotation,
+                BodyLeanDegrees = _leanDegrees - TreadLeanOf(settings.Track),
+                BodyPivot = Vector3.up * settings.BodyPivotHeight,
+                BodyWeight = Weight,
+                LegsWeight = LegsWeight
+            };
+            _draft.PlaceOver(context);
+        }
+
+        private Vector3 MeasureVelocity(Vector3 root, float seconds)
+        {
+            Vector3 velocity = _hasLastRoot && seconds > 0f ? (root - _lastRoot) / seconds : Vector3.zero;
             _lastRoot = root;
             _hasLastRoot = true;
 
             return velocity;
         }
 
-        private static float WantedLeanOf(Vector3 velocity, Quaternion rotation, bool isHeadUnderWater, CharacterSwimPoseSettings settings)
+        private float WantedLeanOf(Vector3 velocity, Quaternion rotation, bool isHeadUnderWater, CharacterSwimPoseSettings settings)
         {
+            float treadLean = TreadLeanOf(settings.Track);
+
             if (velocity.magnitude < STILL_SPEED)
-                return settings.TreadLeanDegrees;
+                return treadLean;
 
             Vector3 forward = rotation * Vector3.forward;
             float ahead = Vector3.Dot(new Vector3(velocity.x, 0f, velocity.z), new Vector3(forward.x, 0f, forward.z).normalized);
-            float elevationDegrees = math.degrees(math.atan2(velocity.y, ahead));
-            float alongMotion = math.clamp(FLAT_DEGREES - elevationDegrees, UPRIGHT_DEGREES, HEAD_DOWN_DEGREES);
+            float elevation = math.degrees(math.atan2(velocity.y, ahead));
+            float alongMotion = math.clamp(FLAT_DEGREES - elevation, 0f, HEAD_DOWN_DEGREES);
 
             if (isHeadUnderWater == false)
                 alongMotion = math.min(alongMotion, settings.SurfaceMaxLeanDegrees);
 
-            float moveShare = math.saturate(velocity.magnitude / settings.FullStrokeSpeed);
-
-            return Mathf.Lerp(settings.TreadLeanDegrees, alongMotion, moveShare);
+            return Mathf.Lerp(treadLean, alongMotion, _moveShare);
         }
 
-        private void PlaceHips(CreatureRigView rig, Transform root, Quaternion leanInRoot, Quaternion lean, CharacterSwimPoseSettings settings)
+        private static float TreadLeanOf(PoseTrack track)
         {
-            Transform hips = rig.BoneOf(CreatureBone.Hips);
+            if (track == null || track.TryGetPhase(TREAD_PHASE, out PoseTrackPhase phase) == false)
+                return 0f;
 
-            if (hips == null)
-                return;
-
-            Vector3 pivot = Vector3.up * settings.BodyPivotHeight;
-            Vector3 restHips = rig.RestPositionOf(CreatureBone.Hips);
-            Vector3 target = root.TransformPoint(pivot + leanInRoot * (restHips - pivot));
-
-            hips.SetPositionAndRotation(
-                Vector3.Lerp(_worldPositions[HIPS], target, Weight),
-                Quaternion.Slerp(_worldRotations[HIPS], lean * rig.RestRotationOf(CreatureBone.Hips), Weight)
-            );
-        }
-
-        private void Bob(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings)
-        {
-            Transform hips = rig.BoneOf(CreatureBone.Hips);
-
-            if (hips == null)
-                return;
-
-            float rise = settings.BobHeight * body.Scale * math.sin(FULL_TURN * _bobPhase) * LegsWeight;
-            hips.position += Vector3.up * rise;
-        }
-
-        private void PlaceHand(
-            CreatureRigView rig,
-            in CharacterProportions body,
-            CharacterSwimPoseSettings settings,
-            int index,
-            CreatureBone shoulderBone,
-            float side,
-            Vector3 bodyUp,
-            Vector3 belly,
-            Quaternion lean
-        )
-        {
-            Transform shoulder = rig.BoneOf(shoulderBone);
-            Transform hand = rig.BoneOf(_bones[index]);
-
-            if (shoulder == null || hand == null)
-                return;
-
-            Vector3 right = rig.transform.right;
-            float cycle = FULL_TURN * (_strokePhase + (side > 0f ? HALF_CYCLE : 0f));
-            float pull = math.sin(cycle);
-            float depth = pull > 0f ? pull : pull * RECOVERY_DEPTH_SHARE;
-            Vector3 stroke = bodyUp * (settings.StrokeReach * math.cos(cycle))
-                + belly * (settings.StrokeDepth * depth)
-                + right * (side * settings.HandSide);
-            Vector3 tread = belly * settings.TreadHandForward
-                + right * (side * (settings.HandSide + settings.TreadHandSweep * math.sin(cycle)))
-                - bodyUp * TREAD_HAND_DROP;
-            Vector3 target = shoulder.position + Vector3.Lerp(tread, stroke, _moveShare) * body.Scale;
-            Vector3 limited = (Vector3)FootStepper.WithinJointReach(Vector3.Lerp(_worldPositions[index], target, Weight), shoulder.position, body.ArmReach);
-            Quaternion rotation = lean * rig.RestRotationOf(_bones[index]);
-
-            hand.SetPositionAndRotation(limited, Quaternion.Slerp(_worldRotations[index], rotation, Weight));
-        }
-
-        /// <remarks>Оси — таза, а не корня: в стойке лучника таз повёрнут боком, и удар вдоль корня выглядел бы приставным шагом.</remarks>
-        private void PlaceFoot(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings, int index, float side)
-        {
-            Transform hips = rig.BoneOf(CreatureBone.Hips);
-            Transform foot = rig.BoneOf(_bones[index]);
-
-            if (hips == null || foot == null)
-                return;
-
-            Quaternion bodyFrame = hips.rotation * Quaternion.Inverse(rig.RestRotationOf(CreatureBone.Hips));
-            Vector3 bodyDown = bodyFrame * Vector3.down;
-            Vector3 bodyBack = bodyFrame * Vector3.back;
-            Vector3 belly = bodyFrame * Vector3.forward;
-            Vector3 right = bodyFrame * Vector3.right;
-            Vector3 legDirection = (Vector3.Lerp(bodyDown, Vector3.down, settings.LegSagShare) + bodyBack * settings.LegBackShare).normalized;
-
-            float cycle = FULL_TURN * (_strokePhase * settings.KicksPerStroke + (side > 0f ? HALF_CYCLE : 0f));
-            float kick = math.sin(cycle);
-            float travel = Mathf.Lerp(settings.TreadKickTravel, settings.KickTravel, _moveShare) * body.Scale;
-            float kickDegrees = Mathf.Lerp(settings.TreadKickDegrees, settings.KickDegrees, _moveShare);
-
-            Vector3 ankle = hips.position
-                + legDirection * (body.LegReach * settings.LegLengthShare)
-                + right * (side * body.StanceHalfWidth)
-                + belly * (travel * kick);
-            Vector3 reachableAnkle = (Vector3)FootStepper.WithinJointReach(ankle, hips.position, body.LegReach);
-            // Стопа запаздывает за ходом на четверть цикла, как хлыст: в той же фазе поворот вокруг щиколотки гасил бы ход.
-            float whip = math.sin(cycle - QUARTER_TURN);
-            Quaternion pitch = Quaternion.AngleAxis(settings.PointDegrees + kickDegrees * whip, Vector3.right);
-            Vector3 ankleFromFoot = new Vector3(0f, body.AnkleHeight, -settings.AnkleBack * body.Scale);
-            Vector3 target = reachableAnkle - bodyFrame * (pitch * ankleFromFoot);
-            Quaternion rotation = bodyFrame * pitch * rig.RestRotationOf(_bones[index]);
-
-            foot.SetPositionAndRotation(
-                Vector3.Lerp(_worldPositions[index], target, LegsWeight),
-                Quaternion.Slerp(_worldRotations[index], rotation, LegsWeight)
-            );
-        }
-
-        private void CapturePose(CreatureRigView rig)
-        {
-            for (int index = 0; index < _bones.Length; index++)
+            foreach (PosePartMotion motion in phase.Parts)
             {
-                Transform bone = rig.BoneOf(_bones[index]);
-
-                if (bone == null)
-                    continue;
-
-                _worldPositions[index] = bone.position;
-                _worldRotations[index] = bone.rotation;
+                if (motion.Part == PosePart.Hips)
+                    return motion.From.LeanDegrees;
             }
-        }
 
-        private void Turn(CreatureRigView rig, int index, Quaternion rotation)
-        {
-            Transform bone = rig.BoneOf(_bones[index]);
-
-            if (bone != null)
-                bone.rotation = Quaternion.Slerp(_worldRotations[index], rotation, Weight);
+            return 0f;
         }
     }
 }

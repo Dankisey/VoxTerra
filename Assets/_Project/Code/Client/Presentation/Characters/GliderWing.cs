@@ -16,16 +16,17 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <param name="unfoldShare">Доля размаха: 0 — сложено вдоль тела, 1 — раскрыто.</param>
-        public void Place(Vector3 position, Quaternion rotation, float unfoldShare)
+        public void Place(Vector3 position, Quaternion rotation, float unfoldShare, float modelScale)
         {
             if (_object == null)
                 return;
 
             float spanShare = Mathf.Max(unfoldShare, FOLDED_SPAN_SHARE);
+            float parentScale = _object.transform.parent == null ? 1f : _object.transform.parent.lossyScale.y;
 
             _object.SetActive(true);
             _object.transform.SetPositionAndRotation(position, rotation);
-            _object.transform.localScale = new Vector3(spanShare, 1f, 1f);
+            _object.transform.localScale = new Vector3(spanShare, 1f, 1f) * (modelScale / parentScale);
         }
 
         public void Hide()

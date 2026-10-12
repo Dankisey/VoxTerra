@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using NUnit.Framework;
@@ -73,7 +74,7 @@ namespace _Project.Code.Tests.Characters
         {
             GlideFrames(Open(0f, 0f), SETTLE_FRAMES);
 
-            Assert.That(TorsoLeanDegrees(), Is.EqualTo(_settings.ProneLeanDegrees).Within(LEAN_TOLERANCE_DEGREES));
+            Assert.That(TorsoLeanDegrees(), Is.EqualTo(HipsLeanDegrees()).Within(LEAN_TOLERANCE_DEGREES));
             Assert.That(Bone(CreatureBone.Head).position.z, Is.GreaterThan(Bone(CreatureBone.Hips).position.z), "голова впереди");
             Assert.That(_pose.WingPosition.y, Is.GreaterThan(Bone(CreatureBone.Chest).position.y), "крыло над телом");
         }
@@ -96,7 +97,7 @@ namespace _Project.Code.Tests.Characters
         {
             GlideFrames(Open(NOSE_UP_DEGREES, 0f), SETTLE_FRAMES);
 
-            Assert.That(TorsoLeanDegrees(), Is.EqualTo(_settings.ProneLeanDegrees - NOSE_UP_DEGREES).Within(LEAN_TOLERANCE_DEGREES));
+            Assert.That(TorsoLeanDegrees(), Is.EqualTo(HipsLeanDegrees() - NOSE_UP_DEGREES).Within(LEAN_TOLERANCE_DEGREES));
         }
 
         [Test]
@@ -169,6 +170,22 @@ namespace _Project.Code.Tests.Characters
         private Transform Bone(CreatureBone bone)
         {
             return _rig.BoneOf(bone);
+        }
+
+        private float HipsLeanDegrees()
+        {
+            Assert.That(_settings.Track, Is.Not.Null);
+            Assert.That(_settings.Track.TryGetPhase(_pose.FirstPhase, out PoseTrackPhase phase), Is.True);
+
+            foreach (PosePartMotion motion in phase.Parts)
+            {
+                if (motion.Part == PosePart.Hips)
+                    return motion.From.LeanDegrees;
+            }
+
+            Assert.Fail("The gliding track has no hips");
+
+            return 0f;
         }
     }
 }

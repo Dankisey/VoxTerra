@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
@@ -115,7 +116,8 @@ namespace _Project.Code.Tests.Characters
             SwimFrames(Vector3.zero, AT_SURFACE, NO_ACTION, SETTLE_FRAMES);
 
             float chestZ = Bone(CreatureBone.Chest).position.z;
-            Assert.That(TorsoLeanDegrees(), Is.EqualTo(_settings.TreadLeanDegrees).Within(LEAN_TOLERANCE_DEGREES));
+            float treadLean = MotionOf(_pose.FirstPhase, PosePart.Hips).From.LeanDegrees;
+            Assert.That(TorsoLeanDegrees(), Is.EqualTo(treadLean).Within(LEAN_TOLERANCE_DEGREES));
             Assert.That(Bone(CreatureBone.LeftHand).position.z, Is.GreaterThan(chestZ));
             Assert.That(Bone(CreatureBone.RightHand).position.z, Is.GreaterThan(chestZ));
         }
@@ -158,7 +160,8 @@ namespace _Project.Code.Tests.Characters
             }
 
             Assert.That(_pose.LegsWeight, Is.EqualTo(1f));
-            Assert.That(widestTurn, Is.GreaterThan(_settings.KickDegrees), "стопа бьёт поворотом и во время удара");
+            float kickDegrees = MotionOf(_pose.SecondPhase, PosePart.LeftFoot).AngleCycles[0].PositiveAmplitude;
+            Assert.That(widestTurn, Is.GreaterThan(kickDegrees), "стопа бьёт поворотом и во время удара");
         }
 
         [Test]
@@ -201,7 +204,8 @@ namespace _Project.Code.Tests.Characters
                 highest = Mathf.Max(highest, height);
             }
 
-            Assert.That(highest - lowest, Is.GreaterThan(_settings.BobHeight), "тело не стоит в воде столбом");
+            float bobHeight = MotionOf(_pose.FirstPhase, PosePart.Hips).PointCycles[0].PositiveAmplitude.y;
+            Assert.That(highest - lowest, Is.GreaterThan(bobHeight), "тело не стоит в воде столбом");
         }
 
         [Test]
@@ -219,7 +223,8 @@ namespace _Project.Code.Tests.Characters
                 highest = Mathf.Max(highest, height);
             }
 
-            Assert.That(highest - lowest, Is.GreaterThan(_settings.KickTravel), "стопа ходит, а не только поворачивается");
+            float kickTravel = MotionOf(_pose.SecondPhase, PosePart.LeftFoot).PointCycles[0].PositiveAmplitude.z;
+            Assert.That(highest - lowest, Is.GreaterThan(kickTravel), "стопа ходит, а не только поворачивается");
         }
 
         /// <remarks>Лучник стоит боком: таз повёрнут на четверть оборота, и удар ногой обязан идти вдоль таза, а не корня.</remarks>
@@ -351,6 +356,22 @@ namespace _Project.Code.Tests.Characters
         private Transform Bone(CreatureBone bone)
         {
             return _rig.BoneOf(bone);
+        }
+
+        private PosePartMotion MotionOf(int phaseIndex, PosePart part)
+        {
+            Assert.That(_settings.Track, Is.Not.Null);
+            Assert.That(_settings.Track.TryGetPhase(phaseIndex, out PoseTrackPhase phase), Is.True);
+
+            foreach (PosePartMotion motion in phase.Parts)
+            {
+                if (motion.Part == part)
+                    return motion;
+            }
+
+            Assert.Fail("The swimming track has no " + part + " in phase " + phaseIndex);
+
+            return null;
         }
     }
 }

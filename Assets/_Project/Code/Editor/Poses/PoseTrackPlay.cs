@@ -32,6 +32,12 @@ namespace _Project.Code.Editor.Poses
 
         public bool HasWeaponPose { get; protected set; }
 
+        public virtual PosePreviewMotionKind MotionKind => PosePreviewMotionKind.None;
+
+        public virtual PoseMotionPreview PreviewMotion => null;
+
+        public virtual float FullSwimSpeed => 0f;
+
         public PoseTrackPlay WithWeaponPose()
         {
             HasWeaponPose = true;
@@ -42,6 +48,16 @@ namespace _Project.Code.Editor.Poses
         public virtual int TrackPhaseOf(CombatActionPhase phase)
         {
             return ActionMotionFinder.StrikeTrackPhaseOf(phase);
+        }
+
+        public virtual bool IsPlayingTrackPhase(int index, CombatActionPhase phase)
+        {
+            return TrackPhaseOf(phase) == index;
+        }
+
+        public virtual string PhaseNameOf(CombatActionPhase phase)
+        {
+            return phase.ToString();
         }
 
         protected void AddPhase(CombatActionPhase phase, int ticks)

@@ -70,7 +70,7 @@ namespace _Project.Code.Editor.Poses
             _pose = new HumanoidPose(
                 _rig,
                 new WeaponAssembler(weapons, material),
-                new GliderWingAssembler(material, animation),
+                new GliderWingAssembler(animation),
                 Combat,
                 Presentation,
                 animation

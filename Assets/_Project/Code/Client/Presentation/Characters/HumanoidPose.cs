@@ -32,6 +32,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private WeaponAssembly _weapon;
         private GliderWing _gliderWing;
+        private GliderModel _appliedGliderModel;
         private ushort _appliedWeaponId;
         private bool _hasAppliedWeapon;
         private float _aimStance;
@@ -272,6 +273,14 @@ namespace _Project.Code.Client.Presentation.Characters
         public void RefreshGliderWing()
         {
             float weight = GlidePose.Weight;
+            GliderModel model = _settings.Body.GlidePose.Model;
+
+            if (model != _appliedGliderModel)
+            {
+                _gliderWing?.Destroy();
+                _gliderWing = null;
+                _appliedGliderModel = model;
+            }
 
             if (weight <= NO_WEIGHT)
             {
@@ -281,7 +290,7 @@ namespace _Project.Code.Client.Presentation.Characters
             }
 
             _gliderWing ??= _gliderAssembler?.Assemble(_rig.transform);
-            _gliderWing?.Place(GlidePose.WingPosition, GlidePose.WingRotation, weight);
+            _gliderWing?.Place(GlidePose.WingPosition, GlidePose.WingRotation, weight, GlidePose.ModelScale);
         }
 
         /// <remarks>

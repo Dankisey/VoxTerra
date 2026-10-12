@@ -119,9 +119,9 @@ namespace _Project.Code.EntryPoint.Installers
             Container.Bind<WeaponAssembler>()
                 .FromMethod(_ => new WeaponAssembler(_assets.WeaponVisualCatalog, _assets.CharacterMaterial))
                 .AsSingle();
-            Container.BindInterfacesAndSelfTo<GliderWingAssembler>()
+            Container.Bind<GliderWingAssembler>()
                 .AsSingle()
-                .WithArguments(_assets.CharacterMaterial, _assets.CharacterAnimation);
+                .WithArguments(_assets.CharacterAnimation);
             Container.BindInterfacesAndSelfTo<UpdraftStreakEmitter>()
                 .AsSingle()
                 .WithArguments(_assets.AreaMaterial);

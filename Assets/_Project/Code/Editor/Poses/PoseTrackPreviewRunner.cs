@@ -40,13 +40,49 @@ namespace _Project.Code.Editor.Poses
         public int ShownFrames => _play.ShownTicks * HumanoidPoseStand.FRAMES_PER_TICK;
 
         /// <summary>Куда смотрит камера: середина тела.</summary>
-        public Vector3 FocusPoint => new Vector3(0f, _play is GoblinTrackPlay ? GOBLIN_FOCUS_HEIGHT : PLAYER_FOCUS_HEIGHT, 0f);
+        public Vector3 FocusPoint => (_root == null ? Vector3.zero : _root.transform.position)
+            + new Vector3(0f, _play is GoblinTrackPlay ? GOBLIN_FOCUS_HEIGHT : PLAYER_FOCUS_HEIGHT, 0f);
 
         public bool IsBow => _play is PlayerBowPlay || _play is GoblinShotPlay;
+
+        public PoseTrackPreviewCycle Cycle
+        {
+            get
+            {
+                HumanoidPose pose = _player != null ? _player.Pose : _goblin?.Pose;
+
+                if (pose == null)
+                    return default(PoseTrackPreviewCycle);
+
+                if (_play.MotionKind == PosePreviewMotionKind.Swim)
+                {
+                    CharacterSwimPose swim = pose.SwimPose;
+
+                    if (swim.IsShown == false)
+                        return default(PoseTrackPreviewCycle);
+
+                    return CycleOf(swim.Track, swim.FirstPhase, swim.SecondPhase, swim.Blend, swim.MainCycle, swim.SecondaryCycle, swim.MainPeriodSeconds, swim.SecondaryPeriodSeconds);
+                }
+
+                if (_play.MotionKind == PosePreviewMotionKind.Glide)
+                {
+                    CharacterGlidePose glide = pose.GlidePose;
+
+                    if (glide.IsShown == false)
+                        return default(PoseTrackPreviewCycle);
+
+                    return CycleOf(glide.Track, glide.FirstPhase, glide.SecondPhase, glide.Blend, glide.MainCycle, glide.SecondaryCycle, glide.MainPeriodSeconds, glide.SecondaryPeriodSeconds);
+                }
+
+                return default(PoseTrackPreviewCycle);
+            }
+        }
 
         /// <param name="frame">Кадр от начала действия.</param>
         public void ShowFrame(int frame)
         {
+            _ground.HasWater = _play.MotionKind == PosePreviewMotionKind.Swim;
+            _ground.IsUnderWater = _play.PreviewMotion?.IsUnderWater ?? false;
             int wantedFrames = SETTLE_FRAMES + frame + 1;
             bool needsRestart = _root == null || wantedFrames < _ranFrames;
 
@@ -66,6 +102,12 @@ namespace _Project.Code.Editor.Poses
             HumanoidPoseFrame frame = _player != null ? _player.PreviewFrame : _goblin.PreviewFrame;
             PoseTrackAim aim = default(PoseTrackAim);
 
+            if (_play.MotionKind == PosePreviewMotionKind.Swim && pose.SwimPose.TryGetPointSpace(motion, out PoseAnchorSpace swimSpace))
+                return new PoseTrackPreviewSpace(swimSpace);
+
+            if (_play.MotionKind == PosePreviewMotionKind.Glide && pose.GlidePose.TryGetPointSpace(motion, out PoseAnchorSpace glideSpace))
+                return new PoseTrackPreviewSpace(glideSpace);
+
             if (IsBow && TryGetBowShape(track, out BowSample shape) && pose.TryGetHeldPiece(out CreatureBone bone, out Quaternion placement))
             {
                 Transform hand = pose.Rig.BoneOf(bone);
@@ -75,6 +117,17 @@ namespace _Project.Code.Editor.Poses
             }
 
             return new PoseTrackPreviewSpace(motion.Space, motion.Part, frame, aim);
+        }
+
+        private static PoseTrackPreviewCycle CycleOf(PoseTrack track, int firstIndex, int secondIndex, float blend, float main, float secondary, float mainPeriod, float secondaryPeriod)
+        {
+            if (track == null || track.TryGetPhase(firstIndex, out PoseTrackPhase first) == false)
+                return default(PoseTrackPreviewCycle);
+
+            track.TryGetPhase(secondIndex, out PoseTrackPhase second);
+            float secondarySpan = secondaryPeriod > 0f ? mainPeriod / secondaryPeriod : 0f;
+
+            return new PoseTrackPreviewCycle(first, second, blend, new PoseCycleTime(main, secondary), new PoseCycleTime(1f, secondarySpan));
         }
 
         private bool TryGetBowShape(PoseTrack track, out BowSample shape)

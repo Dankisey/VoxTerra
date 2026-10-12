@@ -17,7 +17,7 @@ namespace _Project.Code.Editor.Poses
 
         /// <param name="root">Корень тела гоблина: от него считается точка взгляда.</param>
         /// <param name="startTick">Тик, с которого идёт действие.</param>
-        public void Write(uint tick, uint startTick, Transform root, ref GoblinPoseFrame frame)
+        public virtual void Write(uint tick, uint startTick, Transform root, ref GoblinPoseFrame frame)
         {
             float3 ahead = (float3)root.position + new float3(0f, AIM_HEIGHT, 0f) + (float3)root.forward * FAR_AIM;
             frame = default(GoblinPoseFrame);

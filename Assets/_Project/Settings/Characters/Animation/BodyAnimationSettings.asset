@@ -59,56 +59,26 @@ MonoBehaviour:
     _mantleLeanDegrees: 30
     _mantleFootOverEdge: 0.25
   _swimPose:
+    _track: {fileID: 11400000, guid: 245b3981c9e111645a8608794a678320, type: 2}
     _enterSeconds: 0.2
     _exitSeconds: 0.25
     _actionBlendSeconds: 0.15
-    _treadLeanDegrees: 12
     _surfaceMaxLeanDegrees: 70
     _fullStrokeSpeed: 2.5
     _leanTimeConstant: 0.15
     _bodyPivotHeight: 1.1
-    _headUpShare: 0.6
-    _bobHeight: 0.04
     _bobSeconds: 2.2
     _strokeSeconds: 0.9
     _treadSeconds: 1.4
-    _strokeReach: 0.55
-    _strokeDepth: 0.35
-    _handSide: 0.25
-    _treadHandForward: 0.35
-    _treadHandSweep: 0.15
-    _legLengthShare: 0.5
-    _legSagShare: 0.2
-    _legBackShare: 0.2
-    _pointDegrees: 45
-    _ankleBack: 0.08
-    _kickDegrees: 30
-    _treadKickDegrees: 15
-    _kickTravel: 0.15
-    _treadKickTravel: 0.08
-    _kicksPerStroke: 2
   _glidePose:
+    _track: {fileID: 11400000, guid: e058c76f9a4f61540845ff7f55aa4abb, type: 2}
+    _model: {fileID: 4846832731117616297, guid: f2173343774399042aa5a63729193cc8, type: 3}
     _enterSeconds: 0.15
     _exitSeconds: 0.2
     _angleTimeConstant: 0.08
-    _proneLeanDegrees: 75
     _bodyPivotHeight: 1.3
-    _headUpShare: 0.7
-    _handReach: 1
-    _legLengthShare: 0.85
-    _legSway: 0.05
-    _swaySeconds: 1.6
-    _pointDegrees: 50
     _wingAbovePivot: 0.95
-    _wingSpan: 3.2
-    _wingChord: 1
-    _wingThickness: 0.06
-    _barBelowWing: 0.5
-    _barForward: 0.2
-    _barHalfWidth: 0.3
-    _rodThickness: 0.05
-    _clothColor: {r: 0.9, g: 0.47, b: 0.16, a: 1}
-    _frameColor: {r: 0.24, g: 0.2, b: 0.18, a: 1}
+    _swaySeconds: 1.6
   _maxCrouch: 0.1422
   _landingCrouchPerFallSpeed: 0.0166
   _crouchRecoverySeconds: 0.28

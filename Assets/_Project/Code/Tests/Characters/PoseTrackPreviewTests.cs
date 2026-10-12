@@ -97,6 +97,7 @@ namespace _Project.Code.Tests.Characters
                     track.TryGetPhase(0, out PoseTrackPhase phase);
                     Assert.AreEqual(Vector3.one, phase.Parts[0].From.Point);
                     Assert.AreEqual(to, phase.Parts[0].To.Point);
+                    Undo.FlushUndoRecordObjects();
                     Undo.PerformUndo();
                     track.TryGetPhase(0, out phase);
                     Assert.AreEqual(from, phase.Parts[0].From.Point);
@@ -134,6 +135,7 @@ namespace _Project.Code.Tests.Characters
                     edit.Update();
                     edit.PhaseAt(0).FindPropertyRelative("_ease").floatValue = 2f;
                     edit.Apply();
+                    Undo.FlushUndoRecordObjects();
                     string unsaved = EditorJsonUtility.ToJson(track);
                     Undo.IncrementCurrentGroup();
 

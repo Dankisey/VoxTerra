@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
@@ -28,6 +30,34 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
+        public static void AddBlendProblemsOf(PoseTrack track, int firstIndex, int secondIndex, List<string> problems)
+        {
+            if (track.TryGetPhase(firstIndex, out PoseTrackPhase first) == false || track.TryGetPhase(secondIndex, out PoseTrackPhase second) == false)
+            {
+                problems.Add(track.name + ": missing blend phase");
+
+                return;
+            }
+
+            foreach (PosePartMotion from in first.Parts)
+            {
+                if (from == null)
+                    continue;
+
+                foreach (PosePartMotion to in second.Parts)
+                {
+                    if (to == null || to.Part != from.Part)
+                        continue;
+
+                    bool compatible = PosePartGeometry.Of(from).CanBlendWith(PosePartGeometry.Of(to))
+                        && from.Space == to.Space && from.HasReachLimit == to.HasReachLimit && from.KeepsWalkerStance == to.KeepsWalkerStance;
+
+                    if (compatible == false)
+                        problems.Add(track.name + ": " + from.Part + " has incompatible blend spaces or reach rules");
+                }
+            }
+        }
+
         private static void AddProblemsOf(PoseTrackPhase phase, string where, List<string> problems)
         {
             HashSet<PosePart> parts = new HashSet<PosePart>();
@@ -52,12 +82,59 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 if (motion.KeepsWalkerStance && IsFoot(motion.Part) == false)
                     problems.Add($"{where}: only a foot can keep the walker stance, not {motion.Part}");
 
+                AddCycleProblems(motion, where, problems);
+
                 hasHandBySide |= motion.Part == PosePart.LeftHand || motion.Part == PosePart.RightHand;
                 hasHandByRole |= motion.Part == PosePart.WeaponHand || motion.Part == PosePart.FreeHand;
             }
 
             if (hasHandBySide && hasHandByRole)
                 problems.Add($"{where}: hands are named both by side and by role, one hand may get two keys");
+        }
+
+        private static void AddCycleProblems(PosePartMotion motion, string where, List<string> problems)
+        {
+            foreach (PosePointCycle cycle in motion.PointCycles)
+            {
+                bool valid = cycle != null && IsClockValid(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset)
+                    && Enum.IsDefined(typeof(PoseCycleWeight), cycle.Weight)
+                    && math.all(math.isfinite((float3)cycle.PositiveAmplitude)) && math.all(math.isfinite((float3)cycle.NegativeAmplitude));
+
+                if (valid == false)
+                    problems.Add(where + ": invalid point cycle of " + motion.Part);
+            }
+
+            foreach (PoseAngleCycle cycle in motion.AngleCycles)
+            {
+                bool valid = cycle != null && IsClockValid(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset)
+                    && Enum.IsDefined(typeof(PoseAngleChannel), cycle.Channel)
+                    && math.isfinite(cycle.PositiveAmplitude) && math.isfinite(cycle.NegativeAmplitude);
+
+                if (valid == false)
+                    problems.Add(where + ": invalid angle cycle of " + motion.Part);
+            }
+
+            bool geometryValid = Enum.IsDefined(typeof(PoseAnchor), motion.Anchor)
+                && Enum.IsDefined(typeof(PosePointFrame), motion.PointFrame)
+                && Enum.IsDefined(typeof(PosePointFrame), motion.RotationFrame)
+                && Enum.IsDefined(typeof(PosePointScale), motion.PointScale)
+                && Enum.IsDefined(typeof(PoseReachMode), motion.ReachMode)
+                && Enum.IsDefined(typeof(PosePointPivot), motion.Pivot)
+                && math.isfinite(motion.LeanInputShare) && math.all(math.isfinite((float3)motion.AxisY))
+                && math.isfinite(motion.GravityY) && math.isfinite(motion.ReachDistance) && motion.ReachDistance >= 0f
+                && math.isfinite(motion.AnkleBack) && motion.AnkleBack >= 0f;
+
+            if (geometryValid == false)
+                problems.Add(where + ": invalid placement of " + motion.Part);
+
+            if (motion.PointScale == PosePointScale.Leg && math.lengthsq((float3)motion.AxisY) == 0f && motion.GravityY == 0f)
+                problems.Add(where + ": " + motion.Part + " has no leg point frame axis");
+        }
+
+        private static bool IsClockValid(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset)
+        {
+            return Enum.IsDefined(typeof(PoseCycleClock), clock) && Enum.IsDefined(typeof(PoseCycleWave), wave)
+                && math.isfinite(frequency) && frequency >= 0f && math.isfinite(offset);
         }
 
         private static bool IsSpaceAllowed(PosePart part, PoseSpace space)

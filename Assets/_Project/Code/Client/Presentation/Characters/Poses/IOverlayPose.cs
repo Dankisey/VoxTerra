@@ -14,4 +14,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         void PlaceOver(in HumanoidPoseFrame frame);
     }
+
+    /// <summary>Дорожка может не вести часть тела: тогда сборщик оставляет её нижним слоям.</summary>
+    public interface IPartialOverlayPose : IOverlayPose
+    {
+        bool IsPosed(CreatureBone bone);
+    }
 }

@@ -15,6 +15,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public readonly float HeightShare;
         public readonly bool HasReachLimit;
         public readonly bool KeepsWalkerStance;
+        public readonly PosePartMotion Motion;
+        public readonly float3 WorldPointAddition;
+        public readonly float3 WorldLegsAddition;
+        public readonly float PartWeight;
+        public readonly PosePartGeometry Geometry;
+        public readonly bool UsesPlacedBase;
 
         public PosePartSample(
             PoseSpace space,
@@ -25,7 +31,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float weaponRollDegrees,
             float heightShare,
             bool hasReachLimit,
-            bool keepsWalkerStance
+            bool keepsWalkerStance,
+            PosePartMotion motion = null,
+            float3 worldPointAddition = default,
+            float3 worldLegsAddition = default,
+            float partWeight = 1f,
+            PosePartGeometry? geometry = null,
+            bool usesPlacedBase = false
         )
         {
             IsPosed = true;
@@ -38,6 +50,21 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             HeightShare = heightShare;
             HasReachLimit = hasReachLimit;
             KeepsWalkerStance = keepsWalkerStance;
+            Motion = motion;
+            WorldPointAddition = worldPointAddition;
+            WorldLegsAddition = worldLegsAddition;
+            PartWeight = partWeight;
+            Geometry = geometry ?? PosePartGeometry.Of(motion);
+            UsesPlacedBase = usesPlacedBase;
+        }
+
+        public PosePartSample WithPartWeight(float partWeight, bool? usesPlacedBase = null)
+        {
+            return new PosePartSample(
+                Space, Point, LeanDegrees, TwistDegrees, WeaponDirection, WeaponRollDegrees, HeightShare,
+                HasReachLimit, KeepsWalkerStance, Motion, WorldPointAddition, WorldLegsAddition, partWeight, Geometry,
+                usesPlacedBase ?? UsesPlacedBase
+            );
         }
     }
 }
