@@ -92,7 +92,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 pose.HeadStagger.Advance(input.IsStaggered, deltaTime, _settings.Body.HeadStagger);
 
             float headPitchOffset = strike.HasStrike ? strike.HeadPitch : bow.HeadPitch;
-            HumanoidPoseFrame frame = new HumanoidPoseFrame(input, rig, body, stanceYaw, headPitchOffset, headBaseYaw, _world, _settings);
+            HumanoidPoseFrame frame = new HumanoidPoseFrame(input, rig, body, stanceYaw, headPitchOffset, headBaseYaw, _world, _settings, pose.Body.DodgePoseShare);
 
             _composer.Compose(pose.Layers, frame, pose.FirstHand);
             bow.FitStringToHand(rig);

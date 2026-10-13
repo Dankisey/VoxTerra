@@ -99,7 +99,8 @@ namespace _Project.Code.Editor.Poses
             0f,
             0f,
             _world,
-            _animation
+            _animation,
+            _pose.Body.DodgePoseShare
         );
 
         public Transform RigTransform => _rig.transform;

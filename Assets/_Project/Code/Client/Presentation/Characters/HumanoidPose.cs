@@ -53,7 +53,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _presentationCatalog = presentationCatalog;
             _settings = settings;
             _actions = new ActionPoseSampler(combatCatalog, presentationCatalog, settings);
-            StepperLayer = new StepperLayer(_feet, _body, settings);
+            StepperLayer = new StepperLayer(_feet, settings);
             BodyMotionLayer = new BodyMotionLayer(this, settings);
             StrikeLayer = new StrikeLayer(this);
             OffHandLayer = new OffHandLayer(this, StrikeLayer);

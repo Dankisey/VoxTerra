@@ -1,7 +1,6 @@
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
-using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
@@ -10,13 +9,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     public sealed class StepperLayer : IHumanoidPoseLayer
     {
         private readonly FootPlacement _feet;
-        private readonly BodyMotion _body;
         private readonly CharacterAnimationSettings _settings;
 
-        public StepperLayer(FootPlacement feet, BodyMotion body, CharacterAnimationSettings settings)
+        public StepperLayer(FootPlacement feet, CharacterAnimationSettings settings)
         {
             _feet = feet;
-            _body = body;
             _settings = settings;
         }
 
@@ -39,21 +36,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
         {
-            target = default(BoneTarget);
-            bool isLeft = bone == CreatureBone.LeftFoot;
-
-            if (isLeft == false && bone != CreatureBone.RightFoot)
-                return false;
-
-            float dodgeTrail = _settings.Pose.DodgeFootTrail * frame.Body.Scale;
-            float3 foot = isLeft ? _feet.LeftFoot : _feet.RightFoot;
-            float3 position = DodgePose.TrailingFoot(foot, frame.Input.Action.DodgeYaw, _body.DodgePoseShare, dodgeTrail);
-            float yaw = isLeft ? _feet.LeftYaw : _feet.RightYaw;
-            float pitch = isLeft ? _feet.LeftPitch : _feet.RightPitch;
-            Quaternion rotation = BonePlacement.TargetRotationOf(frame.Rig, bone, yaw, pitch);
-            target = BoneTarget.Place((Vector3)position, rotation, BoneTarget.FULL_WEIGHT);
-
-            return true;
+            return _feet.TryGetTarget(bone, frame, out target);
         }
     }
 }

@@ -295,17 +295,9 @@ PathSearchJob (675 строк) ведёт ground/legacy-flight/surface-flight, l
 
 ### R17. FootPlacement: роли вместо параллельных массивов
 
-**Выполняется в [плане поз](plan-animation.md#э9-разрез-шагателя-r17) (Э9).**
+**Реализован и принят пользователем 2026-10-13 в [плане поз](plan-animation.md#э9-разрез-шагателя-r17) (Э9а–Э9б).**
 
-**P2 · L · сильный запах, не доказанный баг.**
-
-2007 строк соединяют состояние ног/поясов, выбор походки, очередь отрыва, старт/остановку, воздух/посадку, уступы, прогноз и ограничения. FootMotion/FootStepper/FootState/PairGroundProbe уже дают хорошие точки продолжения.
-
-**Доказательство:** [FootPlacement.cs](../../Assets/_Project/Code/Client/Presentation/Characters/FootPlacement.cs):76–117, 280, 365–526, 561–909, 1069–1580, 1582–1804.
-
-**Сделать отдельными шагами:** LegPairState вместо параллельных массивов; GaitStepScheduler; LedgeFootPlacement; FootPlacementConstraints. Фасад остаётся владельцем состояния и последовательности стадий.
-
-**Приёмка:** FootPlacement/CreatureGait/WerewolfLegs/StepUpFootPlacement; сравнение траекторий и моментов отрыва на одинаковом входе. Глазами — стены/повороты/склоны/уступы. Числа, каденс и анатомические ограничения не менять в разрезе.
+Многопарная память вынесена в [FootPlacementMemory](../../Assets/_Project/Code/Client/Presentation/Characters/FootPlacementMemory.cs); [FootPlacement](../../Assets/_Project/Code/Client/Presentation/Characters/FootPlacement.cs) готовит кадр и выбирает сценарий общего интерфейса анимаций. Отдельные GaitStepScheduler, FootStepPlanner, LedgeFootPlacement и FootPlacementConstraints ведут очередь, прогноз, уступ и ограничения без копий алгоритмов. Независимые состояния стоп/поясов и порядок проходов сохранены; рисунок походки и настройки не менялись. Проверки и результаты — в плане поз.
 
 ### R18. Общая инфраструктура снимка костей и разрез ClimbPose
 

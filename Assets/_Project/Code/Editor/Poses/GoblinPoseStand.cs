@@ -105,7 +105,8 @@ namespace _Project.Code.Editor.Poses
             0f,
             0f,
             _world,
-            _animation
+            _animation,
+            _pose.Pose.Body.DodgePoseShare
         );
 
         public static MovementBody Shape => new MovementBody { Radius = RADIUS, Height = HEIGHT };

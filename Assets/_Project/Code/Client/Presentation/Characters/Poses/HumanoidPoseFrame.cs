@@ -15,7 +15,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float headPitchOffset,
             float headBaseYaw,
             IWorld world,
-            CharacterAnimationSettings settings
+            CharacterAnimationSettings settings,
+            float dodgePoseShare = 0f
         )
         {
             Input = input;
@@ -26,6 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             HeadBaseYaw = headBaseYaw;
             World = world;
             Settings = settings;
+            DodgePoseShare = dodgePoseShare;
         }
 
         public HumanoidPoseInput Input { get; }
@@ -47,6 +49,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public IWorld World { get; }
 
         public CharacterAnimationSettings Settings { get; }
+
+        /// <summary>Свежая доля позы рывка: движение тела уже продвинуто после шагателя.</summary>
+        public float DodgePoseShare { get; }
 
         /// <remarks>Оси видимого тела, а не сетевого корня: сглаживание двигает их отдельно.</remarks>
         public Transform RigTransform => Rig.transform;
