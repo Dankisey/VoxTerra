@@ -28,6 +28,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private PoseTrackDraftContext _context;
         private Quaternion _bodyRotation;
         private Quaternion _desiredBodyRotation;
+        private PosePartSample _placedHips;
+        private PoseBodyCorrection _bodyCorrection;
         private bool _hasFrame;
         private bool _hasReportedMissingTrack;
         private bool _hasReportedBrokenBlend;
@@ -37,6 +39,14 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public IReadOnlyList<CreatureBone> PlacedBones => _bones;
 
         public void PlaceOver(in PoseTrackDraftContext context)
+        {
+            Prepare(context);
+            PlaceBody(default);
+            PlaceHead();
+            PlaceLimbs();
+        }
+
+        public void Prepare(in PoseTrackDraftContext context)
         {
             _context = context;
             _hasFrame = false;
@@ -55,8 +65,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return;
             }
 
-            PoseTrackSampler.Sample(first, 0f, context.Clocks, _first);
-            PoseTrackSampler.Sample(second, 0f, context.Clocks, _second);
+            PoseTrackSampler.Sample(first, context.PhaseShare, context.Clocks, _first);
+            PoseTrackSampler.Sample(second, context.PhaseShare, context.Clocks, _second);
 
             if (_hasReportedBrokenBlend == false && HasBrokenBlend())
             {
@@ -66,16 +76,47 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             PoseTrackSampler.Blend(_first, _second, context.Blend, _samples);
             CapturePose(context.Frame.Rig);
-            PosePartSample hips = _samples[(int)PosePart.Hips];
-            float inputShare = hips.Geometry.LeanInputShare;
-            Quaternion desiredBody = context.PoseRotation * Quaternion.Euler(hips.LeanDegrees + context.BodyLeanDegrees * inputShare, hips.TwistDegrees, 0f);
-            _desiredBodyRotation = desiredBody;
-            Quaternion sourceBody = _sourceRotations[0] * Quaternion.Inverse(context.Frame.Rig.RestRotationOf(CreatureBone.Hips));
-            _bodyRotation = hips.IsPosed ? Quaternion.Slerp(sourceBody, desiredBody, hips.PartWeight) : sourceBody;
+            _placedHips = _samples[(int)PosePart.Hips];
+            _bodyCorrection = default;
+            RefreshBodyRotation();
             _hasFrame = true;
+        }
+
+        public PosePartSample SampleOf(PosePart part)
+        {
+            return _hasFrame ? _samples[(int)part] : default;
+        }
+
+        public Vector3 BeneathPointOf(CreatureBone bone)
+        {
+            int index = IndexOf(bone);
+
+            if (index < 0)
+                throw new ArgumentOutOfRangeException(nameof(bone), bone, "The draft has no source for this bone");
+
+            return _sourcePoints[index];
+        }
+
+        public void PlaceBody(in PoseBodyCorrection correction)
+        {
+            if (_hasFrame == false)
+                return;
+
+            _bodyCorrection = correction;
+            PosePartSample hips = _samples[(int)PosePart.Hips];
+            _placedHips = hips.WithLeanDegrees(hips.LeanDegrees + correction.LeanDeltaDegrees);
+            RestoreBodyBeneath();
+            RefreshBodyRotation();
 
             PlacePoint(PosePart.Hips, CreatureBone.Hips);
-            PlaceTorsoAndHead();
+            PlaceTorso();
+        }
+
+        public void PlaceLimbs()
+        {
+            if (_hasFrame == false)
+                return;
+
             PlacePoint(PosePart.LeftHand, CreatureBone.LeftHand);
             PlacePoint(PosePart.RightHand, CreatureBone.RightHand);
             PlacePoint(PosePart.LeftFoot, CreatureBone.LeftFoot);
@@ -83,6 +124,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         public bool TryGetPointSpace(PosePartMotion motion, out PoseAnchorSpace space)
+        {
+            return TryGetPointSpace(motion, PoseTrackKey.From, out space);
+        }
+
+        public bool TryGetPointSpace(PosePartMotion motion, PoseTrackKey key, out PoseAnchorSpace space)
         {
             if (_hasFrame == false || motion == null || TryGetBone(motion.Part, out CreatureBone bone) == false)
             {
@@ -94,7 +140,24 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             PosePartSample sample = _samples[(int)motion.Part];
             PosePartGeometry geometry = sample.IsPosed ? sample.Geometry : PosePartGeometry.Of(motion);
 
-            return TryGetSpace(geometry, bone, sample.UsesPlacedBase, out space);
+            return TryGetSpace(geometry, bone, sample.UsesPlacedBase, key, motion.From.Point, out space);
+        }
+
+        public bool TryGetPointTarget(PosePart part, out PosePointTarget target)
+        {
+            target = default;
+
+            if (_hasFrame == false || TryGetBone(part, out CreatureBone bone) == false)
+                return false;
+
+            PosePartSample sample = SampleForPlacement(part);
+
+            if (sample.IsPosed == false || TryGetSpace(sample.Geometry, bone, sample.UsesPlacedBase, PoseTrackKey.From, sample.FromPoint, out PoseAnchorSpace space) == false)
+                return false;
+
+            target = space.PointTargetOf(sample);
+
+            return true;
         }
 
         public bool IsPosed(CreatureBone bone)
@@ -129,7 +192,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         private void PlacePoint(PosePart part, CreatureBone bone)
         {
-            PosePartSample sample = _samples[(int)part];
+            PosePartSample sample = SampleForPlacement(part);
             Transform transform = _context.Frame.Rig.BoneOf(bone);
 
             if (sample.IsPosed == false || sample.PartWeight <= 0f || transform == null)
@@ -137,15 +200,18 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             CapturePlacedBase(bone, sample);
 
-            if (TryGetSpace(sample.Geometry, bone, sample.UsesPlacedBase, out PoseAnchorSpace space) == false)
+            if (TryGetSpace(sample.Geometry, bone, sample.UsesPlacedBase, PoseTrackKey.From, sample.FromPoint, out PoseAnchorSpace space) == false)
                 return;
 
             transform.SetPositionAndRotation(space.PointOf(sample), space.RotationOf(sample));
             _hasPlacedBones[IndexOf(bone)] = true;
         }
 
-        private void PlaceTorsoAndHead()
+        public void PlaceHead()
         {
+            if (_hasFrame == false)
+                return;
+
             CreatureRigView rig = _context.Frame.Rig;
             PosePartSample torso = _samples[(int)PosePart.Torso];
             PosePartSample head = _samples[(int)PosePart.Head];
@@ -153,23 +219,67 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float headInput = head.Geometry.LeanInputShare;
             Quaternion headTurn = _context.PoseRotation * Quaternion.Euler(head.LeanDegrees + _context.BodyLeanDegrees * headInput, head.TwistDegrees, 0f);
 
-            if (torso.IsPosed)
-            {
-                CapturePlacedBase(CreatureBone.Spine, torso);
-                CapturePlacedBase(CreatureBone.Chest, torso);
-                Turn(CreatureBone.Spine, torsoTurn, torso);
-                Turn(CreatureBone.Chest, torsoTurn, torso);
-            }
-
             if (head.IsPosed)
             {
-                CapturePlacedBase(CreatureBone.Neck, head);
                 CapturePlacedBase(CreatureBone.Head, head);
-                Quaternion sourceChest = _sourceRotations[IndexOf(CreatureBone.Chest)] * Quaternion.Inverse(rig.RestRotationOf(CreatureBone.Chest));
-                Quaternion neckChest = torso.IsPosed ? Quaternion.Slerp(sourceChest, torsoTurn, torso.PartWeight) : sourceChest;
-                Turn(CreatureBone.Neck, Quaternion.Slerp(neckChest, headTurn, HALF), head);
+
+                if (head.Geometry.HeadMode == PoseHeadMode.HeadAndNeck)
+                {
+                    CapturePlacedBase(CreatureBone.Neck, head);
+                    Quaternion sourceChest = _sourceRotations[IndexOf(CreatureBone.Chest)] * Quaternion.Inverse(rig.RestRotationOf(CreatureBone.Chest));
+                    Quaternion neckChest = torso.IsPosed ? Quaternion.Slerp(sourceChest, torsoTurn, torso.PartWeight) : sourceChest;
+                    Turn(CreatureBone.Neck, Quaternion.Slerp(neckChest, headTurn, HALF), head);
+                }
+
                 Turn(CreatureBone.Head, headTurn, head);
             }
+        }
+
+        private void PlaceTorso()
+        {
+            PosePartSample torso = _samples[(int)PosePart.Torso];
+
+            if (torso.IsPosed == false)
+                return;
+
+            Quaternion turn = _bodyRotation * Quaternion.Euler(torso.LeanDegrees, torso.TwistDegrees, 0f);
+            CapturePlacedBase(CreatureBone.Spine, torso);
+            CapturePlacedBase(CreatureBone.Chest, torso);
+            Turn(CreatureBone.Spine, turn, torso);
+            Turn(CreatureBone.Chest, turn, torso);
+        }
+
+        private PosePartSample SampleForPlacement(PosePart part)
+        {
+            return part == PosePart.Hips ? _placedHips : _samples[(int)part];
+        }
+
+        private void RefreshBodyRotation()
+        {
+            float inputShare = _placedHips.Geometry.LeanInputShare;
+            Quaternion desired = _context.PoseRotation * Quaternion.Euler(
+                _placedHips.LeanDegrees + _context.BodyLeanDegrees * inputShare, _placedHips.TwistDegrees, 0f
+            );
+            _desiredBodyRotation = desired;
+            Quaternion source = _sourceRotations[0] * Quaternion.Inverse(_context.Frame.Rig.RestRotationOf(CreatureBone.Hips));
+            _bodyRotation = _placedHips.IsPosed ? Quaternion.Slerp(source, desired, _placedHips.PartWeight) : source;
+        }
+
+        private void RestoreBodyBeneath()
+        {
+            RestoreBeneath(CreatureBone.Hips);
+            RestoreBeneath(CreatureBone.Spine);
+            RestoreBeneath(CreatureBone.Chest);
+        }
+
+        private void RestoreBeneath(CreatureBone bone)
+        {
+            int index = IndexOf(bone);
+            Transform transform = _context.Frame.Rig.BoneOf(bone);
+            _hasPlacedBones[index] = false;
+
+            if (transform != null)
+                transform.SetPositionAndRotation(_sourcePoints[index], _sourceRotations[index]);
         }
 
         private void Turn(CreatureBone bone, Quaternion turn, in PosePartSample sample)
@@ -204,9 +314,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _placedSourceRotations[index] = transform.rotation;
         }
 
-        private bool TryGetSpace(in PosePartGeometry geometry, CreatureBone bone, bool usesPlacedBase, out PoseAnchorSpace space)
+        private bool TryGetSpace(in PosePartGeometry geometry, CreatureBone bone, bool usesPlacedBase, PoseTrackKey key, Vector3 fromKeyPoint, out PoseAnchorSpace space)
         {
-            if (geometry.Anchor == PoseAnchor.GliderBar && _context.HasGliderGrips == false)
+            bool needsGrips = geometry.Anchor == PoseAnchor.GliderBar || geometry.ToAnchor == PoseAnchor.GliderBar;
+
+            if (needsGrips && _context.HasGliderGrips == false)
             {
                 if (_hasReportedMissingAnchor == false)
                 {
@@ -233,8 +345,33 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             bool isFoot = bone == CreatureBone.LeftFoot || bone == CreatureBone.RightFoot;
             Quaternion rotation = bone == CreatureBone.Hips && geometry.PointFrame == PosePointFrame.Body
                 ? _desiredBodyRotation : RotationOf(geometry.PointFrame);
-            Vector3 origin = AnchorOf(geometry.Anchor, bone);
-            Matrix4x4 matrix = Matrix4x4.TRS(origin, rotation, Vector3.one * frame.Body.Scale);
+            bool hasFrom = TryGetAnchor(geometry.Anchor, bone, out PoseAnchorPoint from);
+            bool hasTo = TryGetAnchor(geometry.ToAnchor, bone, out PoseAnchorPoint to);
+            bool missingContact = from.HasContact == false && geometry.FromFallback == PosePointFallback.Reject;
+            bool needsSurface = geometry.ReachMode == PoseReachMode.SurfaceTarget;
+            bool missingSurface = needsSurface && (from.ToSurface.sqrMagnitude < MIN_AXIS_LENGTH_SQUARED || to.ToSurface.sqrMagnitude < MIN_AXIS_LENGTH_SQUARED);
+            bool missingAnchor = hasFrom == false || hasTo == false || missingContact || to.HasContact == false || missingSurface;
+
+            if (missingAnchor)
+            {
+                if (_hasReportedMissingAnchor == false)
+                {
+                    Debug.LogError("The pose has an undefined endpoint anchor, contact or surface normal.");
+                    _hasReportedMissingAnchor = true;
+                }
+
+                space = default;
+
+                return false;
+            }
+
+            if (bone == CreatureBone.Hips)
+            {
+                from = new PoseAnchorPoint(from.Position + _bodyCorrection.WorldOffset, from.ToSurface, from.HasContact);
+                to = new PoseAnchorPoint(to.Position + _bodyCorrection.WorldOffset, to.ToSurface, to.HasContact);
+            }
+
+            Matrix4x4 matrix = Matrix4x4.TRS(from.Position, rotation, Vector3.one * frame.Body.Scale);
 
             if (geometry.PointScale == PosePointScale.Leg)
             {
@@ -262,7 +399,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
 
             Vector3 joint = JointOf(bone);
-            float reach = geometry.ReachDistance > 0f ? geometry.ReachDistance * frame.Body.Scale : isFoot ? frame.Body.LegReach : frame.Body.ArmReach;
+            float handReach = _context.HandReach > 0f ? _context.HandReach : frame.Body.ArmReach;
+            float naturalReach = isFoot ? frame.Body.LegReach : handReach;
+            float reach = geometry.ReachDistance > 0f ? geometry.ReachDistance * frame.Body.Scale : naturalReach;
             Vector3 pivot = geometry.Pivot == PosePointPivot.Ankle ? new Vector3(0f, frame.Body.AnkleHeight, -geometry.AnkleBack * frame.Body.Scale) : Vector3.zero;
             int index = IndexOf(bone);
             float weight = isFoot ? _context.LegsWeight : _context.BodyWeight;
@@ -271,7 +410,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Quaternion sourceRotation = usesPlacedBase ? _placedSourceRotations[index] : _sourceRotations[index];
             space = new PoseAnchorSpace(
                 matrix, boneRotation, rig.RestRotationOf(bone), sourcePoint, sourceRotation,
-                joint, pivot, reach, weight, _context.LegsWeight, frame.Body.Scale, _context.BodyLeanDegrees, geometry.ReachMode
+                joint, pivot, reach, weight, _context.LegsWeight, frame.Body.Scale, _context.BodyLeanDegrees, geometry.ReachMode,
+                from, to, geometry.FromFallback, key, fromKeyPoint
             );
 
             return true;
@@ -311,30 +451,62 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return _context.PoseRotation;
         }
 
-        private Vector3 AnchorOf(PoseAnchor anchor, CreatureBone bone)
+        private bool TryGetAnchor(PoseAnchor anchor, CreatureBone bone, out PoseAnchorPoint point)
         {
             CreatureRigView rig = _context.Frame.Rig;
+            Vector3 position;
 
             switch (anchor)
             {
                 case PoseAnchor.Shoulder:
                     CreatureBone shoulder = bone == CreatureBone.LeftHand ? CreatureBone.LeftUpperArm : CreatureBone.RightUpperArm;
-                    return rig.BoneOf(shoulder).position;
+                    Transform joint = rig.BoneOf(shoulder);
+
+                    if (joint == null)
+                    {
+                        point = default;
+
+                        return false;
+                    }
+
+                    position = joint.position;
+
+                    break;
 
                 case PoseAnchor.Hips:
-                    return rig.BoneOf(CreatureBone.Hips).position;
+                    position = rig.BoneOf(CreatureBone.Hips).position;
+
+                    break;
 
                 case PoseAnchor.BodyPivot:
                     Vector3 pivot = rig.transform.TransformPoint(_context.BodyPivot);
                     Vector3 restOffset = rig.RestPositionOf(CreatureBone.Hips) - _context.BodyPivot;
-                    return pivot + _desiredBodyRotation * (restOffset * rig.transform.lossyScale.y);
+                    position = pivot + _desiredBodyRotation * (restOffset * rig.transform.lossyScale.y);
+
+                    break;
 
                 case PoseAnchor.GliderBar:
-                    return bone == CreatureBone.LeftHand ? _context.GliderLeftGrip : _context.GliderRightGrip;
+                    position = bone == CreatureBone.LeftHand ? _context.GliderLeftGrip : _context.GliderRightGrip;
+
+                    break;
+
+                case PoseAnchor.ExternalFrom:
+                case PoseAnchor.ExternalTo:
+                    PoseTrackKey key = anchor == PoseAnchor.ExternalFrom ? PoseTrackKey.From : PoseTrackKey.To;
+                    PosePart part = PartOf(bone);
+                    point = default;
+
+                    return _context.AnchorPoints != null && _context.AnchorPoints.TryGet(part, key, out point);
 
                 default:
-                    return rig.transform.position;
+                    position = rig.transform.position;
+
+                    break;
             }
+
+            point = new PoseAnchorPoint(position, Vector3.zero);
+
+            return true;
         }
 
         private Vector3 JointOf(CreatureBone bone)
@@ -358,7 +530,20 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                     return index;
             }
 
-            return 0;
+            return -1;
+        }
+
+        private static PosePart PartOf(CreatureBone bone)
+        {
+            return bone switch
+            {
+                CreatureBone.Hips => PosePart.Hips,
+                CreatureBone.LeftHand => PosePart.LeftHand,
+                CreatureBone.RightHand => PosePart.RightHand,
+                CreatureBone.LeftFoot => PosePart.LeftFoot,
+                CreatureBone.RightFoot => PosePart.RightFoot,
+                _ => throw new ArgumentOutOfRangeException(nameof(bone), bone, "The bone is not a point part")
+            };
         }
 
         private static bool TryGetBone(PosePart part, out CreatureBone bone)

@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.World;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -21,6 +23,8 @@ namespace _Project.Code.Editor.Poses
         private readonly PoseTrackPlay _play;
         private readonly Action<GameObject> _place;
         private readonly PoseStandGround _ground = new PoseStandGround();
+        private readonly List<GameObject> _courseObjects = new List<GameObject>();
+        private readonly List<ClimbClockWindow> _climbWindows = new List<ClimbClockWindow>();
 
         private HumanoidPoseStand _player;
         private GoblinPoseStand _goblin;
@@ -28,6 +32,17 @@ namespace _Project.Code.Editor.Poses
         private uint _startTick;
         private int _ranFrames;
         private int _shownFrame;
+        private Material _courseMaterial;
+
+        private sealed class ClimbClockWindow
+        {
+            public readonly List<PoseTrackPreviewTime> Times = new List<PoseTrackPreviewTime>();
+
+            public int PhaseIndex;
+            public int StartFrame;
+            public int EndFrame;
+            public PoseTrackPreviewTime[] Timeline;
+        }
 
         /// <param name="place">Переносит тело в сцену, где его рисуют; удаляет тело проигрыватель.</param>
         public PoseTrackPreviewRunner(PoseTrackPlay play, Action<GameObject> place)
@@ -45,6 +60,26 @@ namespace _Project.Code.Editor.Poses
 
         public bool IsBow => _play is PlayerBowPlay || _play is GoblinShotPlay;
 
+        public bool HasAnchoredMotion => _play.MotionKind == PosePreviewMotionKind.Climb;
+
+        public PoseTrackPreviewTime ShownTime
+        {
+            get
+            {
+                HumanoidPose pose = _player != null ? _player.Pose : _goblin?.Pose;
+
+                if (pose == null || HasAnchoredMotion == false)
+                    return default;
+
+                CharacterClimbPose climb = pose.ClimbPose;
+
+                if (climb.Track == null || climb.Track.TryGetPhase(climb.PhaseIndex, out PoseTrackPhase phase) == false)
+                    return default;
+
+                return new PoseTrackPreviewTime(phase, climb.PhaseShare, climb.Clocks);
+            }
+        }
+
         public PoseTrackPreviewCycle Cycle
         {
             get
@@ -53,6 +88,29 @@ namespace _Project.Code.Editor.Poses
 
                 if (pose == null)
                     return default(PoseTrackPreviewCycle);
+
+                if (HasAnchoredMotion)
+                {
+                    CharacterClimbPose climb = pose.ClimbPose;
+
+                    if (climb.IsShown == false)
+                        return default;
+
+                    ClimbClockWindow chosen = null;
+
+                    foreach (ClimbClockWindow window in _climbWindows)
+                    {
+                        if (window.PhaseIndex != climb.PhaseIndex)
+                            continue;
+
+                        chosen = window;
+
+                        if (_shownFrame >= window.StartFrame && _shownFrame < window.EndFrame)
+                            break;
+                    }
+
+                    return chosen == null ? default : new PoseTrackPreviewCycle(chosen.Timeline);
+                }
 
                 if (_play.MotionKind == PosePreviewMotionKind.Swim)
                 {
@@ -119,6 +177,36 @@ namespace _Project.Code.Editor.Poses
             return new PoseTrackPreviewSpace(motion.Space, motion.Part, frame, aim);
         }
 
+        public bool TryGetSpaceOf(PoseTrack track, PosePartMotion motion, out PoseTrackPreviewSpace space)
+        {
+            if (HasAnchoredMotion == false)
+            {
+                space = SpaceOf(track, motion);
+
+                return true;
+            }
+
+            HumanoidPose pose = _player != null ? _player.Pose : _goblin.Pose;
+            CharacterClimbPose climb = pose.ClimbPose;
+            PoseAnchorSpace from = default;
+            PoseAnchorSpace to = default;
+            PoseAnchorSpace arc = default;
+            bool hasSpaces = climb.TryGetPointSpace(motion, PoseTrackKey.From, out from)
+                && climb.TryGetPointSpace(motion, PoseTrackKey.To, out to)
+                && climb.TryGetPointSpace(motion, PoseTrackKey.Arc, out arc);
+
+            if (hasSpaces)
+            {
+                space = new PoseTrackPreviewSpace(from, to, arc);
+
+                return true;
+            }
+
+            space = default;
+
+            return false;
+        }
+
         private static PoseTrackPreviewCycle CycleOf(PoseTrack track, int firstIndex, int secondIndex, float blend, float main, float secondary, float mainPeriod, float secondaryPeriod)
         {
             if (track == null || track.TryGetPhase(firstIndex, out PoseTrackPhase first) == false)
@@ -167,22 +255,97 @@ namespace _Project.Code.Editor.Poses
         private void Build()
         {
             Clear();
+            _play.Prepare();
+            CreateStand();
+            CreateCourse();
+
+            if (HasAnchoredMotion)
+            {
+                RecordClimbClocks();
+                ClearStand();
+                CreateStand();
+            }
+        }
+
+        private void CreateStand()
+        {
+            IWorld world = _play.PreviewWorld ?? _ground;
 
             if (_play is GoblinTrackPlay)
             {
-                _goblin = new GoblinPoseStand(_ground);
+                _goblin = new GoblinPoseStand(world);
                 _root = _goblin.Root.gameObject;
                 _startTick = _goblin.Tick + PoseTrackPlay.SETTLE_TICKS + 1;
             }
             else
             {
-                _player = new HumanoidPoseStand(_ground);
+                _player = new HumanoidPoseStand(world);
                 _player.AssembleBody();
                 _root = _player.Root;
                 _startTick = _player.Tick + PoseTrackPlay.SETTLE_TICKS + 1;
             }
 
             _place(_root);
+        }
+
+        private void CreateCourse()
+        {
+            if (_play.PreviewWorld is not PoseClimbCourse course)
+                return;
+
+            _courseMaterial = new Material(Shader.Find("Universal Render Pipeline/Lit")) { hideFlags = HideFlags.HideAndDontSave };
+            _courseMaterial.color = new Color(0.36f, 0.37f, 0.35f);
+
+            foreach (BoundsInt box in course.Boxes)
+            {
+                GameObject visible = UnityEditor.EditorUtility.CreateGameObjectWithHideFlags("Climb course", HideFlags.HideAndDontSave, typeof(MeshFilter), typeof(MeshRenderer));
+                visible.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+                visible.GetComponent<MeshRenderer>().sharedMaterial = _courseMaterial;
+                visible.transform.SetPositionAndRotation(box.center, Quaternion.identity);
+                visible.transform.localScale = box.size;
+                _courseObjects.Add(visible);
+                _place(visible);
+            }
+        }
+
+        /// <remarks>Кадровые часы читаются с настоящего владельца. Rise, Forward и сглаживание перехода редактор не повторяет.</remarks>
+        private void RecordClimbClocks()
+        {
+            int frames = SETTLE_FRAMES + ShownFrames;
+            ClimbClockWindow current = null;
+
+            for (int frame = 0; frame < frames; frame++)
+            {
+                RunFrame();
+                int shown = frame - SETTLE_FRAMES;
+
+                if (shown < 0)
+                    continue;
+
+                HumanoidPose pose = _player != null ? _player.Pose : _goblin.Pose;
+                CharacterClimbPose climb = pose.ClimbPose;
+                PoseTrackPhase phase = null;
+                bool hasPhase = climb.IsShown && climb.Track != null && climb.Track.TryGetPhase(climb.PhaseIndex, out phase);
+
+                if (hasPhase == false)
+                {
+                    current = null;
+
+                    continue;
+                }
+
+                if (current == null || current.PhaseIndex != climb.PhaseIndex)
+                {
+                    current = new ClimbClockWindow { PhaseIndex = climb.PhaseIndex, StartFrame = shown };
+                    _climbWindows.Add(current);
+                }
+
+                current.EndFrame = shown + 1;
+                current.Times.Add(new PoseTrackPreviewTime(phase, climb.PhaseShare, climb.Clocks));
+            }
+
+            foreach (ClimbClockWindow window in _climbWindows)
+                window.Timeline = window.Times.ToArray();
         }
 
         private void RunFrame()
@@ -197,6 +360,22 @@ namespace _Project.Code.Editor.Poses
 
         /// <remarks>Тело перенесено из сцены стенда, поэтому закрытие её сцены его не удаляет.</remarks>
         private void Clear()
+        {
+            ClearStand();
+            _climbWindows.Clear();
+
+            foreach (GameObject visible in _courseObjects)
+                Object.DestroyImmediate(visible);
+
+            _courseObjects.Clear();
+
+            if (_courseMaterial != null)
+                Object.DestroyImmediate(_courseMaterial);
+
+            _courseMaterial = null;
+        }
+
+        private void ClearStand()
         {
             if (_root != null)
                 Object.DestroyImmediate(_root);

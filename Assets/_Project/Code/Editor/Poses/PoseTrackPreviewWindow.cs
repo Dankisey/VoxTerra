@@ -48,6 +48,7 @@ namespace _Project.Code.Editor.Poses
         private const float MIN_GLIDE_ANGLE = -60f;
         private const float MAX_GLIDE_ANGLE = 60f;
         private const float GLIDE_START_DISTANCE = 6.5f;
+        private const float CLIMB_START_YAW = 20f;
         private const int ATTACK_PREVIEW_TICK = 36;
 
         private static readonly Vector3 KeyLightAngles = new Vector3(40f, 40f, 0f);
@@ -197,8 +198,14 @@ namespace _Project.Code.Editor.Poses
             if (CurrentPlay?.MotionKind == PosePreviewMotionKind.Glide && Mathf.Approximately(_distance, START_DISTANCE))
                 _distance = GLIDE_START_DISTANCE;
 
+            if (CurrentPlay?.MotionKind == PosePreviewMotionKind.Climb && Mathf.Approximately(_yaw, START_YAW))
+                _yaw = CLIMB_START_YAW;
+
             if (CurrentPlay != null && CurrentPlay.MotionKind != PosePreviewMotionKind.None)
+            {
+                SelectPlayablePhase();
                 ShowSelectedPhase();
+            }
         }
 
         private void StartPlay()
@@ -292,6 +299,12 @@ namespace _Project.Code.Editor.Poses
                     _handles.EndDrag();
                     _playIndex = _plays.FindIndex(play => play.Label == labels[chosen]);
                     StartPlay();
+
+                    if (CurrentPlay.MotionKind == PosePreviewMotionKind.Climb)
+                    {
+                        SelectPlayablePhase();
+                        ShowSelectedPhase();
+                    }
                 }
             }
         }
@@ -383,7 +396,7 @@ namespace _Project.Code.Editor.Poses
                     PosePartMotion motion = SelectedMotion();
                     bool hasWeapon = CurrentPlay.HasWeaponPose;
 
-                    if (_panel.Draw(_edit, _phaseIndex, _partIndex, motion, hasWeapon, _runner.IsBow))
+                    if (_panel.Draw(_edit, _phaseIndex, _partIndex, motion, hasWeapon, _runner.IsBow, _runner.HasAnchoredMotion))
                     {
                         _isPlaying = false;
                         RestartIfTrackChanged();
@@ -416,11 +429,21 @@ namespace _Project.Code.Editor.Poses
                 if (cycle.IsActive)
                     EditorGUILayout.LabelField("Tread / stroke blend", cycle.Blend.ToString("0.00"));
             }
-            else
+            else if (play.MotionKind == PosePreviewMotionKind.Glide)
             {
                 _motionPreview.PitchDegrees = EditorGUILayout.Slider("Nose up, degrees", _motionPreview.PitchDegrees, MIN_GLIDE_ANGLE, MAX_GLIDE_ANGLE);
                 _motionPreview.BankDegrees = EditorGUILayout.Slider("Bank right, degrees", _motionPreview.BankDegrees, MIN_GLIDE_ANGLE, MAX_GLIDE_ANGLE);
                 EditorGUILayout.LabelField("Main drives the sway. Secondary stays at its starting phase.", EditorStyles.wordWrappedMiniLabel);
+            }
+            else if (play.ClimbRecording != null)
+            {
+                int tick = Mathf.FloorToInt(_frame / HumanoidPoseStand.FRAMES_PER_TICK);
+                PoseClimbTick observed = play.ClimbRecording.At(tick);
+                EditorGUILayout.LabelField("Simulation mode", observed.Climb.Mode.ToString());
+                EditorGUILayout.LabelField("Transition progress", observed.Climb.TransitionProgress.ToString("0.00"));
+                PoseTrackPreviewTime time = _runner.ShownTime;
+                EditorGUILayout.LabelField("Shown Main / Secondary", time.Clocks.Main.ToString("0.00") + " / " + time.Clocks.Secondary.ToString("0.00"));
+                EditorGUILayout.HelpBox("Movement and contacts come from the game simulation. Choose a course above to preview mantle, overhang up / down, or slipping.", MessageType.None);
             }
 
             if (EditorGUI.EndChangeCheck())
@@ -540,19 +563,24 @@ namespace _Project.Code.Editor.Poses
 
         private bool TryGetSelectedPhase(out PosePhaseMark selected)
         {
+            return CurrentPlay.TryGetTrackPhase(_phaseIndex, out selected);
+        }
+
+        private void SelectPlayablePhase()
+        {
+            if (CurrentPlay.TryGetTrackPhase(_phaseIndex, out PosePhaseMark _))
+                return;
+
             foreach (PosePhaseMark phase in CurrentPlay.Phases)
             {
-                if (CurrentPlay.IsPlayingTrackPhase(_phaseIndex, phase.Phase) == false)
+                if (phase.HasTrackPhase == false || phase.TrackPhaseIndex < 0)
                     continue;
 
-                selected = phase;
+                _phaseIndex = phase.TrackPhaseIndex;
+                _partIndex = 0;
 
-                return true;
+                return;
             }
-
-            selected = default(PosePhaseMark);
-
-            return false;
         }
 
         private void DrawHandles(Rect view)
@@ -568,7 +596,16 @@ namespace _Project.Code.Editor.Poses
             if (isMotionHidden)
                 return;
 
-            PoseTrackPreviewSpace space = _runner.SpaceOf(_track, motion);
+            bool isAnotherTransition = _runner.HasAnchoredMotion
+                && _track.TryGetPhase(_phaseIndex, out PoseTrackPhase selected)
+                && _runner.ShownTime.Phase != selected;
+
+            if (isAnotherTransition)
+                return;
+
+            if (_runner.TryGetSpaceOf(_track, motion, out PoseTrackPreviewSpace space) == false)
+                return;
+
             bool hasWeapon = CurrentPlay.HasWeaponPose && motion.Part == PosePart.WeaponHand;
 
             if (_handles.Draw(view, _preview.camera, _edit, _phaseIndex, _partIndex, motion, space, hasWeapon, _runner.IsBow, cycle))
@@ -647,7 +684,7 @@ namespace _Project.Code.Editor.Poses
                 bool isInPhase = tick >= phase.StartTick && tick < phase.EndTick;
 
                 if (isInPhase)
-                    return play.PhaseNameOf(phase.Phase) + ", tick";
+                    return (phase.Label ?? play.PhaseNameOf(phase.Phase)) + ", tick";
             }
 
             return "Back to stance, tick";
@@ -667,7 +704,7 @@ namespace _Project.Code.Editor.Poses
                 Rect segment = new Rect(start, bar.y, width, bar.height);
 
                 EditorGUI.DrawRect(segment, PhaseColors[index % PhaseColors.Length]);
-                GUI.Label(segment, play.PhaseNameOf(phase.Phase), EditorStyles.miniLabel);
+                GUI.Label(segment, phase.Label ?? play.PhaseNameOf(phase.Phase), EditorStyles.miniLabel);
             }
 
             float cursor = bar.x + bar.width * _frame / Mathf.Max(LastFrame, 1);

@@ -30,18 +30,22 @@ namespace _Project.Code.Editor.Poses
         private bool _showDirection;
         private bool _showPlacement;
 
-        public bool Draw(PoseTrackEdit edit, int phaseIndex, int partIndex, PosePartMotion motion, bool hasWeapon, bool isBow)
+        public bool Draw(PoseTrackEdit edit, int phaseIndex, int partIndex, PosePartMotion motion, bool hasWeapon, bool isBow, bool isAnchoredMotion = false)
         {
             edit.Update();
             SerializedProperty phase = edit.PhaseAt(phaseIndex);
             bool isCycle = phase.FindPropertyRelative("_isCycle").boolValue;
+            bool hasPhaseCurve = isAnchoredMotion == false || HasPhaseCurve(phase);
 
-            if (isCycle == false)
+            if (isCycle == false && hasPhaseCurve)
             {
                 EditorGUILayout.LabelField("Phase motion", EditorStyles.boldLabel);
                 Slider(phase, "_ease", "Ease", MIN_EASE, MAX_EASE);
                 Slider(phase, "_holdShare", "Hold", 0f, MAX_HOLD);
             }
+
+            if (isAnchoredMotion && hasPhaseCurve == false)
+                EditorGUILayout.HelpBox("These parts use their own progress curves. Phase Ease and Hold are not used.", MessageType.None);
 
             if (motion == null)
                 return edit.Apply();
@@ -51,7 +55,8 @@ namespace _Project.Code.Editor.Poses
             bool hasPoint = PoseTrackEdit.HasPoint(part);
             bool isWeaponHand = hasWeapon && part == PosePart.WeaponHand;
             bool isStringHand = isBow && part == PosePart.FreeHand;
-            bool hasTurn = isCycle || motion.Space != PoseSpace.Look;
+            bool hasPlacement = isCycle || isAnchoredMotion;
+            bool hasTurn = hasPlacement || motion.Space != PoseSpace.Look;
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField(isCycle ? "Cycle base" : "Key", EditorStyles.boldLabel);
@@ -65,7 +70,7 @@ namespace _Project.Code.Editor.Poses
             if (hasPoint)
             {
                 bool hasLegUnits = piece.FindPropertyRelative("_pointScale").intValue == (int)PosePointScale.Leg;
-                Field(key, "_point", hasLegUnits && isCycle ? "Point, leg axes" : "Point, meters");
+                Field(key, "_point", hasLegUnits && hasPlacement ? "Point, leg axes" : "Point, meters");
             }
 
             if (isWeaponHand)
@@ -80,7 +85,9 @@ namespace _Project.Code.Editor.Poses
                     Slider(key, "_twistDegrees", "Turn", MIN_TURN, MAX_TURN);
             }
 
-            if (part == PosePart.Torso && isCycle == false)
+            bool hasHeight = part == PosePart.Torso && hasPlacement == false;
+
+            if (hasHeight)
                 Slider(key, "_heightShare", "Height", MIN_HEIGHT, MAX_HEIGHT);
 
             if (hasPoint && isCycle == false)
@@ -92,13 +99,16 @@ namespace _Project.Code.Editor.Poses
                 if (isWeaponHand)
                     Field(piece, "_tipArc", isBow ? "Up arc" : "Tip arc");
 
-                if (PoseTrackEdit.IsFoot(part) || (PoseTrackEdit.IsHand(part) && isStringHand == false))
+                bool hasNativeReach = hasPlacement == false && (PoseTrackEdit.IsFoot(part) || (PoseTrackEdit.IsHand(part) && isStringHand == false));
+
+                if (hasNativeReach)
                     Field(piece, "_hasReachLimit", "Limit reach");
 
-                if (PoseTrackEdit.IsFoot(part))
+                if (PoseTrackEdit.IsFoot(part) && hasPlacement == false)
                     Field(piece, "_keepsWalkerStance", "Walker heading");
 
-                EditorGUILayout.LabelField("Space", motion.Space.ToString());
+                if (hasPlacement == false)
+                    EditorGUILayout.LabelField("Space", motion.Space.ToString());
                 string direction = isWeaponHand
                     ? (isBow ? "Drag an up point to turn the bow." : "Drag a tip to turn the weapon.")
                     : string.Empty;
@@ -113,16 +123,19 @@ namespace _Project.Code.Editor.Poses
 
             bool hasRotation = isWeaponHand == false && isStringHand == false;
 
-            if (isCycle)
+            if (hasPlacement)
             {
-                DrawPlacement(piece, part, hasPoint, hasRotation);
-                _cycles.Draw(piece, hasPoint, hasRotation, hasTurn);
+                if (isAnchoredMotion)
+                    DrawProgress(piece, hasPoint, hasRotation);
+
+                DrawPlacement(piece, part, hasPoint, hasRotation, isAnchoredMotion);
+                _cycles.Draw(piece, hasPoint, hasRotation, hasTurn, isAnchoredMotion);
             }
 
             return edit.Apply();
         }
 
-        private void DrawPlacement(SerializedProperty piece, PosePart part, bool hasPoint, bool hasRotation)
+        private void DrawPlacement(SerializedProperty piece, PosePart part, bool hasPoint, bool hasRotation, bool isAnchoredMotion)
         {
             EditorGUILayout.Space();
             _showPlacement = EditorGUILayout.Foldout(_showPlacement, "Placement", true);
@@ -133,13 +146,30 @@ namespace _Project.Code.Editor.Poses
             if (hasRotation && part != PosePart.Torso)
                 Field(piece, "_leanInputShare", "Dynamic lean share");
 
+            if (part == PosePart.Head && isAnchoredMotion)
+                Field(piece, "_headMode", "Head placement");
+
             if (hasPoint == false)
                 return;
 
             Field(piece, "_anchor", "Anchor");
+
+            if (isAnchoredMotion)
+            {
+                Field(piece, "_hasToAnchor", "Separate To anchor");
+
+                if (piece.FindPropertyRelative("_hasToAnchor").boolValue)
+                    Field(piece, "_toAnchor", "To anchor");
+
+                Field(piece, "_fromFallback", "No From contact");
+
+                if (piece.FindPropertyRelative("_fromFallback").intValue == (int)PosePointFallback.PoseBeneath)
+                    EditorGUILayout.HelpBox("From edits the foothold probe. If it finds no contact, the foot starts from the pose below this layer; the From handle is not that fallback position.", MessageType.None);
+            }
+
             Field(piece, "_pointFrame", "Point axes");
 
-            if (hasRotation && part != PosePart.Hips)
+            if (hasRotation)
                 Field(piece, "_rotationFrame", "Rotation axes");
 
             Field(piece, "_pointScale", "Point units");
@@ -171,6 +201,49 @@ namespace _Project.Code.Editor.Poses
                     EditorGUILayout.HelpBox("Zero reach uses the natural limb length.", MessageType.None);
                 }
             }
+        }
+
+        private static void DrawProgress(SerializedProperty piece, bool hasPoint, bool hasRotation)
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Motion progress", EditorStyles.boldLabel);
+
+            if (hasPoint)
+                DrawProgressOf(piece.FindPropertyRelative("_pointProgress"), "Point");
+
+            if (hasRotation)
+                DrawProgressOf(piece.FindPropertyRelative("_angleProgress"), "Rotation");
+
+            EditorGUILayout.HelpBox("Main and Secondary come from the game owner. Mantle uses actual rise / forward travel; overhangs use the shown transition progress.", MessageType.None);
+        }
+
+        private static void DrawProgressOf(SerializedProperty progress, string label)
+        {
+            EditorGUILayout.LabelField(label, EditorStyles.miniBoldLabel);
+            Field(progress, "_source", "Source");
+            Slider(progress, "_start", "Start", 0f, 1f);
+            Slider(progress, "_end", "End", 0f, 1f);
+            Field(progress, "_curve", "Curve");
+        }
+
+        private static bool HasPhaseCurve(SerializedProperty phase)
+        {
+            SerializedProperty parts = phase.FindPropertyRelative("_parts");
+
+            for (int index = 0; index < parts.arraySize; index++)
+            {
+                SerializedProperty part = parts.GetArrayElementAtIndex(index);
+                PosePart kind = (PosePart)part.FindPropertyRelative("_part").intValue;
+                int pointCurve = part.FindPropertyRelative("_pointProgress").FindPropertyRelative("_curve").intValue;
+                int angleCurve = part.FindPropertyRelative("_angleProgress").FindPropertyRelative("_curve").intValue;
+                bool readsPoint = PoseTrackEdit.HasPoint(kind) && pointCurve == (int)PoseProgressCurve.Phase;
+                bool readsAngle = angleCurve == (int)PoseProgressCurve.Phase;
+
+                if (readsPoint || readsAngle)
+                    return true;
+            }
+
+            return false;
         }
 
         private void DrawWeaponRotation(SerializedProperty key, bool isBow)

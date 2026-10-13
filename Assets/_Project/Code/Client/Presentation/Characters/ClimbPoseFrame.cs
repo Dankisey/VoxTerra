@@ -66,12 +66,6 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary><c>null</c> — ставить на плоскость стены без проверки.</summary>
         public IWorld World { get; }
 
-        /// <summary>Таз без рывка: над ступнями, сдвинут к стене.</summary>
-        public Vector3 HipsAt()
-        {
-            return Root + Vector3.up * Body.HipHeight + Facing * (Settings.HipsToWall * Body.Scale);
-        }
-
         public Vector3 BodyCenterAt(float height)
         {
             float inside = Mathf.Clamp(height, Root.y + BODY_INSIDE_MARGIN, Root.y + Height - BODY_INSIDE_MARGIN);

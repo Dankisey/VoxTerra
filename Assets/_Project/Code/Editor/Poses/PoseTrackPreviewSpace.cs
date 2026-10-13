@@ -10,11 +10,25 @@ namespace _Project.Code.Editor.Poses
         private readonly Matrix4x4 _toWorld;
         private readonly Matrix4x4 _toAuthored;
         private readonly PoseAnchorSpace _anchor;
+        private readonly PoseAnchorSpace _toAnchor;
+        private readonly PoseAnchorSpace _arcAnchor;
         private readonly bool _hasAnchor;
 
         public PoseTrackPreviewSpace(PoseAnchorSpace anchor)
         {
             _anchor = anchor;
+            _toAnchor = anchor;
+            _arcAnchor = anchor;
+            _hasAnchor = true;
+            _toWorld = Matrix4x4.identity;
+            _toAuthored = Matrix4x4.identity;
+        }
+
+        public PoseTrackPreviewSpace(PoseAnchorSpace from, PoseAnchorSpace to, PoseAnchorSpace arc)
+        {
+            _anchor = from;
+            _toAnchor = to;
+            _arcAnchor = arc;
             _hasAnchor = true;
             _toWorld = Matrix4x4.identity;
             _toAuthored = Matrix4x4.identity;
@@ -23,6 +37,8 @@ namespace _Project.Code.Editor.Poses
         public PoseTrackPreviewSpace(PoseSpace space, PosePart part, in HumanoidPoseFrame frame, in PoseTrackAim aim)
         {
             _anchor = default(PoseAnchorSpace);
+            _toAnchor = default;
+            _arcAnchor = default;
             _hasAnchor = false;
             TrackPointFinder points = new TrackPointFinder();
             points.AimAt(aim);
@@ -45,6 +61,11 @@ namespace _Project.Code.Editor.Poses
             return _hasAnchor ? _anchor.PointOf(authored) : _toWorld.MultiplyPoint3x4(authored);
         }
 
+        public Vector3 WorldPoint(Vector3 authored, PoseTrackKey key)
+        {
+            return _hasAnchor ? AnchorOf(key).PointOf(authored) : WorldPoint(authored);
+        }
+
         public Vector3 WorldPoint(in PosePartSample sample)
         {
             return _hasAnchor
@@ -55,6 +76,21 @@ namespace _Project.Code.Editor.Poses
         public Vector3 AuthoredPoint(Vector3 world)
         {
             return _hasAnchor ? _anchor.AuthoredPointOf(world) : _toAuthored.MultiplyPoint3x4(world);
+        }
+
+        public Vector3 AuthoredPoint(Vector3 world, PoseTrackKey key)
+        {
+            return _hasAnchor ? AnchorOf(key).AuthoredPointOf(world) : AuthoredPoint(world);
+        }
+
+        private PoseAnchorSpace AnchorOf(PoseTrackKey key)
+        {
+            return key switch
+            {
+                PoseTrackKey.To => _toAnchor,
+                PoseTrackKey.Arc => _arcAnchor,
+                _ => _anchor
+            };
         }
 
         private static Vector3 PointOf(TrackPointFinder points, PoseSpace space, Vector3 point, float side, in HumanoidPoseFrame frame)

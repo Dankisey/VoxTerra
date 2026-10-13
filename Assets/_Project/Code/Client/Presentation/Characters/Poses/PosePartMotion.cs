@@ -50,6 +50,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [SerializeField] private float _gravityY;
         [SerializeField, Min(0f)] private float _ankleBack;
         [SerializeField, Min(0f)] private float _reachDistance;
+        [SerializeField] private PoseProgress _pointProgress = new PoseProgress();
+        [SerializeField] private PoseProgress _angleProgress = new PoseProgress();
+        [SerializeField] private bool _hasToAnchor;
+        [SerializeField] private PoseAnchor _toAnchor;
+        [SerializeField] private PosePointFallback _fromFallback;
+        [SerializeField] private PoseHeadMode _headMode;
 
         public PosePointCycle[] PointCycles => _pointCycles ?? Array.Empty<PosePointCycle>();
         public PoseAngleCycle[] AngleCycles => _angleCycles ?? Array.Empty<PoseAngleCycle>();
@@ -64,6 +70,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public float GravityY => _gravityY;
         public float AnkleBack => _ankleBack;
         public float ReachDistance => _reachDistance;
+        public PoseProgress PointProgress => _pointProgress;
+        public PoseProgress AngleProgress => _angleProgress;
+        public bool HasToAnchor => _hasToAnchor;
+        public PoseAnchor ToAnchor => _hasToAnchor ? _toAnchor : _anchor;
+        public PosePointFallback FromFallback => _fromFallback;
+        public PoseHeadMode HeadMode => _headMode;
 
         public PosePart Part => _part;
 
@@ -186,6 +198,42 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PosePartMotion WithLeanInput(float share)
         {
             _leanInputShare = share;
+
+            return this;
+        }
+
+        public PosePartMotion WithPointProgress(PoseProgress progress)
+        {
+            _pointProgress = progress;
+
+            return this;
+        }
+
+        public PosePartMotion WithAngleProgress(PoseProgress progress)
+        {
+            _angleProgress = progress;
+
+            return this;
+        }
+
+        public PosePartMotion WithToAnchor(PoseAnchor anchor)
+        {
+            _hasToAnchor = true;
+            _toAnchor = anchor;
+
+            return this;
+        }
+
+        public PosePartMotion WithFromFallback(PosePointFallback fallback)
+        {
+            _fromFallback = fallback;
+
+            return this;
+        }
+
+        public PosePartMotion WithHeadOnly()
+        {
+            _headMode = PoseHeadMode.HeadOnly;
 
             return this;
         }

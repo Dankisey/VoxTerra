@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Shared.World;
 
 namespace _Project.Code.Editor.Poses
 {
@@ -28,7 +29,7 @@ namespace _Project.Code.Editor.Poses
         public int ActionTicks { get; private set; }
 
         /// <summary>Сколько тиков видно на шкале: всё действие и возврат в стойку.</summary>
-        public int ShownTicks => ActionTicks + RELEASE_TICKS;
+        public virtual int ShownTicks => ActionTicks + RELEASE_TICKS;
 
         public bool HasWeaponPose { get; protected set; }
 
@@ -37,6 +38,33 @@ namespace _Project.Code.Editor.Poses
         public virtual PoseMotionPreview PreviewMotion => null;
 
         public virtual float FullSwimSpeed => 0f;
+
+        public virtual IWorld PreviewWorld => null;
+
+        public virtual PoseClimbRecording ClimbRecording => null;
+
+        public virtual void Prepare()
+        {
+        }
+
+        public virtual bool TryGetTrackPhase(int index, out PosePhaseMark selected)
+        {
+            foreach (PosePhaseMark phase in _phases)
+            {
+                bool playsPart = phase.HasTrackPhase ? phase.TrackPhaseIndex == index : IsPlayingTrackPhase(index, phase.Phase);
+
+                if (playsPart)
+                {
+                    selected = phase;
+
+                    return true;
+                }
+            }
+
+            selected = default;
+
+            return false;
+        }
 
         public PoseTrackPlay WithWeaponPose()
         {
@@ -67,6 +95,18 @@ namespace _Project.Code.Editor.Poses
 
             _phases.Add(new PosePhaseMark(phase, ActionTicks, ticks));
             ActionTicks += ticks;
+        }
+
+        protected void SetPhases(IReadOnlyList<PosePhaseMark> phases)
+        {
+            _phases.Clear();
+            ActionTicks = 0;
+
+            foreach (PosePhaseMark phase in phases)
+            {
+                _phases.Add(phase);
+                ActionTicks = System.Math.Max(ActionTicks, phase.EndTick);
+            }
         }
 
         /// <param name="actionTick">Тик от начала действия.</param>

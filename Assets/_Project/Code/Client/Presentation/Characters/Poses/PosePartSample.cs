@@ -21,6 +21,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public readonly float PartWeight;
         public readonly PosePartGeometry Geometry;
         public readonly bool UsesPlacedBase;
+        public readonly float PointShare;
+        public readonly float3 FromPoint;
+        public readonly float3 FromPointContribution;
 
         public PosePartSample(
             PoseSpace space,
@@ -37,7 +40,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             float3 worldLegsAddition = default,
             float partWeight = 1f,
             PosePartGeometry? geometry = null,
-            bool usesPlacedBase = false
+            bool usesPlacedBase = false,
+            float pointShare = 0f,
+            float3 fromPoint = default,
+            float3? fromPointContribution = null
         )
         {
             IsPosed = true;
@@ -56,6 +62,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             PartWeight = partWeight;
             Geometry = geometry ?? PosePartGeometry.Of(motion);
             UsesPlacedBase = usesPlacedBase;
+            PointShare = pointShare;
+            FromPoint = fromPoint;
+            FromPointContribution = fromPointContribution ?? fromPoint * (1f - pointShare);
         }
 
         public PosePartSample WithPartWeight(float partWeight, bool? usesPlacedBase = null)
@@ -63,7 +72,19 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return new PosePartSample(
                 Space, Point, LeanDegrees, TwistDegrees, WeaponDirection, WeaponRollDegrees, HeightShare,
                 HasReachLimit, KeepsWalkerStance, Motion, WorldPointAddition, WorldLegsAddition, partWeight, Geometry,
-                usesPlacedBase ?? UsesPlacedBase
+                usesPlacedBase ?? UsesPlacedBase, PointShare, FromPoint, FromPointContribution
+            );
+        }
+
+        public PosePartSample WithLeanDegrees(float degrees)
+        {
+            if (IsPosed == false)
+                return default;
+
+            return new PosePartSample(
+                Space, Point, degrees, TwistDegrees, WeaponDirection, WeaponRollDegrees, HeightShare,
+                HasReachLimit, KeepsWalkerStance, Motion, WorldPointAddition, WorldLegsAddition, PartWeight, Geometry,
+                UsesPlacedBase, PointShare, FromPoint, FromPointContribution
             );
         }
     }

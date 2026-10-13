@@ -38,13 +38,9 @@ MonoBehaviour:
     _sitDownSeconds: 0.18
     _standUpSeconds: 0.24
   _climbPose:
+    _track: {fileID: 11400000, guid: 948f50e498c3702459c58d370b7a9f2d, type: 2}
     _grabSeconds: 0.08
     _releaseSeconds: 0.15
-    _hipsToWall: 0.15
-    _leanBackDegrees: 5
-    _overhangLeanBackDegrees: 45
-    _slipLeanBackDegrees: 90
-    _headUpDegrees: 35
     _handSide: 0.3
     _handRaise: 0.15
     _footSide: 0.18
@@ -54,10 +50,6 @@ MonoBehaviour:
     _stride: 1
     _plantShare: 0.75
     _surgeHeight: 0.12
-    _mantleHandSide: 0.3
-    _mantleHandOverEdge: 0.1
-    _mantleLeanDegrees: 30
-    _mantleFootOverEdge: 0.25
   _swimPose:
     _track: {fileID: 11400000, guid: 245b3981c9e111645a8608794a678320, type: 2}
     _enterSeconds: 0.2

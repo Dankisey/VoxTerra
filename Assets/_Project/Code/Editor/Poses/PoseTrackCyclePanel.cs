@@ -18,7 +18,7 @@ namespace _Project.Code.Editor.Poses
         private int _angleIndex;
         private bool _isOpen;
 
-        public void Draw(SerializedProperty part, bool hasPoint, bool hasRotation, bool hasTurn)
+        public void Draw(SerializedProperty part, bool hasPoint, bool hasRotation, bool hasTurn, bool isTransition = false)
         {
             SerializedProperty points = part.FindPropertyRelative("_pointCycles");
             SerializedProperty angles = part.FindPropertyRelative("_angleCycles");
@@ -49,7 +49,10 @@ namespace _Project.Code.Editor.Poses
             if (hasRotation)
                 DrawChannels(angles, "Rotation cycles, degrees", false, hasTurn, false, ref _angleIndex);
 
-            EditorGUILayout.HelpBox("Main follows the motion loop. Secondary follows the independent body sway. Phase is measured in turns. Each amplitude multiplies its signed half of the wave.", MessageType.None);
+            string clocks = isTransition
+                ? "Main and Secondary come from the selected transition owner."
+                : "Main follows the motion loop. Secondary follows the independent body sway.";
+            EditorGUILayout.HelpBox(clocks + " Phase is measured in turns. Each amplitude multiplies its signed half of the wave.", MessageType.None);
         }
 
         private static void DrawChannels(SerializedProperty channels, string label, bool isPoint, bool hasTurn, bool hasLegUnits, ref int selected)

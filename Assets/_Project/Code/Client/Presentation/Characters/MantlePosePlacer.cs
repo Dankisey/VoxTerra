@@ -1,74 +1,60 @@
-using _Project.Code.Shared.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <summary>Подтягивание на уступ: кисти на краю, корпус переваливается через него, стопы закидываются наверх.</summary>
+    /// <summary>Якоря уступа и стены для дорожки подтягивания; числа самой позы находятся в дорожке.</summary>
     internal sealed class MantlePosePlacer
     {
-        private const float LEFT = -1f;
-        private const float RIGHT = 1f;
-        private const float LEAD_FOOT_START_RISE_SHARE = 0.6f;
+        private readonly PoseTrackDraft _draft;
+        private readonly PoseTrackAnchorPoints _anchors;
 
-        private readonly ClimbPoseBones _bones;
-        private readonly ClimbLimbPlacement _limbs;
-
-        public MantlePosePlacer(ClimbPoseBones bones, ClimbLimbPlacement limbs)
+        public MantlePosePlacer(PoseTrackDraft draft, PoseTrackAnchorPoints anchors)
         {
-            _bones = bones;
-            _limbs = limbs;
+            _draft = draft;
+            _anchors = anchors;
         }
 
-        public void Place(in ClimbPoseFrame frame)
+        public void FindAnchors(in ClimbPoseFrame frame)
         {
-            CharacterClimbPoseSettings settings = frame.Settings;
-            float scale = frame.Body.Scale;
             Vector3 from = frame.Climb.TransitionFrom;
             Vector3 to = frame.Climb.TransitionTo;
-            float rise = Mathf.InverseLerp(from.y, to.y, frame.Root.y);
-            Vector2 flatFrom = new Vector2(from.x, from.z);
-            Vector2 flatTo = new Vector2(to.x, to.z);
-            Vector2 flatRoot = new Vector2(frame.Root.x, frame.Root.z);
-            float forward = Mathf.InverseLerp(0f, Vector2.Distance(flatFrom, flatTo), Vector2.Distance(flatFrom, flatRoot));
-            float lean = Mathf.Lerp(-settings.LeanBackDegrees, settings.MantleLeanDegrees, Mathf.SmoothStep(0f, 1f, rise));
-
-            _bones.PlaceTorso(frame, lean, Vector3.zero);
-            _bones.TiltHead(frame, settings.HeadUpDegrees * (1f - rise));
-
-            Vector3 wallFaceAtStart = from + frame.Facing * frame.Radius;
-            Vector3 edge = new Vector3(wallFaceAtStart.x, to.y, wallFaceAtStart.z);
-            Vector3 handsOnEdge = edge + frame.Facing * (settings.MantleHandOverEdge * scale);
-            Vector3 leftHand = handsOnEdge + frame.Right * (LEFT * settings.MantleHandSide * scale);
-            Vector3 rightHand = handsOnEdge + frame.Right * (RIGHT * settings.MantleHandSide * scale);
-
-            _limbs.PlaceHand(frame, ClimbPoseBones.LEFT_HAND, CreatureBone.LeftUpperArm, new ClimbHold(leftHand, frame.Facing));
-            _limbs.PlaceHand(frame, ClimbPoseBones.RIGHT_HAND, CreatureBone.RightUpperArm, new ClimbHold(rightHand, frame.Facing));
-
-            float feetHeightOnWall = frame.Root.y - from.y + settings.FootRaise * scale;
-            Vector3 feetOnWall = wallFaceAtStart - frame.Facing * (settings.OffWall * scale) + Vector3.up * feetHeightOnWall;
-            Vector3 feetOnLedge = edge + frame.Facing * (settings.MantleFootOverEdge * scale) + Vector3.up * frame.Body.AnkleHeight;
-            float leadFoot = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LEAD_FOOT_START_RISE_SHARE, 1f, rise));
-            float trailFoot = Mathf.SmoothStep(0f, 1f, forward);
-
-            PlaceFoot(frame, ClimbPoseBones.LEFT_FOOT, LEFT, feetOnWall, feetOnLedge, leadFoot);
-            PlaceFoot(frame, ClimbPoseBones.RIGHT_FOOT, RIGHT, feetOnWall, feetOnLedge, trailFoot);
+            Vector3 wallFace = from + frame.Facing * frame.Radius;
+            Vector3 edge = new Vector3(wallFace.x, to.y, wallFace.z);
+            Vector3 wallFoot = wallFace - frame.Facing * (frame.Settings.OffWall * frame.Body.Scale)
+                + Vector3.up * (frame.Root.y - from.y);
+            Vector3 ledgeFoot = edge + Vector3.up * frame.Body.AnkleHeight;
+            SetAnchors(PosePart.LeftHand, edge, edge, frame.Facing);
+            SetAnchors(PosePart.RightHand, edge, edge, frame.Facing);
+            SetAnchors(PosePart.LeftFoot, wallFoot, ledgeFoot, frame.Facing);
+            SetAnchors(PosePart.RightFoot, wallFoot, ledgeFoot, frame.Facing);
         }
 
-        /// <param name="share">Доля пути стопы со стены на уступ.</param>
-        private void PlaceFoot(in ClimbPoseFrame frame, int index, float side, Vector3 onWall, Vector3 onLedge, float share)
+        public void CheckFootholds(in ClimbPoseFrame frame, PoseTrack track, int phaseIndex)
         {
-            Vector3 sideways = frame.Right * (side * frame.Settings.FootSide * frame.Body.Scale);
-            Vector3 wallFoot = FootholdOrAir(frame, index, onWall + sideways);
-            Vector3 target = Vector3.Lerp(wallFoot, onLedge + sideways, share);
+            if (frame.World == null || track == null || track.TryGetPhase(phaseIndex, out PoseTrackPhase phase) == false)
+                return;
 
-            _limbs.PlaceFoot(frame, index, new ClimbHold(target, frame.Facing));
+            foreach (PosePartMotion motion in phase.Parts)
+            {
+                bool isFoot = motion.Part == PosePart.LeftFoot || motion.Part == PosePart.RightFoot;
+
+                if (isFoot == false || _draft.TryGetPointSpace(motion, PoseTrackKey.From, out PoseAnchorSpace space) == false)
+                    continue;
+
+                Vector3 probe = space.PointOf(motion.From.Point);
+                bool hasFoothold = WallGrip.HasWallBehind(frame.World, probe, frame.Facing);
+
+                if (_anchors.TryGet(motion.Part, PoseTrackKey.From, out PoseAnchorPoint from))
+                    _anchors.Set(motion.Part, PoseTrackKey.From, new PoseAnchorPoint(from.Position, from.ToSurface, hasFoothold));
+            }
         }
 
-        private Vector3 FootholdOrAir(in ClimbPoseFrame frame, int index, Vector3 target)
+        private void SetAnchors(PosePart part, Vector3 from, Vector3 to, Vector3 toSurface)
         {
-            bool hasFoothold = frame.World == null || WallGrip.HasWallBehind(frame.World, target, frame.Facing);
-
-            return hasFoothold ? target : _bones.BeneathPositionOf(index);
+            _anchors.Set(part, PoseTrackKey.From, new PoseAnchorPoint(from, toSurface));
+            _anchors.Set(part, PoseTrackKey.To, new PoseAnchorPoint(to, toSurface));
         }
     }
 }

@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using UnityEngine;
 
@@ -21,12 +21,12 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Короче этого направление не считается: вдоль грани берётся ось вбок.</summary>
         private const float MIN_DIRECTION = 0.0005f;
 
-        private readonly ClimbPoseBones _bones;
+        private readonly PoseTrackDraft _draft;
         private readonly ClimbHoldMemory _memory;
 
-        public ClimbLimbPlacement(ClimbPoseBones bones, ClimbHoldMemory memory)
+        public ClimbLimbPlacement(PoseTrackDraft draft, ClimbHoldMemory memory)
         {
-            _bones = bones;
+            _draft = draft;
             _memory = memory;
         }
 
@@ -67,25 +67,12 @@ namespace _Project.Code.Client.Presentation.Characters
             right = new ClimbHold(right.Point + AlongSurface(apart, right.ToSurface, frame) * push, right.ToSurface);
         }
 
-        /// <remarks>Не достающая до опоры кисть укорачивает ход вдоль грани, а не отлипает от неё (<see cref="WallLimbReach"/>).</remarks>
-        public void PlaceHand(in ClimbPoseFrame frame, int index, CreatureBone shoulderBone, ClimbHold hold)
+        public void ReleaseUnreachableHolds()
         {
-            Transform shoulder = frame.Rig.BoneOf(shoulderBone);
-
-            if (shoulder == null)
-                return;
-
-            PlaceWithinReach(frame, index, hold, shoulder.position, frame.HandReach);
-        }
-
-        public void PlaceFoot(in ClimbPoseFrame frame, int index, ClimbHold hold)
-        {
-            Transform hips = frame.Rig.BoneOf(CreatureBone.Hips);
-
-            if (hips == null)
-                return;
-
-            PlaceWithinReach(frame, index, hold, hips.position, frame.Body.LegReach);
+            ReleaseUnreachableHold(PosePart.LeftHand, ClimbPoseBones.LEFT_HAND);
+            ReleaseUnreachableHold(PosePart.RightHand, ClimbPoseBones.RIGHT_HAND);
+            ReleaseUnreachableHold(PosePart.LeftFoot, ClimbPoseBones.LEFT_FOOT);
+            ReleaseUnreachableHold(PosePart.RightFoot, ClimbPoseBones.RIGHT_FOOT);
         }
 
         private static int LimbOf(int index)
@@ -202,15 +189,13 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Без опоры конечность остаётся в позе под лазанием — в воздухе как в прыжке, — а не тянется в пустоту.</summary>
         private ClimbHold WithoutHold(in ClimbPoseFrame frame, int index)
         {
-            return new ClimbHold(_bones.BeneathPositionOf(index), frame.Facing);
+            return new ClimbHold(_draft.BeneathPointOf(ClimbPoseBones.BoneAt(index)), frame.Facing);
         }
 
-        private void PlaceWithinReach(in ClimbPoseFrame frame, int index, ClimbHold hold, Vector3 joint, float reach)
+        private void ReleaseUnreachableHold(PosePart part, int index)
         {
-            CreatureRigView rig = frame.Rig;
-            Vector3 limited = WallLimbReach.OnWallWithinReach(hold.Point, joint, reach, hold.ToSurface);
-            _memory.ReleaseIfOutOfReach(LimbOf(index), hold.Point, joint, reach, limited);
-            _bones.Place(rig, index, limited, frame.Rotation * rig.RestRotationOf(ClimbPoseBones.BoneAt(index)));
+            if (_draft.TryGetPointTarget(part, out PosePointTarget target))
+                _memory.ReleaseIfOutOfReach(LimbOf(index), target.RequestedPoint, target.Joint, target.Reach, target.LimitedPoint);
         }
     }
 }

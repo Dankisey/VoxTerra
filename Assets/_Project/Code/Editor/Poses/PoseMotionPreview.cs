@@ -7,7 +7,8 @@ namespace _Project.Code.Editor.Poses
     {
         None = 0,
         Swim = 1,
-        Glide = 2
+        Glide = 2,
+        Climb = 3
     }
 
     /// <summary>Условия на стенде: меняют вход настоящего исполнителя, не числа игровой дорожки.</summary>

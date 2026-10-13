@@ -84,6 +84,9 @@ namespace _Project.Code.Editor.Poses
 
                 if (player.Body.GlidePose.Track == track)
                     AddPlayerMotionPlays(plays, player, PosePreviewMotionKind.Glide);
+
+                if (player.Body.ClimbPose.Track == track)
+                    AddPlayerClimbPlays(plays);
             }
 
             bool isGoblinSwimming = goblin != null && goblin.Animation != null && goblin.Animation.Body != null
@@ -91,6 +94,27 @@ namespace _Project.Code.Editor.Poses
 
             if (isGoblinSwimming)
                 plays.Add(new GoblinSwimPlay("Goblin: swimming", _combat, goblin.Animation, _motion));
+
+            bool isGoblinClimbing = goblin != null && goblin.Animation != null && goblin.Animation.Body != null
+                && goblin.Animation.Body.ClimbPose.Track == track;
+
+            if (isGoblinClimbing)
+                plays.Add(new GoblinClimbPlay("Goblin: climbing and mantle"));
+        }
+
+        private void AddPlayerClimbPlays(List<PoseTrackPlay> plays)
+        {
+            foreach (PoseClimbCourseKind kind in System.Enum.GetValues(typeof(PoseClimbCourseKind)))
+            {
+                string label = "Player: " + kind;
+                plays.Add(new PlayerClimbPlay(label, NO_WEAPON, kind));
+
+                foreach (WeaponDefinition weapon in _combat.Definitions.Weapons)
+                {
+                    if (weapon != null)
+                        plays.Add(new PlayerClimbPlay(label, weapon.Id, kind));
+                }
+            }
         }
 
         private void AddPlayerMotionPlays(List<PoseTrackPlay> plays, CharacterAnimationSettings animation, PosePreviewMotionKind kind)

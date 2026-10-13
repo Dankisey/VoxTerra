@@ -106,7 +106,7 @@ MonoBehaviour:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 245b3981c9e111645a8608794a678320
-    m_Address: configs/BodyAnimationSettingsSwim
+    m_Address: Assets/_Project/Settings/Characters/Animation/Tracks/BodyAnimationSettingsSwim.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -441,6 +441,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 948f50e498c3702459c58d370b7a9f2d
+    m_Address: Assets/_Project/Settings/Characters/Animation/Tracks/BodyAnimationSettingsClimb.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 985a87ed5c74cc847824774223056f13
     m_Address: Assets/_Project/Settings/Combat/Statuses/DodgeIframes.asset
     m_ReadOnly: 0
@@ -688,7 +694,7 @@ MonoBehaviour:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e058c76f9a4f61540845ff7f55aa4abb
-    m_Address: configs/BodyAnimationSettingsGlide
+    m_Address: Assets/_Project/Settings/Characters/Animation/Tracks/BodyAnimationSettingsGlide.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

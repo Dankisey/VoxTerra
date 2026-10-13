@@ -9,7 +9,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private PosePartGeometry(
             PoseAnchor anchor, PosePointFrame pointFrame, PosePointFrame rotationFrame, PosePointScale pointScale,
             PoseReachMode reachMode, PosePointPivot pivot, float leanInputShare, Vector3 axisY,
-            float gravityY, float ankleBack, float reachDistance
+            float gravityY, float ankleBack, float reachDistance,
+            PoseAnchor toAnchor, PosePointFallback fromFallback, PoseHeadMode headMode
         )
         {
             Anchor = anchor;
@@ -23,6 +24,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             GravityY = gravityY;
             AnkleBack = ankleBack;
             ReachDistance = reachDistance;
+            ToAnchor = toAnchor;
+            FromFallback = fromFallback;
+            HeadMode = headMode;
         }
 
         public PoseAnchor Anchor { get; }
@@ -36,11 +40,15 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public float GravityY { get; }
         public float AnkleBack { get; }
         public float ReachDistance { get; }
+        public PoseAnchor ToAnchor { get; }
+        public PosePointFallback FromFallback { get; }
+        public PoseHeadMode HeadMode { get; }
 
         public bool CanBlendWith(in PosePartGeometry other)
         {
             return Anchor == other.Anchor && PointFrame == other.PointFrame && RotationFrame == other.RotationFrame
                 && PointScale == other.PointScale && ReachMode == other.ReachMode && Pivot == other.Pivot
+                && ToAnchor == other.ToAnchor && FromFallback == other.FromFallback && HeadMode == other.HeadMode
                 && (ReachDistance > 0f) == (other.ReachDistance > 0f);
         }
 
@@ -51,7 +59,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             return new PosePartGeometry(
                 motion.Anchor, motion.PointFrame, motion.RotationFrame, motion.PointScale, motion.ReachMode,
-                motion.Pivot, motion.LeanInputShare, motion.AxisY, motion.GravityY, motion.AnkleBack, motion.ReachDistance
+                motion.Pivot, motion.LeanInputShare, motion.AxisY, motion.GravityY, motion.AnkleBack, motion.ReachDistance,
+                motion.ToAnchor, motion.FromFallback, motion.HeadMode
             );
         }
 
@@ -69,7 +78,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 Vector3.Lerp(first.AxisY, second.AxisY, share),
                 math.lerp(first.GravityY, second.GravityY, share),
                 math.lerp(first.AnkleBack, second.AnkleBack, share),
-                math.lerp(first.ReachDistance, second.ReachDistance, share)
+                math.lerp(first.ReachDistance, second.ReachDistance, share),
+                first.ToAnchor, first.FromFallback, first.HeadMode
             );
         }
     }

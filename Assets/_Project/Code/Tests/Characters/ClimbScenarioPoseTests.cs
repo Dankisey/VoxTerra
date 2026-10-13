@@ -95,6 +95,8 @@ namespace _Project.Code.Tests.Characters
             _rig.Bind(definition);
             _body = CharacterProportions.Of(_rig, 1f, animation);
             _poseSettings = new CharacterClimbPoseSettings();
+            _poseSettings.WithTrackForAuthoring(animation.Body.ClimbPose.Track);
+            Assert.IsNotNull(_poseSettings.Track);
             _pose = new CharacterClimbPose();
 
             _world = new MovementTestWorld();

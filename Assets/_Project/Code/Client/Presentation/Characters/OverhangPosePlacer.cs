@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using UnityEngine;
@@ -22,39 +23,19 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>С какой доли выхода из-под карниза тело можно подбросить к кромке: раньше голова зашла бы в него.</summary>
         private const float LIFT_START_OUT_SHARE = 0.85f;
 
-        private const float LIP_REACH_SHARE = 0.3f;
         private const float GRIP_ABOVE_LIP_BOTTOM = 0.05f;
 
-        private readonly ClimbPoseBones _bones;
+        private readonly PoseTrackDraft _draft;
+        private readonly PoseTrackAnchorPoints _anchors;
 
-        public OverhangPosePlacer(ClimbPoseBones bones)
+        public OverhangPosePlacer(PoseTrackDraft draft, PoseTrackAnchorPoints anchors)
         {
-            _bones = bones;
-        }
-
-        public static float LeanBackOf(in ClimbPoseFrame frame)
-        {
-            CharacterClimbPoseSettings settings = frame.Settings;
-
-            switch (frame.Climb.Mode)
-            {
-                case ClimbMode.PassingOverhang:
-                    float hang = Mathf.Sin(Mathf.PI * frame.ShownProgress);
-
-                    return Mathf.Lerp(settings.LeanBackDegrees, settings.OverhangLeanBackDegrees, hang);
-
-                case ClimbMode.Slipping:
-                    float slip = Mathf.SmoothStep(0f, 1f, frame.ShownProgress);
-
-                    return Mathf.Lerp(settings.LeanBackDegrees, settings.SlipLeanBackDegrees, slip);
-
-                default:
-                    return settings.LeanBackDegrees;
-            }
+            _draft = draft;
+            _anchors = anchors;
         }
 
         /// <remarks>Под глубоким карнизом коробка симуляции остаётся внизу, и из неё кисти не достали бы до его нижней грани.</remarks>
-        public static float SlipLiftOf(in ClimbPoseFrame frame, float leanBackDegrees)
+        public static float SlipLiftOf(in ClimbPoseFrame frame, float leanBackDegrees, Vector3 hips)
         {
             if (frame.Climb.Mode != ClimbMode.Slipping)
                 return 0f;
@@ -67,19 +48,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float highestTop = Mathf.Max(headTopAboveHips, chestAboveHips);
             float highestHips = lipBottom - SLIP_CEILING_CLEARANCE * body.Scale - highestTop;
 
-            return Mathf.Max(0f, highestHips - frame.HipsAt().y);
-        }
-
-        /// <summary>Насколько кисти перебрались на кромку карниза: за первые доли перелезания.</summary>
-        public static float LipHoldWeightOf(in ClimbPoseFrame frame)
-        {
-            if (frame.Climb.Mode != ClimbMode.PassingOverhang)
-                return NO_WEIGHT;
-
-            bool isGoingUp = frame.Climb.TransitionTo.y >= frame.Climb.TransitionFrom.y;
-            float pastShare = isGoingUp ? frame.ShownProgress : FULL_WEIGHT - frame.ShownProgress;
-
-            return Mathf.SmoothStep(0f, 1f, pastShare / LIP_REACH_SHARE);
+            return Mathf.Max(0f, highestHips - hips.y);
         }
 
         /// <summary>Насколько тело на перелезании через карниз вышло из-под него: 0 — у стены, 1 — перед его гранью.</summary>
@@ -95,16 +64,17 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <remarks>Где кромка, знает сам переход: на передней грани карниза стоит его верхний конец, а нижний упирается макушкой в нижнюю грань.</remarks>
-        public static ClimbHold OnLipEdge(in ClimbPoseFrame frame, float side)
+        public void FindLipAnchors(in ClimbPoseFrame frame)
         {
             CharacterClimbPoseSettings settings = frame.Settings;
             LipEnds(frame.Climb, out Vector3 underLip, out Vector3 onLipFace);
             float lipFace = Vector3.Dot(onLipFace - frame.Root, frame.Facing) + frame.Radius - settings.OffWall * frame.Body.Scale;
             float lipBottom = underLip.y + frame.Height;
-            Vector3 point = frame.Root + frame.Facing * lipFace + frame.Right * (side * settings.HandSide * frame.Body.Scale);
+            Vector3 point = frame.Root + frame.Facing * lipFace;
             point.y = lipBottom + GRIP_ABOVE_LIP_BOTTOM;
-
-            return new ClimbHold(point, frame.Facing);
+            PoseAnchorPoint anchor = new PoseAnchorPoint(point, frame.Facing);
+            _anchors.Set(PosePart.LeftHand, PoseTrackKey.To, anchor);
+            _anchors.Set(PosePart.RightHand, PoseTrackKey.To, anchor);
         }
 
         /// <remarks>
@@ -112,40 +82,41 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Рывок подбрасывает тело к кромке раньше коробки симуляции — ровно настолько, чтобы кисти достали,
         /// и не выше передней грани карниза, куда тело и так придёт.
         /// </remarks>
-        public static float LiftToReach(in ClimbPoseFrame frame, ClimbHold leftHand, ClimbHold rightHand, float lipOutShare)
+        public float LiftToReach(in ClimbPoseFrame frame, float lipOutShare)
         {
             LipEnds(frame.Climb, out _, out Vector3 onLipFace);
             float outOfTheLip = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(LIFT_START_OUT_SHARE, FULL_WEIGHT, lipOutShare));
             float remainingRise = Mathf.Max(0f, onLipFace.y - frame.Root.y) * outOfTheLip;
-            float leftLift = LiftForReach(frame.Rig.BoneOf(CreatureBone.LeftUpperArm), leftHand, frame.HandReach);
-            float rightLift = LiftForReach(frame.Rig.BoneOf(CreatureBone.RightUpperArm), rightHand, frame.HandReach);
+            float leftLift = LiftForReach(PosePart.LeftHand);
+            float rightLift = LiftForReach(PosePart.RightHand);
 
             return Mathf.Min(Mathf.Max(leftLift, rightLift), remainingRise);
         }
 
         /// <remarks>Руки коротки: сильно отогнутое тело держалось бы за воздух.</remarks>
-        public void PlaceTorsoKeepingHands(in ClimbPoseFrame frame, float leanBack, Vector3 surge, ClimbHold leftHand, ClimbHold rightHand)
+        public void PlaceTorsoKeepingHands(float baseLean, Vector3 surge)
         {
-            _bones.PlaceTorso(frame, -leanBack, surge);
+            float lean = _draft.SampleOf(PosePart.Hips).LeanDegrees;
+            _draft.PlaceBody(new PoseBodyCorrection { WorldOffset = surge });
 
-            if (AreHandsWithinReach(frame, leftHand, rightHand))
+            if (AreHandsWithinReach())
                 return;
 
-            float reachable = frame.Settings.LeanBackDegrees;
-            float unreachable = leanBack;
+            float reachable = baseLean;
+            float unreachable = lean;
 
             for (int step = 0; step < LEAN_SEARCH_STEPS; step++)
             {
                 float middle = (reachable + unreachable) * 0.5f;
-                _bones.PlaceTorso(frame, -middle, surge);
+                _draft.PlaceBody(new PoseBodyCorrection { LeanDeltaDegrees = middle - lean, WorldOffset = surge });
 
-                if (AreHandsWithinReach(frame, leftHand, rightHand))
+                if (AreHandsWithinReach())
                     reachable = middle;
                 else
                     unreachable = middle;
             }
 
-            _bones.PlaceTorso(frame, -reachable, surge);
+            _draft.PlaceBody(new PoseBodyCorrection { LeanDeltaDegrees = reachable - lean, WorldOffset = surge });
         }
 
         /// <summary>Под любым потолком тело опускается так, чтобы над поставленной головой оставался зазор.</summary>
@@ -175,26 +146,25 @@ namespace _Project.Code.Client.Presentation.Characters
                 hips.position -= Vector3.up * sink;
         }
 
-        private static bool AreHandsWithinReach(in ClimbPoseFrame frame, ClimbHold leftHand, ClimbHold rightHand)
+        private bool AreHandsWithinReach()
         {
-            CreatureRigView rig = frame.Rig;
-
-            return IsWithinReach(rig.BoneOf(CreatureBone.LeftUpperArm), leftHand, frame.HandReach)
-                && IsWithinReach(rig.BoneOf(CreatureBone.RightUpperArm), rightHand, frame.HandReach);
+            return IsWithinReach(PosePart.LeftHand) && IsWithinReach(PosePart.RightHand);
         }
 
-        private static bool IsWithinReach(Transform joint, ClimbHold hold, float reach)
+        private bool IsWithinReach(PosePart part)
         {
-            return joint == null || Vector3.Distance(joint.position, hold.Point) <= reach + REACH_TOLERANCE;
+            return _draft.TryGetPointTarget(part, out PosePointTarget target) == false
+                || Vector3.Distance(target.Joint, target.RequestedPoint) <= target.Reach + REACH_TOLERANCE;
         }
 
         /// <summary>Насколько поднять сустав, чтобы конечность достала опору; сбоку недостающее подъёмом не добрать.</summary>
-        private static float LiftForReach(Transform joint, ClimbHold hold, float reach)
+        private float LiftForReach(PosePart part)
         {
-            if (joint == null)
+            if (_draft.TryGetPointTarget(part, out PosePointTarget target) == false)
                 return 0f;
 
-            Vector3 offset = hold.Point - joint.position;
+            float reach = target.Reach;
+            Vector3 offset = target.RequestedPoint - target.Joint;
             float horizontal = new Vector2(offset.x, offset.z).magnitude;
 
             if (horizontal >= reach)

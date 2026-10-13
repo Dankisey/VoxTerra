@@ -67,6 +67,14 @@ namespace _Project.Code.Editor.Poses
 
         public PosePartSample SampleAt(PosePart part, PoseTrackPhase phase, in PoseTrackPreviewCycle cycle, float share)
         {
+            if (cycle.HasTimeline)
+            {
+                PoseTrackPreviewTime time = cycle.TimeAt(share);
+                PoseTrackSampler.Sample(time.Phase, time.PhaseShare, time.Clocks, _first);
+
+                return _first[(int)part];
+            }
+
             if (cycle.IsActive == false)
             {
                 PoseTrackSampler.Sample(phase, share, _first);

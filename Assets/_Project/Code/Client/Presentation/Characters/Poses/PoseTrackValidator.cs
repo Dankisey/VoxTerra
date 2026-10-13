@@ -83,6 +83,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                     problems.Add($"{where}: only a foot can keep the walker stance, not {motion.Part}");
 
                 AddCycleProblems(motion, where, problems);
+                AddProgressProblems(motion.PointProgress, where + ": point of " + motion.Part, problems);
+                AddProgressProblems(motion.AngleProgress, where + ": angles of " + motion.Part, problems);
 
                 hasHandBySide |= motion.Part == PosePart.LeftHand || motion.Part == PosePart.RightHand;
                 hasHandByRole |= motion.Part == PosePart.WeaponHand || motion.Part == PosePart.FreeHand;
@@ -120,6 +122,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 && Enum.IsDefined(typeof(PosePointScale), motion.PointScale)
                 && Enum.IsDefined(typeof(PoseReachMode), motion.ReachMode)
                 && Enum.IsDefined(typeof(PosePointPivot), motion.Pivot)
+                && Enum.IsDefined(typeof(PoseAnchor), motion.ToAnchor)
+                && Enum.IsDefined(typeof(PosePointFallback), motion.FromFallback)
+                && Enum.IsDefined(typeof(PoseHeadMode), motion.HeadMode)
                 && math.isfinite(motion.LeanInputShare) && math.all(math.isfinite((float3)motion.AxisY))
                 && math.isfinite(motion.GravityY) && math.isfinite(motion.ReachDistance) && motion.ReachDistance >= 0f
                 && math.isfinite(motion.AnkleBack) && motion.AnkleBack >= 0f;
@@ -129,6 +134,19 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             if (motion.PointScale == PosePointScale.Leg && math.lengthsq((float3)motion.AxisY) == 0f && motion.GravityY == 0f)
                 problems.Add(where + ": " + motion.Part + " has no leg point frame axis");
+        }
+
+        private static void AddProgressProblems(PoseProgress progress, string where, List<string> problems)
+        {
+            if (progress == null)
+                return;
+
+            bool valid = Enum.IsDefined(typeof(PoseProgressSource), progress.Source)
+                && Enum.IsDefined(typeof(PoseProgressCurve), progress.Curve)
+                && math.isfinite(progress.Start) && math.isfinite(progress.End) && progress.End > progress.Start;
+
+            if (valid == false)
+                problems.Add(where + " has an invalid progress source or range");
         }
 
         private static bool IsClockValid(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset)

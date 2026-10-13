@@ -32,12 +32,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             if (phase == null)
                 return;
 
-            float share = phase.IsCycle ? 0f : MotionCurve.Eased(MotionCurve.MovingShare(phaseShare, phase.HoldShare), phase.Ease);
-
             foreach (PosePartMotion motion in phase.Parts)
             {
                 if (motion != null)
-                    samples[(int)motion.Part] = SampleOf(motion, share, clocks, phase.IsCycle);
+                    samples[(int)motion.Part] = SampleOf(motion, phase, phaseShare, clocks);
             }
         }
 
@@ -87,7 +85,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                     math.lerp(from.WorldPointAddition, to.WorldPointAddition, blend),
                     math.lerp(from.WorldLegsAddition, to.WorldLegsAddition, blend),
                     math.lerp(from.PartWeight, to.PartWeight, blend),
-                    PosePartGeometry.Blend(from.Geometry, to.Geometry, blend)
+                    PosePartGeometry.Blend(from.Geometry, to.Geometry, blend),
+                    pointShare: math.lerp(from.PointShare, to.PointShare, blend),
+                    fromPoint: math.lerp(from.FromPoint, to.FromPoint, blend),
+                    fromPointContribution: math.lerp(from.FromPointContribution, to.FromPointContribution, blend)
                 );
             }
         }
@@ -99,13 +100,37 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return wave == PoseCycleWave.Cosine ? math.cos(angle) : math.sin(angle);
         }
 
-        private static PosePartSample SampleOf(PosePartMotion motion, float share, in PoseCycleTime clocks, bool isCycle)
+        public static float ProgressOf(PoseProgress progress, PoseTrackPhase phase, float phaseShare, in PoseCycleTime clocks)
+        {
+            float source = progress?.Source switch
+            {
+                PoseProgressSource.Main => clocks.Main,
+                PoseProgressSource.Secondary => clocks.Secondary,
+                _ => phaseShare
+            };
+            float start = progress?.Start ?? 0f;
+            float end = progress?.End ?? 1f;
+            float range = end - start;
+            float share = range > 0f ? math.saturate((source - start) / range) : 0f;
+            PoseProgressCurve curve = progress?.Curve ?? PoseProgressCurve.Phase;
+
+            return curve switch
+            {
+                PoseProgressCurve.Linear => share,
+                PoseProgressCurve.SmoothStep => share * share * (3f - 2f * share),
+                _ => MotionCurve.Eased(MotionCurve.MovingShare(share, phase.HoldShare), phase.Ease)
+            };
+        }
+
+        private static PosePartSample SampleOf(PosePartMotion motion, PoseTrackPhase phase, float phaseShare, in PoseCycleTime clocks)
         {
             PosePartKey from = motion.From;
             PosePartKey to = motion.To;
-            float3 point = isCycle ? (float3)from.Point : MotionCurve.Arc(from.Point, to.Point, motion.Arc, share);
-            float lean = isCycle ? from.LeanDegrees : math.lerp(from.LeanDegrees, to.LeanDegrees, share);
-            float twist = isCycle ? from.TwistDegrees : math.lerp(from.TwistDegrees, to.TwistDegrees, share);
+            float pointShare = phase.IsCycle ? 0f : ProgressOf(motion.PointProgress, phase, phaseShare, clocks);
+            float angleShare = phase.IsCycle ? 0f : ProgressOf(motion.AngleProgress, phase, phaseShare, clocks);
+            float3 point = phase.IsCycle ? (float3)from.Point : MotionCurve.Arc(from.Point, to.Point, motion.Arc, pointShare);
+            float lean = phase.IsCycle ? from.LeanDegrees : math.lerp(from.LeanDegrees, to.LeanDegrees, angleShare);
+            float twist = phase.IsCycle ? from.TwistDegrees : math.lerp(from.TwistDegrees, to.TwistDegrees, angleShare);
             float3 worldPoint = float3.zero;
             float3 worldLegs = float3.zero;
 
@@ -144,14 +169,16 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 point,
                 lean,
                 twist,
-                isCycle ? (float3)from.WeaponDirection : WeaponDirectionOf(motion, point, share),
-                math.lerp(from.WeaponRollDegrees, to.WeaponRollDegrees, share),
-                math.lerp(from.HeightShare, to.HeightShare, share),
+                phase.IsCycle ? (float3)from.WeaponDirection : WeaponDirectionOf(motion, point, pointShare),
+                math.lerp(from.WeaponRollDegrees, to.WeaponRollDegrees, angleShare),
+                math.lerp(from.HeightShare, to.HeightShare, pointShare),
                 motion.HasReachLimit,
                 motion.KeepsWalkerStance,
                 motion,
                 worldPoint,
-                worldLegs
+                worldLegs,
+                pointShare: pointShare,
+                fromPoint: from.Point
             );
         }
 

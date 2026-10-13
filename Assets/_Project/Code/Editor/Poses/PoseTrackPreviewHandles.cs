@@ -37,6 +37,7 @@ namespace _Project.Code.Editor.Poses
         private Plane _plane;
         private Vector3 _grabOffset;
         private PoseTrackPreviewSpace _dragSpace;
+        private PoseTrackKey _dragKey;
         private int _phase;
         private int _part;
 
@@ -97,7 +98,7 @@ namespace _Project.Code.Editor.Poses
                 Ray ray = RayOf(view, camera, input.mousePosition);
 
                 if (_plane.Raycast(ray, out float distance))
-                    WritePoint(edit, motion, _dragSpace.AuthoredPoint(ray.GetPoint(distance) + _grabOffset));
+                    WritePoint(edit, motion, _dragSpace.AuthoredPoint(ray.GetPoint(distance) + _grabOffset, _dragKey));
 
                 input.Use();
 
@@ -156,7 +157,7 @@ namespace _Project.Code.Editor.Poses
 
             for (int index = 0; index < _points.Count; index++)
             {
-                Vector3 world = space.WorldPoint(_points[index].Authored);
+                Vector3 world = space.WorldPoint(_points[index].Authored, KeyOf(_points[index].Id));
                 Vector3 viewport = camera.WorldToViewportPoint(world);
 
                 if (viewport.z <= 0f)
@@ -178,7 +179,8 @@ namespace _Project.Code.Editor.Poses
             _phase = phase;
             _part = part;
             _dragSpace = space;
-            Vector3 point = space.WorldPoint(_points[picked].Authored);
+            _dragKey = KeyOf(_points[picked].Id);
+            Vector3 point = space.WorldPoint(_points[picked].Authored, _dragKey);
             _plane = new Plane(camera.transform.forward, point);
             Ray ray = RayOf(view, camera, input.mousePosition);
             _plane.Raycast(ray, out float hit);
@@ -239,11 +241,11 @@ namespace _Project.Code.Editor.Poses
             _curve.Draw(view, camera, motion.Part, phase, space, cycle, hasWeapon);
 
             if (cycle.IsActive)
-                GUI.Label(new Rect(view.x + PICK_RADIUS, view.y + PICK_RADIUS, view.width, LABEL_HEIGHT), "Cycle target path", EditorStyles.whiteMiniLabel);
+                GUI.Label(new Rect(view.x + PICK_RADIUS, view.y + PICK_RADIUS, view.width, LABEL_HEIGHT), cycle.HasTimeline ? "Transition target path · current anchors" : "Cycle target path", EditorStyles.whiteMiniLabel);
 
             foreach (HandlePoint handle in _points)
             {
-                Vector3 viewport = camera.WorldToViewportPoint(space.WorldPoint(handle.Authored));
+                Vector3 viewport = camera.WorldToViewportPoint(space.WorldPoint(handle.Authored, KeyOf(handle.Id)));
                 Vector2 point = GuiPoint(view, viewport);
 
                 if (viewport.z <= 0f || view.Contains(point) == false)
@@ -254,6 +256,16 @@ namespace _Project.Code.Editor.Poses
             }
 
             Handles.EndGUI();
+        }
+
+        private static PoseTrackKey KeyOf(int handle)
+        {
+            return handle switch
+            {
+                TO_HANDLE or TO_WEAPON_HANDLE => PoseTrackKey.To,
+                ARC_HANDLE or WEAPON_ARC_HANDLE => PoseTrackKey.Arc,
+                _ => PoseTrackKey.From
+            };
         }
 
         private static Vector2 GuiPoint(Rect view, Vector3 viewport)
