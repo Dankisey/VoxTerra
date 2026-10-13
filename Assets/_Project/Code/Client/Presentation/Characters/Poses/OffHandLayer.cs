@@ -9,7 +9,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     /// Пока вторую кисть ведёт дорожка удара, хват и ножны ей уступают: иначе жест двумя руками — с одной рукой
     /// у бедра. Хват читается с уже поставленного оружия, поэтому кисть с оружием сборщик ставит раньше.
     /// </remarks>
-    public sealed class OffHandLayer : IHumanoidPoseLayer
+    public sealed class OffHandLayer : IPoseLayer
     {
         private readonly HumanoidPose _pose;
         private readonly StrikeLayer _strike;
@@ -29,7 +29,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Rest = 2
         }
 
-        public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.OffHand;
+        public PoseLayerKind Kind => PoseLayerKind.OffHand;
 
         /// <remarks>Идёт после выбора ведущей кисти удара: свободна та, что не занята позой.</remarks>
         public void ChooseHold(in HumanoidActionInput action)
@@ -45,7 +45,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <remarks>Вторую кисть удара ставит слой удара: здесь для неё целей нет.</remarks>
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
 
@@ -59,7 +59,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             };
         }
 
-        private bool TryGetGripTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        private bool TryGetGripTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
             bool hasGrip = _pose.TryGetOffHandGrip(out WeaponGrip grip);
@@ -73,7 +73,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <remarks>Точка в осях персонажа: тело едет и вертится, а кисть обязана оставаться на ножнах.</remarks>
-        private bool TryGetRestTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        private bool TryGetRestTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
             bool hasRest = _pose.TryGetOffHandRest(out Vector3 local, out CreatureBone restBone);

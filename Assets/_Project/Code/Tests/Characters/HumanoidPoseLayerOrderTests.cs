@@ -27,7 +27,7 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void RepeatedLayer_MakesTheOrderIncomplete()
         {
-            HumanoidPoseLayerKind[] order = CharacterAnimationSettings.DefaultLayerOrder();
+            PoseLayerKind[] order = CharacterAnimationSettings.DefaultLayerOrder();
             order[order.Length - 1] = order[0];
 
             Assert.That(CharacterAnimationSettings.IsCompleteLayerOrder(order), Is.False);
@@ -36,9 +36,27 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void MissingLayer_MakesTheOrderIncomplete()
         {
-            HumanoidPoseLayerKind[] order = { HumanoidPoseLayerKind.Stepper, HumanoidPoseLayerKind.BodyMotion };
+            PoseLayerKind[] order = { PoseLayerKind.Stepper, PoseLayerKind.BodyMotion };
 
             Assert.That(CharacterAnimationSettings.IsCompleteLayerOrder(order), Is.False);
+        }
+
+        [Test]
+        public void OwnerOrder_RequiresOnlyItsLayersRatherThanEveryKnownKind()
+        {
+            PoseLayerKind[] required = { PoseLayerKind.BodyMotion, PoseLayerKind.Stepper, PoseLayerKind.Tail };
+            PoseLayerKind[] order = { PoseLayerKind.Tail, PoseLayerKind.BodyMotion, PoseLayerKind.Stepper };
+
+            Assert.That(GenericPoseLayerOrder.IsComplete(order, required), Is.True);
+        }
+
+        [Test]
+        public void ForeignLayer_CannotReplaceARequiredLayerOfTheSameCount()
+        {
+            PoseLayerKind[] required = { PoseLayerKind.BodyMotion, PoseLayerKind.Stepper, PoseLayerKind.Tail };
+            PoseLayerKind[] order = { PoseLayerKind.BodyMotion, PoseLayerKind.Stepper, PoseLayerKind.Idle };
+
+            Assert.That(GenericPoseLayerOrder.IsComplete(order, required), Is.False);
         }
     }
 }

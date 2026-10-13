@@ -91,7 +91,7 @@ namespace _Project.Code.Editor.Poses
 
         public HumanoidPose Pose => _pose;
 
-        public HumanoidPoseFrame PreviewFrame => new HumanoidPoseFrame(
+        public PoseFrame PreviewFrame => new PoseFrame(
             _input,
             _rig,
             CharacterProportions.Of(_rig, _rig.transform.lossyScale.y, _animation),
@@ -137,7 +137,7 @@ namespace _Project.Code.Editor.Poses
             }
 
             float alpha = frameInTick / (float)FRAMES_PER_TICK;
-            _input.Clock = new HumanoidPoseClock(_tick, alpha, FRAME_SECONDS, _now);
+            _input.Clock = new PoseClock(_tick, alpha, FRAME_SECONDS, _now);
             _driver.Drive(_pose, _input);
             _body?.FitTorso();
 

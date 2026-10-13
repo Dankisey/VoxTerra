@@ -95,6 +95,12 @@ Getting control 0 / NullReference через SearchTextField: инспектор
 
 Без фокуса Unity eval и play mode видят разные буферы устройства. True у Keyboard.current в eval не доказывает живой ввод. Проверяй IInputSource.ReadCommand edit-mode тестом, сеть — серверной сущностью; реальный ввод в двух окнах проверяет пользователь.
 
+## Восстановление target сцены после PreviewScene обрушило следующий запуск тестов
+
+2026-10-13: `GetTargetSceneForNewGameObjects` после `ClearTargetSceneForNewGameObjects` возвращает активную сцену, а не пустой Scene. Восстановление этого fallback через `SetTargetSceneForNewGameObjects(previous)` закрепило временную сцену TestRunner; после её закрытия следующий прогон упал до тестов в `UnityScene::AddRootToScene` → `CreateBootstrapSceneTask.NewScene`.
+
+В `finally` очищай target, если прежняя цель была активной сценой; восстанавливай лишь другую действительную загруженную цель вложенного scope. Объекты по-прежнему создаются сразу в PreviewScene. Проверка — смена активной пустой сцены после scope и повторный запуск тестов. Внутри TestRunner нельзя создать Additive-сцену при несохранённой Untitled, а PreviewScene нельзя сделать активной; проверку переключения выполняй отдельно, без сохранения сцены тестов.
+
 ## Test_status показал 0 тестов после полного прогона
 
 2026-10-07: `run_tests` без `--mode` выполнил EditMode (Console: Run finished 1761/1761), затем запустил пустой PlayMode; test_status вернул completed с total 0. Запускай `run_tests --mode EditMode`; результат прошлого набора есть в Console и `%USERPROFILE%/AppData/LocalLow/DefaultCompany/CubePG/TestResults.xml`.

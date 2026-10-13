@@ -331,7 +331,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return false;
             }
 
-            HumanoidPoseFrame frame = _context.Frame;
+            PoseFrame frame = _context.Frame;
             CreatureRigView rig = frame.Rig;
             Transform transform = rig.BoneOf(bone);
 

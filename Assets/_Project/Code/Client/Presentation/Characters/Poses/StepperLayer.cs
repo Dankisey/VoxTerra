@@ -6,7 +6,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     /// <summary>Стопы там, где их держит шагатель; в рывке задняя отстаёт.</summary>
     /// <remarks>Курс стопы — от шагателя, а не от корпуса: опорная стопа держит курс, с которым встала, иначе выглядит приклеенной.</remarks>
-    public sealed class StepperLayer : IHumanoidPoseLayer
+    public sealed class StepperLayer : IPoseLayer
     {
         private readonly FootPlacement _feet;
         private readonly CharacterAnimationSettings _settings;
@@ -17,7 +17,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _settings = settings;
         }
 
-        public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.Stepper;
+        public PoseLayerKind Kind => PoseLayerKind.Stepper;
 
         /// <param name="rotation">Поворот тела с доворотом в стойку лучника: стопы считаются в нём.</param>
         public void Advance(in HumanoidPoseInput input, float3 root, quaternion rotation, in CharacterProportions body, IWorld world)
@@ -34,7 +34,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _feet.Update(root, rotation, body, input.IsGrounded, deltaTime, world, _settings);
         }
 
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             return _feet.TryGetTarget(bone, frame, out target);
         }

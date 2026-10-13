@@ -77,14 +77,14 @@ namespace _Project.Code.Client.Presentation.Characters
             _bobPhase = (_bobPhase + seconds / SecondaryPeriodSeconds) % 1f;
         }
 
-        public void PlaceOver(in HumanoidPoseFrame frame)
+        public void PlaceOver(in PoseFrame frame)
         {
             PlaceTrack(frame, frame.Settings.Body.SwimPose);
         }
 
         public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterSwimPoseSettings settings)
         {
-            HumanoidPoseFrame frame = new HumanoidPoseFrame(default, rig, body, 0f, 0f, 0f, null, null);
+            PoseFrame frame = new PoseFrame(default, rig, body, 0f, 0f, 0f, null, null);
             PlaceTrack(frame, settings);
         }
 
@@ -106,7 +106,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _hasLastRoot = false;
         }
 
-        private void PlaceTrack(in HumanoidPoseFrame frame, CharacterSwimPoseSettings settings)
+        private void PlaceTrack(in PoseFrame frame, CharacterSwimPoseSettings settings)
         {
             PoseTrackDraftContext context = new PoseTrackDraftContext
             {

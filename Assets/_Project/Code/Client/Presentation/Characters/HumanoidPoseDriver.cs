@@ -19,7 +19,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private readonly IWorld _world;
         private readonly CharacterAnimationSettings _settings;
-        private readonly HumanoidPoseComposer _composer = new HumanoidPoseComposer();
+        private readonly PoseComposer _composer = new PoseComposer();
 
         public HumanoidPoseDriver(IWorld world, CharacterAnimationSettings settings)
         {
@@ -33,7 +33,7 @@ namespace _Project.Code.Client.Presentation.Characters
             pose.SmoothRig(input);
 
             CreatureRigView rig = pose.Rig;
-            HumanoidPoseClock clock = input.Clock;
+            PoseClock clock = input.Clock;
             float deltaTime = clock.DeltaTime;
 
             if (input.IsDead)
@@ -92,7 +92,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 pose.HeadStagger.Advance(input.IsStaggered, deltaTime, _settings.Body.HeadStagger);
 
             float headPitchOffset = strike.HasStrike ? strike.HeadPitch : bow.HeadPitch;
-            HumanoidPoseFrame frame = new HumanoidPoseFrame(input, rig, body, stanceYaw, headPitchOffset, headBaseYaw, _world, _settings, pose.Body.DodgePoseShare);
+            PoseFrame frame = new PoseFrame(input, rig, body, stanceYaw, headPitchOffset, headBaseYaw, _world, _settings, pose.Body.DodgePoseShare);
 
             _composer.Compose(pose.Layers, frame, pose.FirstHand);
             bow.FitStringToHand(rig);

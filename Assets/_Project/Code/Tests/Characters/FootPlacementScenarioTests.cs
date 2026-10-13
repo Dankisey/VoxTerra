@@ -252,11 +252,11 @@ namespace _Project.Code.Tests.Characters
             float3 root = StartRoot();
             EnterMode(mode, root);
             CreatureRigView rig = CreateRig(root);
-            HumanoidPoseFrame frame = FrameAt(rig, root);
-            IHumanoidPoseLayer facade = _feet;
-            IHumanoidPoseLayer adapter = new StepperLayer(_feet, _settings);
+            PoseFrame frame = FrameAt(rig, root);
+            IPoseLayer facade = _feet;
+            IPoseLayer adapter = new StepperLayer(_feet, _settings);
 
-            Assert.AreEqual(HumanoidPoseLayerKind.Stepper, facade.Kind);
+            Assert.AreEqual(PoseLayerKind.Stepper, facade.Kind);
             Assert.AreEqual(facade.Kind, adapter.Kind);
 
             foreach (CreatureBone bone in Enum.GetValues(typeof(CreatureBone)))
@@ -293,7 +293,7 @@ namespace _Project.Code.Tests.Characters
                 _feet.Update(root, rotation, _body, isAirborne == false, FRAME_SECONDS, _world, _settings);
                 withoutQueries.Update(root, rotation, _body, isAirborne == false, FRAME_SECONDS, _world, _settings);
                 rig.transform.SetPositionAndRotation(root, rotation);
-                HumanoidPoseFrame poseFrame = FrameAt(rig, root);
+                PoseFrame poseFrame = FrameAt(rig, root);
 
                 foreach (CreatureBone bone in _footBones)
                 {
@@ -328,9 +328,9 @@ namespace _Project.Code.Tests.Characters
             float3 root = StartRoot();
             Update(_feet, root, true);
             CreatureRigView rig = CreateRig(root);
-            IHumanoidPoseLayer layer = useStepper ? new StepperLayer(_feet, _settings) : _feet;
-            HumanoidPoseFrame ordinary = FrameAt(rig, root);
-            HumanoidPoseFrame dodging = FrameAt(rig, root, BoneTarget.FULL_WEIGHT);
+            IPoseLayer layer = useStepper ? new StepperLayer(_feet, _settings) : _feet;
+            PoseFrame ordinary = FrameAt(rig, root);
+            PoseFrame dodging = FrameAt(rig, root, BoneTarget.FULL_WEIGHT);
             Assert.IsTrue(layer.TryGetTarget(CreatureBone.LeftFoot, ordinary, out BoneTarget before));
             Assert.IsTrue(layer.TryGetTarget(CreatureBone.LeftFoot, dodging, out BoneTarget during));
             Assert.IsTrue(layer.TryGetTarget(CreatureBone.LeftFoot, ordinary, out BoneTarget after));
@@ -349,14 +349,14 @@ namespace _Project.Code.Tests.Characters
             float3 root = StartRoot();
             Update(_feet, root, true);
             CreatureRigView rig = CreateRig(root);
-            IHumanoidPoseLayer layer = useStepper ? new StepperLayer(_feet, _settings) : _feet;
-            HumanoidPoseFrame frame = FrameAt(rig, root);
+            IPoseLayer layer = useStepper ? new StepperLayer(_feet, _settings) : _feet;
+            PoseFrame frame = FrameAt(rig, root);
             Assert.IsTrue(layer.TryGetTarget(CreatureBone.LeftFoot, frame, out BoneTarget before));
             rig.transform.rotation = Quaternion.Euler(0f, PARENT_TURN_DEGREES, 0f);
             Transform foot = rig.BoneOf(CreatureBone.LeftFoot);
             foot.parent.localRotation *= Quaternion.Euler(REST_TURN_DEGREES, 0f, 0f);
             Vector3 movedByParent = foot.position;
-            HumanoidPoseFrame rotated = FrameAt(rig, root);
+            PoseFrame rotated = FrameAt(rig, root);
 
             Assert.IsTrue(layer.TryGetTarget(CreatureBone.LeftFoot, rotated, out BoneTarget after));
 
@@ -376,8 +376,8 @@ namespace _Project.Code.Tests.Characters
             Transform foot = secondRig.BoneOf(CreatureBone.LeftFoot);
             foot.localRotation *= Quaternion.Euler(0f, REST_TURN_DEGREES, 0f);
             secondRig.Bind(secondRig.Definition);
-            HumanoidPoseFrame firstFrame = FrameAt(firstRig, root);
-            HumanoidPoseFrame secondFrame = FrameAt(secondRig, root);
+            PoseFrame firstFrame = FrameAt(firstRig, root);
+            PoseFrame secondFrame = FrameAt(secondRig, root);
 
             Assert.IsTrue(_feet.TryGetTarget(CreatureBone.LeftFoot, firstFrame, out BoneTarget first));
             Assert.IsTrue(_feet.TryGetTarget(CreatureBone.LeftFoot, secondFrame, out BoneTarget second));
@@ -451,18 +451,18 @@ namespace _Project.Code.Tests.Characters
             return rig;
         }
 
-        private HumanoidPoseFrame FrameAt(CreatureRigView rig, float3 root, float dodgeShare = 0f)
+        private PoseFrame FrameAt(CreatureRigView rig, float3 root, float dodgeShare = 0f)
         {
             HumanoidPoseInput input = InputAt(root, true);
 
-            return new HumanoidPoseFrame(input, rig, _body, 0f, 0f, 0f, _world, _settings, dodgeShare);
+            return new PoseFrame(input, rig, _body, 0f, 0f, 0f, _world, _settings, dodgeShare);
         }
 
         private HumanoidPoseInput InputAt(float3 root, bool isGrounded)
         {
             return new HumanoidPoseInput
             {
-                Clock = new HumanoidPoseClock(0, 0f, FRAME_SECONDS, 0f),
+                Clock = new PoseClock(0, 0f, FRAME_SECONDS, 0f),
                 RootPosition = root,
                 RootRotation = Quaternion.identity,
                 IsGrounded = isGrounded

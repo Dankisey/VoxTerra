@@ -1,4 +1,5 @@
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.World;
@@ -34,6 +35,28 @@ namespace _Project.Code.Client.Presentation.Creatures
             bool isSwimming = false
         )
         {
+            PoseClock clock = new PoseClock(0u, 0f, deltaTime, Time.unscaledTime);
+            Pose(body, isGrounded, clock, world, isStaggered, headSettings, isSwimming);
+        }
+
+        public static void Pose(
+            CreatureBody body,
+            bool isGrounded,
+            in PoseClock clock,
+            IWorld world,
+            bool isStaggered = false,
+            StaggerHeadSettings headSettings = null,
+            bool isSwimming = false
+        )
+        {
+            if (body.HasWings == false)
+            {
+                body.Pose.Drive(isGrounded, clock, world, isStaggered, headSettings, isSwimming);
+
+                return;
+            }
+
+            float deltaTime = clock.DeltaTime;
             Transform root = body.Rig.transform;
 
             // Плывущий не стоит: шагатель не ищет дна, а таз и лапы ведёт слой плавания.

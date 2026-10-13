@@ -8,7 +8,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     /// Кости ставит общий слой дорожки; здесь — какая фаза и с каким весом, и какой кистью бить. Вторая стопа
     /// держит вес и остаётся у шагателя.
     /// </remarks>
-    public sealed class StrikeLayer : IHumanoidPoseLayer
+    public sealed class StrikeLayer : IPoseLayer
     {
         private readonly HumanoidPose _pose;
         private readonly PoseTrackLayer _track;
@@ -18,10 +18,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public StrikeLayer(HumanoidPose pose)
         {
             _pose = pose;
-            _track = new PoseTrackLayer(HumanoidPoseLayerKind.Strike, pose.Feet);
+            _track = new PoseTrackLayer(PoseLayerKind.Strike, pose.Feet);
         }
 
-        public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.Strike;
+        public PoseLayerKind Kind => PoseLayerKind.Strike;
 
         public bool HasStrike { get; private set; }
 
@@ -56,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _track.ShowAt(_moment.Track, _moment.PhaseIndex, _moment.PhaseShare, Weight, hands);
         }
 
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             return _track.TryGetTarget(bone, frame, out target);
         }

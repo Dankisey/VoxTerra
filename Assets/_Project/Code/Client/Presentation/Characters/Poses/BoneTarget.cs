@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Чего слой хочет от одной кости в этом кадре: мировая точка, мировой поворот или оба, с весом.</summary>
+    /// <summary>Цель одной кости в мире или в осях родителя, либо добавка к собранной позе.</summary>
     /// <remarks>
     /// Добавка не заменяет поворот, а прибавляет свой поверх собранного под ней: так корпус отклоняется от удара,
     /// в какой бы позе он ни был.
@@ -18,7 +18,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             bool hasRotation,
             float weight,
             bool isAddition,
-            bool isInBoneAxes = false
+            bool isInBoneAxes = false,
+            bool isInParentAxes = false
         )
         {
             Position = position;
@@ -28,6 +29,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Weight = weight;
             IsAddition = isAddition;
             IsInBoneAxes = isInBoneAxes;
+            IsInParentAxes = isInParentAxes;
         }
 
         public Vector3 Position { get; }
@@ -45,6 +47,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         /// <summary>Добавка задана в осях самой кости, а не мира.</summary>
         public bool IsInBoneAxes { get; }
+
+        /// <summary>Точка и абсолютный поворот заданы в осях родителя; добавка поворота — в осях самой кости.</summary>
+        public bool IsInParentAxes { get; }
 
         /// <summary>Закрывает ли цель точку кости целиком: тогда нижним слоям её точку не задать.</summary>
         public bool CoversPosition => HasPosition && IsAddition == false && Weight >= FULL_WEIGHT;
@@ -64,6 +69,22 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public static BoneTarget Turn(Quaternion rotation, float weight)
         {
             return new BoneTarget(Vector3.zero, false, rotation, true, weight, false);
+        }
+
+        public static BoneTarget PlaceInParent(Vector3 position, Quaternion rotation, float weight)
+        {
+            return new BoneTarget(position, true, rotation, true, weight, false, isInParentAxes: true);
+        }
+
+        public static BoneTarget TurnInParent(Quaternion rotation, float weight)
+        {
+            return new BoneTarget(Vector3.zero, false, rotation, true, weight, false, isInParentAxes: true);
+        }
+
+        /// <summary>Сдвиг в осях родителя и поворот в осях кости поверх собранной локальной позы.</summary>
+        public static BoneTarget AddInLocalPose(Vector3 offsetInParent, Quaternion turnInBone)
+        {
+            return new BoneTarget(offsetInParent, true, turnInBone, true, FULL_WEIGHT, true, true, true);
         }
 
         /// <param name="turn">Мировой поворот, который ляжет перед уже собранным.</param>

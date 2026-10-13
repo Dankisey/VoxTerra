@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures
 {
-    /// <remarks>Только отображение. Перед новым кадром снимает свою прошлую добавку, чтобы повороты не накапливались.</remarks>
+    /// <summary>Часы спокойного движения и добавки позы в осях костей.</summary>
     public sealed class CreatureIdleMotion
     {
         private const float FULL_TURN = 2f * math.PI;
@@ -15,6 +15,11 @@ namespace _Project.Code.Client.Presentation.Creatures
         private const float HALF = 0.5f;
         private const float NECK_YAW_SHARE = 0.4f;
         private const float SPINE_BREATH_SHARE = 0.5f;
+
+        private static readonly CreatureBone[] _bodyBones =
+        {
+            CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Neck, CreatureBone.Head, CreatureBone.Tail
+        };
 
         private float _weight;
         private float _weightCycle;
@@ -74,12 +79,12 @@ namespace _Project.Code.Client.Presentation.Creatures
             _hasAppliedPose = false;
         }
 
-        /// <summary>Кладёт дыхание и медленное движение поверх текущей позы; стопы после этого ставятся в мировые точки.</summary>
-        public void Apply(CreatureBody body)
+        /// <summary>Готовит смещение и повороты текущего кадра, не меняя кости.</summary>
+        public void PreparePose(CreatureBody body)
         {
             CreatureRigView rig = body.Rig;
 
-            RestorePose(rig);
+            ResetPreparedPose();
 
             if (_weight <= NO_WEIGHT)
                 return;
@@ -96,13 +101,80 @@ namespace _Project.Code.Client.Presentation.Creatures
             float chestLift = -settings.ChestBreathDegrees * inhaleShare * _weight;
             Vector3 bodyOffset = new Vector3(settings.WeightShiftDistance * weightShift, settings.BreathHeight * inhaleShare * _weight, 0f);
 
-            MoveHips(rig, bodyOffset);
-            _hipsTurn = AddTurn(rig, rig.Definition.RootBone, Quaternion.AngleAxis(-settings.WeightShiftRollDegrees * weightShift, Vector3.forward));
-            _spineTurn = AddTurn(rig, CreatureBone.Spine, Quaternion.AngleAxis(chestLift * SPINE_BREATH_SHARE, Vector3.right));
-            _chestTurn = AddTurn(rig, CreatureBone.Chest, Quaternion.AngleAxis(chestLift, Vector3.right));
-            _neckTurn = AddTurn(rig, CreatureBone.Neck, Quaternion.AngleAxis(headYaw * NECK_YAW_SHARE, Vector3.up));
-            _headTurn = AddTurn(rig, CreatureBone.Head, Quaternion.Euler(headPitch, headYaw, 0f));
-            _tailTurn = AddTurn(rig, CreatureBone.Tail, Quaternion.AngleAxis(tailYaw, Vector3.up));
+            _hipsLocalOffset = HipOffsetInParent(rig, bodyOffset);
+            _hipsTurn = TurnInBoneAxes(rig, rig.Definition.RootBone, Quaternion.AngleAxis(-settings.WeightShiftRollDegrees * weightShift, Vector3.forward));
+            _spineTurn = TurnInBoneAxes(rig, CreatureBone.Spine, Quaternion.AngleAxis(chestLift * SPINE_BREATH_SHARE, Vector3.right));
+            _chestTurn = TurnInBoneAxes(rig, CreatureBone.Chest, Quaternion.AngleAxis(chestLift, Vector3.right));
+            _neckTurn = TurnInBoneAxes(rig, CreatureBone.Neck, Quaternion.AngleAxis(headYaw * NECK_YAW_SHARE, Vector3.up));
+            _headTurn = TurnInBoneAxes(rig, CreatureBone.Head, Quaternion.Euler(headPitch, headYaw, 0f));
+            _tailTurn = TurnInBoneAxes(rig, CreatureBone.Tail, Quaternion.AngleAxis(tailYaw, Vector3.up));
+        }
+
+        /// <summary>Читает готовую добавку в осях родителя и самой кости.</summary>
+        public bool TryGetLocalPose(
+            CreatureBone bone,
+            CreatureRigView rig,
+            out Vector3 offsetInParent,
+            out Quaternion turnInBone
+        )
+        {
+            offsetInParent = Vector3.zero;
+            turnInBone = Quaternion.identity;
+            bool hasPose = _weight > NO_WEIGHT && rig.BoneOf(bone) != null;
+
+            if (hasPose == false)
+                return false;
+
+            if (bone == rig.Definition.RootBone)
+            {
+                offsetInParent = _hipsLocalOffset;
+                turnInBone = _hipsTurn;
+
+                return true;
+            }
+
+            switch (bone)
+            {
+                case CreatureBone.Spine:
+                    turnInBone = _spineTurn;
+                    return true;
+
+                case CreatureBone.Chest:
+                    turnInBone = _chestTurn;
+                    return true;
+
+                case CreatureBone.Neck:
+                    turnInBone = _neckTurn;
+                    return true;
+
+                case CreatureBone.Head:
+                    turnInBone = _headTurn;
+                    return true;
+
+                case CreatureBone.Tail:
+                    turnInBone = _tailTurn;
+                    return true;
+
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Кладёт дыхание и медленное движение поверх текущей позы; стопы после этого ставятся в мировые точки.</summary>
+        public void Apply(CreatureBody body)
+        {
+            CreatureRigView rig = body.Rig;
+            RestorePose(rig);
+            PreparePose(body);
+
+            if (_weight <= NO_WEIGHT)
+                return;
+
+            ApplyLocalPose(rig, rig.Definition.RootBone);
+
+            foreach (CreatureBone bone in _bodyBones)
+                ApplyLocalPose(rig, bone);
+
             _hasAppliedPose = true;
         }
 
@@ -111,21 +183,30 @@ namespace _Project.Code.Client.Presentation.Creatures
             return math.frac(cycle + deltaTime / math.max(cycleSeconds, MIN_SECONDS));
         }
 
-        private void MoveHips(CreatureRigView rig, Vector3 offset)
+        private void ResetPreparedPose()
+        {
+            _hipsLocalOffset = Vector3.zero;
+            _hipsTurn = Quaternion.identity;
+            _spineTurn = Quaternion.identity;
+            _chestTurn = Quaternion.identity;
+            _neckTurn = Quaternion.identity;
+            _headTurn = Quaternion.identity;
+            _tailTurn = Quaternion.identity;
+        }
+
+        private static Vector3 HipOffsetInParent(CreatureRigView rig, Vector3 offset)
         {
             Transform hips = rig.BoneOf(rig.Definition.RootBone);
 
-            _hipsLocalOffset = Vector3.zero;
-
             if (hips == null)
-                return;
+                return Vector3.zero;
 
             Vector3 worldOffset = rig.transform.TransformVector(offset);
-            _hipsLocalOffset = hips.parent == null ? worldOffset : hips.parent.InverseTransformVector(worldOffset);
-            hips.localPosition += _hipsLocalOffset;
+
+            return hips.parent == null ? worldOffset : hips.parent.InverseTransformVector(worldOffset);
         }
 
-        private static Quaternion AddTurn(CreatureRigView rig, CreatureBone bone, Quaternion turn)
+        private static Quaternion TurnInBoneAxes(CreatureRigView rig, CreatureBone bone, Quaternion turn)
         {
             Transform target = rig.BoneOf(bone);
 
@@ -133,11 +214,21 @@ namespace _Project.Code.Client.Presentation.Creatures
                 return Quaternion.identity;
 
             Quaternion rest = rig.RestRotationOf(bone);
-            Quaternion localTurn = Quaternion.Inverse(rest) * turn * rest;
 
-            target.localRotation *= localTurn;
+            return Quaternion.Inverse(rest) * turn * rest;
+        }
 
-            return localTurn;
+        private void ApplyLocalPose(CreatureRigView rig, CreatureBone bone)
+        {
+            if (TryGetLocalPose(bone, rig, out Vector3 offset, out Quaternion turn) == false)
+                return;
+
+            Transform target = rig.BoneOf(bone);
+
+            if (bone == rig.Definition.RootBone)
+                target.localPosition += offset;
+
+            target.localRotation *= turn;
         }
 
         private static void RemoveTurn(CreatureRigView rig, CreatureBone bone, Quaternion turn)

@@ -27,7 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <returns><c>false</c> и для костей не корпуса: их ставят другие.</returns>
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             switch (bone)
             {
@@ -58,7 +58,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        private bool TryGetHipsTarget(in HumanoidPoseFrame frame, out BoneTarget target)
+        private bool TryGetHipsTarget(in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
             PosePartSample hips = _track.Hips;
@@ -73,7 +73,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        private bool TryGetSpineTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        private bool TryGetSpineTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
 
@@ -89,7 +89,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <remarks>В прицеле корпус встаёт на курс прицела и стойки лучника, а не на курс тела.</remarks>
-        private Quaternion SpineRotationOf(CreatureBone bone, float share, in HumanoidPoseFrame frame)
+        private Quaternion SpineRotationOf(CreatureBone bone, float share, in PoseFrame frame)
         {
             Quaternion turn = _track.HipsTurn * PartTurn.Of(_track.Torso, share);
 
@@ -101,7 +101,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return course * turn * frame.Rig.RestRotationOf(bone);
         }
 
-        private bool TryGetLoweredTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        private bool TryGetLoweredTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
 
@@ -113,7 +113,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        private bool TryGetNeckTarget(in HumanoidPoseFrame frame, out BoneTarget target)
+        private bool TryGetNeckTarget(in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
 
@@ -129,7 +129,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        private bool TryGetHeadTarget(in HumanoidPoseFrame frame, out BoneTarget target)
+        private bool TryGetHeadTarget(in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
 
@@ -143,7 +143,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <remarks>Плечо опускается только вдоль корпуса: вбок оно остаётся, иначе сужались бы плечи.</remarks>
-        private bool TryGetShoulderTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        private bool TryGetShoulderTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
             Transform shoulder = frame.Rig.BoneOf(bone);
@@ -163,7 +163,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <summary>Кость корпуса на укороченном звене: её покой в осях уже поставленного родителя, сжатый по высоте.</summary>
-        private Vector3 LoweredPointOf(CreatureBone bone, in HumanoidPoseFrame frame)
+        private Vector3 LoweredPointOf(CreatureBone bone, in PoseFrame frame)
         {
             Transform boneTransform = frame.Rig.BoneOf(bone);
 

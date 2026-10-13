@@ -9,7 +9,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// <remarks>Исполнитель позы не знает, откуда пришли числа: персонаж читает их из сети, тест задаёт сам.</remarks>
     public struct HumanoidPoseInput
     {
-        public HumanoidPoseClock Clock;
+        public PoseClock Clock;
         public HumanoidActionInput Action;
 
         /// <summary>Сетевой корень, за которым сглаживание ведёт арматуру.</summary>

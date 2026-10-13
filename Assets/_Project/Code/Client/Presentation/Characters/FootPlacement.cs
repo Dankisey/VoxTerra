@@ -9,7 +9,7 @@ namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>Общий шагатель гуманоидов и существ: готовит кадр и передаёт его текущему сценарию.</summary>
     /// <remarks>Переходы и часы меняются только в Update. Сборщик читает цели через тот же интерфейс, что у остальных слоёв.</remarks>
-    public sealed class FootPlacement : IHumanoidPoseLayer
+    public sealed class FootPlacement : IPoseLayer
     {
         private const float INITIAL_REST_SECONDS = 10f;
         private const int LEFT = 0;
@@ -31,18 +31,23 @@ namespace _Project.Code.Client.Presentation.Characters
         private FootPlacementScenario _scenario;
 
         public FootPlacement()
-            : this(null, BIPED_PAIR_COUNT)
+            : this(null, BIPED_PAIR_COUNT, null)
         {
         }
 
         public FootPlacement(GaitSet gaits)
-            : this(gaits, PairCountOf(gaits))
+            : this(gaits, PairCountOf(gaits), null)
         {
         }
 
-        private FootPlacement(GaitSet gaits, int pairCount)
+        public FootPlacement(GaitSet gaits, CreatureBone[] footBones)
+            : this(gaits, PairCountOf(gaits), footBones)
         {
-            _memory = new FootPlacementMemory(gaits, pairCount);
+        }
+
+        private FootPlacement(GaitSet gaits, int pairCount, CreatureBone[] footBones)
+        {
+            _memory = new FootPlacementMemory(gaits, pairCount, footBones);
             FootPlacementConstraints constraints = new FootPlacementConstraints(_memory);
             FootStepPlanner planner = new FootStepPlanner(_memory, constraints);
             _placement = new FootPairPlacement(_memory, constraints);
@@ -55,7 +60,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _scenario = _ground;
         }
 
-        public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.Stepper;
+        public PoseLayerKind Kind => PoseLayerKind.Stepper;
 
         /// <summary>Сценарий последнего кадра; следующий переход произойдёт только в Update.</summary>
         public FootPlacementMode Mode => _scenario.Mode;
@@ -91,7 +96,12 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public float3 Hip => HipOf(FIRST_PAIR);
 
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public int LegOf(CreatureBone bone)
+        {
+            return _memory.LegOf(bone);
+        }
+
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             return _scenario.TryGetTarget(bone, frame, out target);
         }

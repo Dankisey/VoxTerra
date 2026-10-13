@@ -4,7 +4,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     /// <summary>Корпус коротко отклоняется от попадания — добавкой поверх любой позы под ним.</summary>
-    public sealed class DamageLeanLayer : IHumanoidPoseLayer
+    public sealed class DamageLeanLayer : IPoseLayer
     {
         private readonly CharacterHitReaction _hitReaction;
 
@@ -17,7 +17,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _hitReaction = hitReaction;
         }
 
-        public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.DamageLean;
+        public PoseLayerKind Kind => PoseLayerKind.DamageLean;
 
         /// <remarks>Ось — поперёк направления удара; удар сверху оси не даёт, и корпус клонится вбок.</remarks>
         public void Advance(float now)
@@ -36,7 +36,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _chestTurn = Quaternion.AngleAxis(leanDegrees * TorsoTurn.CHEST_SHARE, axis.normalized);
         }
 
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
 

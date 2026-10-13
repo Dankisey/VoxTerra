@@ -34,7 +34,7 @@ namespace _Project.Code.Editor.Poses
             _toAuthored = Matrix4x4.identity;
         }
 
-        public PoseTrackPreviewSpace(PoseSpace space, PosePart part, in HumanoidPoseFrame frame, in PoseTrackAim aim)
+        public PoseTrackPreviewSpace(PoseSpace space, PosePart part, in PoseFrame frame, in PoseTrackAim aim)
         {
             _anchor = default(PoseAnchorSpace);
             _toAnchor = default;
@@ -93,7 +93,7 @@ namespace _Project.Code.Editor.Poses
             };
         }
 
-        private static Vector3 PointOf(TrackPointFinder points, PoseSpace space, Vector3 point, float side, in HumanoidPoseFrame frame)
+        private static Vector3 PointOf(TrackPointFinder points, PoseSpace space, Vector3 point, float side, in PoseFrame frame)
         {
             PosePartSample sample = new PosePartSample(space, point, 0f, 0f, Vector3.up, 0f, 1f, false, false);
 

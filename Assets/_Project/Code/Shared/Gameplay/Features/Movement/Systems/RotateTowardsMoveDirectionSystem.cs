@@ -1,4 +1,5 @@
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
@@ -27,6 +28,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
 
                 return;
             }
+
+            bool keepsAirCourse = entity.isMob && MobTurnRules.CanTurn(entity) == false;
+
+            if (keepsAirCourse)
+                return;
 
             float3 direction = entity.direction.Value;
             bool followsLookGoal = entity.hasMobLookGoal && entity.isCanTurnToLookGoal

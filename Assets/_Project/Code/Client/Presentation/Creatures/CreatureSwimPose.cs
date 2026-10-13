@@ -49,11 +49,19 @@ namespace _Project.Code.Client.Presentation.Creatures
             _bobPhase = (_bobPhase + frameSeconds / settings.BobSeconds) % ONE_CYCLE;
         }
 
-        /// <remarks>Таз — до стоп: стопы его дети, и сдвинутый после таз унёс бы их.</remarks>
-        public void Apply(CreatureBody body, CreatureSwimSettings settings)
+        /// <summary>Цель таза до смешивания с нижней позой.</summary>
+        public bool TryGetHipTarget(
+            CreatureBody body,
+            CreatureSwimSettings settings,
+            out Vector3 position,
+            out Quaternion rotation
+        )
         {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+
             if (Weight <= NO_WEIGHT)
-                return;
+                return false;
 
             CreatureRigView rig = body.Rig;
             Transform root = rig.transform;
@@ -61,32 +69,65 @@ namespace _Project.Code.Client.Presentation.Creatures
             Transform hips = rig.BoneOf(rootBone);
 
             if (hips == null)
-                return;
+                return false;
 
-            Vector3[] feetBefore = CaptureFeet(body);
             Vector3 restHips = rig.RestPositionOf(rootBone);
             Quaternion noseUpInRoot = Quaternion.AngleAxis(-settings.NoseUpDegrees, Vector3.right);
             Quaternion noseUp = root.rotation * noseUpInRoot;
+            position = root.TransformPoint(restHips) + BobOffset(settings);
+            rotation = noseUp * rig.RestRotationOf(rootBone);
 
-            // Тело покачивается на воде; лапы ставятся от покоя, поэтому качаются вместе с ним.
-            Vector3 bob = Vector3.up * (settings.BobHeight * math.sin(FULL_TURN * _bobPhase));
+            return true;
+        }
+
+        /// <summary>Цель стопы в мире до смешивания с нижней позой.</summary>
+        public Vector3 FootTargetOf(int leg, CreatureBody body, CreatureSwimSettings settings)
+        {
+            CreatureRigView rig = body.Rig;
+            Vector3 restHips = rig.RestPositionOf(rig.Definition.RootBone);
+            Vector3 restFoot = rig.RestPositionOf(body.FootBones[leg]);
+            Quaternion noseUpInRoot = Quaternion.AngleAxis(-settings.NoseUpDegrees, Vector3.right);
+            Vector3 tilted = restHips + noseUpInRoot * (restFoot - restHips);
+
+            return rig.transform.TransformPoint(tilted + PaddleOffsetOf(leg, settings)) + BobOffset(settings);
+        }
+
+        /// <summary>Наклон стопы с уже взвешенной добавкой плавания, радианы.</summary>
+        public float FootPitchOf(int leg, CreatureBody body, CreatureSwimSettings settings)
+        {
+            float swimPitch = settings.PawDownDegrees + PawBendOf(leg, settings);
+
+            return body.Feet.FootPitchOf(leg) + math.radians(swimPitch) * Weight;
+        }
+
+        /// <remarks>Таз — до стоп: стопы его дети, и сдвинутый после таз унёс бы их.</remarks>
+        public void Apply(CreatureBody body, CreatureSwimSettings settings)
+        {
+            if (TryGetHipTarget(body, settings, out Vector3 hipPosition, out Quaternion hipRotation) == false)
+                return;
+
+            CreatureRigView rig = body.Rig;
+            Transform hips = rig.BoneOf(rig.Definition.RootBone);
+            Vector3[] feetBefore = CaptureFeet(body);
 
             hips.SetPositionAndRotation(
-                Vector3.Lerp(hips.position, root.TransformPoint(restHips) + bob, Weight),
-                Quaternion.Slerp(hips.rotation, noseUp * rig.RestRotationOf(rootBone), Weight)
+                Vector3.Lerp(hips.position, hipPosition, Weight),
+                Quaternion.Slerp(hips.rotation, hipRotation, Weight)
             );
 
             for (int leg = 0; leg < body.FootBones.Length; leg++)
             {
-                Vector3 restFoot = rig.RestPositionOf(body.FootBones[leg]);
-                Vector3 tilted = restHips + noseUpInRoot * (restFoot - restHips);
-                Vector3 target = root.TransformPoint(tilted + PaddleOffsetOf(leg, settings)) + bob;
+                Vector3 target = FootTargetOf(leg, body, settings);
                 Vector3 blended = Vector3.Lerp(feetBefore[leg], target, Weight);
-                float swimPitch = settings.PawDownDegrees + PawBendOf(leg, settings);
-                float pitch = body.Feet.FootPitchOf(leg) + math.radians(swimPitch) * Weight;
+                float pitch = FootPitchOf(leg, body, settings);
 
                 BonePlacement.PlaceInWorld(rig, body.FootBones[leg], blended, body.Feet.FootYawOf(leg), pitch);
             }
+        }
+
+        private Vector3 BobOffset(CreatureSwimSettings settings)
+        {
+            return Vector3.up * (settings.BobHeight * math.sin(FULL_TURN * _bobPhase));
         }
 
         /// <summary>Отгиб лапы против хода: идёт вперёд — носок отстаёт вниз-назад, толкает назад — уходит вперёд-вверх.</summary>

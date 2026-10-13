@@ -23,7 +23,20 @@ namespace _Project.Code.Client.Presentation.Creatures
         private float _previousYaw;
         private bool _hasPreviousYaw;
 
-        public void Apply(CreatureBody body, float deltaTime)
+        /// <summary>Поворот хвоста в осях существа из уже продвинутого состояния.</summary>
+        public Quaternion TurnInCreatureAxes
+        {
+            get
+            {
+                Quaternion lift = Quaternion.AngleAxis(_liftDegrees, Vector3.right);
+                Quaternion swing = Quaternion.AngleAxis(_swingDegrees, Vector3.up);
+
+                return swing * lift;
+            }
+        }
+
+        /// <summary>Продвигает подъём и запаздывание хвоста, не меняя кость.</summary>
+        public void Advance(CreatureBody body, float deltaTime)
         {
             TailAnimationSettings settings = body.Species.Tail;
             float yaw = MovementStep.YawOf(body.Rig.transform.rotation);
@@ -40,12 +53,13 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             _liftDegrees = FootStepper.SmoothedScalar(_liftDegrees, wantedLift, deltaTime, settings.TimeConstant);
             _swingDegrees = FootStepper.SmoothedScalar(_swingDegrees, wantedSwing, deltaTime, settings.TimeConstant);
+        }
 
-            // Поворот вокруг оси вправо на плюс поднимает хвост, торчащий назад.
-            Quaternion lift = Quaternion.AngleAxis(_liftDegrees, Vector3.right);
-            Quaternion swing = Quaternion.AngleAxis(_swingDegrees, Vector3.up);
+        public void Apply(CreatureBody body, float deltaTime)
+        {
+            Advance(body, deltaTime);
 
-            body.Rig.TurnFromRest(CreatureBone.Tail, swing * lift);
+            body.Rig.TurnFromRest(CreatureBone.Tail, TurnInCreatureAxes);
         }
 
         private float TurnRateOf(float yaw, float deltaTime)

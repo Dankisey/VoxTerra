@@ -12,7 +12,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         IReadOnlyList<CreatureBone> PlacedBones { get; }
 
-        void PlaceOver(in HumanoidPoseFrame frame);
+        void PlaceOver(in PoseFrame frame);
     }
 
     /// <summary>Дорожка может не вести часть тела: тогда сборщик оставляет её нижним слоям.</summary>

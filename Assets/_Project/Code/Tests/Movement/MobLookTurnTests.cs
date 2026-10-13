@@ -107,6 +107,7 @@ namespace _Project.Code.Tests.Movement
         {
             GameEntity mob = _contexts.game.CreateEntity();
             mob.isMob = true;
+            mob.isGrounded = true;
             mob.AddPosition(float3.zero);
             mob.AddDirection(float3.zero);
             mob.AddRotation(quaternion.RotateY(LOCKED_YAW));

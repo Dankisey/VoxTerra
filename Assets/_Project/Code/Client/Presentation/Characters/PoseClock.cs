@@ -1,9 +1,9 @@
 namespace _Project.Code.Client.Presentation.Characters
 {
     /// <summary>Время одного кадра позы, общее для всех персонажей.</summary>
-    public readonly struct HumanoidPoseClock
+    public readonly struct PoseClock
     {
-        public HumanoidPoseClock(uint tick, float alpha, float deltaTime, float now)
+        public PoseClock(uint tick, float alpha, float deltaTime, float now)
         {
             Tick = tick;
             Alpha = alpha;

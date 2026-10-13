@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 
@@ -26,6 +27,9 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         [Tooltip("Gaits from the slowest to the fastest. Legs go in the order of the rig limbs.")]
         [SerializeField] private GaitSet _gaits = new GaitSet();
+
+        [Tooltip("Pose layers from lowest to highest priority. Each creature layer must appear once. Changing their order changes the pose.")]
+        [SerializeField] private PoseLayerKind[] _layerOrder = DefaultLayerOrder();
 
         [Tooltip("How the wings flap and how the body holds in flight. Empty for a creature without wings.")]
         [SerializeField] private WingAnimationSettings _wings;
@@ -74,6 +78,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         public GameObject Model => _model;
         public CharacterAnimationSettings Animation => _animation;
         public GaitSet Gaits => _gaits;
+        public PoseLayerKind[] LayerOrder => _layerOrder;
         public WingAnimationSettings Wings => _wings;
         public FlyingCreatureStaggerSettings FlyingStagger => _flyingStagger;
         public IReadOnlyList<CreaturePart> Parts => _parts;
@@ -98,6 +103,20 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         /// <summary>Как существо плывёт. Читает тот, кого симуляция отмечает плывущим.</summary>
         public CreatureSwimSettings Swim => _swim;
+
+        public static PoseLayerKind[] DefaultLayerOrder()
+        {
+            return new[]
+            {
+                PoseLayerKind.BodyMotion,
+                PoseLayerKind.Tail,
+                PoseLayerKind.Strike,
+                PoseLayerKind.Idle,
+                PoseLayerKind.StaggerHead,
+                PoseLayerKind.Stepper,
+                PoseLayerKind.Swim
+            };
+        }
 
         /// <summary>Только для авторинга: задаёт то, что выводится из модели.</summary>
         public void ApplyBodyForAuthoring(

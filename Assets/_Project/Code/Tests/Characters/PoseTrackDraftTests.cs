@@ -129,11 +129,11 @@ namespace _Project.Code.Tests.Characters
             CreateRig(scale);
             PoseTrack track = CreateTrack(Cycle("Body only", Hips(BODY_LEAN)));
             DraftPose pose = new DraftPose(ContextOf(track, 0f));
-            OverlayPoseLayer overlay = new OverlayPoseLayer(HumanoidPoseLayerKind.Swim, pose);
-            IHumanoidPoseLayer[] layers = { new ShoulderHands(), overlay };
-            HumanoidPoseFrame frame = FrameOf();
+            OverlayPoseLayer overlay = new OverlayPoseLayer(PoseLayerKind.Swim, pose);
+            IPoseLayer[] layers = { new ShoulderHands(), overlay };
+            PoseFrame frame = FrameOf();
 
-            new HumanoidPoseComposer().Compose(layers, frame, CreatureBone.RightHand);
+            new PoseComposer().Compose(layers, frame, CreatureBone.RightHand);
 
             Assert.That(overlay.TryGetTarget(CreatureBone.LeftHand, frame, out BoneTarget _), Is.False);
             Assert.That(overlay.TryGetTarget(CreatureBone.RightHand, frame, out BoneTarget _), Is.False);
@@ -200,16 +200,16 @@ namespace _Project.Code.Tests.Characters
             Assert.That(problems.Count, Is.EqualTo(gravity == 0f ? 1 : 0), "the obvious zero pair is invalid; cancellation depends on the current frame");
             PoseTrackDraftContext context = ContextOf(track, 0f);
             DraftPose pose = new DraftPose(context);
-            OverlayPoseLayer overlay = new OverlayPoseLayer(HumanoidPoseLayerKind.Swim, pose);
-            IHumanoidPoseLayer[] layers = { overlay };
-            HumanoidPoseFrame frame = FrameOf();
+            OverlayPoseLayer overlay = new OverlayPoseLayer(PoseLayerKind.Swim, pose);
+            IPoseLayer[] layers = { overlay };
+            PoseFrame frame = FrameOf();
             Quaternion bodyTurn = Quaternion.AngleAxis(BODY_LEAN, Vector3.right);
             Vector3 pivot = _rig.transform.TransformPoint(context.BodyPivot);
             Vector3 targetHips = pivot + _heading * bodyTurn * (_rig.RestPositionOf(CreatureBone.Hips) - context.BodyPivot);
             Vector3 inheritedFoot = targetHips + _heading * bodyTurn * Quaternion.Inverse(_heading) * (sourceFoot - sourceHips);
             LogAssert.Expect(LogType.Error, "The pose has a leg point frame with no vertical axis.");
 
-            new HumanoidPoseComposer().Compose(layers, frame, CreatureBone.RightHand);
+            new PoseComposer().Compose(layers, frame, CreatureBone.RightHand);
 
             Assert.That(overlay.TryGetTarget(CreatureBone.LeftFoot, frame, out BoneTarget _), Is.False);
             Assert.That(pose.TryGetPointSpace(foot, out PoseAnchorSpace _), Is.False);
@@ -293,9 +293,9 @@ namespace _Project.Code.Tests.Characters
             };
         }
 
-        private HumanoidPoseFrame FrameOf()
+        private PoseFrame FrameOf()
         {
-            return new HumanoidPoseFrame(default, _rig, _body, 0f, 0f, 0f, null, _animation);
+            return new PoseFrame(default, _rig, _body, 0f, 0f, 0f, null, _animation);
         }
 
         private Transform Bone(CreatureBone bone)
@@ -326,7 +326,7 @@ namespace _Project.Code.Tests.Characters
                 .FromAnchor(PoseAnchor.BodyPivot, PosePointFrame.Body).WithRotationFrame(PosePointFrame.Root);
         }
 
-        private static Vector3 HandAtShoulder(CreatureBone hand, in HumanoidPoseFrame frame)
+        private static Vector3 HandAtShoulder(CreatureBone hand, in PoseFrame frame)
         {
             CreatureBone shoulder = hand == CreatureBone.LeftHand ? CreatureBone.LeftUpperArm : CreatureBone.RightUpperArm;
             Vector3 offset = _handOffset;
@@ -359,7 +359,7 @@ namespace _Project.Code.Tests.Characters
 
             public IReadOnlyList<CreatureBone> PlacedBones => _draft.PlacedBones;
 
-            public void PlaceOver(in HumanoidPoseFrame frame)
+            public void PlaceOver(in PoseFrame frame)
             {
                 _context.Frame = frame;
                 _draft.PlaceOver(_context);
@@ -376,11 +376,11 @@ namespace _Project.Code.Tests.Characters
             }
         }
 
-        private sealed class ShoulderHands : IHumanoidPoseLayer
+        private sealed class ShoulderHands : IPoseLayer
         {
-            public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.BodyMotion;
+            public PoseLayerKind Kind => PoseLayerKind.BodyMotion;
 
-            public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+            public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
             {
                 target = default;
                 bool isHand = bone == CreatureBone.LeftHand || bone == CreatureBone.RightHand;

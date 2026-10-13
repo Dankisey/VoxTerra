@@ -12,7 +12,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     /// Так кисти, лук, тетива и стрела совпадают с серверным вылетом и при крутом прицеле. Кости ставит общий слой
     /// дорожки; здесь — фаза, вес, куда смотрит прицел и какая кисть держит лук. Удар и натяжение исключают друг друга.
     /// </remarks>
-    public sealed class BowLayer : IHumanoidPoseLayer
+    public sealed class BowLayer : IPoseLayer
     {
         private const int STRING_RELEASE_TICKS = 1;
 
@@ -34,10 +34,10 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         {
             _pose = pose;
             _settings = settings;
-            _track = new PoseTrackLayer(HumanoidPoseLayerKind.Bow, pose.Feet);
+            _track = new PoseTrackLayer(PoseLayerKind.Bow, pose.Feet);
         }
 
-        public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.Bow;
+        public PoseLayerKind Kind => PoseLayerKind.Bow;
 
         public bool HasBow { get; private set; }
 
@@ -50,7 +50,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         /// <param name="rigTransform">Видимое тело: стрела выходит из видимых ступней.</param>
         public void SampleAt(in HumanoidPoseInput input, bool hasStrike, Transform rigTransform, IWorld world)
         {
-            HumanoidPoseClock clock = input.Clock;
+            PoseClock clock = input.Clock;
             HasBow = false;
             Weight = 0f;
             _stringPhase = CombatActionPhase.Neutral;
@@ -99,7 +99,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             CreatureBone bowHand = CreatureBone.RightHand;
             Quaternion placement = Quaternion.identity;
             _hasHeldBow = HasBow && _pose.TryGetHeldPiece(out bowHand, out placement);
-            _stringHand = HumanoidPoseComposer.OppositeHandOf(bowHand);
+            _stringHand = PoseComposer.OppositeHandOf(bowHand);
 
             PoseTrackHands hands = _hasHeldBow
                 ? PoseTrackHands.HoldingBow(bowHand, placement)
@@ -118,7 +118,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _track.AimAt(new PoseTrackAim(aimRotation, yaw));
         }
 
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             return _track.TryGetTarget(bone, frame, out target);
         }

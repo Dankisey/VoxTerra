@@ -242,11 +242,11 @@ namespace _Project.Code.Tests.Creatures
             _pose.Drive(frame, Clock(tick));
         }
 
-        private HumanoidPoseClock Clock(uint tick)
+        private PoseClock Clock(uint tick)
         {
             _now += SimulationTime.TICK_DELTA;
 
-            return new HumanoidPoseClock(tick, 0f, SimulationTime.TICK_DELTA, _now);
+            return new PoseClock(tick, 0f, SimulationTime.TICK_DELTA, _now);
         }
 
         private void ShootAt(uint start)

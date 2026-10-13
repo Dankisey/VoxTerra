@@ -303,7 +303,7 @@ namespace _Project.Code.Tests.Characters
                 SecondPhase = 0,
                 PhaseShare = progress,
                 Clocks = new PoseCycleTime(progress, progress),
-                Frame = new HumanoidPoseFrame(default, _rig, _body, 0f, 0f, 0f, null, _animation),
+                Frame = new PoseFrame(default, _rig, _body, 0f, 0f, 0f, null, _animation),
                 PoseRotation = Quaternion.identity,
                 BodyWeight = FULL_WEIGHT,
                 LegsWeight = FULL_WEIGHT,

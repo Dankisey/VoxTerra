@@ -279,7 +279,8 @@ namespace _Project.Code.Client.Presentation.Mobs
             bool isStaggered = StaggerPresentationRules.IsActiveAt(mob, _replicator.TimeManager.Tick);
 
             _body.IsFlightRequested = _body.HasWings && isStaggered == false;
-            CreaturePoser.Pose(_body, isGrounded, deltaTime, _world, isStaggered, _body.Species.Animation.Body.HeadStagger, mob.isSwimming);
+            PoseClock clock = new PoseClock(tick, alpha, deltaTime, Time.unscaledTime);
+            CreaturePoser.Pose(_body, isGrounded, clock, _world, isStaggered, _body.Species.Animation.Body.HeadStagger, mob.isSwimming);
         }
 
         /// <remarks>
@@ -319,7 +320,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 IsSwimming = mob.isSwimming,
                 Climb = mob.hasClimb ? mob.climb.Value : default(ClimbState)
             };
-            HumanoidPoseClock clock = new HumanoidPoseClock(tick, alpha, deltaTime, Time.unscaledTime);
+            PoseClock clock = new PoseClock(tick, alpha, deltaTime, Time.unscaledTime);
 
             _humanoid.Drive(frame, clock);
             _body.FitTorso();

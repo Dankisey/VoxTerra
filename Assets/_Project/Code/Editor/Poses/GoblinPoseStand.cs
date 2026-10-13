@@ -97,7 +97,7 @@ namespace _Project.Code.Editor.Poses
 
         public HumanoidPose Pose => _pose.Pose;
 
-        public HumanoidPoseFrame PreviewFrame => new HumanoidPoseFrame(
+        public PoseFrame PreviewFrame => new PoseFrame(
             default(HumanoidPoseInput),
             _body.Rig,
             CharacterProportions.Of(_body.Rig, _body.Rig.transform.lossyScale.y, _animation),
@@ -153,7 +153,7 @@ namespace _Project.Code.Editor.Poses
                 Climb = _frame.Climb
             };
 
-            _pose.Drive(frame, new HumanoidPoseClock(_tick, alpha, FRAME_SECONDS, _now));
+            _pose.Drive(frame, new PoseClock(_tick, alpha, FRAME_SECONDS, _now));
             _body.FitTorso();
 
             watcher?.CaptureIfDue(_frameIndex, _body.Root.transform);

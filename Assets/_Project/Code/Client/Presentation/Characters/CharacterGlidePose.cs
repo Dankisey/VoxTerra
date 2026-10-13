@@ -62,14 +62,14 @@ namespace _Project.Code.Client.Presentation.Characters
             _swayPhase = (_swayPhase + seconds / settings.SwaySeconds) % 1f;
         }
 
-        public void PlaceOver(in HumanoidPoseFrame frame)
+        public void PlaceOver(in PoseFrame frame)
         {
             PlaceTrack(frame, frame.Settings.Body.GlidePose);
         }
 
         public void PlaceOver(CreatureRigView rig, in CharacterProportions body, CharacterGlidePoseSettings settings)
         {
-            HumanoidPoseFrame frame = new HumanoidPoseFrame(default, rig, body, 0f, 0f, 0f, null, null);
+            PoseFrame frame = new PoseFrame(default, rig, body, 0f, 0f, 0f, null, null);
             PlaceTrack(frame, settings);
         }
 
@@ -100,7 +100,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return WingPosition + WingRotation * (grip * scale);
         }
 
-        private void PlaceTrack(in HumanoidPoseFrame frame, CharacterGlidePoseSettings settings)
+        private void PlaceTrack(in PoseFrame frame, CharacterGlidePoseSettings settings)
         {
             Quaternion noseUp = Quaternion.AngleAxis(-_pitchDegrees, Vector3.right);
             Quaternion rightWingDown = Quaternion.AngleAxis(-_bankDegrees, Vector3.forward);

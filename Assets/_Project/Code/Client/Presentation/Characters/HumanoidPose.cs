@@ -28,7 +28,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly RigSmoothing _rigSmoothing = new RigSmoothing();
         private readonly CharacterHitReaction _hitReaction = new CharacterHitReaction();
         private readonly ActionPoseSampler _actions;
-        private readonly List<IHumanoidPoseLayer> _orderedLayers = new List<IHumanoidPoseLayer>();
+        private readonly List<IPoseLayer> _orderedLayers = new List<IPoseLayer>();
 
         private WeaponAssembly _weapon;
         private GliderWing _gliderWing;
@@ -59,10 +59,10 @@ namespace _Project.Code.Client.Presentation.Characters
             OffHandLayer = new OffHandLayer(this, StrikeLayer);
             BowLayer = new BowLayer(this, settings);
             DamageLeanLayer = new DamageLeanLayer(_hitReaction);
-            ClimbLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Climb, ClimbPose);
-            SwimLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Swim, SwimPose);
-            GlideLayer = new OverlayPoseLayer(HumanoidPoseLayerKind.Glide, GlidePose);
-            StaggerSeatLayer = new PoseTrackLayer(HumanoidPoseLayerKind.StaggerSeat, _feet);
+            ClimbLayer = new OverlayPoseLayer(PoseLayerKind.Climb, ClimbPose);
+            SwimLayer = new OverlayPoseLayer(PoseLayerKind.Swim, SwimPose);
+            GlideLayer = new OverlayPoseLayer(PoseLayerKind.Glide, GlidePose);
+            StaggerSeatLayer = new PoseTrackLayer(PoseLayerKind.StaggerSeat, _feet);
             StaggerHeadLayer = new StaggerHeadLayer(HeadStagger);
         }
 
@@ -110,7 +110,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         /// <summary>Слои снизу вверх в порядке из настроек.</summary>
         /// <remarks>Собираются при первом обращении: вью без настроек — обычное дело тестов, которым поза не нужна.</remarks>
-        public IReadOnlyList<IHumanoidPoseLayer> Layers
+        public IReadOnlyList<IPoseLayer> Layers
         {
             get
             {
@@ -311,7 +311,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <remarks>Битый список в настройках — ошибка контента: поза строится по умолчанию, а не пропадает.</remarks>
         private void OrderLayers()
         {
-            HumanoidPoseLayerKind[] order = _settings.LayerOrder;
+            PoseLayerKind[] order = _settings.LayerOrder;
 
             if (CharacterAnimationSettings.IsCompleteLayerOrder(order) == false)
             {
@@ -319,35 +319,35 @@ namespace _Project.Code.Client.Presentation.Characters
                 order = CharacterAnimationSettings.DefaultLayerOrder();
             }
 
-            foreach (HumanoidPoseLayerKind kind in order)
+            foreach (PoseLayerKind kind in order)
                 _orderedLayers.Add(LayerOf(kind));
         }
 
-        private IHumanoidPoseLayer LayerOf(HumanoidPoseLayerKind kind)
+        private IPoseLayer LayerOf(PoseLayerKind kind)
         {
             return kind switch
             {
-                HumanoidPoseLayerKind.Stepper => StepperLayer,
+                PoseLayerKind.Stepper => StepperLayer,
 
-                HumanoidPoseLayerKind.BodyMotion => BodyMotionLayer,
+                PoseLayerKind.BodyMotion => BodyMotionLayer,
 
-                HumanoidPoseLayerKind.Strike => StrikeLayer,
+                PoseLayerKind.Strike => StrikeLayer,
 
-                HumanoidPoseLayerKind.OffHand => OffHandLayer,
+                PoseLayerKind.OffHand => OffHandLayer,
 
-                HumanoidPoseLayerKind.Bow => BowLayer,
+                PoseLayerKind.Bow => BowLayer,
 
-                HumanoidPoseLayerKind.DamageLean => DamageLeanLayer,
+                PoseLayerKind.DamageLean => DamageLeanLayer,
 
-                HumanoidPoseLayerKind.Climb => ClimbLayer,
+                PoseLayerKind.Climb => ClimbLayer,
 
-                HumanoidPoseLayerKind.Swim => SwimLayer,
+                PoseLayerKind.Swim => SwimLayer,
 
-                HumanoidPoseLayerKind.Glide => GlideLayer,
+                PoseLayerKind.Glide => GlideLayer,
 
-                HumanoidPoseLayerKind.StaggerSeat => StaggerSeatLayer,
+                PoseLayerKind.StaggerSeat => StaggerSeatLayer,
 
-                HumanoidPoseLayerKind.StaggerHead => StaggerHeadLayer,
+                PoseLayerKind.StaggerHead => StaggerHeadLayer,
 
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "слой без объекта")
             };

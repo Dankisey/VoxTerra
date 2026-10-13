@@ -5,7 +5,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     /// <summary>Слой сборщика для позы поверх собранной: ставит её на позу под слоем и отдаёт итог своих костей.</summary>
-    public sealed class OverlayPoseLayer : IHumanoidPoseBeneathLayer
+    public sealed class OverlayPoseLayer : IPoseBeneathLayer
     {
         private readonly IOverlayPose _pose;
         private readonly IReadOnlyList<CreatureBone> _bones;
@@ -13,7 +13,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private readonly Quaternion[] _rotations;
         private readonly bool[] _hasBones;
 
-        public OverlayPoseLayer(HumanoidPoseLayerKind kind, IOverlayPose pose)
+        public OverlayPoseLayer(PoseLayerKind kind, IOverlayPose pose)
         {
             Kind = kind;
             _pose = pose;
@@ -23,11 +23,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _hasBones = new bool[_bones.Count];
         }
 
-        public HumanoidPoseLayerKind Kind { get; }
+        public PoseLayerKind Kind { get; }
 
         public bool IsShown => _pose.IsShown;
 
-        public void ReadPoseBeneath(in HumanoidPoseFrame frame)
+        public void ReadPoseBeneath(in PoseFrame frame)
         {
             CreatureRigView rig = frame.Rig;
             _pose.PlaceOver(frame);
@@ -47,7 +47,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <remarks>Вес позы уже вошёл в посчитанные точки: они смешаны с позой под слоем.</remarks>
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
 

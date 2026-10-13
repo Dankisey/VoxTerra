@@ -77,7 +77,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
-        public void Drive(in MobPoseFrame frame, in HumanoidPoseClock clock)
+        public void Drive(in MobPoseFrame frame, in PoseClock clock)
         {
             _driver.Drive(_pose, InputOf(frame, clock));
         }
@@ -166,7 +166,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         /// Плывущему на стене плавание не показывается: признак плавания у моба может пережить хват за стену, а
         /// гребок и хват заняли бы одни и те же руки.
         /// </remarks>
-        private HumanoidPoseInput InputOf(in MobPoseFrame frame, in HumanoidPoseClock clock)
+        private HumanoidPoseInput InputOf(in MobPoseFrame frame, in PoseClock clock)
         {
             Transform rig = _body.Rig.transform;
             Transform head = _body.Rig.BoneOf(CreatureBone.Head);

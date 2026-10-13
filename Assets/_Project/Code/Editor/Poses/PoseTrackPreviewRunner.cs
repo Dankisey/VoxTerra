@@ -157,7 +157,7 @@ namespace _Project.Code.Editor.Poses
         public PoseTrackPreviewSpace SpaceOf(PoseTrack track, PosePartMotion motion)
         {
             HumanoidPose pose = _player != null ? _player.Pose : _goblin.Pose;
-            HumanoidPoseFrame frame = _player != null ? _player.PreviewFrame : _goblin.PreviewFrame;
+            PoseFrame frame = _player != null ? _player.PreviewFrame : _goblin.PreviewFrame;
             PoseTrackAim aim = default(PoseTrackAim);
 
             if (_play.MotionKind == PosePreviewMotionKind.Swim && pose.SwimPose.TryGetPointSpace(motion, out PoseAnchorSpace swimSpace))

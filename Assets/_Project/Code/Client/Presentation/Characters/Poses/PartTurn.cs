@@ -23,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <summary>Мировой поворот кости: поворот части в осях тела поверх её позы покоя.</summary>
-        public static Quaternion InBody(in HumanoidPoseFrame frame, Quaternion turn, CreatureBone bone)
+        public static Quaternion InBody(in PoseFrame frame, Quaternion turn, CreatureBone bone)
         {
             return frame.RigTransform.rotation * turn * frame.Rig.RestRotationOf(bone);
         }

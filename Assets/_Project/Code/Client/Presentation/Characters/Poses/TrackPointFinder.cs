@@ -20,7 +20,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <param name="side">Сторона части: по ней ищется место стопы в стойке.</param>
-        public Vector3 PointOf(in PosePartSample sample, float side, in HumanoidPoseFrame frame)
+        public Vector3 PointOf(in PosePartSample sample, float side, in PoseFrame frame)
         {
             Vector3 authored = sample.Point;
 
@@ -40,18 +40,18 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        public Quaternion AimRotationOf(in HumanoidPoseFrame frame)
+        public Quaternion AimRotationOf(in PoseFrame frame)
         {
             return _aim.IsSet ? _aim.Rotation : frame.RigTransform.rotation;
         }
 
-        public float AimYawOf(in HumanoidPoseFrame frame)
+        public float AimYawOf(in PoseFrame frame)
         {
             return _aim.IsSet ? _aim.Yaw : frame.BodyYaw;
         }
 
         /// <summary>Мировая точка, повёрнутая вокруг плеч на прицел: плечи — ось, вокруг которой поза доворачивается.</summary>
-        public Vector3 AimedPoint(Vector3 point, in HumanoidPoseFrame frame)
+        public Vector3 AimedPoint(Vector3 point, in PoseFrame frame)
         {
             if (_aim.IsSet == false)
                 return point;
@@ -64,7 +64,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <remarks>Земля ищется недалеко вниз от самой точки; не нашлась — высотой служат ступни.</remarks>
-        private static Vector3 GroundPointOf(Vector3 authored, in HumanoidPoseFrame frame)
+        private static Vector3 GroundPointOf(Vector3 authored, in PoseFrame frame)
         {
             Vector3 point = frame.PosePoint(authored);
 
@@ -79,7 +79,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <summary>Место стопы в обычной стойке в осях тела, для обычного роста.</summary>
-        private static Vector3 StanceFootOf(float side, in HumanoidPoseFrame frame)
+        private static Vector3 StanceFootOf(float side, in PoseFrame frame)
         {
             CharacterProportions body = frame.Body;
 

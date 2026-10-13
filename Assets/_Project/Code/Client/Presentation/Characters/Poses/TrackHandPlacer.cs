@@ -23,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <returns><c>false</c> и для костей не кистей: их ставят другие.</returns>
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             switch (bone)
             {
@@ -50,7 +50,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return roll * aim;
         }
 
-        private bool TryGetHandTarget(CreatureBone bone, CreatureBone upperArm, float side, in HumanoidPoseFrame frame, out BoneTarget target)
+        private bool TryGetHandTarget(CreatureBone bone, CreatureBone upperArm, float side, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
             PoseTrackGrip grip = _track.Hands.Grip;
@@ -92,7 +92,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <remarks>Пустая кисть доворачивается по телу: послушная невидимому оружию, она проворачивалась вокруг себя.</remarks>
-        private Quaternion HandRotationOf(CreatureBone bone, PosePart part, in PosePartSample sample, in HumanoidPoseFrame frame)
+        private Quaternion HandRotationOf(CreatureBone bone, PosePart part, in PosePartSample sample, in PoseFrame frame)
         {
             PoseTrackHands hands = _track.Hands;
             bool isWeaponHand = part == PosePart.WeaponHand;
@@ -112,7 +112,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         /// Авторская точка тянущей кисти задаёт только длину и сторону натяжения: стрела обязана проходить через
         /// середину лука, поэтому кисть встаёт на нок, отложенный назад по линии выстрела.
         /// </remarks>
-        private BoneTarget StringHandTarget(CreatureBone bone, in HumanoidPoseFrame frame)
+        private BoneTarget StringHandTarget(CreatureBone bone, in PoseFrame frame)
         {
             BowSample shape = _track.BowShape();
             Quaternion aimRotation = _points.AimRotationOf(frame);

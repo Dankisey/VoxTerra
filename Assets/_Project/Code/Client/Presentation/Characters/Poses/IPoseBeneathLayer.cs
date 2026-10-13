@@ -7,11 +7,11 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     /// запоминает итог, затем кадр собирается заново целиком. Черновик ничего не оставляет: сборка начинает
     /// каждую кость с позы покоя.
     /// </remarks>
-    public interface IHumanoidPoseBeneathLayer : IHumanoidPoseLayer
+    public interface IPoseBeneathLayer : IPoseLayer
     {
         /// <summary>Есть ли что считать в этом кадре; нет — сборщик не собирает позу под слоем отдельно.</summary>
         bool IsShown { get; }
 
-        void ReadPoseBeneath(in HumanoidPoseFrame frame);
+        void ReadPoseBeneath(in PoseFrame frame);
     }
 }

@@ -9,7 +9,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     /// Время, вес, кисти и прицел даёт владелец — посадка, удар, лук; сама дорожка о них не знает. Голову, которая
     /// следит за взглядом, слой не ставит, а отдаёт её наклон движению тела.
     /// </remarks>
-    public sealed class PoseTrackLayer : IHumanoidPoseLayer
+    public sealed class PoseTrackLayer : IPoseLayer
     {
         private readonly SampledTrack _track = new SampledTrack();
         private readonly TrackPointFinder _points = new TrackPointFinder();
@@ -20,7 +20,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private bool _hasReportedBrokenTrack;
 
         /// <param name="walker">Шагатель: от него стопа в шаге берёт курс и тазовую точку.</param>
-        public PoseTrackLayer(HumanoidPoseLayerKind kind, FootPlacement walker)
+        public PoseTrackLayer(PoseLayerKind kind, FootPlacement walker)
         {
             Kind = kind;
             _torso = new TrackTorsoPlacer(_track, _points);
@@ -28,7 +28,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _feet = new TrackFootPlacer(_track, _points, walker);
         }
 
-        public HumanoidPoseLayerKind Kind { get; }
+        public PoseLayerKind Kind { get; }
 
         public float Weight => _track.Weight;
 
@@ -76,7 +76,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return _track.BowShape();
         }
 
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
 

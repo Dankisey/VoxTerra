@@ -265,7 +265,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Вход кадра позы из сети: у владельца — предсказанное, у зрителя — зеркало сервера.</summary>
         /// <remarks>Прерывание и смерть дописывает тот, кто ведёт кадр: вью их не знает.</remarks>
         /// <param name="combatContent">Числа прицела от сервера: без них лук смотрит по взгляду.</param>
-        public HumanoidPoseInput ReadPoseInput(in HumanoidPoseClock clock, IWorld world, CombatContentState combatContent)
+        public HumanoidPoseInput ReadPoseInput(in PoseClock clock, IWorld world, CombatContentState combatContent)
         {
             Transform root = _bridge.transform;
 

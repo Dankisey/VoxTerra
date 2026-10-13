@@ -9,7 +9,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
     /// Таз считается от покоя, иначе присед копился. Кисти — точками мира, локтя нет. Голова — только поворотом:
     /// положение ей даёт цепочка от таза.
     /// </remarks>
-    public sealed class BodyMotionLayer : IHumanoidPoseLayer
+    public sealed class BodyMotionLayer : IPoseLayer
     {
         private const float NO_PITCH = 0f;
 
@@ -22,7 +22,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _settings = settings;
         }
 
-        public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.BodyMotion;
+        public PoseLayerKind Kind => PoseLayerKind.BodyMotion;
 
         /// <param name="headTurnOffset">Насколько курс, от которого голова смотрит, повёрнут от курса тела.</param>
         public void Advance(in HumanoidPoseInput input, Transform rigTransform, in CharacterProportions body, float headTurnOffset)
@@ -46,7 +46,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             );
         }
 
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             switch (bone)
             {
@@ -77,7 +77,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        private BoneTarget HipsTarget(in HumanoidPoseFrame frame)
+        private BoneTarget HipsTarget(in PoseFrame frame)
         {
             BodyMotion body = _pose.Body;
             Vector3 restPosition = frame.RigTransform.TransformPoint(frame.Rig.RestPositionOf(CreatureBone.Hips));
@@ -95,7 +95,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         /// Кисть с оружием — в точку стойки оружия: процедурная стойка про оружие не знает и парковала бы её сбоку.
         /// Ставится всегда, даже в ударе: поза удара ляжет поверх с весом и уйдёт отсюда плавно.
         /// </remarks>
-        private BoneTarget HandTarget(CreatureBone bone, float3 bodyPoint, in HumanoidPoseFrame frame)
+        private BoneTarget HandTarget(CreatureBone bone, float3 bodyPoint, in PoseFrame frame)
         {
             float3 point = bodyPoint;
             bool hasGuard = _pose.TryGetGuard(out Vector3 guardLocal, out CreatureBone holdingBone);
@@ -111,7 +111,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         /// <remarks>
         /// Порядок как у камеры — курс, потом наклон, иначе голова уходит набок, стоит посмотреть вверх и повернуться.
         /// </remarks>
-        private BoneTarget HeadTarget(in HumanoidPoseFrame frame)
+        private BoneTarget HeadTarget(in PoseFrame frame)
         {
             BodyMotion body = _pose.Body;
             float yaw = frame.HeadBaseYaw + body.HeadYaw;

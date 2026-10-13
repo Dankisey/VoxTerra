@@ -1,4 +1,5 @@
 using System;
+using _Project.Code.Shared.Characters;
 using Unity.Mathematics;
 
 namespace _Project.Code.Client.Presentation.Characters
@@ -17,6 +18,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public readonly GaitSet Gaits;
         public readonly LegPairState[] Pairs;
+        public readonly CreatureBone[] FootBones;
         public readonly SteadyTurnTracker SteadyTurn = new SteadyTurnTracker();
         public float3 PreviousRoot;
         public float PreviousBodyYaw;
@@ -41,14 +43,42 @@ namespace _Project.Code.Client.Presentation.Characters
         public float3 StepUpDirection;
         public bool HasTrailingLegStartedOnLedge;
 
-        public FootPlacementMemory(GaitSet gaits, int pairCount)
+        public FootPlacementMemory(GaitSet gaits, int pairCount, CreatureBone[] footBones)
         {
             Gaits = gaits;
             Pairs = new LegPairState[pairCount];
+            FootBones = new CreatureBone[LegCount];
+
+            if (footBones == null)
+            {
+                FootBones[0] = CreatureBone.LeftFoot;
+                FootBones[1] = CreatureBone.RightFoot;
+            }
+            else
+            {
+                if (footBones.Length != LegCount)
+                    throw new ArgumentException("Foot bones must match the walker's legs.", nameof(footBones));
+
+                Array.Copy(footBones, FootBones, LegCount);
+            }
         }
 
         public int PairCount => Pairs.Length;
         public int LegCount => PairCount * LEGS_PER_PAIR;
+
+        public int LegOf(CreatureBone bone)
+        {
+            if (bone == CreatureBone.None)
+                return NO_LEG;
+
+            for (int leg = 0; leg < FootBones.Length; leg++)
+            {
+                if (FootBones[leg] == bone)
+                    return leg;
+            }
+
+            return NO_LEG;
+        }
 
         public ref FootState StateOf(int leg)
         {

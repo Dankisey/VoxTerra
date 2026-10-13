@@ -84,7 +84,7 @@ namespace _Project.Code.Client.Presentation.Creatures
                 out CreatureBone[] footBones
             );
 
-            FootPlacement feet = new FootPlacement(species.Gaits);
+            FootPlacement feet = new FootPlacement(species.Gaits, footBones);
             int rearPair = pairs.Length - 1;
             Vector3 rearJoint = CreatureLegLayout.JointRestOf(rig, rearPair);
             CreatureBody body = new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint, renderers);

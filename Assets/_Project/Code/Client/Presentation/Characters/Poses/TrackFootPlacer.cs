@@ -26,7 +26,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         }
 
         /// <returns><c>false</c> и для костей не стоп: их ставят другие.</returns>
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             switch (bone)
             {
@@ -43,7 +43,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        private bool TryGetFootTarget(CreatureBone bone, PosePart part, float side, in HumanoidPoseFrame frame, out BoneTarget target)
+        private bool TryGetFootTarget(CreatureBone bone, PosePart part, float side, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
             PosePartSample sample = _track.Of(part);
@@ -61,7 +61,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return true;
         }
 
-        private bool TryGetLegRoot(in PosePartSample sample, in HumanoidPoseFrame frame, out Vector3 legRoot)
+        private bool TryGetLegRoot(in PosePartSample sample, in PoseFrame frame, out Vector3 legRoot)
         {
             if (sample.KeepsWalkerStance)
             {
@@ -76,7 +76,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             return hips != null;
         }
 
-        private Quaternion FootRotationOf(CreatureBone bone, in PosePartSample sample, in HumanoidPoseFrame frame)
+        private Quaternion FootRotationOf(CreatureBone bone, in PosePartSample sample, in PoseFrame frame)
         {
             if (sample.KeepsWalkerStance == false)
                 return PartTurn.InBody(frame, PartTurn.Of(sample, PartTurn.WHOLE), bone);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 
@@ -22,8 +23,12 @@ namespace _Project.Code.Client.Presentation.Characters
         private Transform[] _bones = Array.Empty<Transform>();
         private Quaternion[] _restRotations = Array.Empty<Quaternion>();
         private Vector3[] _restPositions = Array.Empty<Vector3>();
+        private CreatureBone[] _poseBoneOrder = Array.Empty<CreatureBone>();
+        private CreatureBone[] _leftHandBoneOrder = Array.Empty<CreatureBone>();
+        private CreatureBone[] _rightHandBoneOrder = Array.Empty<CreatureBone>();
 
         public CreatureRigDefinition Definition => _rig;
+        public IReadOnlyList<CreatureBone> PoseBoneOrder => _poseBoneOrder;
 
         /// <summary>Во сколько раз арматура меньше этого объекта: у гоблина уменьшена сама арматура, а не вью.</summary>
         /// <remarks>Снимается при привязке вместе с покоем: масштаб вью меняется потом по высоте формы, а отношение — нет.</remarks>
@@ -68,6 +73,28 @@ namespace _Project.Code.Client.Presentation.Characters
             bool hasSlot = index >= 0 && index < _restRotations.Length;
 
             return hasSlot ? _restRotations[index] : Quaternion.identity;
+        }
+
+        /// <summary>Поворот кости в покое относительно её родителя.</summary>
+        public Quaternion RestLocalRotationOf(CreatureBone bone)
+        {
+            Transform target = BoneOf(bone);
+
+            if (target == null || _restLocalRotations.TryGetValue(target, out Quaternion rotation) == false)
+                return Quaternion.identity;
+
+            return rotation;
+        }
+
+        /// <summary>Родители перед детьми; у гуманоида ведущая кисть раньше второй.</summary>
+        public IReadOnlyList<CreatureBone> PoseBoneOrderFor(CreatureBone firstHand)
+        {
+            return firstHand switch
+            {
+                CreatureBone.LeftHand => _leftHandBoneOrder,
+                CreatureBone.RightHand => _rightHandBoneOrder,
+                _ => _poseBoneOrder
+            };
         }
 
         /// <summary>Положение кости в позе покоя в осях этого объекта. У вида без слота — ноль.</summary>
@@ -129,6 +156,9 @@ namespace _Project.Code.Client.Presentation.Characters
                 _restRotations[index] = Quaternion.identity;
 
             CaptureBoneRests();
+            _poseBoneOrder = PoseBoneOrderBuilder.Build(this, CreatureBone.None);
+            _leftHandBoneOrder = PoseBoneOrderBuilder.Build(this, CreatureBone.LeftHand);
+            _rightHandBoneOrder = PoseBoneOrderBuilder.Build(this, CreatureBone.RightHand);
         }
 
         private void RestoreLocalRotation(CreatureBone bone, float weight)

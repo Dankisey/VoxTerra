@@ -5,7 +5,7 @@ using UnityEngine;
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     /// <summary>Круговое покачивание головы в прерывании — добавка поворота в осях головы поверх любой позы.</summary>
-    public sealed class StaggerHeadLayer : IHumanoidPoseLayer
+    public sealed class StaggerHeadLayer : IPoseLayer
     {
         private readonly StaggerHeadMotion _motion;
 
@@ -14,9 +14,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             _motion = motion;
         }
 
-        public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.StaggerHead;
+        public PoseLayerKind Kind => PoseLayerKind.StaggerHead;
 
-        public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+        public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
             bool isHead = bone == CreatureBone.Head;

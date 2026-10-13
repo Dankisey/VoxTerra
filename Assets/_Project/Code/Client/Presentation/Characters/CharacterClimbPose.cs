@@ -120,7 +120,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _memory.Tick(deltaTime);
         }
 
-        public void PlaceOver(in HumanoidPoseFrame frame)
+        public void PlaceOver(in PoseFrame frame)
         {
             PlaceTrack(frame, frame.Input.Shape, frame.Settings.Body.ClimbPose);
         }
@@ -137,7 +137,7 @@ namespace _Project.Code.Client.Presentation.Characters
             IWorld world
         )
         {
-            HumanoidPoseFrame frame = new HumanoidPoseFrame(default, rig, body, 0f, 0f, 0f, world, null);
+            PoseFrame frame = new PoseFrame(default, rig, body, 0f, 0f, 0f, world, null);
             PlaceTrack(frame, shape, settings);
         }
 
@@ -195,7 +195,7 @@ namespace _Project.Code.Client.Presentation.Characters
             return forward.sqrMagnitude > 0f ? forward.normalized : fallback;
         }
 
-        private void PlaceTrack(in HumanoidPoseFrame poseFrame, MovementBody shape, CharacterClimbPoseSettings settings)
+        private void PlaceTrack(in PoseFrame poseFrame, MovementBody shape, CharacterClimbPoseSettings settings)
         {
             _settings = settings;
             CreatureRigView rig = poseFrame.Rig;

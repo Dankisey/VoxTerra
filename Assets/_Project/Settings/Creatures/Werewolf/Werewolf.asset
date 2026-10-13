@@ -39,64 +39,75 @@ MonoBehaviour:
       - 0.5
       _bodyWaveDegrees: 8
     _switchMargin: 0.3
+  _layerOrder: 010000000b000000020000000c0000000a0000000000000007000000
   _wings: {fileID: 0}
   _parts:
   - _name: Torso
     _bone: 2
+    _binding: 0
     _mesh: {fileID: -8670151273213183110, guid: 1529ab09388a171478fbe7ca3f57fe9d, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Neck and mane
     _bone: 5
+    _binding: 0
     _mesh: {fileID: -8670151273213183110, guid: 1e9c3b0334427104eb28c1c6fd93c7a3, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Head
     _bone: 6
+    _binding: 0
     _mesh: {fileID: -8670151273213183110, guid: 752d93f5a52867449a44fc92ee140081, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Eyes
     _bone: 6
+    _binding: 0
     _mesh: {fileID: -8670151273213183110, guid: 494a0001992e1e142962bff2d6da1df2, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 2.5, g: 2.5, b: 2.5, a: 1}
   - _name: Lower jaw
     _bone: 35
+    _binding: 0
     _mesh: {fileID: -8670151273213183110, guid: e5f464d0b50efd74596b3bbc54cdf991, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Tail
     _bone: 28
+    _binding: 0
     _mesh: {fileID: -8670151273213183110, guid: 7815267c9230ba94e85cd1b5e6333b23, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Front left foot
     _bone: 24
+    _binding: 0
     _mesh: {fileID: -8670151273213183110, guid: 83ef5d2dd88b83f4395649a5b17f8bbd, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Front right foot
     _bone: 27
+    _binding: 0
     _mesh: {fileID: -8670151273213183110, guid: 83ef5d2dd88b83f4395649a5b17f8bbd, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Hind left foot
     _bone: 17
+    _binding: 0
     _mesh: {fileID: -8670151273213183110, guid: 83ef5d2dd88b83f4395649a5b17f8bbd, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}
     _tint: {r: 1, g: 1, b: 1, a: 1}
   - _name: Hind right foot
     _bone: 20
+    _binding: 0
     _mesh: {fileID: -8670151273213183110, guid: 83ef5d2dd88b83f4395649a5b17f8bbd, type: 3}
     _offset: {x: 0, y: 0, z: 0}
     _rotation: {x: 0, y: 0, z: 0}

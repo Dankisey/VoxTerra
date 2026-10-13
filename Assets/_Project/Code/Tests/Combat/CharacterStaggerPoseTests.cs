@@ -47,8 +47,8 @@ namespace _Project.Code.Tests.Combat
         private CharacterStaggerPoseSettings _settings;
         private StaggerSeatFader _fader;
         private PoseTrackLayer _layer;
-        private IHumanoidPoseLayer[] _layers;
-        private HumanoidPoseComposer _composer;
+        private IPoseLayer[] _layers;
+        private PoseComposer _composer;
         private CharacterProportions _body;
         private MovementTestWorld _world;
 
@@ -76,9 +76,9 @@ namespace _Project.Code.Tests.Combat
             Assert.IsNotNull(_settings.Seat, "посадке не назначена дорожка");
 
             _fader = new StaggerSeatFader();
-            _layer = new PoseTrackLayer(HumanoidPoseLayerKind.StaggerSeat, new FootPlacement());
-            _layers = new IHumanoidPoseLayer[] { _layer };
-            _composer = new HumanoidPoseComposer();
+            _layer = new PoseTrackLayer(PoseLayerKind.StaggerSeat, new FootPlacement());
+            _layers = new IPoseLayer[] { _layer };
+            _composer = new PoseComposer();
             _world = new MovementTestWorld();
         }
 
@@ -192,7 +192,7 @@ namespace _Project.Code.Tests.Combat
         public void SeatStart_MovesAStretchedHandOnlyByItsWeight()
         {
             Vector3 stretched = _root.transform.TransformPoint(_stretchedHand);
-            IHumanoidPoseLayer[] layers = { new FixedHandLayer(CreatureBone.RightHand, stretched), _layer };
+            IPoseLayer[] layers = { new FixedHandLayer(CreatureBone.RightHand, stretched), _layer };
 
             _fader.Advance(true, true, false, 0f, FRAME, _settings);
             ShowSeat();
@@ -317,9 +317,9 @@ namespace _Project.Code.Tests.Combat
             );
         }
 
-        private HumanoidPoseFrame Frame()
+        private PoseFrame Frame()
         {
-            return new HumanoidPoseFrame(new HumanoidPoseInput(), _rig, _body, 0f, 0f, 0f, _world, _animation);
+            return new PoseFrame(new HumanoidPoseInput(), _rig, _body, 0f, 0f, 0f, _world, _animation);
         }
 
         private void SitFully()
@@ -400,7 +400,7 @@ namespace _Project.Code.Tests.Combat
         }
 
         /// <summary>Нижняя поза, которая держит кисть в одной мировой точке.</summary>
-        private sealed class FixedHandLayer : IHumanoidPoseLayer
+        private sealed class FixedHandLayer : IPoseLayer
         {
             private readonly CreatureBone _hand;
             private readonly Vector3 _point;
@@ -411,9 +411,9 @@ namespace _Project.Code.Tests.Combat
                 _point = point;
             }
 
-            public HumanoidPoseLayerKind Kind => HumanoidPoseLayerKind.BodyMotion;
+            public PoseLayerKind Kind => PoseLayerKind.BodyMotion;
 
-            public bool TryGetTarget(CreatureBone bone, in HumanoidPoseFrame frame, out BoneTarget target)
+            public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
             {
                 target = BoneTarget.Move(_point, BoneTarget.FULL_WEIGHT);
 

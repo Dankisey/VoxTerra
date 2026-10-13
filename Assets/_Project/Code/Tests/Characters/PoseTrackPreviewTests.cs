@@ -177,7 +177,7 @@ namespace _Project.Code.Tests.Characters
                 root.transform.SetPositionAndRotation(new Vector3(0.3f, 0f, 0.2f), bodyTurn);
                 root.transform.localScale = Vector3.one * 1.3f;
                 CharacterProportions body = new CharacterProportions(scale, 0.08f * scale, 0.5f * scale, 1.2f * scale, 0.2f * scale, scale, scale, 0f, 0f, 0.1f * scale, 0f, 0f);
-                HumanoidPoseFrame frame = new HumanoidPoseFrame(default, rig, body, 0f, 0f, 0f, new PoseStandGround(), null);
+                PoseFrame frame = new PoseFrame(default, rig, body, 0f, 0f, 0f, new PoseStandGround(), null);
                 Quaternion aimTurn = Quaternion.Euler(20f, 70f, -5f);
                 PoseTrackPreviewSpace axes = new PoseTrackPreviewSpace(space, PosePart.LeftFoot, frame, new PoseTrackAim(aimTurn, 0f));
                 Vector3 authored = new Vector3(0.2f, 0.3f, 0.4f);

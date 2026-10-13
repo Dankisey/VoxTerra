@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using UnityEngine;
 
@@ -25,7 +23,7 @@ namespace _Project.Code.Client.Presentation.Characters
         [SerializeField] private CombatPoseSettings _pose;
 
         [Tooltip("Pose layers from the lowest to the highest priority. For each bone the higher layer wins: at full weight the lower layers are not asked at all, at part weight they show through. Each layer must be listed once. Changing the order changes how the character looks.")]
-        [SerializeField] private HumanoidPoseLayerKind[] _layerOrder = DefaultLayerOrder();
+        [SerializeField] private PoseLayerKind[] _layerOrder = DefaultLayerOrder();
 
         public LegAnimationSettings Legs => _legs;
         public ArmAnimationSettings Arms => _arms;
@@ -33,7 +31,7 @@ namespace _Project.Code.Client.Presentation.Characters
         public CombatPoseSettings Pose => _pose;
 
         /// <summary>Слои позы снизу вверх по приоритету.</summary>
-        public HumanoidPoseLayerKind[] LayerOrder => _layerOrder;
+        public PoseLayerKind[] LayerOrder => _layerOrder;
 
         /// <summary>Набор со значениями по умолчанию — только для тестов и авторинга.</summary>
         /// <remarks>
@@ -52,41 +50,26 @@ namespace _Project.Code.Client.Presentation.Characters
         }
 
         /// <summary>Перечислен ли каждый слой ровно один раз.</summary>
-        public static bool IsCompleteLayerOrder(HumanoidPoseLayerKind[] order)
+        public static bool IsCompleteLayerOrder(PoseLayerKind[] order)
         {
-            int kindCount = Enum.GetValues(typeof(HumanoidPoseLayerKind)).Length;
-
-            if (order == null || order.Length != kindCount)
-                return false;
-
-            HashSet<HumanoidPoseLayerKind> seen = new HashSet<HumanoidPoseLayerKind>();
-
-            foreach (HumanoidPoseLayerKind kind in order)
-            {
-                bool isKnown = Enum.IsDefined(typeof(HumanoidPoseLayerKind), kind);
-
-                if (isKnown == false || seen.Add(kind) == false)
-                    return false;
-            }
-
-            return true;
+            return GenericPoseLayerOrder.IsComplete(order, DefaultLayerOrder());
         }
 
-        public static HumanoidPoseLayerKind[] DefaultLayerOrder()
+        public static PoseLayerKind[] DefaultLayerOrder()
         {
             return new[]
             {
-                HumanoidPoseLayerKind.Stepper,
-                HumanoidPoseLayerKind.BodyMotion,
-                HumanoidPoseLayerKind.Strike,
-                HumanoidPoseLayerKind.OffHand,
-                HumanoidPoseLayerKind.Bow,
-                HumanoidPoseLayerKind.DamageLean,
-                HumanoidPoseLayerKind.Climb,
-                HumanoidPoseLayerKind.Swim,
-                HumanoidPoseLayerKind.Glide,
-                HumanoidPoseLayerKind.StaggerSeat,
-                HumanoidPoseLayerKind.StaggerHead
+                PoseLayerKind.Stepper,
+                PoseLayerKind.BodyMotion,
+                PoseLayerKind.Strike,
+                PoseLayerKind.OffHand,
+                PoseLayerKind.Bow,
+                PoseLayerKind.DamageLean,
+                PoseLayerKind.Climb,
+                PoseLayerKind.Swim,
+                PoseLayerKind.Glide,
+                PoseLayerKind.StaggerSeat,
+                PoseLayerKind.StaggerHead
             };
         }
     }

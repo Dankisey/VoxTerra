@@ -1,16 +1,22 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob
 {
-    /// <summary>Начинает атаку существа через общую машину фаз и разворачивает его к цели.</summary>
+    /// <summary>Начинает атаку существа через общую машину фаз и фиксирует курс попадания.</summary>
     public static class MobAttackStarter
     {
         public static bool TryStart(GameEntity mob, CombatActionDefinition attack, uint tick, float yaw)
         {
             if (CanStart(mob, attack) == false)
                 return false;
+
+            bool keepsAirCourse = mob.hasRotation && MobTurnRules.CanTurn(mob) == false;
+
+            if (keepsAirCourse)
+                yaw = MovementStep.YawOf(mob.rotation.Value);
 
             CombatActionState started = CombatActionStateMachine.StartedAction(
                 mob.combatActionState.Value,

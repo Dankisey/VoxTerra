@@ -1,7 +1,7 @@
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
-    /// <summary>Слои позы гуманоида; их порядок задаёт список в <see cref="CharacterAnimationSettings"/>.</summary>
-    public enum HumanoidPoseLayerKind
+    /// <summary>Общие виды слоёв; каждый владелец задаёт порядок нужных ему слоёв.</summary>
+    public enum PoseLayerKind
     {
         /// <summary>Стопы от шагателя.</summary>
         Stepper = 0,
@@ -34,6 +34,12 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         StaggerSeat = 9,
 
         /// <summary>Круговое покачивание головы в прерывании — добавка в осях головы.</summary>
-        StaggerHead = 10
+        StaggerHead = 10,
+
+        /// <summary>Движение хвоста от скорости и поворота тела.</summary>
+        Tail = 11,
+
+        /// <summary>Дыхание и спокойное движение тела.</summary>
+        Idle = 12
     }
 }

@@ -39,7 +39,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void LateTick()
         {
-            HumanoidPoseClock clock = new HumanoidPoseClock(
+            PoseClock clock = new PoseClock(
                 _network.TimeManager.Tick,
                 (float)_network.TimeManager.GetTickPercentAsDouble(),
                 Time.deltaTime,
@@ -50,7 +50,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 DriveIfInScene(character, clock);
         }
 
-        private void DriveIfInScene(CharacterView character, in HumanoidPoseClock clock)
+        private void DriveIfInScene(CharacterView character, in PoseClock clock)
         {
             if (character.ExistsInScene == false)
                 return;

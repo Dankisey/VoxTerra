@@ -11,7 +11,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public float Blend;
         public float PhaseShare;
         public PoseCycleTime Clocks;
-        public HumanoidPoseFrame Frame;
+        public PoseFrame Frame;
         public Quaternion PoseRotation;
         public float BodyLeanDegrees;
         public Vector3 BodyPivot;

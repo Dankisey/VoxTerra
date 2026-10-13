@@ -37,6 +37,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             FootBones = footBones;
             RearJointRest = rearJointRest;
             Renderers = renderers;
+            Pose = new CreaturePose(this);
         }
 
         public CreatureSpecies Species { get; }
@@ -56,6 +57,8 @@ namespace _Project.Code.Client.Presentation.Creatures
         public Vector3 RearJointRest { get; }
 
         public IReadOnlyList<MeshRenderer> Renderers { get; }
+
+        public CreaturePose Pose { get; }
 
         /// <summary>Насколько включена волна корпуса, от нуля до единицы. Гаснет, пока пояс перепрыгивает перепад.</summary>
         public float WaveWeight { get; set; } = 1f;
@@ -137,6 +140,13 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public void ResetStaggerPose()
         {
+            if (HasWings == false)
+            {
+                Pose.ResetStaggerHead();
+
+                return;
+            }
+
             HeadStagger.Reset(Rig);
             FlyingStagger.Reset(Rig);
 
