@@ -14,16 +14,45 @@ namespace _Project.Code.Tests.Combat
         private const float TOLERANCE = 0.0001f;
         private static readonly float3 _feet = new float3(10f, 20f, 30f);
 
+        [TestCase(CombatantShapeMode.Hitboxes)]
+        [TestCase(CombatantShapeMode.Collision)]
+        [TestCase(CombatantShapeMode.All)]
+        public void GameShapes_FollowEachDisplayedFrame_WhileEcsStaysAtTheSameTick(CombatantShapeMode mode)
+        {
+            GameEntity body = CreateBody();
+            GameObject model = new GameObject("DisplayedBody") { hideFlags = HideFlags.HideAndDontSave };
+
+            try
+            {
+                CombatantShapeLines lines = new CombatantShapeLines();
+                model.transform.position = _feet;
+                lines.AddBody(body, mode, model.transform);
+                Vector3 first = lines.Lines[0].Start;
+                Vector3 frameMove = new Vector3(0.075f, -0.05f, 0.1f);
+                model.transform.position += frameMove;
+                lines.Clear();
+                lines.AddBody(body, mode, model.transform);
+                Vector3 actualMove = lines.Lines[0].Start - first;
+
+                Assert.That(Vector3.Distance(actualMove, frameMove), Is.LessThan(TOLERANCE), "формы читают позицию тика вместо готового кадра модели");
+                Assert.That(body.position.Value, Is.EqualTo(_feet), "отображение не должно менять симуляцию");
+            }
+            finally
+            {
+                Object.DestroyImmediate(model);
+            }
+        }
+
         [Test]
         public void Collision_StaysAtSimulationFeet_WhenHitboxesFollowTheModel()
         {
             GameEntity body = CreateBody();
             CombatantShapeLines lines = new CombatantShapeLines();
             Vector3 displayedFeet = (Vector3)_feet + Vector3.right * 5f;
-            lines.AddVoxelCollision(body);
+            lines.AddVoxelCollision(body, body.position.Value);
             Bounds collision = BoundsOf(lines);
             lines.Clear();
-            lines.AddHitboxes(body, displayedFeet);
+            lines.AddHitboxes(body, displayedFeet, body.rotation.Value);
             Bounds hitboxes = BoundsOf(lines);
 
             Assert.That(collision.center.x, Is.EqualTo(_feet.x).Within(TOLERANCE));
@@ -34,11 +63,55 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
+        public void GameHitboxes_UseDisplayedYaw_WhileCollisionKeepsWorldAxes()
+        {
+            GameEntity body = CreateBody();
+            body.ReplaceBodyHitbox(new BodyHitbox(new BodyBox(new float3(0f, 1f, 2f), new float3(1f, 1f, 3f)), default));
+            GameObject model = new GameObject("DisplayedBody") { hideFlags = HideFlags.HideAndDontSave };
+
+            try
+            {
+                model.transform.SetPositionAndRotation(_feet, Quaternion.Euler(0f, 90f, 0f));
+                CombatantShapeLines lines = new CombatantShapeLines();
+                lines.AddBody(body, CombatantShapeMode.Hitboxes, model.transform);
+                Bounds hitboxes = BoundsOf(lines);
+                lines.Clear();
+                lines.AddBody(body, CombatantShapeMode.Collision, model.transform);
+                Bounds collision = BoundsOf(lines);
+
+                Assert.That(hitboxes.center.x, Is.EqualTo(_feet.x + 2f).Within(TOLERANCE));
+                Assert.That(hitboxes.size.x, Is.EqualTo(3f).Within(TOLERANCE));
+                Assert.That(hitboxes.size.z, Is.EqualTo(1f).Within(TOLERANCE));
+                Assert.That(collision.size.x, Is.EqualTo(RADIUS * 2f).Within(TOLERANCE));
+                Assert.That(collision.size.z, Is.EqualTo(RADIUS * 2f).Within(TOLERANCE));
+                Assert.That(body.rotation.Value, Is.EqualTo(quaternion.identity));
+            }
+            finally
+            {
+                Object.DestroyImmediate(model);
+            }
+        }
+
+        [Test]
+        public void GameShapes_UseEcsPosition_WhileDisplayedBodyIsMissing()
+        {
+            GameEntity body = CreateBody();
+            CombatantShapeLines lines = new CombatantShapeLines();
+            lines.AddBody(body, CombatantShapeMode.All, null);
+            Bounds bounds = BoundsOf(lines);
+
+            Assert.That(bounds.center.x, Is.EqualTo(_feet.x).Within(TOLERANCE));
+            Assert.That(bounds.center.z, Is.EqualTo(_feet.z).Within(TOLERANCE));
+            Assert.That(bounds.min.y, Is.EqualTo(_feet.y).Within(TOLERANCE));
+            Assert.That(bounds.max.y, Is.EqualTo(_feet.y + HEIGHT).Within(TOLERANCE));
+        }
+
+        [Test]
         public void Separation_HasFlatEndsAtTheFeetAndFullHeight()
         {
             GameEntity body = CreateBody();
             CombatantShapeLines lines = new CombatantShapeLines();
-            lines.AddSeparation(body);
+            lines.AddSeparation(body, body.position.Value);
 
             foreach (CombatantShapeLines.Line line in lines.Lines)
             {
@@ -58,10 +131,10 @@ namespace _Project.Code.Tests.Combat
             body.ReplaceRotation(quaternion.RotateY(math.PI * 0.5f));
             body.ReplaceBodyHitbox(new BodyHitbox(new BodyBox(new float3(0f, 1f, 2f), new float3(1f, 1f, 3f)), default));
             CombatantShapeLines lines = new CombatantShapeLines();
-            lines.AddVoxelCollision(body);
+            lines.AddVoxelCollision(body, body.position.Value);
             Bounds collision = BoundsOf(lines);
             lines.Clear();
-            lines.AddHitboxes(body, _feet);
+            lines.AddHitboxes(body, _feet, body.rotation.Value);
             Bounds hitboxes = BoundsOf(lines);
 
             Assert.That(collision.center.x, Is.EqualTo(_feet.x).Within(TOLERANCE));

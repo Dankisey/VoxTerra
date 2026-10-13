@@ -74,7 +74,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 bool hasBody = body != null && body.isEnabled && body.hasPosition;
 
                 if (hasBody)
-                    _lines.AddBody(body, Mode);
+                    _lines.AddBody(body, Mode, view.VisibleBody);
             }
 
             _view.Show(_lines.Lines);
@@ -106,13 +106,13 @@ namespace _Project.Code.Client.Presentation.Combat
             switch (Mode)
             {
                 case CombatantShapeMode.Hitboxes:
-                    _panel.SetText("F3+B · Hitboxes\nTorso orange · head red");
+                    _panel.SetText("F3+B · Hitboxes · follows model\nTorso orange · head red");
                     break;
                 case CombatantShapeMode.Collision:
-                    _panel.SetText("F3+B · Collision\nVoxel collision yellow");
+                    _panel.SetText("F3+B · Collision · follows model\nVoxel collision yellow");
                     break;
                 case CombatantShapeMode.All:
-                    _panel.SetText("F3+B · All shapes\nHitboxes orange/red · collision yellow · separation cyan");
+                    _panel.SetText("F3+B · All shapes · follows model\nHitboxes orange/red · collision yellow · separation cyan");
                     break;
             }
         }

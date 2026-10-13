@@ -52,39 +52,40 @@ namespace _Project.Code.Client.Presentation.Combat
             _lines.Clear();
         }
 
-        public void AddBody(GameEntity body, CombatantShapeMode mode)
+        public void AddBody(GameEntity body, CombatantShapeMode mode, Transform displayedBody)
         {
+            Vector3 feet = displayedBody != null ? displayedBody.position : (Vector3)body.position.Value;
+            Quaternion rotation = displayedBody != null ? displayedBody.rotation : (Quaternion)BodyHitboxFinder.RotationOf(body);
             bool showsCollision = mode == CombatantShapeMode.Collision || mode == CombatantShapeMode.All;
             bool showsHitboxes = mode == CombatantShapeMode.Hitboxes || mode == CombatantShapeMode.All;
 
             if (showsCollision)
-                AddVoxelCollision(body);
+                AddVoxelCollision(body, feet);
 
             if (mode == CombatantShapeMode.All)
-                AddSeparation(body);
+                AddSeparation(body, feet);
 
             if (showsHitboxes)
-                AddHitboxes(body, body.position.Value);
+                AddHitboxes(body, feet, rotation);
         }
 
-        public void AddVoxelCollision(GameEntity body)
+        public void AddVoxelCollision(GameEntity body, Vector3 feet)
         {
             if (body.hasCapsuleShape == false)
                 return;
 
             float radius = body.capsuleShape.Radius;
             float halfHeight = body.capsuleShape.Height * HALF;
-            Vector3 center = (Vector3)body.position.Value + Vector3.up * halfHeight;
+            Vector3 center = feet + Vector3.up * halfHeight;
             AddBox(center, new Vector3(radius, halfHeight, radius), Quaternion.identity, _voxelColor);
         }
 
-        public void AddSeparation(GameEntity body)
+        public void AddSeparation(GameEntity body, Vector3 feet)
         {
             if (body.hasCapsuleShape == false)
                 return;
 
             float radius = body.capsuleShape.Radius;
-            Vector3 feet = body.position.Value;
             Vector3 top = feet + Vector3.up * body.capsuleShape.Height;
             AddCircle(feet, radius);
             AddCircle(top, radius);
@@ -94,16 +95,16 @@ namespace _Project.Code.Client.Presentation.Combat
             AddLine(feet - Vector3.forward * radius, top - Vector3.forward * radius, _separationColor);
         }
 
-        public void AddHitboxes(GameEntity body, Vector3 feet)
+        public void AddHitboxes(GameEntity body, Vector3 feet, Quaternion rotation)
         {
             _zones.Clear();
-            BodyHitboxFinder.Of(body).AddZonesTo(_zones, feet, BodyHitboxFinder.RotationOf(body), FIRST_ZONE, ANY_DAMAGE);
+            BodyHitboxFinder.Of(body).AddZonesTo(_zones, feet, rotation, FIRST_ZONE, ANY_DAMAGE);
 
             foreach (CombatHitShape zone in _zones)
             {
-                Quaternion rotation = Quaternion.Euler(0f, zone.Yaw * Mathf.Rad2Deg, 0f);
+                Quaternion zoneRotation = Quaternion.Euler(0f, zone.Yaw * Mathf.Rad2Deg, 0f);
                 Color color = zone.ZoneIndex == BodyHitbox.HEAD_ZONE ? _headColor : _torsoColor;
-                AddBox(zone.Position, zone.HalfSize, rotation, color);
+                AddBox(zone.Position, zone.HalfSize, zoneRotation, color);
             }
         }
 

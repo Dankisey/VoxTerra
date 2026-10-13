@@ -41,6 +41,11 @@ namespace _Project.Code.Client.Presentation.Combat
             view._renderer.receiveShadows = false;
             view._renderer.enabled = false;
 
+#if UNITY_EDITOR
+            // В Scene View нужны точные формы тика, а не второй рисунок у сглаженной модели.
+            UnityEditor.SceneVisibilityManager.instance.Hide(instance, false);
+#endif
+
             return view;
         }
 

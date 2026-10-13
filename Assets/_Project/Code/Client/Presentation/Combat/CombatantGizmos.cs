@@ -1,4 +1,5 @@
 using UnityEngine;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using UnityCamera = UnityEngine.Camera;
 
 namespace _Project.Code.Client.Presentation.Combat
@@ -60,13 +61,13 @@ namespace _Project.Code.Client.Presentation.Combat
             _lines.Clear();
 
             if (_showVoxelCollision)
-                _lines.AddVoxelCollision(body);
+                _lines.AddVoxelCollision(body, feet);
 
             if (_showSeparation)
-                _lines.AddSeparation(body);
+                _lines.AddSeparation(body, feet);
 
             if (showsHitboxes)
-                _lines.AddHitboxes(body, combatFeet);
+                _lines.AddHitboxes(body, combatFeet, BodyHitboxFinder.RotationOf(body));
 
             Matrix4x4 previousMatrix = Gizmos.matrix;
             Color previousColor = Gizmos.color;
