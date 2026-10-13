@@ -65,17 +65,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <summary>Null у двуногого: ему хватает одной походки, из настроек ног.</summary>
         private readonly GaitSet _gaits;
 
-        private readonly FootState[] _feet;
-        private readonly float3[] _homes;
-        private readonly float3[] _hips;
-        private readonly float3[] _pairRoots;
-        private readonly float[] _pairHeights;
-        private readonly bool[] _pairHops;
-        private readonly bool[] _pairLandings;
-        private readonly float[] _supportShifts;
-        private readonly float3[] _previousPairRoots;
-        private readonly float3[] _pairVelocities;
-        private readonly bool[] _isSteppedOutOfTurn;
+        private readonly LegPairState[] _pairs;
         private readonly LegPairLayout[] _singlePair = new LegPairLayout[SINGLE_PAIR];
         private readonly SteadyTurnTracker _steadyTurn = new SteadyTurnTracker();
 
@@ -118,25 +108,13 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private FootPlacement(GaitSet gaits, int pairCount)
         {
-            int legCount = pairCount * LEGS_PER_PAIR;
-
             _gaits = gaits;
-            _feet = new FootState[legCount];
-            _homes = new float3[legCount];
-            _hips = new float3[pairCount];
-            _pairRoots = new float3[pairCount];
-            _pairHeights = new float[pairCount];
-            _pairHops = new bool[pairCount];
-            _pairLandings = new bool[pairCount];
-            _supportShifts = new float[pairCount];
-            _previousPairRoots = new float3[pairCount];
-            _pairVelocities = new float3[pairCount];
-            _isSteppedOutOfTurn = new bool[legCount];
+            _pairs = new LegPairState[pairCount];
         }
 
-        public int LegCount => _feet.Length;
+        public int LegCount => PairCount * LEGS_PER_PAIR;
 
-        public int PairCount => _hips.Length;
+        public int PairCount => _pairs.Length;
 
         public int GaitIndex => _gaitIndex;
 
@@ -167,40 +145,40 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public float3 FootOf(int leg)
         {
-            return _feet[leg].Rendered;
+            return StateOf(leg).Rendered;
         }
 
         public float FootYawOf(int leg)
         {
-            return _feet[leg].RenderedYaw;
+            return StateOf(leg).RenderedYaw;
         }
 
         /// <summary>Угол носка стопы вниз, радианы.</summary>
         public float FootPitchOf(int leg)
         {
-            return _feet[leg].Pitch;
+            return StateOf(leg).Pitch;
         }
 
         public bool IsPlanted(int leg)
         {
-            return _feet[leg].Mode == FootMode.Planted;
+            return StateOf(leg).Mode == FootMode.Planted;
         }
 
         /// <summary>Дом стопы — точка, к которой её тянет тело.</summary>
         public float3 FootHomeOf(int leg)
         {
-            return _homes[leg];
+            return HomeOf(leg);
         }
 
         public bool IsPairHopping(int pair)
         {
-            return _pairHops[pair];
+            return _pairs[pair].IsHopping;
         }
 
         /// <summary>Сустав пояса в мире — таз или плечи.</summary>
         public float3 HipOf(int pair)
         {
-            return _hips[pair];
+            return _pairs[pair].Hip;
         }
 
         /// <summary>Кадр двуногого. Корень — ступни, поворот — курс корпуса.</summary>
@@ -294,7 +272,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _bodyVelocity = velocity;
 
             for (int pair = 0; pair < PairCount; pair++)
-                _pairVelocities[pair] = PairVelocityOf(pair, pairs[pair], velocity, deltaTime);
+                _pairs[pair].Velocity = PairVelocityOf(pair, pairs[pair], velocity, deltaTime);
 
             float turnRate = deltaTime > 0f ? FootStepper.WrappedAngle(bodyYaw - _previousBodyYaw) / deltaTime : 0f;
 
@@ -312,7 +290,7 @@ namespace _Project.Code.Client.Presentation.Characters
             float swingSeconds = FootStepper.SwingSecondsForPeriod(gaitPeriod, swingShare, settings);
 
             for (int leg = 0; leg < LegCount; leg++)
-                _feet[leg].SecondsSinceStep += deltaTime;
+                StateOf(leg).SecondsSinceStep += deltaTime;
 
             if (isGrounded == false)
             {
@@ -346,15 +324,15 @@ namespace _Project.Code.Client.Presentation.Characters
             _isStoppingRecovery = false;
 
             for (int leg = 0; leg < LegCount; leg++)
-                FootMotion.Advance(ref _feet[leg], deltaTime);
+                FootMotion.Advance(ref StateOf(leg), deltaTime);
 
             StartTrailingLedgeStepWhenDue(frame, root);
 
             for (int leg = 0; leg < LegCount; leg++)
-                FootMotion.Render(ref _feet[leg]);
+                FootMotion.Render(ref StateOf(leg));
 
             for (int leg = 0; leg < LegCount; leg++)
-                FootMotion.ApplyPitch(ref _feet[leg], deltaTime, frame.Settings);
+                FootMotion.ApplyPitch(ref StateOf(leg), deltaTime, frame.Settings);
 
             ApplyConstraints(frame.Pairs, frame.Settings);
 
@@ -368,7 +346,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (TryFindLedgeTarget(leg, root, root.y, frame, out float3 target) == false)
                 return false;
 
-            FootMotion.StartLedgeStep(ref _feet[leg], target, frame.BodyYaw, frame.Settings.Legs.StepUpSwingSeconds, frame.Settings);
+            FootMotion.StartLedgeStep(ref StateOf(leg), target, frame.BodyYaw, frame.Settings.Legs.StepUpSwingSeconds, frame.Settings);
             _leadingLedgeLeg = leg;
             _hasTrailingLegStartedOnLedge = false;
             ReplantWhereDrawn();
@@ -381,38 +359,38 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             for (int leg = 0; leg < LegCount; leg++)
             {
-                FootState foot = _feet[leg];
+                FootState foot = StateOf(leg);
 
                 if (foot.Mode != FootMode.Planted)
                     continue;
 
                 float3 drawnOnGround = new float3(foot.Rendered.x, foot.Position.y, foot.Rendered.z);
-                FootMotion.Plant(ref _feet[leg], drawnOnGround, foot.Yaw);
+                FootMotion.Plant(ref StateOf(leg), drawnOnGround, foot.Yaw);
             }
         }
 
         private void StartTrailingLedgeStepWhenDue(in StepFrame frame, float3 root)
         {
             int trailing = PartnerOf(_leadingLedgeLeg);
-            bool isTrailingPlanted = _feet[trailing].Mode == FootMode.Planted;
+            bool isTrailingPlanted = StateOf(trailing).Mode == FootMode.Planted;
 
             if (_hasTrailingLegStartedOnLedge || isTrailingPlanted == false)
                 return;
 
-            bool isLeadOnLedge = _feet[_leadingLedgeLeg].Mode == FootMode.Planted;
+            bool isLeadOnLedge = StateOf(_leadingLedgeLeg).Mode == FootMode.Planted;
             CharacterProportions body = frame.Pairs[PairOf(trailing)].Body;
             float stretchedReach = StretchedReachOf(body, frame.Settings);
-            bool isOverstretched = math.distance(_feet[trailing].Position, _hips[PairOf(trailing)]) > stretchedReach;
+            bool isOverstretched = math.distance(StateOf(trailing).Position, _pairs[PairOf(trailing)].Hip) > stretchedReach;
 
             if (isLeadOnLedge == false && isOverstretched == false)
                 return;
 
-            float trailingGround = _feet[trailing].Position.y - body.AnkleHeight;
+            float trailingGround = StateOf(trailing).Position.y - body.AnkleHeight;
 
             if (TryFindLedgeTarget(trailing, root, trailingGround, frame, out float3 target) == false)
                 return;
 
-            FootMotion.StartLedgeStep(ref _feet[trailing], target, frame.BodyYaw, frame.Settings.Legs.StepUpSwingSeconds, frame.Settings);
+            FootMotion.StartLedgeStep(ref StateOf(trailing), target, frame.BodyYaw, frame.Settings.Legs.StepUpSwingSeconds, frame.Settings);
             _hasTrailingLegStartedOnLedge = true;
         }
 
@@ -420,7 +398,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             for (int leg = 0; leg < LegCount; leg++)
             {
-                if (_feet[leg].Mode == FootMode.Stepping)
+                if (StateOf(leg).Mode == FootMode.Stepping)
                     return leg;
             }
 
@@ -523,10 +501,10 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             for (int pair = 0; pair < PairCount; pair++)
             {
-                _previousPairRoots[pair] = _pairRoots[pair];
-                _pairRoots[pair] = PairRootOf(root, rotation, pairs[pair].ForwardOffset);
-                _pairRoots[pair].y = PairHeightOf(pair, root, rotation, _pairRoots[pair], pairs[pair], isGrounded, isReset, deltaTime, world, settings);
-                _hips[pair] = _pairRoots[pair] + new float3(0f, pairs[pair].Body.HipHeight, 0f);
+                _pairs[pair].PreviousRoot = _pairs[pair].Root;
+                _pairs[pair].Root = PairRootOf(root, rotation, pairs[pair].ForwardOffset);
+                _pairs[pair].Root.y = PairHeightOf(pair, root, rotation, _pairs[pair].Root, pairs[pair], isGrounded, isReset, deltaTime, world, settings);
+                _pairs[pair].Hip = _pairs[pair].Root + new float3(0f, pairs[pair].Body.HipHeight, 0f);
             }
         }
 
@@ -539,7 +517,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 float3 supportRoot = SupportRootOf(pair, rotation);
                 float3 home = HomePointOf(supportRoot, rotation, SideSignOf(leg) * body.StanceHalfWidth, body, isGrounded, world, settings);
 
-                _homes[leg] = ConstrainToHipReach(leg, home, body);
+                HomeOf(leg) = ConstrainToHipReach(leg, home, body);
             }
         }
 
@@ -553,9 +531,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
             for (int leg = 0; leg < LegCount; leg++)
             {
-                FootMotion.Plant(ref _feet[leg], _homes[leg], bodyYaw);
-                _feet[leg].SecondsSinceStep = INITIAL_REST_SECONDS;
-                _feet[leg].Pitch = 0f;
+                FootMotion.Plant(ref StateOf(leg), HomeOf(leg), bodyYaw);
+                StateOf(leg).SecondsSinceStep = INITIAL_REST_SECONDS;
+                StateOf(leg).Pitch = 0f;
             }
 
             _isStoppingRecovery = false;
@@ -573,13 +551,13 @@ namespace _Project.Code.Client.Presentation.Characters
             for (int leg = 0; leg < LegCount; leg++)
             {
                 CharacterProportions body = pairs[PairOf(leg)].Body;
-                float3 airTarget = AirTargetOf(_hips[PairOf(leg)], rotation, SideSignOf(leg) * body.StanceHalfWidth, body, settings);
+                float3 airTarget = AirTargetOf(_pairs[PairOf(leg)].Hip, rotation, SideSignOf(leg) * body.StanceHalfWidth, body, settings);
 
-                FootMotion.Chase(ref _feet[leg], airTarget, bodyYaw, deltaTime, settings.Legs.ChaseTimeConstant);
+                FootMotion.Chase(ref StateOf(leg), airTarget, bodyYaw, deltaTime, settings.Legs.ChaseTimeConstant);
             }
 
             for (int leg = 0; leg < LegCount; leg++)
-                FootMotion.ApplyPitch(ref _feet[leg], deltaTime, settings);
+                FootMotion.ApplyPitch(ref StateOf(leg), deltaTime, settings);
 
             ApplyConstraints(pairs, settings);
         }
@@ -606,7 +584,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 RefreshStepTargets(frame, motion.DeltaTime);
 
             for (int leg = 0; leg < LegCount; leg++)
-                FootMotion.Advance(ref _feet[leg], motion.DeltaTime);
+                FootMotion.Advance(ref StateOf(leg), motion.DeltaTime);
 
             AdvanceGaitPhase(motion.GaitPeriod, motion.DeltaTime);
 
@@ -614,13 +592,13 @@ namespace _Project.Code.Client.Presentation.Characters
                 StartDueSteps(frame, motion.Velocity, motion.GaitPeriod, motion.DeltaTime);
 
             for (int leg = 0; leg < LegCount; leg++)
-                FootMotion.Render(ref _feet[leg]);
+                FootMotion.Render(ref StateOf(leg));
 
             for (int leg = 0; leg < LegCount; leg++)
-                FootMotion.ApplyPitch(ref _feet[leg], motion.DeltaTime, settings);
+                FootMotion.ApplyPitch(ref StateOf(leg), motion.DeltaTime, settings);
 
             for (int leg = 0; leg < LegCount; leg++)
-                FootMotion.SettleOnGround(ref _feet[leg], _pairRoots[PairOf(leg)], IS_GROUNDED_TARGET, motion.DeltaTime, frame.Pairs[PairOf(leg)].Body, frame.World, settings);
+                FootMotion.SettleOnGround(ref StateOf(leg), _pairs[PairOf(leg)].Root, IS_GROUNDED_TARGET, motion.DeltaTime, frame.Pairs[PairOf(leg)].Body, frame.World, settings);
 
             ApplyConstraints(frame.Pairs, frame.Settings);
         }
@@ -635,7 +613,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _isStoppingRecovery = false;
 
             for (int leg = 0; leg < LegCount; leg++)
-                FootMotion.StartLanding(ref _feet[leg], _homes[leg], frame.BodyYaw, frame.SwingSeconds);
+                FootMotion.StartLanding(ref StateOf(leg), HomeOf(leg), frame.BodyYaw, frame.SwingSeconds);
 
             BeginStepSequence(LeadingLegOf(velocity, frame.Rotation));
         }
@@ -645,11 +623,11 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             for (int leg = 0; leg < LegCount; leg++)
             {
-                if (_pairLandings[PairOf(leg)])
-                    FootMotion.StartLanding(ref _feet[leg], _homes[leg], frame.BodyYaw, frame.SwingSeconds);
+                if (_pairs[PairOf(leg)].IsLanding)
+                    FootMotion.StartLanding(ref StateOf(leg), HomeOf(leg), frame.BodyYaw, frame.SwingSeconds);
 
-                if (_feet[leg].IsLanding)
-                    _feet[leg].SwingTo = _homes[leg];
+                if (StateOf(leg).IsLanding)
+                    StateOf(leg).SwingTo = HomeOf(leg);
             }
         }
 
@@ -657,11 +635,11 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             for (int leg = 0; leg < LegCount; leg++)
             {
-                if (_pairHops[PairOf(leg)] == false)
+                if (_pairs[PairOf(leg)].IsHopping == false)
                     continue;
 
                 float3 hopTarget = HopTargetOf(leg, frame.Rotation, frame.Pairs[PairOf(leg)].Body, frame.World, frame.Settings);
-                FootMotion.Chase(ref _feet[leg], hopTarget, frame.BodyYaw, deltaTime, frame.Settings.Legs.HopChaseTimeConstant);
+                FootMotion.Chase(ref StateOf(leg), hopTarget, frame.BodyYaw, deltaTime, frame.Settings.Legs.HopChaseTimeConstant);
             }
         }
 
@@ -673,11 +651,52 @@ namespace _Project.Code.Client.Presentation.Characters
 
                 UpdateStepTargetConstraints(leg, frame, deltaTime);
 
-                bool isSwinging = _feet[leg].Mode == FootMode.Stepping && _feet[leg].IsLanding == false;
+                bool isSwinging = StateOf(leg).Mode == FootMode.Stepping && StateOf(leg).IsLanding == false;
 
                 if (isSwinging)
                     KeepPawOrder(leg, frame.Rotation, frame.Pairs);
             }
+        }
+
+        private ref FootState StateOf(int leg)
+        {
+            CheckLeg(leg);
+            ref LegPairState pair = ref _pairs[PairOf(leg)];
+
+            if (leg % LEGS_PER_PAIR == LEFT)
+                return ref pair.LeftFoot;
+
+            return ref pair.RightFoot;
+        }
+
+        private ref float3 HomeOf(int leg)
+        {
+            CheckLeg(leg);
+            ref LegPairState pair = ref _pairs[PairOf(leg)];
+
+            if (leg % LEGS_PER_PAIR == LEFT)
+                return ref pair.LeftHome;
+
+            return ref pair.RightHome;
+        }
+
+        private ref bool OutOfTurnOf(int leg)
+        {
+            CheckLeg(leg);
+            ref LegPairState pair = ref _pairs[PairOf(leg)];
+
+            if (leg % LEGS_PER_PAIR == LEFT)
+                return ref pair.IsLeftSteppedOutOfTurn;
+
+            return ref pair.IsRightSteppedOutOfTurn;
+        }
+
+        private void CheckLeg(int leg)
+        {
+            bool isOutside = (uint)leg >= (uint)LegCount;
+
+            if (isOutside)
+                throw new IndexOutOfRangeException("Leg index is outside the walker.");
         }
 
         private static int PairOf(int leg)
@@ -721,7 +740,7 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings
         )
         {
-            _pairLandings[pair] = false;
+            _pairs[pair].IsLanding = false;
 
             if (layout.ForwardOffset == 0f)
                 return pairRoot.y;
@@ -740,11 +759,11 @@ namespace _Project.Code.Client.Presentation.Characters
 
             bool isHanging = math.abs(local - desired) > legs.GirdleHopHeight;
 
-            _supportShifts[pair] = NO_SHIFT;
+            _pairs[pair].SupportShift = NO_SHIFT;
 
             if (isHanging && PairGroundProbe.TryFindSupportShift(root, rotation, layout, desired, world, settings, out float shift))
             {
-                _supportShifts[pair] = shift;
+                _pairs[pair].SupportShift = shift;
                 isHanging = false;
             }
 
@@ -752,50 +771,50 @@ namespace _Project.Code.Client.Presentation.Characters
 
             // Прыгающий пояс не опускается ниже опоры под своими стопами: на спуске он садился раньше, чем стопы
             // сходили с уступа, и правило «ниже сустава» вдавливало их в край блока.
-            float target = _pairHops[pair]
+            float target = _pairs[pair].IsHopping
                 ? math.max(desired, HighestGroundUnderFeet(pair, pairRoot.y + layout.Body.HipHeight, layout.Body, world, settings))
                 : desired;
 
-            _pairHeights[pair] = isReset
+            _pairs[pair].Height = isReset
                 ? desired
-                : FootStepper.SmoothedScalar(_pairHeights[pair], target, deltaTime, legs.GirdleHeightTimeConstant);
+                : FootStepper.SmoothedScalar(_pairs[pair].Height, target, deltaTime, legs.GirdleHeightTimeConstant);
 
-            bool hasLanded = _pairHops[pair]
+            bool hasLanded = _pairs[pair].IsHopping
                 && isHanging == false
-                && math.abs(desired - _pairHeights[pair]) < HOP_LANDING_HEIGHT
+                && math.abs(desired - _pairs[pair].Height) < HOP_LANDING_HEIGHT
                 && AreFeetAboveTheirHomes(pair);
 
             if (hasLanded)
             {
-                _pairHops[pair] = false;
-                _pairLandings[pair] = true;
+                _pairs[pair].IsHopping = false;
+                _pairs[pair].IsLanding = true;
             }
 
-            return _pairHeights[pair];
+            return _pairs[pair].Height;
         }
 
         private void UpdatePairHop(int pair, float desired, bool isHanging, bool isGrounded, bool isReset, LegAnimationSettings legs)
         {
             if (isReset || isGrounded == false)
             {
-                _pairHops[pair] = false;
+                _pairs[pair].IsHopping = false;
 
                 return;
             }
 
-            bool shouldHop = _pairHops[pair] == false
-                && (isHanging || math.abs(desired - _pairHeights[pair]) > legs.GirdleHopHeight);
+            bool shouldHop = _pairs[pair].IsHopping == false
+                && (isHanging || math.abs(desired - _pairs[pair].Height) > legs.GirdleHopHeight);
 
             if (shouldHop)
-                _pairHops[pair] = true;
+                _pairs[pair].IsHopping = true;
         }
 
         /// <remarks>Стопа не срезает угол блока: на подъёме — «сначала вверх, потом вперёд», на спуске — «сначала за край, потом вниз».</remarks>
         private float3 HopTargetOf(int leg, quaternion rotation, in CharacterProportions body, IWorld world, CharacterAnimationSettings settings)
         {
-            float3 hip = _hips[PairOf(leg)];
+            float3 hip = _pairs[PairOf(leg)].Hip;
             float3 air = AirTargetOf(hip, rotation, SideSignOf(leg) * body.StanceHalfWidth, body, settings);
-            float3 current = _feet[leg].Rendered;
+            float3 current = StateOf(leg).Rendered;
             float probeDown = body.HipHeight + settings.Legs.GroundProbeDown;
             float targetGround = PairGroundProbe.GroundBelow(world, new float3(air.x, hip.y, air.z), probeDown, air.y) + body.AnkleHeight;
             float currentGround = PairGroundProbe.GroundBelow(world, new float3(current.x, hip.y, current.z), probeDown, current.y) + body.AnkleHeight;
@@ -808,12 +827,12 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private float3 SupportRootOf(int pair, quaternion rotation)
         {
-            float shift = _supportShifts[pair];
+            float shift = _pairs[pair].SupportShift;
 
             if (shift == NO_SHIFT)
-                return _pairRoots[pair];
+                return _pairs[pair].Root;
 
-            return _pairRoots[pair] + math.mul(rotation, new float3(0f, 0f, shift));
+            return _pairs[pair].Root + math.mul(rotation, new float3(0f, 0f, shift));
         }
 
         private float HighestGroundUnderFeet(int pair, float probeFrom, in CharacterProportions body, IWorld world, CharacterAnimationSettings settings)
@@ -823,7 +842,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             for (int leg = FirstLegOf(pair); leg < FirstLegOf(pair + 1); leg++)
             {
-                float3 foot = _feet[leg].Rendered;
+                float3 foot = StateOf(leg).Rendered;
 
                 if (FootStepper.TryFindGround(world, new float3(foot.x, probeFrom, foot.z), 0f, probeDown, out float ground))
                     highest = math.max(highest, ground);
@@ -837,7 +856,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             for (int leg = FirstLegOf(pair); leg < FirstLegOf(pair + 1); leg++)
             {
-                if (_feet[leg].Rendered.y < _homes[leg].y - HOP_SETTLED_HEIGHT)
+                if (StateOf(leg).Rendered.y < HomeOf(leg).y - HOP_SETTLED_HEIGHT)
                     return false;
             }
 
@@ -888,13 +907,13 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             for (int pair = 0; pair < PairCount; pair++)
             {
-                if (_pairHops[pair])
+                if (_pairs[pair].IsHopping)
                     return true;
             }
 
             for (int leg = 0; leg < LegCount; leg++)
             {
-                if (_feet[leg].IsLanding && _feet[leg].Mode == FootMode.Stepping)
+                if (StateOf(leg).IsLanding && StateOf(leg).Mode == FootMode.Stepping)
                     return true;
             }
 
@@ -907,7 +926,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             for (int leg = 0; leg < LegCount; leg++)
             {
-                if (_feet[leg].Mode == FootMode.Stepping)
+                if (StateOf(leg).Mode == FootMode.Stepping)
                     count++;
             }
 
@@ -970,7 +989,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             return FootStepper.ConstrainedToJoint(
                 point,
-                _hips[PairOf(leg)],
+                _pairs[PairOf(leg)].Hip,
                 _rotation,
                 body.LegReach,
                 body.FootClearance,
@@ -980,9 +999,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private float ReachOf(int leg, in CharacterProportions body, CharacterAnimationSettings settings)
         {
-            FootState foot = _feet[leg];
+            FootState foot = StateOf(leg);
             bool isReachingForLedge = foot.Mode == FootMode.Stepping && foot.IsOverLedge;
-            float bodyGround = _pairRoots[PairOf(leg)].y;
+            float bodyGround = _pairs[PairOf(leg)].Root.y;
             bool isPlanted = foot.Mode == FootMode.Planted;
             bool isLeftBelow = isPlanted && foot.Position.y - body.AnkleHeight < bodyGround - settings.Legs.MaxFootRise;
             bool isHoldingDuringStepUp = isPlanted && _leadingLedgeLeg != NO_LEG;
@@ -998,9 +1017,9 @@ namespace _Project.Code.Client.Presentation.Characters
             {
                 CharacterProportions body = pairs[PairOf(leg)].Body;
 
-                _feet[leg].Rendered = FootStepper.ConstrainedToJoint(
-                    _feet[leg].Rendered,
-                    _hips[PairOf(leg)],
+                StateOf(leg).Rendered = FootStepper.ConstrainedToJoint(
+                    StateOf(leg).Rendered,
+                    _pairs[PairOf(leg)].Hip,
                     _rotation,
                     ReachOf(leg, body, settings),
                     body.FootClearance,
@@ -1023,8 +1042,8 @@ namespace _Project.Code.Client.Presentation.Characters
         private void SeparateAlongBody(int hindLeg, in CharacterProportions body)
         {
             int frontLeg = hindLeg - LEGS_PER_PAIR;
-            ref FootState front = ref _feet[frontLeg];
-            ref FootState hind = ref _feet[hindLeg];
+            ref FootState front = ref StateOf(frontLeg);
+            ref FootState hind = ref StateOf(hindLeg);
             bool areBothPlanted = front.Mode == FootMode.Planted && hind.Mode == FootMode.Planted;
 
             if (areBothPlanted)
@@ -1055,7 +1074,7 @@ namespace _Project.Code.Client.Presentation.Characters
             int pair = PairOf(leg);
             float gap = pairs[pair].Body.MinFootSeparation;
             float3 forward = math.mul(rotation, math.forward());
-            ref FootState foot = ref _feet[leg];
+            ref FootState foot = ref StateOf(leg);
             float along = math.dot(foot.SwingTo, forward);
 
             if (pair + 1 < PairCount)
@@ -1075,7 +1094,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private float3 PlannedPointOf(int leg)
         {
-            return _feet[leg].Mode == FootMode.Stepping ? _feet[leg].SwingTo : _feet[leg].Position;
+            return StateOf(leg).Mode == FootMode.Stepping ? StateOf(leg).SwingTo : StateOf(leg).Position;
         }
 
         /// <summary>Отрывает вместе с ногой все опорные ноги той же фазы — пару в быстрой походке, диагональ в рыси.</summary>
@@ -1087,13 +1106,13 @@ namespace _Project.Code.Client.Presentation.Characters
                 if (mate == leg || PhaseOf(mate) != PhaseOf(leg))
                     continue;
 
-                if (_feet[mate].Mode != FootMode.Planted || _pairHops[PairOf(mate)])
+                if (StateOf(mate).Mode != FootMode.Planted || _pairs[PairOf(mate)].IsHopping)
                     continue;
 
                 if (TryStartStep(mate, FULL_DRIFT, FORCED, frame) == false)
                     continue;
 
-                _isSteppedOutOfTurn[mate] = true;
+                OutOfTurnOf(mate) = true;
                 KeepPawOrder(mate, frame.Rotation, frame.Pairs);
             }
         }
@@ -1104,9 +1123,9 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private void SeparateFeet(int pair, in CharacterProportions body)
         {
-            ref FootState left = ref _feet[FirstLegOf(pair) + LEFT];
-            ref FootState right = ref _feet[FirstLegOf(pair) + RIGHT];
-            float3 hip = _hips[pair];
+            ref FootState left = ref StateOf(FirstLegOf(pair) + LEFT);
+            ref FootState right = ref StateOf(FirstLegOf(pair) + RIGHT);
+            float3 hip = _pairs[pair].Hip;
             quaternion inverse = math.inverse(_rotation);
             float3 localLeft = math.mul(inverse, left.Rendered - hip);
             float3 localRight = math.mul(inverse, right.Rendered - hip);
@@ -1188,7 +1207,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 return false;
             }
 
-            FootMotion.StartReturnStep(ref _feet[farthest], _homes[farthest], bodyYaw, _stoppingSwingSeconds, settings);
+            FootMotion.StartReturnStep(ref StateOf(farthest), HomeOf(farthest), bodyYaw, _stoppingSwingSeconds, settings);
 
             return true;
         }
@@ -1207,10 +1226,10 @@ namespace _Project.Code.Client.Presentation.Characters
 
             for (int leg = 0; leg < LegCount; leg++)
             {
-                bool turnsHome = _feet[leg].Mode == FootMode.Stepping && _feet[PartnerOf(leg)].Mode == FootMode.Planted;
+                bool turnsHome = StateOf(leg).Mode == FootMode.Stepping && StateOf(PartnerOf(leg)).Mode == FootMode.Planted;
 
                 if (turnsHome)
-                    FootMotion.StartReturnStep(ref _feet[leg], _homes[leg], bodyYaw, _stoppingSwingSeconds, settings);
+                    FootMotion.StartReturnStep(ref StateOf(leg), HomeOf(leg), bodyYaw, _stoppingSwingSeconds, settings);
             }
         }
 
@@ -1218,14 +1237,14 @@ namespace _Project.Code.Client.Presentation.Characters
         private int FarthestFromHome(out float farthestDrift)
         {
             int farthest = 0;
-            farthestDrift = _pairHops[PairOf(0)] ? 0f : math.distance(_feet[0].Position, _homes[0]);
+            farthestDrift = _pairs[PairOf(0)].IsHopping ? 0f : math.distance(StateOf(0).Position, HomeOf(0));
 
             for (int leg = 1; leg < LegCount; leg++)
             {
-                if (_pairHops[PairOf(leg)])
+                if (_pairs[PairOf(leg)].IsHopping)
                     continue;
 
-                float drift = math.distance(_feet[leg].Position, _homes[leg]);
+                float drift = math.distance(StateOf(leg).Position, HomeOf(leg));
 
                 if (drift > farthestDrift)
                 {
@@ -1259,9 +1278,9 @@ namespace _Project.Code.Client.Presentation.Characters
                 return false;
 
             // Шагнувшая вне очереди нога свою очередь пропускает: ждать, пока отстанет снова, — держать всю очередь.
-            if (_isSteppedOutOfTurn[_nextLeg])
+            if (OutOfTurnOf(_nextLeg))
             {
-                _isSteppedOutOfTurn[_nextLeg] = false;
+                OutOfTurnOf(_nextLeg) = false;
                 PassTurn(_nextLeg);
 
                 return true;
@@ -1270,7 +1289,7 @@ namespace _Project.Code.Client.Presentation.Characters
             GiveTurnToPartnerOnDiagonal(frame, velocity);
 
             // Очередная нога уже упёрлась в длину — ждать фазы ей незачем. Двуногого не касается.
-            bool isNextPlanted = _feet[_nextLeg].Mode != FootMode.Stepping;
+            bool isNextPlanted = StateOf(_nextLeg).Mode != FootMode.Stepping;
             bool isUrgent = PairCount > 1 && isNextPlanted && IsOutOfReach(_nextLeg, frame.Pairs[PairOf(_nextLeg)].Body);
 
             // Упёршаяся вбок ждать фазы тоже не обязана, но потолок ног в воздухе не пробивает: на развороте
@@ -1311,8 +1330,8 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             int partner = PartnerOf(_nextLeg);
             CharacterProportions nextBody = frame.Pairs[PairOf(_nextLeg)].Body;
-            bool nextMustRecoverReach = _feet[_nextLeg].Mode != FootMode.Stepping && IsOutOfReach(_nextLeg, nextBody);
-            bool partnerMustRecoverReach = _feet[partner].Mode != FootMode.Stepping && IsOutOfReach(partner, nextBody);
+            bool nextMustRecoverReach = StateOf(_nextLeg).Mode != FootMode.Stepping && IsOutOfReach(_nextLeg, nextBody);
+            bool partnerMustRecoverReach = StateOf(partner).Mode != FootMode.Stepping && IsOutOfReach(partner, nextBody);
             bool shouldSwap = FootStepper.IsDiagonalMovement(velocity, frame.Rotation)
                 && nextMustRecoverReach == false
                 && partnerMustRecoverReach;
@@ -1334,7 +1353,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (layout.ForwardOffset == 0f || deltaTime <= 0f)
                 return bodyVelocity;
 
-            float3 shift = _pairRoots[pair] - _previousPairRoots[pair];
+            float3 shift = _pairs[pair].Root - _pairs[pair].PreviousRoot;
 
             return new float3(shift.x / deltaTime, bodyVelocity.y, shift.z / deltaTime);
         }
@@ -1359,7 +1378,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (TryStartStep(leg, FULL_DRIFT, NOT_FORCED, frame) == false)
                 return;
 
-            _isSteppedOutOfTurn[leg] = true;
+            OutOfTurnOf(leg) = true;
             KeepPawOrder(leg, frame.Rotation, frame.Pairs);
         }
 
@@ -1369,7 +1388,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             for (int leg = 0; leg < LegCount; leg++)
             {
-                if (_feet[leg].Mode != FootMode.Planted || _pairHops[PairOf(leg)])
+                if (StateOf(leg).Mode != FootMode.Planted || _pairs[PairOf(leg)].IsHopping)
                     continue;
 
                 if (IsOutOfRoom(leg, pairs) == false)
@@ -1387,7 +1406,7 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             for (int attempt = 0; attempt < LegCount; attempt++)
             {
-                if (_pairHops[PairOf(_nextLeg)] == false)
+                if (_pairs[PairOf(_nextLeg)].IsHopping == false)
                     return true;
 
                 _nextLeg = NextInCycle(_nextLeg);
@@ -1486,7 +1505,7 @@ namespace _Project.Code.Client.Presentation.Characters
         /// </remarks>
         private void UpdateStepTargetConstraints(int leg, in StepFrame frame, float deltaTime)
         {
-            ref FootState foot = ref _feet[leg];
+            ref FootState foot = ref StateOf(leg);
 
             // Переносу на уступ цель задана верхом уступа: от будущего таза её срезало бы обратно к кромке.
             if (foot.Mode != FootMode.Stepping || foot.IsLanding || foot.IsOverLedge)
@@ -1500,8 +1519,8 @@ namespace _Project.Code.Client.Presentation.Characters
             bool isCarriedByTurn = IsCarriedByTurn(frame.Pairs[pair]);
             quaternion turn = TurnOver(remainingSwing, frame);
             quaternion rotation = isCarriedByTurn ? math.mul(turn, frame.Rotation) : frame.Rotation;
-            float3 velocity = isCarriedByTurn ? ChordVelocityOver(remainingSwing, frame) : _pairVelocities[pair];
-            float3 pairRoot = isCarriedByTurn ? TurnedAroundRoot(_pairRoots[pair], turn) : _pairRoots[pair];
+            float3 velocity = isCarriedByTurn ? ChordVelocityOver(remainingSwing, frame) : _pairs[pair].Velocity;
+            float3 pairRoot = isCarriedByTurn ? TurnedAroundRoot(_pairs[pair].Root, turn) : _pairs[pair].Root;
             float3 horizontal = new float3(velocity.x, 0f, velocity.z);
             float3 futureRoot = pairRoot + horizontal * remainingSwing;
             float3 futureHip = futureRoot + new float3(0f, body.HipHeight, 0f);
@@ -1513,8 +1532,8 @@ namespace _Project.Code.Client.Presentation.Characters
             if (layout.KeepsBesidePartner)
             {
                 float3 partnerPlace = isCarriedByTurn
-                    ? TurnedAroundRoot(_homes[PartnerOf(leg)], turn)
-                    : _feet[PartnerOf(leg)].Position;
+                    ? TurnedAroundRoot(HomeOf(PartnerOf(leg)), turn)
+                    : StateOf(PartnerOf(leg)).Position;
 
                 foot.SwingTo = FootStepper.ClampedBesideOther(
                     foot.SwingTo,
@@ -1539,20 +1558,20 @@ namespace _Project.Code.Client.Presentation.Characters
         /// <remarks>Обе ноги пары в воздухе разом — фаза полёта, только когда шаг упёрся в анатомический предел.</remarks>
         private bool TryStartStep(int leg, float driftShare, bool isForced, in StepFrame frame)
         {
-            ref FootState foot = ref _feet[leg];
+            ref FootState foot = ref StateOf(leg);
 
             if (foot.Mode == FootMode.Stepping)
                 return false;
 
             int pair = PairOf(leg);
-            FootState partner = _feet[PartnerOf(leg)];
+            FootState partner = StateOf(PartnerOf(leg));
             bool isInStepWithPartner = IsInStepWithPartner(leg);
-            float3 home = _homes[leg];
-            float3 root = _pairRoots[pair];
-            float3 velocity = _pairVelocities[pair];
+            float3 home = HomeOf(leg);
+            float3 root = _pairs[pair].Root;
+            float3 velocity = _pairs[pair].Velocity;
             CharacterProportions body = frame.Pairs[pair].Body;
             CharacterAnimationSettings settings = frame.Settings;
-            bool isOutOfReach = FootMotion.IsOutOfReach(foot, _hips[pair], frame.Rotation, body) || IsPastSidewaysRoom(leg, frame.Pairs);
+            bool isOutOfReach = FootMotion.IsOutOfReach(foot, _pairs[pair].Hip, frame.Rotation, body) || IsPastSidewaysRoom(leg, frame.Pairs);
             float shortestStepInterval = STEPS_PER_PERIOD / math.max(settings.Legs.MaxStepsPerSecond, math.EPSILON);
             bool isTooSoon = isForced == false && isOutOfReach == false && foot.SecondsSinceStep < shortestStepInterval;
 
@@ -1627,8 +1646,8 @@ namespace _Project.Code.Client.Presentation.Characters
             float midStanceSeconds = frame.SwingSeconds + (frame.GaitPeriod - frame.SwingSeconds) * EVEN_SHARE;
             quaternion turn = TurnOver(midStanceSeconds, frame);
             float3 turnedHome = TurnedAroundRoot(home, turn);
-            float3 turnedPartnerHome = TurnedAroundRoot(_homes[PartnerOf(leg)], turn);
-            float3 turnedPairRoot = TurnedAroundRoot(_pairRoots[PairOf(leg)], turn);
+            float3 turnedPartnerHome = TurnedAroundRoot(HomeOf(PartnerOf(leg)), turn);
+            float3 turnedPairRoot = TurnedAroundRoot(_pairs[PairOf(leg)].Root, turn);
             quaternion turnedRotation = math.mul(turn, frame.Rotation);
             float3 chordVelocity = ChordVelocityOver(midStanceSeconds, frame);
             float reach = FootStepper.StepReachOf(turnedHome, chordVelocity, turnedPairRoot, turnedRotation, body);
@@ -1701,11 +1720,11 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             int pair = PairOf(leg);
 
-            if (IsCarriedByTurn(pairs[pair]) == false || _feet[leg].Mode != FootMode.Planted)
+            if (IsCarriedByTurn(pairs[pair]) == false || StateOf(leg).Mode != FootMode.Planted)
                 return false;
 
             CharacterProportions body = pairs[pair].Body;
-            float3 local = math.mul(math.inverse(_rotation), _feet[leg].Position - _pairRoots[pair]);
+            float3 local = math.mul(math.inverse(_rotation), StateOf(leg).Position - _pairs[pair].Root);
             float outward = local.x * SideSignOf(leg);
             bool isTooWide = outward > body.MaxFootSideways;
             bool isUnderPartner = outward < -body.MinFootSeparation * EVEN_SHARE;
@@ -1715,7 +1734,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
         private bool IsOutOfReach(int leg, in CharacterProportions body)
         {
-            return FootMotion.IsOutOfReach(_feet[leg], _hips[PairOf(leg)], _rotation, body);
+            return FootMotion.IsOutOfReach(StateOf(leg), _pairs[PairOf(leg)].Hip, _rotation, body);
         }
 
         private void AdvanceGaitPhase(float gaitPeriod, float deltaTime)
@@ -1793,7 +1812,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _isStartingUp = false;
 
             for (int leg = 0; leg < LegCount; leg++)
-                _isSteppedOutOfTurn[leg] = false;
+                OutOfTurnOf(leg) = false;
         }
 
         private void Remember(float3 root, float bodyYaw)

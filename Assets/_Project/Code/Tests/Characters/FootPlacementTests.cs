@@ -59,6 +59,17 @@ namespace _Project.Code.Tests.Characters
             Object.DestroyImmediate(_settings);
         }
 
+        [TestCase(-1)]
+        [TestCase(2)]
+        public void ReadLeg_RejectsIndicesOutsideTheWalker(int leg)
+        {
+            Assert.Throws<System.IndexOutOfRangeException>(() => _feet.FootOf(leg));
+            Assert.Throws<System.IndexOutOfRangeException>(() => _feet.FootYawOf(leg));
+            Assert.Throws<System.IndexOutOfRangeException>(() => _feet.FootPitchOf(leg));
+            Assert.Throws<System.IndexOutOfRangeException>(() => _feet.FootHomeOf(leg));
+            Assert.Throws<System.IndexOutOfRangeException>(() => _feet.IsPlanted(leg));
+        }
+
         [Test]
         public void FirstFrame_PlantsBothFeetOnTheGround()
         {
