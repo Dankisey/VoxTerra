@@ -39,7 +39,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             if (IsEligible(source, target, targeting.Side) == false)
                 return;
 
-            CombatHistoryPose pose = PoseOf(target, firing.Tick);
+            CombatPoseTime time = CombatPoseTime.AtTick(_history, (uint)_game.simulationTick.Value, firing.Tick);
+
+            if (CombatPoseReader.TryReadPose(target, time, out CombatHistoryPose pose) == false)
+                return;
+
             float3 casterFeet = firing.SourceFeet;
             float3 nearestBodyPoint = NearestBodyPoint(pose, casterFeet);
             float reach = targeting.MaxDistance + REACH_TOLERANCE;
@@ -64,24 +68,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
                 return false;
 
             return TeamRelation.Matches(source, target, side);
-        }
-
-        private CombatHistoryPose PoseOf(GameEntity target, uint tick)
-        {
-            uint serverTick = (uint)_game.simulationTick.Value;
-            bool canRewind = CombatHistory.CanUsePastPoses(_history, serverTick, tick);
-
-            if (canRewind && _history.TryGetPose(tick, target.networkId.Value, out CombatHistoryPose pastPose))
-                return pastPose;
-
-            return new CombatHistoryPose
-            {
-                NetworkId = target.networkId.Value,
-                Position = target.position.Value,
-                Rotation = BodyHitboxFinder.RotationOf(target),
-                Hitbox = BodyHitboxFinder.Of(target),
-                IsAlive = true
-            };
         }
 
         /// <remarks>Та же описанная коробка, в которую упирается луч прицела.</remarks>

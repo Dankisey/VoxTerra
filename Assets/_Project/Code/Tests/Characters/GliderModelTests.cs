@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using NUnit.Framework;
@@ -143,6 +144,32 @@ namespace _Project.Code.Tests.Characters
             Assert.That(sourceMesh.vertices, Is.EqualTo(originalVertices));
             wing.Hide();
             Assert.That(instance.gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void AllModelRenderers_AreRegisteredEvenWhenInactive_AndRemovedAfterSceneTeardown()
+        {
+            GliderModel model = CreateModel("Registered model", _firstLeftGrip, _firstRightGrip);
+            model.GetComponentInChildren<MeshFilter>().gameObject.AddComponent<MeshRenderer>();
+            Transform child = CreateChild(model.transform, "Hidden authored trail");
+            child.gameObject.AddComponent<LineRenderer>();
+            child.gameObject.SetActive(false);
+            _animation.Body.GlidePose.WithModelForAuthoring(model);
+            GameObject parent = CreateRoot("Registered glider parent");
+            CombatantRenderParts parts = new CombatantRenderParts();
+            GliderWing wing = new GliderWingAssembler(_animation).Assemble(parent.transform, parts);
+
+            Assert.That(parts.Items.Count, Is.EqualTo(2));
+            Assert.That(parts.BodyRenderers, Is.Empty);
+
+            foreach (CombatantRenderPart part in parts.Items)
+                Assert.That(part.Kind, Is.EqualTo(RenderPartKind.Glider));
+
+            Object.DestroyImmediate(parent);
+            wing.Destroy();
+            wing.Destroy();
+            Assert.That(parts.Items, Is.Empty);
+            Assert.That(model != null, Is.True);
         }
 
         private GliderModel CreateModel(string name, Vector3 leftPoint, Vector3 rightPoint)

@@ -6,8 +6,7 @@ namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Рисует на всех частях бойца обводку состояния и призрак невидимости.</summary>
     /// <remarks>
-    /// Части берутся из иерархии сетевого объекта, а не у вью: тела персонажа и существа собираются по-разному.
-    /// Иерархия пересобирается (внешность, оружие, позднее тело существа), поэтому части перечитываются каждый кадр.
+    /// Состав меняют сборщики и сообщают событием. Неизменные части и вид не требуют повторной записи свойств.
     ///
     /// Обводка — отдельные оболочки в прозрачной очереди: проход основного шейдера затирал бы обводку соседнего
     /// куска. Оболочка раздувается от центра меша, а не по нормалям — воксельный куб разошёлся бы по граням.
@@ -23,7 +22,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private static readonly int _outlineColorId = Shader.PropertyToID("_OutlineColor");
         private static readonly int _outlineCenterId = Shader.PropertyToID("_OutlineCenter");
 
-        private readonly Transform _root;
+        private readonly CombatantRenderParts _renderParts;
         private readonly Material _outlineMaterial;
         private readonly List<MeshRenderer> _found = new List<MeshRenderer>();
         private readonly Dictionary<MeshRenderer, MeshRenderer> _hullsByPart = new Dictionary<MeshRenderer, MeshRenderer>();
@@ -31,39 +30,50 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly List<MeshRenderer> _goneParts = new List<MeshRenderer>();
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
 
-        public BodyStatePainter(Transform root, Material outlineMaterial)
+        private CombatantBodyLook _appliedLook;
+        private bool _hasAppliedLook;
+        private bool _hasPartsChanged = true;
+
+        public BodyStatePainter(CombatantRenderParts renderParts, Material outlineMaterial)
         {
-            _root = root;
+            _renderParts = renderParts;
+            _renderParts.Changed += OnPartsChanged;
             _outlineMaterial = outlineMaterial;
         }
 
         public void Paint(in CombatantBodyLook look)
         {
-            if (_root == null)
+            bool needsPaint = _hasPartsChanged || _hasAppliedLook == false || look.SameAs(_appliedLook) == false;
+
+            if (needsPaint == false)
                 return;
 
-            ForgetGoneParts();
-            _root.GetComponentsInChildren(true, _found);
+            if (_hasPartsChanged)
+            {
+                _hasPartsChanged = false;
+                _renderParts.CollectMeshesInto(_found);
+                ForgetGoneParts();
+            }
 
             foreach (MeshRenderer part in _found)
             {
-                bool isOwnHull = _hulls.Contains(part);
-
-                if (isOwnHull)
+                if (part == null)
                     continue;
 
                 PaintGhost(part, look.Ghost);
                 PaintOutline(part, look);
             }
+
+            _appliedLook = look;
+            _hasAppliedLook = true;
         }
 
         public void Destroy()
         {
+            _renderParts.Changed -= OnPartsChanged;
+
             foreach (MeshRenderer hull in _hulls)
-            {
-                if (hull != null)
-                    Object.Destroy(hull.gameObject);
-            }
+                DestroyHull(hull);
 
             _hulls.Clear();
             _hullsByPart.Clear();
@@ -122,24 +132,47 @@ namespace _Project.Code.Client.Presentation.Combat
 
             _hulls.Add(hull);
             _hullsByPart.Add(part, hull);
+            _renderParts.Add(hull, RenderPartKind.Outline);
 
             return true;
         }
 
-        /// <remarks>Ушедшая часть уносит свою оболочку с собой — она её ребёнок; здесь только забываем обе.</remarks>
+        private void OnPartsChanged()
+        {
+            _hasPartsChanged = true;
+        }
+
+        private void DestroyHull(MeshRenderer hull)
+        {
+            _renderParts.Remove(hull);
+
+            if (hull == null)
+                return;
+
+            if (Application.isPlaying)
+                Object.Destroy(hull.gameObject);
+            else
+                Object.DestroyImmediate(hull.gameObject);
+        }
+
+        /// <remarks>Удаление из состава опережает отложенный Destroy: оболочка снимается вместе с частью.</remarks>
         private void ForgetGoneParts()
         {
             _goneParts.Clear();
 
             foreach (KeyValuePair<MeshRenderer, MeshRenderer> pair in _hullsByPart)
             {
-                if (pair.Key == null || pair.Value == null)
+                bool hasGone = pair.Key == null || pair.Value == null || _found.Contains(pair.Key) == false;
+
+                if (hasGone)
                     _goneParts.Add(pair.Key);
             }
 
             foreach (MeshRenderer part in _goneParts)
             {
-                _hulls.Remove(_hullsByPart[part]);
+                MeshRenderer hull = _hullsByPart[part];
+                DestroyHull(hull);
+                _hulls.Remove(hull);
                 _hullsByPart.Remove(part);
             }
         }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
@@ -60,37 +61,36 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
                     continue;
                 }
 
-                if (TryEmitBatchEffect(game, effect, context))
+                if (CombatEffectModules.Default.TryGet(effect.GetType(), out CombatEffectModule module) == false)
+                {
+                    Debug.LogError($"У {context.SourceKind} {context.DefinitionId} эффект {effectIndex} неизвестного типа: {effect.GetType().Name}");
+
                     continue;
+                }
+
+                if (module.RequestKind == CombatEffectRequestKind.ChargedShot)
+                {
+                    Debug.LogError("Выстрел из заряда выпускает только LaunchChargedShotsSystem");
+
+                    continue;
+                }
+
+                if (module.RequestKind == CombatEffectRequestKind.Batch)
+                {
+                    module.EmitRequest(game, effect, context, (ushort)effectIndex, NO_TARGET);
+
+                    continue;
+                }
 
                 for (int targetIndex = 0; targetIndex < targets.Count; targetIndex++)
-                    EmitTargetEffectIfAllowed(game, definitions, effect, context, (ushort)effectIndex, targets.NetworkIdAt(targetIndex));
-            }
-        }
-
-        /// <summary>Эффекты, которым цель не нужна: они принадлежат самой пачке.</summary>
-        private static bool TryEmitBatchEffect(GameContext game, CombatEffectData effect, in CombatEffectContext context)
-        {
-            switch (effect)
-            {
-                case SpawnZoneCombatEffectData zone:
-                    ushort zoneId = CombatDefinition.IdOf(zone.Zone);
-                    game.CreateEntity().AddZoneSpawnRequest(zoneId, context.SourceNetworkId, context.Origin, context.Potency, context.Tick);
-                    return true;
-
-                case SpawnProjectileCombatEffectData projectile:
-                    ushort projectileId = CombatDefinition.IdOf(projectile.Projectile);
-                    game.CreateEntity().AddProjectileSpawnRequest(projectileId, context.SourceNetworkId, context.Origin, context.Direction, context.Potency, context.Tick);
-                    return true;
-
-                default:
-                    return false;
+                    EmitTargetEffectIfAllowed(game, definitions, module, effect, context, (ushort)effectIndex, targets.NetworkIdAt(targetIndex));
             }
         }
 
         private static void EmitTargetEffectIfAllowed(
             GameContext game,
             CombatCatalogData definitions,
+            CombatEffectModule module,
             CombatEffectData effect,
             in CombatEffectContext context,
             ushort effectId,
@@ -100,42 +100,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             if (targetNetworkId == NO_TARGET)
                 return;
 
-            bool isDamage = effect is DamageCombatEffectData;
+            bool needsTargetFilter = module.UsesDamageFilters == false;
 
-            if (isDamage == false && CanAffect(game, definitions, context.SourceNetworkId, targetNetworkId) == false)
+            if (needsTargetFilter && CanAffect(game, definitions, context.SourceNetworkId, targetNetworkId) == false)
                 return;
 
-            switch (effect)
-            {
-                case DamageCombatEffectData damage:
-                    EmitDamage(game, damage, context, effectId, targetNetworkId);
-                    break;
-
-                case HealCombatEffectData heal:
-                    game.CreateEntity().AddHealRequest(targetNetworkId, context.SourceNetworkId, heal.Amount * context.Potency);
-                    break;
-
-                case ApplyStatusCombatEffectData applyStatus:
-                    ushort statusId = CombatDefinition.IdOf(applyStatus.Status);
-                    game.CreateEntity().AddStatusApplyRequest(targetNetworkId, context.SourceNetworkId, statusId, applyStatus.Potency, context.Tick);
-                    break;
-
-                case CleanseCombatEffectData _:
-                    game.CreateEntity().AddCleanseRequest(targetNetworkId);
-                    break;
-
-                case DispelStatusCombatEffectData dispel:
-                    game.CreateEntity().AddStatusDispelRequest(targetNetworkId, CombatDefinition.IdOf(dispel.Status));
-                    break;
-
-                case KnockbackCombatEffectData knockback:
-                    EmitKnockback(game, knockback, context, targetNetworkId);
-                    break;
-
-                case StaggerCombatEffectData stagger:
-                    game.CreateEntity().AddStaggerRequest(targetNetworkId, stagger.DurationTicks);
-                    break;
-            }
+            module.EmitRequest(game, effect, context, effectId, targetNetworkId);
         }
 
         /// <remarks>
@@ -154,33 +124,5 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             return CombatInvulnerability.IsShieldedFrom(source, target, definitions, tick) == false;
         }
 
-        private static void EmitDamage(GameContext game, DamageCombatEffectData damage, in CombatEffectContext context, ushort effectId, uint targetNetworkId)
-        {
-            GameEntity request = game.CreateEntity();
-            float amount = damage.Amount * context.Potency;
-            ushort damageTypeId = CombatDefinition.IdOf(damage.DamageType);
-
-            request.AddDamageRequest(
-                targetNetworkId,
-                context.SourceNetworkId,
-                amount,
-                context.SourceKind,
-                context.DefinitionId,
-                effectId,
-                damageTypeId,
-                context.Tick,
-                context.BatchId,
-                damage.IsIndirect
-            );
-            request.isDamageHistoricalStateValidated = context.IsHistoricallyValidated;
-        }
-
-        private static void EmitKnockback(GameContext game, KnockbackCombatEffectData knockback, in CombatEffectContext context, uint targetNetworkId)
-        {
-            Unity.Mathematics.float3 direction = KnockbackDirectionFinder.Find(game, context, knockback, targetNetworkId);
-            float force = knockback.Force * context.Potency;
-
-            game.CreateEntity().AddKnockbackRequest(targetNetworkId, direction, force);
-        }
     }
 }

@@ -20,8 +20,6 @@ namespace _Project.Code.Client.Presentation.Combat
     public sealed class KatanaHitPredictor
     {
         private const int INITIAL_TARGET_CAPACITY = 16;
-        private const byte WHOLE_BODY_ZONE = 0;
-        private const float WHOLE_BODY_MULTIPLIER = 1f;
         private const uint NO_NETWORK_ID = 0u;
         private const bool CAN_MATCH_PREDICTION = true;
         private const int INSTRUCTION_KEY_SHIFT = 32;
@@ -195,17 +193,8 @@ namespace _Project.Code.Client.Presentation.Combat
             if (targetEntity == null)
                 return false;
 
-            _targetBody.Clear();
-            BodyHitbox body = BodyHitboxFinder.Of(targetEntity);
-            body.AddZonesTo(
-                _targetBody,
-                target.FeetPosition,
-                BodyHitboxFinder.RotationOf(targetEntity),
-                WHOLE_BODY_ZONE,
-                WHOLE_BODY_MULTIPLIER
-            );
-
-            HitboxPose pose = new HitboxPose(target.NetworkId, _targetBody);
+            CombatHistoryPose body = CombatPoseReader.ReadBodyAt(targetEntity, target.FeetPosition);
+            HitboxPose pose = CombatPoseGeometry.ToHitboxPose(target.NetworkId, body, _targetBody);
 
             if (CombatHitQuery.TryHit(strike.Attack, pose, out hit) == false)
                 return false;

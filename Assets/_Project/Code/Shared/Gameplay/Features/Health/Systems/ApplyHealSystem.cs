@@ -30,7 +30,28 @@ namespace _Project.Code.Shared.Gameplay.Features.Health.Systems
                 return;
 
             HealthComponent health = target.health;
-            float healed = math.min(health.Max, health.Current + request.Amount);
+            float amount;
+
+            switch (request.Kind)
+            {
+                case HealAmountKind.Absolute:
+                    amount = request.Amount;
+                    break;
+
+                case HealAmountKind.MaxHealthShare:
+                    amount = health.Max * request.Amount;
+                    break;
+
+                default:
+                    return;
+            }
+
+            bool isFiniteAmount = float.IsNaN(amount) == false && float.IsInfinity(amount) == false;
+
+            if (isFiniteAmount == false)
+                return;
+
+            float healed = math.min(health.Max, health.Current + amount);
 
             target.ReplaceHealth(healed, health.Max);
         }

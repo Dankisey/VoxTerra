@@ -24,6 +24,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         private const ushort NO_SPECIES = 0;
         private const uint NO_NETWORK_ID = 0u;
 
+        private readonly CombatantRenderParts _renderParts = new CombatantRenderParts();
         private readonly EntityReplicator _replicator;
         private readonly GameContext _game;
         private readonly MobVisualCatalog _catalog;
@@ -66,6 +67,8 @@ namespace _Project.Code.Client.Presentation.Mobs
         }
 
         public bool ExistsInScene => _replicator != null;
+        public CombatantRenderParts RenderParts => _renderParts;
+
         public uint NetworkId => ExistsInScene ? _replicator.NetworkId : NO_NETWORK_ID;
 
         /// <remarks>Существом не владеет никто: им правит сервер.</remarks>
@@ -98,7 +101,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 Vector3 fallback = (Vector3)VisibleFeetPosition + Vector3.up * Shape.Height;
                 Transform head = _body?.Rig.BoneOf(CreatureBone.Head);
 
-                return CombatantHeadTop.Of(head, _body?.Renderers, fallback);
+                return CombatantHeadTop.Of(head, _renderParts.BodyRenderers, fallback);
             }
         }
 
@@ -144,7 +147,7 @@ namespace _Project.Code.Client.Presentation.Mobs
         public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes)
         {
             if (_body != null)
-                BodyZoneMeshes.AddTo(zone, _body.Rig, _body.Renderers, meshes);
+                BodyZoneMeshes.AddTo(zone, _body.Rig, _renderParts.BodyRenderers, meshes);
         }
 
         public void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
@@ -208,7 +211,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
 
             Transform root = _replicator.transform;
-            _body = _assembler.Assemble(species, root.position, root.rotation);
+            _body = _assembler.Assemble(species, root.position, root.rotation, _renderParts);
             _body.Root.transform.SetParent(root, false);
             _body.Root.transform.localPosition = Vector3.zero;
             _body.Root.transform.localRotation = Quaternion.identity;

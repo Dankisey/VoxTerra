@@ -1,4 +1,3 @@
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Health;
@@ -37,8 +36,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
     /// </remarks>
     public sealed class ProjectileTargetFinder
     {
-        private const byte BODY_ZONE = 0;
-        private const float FULL_DAMAGE = 1f;
         private const int ZONES_PER_BODY = 2;
 
         private readonly List<CombatHitShape> _targetZones = new List<CombatHitShape>(ZONES_PER_BODY);
@@ -59,12 +56,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             out ProjectileHit hit
         )
         {
-            return TryFind(start, end, radius, sourceNetworkId, targets, null, tick, out hit);
+            return TryFind(start, end, radius, sourceNetworkId, targets, CombatPoseTime.AtPresent(tick), out hit);
         }
 
         /// <remarks>
-        /// Без истории (в тестах) берётся нынешнее положение. С историей цель, мёртвая
-        /// или неуязвимая в тот тик, не задевается вовсе.
+        /// Прошлый тик требует запись в допустимом окне; мёртвая или неуязвимая в тот тик цель не задевается.
         /// </remarks>
         public bool TryFindInPast(
             float3 start,
@@ -73,11 +69,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             uint sourceNetworkId,
             List<GameEntity> targets,
             ICombatHistory history,
+            uint serverTick,
             uint tick,
             out ProjectileHit hit
         )
         {
-            return TryFind(start, end, radius, sourceNetworkId, targets, history, tick, out hit);
+            CombatPoseTime time = CombatPoseTime.AtTick(history, serverTick, tick);
+
+            return TryFind(start, end, radius, sourceNetworkId, targets, time, out hit);
         }
 
         private bool TryFind(
@@ -86,8 +85,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float radius,
             uint sourceNetworkId,
             List<GameEntity> targets,
-            ICombatHistory history,
-            uint tick,
+            CombatPoseTime time,
             out ProjectileHit hit
         )
         {
@@ -101,7 +99,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 if (isSource)
                     continue;
 
-                if (TryGetHittablePose(target, history, tick, out CombatHistoryPose pose) == false)
+                if (TryGetHittablePose(target, time, out CombatHistoryPose pose) == false)
                     continue;
 
                 if (TrySweep(start, end, radius, target.networkId.Value, pose, out CombatSweepHit sweep) == false)
@@ -112,57 +110,29 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 if (isEarlier == false)
                     continue;
 
-                hit = new ProjectileHit(target, sweep.Fraction, sweep.ContactPoint, new RigidTransform(RotationOf(pose), pose.Position));
+                hit = new ProjectileHit(target, sweep.Fraction, sweep.ContactPoint, CombatPoseGeometry.ToRigidTransform(pose));
                 hasHit = true;
             }
 
             return hasHit;
         }
 
-        /// <remarks>Поза без записанного поворота (нулевой кватернион) считается смотрящей вперёд, как и без компонента.</remarks>
-        private static quaternion RotationOf(CombatHistoryPose pose)
+        private bool TryGetHittablePose(GameEntity target, in CombatPoseTime time, out CombatHistoryPose pose)
         {
-            bool hasRotation = math.lengthsq(pose.Rotation.value) > 0f;
-
-            return hasRotation ? pose.Rotation : quaternion.identity;
-        }
-
-        private bool TryGetHittablePose(GameEntity target, ICombatHistory history, uint tick, out CombatHistoryPose pose)
-        {
-            if (history == null)
-            {
-                pose = PresentPoseOf(target, tick);
-            }
-            else if (history.TryGetPose(tick, target.networkId.Value, out pose) == false)
-            {
+            if (CombatPoseReader.TryReadPose(target, time, out pose) == false)
                 return false;
-            }
+
+            if (time.IsPresent)
+                pose.IsInvulnerable = CombatInvulnerability.IsInvulnerable(target, _definitions, time.Tick);
 
             bool isHittable = pose.IsAlive && pose.IsInvulnerable == false;
 
             return isHittable;
         }
 
-        private CombatHistoryPose PresentPoseOf(GameEntity target, uint tick)
-        {
-            bool isInvulnerable = CombatInvulnerability.IsInvulnerable(target, _definitions, tick);
-
-            return new CombatHistoryPose
-            {
-                NetworkId = target.networkId.Value,
-                Position = target.position.Value,
-                Rotation = target.hasRotation ? target.rotation.Value : quaternion.identity,
-                Hitbox = BodyHitboxFinder.Of(target),
-                IsAlive = LivingEntityFinder.IsLiving(target),
-                IsInvulnerable = isInvulnerable
-            };
-        }
-
         private bool TrySweep(float3 start, float3 end, float radius, uint targetNetworkId, CombatHistoryPose pose, out CombatSweepHit hit)
         {
-            _targetZones.Clear();
-            pose.Hitbox.AddZonesTo(_targetZones, pose.Position, pose.Rotation, BODY_ZONE, FULL_DAMAGE);
-            HitboxPose hitboxPose = new HitboxPose(targetNetworkId, _targetZones);
+            HitboxPose hitboxPose = CombatPoseGeometry.ToHitboxPose(targetNetworkId, pose, _targetZones);
 
             return CombatHitQuery.TrySweepSphere(start, end, radius, hitboxPose, out hit);
         }

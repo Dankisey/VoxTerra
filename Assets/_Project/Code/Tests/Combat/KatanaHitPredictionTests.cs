@@ -24,6 +24,7 @@ namespace _Project.Code.Tests.Combat
         private const string BAT_PATH = "Assets/_Project/Settings/Mobs/Species/Bat.asset";
         private const string WOLF_PATH = "Assets/_Project/Settings/Mobs/Species/Wolf.asset";
         private const string GOBLIN_PATH = "Assets/_Project/Settings/Mobs/Species/GoblinArcher.asset";
+        private const string MOVEMENT_PATH = "Assets/_Project/Settings/Movement/MovementSettings.asset";
         private const uint TARGET_ID = 5u;
         private const byte WHOLE_BODY = 0;
         private const float FULL_DAMAGE = 1f;
@@ -84,6 +85,87 @@ namespace _Project.Code.Tests.Combat
             target.AddRotation(quaternion.identity);
 
             Assert.That(PredictGeometry(Sphere(new float3(0f, 1.5f, 0f)), new TargetView(0.4f, 1.9f)), Is.True);
+        }
+
+        [Test]
+        public void Prediction_UsesTheViewFeetWhenTheMirrorPositionDiffers()
+        {
+            float3 mirrorFeet = new float3(20f, 0f, 0f);
+            float3 viewFeet = new float3(3f, 0f, 0f);
+            GameEntity target = _game.CreateEntity();
+            target.AddNetworkId(TARGET_ID);
+            target.AddPosition(mirrorFeet);
+            target.AddRotation(quaternion.identity);
+            target.AddBodyHitbox(BodyHitbox.Standing(0.4f, 1.9f));
+            TargetView view = new TargetView(0.4f, 1.9f, viewFeet);
+
+            Assert.That(PredictGeometry(Sphere(viewFeet + new float3(0f, 1.5f, 0f)), view), Is.True);
+            Assert.That(PredictGeometry(Sphere(mirrorFeet + new float3(0f, 1.5f, 0f)), view), Is.False);
+        }
+
+        [TestCase(false, 0f)]
+        [TestCase(false, 90f)]
+        [TestCase(true, 0f)]
+        [TestCase(true, 90f)]
+        public void LyingPlayerPrediction_MatchesTheRecordedAndReplicatedBody(bool isGliding, float yawDegrees)
+        {
+            const uint TICK = 100u;
+            const float RADIUS = 0.4f;
+            const float HEIGHT = 1.9375f;
+            const float FULL_HEALTH = 100f;
+
+            MovementSettings movement = AssetDatabase.LoadAssetAtPath<MovementSettings>(MOVEMENT_PATH);
+            Contexts serverContexts = new Contexts();
+            serverContexts.game.SetSimulationTick((int)TICK);
+            quaternion rotation = quaternion.RotateY(math.radians(yawDegrees));
+            float3 feet = new float3(2f, 1f, 3f);
+            GameEntity server = serverContexts.game.CreateEntity();
+            server.isPlayer = true;
+            server.AddNetworkId(TARGET_ID);
+            server.AddPosition(feet);
+            server.AddRotation(rotation);
+            server.AddCapsuleShape(RADIUS, HEIGHT);
+            server.AddHealth(FULL_HEALTH, FULL_HEALTH);
+            server.isSwimming = isGliding == false;
+            server.AddGlide(new GlideState { IsOpen = isGliding });
+            new ResolvePlayerHitboxesSystem(serverContexts, movement).Execute();
+            CombatHistory history = new CombatHistory();
+            new RecordCombatHistorySystem(serverContexts, history, _catalog).Execute();
+            Assert.That(history.TryGetPose(TICK, TARGET_ID, out CombatHistoryPose past), Is.True);
+
+            ReplicatedEntityTracker tracker = new ReplicatedEntityTracker(ReplicatedComponentCatalog.Game);
+
+            try
+            {
+                tracker.Track(server);
+                ReplicationWriter packet = new ReplicationWriter();
+                tracker.WriteEverything(packet);
+                GameEntity mirror = _game.CreateEntity();
+                mirror.AddNetworkId(TARGET_ID);
+                // Курс зеркала приходит от сетевого Transform, отдельно от репликации формы.
+                mirror.AddRotation(rotation);
+                ReplicatedChangeApplier.Apply(packet.Written, mirror, ReplicatedComponentCatalog.Game, ReplicatedChangeApplier.NothingSkipped);
+                Assert.That(mirror.bodyHitbox.Value, Is.EqualTo(past.Hitbox));
+                List<CombatHitShape> recordedZones = new List<CombatHitShape>();
+                past.Hitbox.AddZonesTo(recordedZones, past.Position, past.Rotation, WHOLE_BODY, FULL_DAMAGE);
+                TargetView view = new TargetView(RADIUS, HEIGHT, feet);
+                float3[] localPoints = { past.Hitbox.Torso.Center, past.Hitbox.Head.Center, movement.PlayerHitbox.Head.Center };
+
+                for (int index = 0; index < localPoints.Length; index++)
+                {
+                    CombatHitShape attack = Sphere(feet + math.mul(rotation, localPoints[index]));
+                    bool serverHit = CombatHitQuery.TryHit(attack, new HitboxPose(TARGET_ID, recordedZones), out _);
+                    bool expectedHit = index < 2;
+
+                    Assert.That(serverHit, Is.EqualTo(expectedHit), "лежачие торс/голова попадают, стоячая голова — нет");
+                    Assert.That(PredictGeometry(attack, view), Is.EqualTo(serverHit));
+                }
+            }
+            finally
+            {
+                tracker.Stop();
+                serverContexts.game.DestroyAllEntities();
+            }
         }
 
         [TestCase(0f, true, false, true, true)]
@@ -212,6 +294,8 @@ namespace _Project.Code.Tests.Combat
                 Shape = new MovementBody { Radius = radius, Height = height };
                 FeetPosition = feet;
             }
+
+            public CombatantRenderParts RenderParts { get; } = new CombatantRenderParts();
 
             public bool ExistsInScene => true;
             public uint NetworkId => TARGET_ID;

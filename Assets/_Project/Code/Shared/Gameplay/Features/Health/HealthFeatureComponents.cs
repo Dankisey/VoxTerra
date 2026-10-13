@@ -149,5 +149,6 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public uint TargetNetworkId;
         public uint SourceNetworkId;
         public float Amount;
+        public HealAmountKind Kind;
     }
 }

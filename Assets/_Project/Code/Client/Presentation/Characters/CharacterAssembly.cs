@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Combat;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
@@ -10,6 +11,7 @@ namespace _Project.Code.Client.Presentation.Characters
     /// </remarks>
     public sealed class CharacterAssembly
     {
+        private readonly CombatantRenderParts _renderParts;
         private readonly CreatureRigView _view;
         private readonly List<GameObject> _objects;
         private readonly List<MeshRenderer> _renderers;
@@ -20,10 +22,12 @@ namespace _Project.Code.Client.Presentation.Characters
             CreatureRigView view,
             List<GameObject> objects,
             List<MeshRenderer> renderers,
-            Transform torso
+            Transform torso,
+            CombatantRenderParts renderParts = null
         )
         {
             _view = view;
+            _renderParts = renderParts;
             _objects = objects;
             _renderers = renderers;
             _torso = new HumanoidTorsoBinding(view, torso);
@@ -45,6 +49,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void Destroy()
         {
+            foreach (MeshRenderer renderer in _renderers)
+                _renderParts?.Remove(renderer);
+
             foreach (GameObject partObject in _objects)
             {
                 if (partObject != null)

@@ -12,6 +12,9 @@ namespace _Project.Code.Client.Presentation.Combat
         private const float MIN_SEGMENT_LENGTH = 1e-4f;
         private const float HALF = 0.5f;
 
+        private readonly CombatantRenderParts _renderParts;
+        private readonly MeshRenderer _upperRenderer;
+        private readonly MeshRenderer _lowerRenderer;
         private readonly Transform _bow;
         private readonly Transform _nock;
         private readonly Transform _upperString;
@@ -22,9 +25,10 @@ namespace _Project.Code.Client.Presentation.Combat
 
         private Vector3 _drawnNock;
 
-        private BowStringVisual(Transform bow, Transform nock, Material material, Bounds bowBounds)
+        private BowStringVisual(Transform bow, Transform nock, Material material, Bounds bowBounds, CombatantRenderParts renderParts)
         {
             _bow = bow;
+            _renderParts = renderParts;
             _nock = nock;
 
             float inset = STRING_THICKNESS * HALF;
@@ -37,11 +41,16 @@ namespace _Project.Code.Client.Presentation.Combat
             _upperString = CreateSegment("Upper String", bow, material);
             _lowerString = CreateSegment("Lower String", bow, material);
 
+            _upperRenderer = _upperString.GetComponent<MeshRenderer>();
+            _lowerRenderer = _lowerString.GetComponent<MeshRenderer>();
+            _renderParts?.Add(_upperRenderer, RenderPartKind.Weapon);
+            _renderParts?.Add(_lowerRenderer, RenderPartKind.Weapon);
+
             Reset();
         }
 
         /// <summary>Возвращает <c>null</c>, если у оружия нет лука со стрелой: тетива нужна только луку.</summary>
-        public static BowStringVisual Create(IReadOnlyList<WeaponPieceObject> pieces, Material material)
+        public static BowStringVisual Create(IReadOnlyList<WeaponPieceObject> pieces, Material material, CombatantRenderParts renderParts = null)
         {
             Transform bow = null;
             Transform nock = null;
@@ -66,7 +75,19 @@ namespace _Project.Code.Client.Presentation.Combat
             if (bowFilter == null || bowFilter.sharedMesh == null)
                 return null;
 
-            return new BowStringVisual(bow, nock, material, bowFilter.sharedMesh.bounds);
+            return new BowStringVisual(bow, nock, material, bowFilter.sharedMesh.bounds, renderParts);
+        }
+
+        public void ChangeBone(CreatureBone bone)
+        {
+            _renderParts?.ChangeBone(_upperRenderer, bone);
+            _renderParts?.ChangeBone(_lowerRenderer, bone);
+        }
+
+        public void RemoveParts()
+        {
+            _renderParts?.Remove(_upperRenderer);
+            _renderParts?.Remove(_lowerRenderer);
         }
 
         public void Reset()

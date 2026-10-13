@@ -55,7 +55,7 @@ namespace _Project.Code.Client.Presentation.Mobs
 
             CharacterAnimationSettings animation = body.Species.Animation;
             WeaponAssembler weapons = new WeaponAssembler(visual.Weapons, body.Renderers[0].sharedMaterial);
-            _pose = new HumanoidPose(body.Rig, weapons, null, combat, presentation, animation);
+            _pose = new HumanoidPose(body.Rig, weapons, null, combat, presentation, animation, body.RenderParts);
             _driver = new HumanoidPoseDriver(world, animation);
             _weaponId = visual.Bow.Id;
 
@@ -84,7 +84,7 @@ namespace _Project.Code.Client.Presentation.Mobs
 
         public void Destroy()
         {
-            _pose.DestroyWeapon();
+            _pose.Equipment.Destroy();
         }
 
         /// <summary>Действие существа так, как его показывает поза.</summary>

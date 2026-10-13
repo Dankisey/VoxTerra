@@ -1,5 +1,6 @@
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.MobBehaviour;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
@@ -63,7 +64,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
             float missing = mob.health.Max - mob.health.Current;
 
             if (missing > 0f)
-                _game.CreateEntity().AddHealRequest(networkId, networkId, missing);
+                _game.CreateEntity().AddHealRequest(networkId, networkId, missing, HealAmountKind.Absolute);
         }
     }
 }

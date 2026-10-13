@@ -19,6 +19,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private static readonly Func<WeaponVisualPiece, bool> IsPosed = piece => piece.IsPosed;
         private static readonly Func<WeaponVisualPiece, bool> HasGuard = piece => piece.HasGuard;
 
+        private readonly CombatantRenderParts _renderParts;
         private readonly CreatureRigView _view;
         private readonly List<WeaponPieceObject> _pieces;
         private readonly bool _isStowedInGuard;
@@ -33,13 +34,21 @@ namespace _Project.Code.Client.Presentation.Combat
             CreatureRigView view,
             List<WeaponPieceObject> pieces,
             Material material,
-            bool stowsInGuard = false
+            bool stowsInGuard = false,
+            CombatantRenderParts renderParts = null
         )
         {
             _view = view;
+            _renderParts = renderParts ?? new CombatantRenderParts();
             _pieces = pieces;
             _isStowedInGuard = stowsInGuard;
-            _bowString = BowStringVisual.Create(pieces, material);
+            foreach (WeaponPieceObject piece in pieces)
+            {
+                if (piece.Renderer != null)
+                    _renderParts.Add(piece.Renderer, RenderPartKind.Weapon);
+            }
+
+            _bowString = BowStringVisual.Create(pieces, material, _renderParts);
         }
 
         public bool IsDrawn => _isDrawn;
@@ -184,8 +193,12 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public void Destroy()
         {
+            _bowString?.RemoveParts();
+
             foreach (WeaponPieceObject piece in _pieces)
             {
+                _renderParts.Remove(piece.Renderer);
+
                 if (piece.Instance != null)
                     Object.Destroy(piece.Instance);
             }
@@ -251,6 +264,12 @@ namespace _Project.Code.Client.Presentation.Combat
 
             if (bone == null)
                 return;
+
+            if (piece.Renderer != null)
+                _renderParts.ChangeBone(piece.Renderer, placement.Bone);
+
+            if (piece.Piece.IsPosed)
+                _bowString?.ChangeBone(placement.Bone);
 
             BonePlacement.Apply(
                 piece.Instance.transform,

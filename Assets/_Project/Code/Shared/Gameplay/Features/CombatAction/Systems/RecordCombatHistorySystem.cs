@@ -1,9 +1,7 @@
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using System;
 using System.Collections.Generic;
 using Entitas;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.Health;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {
@@ -40,15 +38,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 
         private void Record(GameEntity entity, uint tick)
         {
-            _history.Record(new CombatHistoryPose
-            {
-                NetworkId = entity.networkId.Value,
-                Position = entity.position.Value,
-                Rotation = entity.rotation.Value,
-                Hitbox = BodyHitboxFinder.Of(entity),
-                IsAlive = LivingEntityFinder.IsLiving(entity),
-                IsInvulnerable = CombatInvulnerability.IsInvulnerable(entity, _definitions, tick)
-            });
+            _history.Record(CombatPoseReader.ReadPresentPose(entity, _definitions, tick));
         }
     }
 }

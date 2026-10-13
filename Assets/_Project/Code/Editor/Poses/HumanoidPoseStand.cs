@@ -115,7 +115,7 @@ namespace _Project.Code.Editor.Poses
         {
             CharacterPartCatalog parts = AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(PARTS_PATH);
             Material material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);
-            _body = new CharacterAssembler(parts, material).Assemble(_rig, AppearanceSet.FromPreset(parts.DefaultPreset));
+            _body = new CharacterAssembler(parts, material).Assemble(_rig, AppearanceSet.FromPreset(parts.DefaultPreset), _pose.Equipment.RenderParts);
         }
 
         /// <summary>Идёт заданное число тиков; перед каждым хозяин меняет вход.</summary>

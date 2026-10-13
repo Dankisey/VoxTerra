@@ -89,12 +89,6 @@ namespace _Project.Code.Shared.Combat
             return TickRejectReasonOf(serverTick, tick) == CombatLagCompensationRejectReason.None;
         }
 
-        /// <remarks>Одно окно на весь бой: иначе способности откатывались бы на всю глубину истории, до секунды.</remarks>
-        public static bool CanUsePastPoses(ICombatHistory history, uint serverTick, uint tick)
-        {
-            return history != null && history.CanRewindTo(serverTick, tick);
-        }
-
         /// <remarks>
         /// Решение принимается один раз на экземпляр действия: повторный вопрос про то же действие
         /// получает прежний ответ и не проверяет request ID заново.

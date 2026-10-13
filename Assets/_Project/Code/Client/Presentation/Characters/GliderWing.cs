@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Combat;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
@@ -9,10 +10,17 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float FOLDED_SPAN_SHARE = 0.05f;
 
         private readonly GameObject _object;
+        private readonly CombatantRenderParts _renderParts;
+        private readonly Renderer[] _renderers;
 
-        public GliderWing(GameObject wingObject)
+        public GliderWing(GameObject wingObject, CombatantRenderParts renderParts = null)
         {
             _object = wingObject;
+            _renderParts = renderParts;
+            _renderers = wingObject.GetComponentsInChildren<Renderer>(true);
+
+            foreach (Renderer renderer in _renderers)
+                _renderParts?.Add(renderer, RenderPartKind.Glider);
         }
 
         /// <param name="unfoldShare">Доля размаха: 0 — сложено вдоль тела, 1 — раскрыто.</param>
@@ -37,6 +45,9 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void Destroy()
         {
+            foreach (Renderer renderer in _renderers)
+                _renderParts?.Remove(renderer);
+
             if (_object != null)
                 Object.Destroy(_object);
         }

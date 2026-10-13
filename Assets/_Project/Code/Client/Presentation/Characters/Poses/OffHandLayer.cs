@@ -41,7 +41,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 return;
             }
 
-            _hold = _pose.IsTwoHandedGrip(action) ? OffHandHold.Grip : OffHandHold.Rest;
+            _hold = _pose.Equipment.IsTwoHandedGrip(action) ? OffHandHold.Grip : OffHandHold.Rest;
         }
 
         /// <remarks>Вторую кисть удара ставит слой удара: здесь для неё целей нет.</remarks>
@@ -62,7 +62,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private bool TryGetGripTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
-            bool hasGrip = _pose.TryGetOffHandGrip(out WeaponGrip grip);
+            bool hasGrip = _pose.Equipment.TryGetOffHandGrip(out WeaponGrip grip);
 
             if (hasGrip == false || grip.OffHandBone != bone)
                 return false;
@@ -76,7 +76,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private bool TryGetRestTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
             target = default(BoneTarget);
-            bool hasRest = _pose.TryGetOffHandRest(out Vector3 local, out CreatureBone restBone);
+            bool hasRest = _pose.Equipment.TryGetOffHandRest(out Vector3 local, out CreatureBone restBone);
 
             if (hasRest == false || restBone != bone)
                 return false;

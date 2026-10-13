@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Один атомарный эффект. Поведения в нём нет: его исполняет общая система.</summary>
+    /// <summary>Данные атомарного эффекта. Модуль выпускает запрос, система механики исполняет его.</summary>
     [Serializable]
     public abstract class CombatEffectData
     {
@@ -59,6 +59,25 @@ namespace _Project.Code.Shared.Combat
         }
 
         public float Amount => _amount;
+    }
+
+    /// <summary>Лечение долей максимального здоровья цели на момент применения.</summary>
+    [Serializable]
+    public sealed class PercentHealCombatEffectData : CombatEffectData
+    {
+        [Tooltip("Share of maximum health restored: 0.1 restores ten percent.")]
+        [Min(0f)] [SerializeField] private float _maxHealthShare;
+
+        public PercentHealCombatEffectData()
+        {
+        }
+
+        public PercentHealCombatEffectData(float maxHealthShare)
+        {
+            _maxHealthShare = maxHealthShare;
+        }
+
+        public float MaxHealthShare => _maxHealthShare;
     }
 
     [Serializable]

@@ -1,36 +1,65 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Прячет и возвращает всё, что нарисовано на теле бойца: части, оружие, крыло, обводку.</summary>
     /// <remarks>
-    /// Через <c>forceRenderingOff</c>, а не <c>enabled</c> и не выключением объекта: обводку каждый кадр включает
-    /// свой сервис, а объекты тела нужны арматуре, камере и сглаживанию и мёртвому.
+    /// Через <c>forceRenderingOff</c>: своё enabled и active частей живут независимо от смерти;
+    /// объекты тела нужны арматуре, камере и сглаживанию и мёртвому.
     /// </remarks>
     public sealed class CombatantBodyHider
     {
-        private readonly List<Renderer> _renderers = new List<Renderer>();
+        private readonly CombatantRenderParts _parts;
 
-        public void Hide(Transform body)
+        private bool _isHidden;
+        private bool _hasApplied;
+
+        public CombatantBodyHider(CombatantRenderParts parts)
         {
-            SetHidden(body, true);
+            _parts = parts;
+            _parts.Changed += OnPartsChanged;
         }
 
-        public void Show(Transform body)
+        public void Hide()
         {
-            SetHidden(body, false);
+            SetHidden(true);
         }
 
-        private void SetHidden(Transform body, bool isHidden)
+        public void Show()
         {
-            if (body == null)
+            SetHidden(false);
+        }
+
+        public void Destroy()
+        {
+            _parts.Changed -= OnPartsChanged;
+        }
+
+        private void SetHidden(bool isHidden)
+        {
+            bool isUnchanged = _hasApplied && _isHidden == isHidden;
+
+            if (isUnchanged)
                 return;
 
-            body.GetComponentsInChildren(true, _renderers);
+            _hasApplied = true;
+            _isHidden = isHidden;
+            ApplyVisibility();
+        }
 
-            foreach (Renderer renderer in _renderers)
-                renderer.forceRenderingOff = isHidden;
+        private void OnPartsChanged()
+        {
+            if (_hasApplied)
+                ApplyVisibility();
+        }
+
+        private void ApplyVisibility()
+        {
+            foreach (CombatantRenderPart part in _parts.Items)
+            {
+                if (part.Renderer != null)
+                    part.Renderer.forceRenderingOff = _isHidden;
+            }
         }
     }
 }

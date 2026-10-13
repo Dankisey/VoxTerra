@@ -21,16 +21,14 @@ namespace _Project.Code.Client.Presentation.Characters
     {
         private const float BETWEEN_HANDS = 0.5f;
 
+        private readonly CombatantRenderParts _renderParts = new CombatantRenderParts();
+        private readonly Renderer[] _modelRenderers;
         private readonly CreatureRigView _rig;
         private readonly PlayerNetworkBridge _bridge;
-        private readonly CharacterAssembler _assembler;
-        private readonly CombatCatalog _combatCatalog;
-        private readonly HumanoidPose _pose;
+        private readonly CharacterAppearanceBinding _appearance;
+        private readonly CharacterActionPresentation _actions;
 
-        private CharacterAssembly _assembly;
-        private AppearanceSet _appliedAppearance;
-        private float _appliedHeight;
-        private bool _hasAppliedDamageFlash;
+        private bool _isDestroyed;
 
         public CharacterView(
             CreatureRigView rig,
@@ -45,17 +43,24 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             _rig = rig;
             _bridge = bridge;
-            _assembler = assembler;
-            _combatCatalog = combatCatalog;
-            _pose = new HumanoidPose(rig, weaponAssembler, gliderAssembler, combatCatalog, presentationCatalog, settings);
+            _modelRenderers = rig != null ? rig.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+
+            foreach (Renderer renderer in _modelRenderers)
+                _renderParts.Add(renderer, RenderPartKind.Model);
+
+            _appearance = new CharacterAppearanceBinding(rig, assembler, _renderParts);
+            HumanoidPose pose = new HumanoidPose(rig, weaponAssembler, gliderAssembler, combatCatalog, presentationCatalog, settings, _renderParts);
+            _actions = new CharacterActionPresentation(bridge, combatCatalog, pose);
         }
 
         /// <summary>Жив ли ещё объект на сцене.</summary>
-        public bool ExistsInScene => _rig != null && _bridge != null;
+        public bool ExistsInScene => _isDestroyed == false && _rig != null && _bridge != null;
 
         public CreatureRigView Rig => _rig;
 
-        public HumanoidPose Pose => _pose;
+        public CombatantRenderParts RenderParts => _renderParts;
+
+        public HumanoidPose Pose => _actions.Pose;
 
         public ClimbState Climb => ExistsInScene ? _bridge.Climb : default(ClimbState);
 
@@ -86,7 +91,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 Vector3 fallback = (Vector3)VisibleFeetPosition + Vector3.up * Shape.Height;
                 Transform head = ExistsInScene ? _rig.BoneOf(CreatureBone.Head) : null;
 
-                return CombatantHeadTop.Of(head, _assembly?.Renderers, fallback);
+                return CombatantHeadTop.Of(head, _renderParts.BodyRenderers, fallback);
             }
         }
 
@@ -105,7 +110,7 @@ namespace _Project.Code.Client.Presentation.Characters
                     return chest;
 
                 Transform leftHand = _rig.BoneOf(CreatureBone.LeftHand);
-                bool isNockedArrow = IsShootingBow() && leftHand != null;
+                bool isNockedArrow = _actions.IsShootingBow() && leftHand != null;
 
                 return isNockedArrow
                     ? Vector3.Lerp(leftHand.position, rightHand.position, BETWEEN_HANDS)
@@ -191,18 +196,13 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public bool TryGetVisibleActionDefinition(out VisibleCombatAction action, out CombatActionDefinition definition)
         {
+            if (ExistsInScene)
+                return _actions.TryGetVisibleActionDefinition(out action, out definition);
+
             action = default(VisibleCombatAction);
             definition = null;
 
-            bool hasAction = ExistsInScene && _bridge.TryGetVisibleAction(out action);
-
-            return hasAction && VisibleActionDefinitionFinder.TryFind(
-                _combatCatalog,
-                _bridge.EquippedWeaponId,
-                _bridge.Abilities,
-                action,
-                out definition
-            );
+            return false;
         }
 
         /// <summary>Точка рядом с костью в позе этого кадра: смещение задано в осях персонажа.</summary>
@@ -232,34 +232,34 @@ namespace _Project.Code.Client.Presentation.Characters
 
         public void ApplyHitStop(float now, float durationSeconds)
         {
-            _pose.HitReaction.ApplyHitStop(now, durationSeconds);
+            Pose.HitReaction.ApplyHitStop(now, durationSeconds);
         }
 
         public bool IsHitStopped(float now)
         {
-            return _pose.HitReaction.IsHitStopped(now);
+            return Pose.HitReaction.IsHitStopped(now);
         }
 
         public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes)
         {
             if (ExistsInScene)
-                BodyZoneMeshes.AddTo(zone, _rig, _assembly?.Renderers, meshes);
+                BodyZoneMeshes.AddTo(zone, _rig, _renderParts.BodyRenderers, meshes);
         }
 
         public void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
         {
-            _pose.HitReaction.StartWithFlash(direction, now, settings);
+            Pose.HitReaction.StartWithFlash(direction, now, settings);
         }
 
         /// <summary>Тот же толчок в тело, но без красной вспышки: у отбитого удара урона нет.</summary>
         public void ApplyPushReaction(Vector3 direction, float now, CombatFeedbackSettings settings)
         {
-            _pose.HitReaction.StartWithoutFlash(direction, now, settings);
+            Pose.HitReaction.StartWithoutFlash(direction, now, settings);
         }
 
         public bool TryGetDamageReaction(float now, out Vector3 direction, out float leanDegrees)
         {
-            return _pose.HitReaction.TryGetLean(now, out direction, out leanDegrees);
+            return Pose.HitReaction.TryGetLean(now, out direction, out leanDegrees);
         }
 
         /// <summary>Вход кадра позы из сети: у владельца — предсказанное, у зрителя — зеркало сервера.</summary>
@@ -272,7 +272,7 @@ namespace _Project.Code.Client.Presentation.Characters
             HumanoidPoseInput input = new HumanoidPoseInput
             {
                 Clock = clock,
-                Action = ReadActionInput(clock.Tick),
+                Action = _actions.ReadActionInput(clock.Tick),
                 RootPosition = root.position,
                 RootRotation = root.rotation,
                 NeedsOwnSmoothing = _bridge.NeedsOwnSmoothing,
@@ -285,7 +285,7 @@ namespace _Project.Code.Client.Presentation.Characters
                 Shape = Shape
             };
 
-            input.HasBowAim = TryReadBowAim(world, combatContent, input.Action, out input.BowAimPoint, out input.BowProjectile);
+            input.HasBowAim = _actions.TryReadBowAim(world, combatContent, input.Action, out input.BowAimPoint, out input.BowProjectile);
 
             return input;
         }
@@ -295,132 +295,19 @@ namespace _Project.Code.Client.Presentation.Characters
             if (ExistsInScene == false)
                 return;
 
-            ApplyHeight();
-            ApplyAppearance();
-            _pose.RefreshWeapon(ReadActionInput(tick));
-            ApplyDamageFlash(Time.unscaledTime);
-
-            _assembly?.FitTorso();
+            _appearance.Refresh(_bridge.Body, _bridge.Appearance);
+            _actions.Refresh(tick, _appearance, Time.unscaledTime);
+            _appearance.FitTorso();
         }
 
         public void Destroy()
         {
-            _pose.DestroyWeapon();
+            _isDestroyed = true;
+            _actions.Destroy();
+            _appearance.Destroy();
 
-            if (_assembly == null)
-                return;
-
-            _assembly.Destroy();
-            _assembly = null;
-            _hasAppliedDamageFlash = false;
-        }
-
-        /// <summary>Масштаб выводится из высоты формы: проставленный руками разъезжается с формой.</summary>
-        private void ApplyHeight()
-        {
-            MovementBody body = _bridge.Body;
-            bool isUnchanged = body.Height <= 0f || Mathf.Approximately(body.Height, _appliedHeight);
-
-            if (isUnchanged)
-                return;
-
-            _appliedHeight = body.Height;
-            _rig.transform.localScale = Vector3.one * CharacterRigConstants.ScaleFor(body.Height);
-        }
-
-        /// <remarks>Пустой набор — внешность ещё не приехала, обычное дело первых кадров. Пересборка — только на смену набора.</remarks>
-        private void ApplyAppearance()
-        {
-            AppearanceSet appearance = _bridge.Appearance;
-
-            if (appearance.IsFilled() == false)
-                return;
-
-            bool isAlreadyBuilt = _assembly != null && appearance.SameAs(_appliedAppearance);
-
-            if (isAlreadyBuilt)
-                return;
-
-            Destroy();
-
-            _appliedAppearance = appearance;
-            _assembly = _assembler.Assemble(_rig, appearance);
-        }
-
-        private void ApplyDamageFlash(float now)
-        {
-            if (_assembly == null)
-                return;
-
-            CharacterHitReaction hitReaction = _pose.HitReaction;
-
-            if (hitReaction.TryGetFlash(now, out float weight))
-            {
-                _assembly.SetDamageFlash(hitReaction.FlashColor, weight);
-                _hasAppliedDamageFlash = weight > 0f;
-
-                return;
-            }
-
-            if (_hasAppliedDamageFlash == false)
-                return;
-
-            _assembly.SetDamageFlash(hitReaction.FlashColor, 0f);
-            _hasAppliedDamageFlash = false;
-        }
-
-        /// <remarks>Зрителю команды не приезжают: точку под перекрестием заменяет луч взгляда по блокам.</remarks>
-        private InputCommand AimCommand()
-        {
-            if (_bridge.TryGetFreshInput(out InputCommand input))
-                return input;
-
-            float2 look = Look;
-
-            return new InputCommand(0u, float2.zero, look.x, look.y, false);
-        }
-
-        private bool TryReadBowAim(
-            IWorld world,
-            CombatContentState combatContent,
-            in HumanoidActionInput action,
-            out float3 point,
-            out ProjectileDefinition projectile
-        )
-        {
-            point = float3.zero;
-            projectile = null;
-
-            bool isShooting = action.State.ActionId == (ushort)CombatActionId.Bow;
-            BowWeaponDefinition bow = isShooting ? _combatCatalog.Definitions.BowWeaponById(action.EquippedWeaponId) : null;
-
-            if (combatContent.IsValidated == false || bow == null)
-                return false;
-
-            return BowAim.TryGetShotPoint(world, combatContent.Aim, bow.Shot, action.State, FeetPosition, AimCommand(), out point, out projectile);
-        }
-
-        private bool IsShootingBow()
-        {
-            return _bridge.TryGetVisibleAction(out VisibleCombatAction action)
-                && action.ActionId == (ushort)CombatActionId.Bow;
-        }
-
-        private HumanoidActionInput ReadActionInput(uint tick)
-        {
-            bool hasVisibleAction = _bridge.TryGetVisibleAction(out VisibleCombatAction visibleAction);
-
-            return new HumanoidActionInput
-            {
-                HasVisibleAction = hasVisibleAction,
-                VisibleAction = visibleAction,
-                State = _bridge.ActionState,
-                IsCombatMode = IsCombatMode(tick),
-                IsDodging = IsDodging(tick),
-                DodgeYaw = DodgeYaw,
-                EquippedWeaponId = _bridge.EquippedWeaponId,
-                Abilities = _bridge.Abilities
-            };
+            foreach (Renderer renderer in _modelRenderers)
+                _renderParts.Remove(renderer);
         }
     }
 }

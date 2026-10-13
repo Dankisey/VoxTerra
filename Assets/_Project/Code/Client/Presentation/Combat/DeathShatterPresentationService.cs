@@ -19,7 +19,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly Material _bodyMaterial;
         private readonly ShatterCubeMover _mover;
         private readonly BodyShatterer _shatterer = new BodyShatterer();
-        private readonly CombatantBodyHider _hider = new CombatantBodyHider();
+        private readonly Dictionary<ICombatantView, CombatantBodyHider> _hiders = new Dictionary<ICombatantView, CombatantBodyHider>();
         private readonly List<ICombatantView> _visible = new List<ICombatantView>(INITIAL_CAPACITY);
         private readonly Dictionary<ICombatantView, bool> _deadByView = new Dictionary<ICombatantView, bool>();
         private readonly List<MeshRenderer> _parts = new List<MeshRenderer>();
@@ -57,6 +57,11 @@ namespace _Project.Code.Client.Presentation.Combat
 
             _shatters.Clear();
             _deadByView.Clear();
+
+            foreach (CombatantBodyHider hider in _hiders.Values)
+                hider.Destroy();
+
+            _hiders.Clear();
         }
 
         public void LateTick()
@@ -85,12 +90,11 @@ namespace _Project.Code.Client.Presentation.Combat
             bool isDead = CombatantDeathRules.IsDead(view, combatant);
             bool wasSeen = _deadByView.TryGetValue(view, out bool wasDead);
             _deadByView[view] = isDead;
-            Transform body = view.VisibleBody;
 
             if (isDead == false)
             {
-                if (wasDead)
-                    _hider.Show(body);
+                if (wasDead && _hiders.TryGetValue(view, out CombatantBodyHider hider))
+                    hider.Show();
 
                 return;
             }
@@ -98,17 +102,14 @@ namespace _Project.Code.Client.Presentation.Combat
             bool hasJustDied = wasSeen && wasDead == false;
 
             if (hasJustDied)
-                Shatter(view, body);
+                Shatter(view);
 
-            _hider.Hide(body);
+            HiderOf(view).Hide();
         }
 
-        private void Shatter(ICombatantView view, Transform body)
+        private void Shatter(ICombatantView view)
         {
-            if (body == null)
-                return;
-
-            body.GetComponentsInChildren(false, _parts);
+            view.RenderParts.CollectMeshesInto(_parts);
             uint seed = view.NetworkId * SEED_MULTIPLIER + _shatterCount;
             _shatterCount++;
             _shatterer.Shatter(_parts, _bodyMaterial, _visuals.DeathShatter, seed, _cubes);
@@ -117,6 +118,17 @@ namespace _Project.Code.Client.Presentation.Combat
                 return;
 
             _shatters.Add(new DeathShatter(_cubes, _mover, _visuals.DeathShatter, _bodyMaterial));
+        }
+
+        private CombatantBodyHider HiderOf(ICombatantView view)
+        {
+            if (_hiders.TryGetValue(view, out CombatantBodyHider hider))
+                return hider;
+
+            hider = new CombatantBodyHider(view.RenderParts);
+            _hiders.Add(view, hider);
+
+            return hider;
         }
 
         private void AdvanceShatters(float deltaTime)
@@ -138,6 +150,9 @@ namespace _Project.Code.Client.Presentation.Combat
         private void OnViewRemoved(ICombatantView view)
         {
             _deadByView.Remove(view);
+
+            if (_hiders.Remove(view, out CombatantBodyHider hider))
+                hider.Destroy();
         }
     }
 }

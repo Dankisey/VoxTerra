@@ -14,8 +14,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
     public sealed class StrikeVolumeJudge
     {
         private const bool IS_HISTORICALLY_VALIDATED = true;
-        private const byte WHOLE_BODY_ZONE = 0;
-        private const float WHOLE_BODY_MULTIPLIER = 1f;
 
         private readonly GameContext _game;
         private readonly IWorld _world;
@@ -63,7 +61,6 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         /// <remarks>
         /// Окно отката проверяется на каждом шаге: принятый старт не делает законным любой следующий.
-        /// Без истории (в тестах) шаг судится по текущим позам.
         /// </remarks>
         private bool CanJudgeStepAt(in ActionFiring firing)
         {
@@ -96,7 +93,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             if (hasPose == false || targetPose.IsAlive == false || targetPose.IsInvulnerable)
                 return false;
 
-            HitboxPose hitboxPose = HitboxPoseOf(targetNetworkId, targetPose);
+            HitboxPose hitboxPose = CombatPoseGeometry.ToHitboxPose(targetNetworkId, targetPose, _targetZones);
 
             if (CombatHitQuery.TryHit(attackShape, hitboxPose, out hit) == false)
                 return false;
@@ -109,28 +106,15 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         private bool TryGetTargetPose(GameEntity target, uint judgedTick, out CombatHistoryPose pose)
         {
-            if (_history != null)
-                return _history.TryGetPose(judgedTick, target.networkId.Value, out pose);
+            CombatPoseTime time = CombatPoseTime.AtTick(_history, CurrentTick, judgedTick);
 
-            pose = new CombatHistoryPose
-            {
-                NetworkId = target.networkId.Value,
-                Position = target.position.Value,
-                Rotation = BodyHitboxFinder.RotationOf(target),
-                Hitbox = BodyHitboxFinder.Of(target),
-                IsAlive = true,
-                IsInvulnerable = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, judgedTick)
-            };
+            if (CombatPoseReader.TryReadPose(target, time, out pose) == false)
+                return false;
+
+            if (time.IsPresent)
+                pose.IsInvulnerable = CombatInvulnerability.IsInvulnerable(target, _catalog.Definitions, judgedTick);
 
             return true;
-        }
-
-        private HitboxPose HitboxPoseOf(uint networkId, CombatHistoryPose target)
-        {
-            _targetZones.Clear();
-            target.Hitbox.AddZonesTo(_targetZones, target.Position, target.Rotation, WHOLE_BODY_ZONE, WHOLE_BODY_MULTIPLIER);
-
-            return new HitboxPose(networkId, _targetZones);
         }
 
         private void EmitHitEffects(in ActionFiring firing, uint targetNetworkId, CombatHitResult hit)

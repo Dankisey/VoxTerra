@@ -98,7 +98,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private BoneTarget HandTarget(CreatureBone bone, float3 bodyPoint, in PoseFrame frame)
         {
             float3 point = bodyPoint;
-            bool hasGuard = _pose.TryGetGuard(out Vector3 guardLocal, out CreatureBone holdingBone);
+            bool hasGuard = _pose.Equipment.TryGetGuard(out Vector3 guardLocal, out CreatureBone holdingBone);
 
             if (hasGuard && holdingBone == bone)
                 point = frame.PosePoint(guardLocal);

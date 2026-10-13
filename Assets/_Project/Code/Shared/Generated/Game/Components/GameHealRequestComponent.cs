@@ -11,21 +11,23 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Health.HealRequestComponent healRequest { get { return (_Project.Code.Shared.Gameplay.Features.Health.HealRequestComponent)GetComponent(GameComponentsLookup.HealRequest); } }
     public bool hasHealRequest { get { return HasComponent(GameComponentsLookup.HealRequest); } }
 
-    public void AddHealRequest(uint newTargetNetworkId, uint newSourceNetworkId, float newAmount) {
+    public void AddHealRequest(uint newTargetNetworkId, uint newSourceNetworkId, float newAmount, _Project.Code.Shared.Gameplay.Features.Health.HealAmountKind newKind) {
         var index = GameComponentsLookup.HealRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.HealRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.HealRequestComponent));
         component.TargetNetworkId = newTargetNetworkId;
         component.SourceNetworkId = newSourceNetworkId;
         component.Amount = newAmount;
+        component.Kind = newKind;
         AddComponent(index, component);
     }
 
-    public void ReplaceHealRequest(uint newTargetNetworkId, uint newSourceNetworkId, float newAmount) {
+    public void ReplaceHealRequest(uint newTargetNetworkId, uint newSourceNetworkId, float newAmount, _Project.Code.Shared.Gameplay.Features.Health.HealAmountKind newKind) {
         var index = GameComponentsLookup.HealRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.HealRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.HealRequestComponent));
         component.TargetNetworkId = newTargetNetworkId;
         component.SourceNetworkId = newSourceNetworkId;
         component.Amount = newAmount;
+        component.Kind = newKind;
         ReplaceComponent(index, component);
     }
 

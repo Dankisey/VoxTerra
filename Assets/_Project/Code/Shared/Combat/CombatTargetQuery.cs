@@ -18,10 +18,7 @@ namespace _Project.Code.Shared.Combat
         public readonly int MaxTargets;
         public readonly float3 SightOrigin;
 
-        /// <summary>История поз, из которой цели берутся на <see cref="PoseTick"/>; пусто — нынешние позы.</summary>
-        public readonly ICombatHistory History;
-
-        public readonly uint PoseTick;
+        public readonly CombatPoseTime PoseTime;
 
         public CombatTargetQuery(
             CombatHitShape shape,
@@ -31,7 +28,7 @@ namespace _Project.Code.Shared.Combat
             bool includesSource,
             int maxTargets
         )
-            : this(shape, source, sourceNetworkId, side, includesSource, maxTargets, shape.Position, null, 0u)
+            : this(shape, source, sourceNetworkId, side, includesSource, maxTargets, shape.Position, CombatPoseTime.AtPresent(0u))
         {
         }
 
@@ -43,8 +40,7 @@ namespace _Project.Code.Shared.Combat
             bool includesSource,
             int maxTargets,
             float3 sightOrigin,
-            ICombatHistory history,
-            uint poseTick
+            CombatPoseTime poseTime
         )
         {
             Shape = shape;
@@ -54,18 +50,19 @@ namespace _Project.Code.Shared.Combat
             IncludesSource = includesSource;
             MaxTargets = maxTargets;
             SightOrigin = sightOrigin;
-            History = history;
-            PoseTick = poseTick;
+            PoseTime = poseTime;
         }
 
         public CombatTargetQuery SeenFrom(float3 sightOrigin)
         {
-            return new CombatTargetQuery(Shape, Source, SourceNetworkId, Side, IncludesSource, MaxTargets, sightOrigin, History, PoseTick);
+            return new CombatTargetQuery(Shape, Source, SourceNetworkId, Side, IncludesSource, MaxTargets, sightOrigin, PoseTime);
         }
 
-        public CombatTargetQuery WithPosesAt(ICombatHistory history, uint tick)
+        public CombatTargetQuery WithPosesAt(ICombatHistory history, uint serverTick, uint tick)
         {
-            return new CombatTargetQuery(Shape, Source, SourceNetworkId, Side, IncludesSource, MaxTargets, SightOrigin, history, tick);
+            CombatPoseTime time = CombatPoseTime.AtTick(history, serverTick, tick);
+
+            return new CombatTargetQuery(Shape, Source, SourceNetworkId, Side, IncludesSource, MaxTargets, SightOrigin, time);
         }
     }
 }

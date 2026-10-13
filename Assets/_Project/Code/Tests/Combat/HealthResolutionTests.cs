@@ -108,7 +108,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity attacker = CreateCombatant(FIRST_ATTACKER_ID, ATTACKER_HEALTH);
             const float HEAL = 50f;
 
-            Game.CreateEntity().AddHealRequest(TARGET_ID, TARGET_ID, HEAL);
+            Game.CreateEntity().AddHealRequest(TARGET_ID, TARGET_ID, HEAL, HealAmountKind.Absolute);
             RequestDamage(attacker, target, HIT, EARLIER_BATCH);
             _simulation.RunTick();
 
@@ -123,7 +123,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity attacker = CreateCombatant(FIRST_ATTACKER_ID, ATTACKER_HEALTH);
             const float HEAL = 30f;
 
-            Game.CreateEntity().AddHealRequest(TARGET_ID, TARGET_ID, HEAL);
+            Game.CreateEntity().AddHealRequest(TARGET_ID, TARGET_ID, HEAL, HealAmountKind.Absolute);
             RequestDamage(attacker, target, HIT, EARLIER_BATCH);
             _simulation.RunTick();
 

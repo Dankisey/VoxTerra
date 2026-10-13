@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 
@@ -38,9 +39,10 @@ namespace _Project.Code.Client.Presentation.Characters
         /// Незнакомый номер части молча пропускается: набор уже проверил сервер, и такое бывает
         /// только при расхождении версий — лучше без одной части, чем без персонажа.
         /// </remarks>
-        public CharacterAssembly Assemble(CreatureRigView view, AppearanceSet appearance)
+        public CharacterAssembly Assemble(CreatureRigView view, AppearanceSet appearance, CombatantRenderParts renderParts = null)
         {
             BindRig(view);
+            renderParts ??= new CombatantRenderParts();
             List<GameObject> objects = new List<GameObject>();
             List<MeshRenderer> renderers = new List<MeshRenderer>();
             Transform torso = null;
@@ -53,9 +55,9 @@ namespace _Project.Code.Client.Presentation.Characters
                 Color tint = appearance.MainTint(slot);
 
                 if (part.Slot == CharacterSlot.Torso)
-                    torso = CreateTorso(view, part, tint, objects, renderers);
+                    torso = CreateTorso(view, part, tint, objects, renderers, renderParts);
                 else
-                    CreateOnBone(view, part, tint, objects, renderers);
+                    CreateOnBone(view, part, tint, objects, renderers, renderParts, RenderPartKind.Body);
             }
 
             for (int index = 0; index < appearance.AttachmentCount; index++)
@@ -63,10 +65,10 @@ namespace _Project.Code.Client.Presentation.Characters
                 if (_catalog.TryGetPart(appearance.Attachment(index), out CharacterPart part) == false)
                     continue;
 
-                CreateOnBone(view, part, Color.white, objects, renderers);
+                CreateOnBone(view, part, Color.white, objects, renderers, renderParts, RenderPartKind.Attachment);
             }
 
-            CharacterAssembly assembly = new CharacterAssembly(view, objects, renderers, torso);
+            CharacterAssembly assembly = new CharacterAssembly(view, objects, renderers, torso, renderParts);
             assembly.FitTorso();
 
             return assembly;
@@ -77,7 +79,9 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterPart part,
             Color tint,
             List<GameObject> objects,
-            List<MeshRenderer> renderers
+            List<MeshRenderer> renderers,
+            CombatantRenderParts renderParts,
+            RenderPartKind kind
         )
         {
             Transform bone = view.BoneOf(part.Bone);
@@ -85,7 +89,7 @@ namespace _Project.Code.Client.Presentation.Characters
             if (bone == null)
                 return;
 
-            GameObject partObject = CreatePartObject(part, tint, objects, renderers);
+            GameObject partObject = CreatePartObject(part, tint, objects, renderers, renderParts, kind);
             BonePlacement.Apply(partObject.transform, bone, view.RestRotationOf(part.Bone), part.Offset, part.Rotation);
         }
 
@@ -95,10 +99,11 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterPart part,
             Color tint,
             List<GameObject> objects,
-            List<MeshRenderer> renderers
+            List<MeshRenderer> renderers,
+            CombatantRenderParts renderParts
         )
         {
-            GameObject partObject = CreatePartObject(part, tint, objects, renderers);
+            GameObject partObject = CreatePartObject(part, tint, objects, renderers, renderParts, RenderPartKind.Body);
             partObject.transform.SetParent(view.transform, false);
 
             return partObject.transform;
@@ -108,7 +113,9 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterPart part,
             Color tint,
             List<GameObject> objects,
-            List<MeshRenderer> renderers
+            List<MeshRenderer> renderers,
+            CombatantRenderParts renderParts,
+            RenderPartKind kind
         )
         {
             GameObject partObject = new GameObject(part.Name);
@@ -123,6 +130,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             objects.Add(partObject);
             renderers.Add(renderer);
+            renderParts.Add(renderer, kind, part.Bone);
 
             return partObject;
         }

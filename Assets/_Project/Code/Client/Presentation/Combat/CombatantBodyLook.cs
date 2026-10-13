@@ -14,7 +14,7 @@ namespace _Project.Code.Client.Presentation.Combat
         public readonly Color OutlineColor;
         public readonly float Ghost;
 
-        private CombatantBodyLook(float outlineWidth, Color outlineColor, float ghost)
+        public CombatantBodyLook(float outlineWidth, Color outlineColor, float ghost)
         {
             OutlineWidth = outlineWidth;
             OutlineColor = outlineColor;
@@ -22,6 +22,11 @@ namespace _Project.Code.Client.Presentation.Combat
         }
 
         public bool HasOutline => OutlineWidth > NO_OUTLINE;
+
+        public bool SameAs(in CombatantBodyLook other)
+        {
+            return OutlineWidth == other.OutlineWidth && OutlineColor == other.OutlineColor && Ghost == other.Ghost;
+        }
 
         public static CombatantBodyLook Of(GameEntity combatant, CombatCatalogData definitions, uint tick, CombatFeedbackSettings feedback)
         {

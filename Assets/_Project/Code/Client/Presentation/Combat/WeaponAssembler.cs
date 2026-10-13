@@ -26,7 +26,7 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <c>null</c> при незнакомом номере: такой бывает только при расхождении версий, и лучше остаться
         /// без модели, чем без персонажа.
         /// </remarks>
-        public WeaponAssembly Assemble(CreatureRigView view, ushort weaponId)
+        public WeaponAssembly Assemble(CreatureRigView view, ushort weaponId, CombatantRenderParts renderParts = null)
         {
             if (view == null || _catalog == null)
                 return null;
@@ -52,7 +52,7 @@ namespace _Project.Code.Client.Presentation.Combat
                 pieces.Add(new WeaponPieceObject(pieceObject, piece));
             }
 
-            return new WeaponAssembly(view, pieces, _material, weapon.IsStowedInGuard);
+            return new WeaponAssembly(view, pieces, _material, weapon.IsStowedInGuard, renderParts);
         }
 
         private GameObject CreatePieceObject(WeaponVisualPiece piece)

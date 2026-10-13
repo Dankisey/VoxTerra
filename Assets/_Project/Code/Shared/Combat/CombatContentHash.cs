@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Shared.Combat
 {
@@ -29,16 +30,6 @@ namespace _Project.Code.Shared.Combat
         private const byte EVENT_TRIGGER = 3;
 
         private const byte UNKNOWN_EFFECT = 0;
-        private const byte DAMAGE_EFFECT = 1;
-        private const byte HEAL_EFFECT = 2;
-        private const byte APPLY_STATUS_EFFECT = 3;
-        private const byte SPAWN_PROJECTILE_EFFECT = 5;
-        private const byte KNOCKBACK_EFFECT = 6;
-        private const byte STAGGER_EFFECT = 7;
-        private const byte SPAWN_ZONE_EFFECT = 11;
-        private const byte DISPEL_STATUS_EFFECT = 14;
-        private const byte CLEANSE_EFFECT = 15;
-        private const byte CHARGED_SHOT_EFFECT = 16;
 
         private const byte UNKNOWN_INPUT_RULE = 0;
         private const byte START_ACTION_PRESS_RULE = 1;
@@ -514,70 +505,19 @@ namespace _Project.Code.Shared.Combat
         /// </remarks>
         private static void AddEffect(CombatContentHashWriter writer, CombatEffectData effect)
         {
-            switch (effect)
+            CombatEffectModule module = null;
+            bool hasModule = effect != null
+                && CombatEffectModules.Default.TryGet(effect.GetType(), out module);
+
+            if (hasModule == false)
             {
-                case DamageCombatEffectData damage:
-                    writer.AddByte(DAMAGE_EFFECT);
-                    writer.AddFloat(damage.Amount);
-                    writer.AddDefinition(damage.DamageType);
-                    writer.AddBool(damage.IsIndirect);
-                    break;
+                writer.AddByte(UNKNOWN_EFFECT);
 
-                case HealCombatEffectData heal:
-                    writer.AddByte(HEAL_EFFECT);
-                    writer.AddFloat(heal.Amount);
-                    break;
-
-                case ApplyStatusCombatEffectData applyStatus:
-                    writer.AddByte(APPLY_STATUS_EFFECT);
-                    writer.AddDefinition(applyStatus.Status);
-                    writer.AddFloat(applyStatus.Potency);
-                    break;
-
-                case SpawnProjectileCombatEffectData spawnProjectile:
-                    writer.AddByte(SPAWN_PROJECTILE_EFFECT);
-                    writer.AddDefinition(spawnProjectile.Projectile);
-                    break;
-
-                case SpawnZoneCombatEffectData spawnZone:
-                    writer.AddByte(SPAWN_ZONE_EFFECT);
-                    writer.AddDefinition(spawnZone.Zone);
-                    break;
-
-                case KnockbackCombatEffectData knockback:
-                    writer.AddByte(KNOCKBACK_EFFECT);
-                    writer.AddFloat(knockback.Force);
-                    writer.AddByte((byte)knockback.Direction);
-                    writer.AddFloat(knockback.LiftShare);
-                    break;
-
-                case StaggerCombatEffectData stagger:
-                    writer.AddByte(STAGGER_EFFECT);
-                    writer.AddInt(stagger.DurationTicks);
-                    break;
-
-                case DispelStatusCombatEffectData dispel:
-                    writer.AddByte(DISPEL_STATUS_EFFECT);
-                    writer.AddDefinition(dispel.Status);
-                    break;
-
-                case CleanseCombatEffectData _:
-                    writer.AddByte(CLEANSE_EFFECT);
-                    break;
-
-                case ChargedShotCombatEffectData chargedShot:
-                    writer.AddByte(CHARGED_SHOT_EFFECT);
-                    writer.AddDefinition(chargedShot.Projectile);
-                    writer.AddFloat(chargedShot.MinSpeed);
-                    writer.AddFloat(chargedShot.MaxSpeed);
-                    writer.AddFloat(chargedShot.MinDamageMultiplier);
-                    writer.AddFloat(chargedShot.MaxDamageMultiplier);
-                    break;
-
-                default:
-                    writer.AddByte(UNKNOWN_EFFECT);
-                    break;
+                return;
             }
+
+            writer.AddByte(module.HashTag);
+            module.WriteFields(writer, effect);
         }
 
         private static void AddLastingEffects(CombatContentHashWriter writer, IReadOnlyList<LastingEffectData> effects)

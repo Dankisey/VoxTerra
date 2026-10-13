@@ -186,6 +186,51 @@ namespace _Project.Code.Tests.Combat
             Assert.That(math.distance(projectile.projectileResting.LocalDirection, new float3(0f, 0f, 1f)), Is.LessThan(0.05f));
         }
 
+        [TestCase(false, false, 1, false)]
+        [TestCase(true, false, 1, false)]
+        [TestCase(true, true, 15, true)]
+        [TestCase(true, true, 16, false)]
+        public void CatchUp_UsesOnlyRecordedBodiesInsideTheRewindWindow(
+            bool hasHistory, bool hasRecord, int age, bool expectedHit
+        )
+        {
+            const uint SERVER_TICK = 40u;
+
+            uint spawnTick = SERVER_TICK - (uint)age;
+            float3 feet = new float3(0f, 0f, 5f);
+            BodyHitbox body = BatHitbox();
+            GameEntity target = CreateTarget(feet, quaternion.identity, body);
+            CombatHistory history = hasHistory ? new CombatHistory() : null;
+
+            if (hasHistory)
+            {
+                history.BeginTick(spawnTick);
+
+                if (hasRecord)
+                {
+                    history.Record(new CombatHistoryPose
+                    {
+                        NetworkId = TARGET_ID,
+                        Position = feet,
+                        Rotation = quaternion.identity,
+                        Hitbox = body,
+                        IsAlive = true
+                    });
+                }
+            }
+
+            float3 start = new float3(0f, _batTorso.Center.y, 3.9f);
+            GameEntity projectile = CreateProjectile(start, new float3(0f, 0f, _arrow.Speed));
+            new ProjectileFlight(_contexts.game, _world, _catalog).CatchUp(projectile, _arrow, Targets(target), history, spawnTick, SERVER_TICK);
+
+            Assert.That(projectile.hasProjectileResting, Is.EqualTo(expectedHit));
+
+            if (expectedHit)
+                Assert.That(projectile.projectileResting.SurfaceNetworkId, Is.EqualTo(TARGET_ID));
+            else
+                Assert.That(projectile.position.Value.z, Is.GreaterThan(feet.z), "полёт продолжается, нынешняя цель не подставляется");
+        }
+
         private List<float3> SubstepEndsOf(float3 start, float3 velocity)
         {
             List<float3> ends = new List<float3> { start };

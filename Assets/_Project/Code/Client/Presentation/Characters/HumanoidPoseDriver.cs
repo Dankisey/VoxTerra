@@ -96,7 +96,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             _composer.Compose(pose.Layers, frame, pose.FirstHand);
             bow.FitStringToHand(rig);
-            pose.RefreshGliderWing();
+            pose.Equipment.RefreshGliderWing(pose.GlidePose);
         }
 
         /// <remarks>Посадка называет кисти сторонами и оружие не держит: оно убрано, пока руки на земле.</remarks>

@@ -48,9 +48,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         {
             CreatureBone holdBone = CreatureBone.RightHand;
             Quaternion placement = Quaternion.identity;
-            bool holdsWeapon = _pose.IsBodyAction(action) == false
-                && _pose.IsHoldingWeapon
-                && _pose.TryGetHeldPiece(out holdBone, out placement);
+            bool holdsWeapon = _pose.Equipment.IsBodyAction(action) == false
+                && _pose.Equipment.IsHoldingWeapon
+                && _pose.Equipment.TryGetHeldPiece(out holdBone, out placement);
 
             PoseTrackHands hands = holdsWeapon ? PoseTrackHands.HoldingBlade(holdBone, placement) : PoseTrackHands.EmptyLeading(holdBone);
             _track.ShowAt(_moment.Track, _moment.PhaseIndex, _moment.PhaseShare, Weight, hands);

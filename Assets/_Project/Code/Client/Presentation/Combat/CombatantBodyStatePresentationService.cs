@@ -1,29 +1,28 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
 using FishNet.Managing;
-using FishNet.Object;
 using UnityEngine;
 using Zenject;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
-    /// <summary>Каждый кадр зажигает на любом бойце обводку состояния и призрак невидимости по его компонентам.</summary>
+    /// <summary>Показывает обводку и призрак состояния на зарегистрированных частях каждого бойца.</summary>
     public sealed class CombatantBodyStatePresentationService : IInitializable, IDisposable, ILateTickable
     {
-        private const uint NO_NETWORK_ID = 0u;
-
         private readonly NetworkManager _network;
         private readonly GameContext _game;
+        private readonly CombatantViews _views;
         private readonly CombatCatalog _combatCatalog;
         private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly Material _outlineMaterial;
-        private readonly Dictionary<int, BodyStatePainter> _paintersByObjectId = new Dictionary<int, BodyStatePainter>();
+        private readonly Dictionary<ICombatantView, BodyStatePainter> _painters = new Dictionary<ICombatantView, BodyStatePainter>();
+        private readonly List<ICombatantView> _visible = new List<ICombatantView>();
 
         public CombatantBodyStatePresentationService(
             NetworkManager network,
             Contexts contexts,
+            CombatantViews views,
             CombatCatalog combatCatalog,
             ActionPresentationCatalog presentationCatalog,
             Material outlineMaterial
@@ -31,6 +30,7 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             _network = network;
             _game = contexts.game;
+            _views = views;
             _combatCatalog = combatCatalog;
             _presentationCatalog = presentationCatalog;
             _outlineMaterial = outlineMaterial;
@@ -38,16 +38,17 @@ namespace _Project.Code.Client.Presentation.Combat
 
         public void Initialize()
         {
-            _network.ClientManager.Objects.OnSpawnedRemove += OnSpawnedRemove;
-            _network.ClientManager.Objects.OnSpawnedClear += OnSpawnedClear;
+            _views.Removed += OnViewRemoved;
         }
 
         public void Dispose()
         {
-            _network.ClientManager.Objects.OnSpawnedRemove -= OnSpawnedRemove;
-            _network.ClientManager.Objects.OnSpawnedClear -= OnSpawnedClear;
+            _views.Removed -= OnViewRemoved;
 
-            DestroyAll();
+            foreach (BodyStatePainter painter in _painters.Values)
+                painter.Destroy();
+
+            _painters.Clear();
         }
 
         public void LateTick()
@@ -55,63 +56,35 @@ namespace _Project.Code.Client.Presentation.Combat
             uint tick = _network.TimeManager.Tick;
             CombatFeedbackSettings feedback = _presentationCatalog.Feedback;
             CombatCatalogData definitions = _combatCatalog.Definitions;
+            _views.CollectInto(_visible);
 
-            foreach (KeyValuePair<int, NetworkObject> pair in _network.ClientManager.Objects.Spawned)
+            foreach (ICombatantView view in _visible)
             {
-                GameEntity combatant = CombatantOf(pair.Value);
+                GameEntity combatant = view.ExistsInScene ? _game.GetEntityWithNetworkId(view.NetworkId) : null;
 
-                if (combatant == null)
+                if (combatant == null || combatant.isEnabled == false)
                     continue;
 
                 CombatantBodyLook look = CombatantBodyLook.Of(combatant, definitions, tick, feedback);
-                PainterOf(pair.Key, pair.Value).Paint(look);
+                PainterOf(view).Paint(look);
             }
         }
 
-        /// <remarks>Номер сущности объекта знает репликатор: это его адрес, а не данные боя.</remarks>
-        private GameEntity CombatantOf(NetworkObject networkObject)
+        private BodyStatePainter PainterOf(ICombatantView view)
         {
-            if (networkObject == null || networkObject.TryGetComponent(out EntityReplicator replicator) == false)
-                return null;
-
-            uint networkId = replicator.NetworkId;
-            GameEntity entity = networkId == NO_NETWORK_ID ? null : _game.GetEntityWithNetworkId(networkId);
-            bool isLive = entity != null && entity.isEnabled;
-
-            return isLive ? entity : null;
-        }
-
-        private BodyStatePainter PainterOf(int objectId, NetworkObject networkObject)
-        {
-            if (_paintersByObjectId.TryGetValue(objectId, out BodyStatePainter painter))
+            if (_painters.TryGetValue(view, out BodyStatePainter painter))
                 return painter;
 
-            painter = new BodyStatePainter(networkObject.transform, _outlineMaterial);
-            _paintersByObjectId.Add(objectId, painter);
+            painter = new BodyStatePainter(view.RenderParts, _outlineMaterial);
+            _painters.Add(view, painter);
 
             return painter;
         }
 
-        private void OnSpawnedRemove(int objectId, NetworkObject networkObject)
+        private void OnViewRemoved(ICombatantView view)
         {
-            if (_paintersByObjectId.TryGetValue(objectId, out BodyStatePainter painter) == false)
-                return;
-
-            painter.Destroy();
-            _paintersByObjectId.Remove(objectId);
-        }
-
-        private void OnSpawnedClear()
-        {
-            DestroyAll();
-        }
-
-        private void DestroyAll()
-        {
-            foreach (BodyStatePainter painter in _paintersByObjectId.Values)
+            if (_painters.Remove(view, out BodyStatePainter painter))
                 painter.Destroy();
-
-            _paintersByObjectId.Clear();
         }
     }
 }

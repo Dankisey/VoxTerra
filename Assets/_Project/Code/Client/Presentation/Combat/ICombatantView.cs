@@ -12,6 +12,8 @@ namespace _Project.Code.Client.Presentation.Combat
         /// <summary>Жив ли ещё объект на сцене; боевую смерть отвечают компоненты.</summary>
         bool ExistsInScene { get; }
 
+        CombatantRenderParts RenderParts { get; }
+
         uint NetworkId { get; }
         bool IsOwner { get; }
 

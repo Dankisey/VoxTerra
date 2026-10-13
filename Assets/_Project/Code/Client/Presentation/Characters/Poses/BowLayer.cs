@@ -98,7 +98,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         {
             CreatureBone bowHand = CreatureBone.RightHand;
             Quaternion placement = Quaternion.identity;
-            _hasHeldBow = HasBow && _pose.TryGetHeldPiece(out bowHand, out placement);
+            _hasHeldBow = HasBow && _pose.Equipment.TryGetHeldPiece(out bowHand, out placement);
             _stringHand = PoseComposer.OppositeHandOf(bowHand);
 
             PoseTrackHands hands = _hasHeldBow
@@ -131,7 +131,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             if (isReleasing)
             {
-                _pose.ReleaseBowString(_stringReleaseShare);
+                _pose.Equipment.ReleaseBowString(_stringReleaseShare);
 
                 return;
             }
@@ -141,9 +141,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             Transform stringHand = isDrawing ? rig.BoneOf(_stringHand) : null;
 
             if (stringHand != null)
-                _pose.ApplyBowPose(stringHand.position, _aimDirection);
+                _pose.Equipment.ApplyBowPose(stringHand.position, _aimDirection);
             else
-                _pose.ResetBowPose();
+                _pose.Equipment.ResetBowPose();
         }
 
         /// <remarks>На выпуске сглаживание снимается: видимая стрела обязана уйти туда же, куда серверная.</remarks>

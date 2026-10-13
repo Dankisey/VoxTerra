@@ -166,7 +166,7 @@ namespace _Project.Code.Editor.Poses
             if (_play.MotionKind == PosePreviewMotionKind.Glide && pose.GlidePose.TryGetPointSpace(motion, out PoseAnchorSpace glideSpace))
                 return new PoseTrackPreviewSpace(glideSpace);
 
-            if (IsBow && TryGetBowShape(track, out BowSample shape) && pose.TryGetHeldPiece(out CreatureBone bone, out Quaternion placement))
+            if (IsBow && TryGetBowShape(track, out BowSample shape) && pose.Equipment.TryGetHeldPiece(out CreatureBone bone, out Quaternion placement))
             {
                 Transform hand = pose.Rig.BoneOf(bone);
                 Quaternion weapon = hand.rotation * Quaternion.Inverse(pose.Rig.RestRotationOf(bone)) * placement;

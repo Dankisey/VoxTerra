@@ -1,3 +1,4 @@
+using _Project.Code.Client.Presentation.Combat;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
@@ -13,7 +14,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _settings = settings;
         }
 
-        public GliderWing Assemble(Transform parent)
+        public GliderWing Assemble(Transform parent, CombatantRenderParts renderParts = null)
         {
             GliderModel model = _settings.Body.GlidePose.Model;
 
@@ -32,7 +33,7 @@ namespace _Project.Code.Client.Presentation.Characters
             instance.name = "Glider Wing";
             instance.gameObject.SetActive(false);
 
-            return new GliderWing(instance.gameObject);
+            return new GliderWing(instance.gameObject, renderParts);
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using UnityEngine;
@@ -28,8 +29,9 @@ namespace _Project.Code.Client.Presentation.Creatures
             _objects = objects ?? throw new ArgumentNullException(nameof(objects));
         }
 
-        public CreatureBody Assemble(CreatureSpecies species, Vector3 feetPosition, Quaternion rotation)
+        public CreatureBody Assemble(CreatureSpecies species, Vector3 feetPosition, Quaternion rotation, CombatantRenderParts renderParts = null)
         {
+            renderParts ??= new CombatantRenderParts();
             GameObject root = new GameObject(species.SpeciesName);
             root.transform.SetPositionAndRotation(feetPosition, rotation);
             GameObjectLease model = null;
@@ -37,11 +39,13 @@ namespace _Project.Code.Client.Presentation.Creatures
             try
             {
                 model = _objects.Create(species.Model, root.transform);
+                Renderer[] modelRenderers = model.Instance.GetComponentsInChildren<Renderer>(true);
 
-                return AssembleBody(species, root).WithModel(model);
+                return AssembleBody(species, root, renderParts).WithModel(model, modelRenderers);
             }
             catch
             {
+                renderParts.RemoveDescendantsOf(root.transform);
                 model?.Dispose();
 
                 if (Application.isPlaying)
@@ -53,7 +57,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        private CreatureBody AssembleBody(CreatureSpecies species, GameObject root)
+        private CreatureBody AssembleBody(CreatureSpecies species, GameObject root, CombatantRenderParts renderParts)
         {
             CreatureRigView rig = root.AddComponent<CreatureRigView>();
             rig.Bind(species.Rig);
@@ -63,7 +67,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             foreach (CreaturePart part in species.Parts)
             {
-                MeshRenderer renderer = CreatePart(rig, part);
+                MeshRenderer renderer = CreatePart(rig, part, renderParts);
 
                 if (renderer != null)
                 {
@@ -87,7 +91,7 @@ namespace _Project.Code.Client.Presentation.Creatures
             FootPlacement feet = new FootPlacement(species.Gaits, footBones);
             int rearPair = pairs.Length - 1;
             Vector3 rearJoint = CreatureLegLayout.JointRestOf(rig, rearPair);
-            CreatureBody body = new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint, renderers);
+            CreatureBody body = new CreatureBody(species, root, rig, feet, pairs, footBones, rearJoint, renderers, renderParts);
 
             if (torso != null)
             {
@@ -136,7 +140,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <remarks>Цвет — через <see cref="MaterialPropertyBlock"/>: тонировка у материала персонажа instanced.</remarks>
-        private MeshRenderer CreatePart(CreatureRigView rig, CreaturePart part)
+        private MeshRenderer CreatePart(CreatureRigView rig, CreaturePart part, CombatantRenderParts renderParts)
         {
             Transform bone = rig.BoneOf(part.Bone);
 
@@ -157,6 +161,8 @@ namespace _Project.Code.Client.Presentation.Creatures
                 partObject.transform.SetParent(rig.transform, false);
             else
                 BonePlacement.Apply(partObject.transform, bone, rig.RestRotationOf(part.Bone), part.Offset, part.Rotation);
+
+            renderParts.Add(renderer, RenderPartKind.Body, part.Bone);
 
             return renderer;
         }

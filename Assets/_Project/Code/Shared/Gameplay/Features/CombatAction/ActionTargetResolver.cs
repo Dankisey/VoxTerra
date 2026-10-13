@@ -99,10 +99,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
             CombatTargetQuery seen = query.SeenFrom(eye);
             uint serverTick = (uint)_game.simulationTick.Value;
 
-            if (CombatHistory.CanUsePastPoses(_history, serverTick, firing.Tick) == false)
-                return seen;
-
-            return seen.WithPosesAt(_history, firing.Tick);
+            return seen.WithPosesAt(_history, serverTick, firing.Tick);
         }
 
         /// <summary>Вокруг середины роста: от ступней волна не достала бы стоящих выше.</summary>

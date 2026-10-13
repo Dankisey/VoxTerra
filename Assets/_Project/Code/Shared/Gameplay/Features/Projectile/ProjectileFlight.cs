@@ -33,11 +33,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         /// <returns><c>false</c>, если снаряд остановился или истёк и уничтожен.</returns>
         public bool TryFlyAtPresent(GameEntity projectile, ProjectileDefinition definition, List<GameEntity> targets, uint tick)
         {
-            return TryFly(projectile, definition, targets, null, tick, IS_PRESENT_HIT);
+            return TryFly(projectile, definition, targets, CombatPoseTime.AtPresent(tick), IS_PRESENT_HIT);
         }
 
         /// <summary>Доматывает снаряд, рождённый в прошлом тике, до текущего — по позам целей из истории.</summary>
-        /// <remarks>Без истории (в тестах) цели берутся в нынешнем положении.</remarks>
+        /// <remarks>Без исторической позы полёт по миру продолжается, но нынешние тела не подменяют прошлые.</remarks>
         public void CatchUp(
             GameEntity projectile,
             ProjectileDefinition definition,
@@ -49,7 +49,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         {
             for (uint tick = fromTick; tick < currentTick; tick++)
             {
-                bool isStillFlying = TryFly(projectile, definition, targets, history, tick, IS_HISTORICALLY_VALIDATED);
+                CombatPoseTime time = CombatPoseTime.AtTick(history, currentTick, tick);
+                bool isStillFlying = TryFly(projectile, definition, targets, time, IS_HISTORICALLY_VALIDATED);
 
                 if (isStillFlying == false)
                     return;
@@ -60,11 +61,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             GameEntity projectile,
             ProjectileDefinition definition,
             List<GameEntity> targets,
-            ICombatHistory history,
-            uint tick,
+            CombatPoseTime time,
             bool isHistoricallyValidated
         )
         {
+            uint tick = time.Tick;
             bool isExpired = tick >= projectile.projectile.LifetimeEndsAtTick;
 
             if (isExpired)
@@ -90,7 +91,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 // Отрезок уже обрезан стеной: тело до неё судится раньше блока, за ней — не задевается.
                 ProjectileHit hit = default(ProjectileHit);
                 bool hasHitBody = definition.HitsCharacters
-                    && TryFindTarget(projectile, definition, start, position, targets, history, tick, out hit);
+                    && TryFindTarget(projectile, definition, start, position, targets, time, out hit);
 
                 if (hasHitBody)
                 {
@@ -122,17 +123,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float3 start,
             float3 end,
             List<GameEntity> targets,
-            ICombatHistory history,
-            uint tick,
+            CombatPoseTime time,
             out ProjectileHit hit
         )
         {
             uint sourceNetworkId = projectile.projectile.SourceNetworkId;
-            bool isPresent = history == null;
 
-            return isPresent
-                ? _targetFinder.TryFindAtPresent(start, end, definition.Radius, sourceNetworkId, targets, tick, out hit)
-                : _targetFinder.TryFindInPast(start, end, definition.Radius, sourceNetworkId, targets, history, tick, out hit);
+            return time.IsPresent
+                ? _targetFinder.TryFindAtPresent(start, end, definition.Radius, sourceNetworkId, targets, time.Tick, out hit)
+                : _targetFinder.TryFindInPast(start, end, definition.Radius, sourceNetworkId, targets, time.History, time.ServerTick, time.Tick, out hit);
         }
 
         /// <param name="surfacePose">Поза задетого тела, по которой судили попадание; у блока — начало мира.</param>

@@ -1,4 +1,3 @@
-using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Gameplay.Features.Health;
@@ -15,8 +14,6 @@ namespace _Project.Code.Shared.Combat
     public sealed class CombatTargetPicker
     {
         private const int INITIAL_BUFFER_CAPACITY = 32;
-        private const byte WHOLE_BODY_ZONE = 0;
-        private const float NORMAL_DAMAGE = 1f;
         private const uint NO_SOURCE = 0u;
 
         private readonly IWorld _world;
@@ -76,7 +73,8 @@ namespace _Project.Code.Shared.Combat
                 if (isSource || TeamRelation.Matches(query.Source, candidate, query.Side) == false)
                     continue;
 
-                CombatHistoryPose pose = PoseOf(query, candidate);
+                if (CombatPoseReader.TryReadPose(candidate, query.PoseTime, out CombatHistoryPose pose) == false)
+                    continue;
 
                 if (IsHitAndVisible(query, pose) == false)
                     continue;
@@ -86,34 +84,9 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
-        /// <remarks>
-        /// Кадра на этот тик может не быть — история ещё не записала его или уже затёрла, — и тогда
-        /// цель берётся там, где стоит. Живость решает нынешнее состояние: кандидаты уже без мёртвых.
-        /// </remarks>
-        private static CombatHistoryPose PoseOf(in CombatTargetQuery query, GameEntity candidate)
-        {
-            uint networkId = candidate.networkId.Value;
-            bool hasHistory = query.History != null;
-
-            if (hasHistory && query.History.TryGetPose(query.PoseTick, networkId, out CombatHistoryPose pastPose))
-                return pastPose;
-
-            return new CombatHistoryPose
-            {
-                NetworkId = networkId,
-                Position = candidate.position.Value,
-                Rotation = BodyHitboxFinder.RotationOf(candidate),
-                Hitbox = BodyHitboxFinder.Of(candidate),
-                IsAlive = true
-            };
-        }
-
         private bool IsHitAndVisible(in CombatTargetQuery query, CombatHistoryPose pose)
         {
-            _zones.Clear();
-            pose.Hitbox.AddZonesTo(_zones, pose.Position, pose.Rotation, WHOLE_BODY_ZONE, NORMAL_DAMAGE);
-
-            HitboxPose hitbox = new HitboxPose(pose.NetworkId, _zones);
+            HitboxPose hitbox = CombatPoseGeometry.ToHitboxPose(pose.NetworkId, pose, _zones);
 
             if (CombatHitQuery.TryHit(query.Shape, hitbox, out CombatHitResult hit) == false)
                 return false;

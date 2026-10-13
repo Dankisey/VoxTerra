@@ -15,6 +15,7 @@ namespace _Project.Code.Client.Presentation.Creatures
     /// </remarks>
     public sealed class CreatureBody
     {
+        private Renderer[] _modelRenderers;
         private GameObjectLease _model;
         private HumanoidTorsoBinding _torso;
 
@@ -26,9 +27,11 @@ namespace _Project.Code.Client.Presentation.Creatures
             LegPairLayout[] pairs,
             CreatureBone[] footBones,
             Vector3 rearJointRest,
-            IReadOnlyList<MeshRenderer> renderers
+            IReadOnlyList<MeshRenderer> renderers,
+            CombatantRenderParts renderParts = null
         )
         {
+            RenderParts = renderParts ?? new CombatantRenderParts();
             Species = species;
             Root = root;
             Rig = rig;
@@ -41,6 +44,8 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         public CreatureSpecies Species { get; }
+
+        public CombatantRenderParts RenderParts { get; }
 
         /// <summary>Корень существа: ступни и курс корпуса. Его двигает водитель.</summary>
         public GameObject Root { get; }
@@ -101,12 +106,16 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public bool HasTail => Tail != null;
 
-        public CreatureBody WithModel(GameObjectLease model)
+        public CreatureBody WithModel(GameObjectLease model, Renderer[] modelRenderers)
         {
             if (_model != null)
                 throw new InvalidOperationException("The creature already owns a model instance.");
 
             _model = model ?? throw new ArgumentNullException(nameof(model));
+            _modelRenderers = modelRenderers;
+
+            foreach (Renderer renderer in _modelRenderers)
+                RenderParts.Add(renderer, RenderPartKind.Model);
 
             return this;
         }
@@ -145,6 +154,17 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public void Destroy()
         {
+            foreach (MeshRenderer renderer in Renderers)
+                RenderParts.Remove(renderer);
+
+            if (_modelRenderers != null)
+            {
+                foreach (Renderer renderer in _modelRenderers)
+                    RenderParts.Remove(renderer);
+
+                _modelRenderers = null;
+            }
+
             _model?.Dispose();
             _model = null;
 
