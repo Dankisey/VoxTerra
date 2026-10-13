@@ -60,7 +60,7 @@ namespace _Project.Code.Tests.Combat
             Contexts contexts = new Contexts();
             _source = CreateCharacter(contexts, SOURCE_ID, Vector3.back, owner);
             CharacterView target = CreateCharacter(contexts, TARGET_ID, Vector3.zero, null);
-            CharacterViewRegistry characters = new CharacterViewRegistry(null, null, null, null, null, _combat, _presentation, null);
+            CharacterViewRegistry characters = new CharacterViewRegistry(null, null, null, null, null, _combat, _presentation, null, contexts);
             characters.Add(0, _source);
             characters.Add(1, target);
             Assert.That(_source.IsOwner, Is.True, "The regression must cover the shooter's own hit stop.");

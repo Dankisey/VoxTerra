@@ -40,6 +40,7 @@ namespace _Project.Code.EntryPoint.Installers
         private const int CAMERA_ORDER = 100;
         private const int STAGGER_STARS_ORDER = 110;
         private const int CHUNK_BOUNDARIES_ORDER = 120;
+        private const int BODY_SHAPES_ORDER = 121;
         private const int WORLD_OVERLAY_ORDER = 1000;
         private const int COMBAT_OVERLAY_ORDER = 1001;
 
@@ -209,6 +210,8 @@ namespace _Project.Code.EntryPoint.Installers
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Container.BindInterfacesAndSelfTo<ChunkBoundaryDisplay>().AsSingle().WithArguments(_assets.AreaMaterial);
             Container.BindExecutionOrder<ChunkBoundaryDisplay>(CHUNK_BOUNDARIES_ORDER);
+            Container.BindInterfacesAndSelfTo<CombatantShapeDisplay>().AsSingle().WithArguments(_assets.AreaMaterial);
+            Container.BindExecutionOrder<CombatantShapeDisplay>(BODY_SHAPES_ORDER);
 #endif
             Container.BindInterfacesAndSelfTo<WorldDebugOverlay>().AsSingle();
             Container.BindExecutionOrder<WorldDebugOverlay>(WORLD_OVERLAY_ORDER);

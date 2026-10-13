@@ -7,6 +7,17 @@ namespace _Project.Code.Client.Features.Input
 {
     public static class DesktopKeyBindings
     {
+        public static bool IsF3ChordPressed(Keyboard keyboard, Key key)
+        {
+            if (keyboard == null)
+                return false;
+
+            bool isSecondKeyPressed = keyboard.f3Key.isPressed && keyboard[key].wasPressedThisFrame;
+            bool isF3Pressed = keyboard[key].isPressed && keyboard.f3Key.wasPressedThisFrame;
+
+            return isSecondKeyPressed || isF3Pressed;
+        }
+
         public static float2 ReadMoveAxis(Keyboard keyboard)
         {
             if (keyboard == null)

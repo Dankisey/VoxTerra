@@ -27,6 +27,7 @@ namespace _Project.Code.Client.Presentation.Characters
         private readonly CombatCatalog _combatCatalog;
         private readonly ActionPresentationCatalog _presentationCatalog;
         private readonly IWorld _world;
+        private readonly GameContext _game;
         private readonly SpawnedObjectTracker<CharacterView> _views;
 
         public CharacterViewRegistry(
@@ -37,7 +38,8 @@ namespace _Project.Code.Client.Presentation.Characters
             CharacterAnimationSettings settings,
             CombatCatalog combatCatalog,
             ActionPresentationCatalog presentationCatalog,
-            IWorld world
+            IWorld world,
+            Contexts contexts
         )
         {
             _network = network;
@@ -48,6 +50,7 @@ namespace _Project.Code.Client.Presentation.Characters
             _combatCatalog = combatCatalog;
             _presentationCatalog = presentationCatalog;
             _world = world;
+            _game = contexts.game;
             _views = new SpawnedObjectTracker<CharacterView>(network, TryCreate, Destroy);
         }
 
@@ -128,7 +131,15 @@ namespace _Project.Code.Client.Presentation.Characters
         private void AttachGizmos(CreatureRigView rig, CharacterView view)
         {
 #if UNITY_EDITOR
-            rig.gameObject.AddComponent<CharacterGizmos>().Bind(view, _settings, _combatCatalog, _world);
+            if (rig.TryGetComponent(out CharacterGizmos motion) == false)
+                motion = rig.gameObject.AddComponent<CharacterGizmos>();
+
+            motion.Bind(view, _settings, _combatCatalog, _world);
+
+            if (rig.TryGetComponent(out CombatantGizmos shapes) == false)
+                shapes = rig.gameObject.AddComponent<CombatantGizmos>();
+
+            shapes.Bind(view, _game);
 #endif
         }
 

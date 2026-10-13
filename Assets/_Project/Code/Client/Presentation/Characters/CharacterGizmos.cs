@@ -1,14 +1,10 @@
-using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.World;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters
 {
-    /// <remarks>
-    /// Модель и коробка не совпадают сознательно, поэтому расхождение не запретить тестом — только сделать
-    /// видимым. Только в редакторе, в <c>OnDrawGizmos</c>: смотреть надо, пока персонаж бежит, а не выделен.
-    /// </remarks>
+    /// <summary>Маркеры таза и опор шагателя, сектор текущей атаки; только в редакторе.</summary>
     [DisallowMultipleComponent]
     public sealed class CharacterGizmos : MonoBehaviour
     {
@@ -19,7 +15,6 @@ namespace _Project.Code.Client.Presentation.Characters
         private const float HALF = 0.5f;
 
         private static readonly Color HipColor = new Color(1f, 0.4f, 1f, 1f);
-        private static readonly Color BoxColor = new Color(1f, 0.85f, 0.2f, 1f);
         private static readonly Color HomeColor = new Color(0.3f, 0.8f, 1f, 1f);
         private static readonly Color ProbeColor = new Color(0.6f, 0.6f, 0.6f, 1f);
         private static readonly Color PlantedColor = new Color(0.3f, 1f, 0.4f, 1f);
@@ -30,6 +25,12 @@ namespace _Project.Code.Client.Presentation.Characters
         private static readonly Color VisibilityColor = new Color(0.3f, 1f, 0.7f, 1f);
         private static readonly Color BlockedVisibilityColor = new Color(1f, 0.2f, 0.2f, 1f);
         private static readonly Color ReleasePointColor = new Color(0.4f, 0.8f, 1f, 1f);
+
+        [Tooltip("Show foot targets, probes, support and the hip marker.")]
+        [SerializeField] private bool _showFootPlacement;
+
+        [Tooltip("Show the active katana sector and its visibility probe.")]
+        [SerializeField] private bool _showActiveAttack;
 
         private CharacterView _character;
         private CharacterAnimationSettings _settings;
@@ -50,12 +51,15 @@ namespace _Project.Code.Client.Presentation.Characters
             if (_character == null || _character.ExistsInScene == false || _settings == null)
                 return;
 
-            DrawCollisionBox();
-            DrawMovementCapsule();
-            DrawHip();
-            DrawFoot(_character.Pose.Feet.LeftHome, _character.Pose.Feet.LeftFoot, _character.Pose.Feet.IsLeftPlanted);
-            DrawFoot(_character.Pose.Feet.RightHome, _character.Pose.Feet.RightFoot, _character.Pose.Feet.IsRightPlanted);
-            DrawActiveAttack();
+            if (_showFootPlacement)
+            {
+                DrawHip();
+                DrawFoot(_character.Pose.Feet.LeftHome, _character.Pose.Feet.LeftFoot, _character.Pose.Feet.IsLeftPlanted);
+                DrawFoot(_character.Pose.Feet.RightHome, _character.Pose.Feet.RightFoot, _character.Pose.Feet.IsRightPlanted);
+            }
+
+            if (_showActiveAttack)
+                DrawActiveAttack();
         }
 
         /// <remarks>
@@ -71,42 +75,6 @@ namespace _Project.Code.Client.Presentation.Characters
             Gizmos.DrawWireSphere(hip, HIP_MARKER_RADIUS);
             Gizmos.DrawLine(hip, _character.Pose.Feet.LeftFoot);
             Gizmos.DrawLine(hip, _character.Pose.Feet.RightFoot);
-        }
-
-        /// <remarks>Коробка рисуется от ступней, а не от центра: позиция сущности — точка опоры.</remarks>
-        private void DrawCollisionBox()
-        {
-            MovementBody shape = _character.Shape;
-
-            if (shape.Height <= 0f)
-                return;
-
-            Vector3 feet = transform.position;
-            float width = shape.Radius * 2f;
-            Vector3 size = new Vector3(width, shape.Height, width);
-
-            Gizmos.color = BoxColor;
-            Gizmos.DrawWireCube(feet + Vector3.up * (shape.Height * HALF), size);
-        }
-
-        private void DrawMovementCapsule()
-        {
-            MovementBody shape = _character.Shape;
-
-            if (shape.Height <= 0f || shape.Radius <= 0f)
-                return;
-
-            float segmentHeight = Mathf.Max(0f, shape.Height - shape.Radius * 2f);
-            Vector3 bottom = transform.position + Vector3.up * shape.Radius;
-            Vector3 top = bottom + Vector3.up * segmentHeight;
-
-            Gizmos.color = Color.cyan;
-            Gizmos.DrawWireSphere(bottom, shape.Radius);
-            Gizmos.DrawWireSphere(top, shape.Radius);
-            Gizmos.DrawLine(bottom + Vector3.right * shape.Radius, top + Vector3.right * shape.Radius);
-            Gizmos.DrawLine(bottom - Vector3.right * shape.Radius, top - Vector3.right * shape.Radius);
-            Gizmos.DrawLine(bottom + Vector3.forward * shape.Radius, top + Vector3.forward * shape.Radius);
-            Gizmos.DrawLine(bottom - Vector3.forward * shape.Radius, top - Vector3.forward * shape.Radius);
         }
 
         private void DrawActiveAttack()

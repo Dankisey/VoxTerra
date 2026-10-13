@@ -1,4 +1,5 @@
 using System;
+using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.World;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.World;
@@ -105,14 +106,15 @@ namespace _Project.Code.Client.UI.DebugOverlay
                 return;
 
             if (keyboard.f3Key.wasPressedThisFrame)
-                _wasF3UsedForChord = keyboard.gKey.isPressed;
+                _wasF3UsedForChord = keyboard.gKey.isPressed || keyboard.bKey.isPressed;
 
-            bool isChunkBoundaryChord = keyboard.f3Key.isPressed && keyboard.gKey.wasPressedThisFrame;
+            bool isF3Chord = DesktopKeyBindings.IsF3ChordPressed(keyboard, Key.G)
+                || DesktopKeyBindings.IsF3ChordPressed(keyboard, Key.B);
 
-            if (isChunkBoundaryChord)
+            if (isF3Chord)
                 _wasF3UsedForChord = true;
 
-            // Одиночный F3 переключает панель при отпускании: F3+G не меняет её видимость.
+            // Одиночный F3 переключает панель при отпускании; сочетания оставляют её как есть.
             bool isWorldTogglePressed = keyboard.f3Key.wasReleasedThisFrame && _wasF3UsedForChord == false;
 
             if (isWorldTogglePressed)
@@ -144,7 +146,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
         private string BuildText()
         {
-            return "World · F3 · chunk borders F3+G\n"
+            return "World · F3 · borders F3+G · shapes F3+B\n"
                 + FrameLine() + "\n"
                 + TickLine() + "\n"
                 + ChunksLine() + "\n"

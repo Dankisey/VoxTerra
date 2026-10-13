@@ -7,6 +7,7 @@ Shader "CubePG/Area Vertex Color"
     {
         _Tint ("Tint", Color) = (1, 1, 1, 1)
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull Mode", Float) = 0
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest ("Depth Test", Float) = 4
     }
 
     SubShader
@@ -25,6 +26,7 @@ Shader "CubePG/Area Vertex Color"
 
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite Off
+            ZTest [_ZTest]
             Cull [_Cull]
 
             HLSLPROGRAM

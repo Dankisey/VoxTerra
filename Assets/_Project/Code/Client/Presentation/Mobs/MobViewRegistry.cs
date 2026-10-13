@@ -104,6 +104,13 @@ namespace _Project.Code.Client.Presentation.Mobs
 
             view = new MobView(replicator, _game, _catalog, _assembler, _attackPoser, _combat, _presentation, _world);
 
+#if UNITY_EDITOR
+            if (networkObject.TryGetComponent(out CombatantGizmos shapes) == false)
+                shapes = networkObject.gameObject.AddComponent<CombatantGizmos>();
+
+            shapes.Bind(view, _game);
+#endif
+
             return true;
         }
 

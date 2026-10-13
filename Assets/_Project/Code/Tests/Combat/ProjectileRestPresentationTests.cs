@@ -361,7 +361,7 @@ namespace _Project.Code.Tests.Combat
             entity.AddNetworkId(SOURCE_ID);
             bridge.LinkEntity(entity, contexts.game, null, null, _combatCatalog);
             CharacterView character = new(rig, bridge, null, null, null, _combatCatalog, null, null);
-            CharacterViewRegistry characters = new(null, null, null, null, null, _combatCatalog, null, null);
+            CharacterViewRegistry characters = new CharacterViewRegistry(null, null, null, null, null, _combatCatalog, null, null, contexts);
             characters.Add(0, character);
             _mobCatalog = ScriptableObject.CreateInstance<MobVisualCatalog>();
             MobViewRegistry mobs = new(null, _mobCatalog, null, null, contexts, null, null, null);

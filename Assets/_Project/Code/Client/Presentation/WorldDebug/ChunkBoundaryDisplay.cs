@@ -1,5 +1,6 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
+using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.Net;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World.Chunks;
@@ -89,15 +90,7 @@ namespace _Project.Code.Client.Presentation.WorldDebug
 
         private bool IsTogglePressed()
         {
-            Keyboard keyboard = Keyboard.current;
-
-            if (keyboard == null)
-                return false;
-
-            bool isGPressedWhileF3Held = keyboard.f3Key.isPressed && keyboard.gKey.wasPressedThisFrame;
-            bool isF3PressedWhileGHeld = keyboard.gKey.isPressed && keyboard.f3Key.wasPressedThisFrame;
-
-            return isGPressedWhileF3Held || isF3PressedWhileGHeld;
+            return DesktopKeyBindings.IsF3ChordPressed(Keyboard.current, Key.G);
         }
     }
 }
