@@ -118,6 +118,18 @@ namespace _Project.Code.Client.Presentation.Creatures
             };
         }
 
+        public static PoseLayerKind[] DefaultWingLayerOrder()
+        {
+            return new[]
+            {
+                PoseLayerKind.BodyMotion, PoseLayerKind.Flight, PoseLayerKind.Wings,
+                PoseLayerKind.FlyingStagger, PoseLayerKind.Tail, PoseLayerKind.Strike,
+                PoseLayerKind.Idle, PoseLayerKind.StaggerHead, PoseLayerKind.GroundClearance,
+                PoseLayerKind.Stepper, PoseLayerKind.Swim, PoseLayerKind.GroundSupport,
+                PoseLayerKind.TransitionClearance
+            };
+        }
+
         /// <summary>Только для авторинга: задаёт то, что выводится из модели.</summary>
         public void ApplyBodyForAuthoring(
             string speciesName,

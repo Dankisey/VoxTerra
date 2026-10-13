@@ -16,6 +16,7 @@ MonoBehaviour:
   _extraFlapsPerSpeed: 0.2
   _topDegrees: 55
   _bottomDegrees: 50
+  _rootPitchDegrees: -15
   _downstrokeShare: 0.5
   _foldLeadShare: 0.08
   _elbowFoldDegrees: 55

@@ -1,9 +1,14 @@
 using System.Collections.Generic;
+using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Creatures.Poses;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace _Project.Code.Tests.Combat
 {
@@ -18,23 +23,42 @@ namespace _Project.Code.Tests.Combat
         private const int REPEATED_FRAMES = 120;
         private const int SWAY_FRAMES = 240;
 
+        private static readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
+        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
+        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
         private readonly List<Object> _created = new List<Object>();
+        private readonly PoseComposer _composer = new PoseComposer();
 
+        private Scene _preview;
+        private Scene _activeScene;
+        private int _activeRootCount;
+        private bool _activeWasDirty;
         private CreatureRigView _rig;
+        private Transform _neck;
         private Transform _head;
         private StaggerHeadSettings _settings;
         private StaggerHeadMotion _motion;
         private Quaternion _lookPose;
+        private LookLayer _lookLayer;
+        private IPoseLayer[] _layers;
 
         [SetUp]
         public void SetUp()
         {
+            Assert.NotNull(_setTarget);
+            Assert.NotNull(_getTarget);
+            Assert.NotNull(_clearTarget);
+            _activeScene = SceneManager.GetActiveScene();
+            _activeRootCount = _activeScene.rootCount;
+            _activeWasDirty = _activeScene.isDirty;
+            _preview = EditorSceneManager.NewPreviewScene();
             GameObject root = CreateObject("StaggerHeadTestRig");
-            Transform neck = CreateObject("Neck").transform;
-            neck.SetParent(root.transform, false);
-            neck.localRotation = Quaternion.Euler(20f, 35f, 10f);
+            _neck = CreateObject("Neck").transform;
+            _neck.SetParent(root.transform, false);
+            _neck.localRotation = Quaternion.Euler(20f, 35f, 10f);
             _head = CreateObject("Head").transform;
-            _head.SetParent(neck, false);
+            _head.SetParent(_neck, false);
             _head.localRotation = Quaternion.Euler(60f, 0f, 25f);
             CreatureRigDefinition definition = ScriptableObject.CreateInstance<CreatureRigDefinition>();
             _created.Add(definition);
@@ -55,6 +79,8 @@ namespace _Project.Code.Tests.Combat
             _motion = new StaggerHeadMotion();
             _lookPose = Quaternion.Euler(12f, 25f, -8f);
             _head.localRotation = _lookPose;
+            _lookLayer = new LookLayer(_lookPose);
+            _layers = new IPoseLayer[] { _lookLayer, new CreatureStaggerHeadLayer(_motion) };
         }
 
         [TearDown]
@@ -64,13 +90,17 @@ namespace _Project.Code.Tests.Combat
                 Object.DestroyImmediate(_created[index]);
 
             _created.Clear();
+            EditorSceneManager.ClosePreviewScene(_preview);
+            Assert.AreEqual(_activeScene, SceneManager.GetActiveScene());
+            Assert.AreEqual(_activeRootCount, _activeScene.rootCount);
+            Assert.AreEqual(_activeWasDirty, _activeScene.isDirty);
         }
 
         [Test]
         public void NeutralHeadMotion_LeavesTheOrdinaryLookPoseUntouched()
         {
             _motion.Advance(false, FRAME_SECONDS, _settings);
-            _motion.Apply(_rig);
+            Compose();
 
             Assert.That(_motion.Weight, Is.EqualTo(0f));
             Assert.That(_motion.PitchDegrees, Is.EqualTo(0f));
@@ -86,9 +116,8 @@ namespace _Project.Code.Tests.Combat
 
             for (int step = 0; step < FADE_STEPS; step++)
             {
-                _motion.RestoreHead(_rig);
                 _motion.Advance(true, entryStep, _settings);
-                _motion.Apply(_rig);
+                Compose();
 
                 Assert.That(_motion.Weight, Is.GreaterThan(previousWeight));
 
@@ -103,9 +132,8 @@ namespace _Project.Code.Tests.Combat
 
             for (int step = 0; step < FADE_STEPS; step++)
             {
-                _motion.RestoreHead(_rig);
                 _motion.Advance(false, releaseStep, _settings);
-                _motion.Apply(_rig);
+                Compose();
 
                 Assert.That(_motion.Weight, Is.LessThan(previousWeight));
 
@@ -182,18 +210,16 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
-        public void RestoredHead_DoesNotAccumulateTheSwayAcrossFramesWithRotatedBoneRests()
+        public void ComposedHead_DoesNotAccumulateTheSwayAcrossFramesWithRotatedBoneRests()
         {
             _motion.Advance(true, _settings.FadeInSeconds, _settings);
-            _motion.Apply(_rig);
+            Compose();
             Quaternion firstPose = _head.localRotation;
             Assert.That(Quaternion.Angle(firstPose, _lookPose), Is.GreaterThan(ANGLE_TOLERANCE));
 
             for (int frame = 0; frame < REPEATED_FRAMES; frame++)
             {
-                _motion.RestoreHead(_rig);
-                Assert.That(Quaternion.Angle(_head.localRotation, _lookPose), Is.LessThan(ANGLE_TOLERANCE));
-                _motion.Apply(_rig);
+                Compose();
                 Assert.That(Quaternion.Angle(_head.localRotation, firstPose), Is.LessThan(ANGLE_TOLERANCE));
             }
         }
@@ -202,44 +228,118 @@ namespace _Project.Code.Tests.Combat
         public void HeadMotion_PreservesNewLookPosesInsteadOfReplacingThemWithRest()
         {
             _motion.Advance(true, _settings.FadeInSeconds, _settings);
-            _motion.Apply(_rig);
-            _motion.RestoreHead(_rig);
+            Compose();
             Quaternion newLook = Quaternion.Euler(-15f, -30f, 9f);
-            _head.localRotation = newLook;
+            _lookLayer.Rotation = newLook;
 
-            _motion.Apply(_rig);
+            Compose();
             Assert.That(Quaternion.Angle(_head.localRotation, newLook), Is.GreaterThan(ANGLE_TOLERANCE));
-            _motion.RestoreHead(_rig);
+            _motion.Reset();
+            Compose();
 
             Assert.That(Quaternion.Angle(_head.localRotation, newLook), Is.LessThan(ANGLE_TOLERANCE));
         }
 
         [Test]
-        public void ResetOnDeath_RemovesTheAppliedTurnAndStopsTheMotionImmediately()
+        public void Reset_StopsTheMotionWithoutChangingTheFrozenPoseUntilComposition()
         {
             _motion.Advance(true, _settings.FadeInSeconds, _settings);
-            _motion.Apply(_rig);
+            Compose();
+            Quaternion frozenHead = _head.localRotation;
+            Quaternion frozenNeck = Quaternion.Euler(-11f, 24f, 9f);
+            _neck.localRotation = frozenNeck;
+            Vector3 frozenHeadPosition = _head.localPosition;
 
-            _motion.Reset(_rig);
-            _motion.Advance(false, FRAME_SECONDS, _settings);
-            _motion.Apply(_rig);
+            _motion.Reset();
 
             Assert.That(_motion.Weight, Is.EqualTo(0f));
             Assert.That(_motion.PitchDegrees, Is.EqualTo(0f));
             Assert.That(_motion.RollDegrees, Is.EqualTo(0f));
+            Assert.IsFalse(_motion.TryGetTurn(_rig, out Quaternion clearedTurn));
+            Assert.That(Quaternion.Angle(clearedTurn, Quaternion.identity), Is.LessThan(ANGLE_TOLERANCE));
+            Assert.That(Quaternion.Angle(_head.localRotation, frozenHead), Is.LessThan(ANGLE_TOLERANCE));
+            Assert.AreEqual(frozenHeadPosition, _head.localPosition);
+            Assert.That(Quaternion.Angle(_neck.localRotation, frozenNeck), Is.LessThan(ANGLE_TOLERANCE));
+
+            PoseFrame frame = Frame();
+            _composer.ComposeSingleBone(CreatureBone.Head, _layers, frame);
+
             Assert.That(Quaternion.Angle(_head.localRotation, _lookPose), Is.LessThan(ANGLE_TOLERANCE));
+            Assert.That(Quaternion.Angle(_neck.localRotation, frozenNeck), Is.LessThan(ANGLE_TOLERANCE));
         }
 
         [Test]
-        public void MissingHead_DoesNotBreakApplyRestoreOrReset()
+        public void MissingHead_ProducesNoTargetAndCanResetItsClocks()
         {
             CreatureRigView headless = CreateObject("HeadlessRig").AddComponent<CreatureRigView>();
             _motion.Advance(true, FRAME_SECONDS, _settings);
 
-            Assert.DoesNotThrow(() => _motion.Apply(headless));
-            Assert.DoesNotThrow(() => _motion.RestoreHead(headless));
-            Assert.DoesNotThrow(() => _motion.Reset(headless));
+            Assert.IsFalse(_motion.TryGetTurn(headless, out Quaternion turn));
+            Assert.That(Quaternion.Angle(turn, Quaternion.identity), Is.LessThan(ANGLE_TOLERANCE));
+            Assert.DoesNotThrow(() => _motion.Reset());
             Assert.That(_motion.Weight, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Queries_LeaveTheComposedBonesAndMotionClocksUntouched()
+        {
+            _motion.Advance(true, _settings.FadeInSeconds, _settings);
+            Compose();
+            Assert.IsTrue(_motion.TryGetTurn(_rig, out Quaternion firstTurn));
+            Quaternion headBefore = _head.localRotation;
+            Quaternion neckBefore = _neck.localRotation;
+            Vector3 pointBefore = _head.position;
+            float weightBefore = _motion.Weight;
+            float pitchBefore = _motion.PitchDegrees;
+            float rollBefore = _motion.RollDegrees;
+
+            for (int query = 0; query < REPEATED_FRAMES; query++)
+            {
+                Assert.IsTrue(_motion.TryGetTurn(_rig, out Quaternion turn));
+                Assert.That(Quaternion.Angle(firstTurn, turn), Is.LessThan(ANGLE_TOLERANCE));
+            }
+
+            Assert.AreEqual(weightBefore, _motion.Weight);
+            Assert.AreEqual(pitchBefore, _motion.PitchDegrees);
+            Assert.AreEqual(rollBefore, _motion.RollDegrees);
+            Assert.AreEqual(pointBefore, _head.position);
+            Assert.That(Quaternion.Angle(headBefore, _head.localRotation), Is.LessThan(ANGLE_TOLERANCE));
+            Assert.That(Quaternion.Angle(neckBefore, _neck.localRotation), Is.LessThan(ANGLE_TOLERANCE));
+        }
+
+        [Test]
+        public void Sway_TiltsInTheBodyAxesWhenTheRigAndBoneRestsAreRotated()
+        {
+            const float BODY_YAW = 73f;
+            _rig.transform.rotation = Quaternion.Euler(0f, BODY_YAW, 0f);
+            _lookLayer.Rotation = _rig.RestLocalRotationOf(CreatureBone.Head);
+            _motion.Advance(true, _settings.FadeInSeconds, _settings);
+            Quaternion tilt = Quaternion.Euler(_motion.PitchDegrees, 0f, _motion.RollDegrees);
+            Quaternion expected = _rig.transform.rotation * tilt * _rig.RestRotationOf(CreatureBone.Head);
+
+            Compose();
+
+            Assert.That(Quaternion.Angle(expected, _head.rotation), Is.LessThan(ANGLE_TOLERANCE));
+        }
+
+        [Test]
+        public void Reset_RestartsTheFadeAndCycleFromTheSameStateAsANewMotion()
+        {
+            _motion.Advance(true, _settings.CycleSeconds, _settings);
+            _motion.Advance(false, _settings.FadeOutSeconds * 0.5f, _settings);
+            _motion.Reset();
+            StaggerHeadMotion fresh = new StaggerHeadMotion();
+            float stepSeconds = _settings.FadeInSeconds / FADE_STEPS;
+
+            for (int step = 0; step < FADE_STEPS; step++)
+            {
+                _motion.Advance(true, stepSeconds, _settings);
+                fresh.Advance(true, stepSeconds, _settings);
+
+                Assert.AreEqual(fresh.Weight, _motion.Weight);
+                Assert.AreEqual(fresh.PitchDegrees, _motion.PitchDegrees);
+                Assert.AreEqual(fresh.RollDegrees, _motion.RollDegrees);
+            }
         }
 
         private Vector2 NormalizedTilt()
@@ -249,10 +349,62 @@ namespace _Project.Code.Tests.Combat
 
         private GameObject CreateObject(string name)
         {
-            GameObject instance = new GameObject(name);
-            _created.Add(instance);
+            Scene previous = (Scene)_getTarget.Invoke(null, null);
 
-            return instance;
+            try
+            {
+                _setTarget.Invoke(null, new object[] { _preview });
+                GameObject instance = new GameObject(name);
+                _created.Add(instance);
+                Assert.AreEqual(_preview, instance.scene);
+
+                return instance;
+            }
+            finally
+            {
+                bool hasOtherTarget = previous != SceneManager.GetActiveScene() && previous.IsValid() && previous.isLoaded;
+
+                if (hasOtherTarget)
+                    _setTarget.Invoke(null, new object[] { previous });
+                else
+                    _clearTarget.Invoke(null, null);
+            }
+        }
+
+        private void Compose()
+        {
+            PoseFrame frame = Frame();
+            _composer.Compose(_layers, frame);
+        }
+
+        private PoseFrame Frame()
+        {
+            PoseClock clock = new PoseClock(0u, 0f, 0f, 0f);
+
+            return new PoseFrame(_rig, null, clock);
+        }
+
+        private sealed class LookLayer : IPoseLayer
+        {
+            public LookLayer(Quaternion rotation)
+            {
+                Rotation = rotation;
+            }
+
+            public PoseLayerKind Kind => PoseLayerKind.Strike;
+            public Quaternion Rotation { get; set; }
+
+            public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
+            {
+                target = default(BoneTarget);
+
+                if (bone != CreatureBone.Head)
+                    return false;
+
+                target = BoneTarget.TurnInParent(Rotation, BoneTarget.FULL_WEIGHT);
+
+                return true;
+            }
         }
     }
 }

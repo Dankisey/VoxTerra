@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
@@ -9,7 +11,9 @@ using _Project.Code.Editor.Poses;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace _Project.Code.Tests.Creatures
 {
@@ -17,6 +21,7 @@ namespace _Project.Code.Tests.Creatures
     public sealed class FlyingCreatureStaggerPoseTests
     {
         private const string SPECIES_PATH = "Assets/_Project/Settings/Creatures/Winged/Winged.asset";
+        private const string ORDER_PROPERTY = "_layerOrder";
         private const float FRAME_SECONDS = 1f / 60f;
         private const float FLIGHT_HEIGHT = 4f;
         private const int SETTLE_FRAMES = 120;
@@ -27,31 +32,66 @@ namespace _Project.Code.Tests.Creatures
         private const float FOLDED_SHARE = 0.99f;
         private const float OPEN_SHARE = 0.01f;
 
+        private static readonly BindingFlags _sceneMethodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _sceneMethodFlags, null, new[] { typeof(Scene) }, null);
+        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _sceneMethodFlags);
+        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _sceneMethodFlags);
         private readonly List<GameObject> _created = new List<GameObject>();
+        private readonly List<CreatureBody> _bodies = new List<CreatureBody>();
         private readonly StaggerHeadSettings _headSettings = new StaggerHeadSettings();
 
+        private Scene _preview;
+        private SceneState[] _scenes;
+        private CreatureSpecies _source;
         private CreatureSpecies _species;
+        private string _sourceBefore;
+        private bool _sourceWasDirty;
         private GameObjectFactory _objects;
         private MovementTestWorld _world;
 
         [SetUp]
         public void SetUp()
         {
+            Assert.NotNull(_setTarget);
+            Assert.NotNull(_getTarget);
+            Assert.NotNull(_clearTarget);
+            _scenes = new SceneState[SceneManager.sceneCount];
+
+            for (int index = 0; index < _scenes.Length; index++)
+                _scenes[index] = new SceneState(SceneManager.GetSceneAt(index));
+
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
-            _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
-            Assert.That(_species, Is.Not.Null);
+            _source = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
+            Assert.That(_source, Is.Not.Null);
+            _sourceBefore = EditorJsonUtility.ToJson(_source);
+            _sourceWasDirty = EditorUtility.IsDirty(_source);
+            _species = Object.Instantiate(_source);
+            SetDefaultOrder();
+            _preview = EditorSceneManager.NewPreviewScene();
             _world = new MovementTestWorld();
         }
 
         [TearDown]
         public void TearDown()
         {
+            foreach (CreatureBody body in _bodies)
+                body.Destroy();
+
+            _bodies.Clear();
+
             foreach (GameObject created in _created)
                 Object.DestroyImmediate(created);
 
             _created.Clear();
             _objects.Dispose();
             _world.Dispose();
+            EditorSceneManager.ClosePreviewScene(_preview);
+            Object.DestroyImmediate(_species);
+            Assert.AreEqual(_sourceBefore, EditorJsonUtility.ToJson(_source));
+            Assert.AreEqual(_sourceWasDirty, EditorUtility.IsDirty(_source));
+
+            foreach (SceneState scene in _scenes)
+                scene.AssertUnchanged();
         }
 
         [Test]
@@ -237,7 +277,6 @@ namespace _Project.Code.Tests.Creatures
             Vector3 basePosition = hips.localPosition;
             Quaternion baseRotation = hips.localRotation;
 
-            body.FlyingStagger.RestorePose(body.Rig);
             CreaturePoser.Pose(body, false, 0f, _world, false, _headSettings);
 
             Assert.That(Vector3.Distance(basePosition, hips.localPosition), Is.LessThan(POSITION_TOLERANCE));
@@ -246,25 +285,36 @@ namespace _Project.Code.Tests.Creatures
 
         [TestCase(false)]
         [TestCase(true)]
-        public void Restore_RemovesTheWholeLayerIncludingGroundClearanceWithoutAccumulation(bool isGrounded)
+        public void Composition_RebuildsTheStaggerAndGroundClearanceWithoutAccumulation(bool isGrounded)
         {
             CreatureBody body = Assemble(isGrounded == false);
-            PoseFrames(body, false, false, WARMUP_FRAMES);
+            PoseFrames(body, isGrounded, false, WARMUP_FRAMES);
             Transform hips = body.Rig.BoneOf(body.Rig.Definition.RootBone);
             Vector3 basePosition = hips.localPosition;
             Quaternion baseRotation = hips.localRotation;
+            SavedPoseLayer lower = new SavedPoseLayer(body.Rig);
+            IPoseLayer[] lowerLayers = { lower };
+            IPoseLayer[] staggerLayers =
+            {
+                lower,
+                LayerOf(body, PoseLayerKind.FlyingStagger),
+                LayerOf(body, PoseLayerKind.GroundClearance)
+            };
+            PoseFrame frameData = new PoseFrame(body.Rig, _world, default(PoseClock));
+            PoseComposer composer = new PoseComposer();
             body.FlyingStagger.Advance(true, isGrounded, _species.FlyingStagger.FadeInSeconds, _species.FlyingStagger);
 
             for (int frame = 0; frame < OBSERVE_FRAMES; frame++)
             {
-                body.FlyingStagger.Apply(body);
-                body.FlyingStagger.KeepAboveGround(body);
+                composer.Compose(staggerLayers, frameData);
                 Assert.That(Quaternion.Angle(baseRotation, hips.localRotation), Is.GreaterThan(ANGLE_TOLERANCE));
-                body.FlyingStagger.RestorePose(body.Rig);
-                body.FlyingStagger.RestorePose(body.Rig);
+
+                composer.Compose(lowerLayers, frameData);
+                composer.Compose(lowerLayers, frameData);
 
                 Assert.That(Vector3.Distance(basePosition, hips.localPosition), Is.LessThan(POSITION_TOLERANCE));
                 Assert.That(Quaternion.Angle(baseRotation, hips.localRotation), Is.LessThan(ANGLE_TOLERANCE));
+                lower.AssertRestored(body.Rig);
             }
         }
 
@@ -273,7 +323,7 @@ namespace _Project.Code.Tests.Creatures
         public void DeathReset_RemovesTheWholeLivingStaggerPoseBeforeTheExistingSideFall(bool isGrounded)
         {
             CreatureBody body = Assemble(isGrounded == false);
-            PoseFrames(body, false, false, WARMUP_FRAMES);
+            PoseFrames(body, isGrounded, false, WARMUP_FRAMES);
             Transform hips = body.Rig.BoneOf(body.Rig.Definition.RootBone);
             Transform head = body.Rig.BoneOf(CreatureBone.Head);
             Vector3 basePosition = hips.localPosition;
@@ -285,14 +335,21 @@ namespace _Project.Code.Tests.Creatures
             foreach (CreatureBone bone in limbPositions.Keys)
                 limbRotations.Add(bone, body.Rig.BoneOf(bone).localRotation);
 
+            SavedPoseLayer lower = new SavedPoseLayer(body.Rig);
+            IPoseLayer[] layers =
+            {
+                lower,
+                LayerOf(body, PoseLayerKind.FlyingStagger),
+                LayerOf(body, PoseLayerKind.StaggerHead),
+                LayerOf(body, PoseLayerKind.GroundClearance),
+                LayerOf(body, PoseLayerKind.GroundSupport)
+            };
             float settleSeconds = Mathf.Max(_species.FlyingStagger.FadeInSeconds, _species.FlyingStagger.GroundSettleSeconds);
             body.IsFlightRequested = false;
             body.FlyingStagger.Advance(true, isGrounded, settleSeconds, _species.FlyingStagger);
-            body.FlyingStagger.Apply(body);
             body.HeadStagger.Advance(true, _headSettings.FadeInSeconds, _headSettings);
-            body.HeadStagger.Apply(body.Rig);
-            body.FlyingStagger.KeepAboveGround(body);
-            body.GroundWings.Apply(body, isGrounded);
+            PoseFrame frameData = new PoseFrame(body.Rig, _world, default(PoseClock));
+            new PoseComposer().Compose(layers, frameData);
 
             if (isGrounded)
                 AssertGroundContacts(body, body.Root.transform.parent.position.y);
@@ -317,18 +374,36 @@ namespace _Project.Code.Tests.Creatures
 
         private CreatureBody Assemble(bool isAirborne)
         {
-            Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT + (isAirborne ? FLIGHT_HEIGHT : 0f), 0f);
-            GameObject networkRoot = new GameObject("Flying stagger network root");
-            networkRoot.transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, 35f, 0f));
-            CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, networkRoot.transform.rotation);
-            body.Root.transform.SetParent(networkRoot.transform, false);
-            body.Root.transform.localPosition = Vector3.zero;
-            body.Root.transform.localRotation = Quaternion.identity;
-            body.IsFlightRequested = true;
-            _created.Add(networkRoot);
-            Assert.That(body.HasWings, Is.True);
+            Scene previous = (Scene)_getTarget.Invoke(null, null);
 
-            return body;
+            try
+            {
+                _setTarget.Invoke(null, new object[] { _preview });
+                Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT + (isAirborne ? FLIGHT_HEIGHT : 0f), 0f);
+                GameObject networkRoot = new GameObject("Flying stagger network root");
+                _created.Add(networkRoot);
+                networkRoot.transform.SetPositionAndRotation(feet, Quaternion.Euler(0f, 35f, 0f));
+                CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, networkRoot.transform.rotation);
+                _bodies.Add(body);
+                body.Root.transform.SetParent(networkRoot.transform, false);
+                body.Root.transform.localPosition = Vector3.zero;
+                body.Root.transform.localRotation = Quaternion.identity;
+                body.IsFlightRequested = true;
+                Assert.That(body.HasWings, Is.True);
+                Assert.AreEqual(_preview, networkRoot.scene);
+                Assert.AreEqual(_preview, body.Root.scene);
+
+                return body;
+            }
+            finally
+            {
+                bool hasOtherTarget = previous != SceneManager.GetActiveScene() && previous.IsValid() && previous.isLoaded;
+
+                if (hasOtherTarget)
+                    _setTarget.Invoke(null, new object[] { previous });
+                else
+                    _clearTarget.Invoke(null, null);
+            }
         }
 
         private void PoseFrames(CreatureBody body, bool isGrounded, bool isStaggered, int frames)
@@ -337,6 +412,32 @@ namespace _Project.Code.Tests.Creatures
 
             for (int frame = 0; frame < frames; frame++)
                 CreaturePoser.Pose(body, isGrounded, FRAME_SECONDS, _world, isStaggered, _headSettings);
+        }
+
+        private void SetDefaultOrder()
+        {
+            PoseLayerKind[] order = CreatureSpecies.DefaultWingLayerOrder();
+            SerializedObject serialized = new SerializedObject(_species);
+            SerializedProperty property = serialized.FindProperty(ORDER_PROPERTY);
+            property.arraySize = order.Length;
+
+            for (int index = 0; index < order.Length; index++)
+                property.GetArrayElementAtIndex(index).intValue = (int)order[index];
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private IPoseLayer LayerOf(CreatureBody body, PoseLayerKind kind)
+        {
+            foreach (IPoseLayer layer in body.Pose.Layers)
+            {
+                if (layer.Kind == kind)
+                    return layer;
+            }
+
+            Assert.Fail("Missing pose layer: " + kind);
+
+            return null;
         }
 
         private static Dictionary<CreatureBone, Vector3> LimbOffsetsOf(CreatureBody body)
@@ -414,6 +515,73 @@ namespace _Project.Code.Tests.Creatures
                 lowest = Mathf.Min(lowest, renderer.bounds.min.y);
 
             return lowest;
+        }
+
+        private sealed class SavedPoseLayer : IPoseLayer
+        {
+            private readonly IReadOnlyList<CreatureBone> _bones;
+            private readonly BoneTarget[] _targets;
+
+            public SavedPoseLayer(CreatureRigView rig)
+            {
+                _bones = rig.PoseBoneOrder;
+                _targets = new BoneTarget[_bones.Count];
+
+                for (int index = 0; index < _bones.Count; index++)
+                {
+                    Transform bone = rig.BoneOf(_bones[index]);
+                    _targets[index] = BoneTarget.PlaceInParent(bone.localPosition, bone.localRotation, BoneTarget.FULL_WEIGHT);
+                }
+            }
+
+            public PoseLayerKind Kind => PoseLayerKind.BodyMotion;
+
+            public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
+            {
+                target = default(BoneTarget);
+
+                for (int index = 0; index < _bones.Count; index++)
+                {
+                    if (_bones[index] != bone)
+                        continue;
+
+                    target = _targets[index];
+
+                    return true;
+                }
+
+                return false;
+            }
+
+            public void AssertRestored(CreatureRigView rig)
+            {
+                for (int index = 0; index < _bones.Count; index++)
+                {
+                    Transform bone = rig.BoneOf(_bones[index]);
+                    Assert.That(Vector3.Distance(_targets[index].Position, bone.localPosition), Is.LessThan(POSITION_TOLERANCE));
+                    Assert.That(Quaternion.Angle(_targets[index].Rotation, bone.localRotation), Is.LessThan(ANGLE_TOLERANCE));
+                }
+            }
+        }
+
+        private sealed class SceneState
+        {
+            private readonly Scene _scene;
+            private readonly bool _dirty;
+            private readonly int _roots;
+
+            public SceneState(Scene scene)
+            {
+                _scene = scene;
+                _dirty = scene.isDirty;
+                _roots = scene.rootCount;
+            }
+
+            public void AssertUnchanged()
+            {
+                Assert.AreEqual(_dirty, _scene.isDirty, _scene.name);
+                Assert.AreEqual(_roots, _scene.rootCount, _scene.name);
+            }
         }
     }
 }

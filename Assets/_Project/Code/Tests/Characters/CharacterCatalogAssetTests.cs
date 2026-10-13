@@ -2,10 +2,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -26,13 +29,29 @@ namespace _Project.Code.Tests.Characters
         private const string SHAPE_HEIGHT_FIELD = "_capsuleHeight";
         private const float RIG_VOXELS = 32f;
 
+        private static readonly BindingFlags _sceneMethodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _sceneMethodFlags, null, new[] { typeof(Scene) }, null);
+        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _sceneMethodFlags);
+        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _sceneMethodFlags);
+
         private CharacterPartCatalog _catalog;
         private GameObject _rig;
+        private Scene _preview;
+        private SceneState[] _scenes;
 
         [SetUp]
         public void SetUp()
         {
+            Assert.NotNull(_setTarget);
+            Assert.NotNull(_getTarget);
+            Assert.NotNull(_clearTarget);
+            _scenes = new SceneState[SceneManager.sceneCount];
+
+            for (int index = 0; index < _scenes.Length; index++)
+                _scenes[index] = new SceneState(SceneManager.GetSceneAt(index));
+
             _catalog = AssetDatabase.LoadAssetAtPath<CharacterPartCatalog>(CATALOG_PATH);
+            _preview = EditorSceneManager.NewPreviewScene();
         }
 
         [TearDown]
@@ -42,6 +61,10 @@ namespace _Project.Code.Tests.Characters
                 Object.DestroyImmediate(_rig);
 
             _rig = null;
+            EditorSceneManager.ClosePreviewScene(_preview);
+
+            foreach (SceneState scene in _scenes)
+                scene.AssertUnchanged();
         }
 
         [Test]
@@ -76,29 +99,16 @@ namespace _Project.Code.Tests.Characters
         /// остаётся на персонаже до следующей полной перезаписи позы.
         /// </remarks>
         [Test]
-        public void RigView_RestoreTorsoReturnsStrikeRotationToRest()
+        public void PoseComposer_EmptyLayersReturnStrikeRotationToRest()
         {
             GameObject rig = CreateRig();
-            GameObject wrapper = new GameObject("Rig View Test");
+            GameObject wrapper = CreateInPreview(() => new GameObject("Rig View Test"));
 
-            wrapper.SetActive(false);
             rig.transform.SetParent(wrapper.transform, false);
             _rig = wrapper;
 
             CreatureRigView view = wrapper.AddComponent<CreatureRigView>();
-            SerializedObject serialized = new SerializedObject(view);
-
-            serialized.FindProperty("_rig").objectReferenceValue = LoadRigDefinition();
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            wrapper.SetActive(true);
-
-            MethodInfo bind = typeof(CreatureRigView).GetMethod(
-                "BindRig",
-                BindingFlags.Instance | BindingFlags.NonPublic
-            );
-
-            Assert.That(bind, Is.Not.Null);
-            bind.Invoke(view, null);
+            view.Bind(LoadRigDefinition());
 
             Transform spine = view.BoneOf(CreatureBone.Spine);
             Transform chest = view.BoneOf(CreatureBone.Chest);
@@ -111,7 +121,8 @@ namespace _Project.Code.Tests.Characters
             spine.localRotation *= Quaternion.Euler(18f, 24f, 0f);
             chest.localRotation *= Quaternion.Euler(-12f, 38f, 0f);
 
-            view.RestoreTorso(1f);
+            PoseFrame frame = new PoseFrame(view, null, default(PoseClock));
+            new PoseComposer().Compose(new IPoseLayer[0], frame);
 
             Assert.That(Quaternion.Angle(spine.localRotation, spineRest), Is.LessThan(0.01f));
             Assert.That(Quaternion.Angle(chest.localRotation, chestRest), Is.LessThan(0.01f));
@@ -283,9 +294,52 @@ namespace _Project.Code.Tests.Characters
 
             Assert.IsNotNull(asset, RIG_PATH);
 
-            _rig = Object.Instantiate(asset);
+            _rig = CreateInPreview(() => Object.Instantiate(asset));
 
             return _rig;
+        }
+
+        private GameObject CreateInPreview(System.Func<GameObject> create)
+        {
+            Scene previous = (Scene)_getTarget.Invoke(null, null);
+
+            try
+            {
+                _setTarget.Invoke(null, new object[] { _preview });
+                GameObject created = create();
+                Assert.AreEqual(_preview, created.scene);
+
+                return created;
+            }
+            finally
+            {
+                bool hasOtherTarget = previous != SceneManager.GetActiveScene() && previous.IsValid() && previous.isLoaded;
+
+                if (hasOtherTarget)
+                    _setTarget.Invoke(null, new object[] { previous });
+                else
+                    _clearTarget.Invoke(null, null);
+            }
+        }
+
+        private sealed class SceneState
+        {
+            private readonly Scene _scene;
+            private readonly bool _dirty;
+            private readonly int _roots;
+
+            public SceneState(Scene scene)
+            {
+                _scene = scene;
+                _dirty = scene.isDirty;
+                _roots = scene.rootCount;
+            }
+
+            public void AssertUnchanged()
+            {
+                Assert.AreEqual(_dirty, _scene.isDirty, _scene.name);
+                Assert.AreEqual(_roots, _scene.rootCount, _scene.name);
+            }
         }
     }
 }

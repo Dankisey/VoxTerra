@@ -12,6 +12,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         private readonly Vector3[] _positions;
         private readonly Quaternion[] _rotations;
         private readonly bool[] _hasBones;
+        private bool _usesParentAxes;
 
         public OverlayPoseLayer(PoseLayerKind kind, IOverlayPose pose)
         {
@@ -27,6 +28,14 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
         public bool IsShown => _pose.IsShown;
 
+        /// <summary>Сохраняет наследование от родителей, которых верхние слои ещё могут изменить.</summary>
+        public OverlayPoseLayer WithParentAxes()
+        {
+            _usesParentAxes = true;
+
+            return this;
+        }
+
         public void ReadPoseBeneath(in PoseFrame frame)
         {
             CreatureRigView rig = frame.Rig;
@@ -41,8 +50,8 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 if (_hasBones[index] == false)
                     continue;
 
-                _positions[index] = bone.position;
-                _rotations[index] = bone.rotation;
+                _positions[index] = _usesParentAxes ? bone.localPosition : bone.position;
+                _rotations[index] = _usesParentAxes ? bone.localRotation : bone.rotation;
             }
         }
 
@@ -61,7 +70,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 if (isPlaced == false)
                     continue;
 
-                target = BoneTarget.Place(_positions[index], _rotations[index], BoneTarget.FULL_WEIGHT);
+                target = _usesParentAxes
+                    ? BoneTarget.PlaceInParent(_positions[index], _rotations[index], BoneTarget.FULL_WEIGHT)
+                    : BoneTarget.Place(_positions[index], _rotations[index], BoneTarget.FULL_WEIGHT);
 
                 return true;
             }

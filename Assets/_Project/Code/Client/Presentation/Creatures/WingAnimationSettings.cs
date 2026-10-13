@@ -26,6 +26,10 @@ namespace _Project.Code.Client.Presentation.Creatures
         [Range(0f, 90f)]
         [SerializeField] private float _bottomDegrees = 50f;
 
+        [Tooltip("Pitch of the open wing at its shoulder, in degrees. Negative lowers the rear membrane edge beside the body. Fades out as the wing folds.")]
+        [Range(-45f, 45f)]
+        [SerializeField] private float _rootPitchDegrees;
+
         [Tooltip("Share of the wing beat spent going down.")]
         [Range(0.2f, 0.8f)]
         [SerializeField] private float _downstrokeShare = 0.5f;
@@ -118,6 +122,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         public float ExtraFlapsPerSpeed => _extraFlapsPerSpeed;
         public float TopDegrees => _topDegrees;
         public float BottomDegrees => _bottomDegrees;
+        public float RootPitchDegrees => _rootPitchDegrees;
         public float DownstrokeShare => _downstrokeShare;
         public float FoldLeadShare => _foldLeadShare;
         public float ElbowFoldDegrees => _elbowFoldDegrees;

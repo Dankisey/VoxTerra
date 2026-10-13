@@ -20,8 +20,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         private const int FRONT_PAIR = 0;
         private const int LEGS_PER_PAIR = 2;
 
-        private Vector3[] _feetBefore = new Vector3[0];
-
         private float _fadeShare;
         private float _moveShare;
         private float _phase;
@@ -100,31 +98,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             return body.Feet.FootPitchOf(leg) + math.radians(swimPitch) * Weight;
         }
 
-        /// <remarks>Таз — до стоп: стопы его дети, и сдвинутый после таз унёс бы их.</remarks>
-        public void Apply(CreatureBody body, CreatureSwimSettings settings)
-        {
-            if (TryGetHipTarget(body, settings, out Vector3 hipPosition, out Quaternion hipRotation) == false)
-                return;
-
-            CreatureRigView rig = body.Rig;
-            Transform hips = rig.BoneOf(rig.Definition.RootBone);
-            Vector3[] feetBefore = CaptureFeet(body);
-
-            hips.SetPositionAndRotation(
-                Vector3.Lerp(hips.position, hipPosition, Weight),
-                Quaternion.Slerp(hips.rotation, hipRotation, Weight)
-            );
-
-            for (int leg = 0; leg < body.FootBones.Length; leg++)
-            {
-                Vector3 target = FootTargetOf(leg, body, settings);
-                Vector3 blended = Vector3.Lerp(feetBefore[leg], target, Weight);
-                float pitch = FootPitchOf(leg, body, settings);
-
-                BonePlacement.PlaceInWorld(rig, body.FootBones[leg], blended, body.Feet.FootYawOf(leg), pitch);
-            }
-        }
-
         private Vector3 BobOffset(CreatureSwimSettings settings)
         {
             return Vector3.up * (settings.BobHeight * math.sin(FULL_TURN * _bobPhase));
@@ -165,22 +138,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             Vector3 hindSweep = new Vector3(0f, settings.HindLift * math.max(math.sin(cycle), 0f), -settings.HindKick * math.cos(cycle));
 
             return Vector3.forward * settings.HindForward + hindSweep * strength;
-        }
-
-        private Vector3[] CaptureFeet(CreatureBody body)
-        {
-            if (_feetBefore.Length != body.FootBones.Length)
-                _feetBefore = new Vector3[body.FootBones.Length];
-
-            Vector3[] feet = _feetBefore;
-
-            for (int leg = 0; leg < body.FootBones.Length; leg++)
-            {
-                Transform foot = body.Rig.BoneOf(body.FootBones[leg]);
-                feet[leg] = foot != null ? foot.position : Vector3.zero;
-            }
-
-            return feet;
         }
     }
 }

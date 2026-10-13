@@ -1,15 +1,19 @@
 using System.Collections.Generic;
+using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Creatures;
+using _Project.Code.Client.Presentation.Creatures.Poses;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
-using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Editor.Poses;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace _Project.Code.Tests.Characters
 {
@@ -24,9 +28,23 @@ namespace _Project.Code.Tests.Characters
         private const float POSITION_TOLERANCE = 0.0002f;
         private const float ANGLE_TOLERANCE = 0.1f;
         private const float RUN_SPEED = 5f;
+        private const int FADE_STEPS = 8;
+        private const float BODY_YAW = 73f;
+        private const float QUARTER_CYCLE = 0.25f;
+        private const float HALF_CYCLE = 0.5f;
 
+        private static readonly BindingFlags _methodFlags = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+        private static readonly MethodInfo _setTarget = typeof(EditorSceneManager).GetMethod("SetTargetSceneForNewGameObjects", _methodFlags, null, new[] { typeof(Scene) }, null);
+        private static readonly MethodInfo _getTarget = typeof(EditorSceneManager).GetMethod("GetTargetSceneForNewGameObjects", _methodFlags);
+        private static readonly MethodInfo _clearTarget = typeof(EditorSceneManager).GetMethod("ClearTargetSceneForNewGameObjects", _methodFlags);
         private readonly List<GameObject> _created = new List<GameObject>();
+        private readonly List<CreatureBody> _bodies = new List<CreatureBody>();
+        private readonly PoseComposer _composer = new PoseComposer();
 
+        private Scene _preview;
+        private Scene _activeScene;
+        private int _activeRootCount;
+        private bool _activeWasDirty;
         private CreatureSpecies _species;
         private GameObjectFactory _objects;
         private MovementTestWorld _world;
@@ -34,6 +52,13 @@ namespace _Project.Code.Tests.Characters
         [SetUp]
         public void SetUp()
         {
+            Assert.NotNull(_setTarget);
+            Assert.NotNull(_getTarget);
+            Assert.NotNull(_clearTarget);
+            _activeScene = SceneManager.GetActiveScene();
+            _activeRootCount = _activeScene.rootCount;
+            _activeWasDirty = _activeScene.isDirty;
+            _preview = EditorSceneManager.NewPreviewScene();
             _objects = new GameObjectFactory(new PreloadedAssetsLoader());
             _species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
             _world = new MovementTestWorld();
@@ -45,12 +70,21 @@ namespace _Project.Code.Tests.Characters
         [TearDown]
         public void TearDown()
         {
+            foreach (CreatureBody body in _bodies)
+                body.Destroy();
+
+            _bodies.Clear();
+
             foreach (GameObject created in _created)
                 Object.DestroyImmediate(created);
 
             _created.Clear();
             _objects.Dispose();
             _world.Dispose();
+            EditorSceneManager.ClosePreviewScene(_preview);
+            Assert.AreEqual(_activeScene, SceneManager.GetActiveScene());
+            Assert.AreEqual(_activeRootCount, _activeScene.rootCount);
+            Assert.AreEqual(_activeWasDirty, _activeScene.isDirty);
         }
 
         [Test]
@@ -216,48 +250,192 @@ namespace _Project.Code.Tests.Characters
         }
 
         [Test]
-        public void Restore_RemovesThePreviousLayerWithoutAccumulatingTurns()
+        public void Composer_RebuildsEveryIdleAdditionWithoutAccumulatingTurns()
         {
             CreatureBody body = Assemble();
-
-            PoseFrames(body, SETTLE_FRAMES);
-            body.HeadStagger.RestoreHead(body.Rig);
-            body.Idle.RestorePose(body.Rig);
-
+            IdleBaseLayer lower = new IdleBaseLayer(body.Rig);
+            IPoseLayer[] layers = { lower, new CreatureIdleLayer(body.Idle) };
+            PoseFrame poseFrame = FrameOf(body);
             Transform hips = body.Rig.BoneOf(body.Rig.Definition.RootBone);
             Transform head = body.Rig.BoneOf(CreatureBone.Head);
-            Vector3 hipsAtRest = hips.localPosition;
-            Quaternion headAtRest = head.localRotation;
 
             for (int frame = 0; frame < OBSERVE_FRAMES; frame++)
             {
                 body.Idle.Advance(_species.Idle, 0f, true, false, false, FRAME);
-                body.Idle.Apply(body);
-                body.Idle.RestorePose(body.Rig);
+                body.BreathSeconds = (body.BreathSeconds + FRAME) % _species.BreathSeconds;
+                body.Idle.PreparePose(body);
+                Assert.IsTrue(body.Idle.TryGetLocalPose(body.Rig.Definition.RootBone, body.Rig, out Vector3 offset, out Quaternion rootTurn));
+                Assert.IsTrue(body.Idle.TryGetLocalPose(CreatureBone.Head, body.Rig, out Vector3 headOffset, out Quaternion headTurn));
+
+                _composer.Compose(layers, poseFrame);
+
+                Assert.LessOrEqual(Vector3.Distance(lower.RootPosition + offset, hips.localPosition), POSITION_TOLERANCE);
+                Assert.LessOrEqual(Quaternion.Angle(lower.RootRotation * rootTurn, hips.localRotation), ANGLE_TOLERANCE);
+                Assert.LessOrEqual(Quaternion.Angle(lower.HeadRotation * headTurn, head.localRotation), ANGLE_TOLERANCE);
+                Assert.AreEqual(Vector3.zero, headOffset);
+                TransformPose[] once = Capture(body);
+                _composer.Compose(layers, poseFrame);
+                AssertUnchanged(once);
+            }
+        }
+
+        [Test]
+        public void PreparingAndQueryingIdle_LeavesTheCurrentPoseAndClocksUntouched()
+        {
+            CreatureBody body = Assemble();
+            PoseFrames(body, SETTLE_FRAMES);
+            TransformPose[] before = Capture(body);
+            float weightBefore = body.Idle.Weight;
+            float breathBefore = body.BreathSeconds;
+            Assert.IsTrue(body.Idle.TryGetLocalPose(body.Rig.Definition.RootBone, body.Rig, out Vector3 firstOffset, out Quaternion firstRootTurn));
+            Assert.IsTrue(body.Idle.TryGetLocalPose(CreatureBone.Head, body.Rig, out Vector3 firstHeadOffset, out Quaternion firstHeadTurn));
+
+            for (int query = 0; query < SETTLE_FRAMES; query++)
+            {
+                body.Idle.PreparePose(body);
+                Assert.IsTrue(body.Idle.TryGetLocalPose(body.Rig.Definition.RootBone, body.Rig, out Vector3 offset, out Quaternion rootTurn));
+                Assert.IsTrue(body.Idle.TryGetLocalPose(CreatureBone.Head, body.Rig, out Vector3 headOffset, out Quaternion headTurn));
+                Assert.AreEqual(firstOffset, offset);
+                Assert.AreEqual(firstHeadOffset, headOffset);
+                Assert.LessOrEqual(Quaternion.Angle(firstRootTurn, rootTurn), ANGLE_TOLERANCE);
+                Assert.LessOrEqual(Quaternion.Angle(firstHeadTurn, headTurn), ANGLE_TOLERANCE);
             }
 
-            Assert.LessOrEqual(Vector3.Distance(hipsAtRest, hips.localPosition), POSITION_TOLERANCE);
-            Assert.LessOrEqual(Quaternion.Angle(headAtRest, head.localRotation), ANGLE_TOLERANCE);
+            Assert.AreEqual(weightBefore, body.Idle.Weight);
+            Assert.AreEqual(breathBefore, body.BreathSeconds);
+            AssertUnchanged(before);
+        }
+
+        [Test]
+        public void Reset_PreservesTheFrozenFrameAndRestartsTheMotionClocks()
+        {
+            CreatureBody body = Assemble();
+            PoseFrames(body, SETTLE_FRAMES);
+            TransformPose[] frozen = Capture(body);
+            float breathBefore = body.BreathSeconds;
+            body.Idle.Reset();
+
+            Assert.AreEqual(0f, body.Idle.Weight);
+            Assert.AreEqual(breathBefore, body.BreathSeconds);
+            Assert.IsFalse(body.Idle.TryGetLocalPose(body.Rig.Definition.RootBone, body.Rig, out Vector3 clearedOffset, out Quaternion clearedTurn));
+            Assert.AreEqual(Vector3.zero, clearedOffset);
+            Assert.LessOrEqual(Quaternion.Angle(Quaternion.identity, clearedTurn), ANGLE_TOLERANCE);
+            AssertUnchanged(frozen);
+            CreatureIdleMotion fresh = new CreatureIdleMotion();
+            float stepSeconds = _species.Idle.FadeInSeconds / FADE_STEPS;
+
+            for (int step = 0; step < FADE_STEPS; step++)
+            {
+                body.Idle.Advance(_species.Idle, 0f, true, false, false, stepSeconds);
+                fresh.Advance(_species.Idle, 0f, true, false, false, stepSeconds);
+                body.Idle.PreparePose(body);
+                fresh.PreparePose(body);
+                Assert.AreEqual(fresh.Weight, body.Idle.Weight);
+
+                foreach (CreatureRigSlot slot in body.Rig.Definition.Slots)
+                {
+                    bool hasExpected = fresh.TryGetLocalPose(slot.Slot, body.Rig, out Vector3 expectedOffset, out Quaternion expectedTurn);
+                    bool hasActual = body.Idle.TryGetLocalPose(slot.Slot, body.Rig, out Vector3 offset, out Quaternion turn);
+
+                    Assert.AreEqual(hasExpected, hasActual, slot.Slot.ToString());
+                    Assert.AreEqual(expectedOffset, offset, slot.Slot.ToString());
+                    Assert.LessOrEqual(Quaternion.Angle(expectedTurn, turn), ANGLE_TOLERANCE, slot.Slot.ToString());
+                }
+            }
+
+            AssertUnchanged(frozen);
+        }
+
+        [TestCase(1f)]
+        [TestCase(0.72f)]
+        public void IdlePeak_UsesBodyAxesAndScalesItsOffsetOnce(float scale)
+        {
+            CreatureBody body = Assemble();
+            CreatureRigView rig = body.Rig;
+            CreatureBone rootBone = rig.Definition.RootBone;
+            rig.transform.rotation = Quaternion.Euler(0f, BODY_YAW, 0f);
+            rig.transform.localScale = Vector3.one * scale;
+            body.BreathSeconds = _species.BreathSeconds * HALF_CYCLE;
+            body.Idle.Advance(_species.Idle, 0f, true, false, false, _species.Idle.WeightShiftSeconds * QUARTER_CYCLE);
+            body.Idle.PreparePose(body);
+            Vector3 restPoint = rig.transform.TransformPoint(rig.RestPositionOf(rootBone));
+            Vector3 expectedPoint = restPoint + scale * (rig.transform.right * _species.Idle.WeightShiftDistance + rig.transform.up * _species.Idle.BreathHeight);
+            Quaternion rock = Quaternion.AngleAxis(-_species.Idle.WeightShiftRollDegrees, Vector3.forward);
+            Quaternion expectedRotation = rig.transform.rotation * rock * rig.RestRotationOf(rootBone);
+            IPoseLayer[] layers = { new CreatureIdleLayer(body.Idle) };
+            PoseFrame frame = FrameOf(body);
+
+            _composer.Compose(layers, frame);
+
+            Transform hips = rig.BoneOf(rootBone);
+            Assert.AreEqual(1f, body.Idle.Weight);
+            Assert.LessOrEqual(Vector3.Distance(expectedPoint, hips.position), POSITION_TOLERANCE);
+            Assert.LessOrEqual(Quaternion.Angle(expectedRotation, hips.rotation), ANGLE_TOLERANCE);
         }
 
         private CreatureBody Assemble()
         {
-            Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
-            GameObject networkRoot = new GameObject("Idle test network root");
-            CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, Quaternion.identity);
+            Scene previous = (Scene)_getTarget.Invoke(null, null);
 
-            _created.Add(networkRoot);
-            networkRoot.transform.position = feet;
-            body.Root.transform.SetParent(networkRoot.transform, false);
-            body.Root.transform.localPosition = Vector3.zero;
+            try
+            {
+                _setTarget.Invoke(null, new object[] { _preview });
+                Vector3 feet = new Vector3(0f, MovementTestWorld.GROUND_HEIGHT, 0f);
+                GameObject networkRoot = new GameObject("Idle test network root");
+                _created.Add(networkRoot);
+                CreatureBody body = new CreatureAssembler(null, _objects).Assemble(_species, feet, Quaternion.identity);
+                _bodies.Add(body);
+                Assert.AreEqual(_preview, networkRoot.scene);
+                Assert.AreEqual(_preview, body.Root.scene);
+                networkRoot.transform.position = feet;
+                body.Root.transform.SetParent(networkRoot.transform, false);
+                body.Root.transform.localPosition = Vector3.zero;
 
-            return body;
+                return body;
+            }
+            finally
+            {
+                bool hasOtherTarget = previous != SceneManager.GetActiveScene() && previous.IsValid() && previous.isLoaded;
+
+                if (hasOtherTarget)
+                    _setTarget.Invoke(null, new object[] { previous });
+                else
+                    _clearTarget.Invoke(null, null);
+            }
         }
 
         private void PoseFrames(CreatureBody body, int frameCount)
         {
             for (int frame = 0; frame < frameCount; frame++)
                 CreaturePoser.Pose(body, true, FRAME, _world);
+        }
+
+        private PoseFrame FrameOf(CreatureBody body)
+        {
+            PoseClock clock = new PoseClock(0u, 0f, 0f, 0f);
+
+            return new PoseFrame(body.Rig, _world, clock);
+        }
+
+        private TransformPose[] Capture(CreatureBody body)
+        {
+            Transform[] transforms = body.Root.GetComponentsInChildren<Transform>();
+            TransformPose[] poses = new TransformPose[transforms.Length];
+
+            for (int index = 0; index < transforms.Length; index++)
+                poses[index] = new TransformPose(transforms[index]);
+
+            return poses;
+        }
+
+        private void AssertUnchanged(TransformPose[] poses)
+        {
+            foreach (TransformPose pose in poses)
+            {
+                Assert.LessOrEqual(Vector3.Distance(pose.Position, pose.Bone.localPosition), POSITION_TOLERANCE, pose.Bone.name);
+                Assert.LessOrEqual(Quaternion.Angle(pose.Rotation, pose.Bone.localRotation), ANGLE_TOLERANCE, pose.Bone.name);
+                Assert.AreEqual(pose.Scale, pose.Bone.localScale, pose.Bone.name);
+            }
         }
 
         private static Vector3[] FootPositionsOf(CreatureBody body)
@@ -277,6 +455,59 @@ namespace _Project.Code.Tests.Characters
                 Vector3 foot = body.Rig.BoneOf(body.FootBones[index]).position;
 
                 Assert.LessOrEqual(Vector3.Distance(plantedFeet[index], foot), POSITION_TOLERANCE, "idle сдвигает лапу " + index);
+            }
+        }
+
+        private readonly struct TransformPose
+        {
+            public TransformPose(Transform bone)
+            {
+                Bone = bone;
+                Position = bone.localPosition;
+                Rotation = bone.localRotation;
+                Scale = bone.localScale;
+            }
+
+            public Transform Bone { get; }
+            public Vector3 Position { get; }
+            public Quaternion Rotation { get; }
+            public Vector3 Scale { get; }
+        }
+
+        private sealed class IdleBaseLayer : IPoseLayer
+        {
+            private readonly CreatureBone _rootBone;
+
+            public IdleBaseLayer(CreatureRigView rig)
+            {
+                _rootBone = rig.Definition.RootBone;
+                RootPosition = rig.RestLocalPositionOf(_rootBone) + new Vector3(0.13f, 0.17f, 0.23f);
+                RootRotation = Quaternion.Euler(12f, 14f, 16f) * rig.RestLocalRotationOf(_rootBone);
+                HeadRotation = Quaternion.Euler(-15f, -30f, 9f) * rig.RestLocalRotationOf(CreatureBone.Head);
+            }
+
+            public PoseLayerKind Kind => PoseLayerKind.BodyMotion;
+            public Vector3 RootPosition { get; }
+            public Quaternion RootRotation { get; }
+            public Quaternion HeadRotation { get; }
+
+            public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
+            {
+                target = default(BoneTarget);
+
+                if (bone == _rootBone)
+                {
+                    target = BoneTarget.PlaceInParent(RootPosition, RootRotation, BoneTarget.FULL_WEIGHT);
+
+                    return true;
+                }
+
+                if (bone != CreatureBone.Head)
+                    return false;
+
+                target = BoneTarget.TurnInParent(HeadRotation, BoneTarget.FULL_WEIGHT);
+
+                return true;
             }
         }
     }

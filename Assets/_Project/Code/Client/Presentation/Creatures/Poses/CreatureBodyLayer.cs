@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Poses;
 using _Project.Code.Shared.Characters;
@@ -20,6 +21,8 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
 
         private readonly CreatureBody _body;
         private readonly Quaternion _spineParentFromHips;
+        private readonly List<CreatureBone> _heldBones = new List<CreatureBone>();
+        private readonly Quaternion[] _heldRotations;
         private Vector3 _hipsPosition;
         private Quaternion _hipsRotation;
         private Quaternion _spineRotation;
@@ -37,6 +40,18 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             _spineParentFromHips = hips != null && spine != null && spine.parent != null
                 ? Quaternion.Inverse(hips.rotation) * spine.parent.rotation
                 : Quaternion.identity;
+            _heldBones.Add(CreatureBone.Head);
+
+            foreach (CreatureLimb limb in rig.Definition.Limbs)
+            {
+                if (limb.Kind == CreatureLimbKind.Leg)
+                    _heldBones.Add(limb.Root);
+            }
+
+            _heldRotations = new Quaternion[_heldBones.Count];
+
+            for (int index = 0; index < _heldBones.Count; index++)
+                _heldRotations[index] = rig.RestLocalRotationOf(_heldBones[index]);
         }
 
         public PoseLayerKind Kind => PoseLayerKind.BodyMotion;
@@ -90,7 +105,7 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             _hipsRotation = hips.parent != null ? Quaternion.Inverse(hips.parent.rotation) * rotation : rotation;
         }
 
-        /// <remarks>Плавание оставляет новую основу таза. Снимается только численная добавка Idle, кости не меняются.</remarks>
+        /// <remarks>Память основы исключает численные живые добавки; сами кости меняет только сборщик.</remarks>
         public void RememberAfterComposition()
         {
             CreatureRigView rig = _body.Rig;
@@ -108,6 +123,12 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
                     _hipsPosition -= offset;
                     _hipsRotation *= Quaternion.Inverse(turn);
                 }
+
+                if (_body.HasWings)
+                {
+                    _hipsPosition -= _body.FlyingStagger.OffsetInParent;
+                    _hipsRotation *= Quaternion.Inverse(_body.FlyingStagger.TurnInBone);
+                }
             }
 
             if (spine != null)
@@ -116,6 +137,30 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
 
                 if (_body.Idle.TryGetLocalPose(CreatureBone.Spine, rig, out Vector3 _, out Quaternion turn))
                     _spineRotation *= Quaternion.Inverse(turn);
+            }
+
+            if (_body.HasWings == false)
+                return;
+
+            for (int index = 0; index < _heldBones.Count; index++)
+            {
+                CreatureBone bone = _heldBones[index];
+                Transform transform = rig.BoneOf(bone);
+
+                if (transform == null)
+                    continue;
+
+                Quaternion rotation = transform.localRotation;
+                Quaternion headTurn = Quaternion.identity;
+                bool hasHeadTurn = bone == CreatureBone.Head && _body.HeadStagger.TryGetTurn(rig, out headTurn);
+
+                if (hasHeadTurn)
+                    rotation *= Quaternion.Inverse(headTurn);
+
+                if (_body.Idle.TryGetLocalPose(bone, rig, out Vector3 _, out Quaternion idleTurn))
+                    rotation *= Quaternion.Inverse(idleTurn);
+
+                _heldRotations[index] = rotation;
             }
         }
 
@@ -133,6 +178,19 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
             if (bone == CreatureBone.Spine)
             {
                 target = BoneTarget.TurnInParent(_spineRotation, BoneTarget.FULL_WEIGHT);
+
+                return true;
+            }
+
+            if (_body.HasWings == false)
+                return false;
+
+            for (int index = 0; index < _heldBones.Count; index++)
+            {
+                if (_heldBones[index] != bone)
+                    continue;
+
+                target = BoneTarget.TurnInParent(_heldRotations[index], BoneTarget.FULL_WEIGHT);
 
                 return true;
             }

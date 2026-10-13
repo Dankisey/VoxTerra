@@ -17,8 +17,6 @@ namespace _Project.Code.Client.Presentation.Combat
         private float _fadeShare;
         private float _pitchDegrees;
         private float _rollDegrees;
-        private Quaternion _appliedTurn = Quaternion.identity;
-        private bool _hasAppliedTurn;
 
         public float Weight => math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _fadeShare);
         public float PitchDegrees => _pitchDegrees;
@@ -51,42 +49,14 @@ namespace _Project.Code.Client.Presentation.Combat
             _rollDegrees = math.sin(cycleRadians) * settings.RollDegrees * weight;
         }
 
-        /// <remarks>
-        /// Зовут до обычного процедурного слоя: полёт сглаживает прошлый поворот головы, и оставленная добавка
-        /// попала бы в его основу.
-        /// </remarks>
-        public void RestoreHead(CreatureRigView rig)
-        {
-            if (_hasAppliedTurn == false)
-                return;
-
-            Transform head = rig.BoneOf(CreatureBone.Head);
-
-            if (head != null)
-                head.localRotation = head.localRotation * Quaternion.Inverse(_appliedTurn);
-
-            _appliedTurn = Quaternion.identity;
-            _hasAppliedTurn = false;
-        }
-
-        public void Apply(CreatureRigView rig)
-        {
-            Transform head = rig.BoneOf(CreatureBone.Head);
-
-            if (head == null || TryGetTurn(rig, out Quaternion turn) == false)
-                return;
-
-            _appliedTurn = turn;
-            head.localRotation = head.localRotation * _appliedTurn;
-            _hasAppliedTurn = true;
-        }
-
         /// <summary>Поворот головы в её собственных осях на этот кадр; нет — покачивания нет.</summary>
         public bool TryGetTurn(CreatureRigView rig, out Quaternion turnInHeadAxes)
         {
             turnInHeadAxes = Quaternion.identity;
 
-            if (Weight <= NO_WEIGHT)
+            bool hasHeadPose = Weight > NO_WEIGHT && rig.BoneOf(CreatureBone.Head) != null;
+
+            if (hasHeadPose == false)
                 return false;
 
             Quaternion headRest = rig.RestRotationOf(CreatureBone.Head);
@@ -96,9 +66,9 @@ namespace _Project.Code.Client.Presentation.Combat
             return true;
         }
 
-        public void Reset(CreatureRigView rig)
+        /// <summary>Сбрасывает часы покачивания; кости изменит только следующая сборка кадра.</summary>
+        public void Reset()
         {
-            RestoreHead(rig);
             _cycle = 0f;
             _fadeShare = NO_WEIGHT;
             _pitchDegrees = 0f;

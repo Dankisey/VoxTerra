@@ -1,5 +1,4 @@
 using _Project.Code.Client.Presentation.Characters;
-using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using Unity.Mathematics;
 using UnityEngine;
@@ -53,13 +52,6 @@ namespace _Project.Code.Client.Presentation.Creatures
 
             _liftDegrees = FootStepper.SmoothedScalar(_liftDegrees, wantedLift, deltaTime, settings.TimeConstant);
             _swingDegrees = FootStepper.SmoothedScalar(_swingDegrees, wantedSwing, deltaTime, settings.TimeConstant);
-        }
-
-        public void Apply(CreatureBody body, float deltaTime)
-        {
-            Advance(body, deltaTime);
-
-            body.Rig.TurnFromRest(CreatureBone.Tail, TurnInCreatureAxes);
         }
 
         private float TurnRateOf(float yaw, float deltaTime)

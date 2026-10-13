@@ -20,6 +20,12 @@ namespace _Project.Code.Client.Presentation.Creatures.Poses
 
         public bool TryGetTarget(CreatureBone bone, in PoseFrame frame, out BoneTarget target)
         {
+            target = default(BoneTarget);
+            bool areLegsFlown = _body.HasWings && (_body.Pose.IsGrounded == false || _body.IsFlightRequested);
+
+            if (areLegsFlown)
+                return false;
+
             if (_body.Feet.TryGetTarget(bone, frame, out target) == false)
                 return false;
 

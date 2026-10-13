@@ -16,11 +16,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         private const float NECK_YAW_SHARE = 0.4f;
         private const float SPINE_BREATH_SHARE = 0.5f;
 
-        private static readonly CreatureBone[] _bodyBones =
-        {
-            CreatureBone.Spine, CreatureBone.Chest, CreatureBone.Neck, CreatureBone.Head, CreatureBone.Tail
-        };
-
         private float _weight;
         private float _weightCycle;
         private float _lookCycle;
@@ -32,7 +27,6 @@ namespace _Project.Code.Client.Presentation.Creatures
         private Quaternion _neckTurn = Quaternion.identity;
         private Quaternion _headTurn = Quaternion.identity;
         private Quaternion _tailTurn = Quaternion.identity;
-        private bool _hasAppliedPose;
 
         public float Weight => _weight;
 
@@ -57,26 +51,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             _weightCycle = AdvancedCycle(_weightCycle, frameSeconds, settings.WeightShiftSeconds);
             _lookCycle = AdvancedCycle(_lookCycle, frameSeconds, settings.HeadLookSeconds);
             _tailCycle = AdvancedCycle(_tailCycle, frameSeconds, settings.TailSwingSeconds);
-        }
-
-        /// <summary>Снимает свою добавку до шагателя, обычной позы головы и хвоста.</summary>
-        public void RestorePose(CreatureRigView rig)
-        {
-            if (_hasAppliedPose == false)
-                return;
-
-            Transform hips = rig.BoneOf(rig.Definition.RootBone);
-
-            if (hips != null)
-                hips.localPosition -= _hipsLocalOffset;
-
-            RemoveTurn(rig, rig.Definition.RootBone, _hipsTurn);
-            RemoveTurn(rig, CreatureBone.Spine, _spineTurn);
-            RemoveTurn(rig, CreatureBone.Chest, _chestTurn);
-            RemoveTurn(rig, CreatureBone.Neck, _neckTurn);
-            RemoveTurn(rig, CreatureBone.Head, _headTurn);
-            RemoveTurn(rig, CreatureBone.Tail, _tailTurn);
-            _hasAppliedPose = false;
         }
 
         /// <summary>Готовит смещение и повороты текущего кадра, не меняя кости.</summary>
@@ -160,22 +134,14 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
         }
 
-        /// <summary>Кладёт дыхание и медленное движение поверх текущей позы; стопы после этого ставятся в мировые точки.</summary>
-        public void Apply(CreatureBody body)
+        /// <summary>Сбрасывает часы и готовые добавки, не меняя замороженную позу тела.</summary>
+        public void Reset()
         {
-            CreatureRigView rig = body.Rig;
-            RestorePose(rig);
-            PreparePose(body);
-
-            if (_weight <= NO_WEIGHT)
-                return;
-
-            ApplyLocalPose(rig, rig.Definition.RootBone);
-
-            foreach (CreatureBone bone in _bodyBones)
-                ApplyLocalPose(rig, bone);
-
-            _hasAppliedPose = true;
+            _weight = NO_WEIGHT;
+            _weightCycle = 0f;
+            _lookCycle = 0f;
+            _tailCycle = 0f;
+            ResetPreparedPose();
         }
 
         private static float AdvancedCycle(float cycle, float deltaTime, float cycleSeconds)
@@ -216,27 +182,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             Quaternion rest = rig.RestRotationOf(bone);
 
             return Quaternion.Inverse(rest) * turn * rest;
-        }
-
-        private void ApplyLocalPose(CreatureRigView rig, CreatureBone bone)
-        {
-            if (TryGetLocalPose(bone, rig, out Vector3 offset, out Quaternion turn) == false)
-                return;
-
-            Transform target = rig.BoneOf(bone);
-
-            if (bone == rig.Definition.RootBone)
-                target.localPosition += offset;
-
-            target.localRotation *= turn;
-        }
-
-        private static void RemoveTurn(CreatureRigView rig, CreatureBone bone, Quaternion turn)
-        {
-            Transform target = rig.BoneOf(bone);
-
-            if (target != null)
-                target.localRotation *= Quaternion.Inverse(turn);
         }
     }
 }

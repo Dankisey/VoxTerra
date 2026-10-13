@@ -13,27 +13,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         private const int WING_BONES = 3;
         private const float MIN_LENGTH = 0.0001f;
 
-        private Transform[] _feet;
-        private Vector3[] _footRestPositions;
-        private Quaternion[] _footRestRotations;
-
-        /// <summary>Снимает наземную постановку листовых костей, прежде чем полёт снова поведёт ноги.</summary>
-        public void RestoreFeet(CreatureBody body)
-        {
-            if (_feet == null)
-                RememberFeet(body);
-
-            for (int index = 0; index < _feet.Length; index++)
-            {
-                if (_feet[index] != null)
-                {
-                    _feet[index].localPosition = _footRestPositions[index];
-                    _feet[index].localRotation = _footRestRotations[index];
-                }
-            }
-        }
-
-        public void Apply(CreatureBody body, bool isGrounded)
+        public void PlaceOver(CreatureBody body, bool isGrounded)
         {
             float weight = body.FlyingStagger.GroundWeight;
             bool canApply = body.HasWings && weight > 0f;
@@ -78,21 +58,6 @@ namespace _Project.Code.Client.Presentation.Creatures
             }
 
             return false;
-        }
-
-        private void RememberFeet(CreatureBody body)
-        {
-            _feet = new Transform[body.FootBones.Length];
-            _footRestPositions = new Vector3[body.FootBones.Length];
-            _footRestRotations = new Quaternion[body.FootBones.Length];
-
-            for (int index = 0; index < _feet.Length; index++)
-            {
-                Transform foot = body.Rig.BoneOf(body.FootBones[index]);
-                _feet[index] = foot;
-                _footRestPositions[index] = foot != null ? foot.localPosition : Vector3.zero;
-                _footRestRotations[index] = foot != null ? foot.localRotation : Quaternion.identity;
-            }
         }
 
         private static void SupportWing(CreatureBody body, CreatureLimb wing, float weight)

@@ -12,8 +12,6 @@ namespace _Project.Code.Client.Presentation.Characters
     [DisallowMultipleComponent]
     public sealed class CreatureRigView : MonoBehaviour
     {
-        private const float FULL_WEIGHT = 1f;
-
         private readonly Dictionary<Transform, Quaternion> _restLocalRotations = new Dictionary<Transform, Quaternion>();
         private readonly Dictionary<Transform, Vector3> _restLocalPositions = new Dictionary<Transform, Vector3>();
 
@@ -48,16 +46,6 @@ namespace _Project.Code.Client.Presentation.Characters
         {
             _rig = rig;
             BindRig();
-        }
-
-        /// <remarks>
-        /// Смешивать спад удара надо от покоя, а не от прошлого кадра: иначе обе стороны смеси — финальная поза удара,
-        /// и спина не возвращается.
-        /// </remarks>
-        public void RestoreTorso(float weight)
-        {
-            RestoreLocalRotation(CreatureBone.Spine, weight);
-            RestoreLocalRotation(CreatureBone.Chest, weight);
         }
 
         /// <summary>Трансформ кости в слоте. <c>null</c>, если у этого вида слота нет.</summary>
@@ -159,18 +147,6 @@ namespace _Project.Code.Client.Presentation.Characters
             _poseBoneOrder = PoseBoneOrderBuilder.Build(this, CreatureBone.None);
             _leftHandBoneOrder = PoseBoneOrderBuilder.Build(this, CreatureBone.LeftHand);
             _rightHandBoneOrder = PoseBoneOrderBuilder.Build(this, CreatureBone.RightHand);
-        }
-
-        private void RestoreLocalRotation(CreatureBone bone, float weight)
-        {
-            Transform target = BoneOf(bone);
-
-            if (target == null || _restLocalRotations.TryGetValue(target, out Quaternion rest) == false)
-                return;
-
-            target.localRotation = weight >= FULL_WEIGHT
-                ? rest
-                : Quaternion.Slerp(target.localRotation, rest, Mathf.Clamp01(weight));
         }
 
         private void CaptureBoneRests()

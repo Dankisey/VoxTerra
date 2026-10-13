@@ -38,7 +38,7 @@ namespace _Project.Code.Client.Presentation.Characters
 
             if (input.IsDead)
             {
-                pose.HeadStagger.Reset(rig);
+                pose.HeadStagger.Reset();
                 pose.StaggerSeat.Reset();
                 pose.ClimbPose.Reset();
                 pose.SwimPose.Reset();

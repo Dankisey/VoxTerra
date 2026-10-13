@@ -77,7 +77,7 @@ namespace _Project.Code.Client.Presentation.Creatures
         }
 
         /// <param name="flapPhase">Доля взмаха, ноль — крылья наверху: корпус ниже всего наверху взмаха и выше всего внизу.</param>
-        public void Apply(CreatureRigView rig, float flapPhase)
+        public void PlaceOver(CreatureRigView rig, float flapPhase)
         {
             float beat = -math.cos(FULL_TURN * flapPhase);
 

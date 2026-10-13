@@ -53,7 +53,7 @@ Unity 6000.3.22f1 подтверждена ProjectVersion.txt. Editor, Play Mode
 
 Выбор 2026-10-09: R02 остаётся умеренной задачей композиции и раздельного запуска. Миграция к схеме Minecraft отложена; R03/R05/R07–R10 не включаются целиком в R02. Порядок M8 не меняется.
 
-Выбор 2026-10-09 после R06: вариант А — порядок по потребности, но все пункты сопровождения берутся в работу. Очередь: R23 (сделан) → R29 (сделан, этап 3 отложен до R03) → R25 (сделан) → R28 → R27, часть 1 → R21 → R13, R14 (с замером CPU/GC), R15, R26 → [план поз](plan-animation.md) (R17–R19) и затем R20, R22 → R11, R24 и решение по R12/R16 перед M8 → R27, часть 2 (папки) последним. Этап D (R07–R10) — до M10 (лут), R03 — в M9. Уточнение 2026-10-10 после разреза прежней «Меты и UI»: вехи перенумерованы, R27 разделён на контракты имён (сразу после R28) и перенос папок (после смысловых разрезов).
+Выбор 2026-10-09 после R06: вариант А — порядок по потребности, но все пункты сопровождения берутся в работу. Очередь: R23 (сделан) → R29 (сделан, этап 3 отложен до R03) → R25 (сделан) → R28 → R27, часть 1 → R21 → R13, R14 (с замером CPU/GC), R15, R26 → [система поз](milestones-done.md#система-поз-и-анимаций) (R17–R19 приняты) и затем R20, R22 → R11, R24 и решение по R12/R16 перед M8 → R27, часть 2 (папки) последним. Этап D (R07–R10) — до M10 (лут), R03 — в M9. Уточнение 2026-10-10 после разреза прежней «Меты и UI»: вехи перенумерованы, R27 разделён на контракты имён (сразу после R28) и перенос папок (после смысловых разрезов).
 
 ## Конкретные задачи
 
@@ -295,27 +295,19 @@ PathSearchJob (675 строк) ведёт ground/legacy-flight/surface-flight, l
 
 ### R17. FootPlacement: роли вместо параллельных массивов
 
-**Реализован и принят пользователем 2026-10-13 в [плане поз](plan-animation.md#э9-разрез-шагателя-r17) (Э9а–Э9б).**
+**Реализован и принят пользователем 2026-10-13 (Э9а–Э9б); [итог системы поз](milestones-done.md#система-поз-и-анимаций).**
 
-Многопарная память вынесена в [FootPlacementMemory](../../Assets/_Project/Code/Client/Presentation/Characters/FootPlacementMemory.cs); [FootPlacement](../../Assets/_Project/Code/Client/Presentation/Characters/FootPlacement.cs) готовит кадр и выбирает сценарий общего интерфейса анимаций. Отдельные GaitStepScheduler, FootStepPlanner, LedgeFootPlacement и FootPlacementConstraints ведут очередь, прогноз, уступ и ограничения без копий алгоритмов. Независимые состояния стоп/поясов и порядок проходов сохранены; рисунок походки и настройки не менялись. Проверки и результаты — в плане поз.
+Многопарная память вынесена в [FootPlacementMemory](../../Assets/_Project/Code/Client/Presentation/Characters/FootPlacementMemory.cs); [FootPlacement](../../Assets/_Project/Code/Client/Presentation/Characters/FootPlacement.cs) готовит кадр и выбирает сценарий общего интерфейса анимаций. Отдельные GaitStepScheduler, FootStepPlanner, LedgeFootPlacement и FootPlacementConstraints ведут очередь, прогноз, уступ и ограничения без копий алгоритмов. Независимые состояния стоп/поясов и порядок проходов сохранены; рисунок походки и настройки не менялись.
 
 ### R18. Общая инфраструктура снимка костей и разрез ClimbPose
 
-**Выполняется в [плане поз](plan-animation.md#э2-сборщик-кадра-по-приоритетам-r18) (Э2, Э8).**
+**Реализован и принят пользователем 2026-10-13 (Э2, Э8); [итог системы поз](milestones-done.md#система-поз-и-анимаций).**
 
-**P2 · M–L · доказанный дубль + риск композиции.**
-
-Climb/Swim/Glide/Stagger повторяют набор костей, local/world массивы, capture/restore и blend. CharacterClimbPose (1004 строки) дополнительно ведёт опоры, перехваты, стену, mantle и потолок. Восстановление и применение слоёв вручную имеют сложный порядок.
-
-**Доказательства:** [CharacterClimbPose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterClimbPose.cs):101–116, 193, 922–945; [CharacterSwimPose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterSwimPose.cs):49–65, 329; [CharacterGlidePose.cs](../../Assets/_Project/Code/Client/Presentation/Characters/CharacterGlidePose.cs):36–52, 245; [StaggerSeatFader.cs](../../Assets/_Project/Code/Client/Presentation/Combat/StaggerSeatFader.cs) (до Э4 — CharacterStaggerPose):33–52, 145.
-
-**Сделать:** композиционный BonePoseSnapshot; отдельно ClimbLimbPlacement/ClimbHoldMemory/MantlePosePlacer. Без универсальной наследуемой иерархии Pose. Полный BonePoseBuffer — отдельный архитектурный вариант ниже.
-
-**Приёмка:** прежние pose tests и пересечение затухающих слоёв: вода → стена → mantle, glide → stagger, смерть/удаление во время перехода.
+Общий PoseComposer собирает кадр от покоя через IPoseLayer; OverlayPoseLayer даёт позам общий черновик нижних слоёв. Отдельное снятие добавок и capture/restore каждого владельца удалены. CharacterClimbPose разделён на часы/порядок, ClimbHoldMemory, ClimbLimbPlacement, MantlePosePlacer и OverhangPosePlacer; переходы играют общую дорожку, поиск опор и ограничения остаются кодом. Текущие контракты — [character-presentation.md](../rules/character-presentation.md).
 
 ### R19. Общий кадровый исполнитель гуманоида
 
-**Сделан в [плане поз](plan-animation.md#э3-гоблин-на-общем-исполнителе-r19) (Э3а–Э3б), принят пользователем 2026-10-12.** Игрок и гоблин идут через один `HumanoidPoseDriver` и сборщик кадра; разница — только во входе кадра (`CharacterView.ReadPoseInput`, `MobHumanoidPose`) и масштабе арматуры. `MobBowPose` удалён; уборка старых `Apply`/`RestorePose` у слоёв — Э3в.
+**Реализован и принят пользователем 2026-10-12 (Э3а–Э3в); [итог системы поз](milestones-done.md#система-поз-и-анимаций).** Игрок и гоблин идут через один `HumanoidPoseDriver` и сборщик кадра; разница — только во входе кадра (`CharacterView.ReadPoseInput`, `MobHumanoidPose`) и масштабе арматуры. `MobBowPose` и старые `Apply`/`RestorePose` у слоёв удалены.
 
 ### R20. Узкий CharacterView и владельцы его ресурсов
 

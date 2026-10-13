@@ -50,13 +50,25 @@ namespace _Project.Code.Client.Presentation.Creatures
             _foldWeight = FootStepper.SmoothedScalar(_foldWeight, wantedFold, deltaTime, _settings.FoldTimeConstant);
         }
 
-        public void Apply(CreatureRigView rig)
+        /// <summary>Поворот кости крыла в осях существа; часы продвигает только Advance.</summary>
+        public bool TryGetTurn(CreatureBone bone, out Quaternion turnInCreatureAxes)
         {
+            turnInCreatureAxes = Quaternion.identity;
+            bool hasTurn = false;
+
             foreach (CreatureLimb wing in _wings)
             {
                 for (int boneIndex = 0; boneIndex < wing.Bones.Length; boneIndex++)
-                    rig.TurnFromRest(wing.Bones[boneIndex], TurnOf(wing.Side, boneIndex));
+                {
+                    if (wing.Bones[boneIndex] != bone)
+                        continue;
+
+                    turnInCreatureAxes = TurnOf(wing.Side, boneIndex);
+                    hasTurn = true;
+                }
             }
+
+            return hasTurn;
         }
 
         /// <summary>Подъём плеча над позой покоя, в градусах: наверху взмаха — вверх, внизу — глубоко вниз.</summary>
@@ -101,8 +113,15 @@ namespace _Project.Code.Client.Presentation.Creatures
             Quaternion foldedBack = Quaternion.AngleAxis(back * outward, Vector3.up);
             Quaternion lifted = Quaternion.AngleAxis(lift * outward, Vector3.forward);
             Quaternion twisted = Quaternion.AngleAxis(twist, Vector3.right);
+            Quaternion turn = foldedBack * lifted * twisted;
+            float pitchDegrees = _settings.RootPitchDegrees * (FOLDED - _foldWeight);
+            bool hasRootPitch = boneIndex == SHOULDER && pitchDegrees != 0f;
 
-            return foldedBack * lifted * twisted;
+            // Наклон перед взмахом опускает внутреннюю кромку к телу; дети наследуют его от плеча.
+            if (hasRootPitch)
+                turn = Quaternion.AngleAxis(pitchDegrees, Vector3.right) * turn;
+
+            return turn;
         }
 
         private float FlightLiftDegreesOf(int boneIndex, float strokeFold)

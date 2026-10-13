@@ -19,12 +19,16 @@ namespace _Project.Code.Client.Presentation.Creatures
         private float _groundHeight;
         private bool _isGrounded;
         private bool _hasGroundHeight;
-        private bool _hasAppliedPose;
         private Vector3 _hipsLocalOffset;
         private Quaternion _hipsTurn = Quaternion.identity;
 
         public float Weight => math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _fadeShare);
         public float GroundWeight => math.smoothstep(NO_WEIGHT, FULL_WEIGHT, _groundShare) * Weight;
+        public Vector3 OffsetInParent => _hipsLocalOffset;
+        public Quaternion TurnInBone => _hipsTurn;
+        public bool NeedsGroundSupport => _isGrounded && Weight > NO_WEIGHT;
+        public bool NeedsTransitionSupport => Weight > NO_WEIGHT && ((_isGrounded && GroundWeight < FULL_WEIGHT)
+            || (_isGrounded == false && _hasGroundHeight && GroundWeight > NO_WEIGHT));
 
         public void Advance(bool isStaggered, bool isGrounded, float deltaTime, FlyingCreatureStaggerSettings settings)
         {
@@ -37,32 +41,26 @@ namespace _Project.Code.Client.Presentation.Creatures
             _groundShare = Mathf.MoveTowards(_groundShare, wantedGround, frameSeconds / math.max(settings.GroundSettleSeconds, MIN_SECONDS));
             _rockCycle = math.frac(_rockCycle + frameSeconds / math.max(settings.GroundRockSeconds, MIN_SECONDS));
             _isGrounded = isGrounded;
-        }
-
-        /// <summary>Снимает прошлую добавку до обычной FlightAttitude и головы следующего кадра.</summary>
-        public void RestorePose(CreatureRigView rig)
-        {
-            if (_hasAppliedPose == false)
-                return;
-
-            Transform hips = rig.BoneOf(rig.Definition.RootBone);
-
-            if (hips != null)
-            {
-                hips.localPosition -= _hipsLocalOffset;
-                hips.localRotation *= Quaternion.Inverse(_hipsTurn);
-            }
-
             _hipsLocalOffset = Vector3.zero;
             _hipsTurn = Quaternion.identity;
-            _hasAppliedPose = false;
         }
 
-        public void Apply(CreatureBody body)
+        /// <summary>Запоминает опору один раз при подготовке кадра, независимо от веса посадки.</summary>
+        public void RememberGround(float feetHeight, bool isFlightRequested)
+        {
+            bool isRestingOnGround = _isGrounded && isFlightRequested == false;
+
+            if (isRestingOnGround)
+            {
+                _groundHeight = feetHeight;
+                _hasGroundHeight = true;
+            }
+        }
+
+        /// <summary>Меняет только черновик сборщика; численная добавка нужна для памяти основы и замороженного тела.</summary>
+        public void PlaceOver(CreatureBody body)
         {
             CreatureRigView rig = body.Rig;
-            RestorePose(rig);
-
             bool canApply = body.HasWings && Weight > NO_WEIGHT;
 
             if (canApply == false)
@@ -91,47 +89,34 @@ namespace _Project.Code.Client.Presentation.Creatures
             );
             _hipsLocalOffset = hips.localPosition - basePosition;
             _hipsTurn = Quaternion.Inverse(baseRotation) * hips.localRotation;
-            _hasAppliedPose = true;
         }
 
         /// <summary>После головы поднимает корпус до постановки опорных конечностей.</summary>
         public void KeepAboveGround(CreatureBody body)
         {
-            bool isRestingOnGround = _isGrounded && body.IsFlightRequested == false;
-
-            if (isRestingOnGround)
-            {
-                _groundHeight = body.Root.transform.position.y;
-                _hasGroundHeight = true;
-            }
-
-            bool needsSupport = _isGrounded && _hasAppliedPose;
-
-            if (needsSupport)
+            if (NeedsGroundSupport)
                 LiftAboveGround(body, body.Root.transform.position.y, false);
         }
 
         /// <summary>Смешанные крылья не входят в блок на посадке и при отрыве от последней опоры.</summary>
         public void KeepTransitionAboveGround(CreatureBody body)
         {
-            bool isLanding = _isGrounded && GroundWeight < FULL_WEIGHT;
-            bool isLeavingGround = _isGrounded == false && _hasGroundHeight && GroundWeight > NO_WEIGHT;
-            bool needsSupport = _hasAppliedPose && (isLanding || isLeavingGround);
             float supportHeight = _hasGroundHeight ? _groundHeight : body.Root.transform.position.y;
 
-            if (needsSupport)
+            if (NeedsTransitionSupport)
                 LiftAboveGround(body, supportHeight, true);
         }
 
-        public void Reset(CreatureRigView rig)
+        public void Reset()
         {
-            RestorePose(rig);
             _fadeShare = NO_WEIGHT;
             _groundShare = NO_WEIGHT;
             _rockCycle = 0f;
             _groundHeight = 0f;
             _isGrounded = false;
             _hasGroundHeight = false;
+            _hipsLocalOffset = Vector3.zero;
+            _hipsTurn = Quaternion.identity;
         }
 
         private void LiftAboveGround(CreatureBody body, float feetHeight, bool includesSupportParts)

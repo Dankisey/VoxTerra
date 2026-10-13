@@ -140,21 +140,7 @@ namespace _Project.Code.Client.Presentation.Creatures
 
         public void ResetStaggerPose()
         {
-            if (HasWings == false)
-            {
-                Pose.ResetStaggerHead();
-
-                return;
-            }
-
-            HeadStagger.Reset(Rig);
-            FlyingStagger.Reset(Rig);
-
-            if (HasWings)
-            {
-                GroundWings.RestoreFeet(this);
-                Wings.Apply(Rig);
-            }
+            Pose.ResetStaggerPose();
         }
 
         public void Destroy()

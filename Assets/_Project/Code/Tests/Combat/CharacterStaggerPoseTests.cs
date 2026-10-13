@@ -284,11 +284,12 @@ namespace _Project.Code.Tests.Combat
             Transform head = _rig.BoneOf(CreatureBone.Head);
             Quaternion seatedHead = head.rotation;
             headMotion.Advance(true, headSettings.FadeInSeconds, headSettings);
-            headMotion.Apply(_rig);
+            IPoseLayer[] seatedLayers = { _layer, new StaggerHeadLayer(headMotion) };
+            _composer.Compose(seatedLayers, Frame(), CreatureBone.RightHand);
 
             Assert.Greater(Quaternion.Angle(seatedHead, head.rotation), ANGLE_TOLERANCE, "сидячая поза погасила круговое движение головы");
 
-            headMotion.Reset(_rig);
+            headMotion.Reset();
             _fader.Reset();
             _fader.Advance(true, true, true, 0f, FRAME, _settings);
             PlaceFromRest();

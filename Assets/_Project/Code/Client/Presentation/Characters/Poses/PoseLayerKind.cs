@@ -40,6 +40,24 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         Tail = 11,
 
         /// <summary>Дыхание и спокойное движение тела.</summary>
-        Idle = 12
+        Idle = 12,
+
+        /// <summary>Наклон полёта, удержание головы и следование ног за перепонкой.</summary>
+        Flight = 13,
+
+        /// <summary>Взмах и складывание крыльев.</summary>
+        Wings = 14,
+
+        /// <summary>Падение и низкая поза крылатого в прерывании.</summary>
+        FlyingStagger = 15,
+
+        /// <summary>Просвет корпуса перед постановкой опорных конечностей.</summary>
+        GroundClearance = 16,
+
+        /// <summary>Кисти крыльев и стопы на наземной опоре.</summary>
+        GroundSupport = 17,
+
+        /// <summary>Просвет всей смешанной позы на посадке и отрыве.</summary>
+        TransitionClearance = 18
     }
 }
