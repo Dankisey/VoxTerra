@@ -72,7 +72,7 @@ paths:
 | _Project.Server | Shared |
 | _Project.EntryPoint | Shared, Client, Server |
 | _Project.Editor | все проектные сборки; только Editor |
-| _Project.Tests | Shared, Client, Editor; edit-mode |
+| _Project.Tests | Shared, Client, Server, Editor; edit-mode |
 
 - Shared, Client, Server используют allowUnsafeCode для воксельного слоя.
 - Хост содержит Client и Server. UNITY_SERVER исключает клиентский состав DI, но Client.dll и визуальные зависимости общей Gameplay-сцены/GameplayAssets пока остаются в серверной поставке.

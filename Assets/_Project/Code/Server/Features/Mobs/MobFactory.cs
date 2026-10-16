@@ -6,13 +6,10 @@ using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Spawn;
 using _Project.Code.Shared.Net.Bridges;
-using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
 using FishNet.Object;
 using Unity.Mathematics;
-using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace _Project.Code.Server.Features.Mobs
 {
@@ -24,7 +21,7 @@ namespace _Project.Code.Server.Features.Mobs
     public sealed class MobFactory : IMobSpawnFactory
     {
         private readonly NetworkManager _network;
-        private readonly NetworkObjectRegistry _objects;
+        private readonly NetworkObjectSpawner _spawner;
         private readonly MobEntityFactory _entities;
         private readonly IWorld _world;
         private readonly MovementSettings _movement;
@@ -33,7 +30,7 @@ namespace _Project.Code.Server.Features.Mobs
 
         public MobFactory(
             NetworkManager network,
-            NetworkObjectRegistry objects,
+            NetworkObjectSpawner spawner,
             MobEntityFactory entities,
             IWorld world,
             MovementSettings movement,
@@ -42,7 +39,7 @@ namespace _Project.Code.Server.Features.Mobs
         )
         {
             _network = network;
-            _objects = objects;
+            _spawner = spawner;
             _entities = entities;
             _world = world;
             _movement = movement;
@@ -59,29 +56,19 @@ namespace _Project.Code.Server.Features.Mobs
             if (species.IsFlying)
                 PlaceFlyingMob(entity, spawn.Feet);
 
-            uint networkId = entity.networkId.Value;
-
-            Vector3 position = entity.position.Value;
-            Quaternion rotation = entity.rotation.Value;
-            NetworkObject instance = Object.Instantiate(Prefab, position, rotation);
-            MobNetworkBridge bridge = instance.GetComponent<MobNetworkBridge>();
-
-            instance.GetComponent<EntityReplicator>().TrackServerEntity(entity);
-            _objects.Register(networkId, instance.transform, bridge);
-            _network.ServerManager.Spawn(instance);
+            _spawner.Spawn<MobNetworkBridge>(entity, Prefab, owner: null, prepareBridge: NothingToPrepare);
 
             return entity;
         }
 
         public void Destroy(GameEntity entity)
         {
-            uint networkId = entity.networkId.Value;
+            _spawner.Despawn(entity);
+        }
 
-            if (_objects.TryGet(networkId, out Transform objectTransform))
-                _network.ServerManager.Despawn(objectTransform.gameObject);
-
-            _objects.Unregister(networkId);
-            entity.Destroy();
+        /// <remarks>Всё, что видят клиенты, у существа едет компонентами через репликатор.</remarks>
+        private static void NothingToPrepare(MobNetworkBridge bridge)
+        {
         }
 
         /// <remarks>Проверяется весь подъём: свободная точка над крышей не разрешает пройти сквозь неё.</remarks>

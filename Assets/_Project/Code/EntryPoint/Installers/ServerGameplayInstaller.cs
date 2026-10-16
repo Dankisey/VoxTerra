@@ -44,6 +44,7 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindServer()
         {
             Container.Bind<NetworkObjectRegistry>().AsSingle();
+            Container.Bind<NetworkObjectSpawner>().AsSingle();
             Container.Bind<ICombatVisualSender>().To<CombatVisualBroadcaster>().AsSingle();
             Container.Bind<TerrainSettings>().FromInstance(_assets.TerrainSettings).AsSingle();
             Container.Bind<PlayerSettings>().FromInstance(_assets.PlayerSettings).AsSingle();

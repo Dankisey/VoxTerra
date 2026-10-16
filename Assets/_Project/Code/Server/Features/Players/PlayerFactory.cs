@@ -12,14 +12,10 @@ using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net.Bridges;
 using _Project.Code.Shared.Net.Input;
-using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using FishNet.Connection;
 using FishNet.Managing;
-using FishNet.Object;
 using Unity.Mathematics;
-using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace _Project.Code.Server.Features.Players
 {
@@ -31,8 +27,7 @@ namespace _Project.Code.Server.Features.Players
 
         private readonly GameContext _game;
         private readonly NetworkIdAllocator _networkIds;
-        private readonly NetworkManager _network;
-        private readonly NetworkObjectRegistry _objects;
+        private readonly NetworkObjectSpawner _spawner;
         private readonly PlayerSettings _settings;
         private readonly IWorld _world;
         private readonly MovementSettings _movement;
@@ -46,7 +41,7 @@ namespace _Project.Code.Server.Features.Players
             Contexts contexts,
             NetworkIdAllocator networkIds,
             NetworkManager network,
-            NetworkObjectRegistry objects,
+            NetworkObjectSpawner spawner,
             WorldSeed seed,
             PlayerSettings settings,
             SpawnSettings spawn,
@@ -58,8 +53,7 @@ namespace _Project.Code.Server.Features.Players
         {
             _game = contexts.game;
             _networkIds = networkIds;
-            _network = network;
-            _objects = objects;
+            _spawner = spawner;
             _settings = settings;
             _world = world;
             _movement = movement;
@@ -81,16 +75,12 @@ namespace _Project.Code.Server.Features.Players
             byte teamId = _teams.FreeTeam();
             GameEntity entity = CreateEntity(networkId, clientId, spawnPosition, appearance, teamId);
 
-            NetworkObject instance = Object.Instantiate(_prefabs.Prefab, spawnPosition, Quaternion.identity);
-            PlayerNetworkBridge bridge = instance.GetComponent<PlayerNetworkBridge>();
-
-            bridge.LinkEntity(entity, _game, _world, _movement, _combatCatalog);
-            bridge.WriteAbilityLoadout(_settings.StartingAbilities);
-            bridge.WriteBody(CreateBody());
-            bridge.WriteAppearance(appearance);
-            instance.GetComponent<EntityReplicator>().TrackServerEntity(entity);
-            _objects.Register(networkId, instance.transform, bridge);
-            _network.ServerManager.Spawn(instance, connection);
+            _spawner.Spawn<PlayerNetworkBridge>(
+                entity,
+                _prefabs.Prefab,
+                connection,
+                bridge => PrepareBridge(bridge, entity, appearance)
+            );
         }
 
         public void Destroy(int clientId)
@@ -100,13 +90,15 @@ namespace _Project.Code.Server.Features.Players
             if (entity == null)
                 return;
 
-            uint networkId = entity.networkId.Value;
+            _spawner.Despawn(entity);
+        }
 
-            if (_objects.TryGet(networkId, out Transform objectTransform))
-                _network.ServerManager.Despawn(objectTransform.gameObject);
-
-            _objects.Unregister(networkId);
-            entity.Destroy();
+        private void PrepareBridge(PlayerNetworkBridge bridge, GameEntity entity, AppearanceSet appearance)
+        {
+            bridge.LinkEntity(entity, _game, _world, _movement, _combatCatalog);
+            bridge.WriteAbilityLoadout(_settings.StartingAbilities);
+            bridge.WriteBody(CreateBody());
+            bridge.WriteAppearance(appearance);
         }
 
         private MovementBody CreateBody()

@@ -42,7 +42,7 @@ M1–M7 приняты. M7 закрыта пользователем 2026-10-08;
 | Server | Features, Net, World, авторитет и хранение; → Shared |
 | EntryPoint | инсталлеры, GameplayBootstrap, сетевые часы и запуск; → Shared + Client + Server |
 | Editor | инструменты, → проектные сборки; только Editor |
-| Tests | edit-mode, → Shared + Client + Editor |
+| Tests | edit-mode, → Shared + Client + Server + Editor |
 
 Фича — папка Features/<Name> с данными, системами и составом. Клиентская половина — одноимённая папка Client/Features/<Name>; компоненты остаются в Shared. Фичу обязательно добавить в GameplayBootstrap. Остальная раскладка и ресурсы — [project-setup.md](.codex/rules/project-setup.md).
 

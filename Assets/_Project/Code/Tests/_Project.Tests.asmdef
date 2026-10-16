@@ -4,6 +4,7 @@
     "references": [
         "_Project.Shared",
         "_Project.Client",
+        "_Project.Server",
         "_Project.Editor",
         "_Project.TestSupport",
         "UniTask",
