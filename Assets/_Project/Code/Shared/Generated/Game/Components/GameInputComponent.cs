@@ -11,14 +11,14 @@ public partial class GameEntity {
     public _Project.Code.Shared.EntitasCore.Common.InputComponent input { get { return (_Project.Code.Shared.EntitasCore.Common.InputComponent)GetComponent(GameComponentsLookup.Input); } }
     public bool hasInput { get { return HasComponent(GameComponentsLookup.Input); } }
 
-    public void AddInput(_Project.Code.Shared.Net.InputCommand newValue) {
+    public void AddInput(_Project.Code.Shared.Net.Input.InputCommand newValue) {
         var index = GameComponentsLookup.Input;
         var component = (_Project.Code.Shared.EntitasCore.Common.InputComponent)CreateComponent(index, typeof(_Project.Code.Shared.EntitasCore.Common.InputComponent));
         component.Value = newValue;
         AddComponent(index, component);
     }
 
-    public void ReplaceInput(_Project.Code.Shared.Net.InputCommand newValue) {
+    public void ReplaceInput(_Project.Code.Shared.Net.Input.InputCommand newValue) {
         var index = GameComponentsLookup.Input;
         var component = (_Project.Code.Shared.EntitasCore.Common.InputComponent)CreateComponent(index, typeof(_Project.Code.Shared.EntitasCore.Common.InputComponent));
         component.Value = newValue;

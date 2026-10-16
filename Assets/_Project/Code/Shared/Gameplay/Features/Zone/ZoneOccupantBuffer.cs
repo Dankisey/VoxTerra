@@ -1,5 +1,6 @@
 using System;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Targeting;
 
 namespace _Project.Code.Shared.Gameplay.Features.Zone
 {

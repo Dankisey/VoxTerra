@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Net.Messages;
 using Entitas;
-using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Server.Net.Systems
 {

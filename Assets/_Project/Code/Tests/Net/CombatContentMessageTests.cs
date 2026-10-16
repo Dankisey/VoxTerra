@@ -1,6 +1,8 @@
 using System;
-using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Effects;
+using _Project.Code.Shared.Net.Messages;
 using _Project.Code.Tests.Combat.Defaults;
 using FishNet.Serializing;
 using NUnit.Framework;

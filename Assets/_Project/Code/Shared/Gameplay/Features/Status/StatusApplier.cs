@@ -1,5 +1,6 @@
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Gameplay.Features.Health;
-using _Project.Code.Shared.Combat;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Status

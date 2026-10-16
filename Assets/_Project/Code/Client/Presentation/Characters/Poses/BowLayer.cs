@@ -1,5 +1,10 @@
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;

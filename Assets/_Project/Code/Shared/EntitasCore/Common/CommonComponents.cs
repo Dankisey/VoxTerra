@@ -1,5 +1,5 @@
 using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Input;
 using Entitas;
 using Entitas.CodeGeneration.Attributes;
 using Unity.Mathematics;
@@ -48,41 +48,10 @@ namespace _Project.Code.Shared.EntitasCore.Common
         public float Value;
     }
 
-    /// <summary>Метры в секунду.</summary>
-    [Game, Replicated]
-    public sealed class VelocityComponent : IComponent
-    {
-        public float3 Value;
-    }
-
-    /// <summary>Желаемое направление движения в плоскости XZ, длина не больше единицы.</summary>
-    [Game]
-    public sealed class DirectionComponent : IComponent
-    {
-        public float3 Value;
-    }
-
-    [Game]
-    public sealed class JumpSpeedComponent : IComponent
-    {
-        public float Value;
-    }
-
     [Game]
     public sealed class InputComponent : IComponent
     {
         public InputCommand Value;
-    }
-
-    [Game, Replicated]
-    public sealed class GroundedComponent : IComponent
-    {
-    }
-
-    /// <summary>Снимается после попытки исполнения.</summary>
-    [Game]
-    public sealed class JumpSelfRequestComponent : IComponent
-    {
     }
 
     [Game, Replicated]

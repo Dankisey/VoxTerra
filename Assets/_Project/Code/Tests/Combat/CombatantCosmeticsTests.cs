@@ -1,5 +1,8 @@
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Client.Presentation.Combat.Combatants;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Health.Systems;

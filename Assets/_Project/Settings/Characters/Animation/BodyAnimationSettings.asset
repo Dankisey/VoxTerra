@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 786132cc63804d8e941e9b4c8ac76f69, type: 3}
   m_Name: BodyAnimationSettings
-  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.BodyAnimationSettings
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.Locomotion.BodyAnimationSettings
   _breathSeconds: 4
   _breathHeight: 0.014
   _breathHandLiftShare: 0.05

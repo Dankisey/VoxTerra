@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Hitboxes;
 using NUnit.Framework;
 using Unity.Mathematics;
 

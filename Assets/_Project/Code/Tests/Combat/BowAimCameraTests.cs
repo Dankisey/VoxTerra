@@ -1,5 +1,6 @@
 using _Project.Code.Client.Presentation.Camera;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Aiming;
 using NUnit.Framework;
 using Unity.Mathematics;
 

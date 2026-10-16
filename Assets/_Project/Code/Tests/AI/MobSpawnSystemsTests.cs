@@ -354,7 +354,7 @@ namespace _Project.Code.Tests.AI
                 player.ReplacePosition(Feet(column.x, column.y - 30f));
                 scene.Step(10u);
                 Assert.That(scene.Game.GetEntityWithMobSpawnKey(key), Is.Null);
-                _Project.Code.Shared.Net.InputCommand command = player.input.Value;
+                _Project.Code.Shared.Net.Input.InputCommand command = player.input.Value;
                 command.Yaw = math.PI;
                 player.ReplaceInput(command);
                 scene.Step(11u);

@@ -1,4 +1,5 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
+
 namespace _Project.Code.Tests.Combat.Defaults
 {
     /// <summary>Стартовые значения статов боевого каталога.</summary>

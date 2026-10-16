@@ -1,6 +1,9 @@
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Poses;
-using _Project.Code.Editor.Poses;
+using _Project.Code.Editor.Poses.Editing;
+using _Project.Code.Editor.Poses.Plays;
+using _Project.Code.Editor.Poses.Preview;
+using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using NUnit.Framework;

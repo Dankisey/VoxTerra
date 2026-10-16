@@ -1,4 +1,5 @@
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Characters.Poses

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Reflection;
-using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Poses;
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Client.Presentation.Combat.Stagger;
 using _Project.Code.Client.Presentation.Creatures.Poses;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;

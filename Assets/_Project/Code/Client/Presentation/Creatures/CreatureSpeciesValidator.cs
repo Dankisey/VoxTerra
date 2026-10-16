@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Client.Presentation.Creatures

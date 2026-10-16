@@ -1,4 +1,5 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 

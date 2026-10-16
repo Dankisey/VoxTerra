@@ -1,4 +1,9 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
+using _Project.Code.Shared.Combat.Targeting;
+
 namespace _Project.Code.Tests.Combat.Defaults
 {
     /// <summary>Рецепты способностей, их снарядов и зон.</summary>

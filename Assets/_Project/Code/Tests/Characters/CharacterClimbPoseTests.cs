@@ -1,4 +1,6 @@
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Climb;
+using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;

@@ -1,4 +1,4 @@
-﻿using _Project.Code.Shared.Combat;
+﻿using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 
 namespace _Project.Code.Client.UI.CombatDebug

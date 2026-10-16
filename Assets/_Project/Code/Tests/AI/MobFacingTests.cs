@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using _Project.Code.Editor.Mobs;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.AI.Activities;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
 using NUnit.Framework;
 using Unity.Mathematics;
 

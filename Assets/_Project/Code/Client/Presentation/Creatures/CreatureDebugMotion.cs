@@ -1,4 +1,4 @@
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 

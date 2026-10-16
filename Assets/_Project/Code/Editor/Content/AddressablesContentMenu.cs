@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.EntryPoint.Content;
 using FishNet.Managing.Server;
 using UnityEditor;

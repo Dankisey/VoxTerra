@@ -1,5 +1,7 @@
 using System.Collections.Generic;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Health.Systems;
 using _Project.Code.Shared.Gameplay.Features.Zone.Systems;

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Gameplay.Features.Spawn;
+using _Project.Code.Shared.Combat.Aiming;
 using _Project.Code.Shared.Gameplay.Features.Movement;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Gameplay.Features.Spawn;
+using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
 using Unity.Mathematics;
 

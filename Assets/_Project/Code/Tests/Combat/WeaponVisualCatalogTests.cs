@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using System.Reflection;
-using _Project.Code.Client.Presentation.Characters;
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;

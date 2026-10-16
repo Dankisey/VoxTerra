@@ -1,7 +1,8 @@
 using System;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Gameplay.Features.Movement;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
 using FishNet.Object;

@@ -2,7 +2,7 @@
 using System;
 using _Project.Code.Client.Features.Input;
 using _Project.Code.Client.Net;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
 using _Project.Code.Shared.World.Chunks;
 using FishNet.Managing;
 using Unity.Mathematics;

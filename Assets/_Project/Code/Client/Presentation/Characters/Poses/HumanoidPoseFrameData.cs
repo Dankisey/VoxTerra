@@ -1,3 +1,6 @@
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Rig;
+
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     /// <summary>Данные человеческой позы внутри общего кадра; существам без неё не требуются.</summary>

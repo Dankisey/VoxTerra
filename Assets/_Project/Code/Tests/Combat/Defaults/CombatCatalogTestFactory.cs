@@ -1,4 +1,5 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Content;
 using UnityEditor;
 
 namespace _Project.Code.Tests.Combat.Defaults

@@ -1,5 +1,5 @@
 using _Project.Code.Shared.AI;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 
 namespace _Project.Code.Shared.Gameplay.Features.Health

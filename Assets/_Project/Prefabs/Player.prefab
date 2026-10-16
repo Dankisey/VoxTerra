@@ -153,7 +153,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0ed78f527fa07c84b810f88992b2bcf8, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Net.PlayerNetworkBridge
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Net.Bridges.PlayerNetworkBridge
   _componentIndexCache: 1
   _addedNetworkObject: {fileID: 6670053185741921189}
   _networkObjectCache: {fileID: 6670053185741921189}
@@ -168,7 +168,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8c6205aaa8c1d141ae273b000cbd266, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Net.EntityReplicator
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Net.Replication.EntityReplicator
   _componentIndexCache: 2
   _addedNetworkObject: {fileID: 6670053185741921189}
   _networkObjectCache: {fileID: 6670053185741921189}
@@ -216,7 +216,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3e37b24138ba97645828c8a9c120a8ce, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.CreatureRigView
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.Rig.CreatureRigView
   _rig: {fileID: 0}
 --- !u!1001 &7604786873078034655
 PrefabInstance:

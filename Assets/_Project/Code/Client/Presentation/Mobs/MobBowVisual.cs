@@ -1,5 +1,5 @@
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Client.Presentation.Combat.Weapons;
+using _Project.Code.Shared.Combat.Definitions;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Mobs

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Characters;
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Characters.Humanoids;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using UnityEngine;

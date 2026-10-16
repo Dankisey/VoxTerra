@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
 using Unity.Mathematics;
 

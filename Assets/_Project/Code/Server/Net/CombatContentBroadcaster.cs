@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Validation;
+using _Project.Code.Shared.Net.Messages;
 using FishNet.Connection;
 using FishNet.Managing;
 using Zenject;

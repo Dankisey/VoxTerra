@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Combatants;
 using NUnit.Framework;
 using UnityEngine;
 

@@ -1,4 +1,6 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
 using Unity.Mathematics;
 

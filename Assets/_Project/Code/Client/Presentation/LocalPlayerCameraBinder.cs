@@ -1,9 +1,9 @@
-using _Project.Code.Client.Net;
 using _Project.Code.Client.Features.Input;
+using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation.Camera;
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
 using FishNet.Managing;
 using Zenject;
 

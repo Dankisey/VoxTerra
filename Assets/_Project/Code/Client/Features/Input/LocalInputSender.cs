@@ -1,6 +1,7 @@
 using System;
 using _Project.Code.Client.Net;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Shared.Net.Input;
 using FishNet.Managing;
 using Zenject;
 

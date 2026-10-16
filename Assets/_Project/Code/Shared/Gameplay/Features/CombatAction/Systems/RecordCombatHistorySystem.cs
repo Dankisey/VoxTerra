@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Hitboxes;
 using Entitas;
-using _Project.Code.Shared.Combat;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 {

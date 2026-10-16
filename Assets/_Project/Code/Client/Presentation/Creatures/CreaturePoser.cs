@@ -1,5 +1,5 @@
-using _Project.Code.Client.Presentation.Characters;
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Characters.Poses;
+using _Project.Code.Client.Presentation.Combat.Stagger;
 using _Project.Code.Shared.World;
 using UnityEngine;
 

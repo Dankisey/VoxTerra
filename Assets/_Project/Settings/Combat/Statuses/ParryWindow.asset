@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 82d89d606e9c461d841c9e01b572608c, type: 3}
   m_Name: ParryWindow
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.StatusDefinition
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.StatusDefinition
   _id: 7
   _durationTicks: 30
   _maxStacks: 1
@@ -27,6 +27,6 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 7081369620390608973
-      type: {class: ParryWindowLastingEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: ParryWindowLastingEffectData, ns: _Project.Code.Shared.Combat.LastingEffects, asm: _Project.Shared}
       data:
         _reply: {fileID: 11400000, guid: 27fb8a87945ae1c4ca9e24d478eb34e2, type: 2}

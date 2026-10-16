@@ -1,9 +1,11 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.Dodge.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Status.Systems;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Input;
 using _Project.Code.Tests.Combat.Defaults;
 using Entitas;
 using NUnit.Framework;

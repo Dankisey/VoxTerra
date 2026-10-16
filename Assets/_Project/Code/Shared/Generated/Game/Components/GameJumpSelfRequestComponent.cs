@@ -8,7 +8,7 @@
 //------------------------------------------------------------------------------
 public partial class GameEntity {
 
-    static readonly _Project.Code.Shared.EntitasCore.Common.JumpSelfRequestComponent jumpSelfRequestComponent = new _Project.Code.Shared.EntitasCore.Common.JumpSelfRequestComponent();
+    static readonly _Project.Code.Shared.Gameplay.Features.Movement.JumpSelfRequestComponent jumpSelfRequestComponent = new _Project.Code.Shared.Gameplay.Features.Movement.JumpSelfRequestComponent();
 
     public bool isJumpSelfRequest {
         get { return HasComponent(GameComponentsLookup.JumpSelfRequest); }

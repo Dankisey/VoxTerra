@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9461a7fd88ed41789632c3170e9d9b30, type: 3}
   m_Name: TrapDart
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.ProjectileDefinition
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.ProjectileDefinition
   _id: 3
   _speed: 20
   _gravity: -4
@@ -33,6 +33,6 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 7081369620390608981
-      type: {class: SpawnZoneCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: SpawnZoneCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
       data:
         _zone: {fileID: 11400000, guid: 23e96f896b69bc34c8df6e45738c9b36, type: 2}

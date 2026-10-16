@@ -1,8 +1,9 @@
 using _Project.Code.Client.UI.CombatDebug;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
 
 namespace _Project.Code.Tests.Combat

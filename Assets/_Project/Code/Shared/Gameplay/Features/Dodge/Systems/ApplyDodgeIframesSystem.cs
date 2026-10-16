@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Status;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Input;
 using Entitas;
 
 namespace _Project.Code.Shared.Gameplay.Features.Dodge.Systems

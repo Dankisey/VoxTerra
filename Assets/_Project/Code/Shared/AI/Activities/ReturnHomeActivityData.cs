@@ -1,5 +1,5 @@
 using System;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Inspector;
 using UnityEngine;
 

@@ -1,5 +1,5 @@
 using System;
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
 using Unity.Mathematics;
 using UnityEngine;
 

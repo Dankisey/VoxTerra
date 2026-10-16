@@ -1,4 +1,4 @@
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Actions;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Creatures

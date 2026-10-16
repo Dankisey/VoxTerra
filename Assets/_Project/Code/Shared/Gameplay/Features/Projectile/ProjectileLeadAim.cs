@@ -1,4 +1,6 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.World;

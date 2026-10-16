@@ -1,5 +1,5 @@
 using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Input;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems

@@ -1,5 +1,6 @@
 using _Project.Code.Shared.AI;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.Navigation;
 using Unity.Mathematics;
 using UnityEngine;

@@ -1,12 +1,12 @@
 using _Project.Code.EntryPoint.Content;
 using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.Navigation;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Launch;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;

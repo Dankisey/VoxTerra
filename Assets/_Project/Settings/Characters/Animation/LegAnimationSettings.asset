@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 35269de9a0dd438e9f013e6e5faf7bd5, type: 3}
   m_Name: LegAnimationSettings
-  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.LegAnimationSettings
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.Locomotion.LegAnimationSettings
   _stanceHalfWidth: 0.237
   _minFootSeparation: 0.4504
   _maxFootSideways: 0.7704

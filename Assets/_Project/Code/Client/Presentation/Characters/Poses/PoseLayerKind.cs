@@ -1,3 +1,5 @@
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+
 namespace _Project.Code.Client.Presentation.Characters.Poses
 {
     /// <summary>Общие виды слоёв; каждый владелец задаёт порядок нужных ему слоёв.</summary>

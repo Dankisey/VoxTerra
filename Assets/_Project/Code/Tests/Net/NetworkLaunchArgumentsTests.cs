@@ -1,5 +1,5 @@
 using System;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Launch;
 using NUnit.Framework;
 
 namespace _Project.Code.Tests.Net

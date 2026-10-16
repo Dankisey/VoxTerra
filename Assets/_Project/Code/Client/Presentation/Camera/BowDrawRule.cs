@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
 
 namespace _Project.Code.Client.Presentation.Camera
 {

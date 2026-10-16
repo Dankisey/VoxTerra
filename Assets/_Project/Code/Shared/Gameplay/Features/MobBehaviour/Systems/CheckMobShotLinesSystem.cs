@@ -1,4 +1,5 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Health;

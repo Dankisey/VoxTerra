@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Net;
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Actions;
+using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Creatures;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
 using FishNet.Object;

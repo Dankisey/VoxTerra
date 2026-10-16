@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
-using Entitas;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
-using _Project.Code.Shared.Net;
+using Entitas;
+using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Server.Net.Systems
 {

@@ -1,11 +1,13 @@
 using _Project.Code.Client.Presentation.Camera;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Actions;
+using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Server.Features.Players;
 using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Navigation;

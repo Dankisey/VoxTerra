@@ -152,7 +152,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ba8b59b11aba21b468948acc79834258, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Net.MobNetworkBridge
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Net.Bridges.MobNetworkBridge
   _componentIndexCache: 1
   _addedNetworkObject: {fileID: 4720273228471268542}
   _networkObjectCache: {fileID: 4720273228471268542}
@@ -167,7 +167,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8c6205aaa8c1d141ae273b000cbd266, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Net.EntityReplicator
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Net.Replication.EntityReplicator
   _componentIndexCache: 2
   _addedNetworkObject: {fileID: 4720273228471268542}
   _networkObjectCache: {fileID: 4720273228471268542}

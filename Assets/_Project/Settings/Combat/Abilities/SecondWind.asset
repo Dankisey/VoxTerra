@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b6e39530ce9040d59aec0923d774c6c9, type: 3}
   m_Name: SecondWind
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.AbilityDefinition
   _id: 4
   _windupTicks: 7
   _activeTicks: 1
@@ -40,20 +40,20 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 7081369620390608996
-      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat.InputRules, asm: _Project.Shared}
       data: 
     - rid: 7081369620390608997
-      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
       data:
         _phase: 2
         _delayTicks: 0
     - rid: 7081369620390608998
-      type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
       data: 
     - rid: 7081369620390608999
-      type: {class: HealCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: HealCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
       data:
         _amount: 35
     - rid: 7081369620390609000
-      type: {class: CleanseCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: CleanseCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
       data: 

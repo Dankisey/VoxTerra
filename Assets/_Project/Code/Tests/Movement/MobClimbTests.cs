@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.AI;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;

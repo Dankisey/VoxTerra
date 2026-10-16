@@ -11,7 +11,7 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Health.DamageRequestComponent damageRequest { get { return (_Project.Code.Shared.Gameplay.Features.Health.DamageRequestComponent)GetComponent(GameComponentsLookup.DamageRequest); } }
     public bool hasDamageRequest { get { return HasComponent(GameComponentsLookup.DamageRequest); } }
 
-    public void AddDamageRequest(uint newTargetNetworkId, uint newSourceNetworkId, float newAmount, _Project.Code.Shared.Combat.CombatSourceKind newSourceKind, ushort newDefinitionId, ushort newEffectId, ushort newDamageTypeId, uint newOriginalTick, uint newEffectBatchId, bool newIsIndirect) {
+    public void AddDamageRequest(uint newTargetNetworkId, uint newSourceNetworkId, float newAmount, _Project.Code.Shared.Combat.Effects.CombatSourceKind newSourceKind, ushort newDefinitionId, ushort newEffectId, ushort newDamageTypeId, uint newOriginalTick, uint newEffectBatchId, bool newIsIndirect) {
         var index = GameComponentsLookup.DamageRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.DamageRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.DamageRequestComponent));
         component.TargetNetworkId = newTargetNetworkId;
@@ -27,7 +27,7 @@ public partial class GameEntity {
         AddComponent(index, component);
     }
 
-    public void ReplaceDamageRequest(uint newTargetNetworkId, uint newSourceNetworkId, float newAmount, _Project.Code.Shared.Combat.CombatSourceKind newSourceKind, ushort newDefinitionId, ushort newEffectId, ushort newDamageTypeId, uint newOriginalTick, uint newEffectBatchId, bool newIsIndirect) {
+    public void ReplaceDamageRequest(uint newTargetNetworkId, uint newSourceNetworkId, float newAmount, _Project.Code.Shared.Combat.Effects.CombatSourceKind newSourceKind, ushort newDefinitionId, ushort newEffectId, ushort newDamageTypeId, uint newOriginalTick, uint newEffectBatchId, bool newIsIndirect) {
         var index = GameComponentsLookup.DamageRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.Health.DamageRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Health.DamageRequestComponent));
         component.TargetNetworkId = newTargetNetworkId;

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using System.Reflection;
+using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Creatures;
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Editor.Poses;
+using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using NUnit.Framework;

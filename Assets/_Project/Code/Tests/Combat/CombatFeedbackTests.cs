@@ -1,6 +1,7 @@
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
+using _Project.Code.Client.Presentation.Combat.Actions;
+using _Project.Code.Client.Presentation.Combat.Feedback;
+using _Project.Code.Shared.Combat.Effects;
+using _Project.Code.Shared.Net.Messages;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;

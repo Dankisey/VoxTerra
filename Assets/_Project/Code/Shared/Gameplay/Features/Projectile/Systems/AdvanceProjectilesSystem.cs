@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using Entitas;
-using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.World;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile.Systems

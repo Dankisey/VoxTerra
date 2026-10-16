@@ -1,8 +1,12 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Shared.Net.Input;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;

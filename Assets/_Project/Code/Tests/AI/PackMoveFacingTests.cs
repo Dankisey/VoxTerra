@@ -1,7 +1,8 @@
 using _Project.Code.Editor.Mobs;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;

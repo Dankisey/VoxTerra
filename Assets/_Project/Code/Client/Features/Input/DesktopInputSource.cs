@@ -1,7 +1,7 @@
-using _Project.Code.Shared.Net;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.Presentation.Camera;
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Combatants;
+using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;

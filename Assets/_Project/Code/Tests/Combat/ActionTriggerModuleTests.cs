@@ -1,8 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
+using _Project.Code.Shared.Combat.InputRules;
+using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Combat.Validation;
 using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using UnityEngine;

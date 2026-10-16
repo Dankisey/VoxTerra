@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
-using _Project.Code.Client.Presentation.Characters;
-using _Project.Code.Editor.Poses;
+using _Project.Code.Client.Presentation.Characters.Glide;
+using _Project.Code.Editor.Poses.Preview;
 using UnityEngine;
 
 namespace _Project.Code.Tests.Characters

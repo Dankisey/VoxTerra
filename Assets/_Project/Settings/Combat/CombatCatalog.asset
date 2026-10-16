@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2d71879f685ca94479b050b56d6cfb3b, type: 3}
   m_Name: CombatCatalog
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.CombatCatalog
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Content.CombatCatalog
   _aim:
     MinZoom: 2
     MaxZoom: 6

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Server.Net;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Health;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Shared.Net.Messages;
 using FishNet.Connection;
 using FishNet.Managing;
 using FishNet.Transporting;

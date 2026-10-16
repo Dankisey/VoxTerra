@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using _Project.Code.Editor.Combat;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.LastingEffects;
+using _Project.Code.Shared.Combat.Validation;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;

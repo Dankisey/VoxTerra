@@ -8,19 +8,19 @@
 //------------------------------------------------------------------------------
 public partial class GameEntity {
 
-    public _Project.Code.Shared.EntitasCore.Common.JumpSpeedComponent jumpSpeed { get { return (_Project.Code.Shared.EntitasCore.Common.JumpSpeedComponent)GetComponent(GameComponentsLookup.JumpSpeed); } }
+    public _Project.Code.Shared.Gameplay.Features.Movement.JumpSpeedComponent jumpSpeed { get { return (_Project.Code.Shared.Gameplay.Features.Movement.JumpSpeedComponent)GetComponent(GameComponentsLookup.JumpSpeed); } }
     public bool hasJumpSpeed { get { return HasComponent(GameComponentsLookup.JumpSpeed); } }
 
     public void AddJumpSpeed(float newValue) {
         var index = GameComponentsLookup.JumpSpeed;
-        var component = (_Project.Code.Shared.EntitasCore.Common.JumpSpeedComponent)CreateComponent(index, typeof(_Project.Code.Shared.EntitasCore.Common.JumpSpeedComponent));
+        var component = (_Project.Code.Shared.Gameplay.Features.Movement.JumpSpeedComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Movement.JumpSpeedComponent));
         component.Value = newValue;
         AddComponent(index, component);
     }
 
     public void ReplaceJumpSpeed(float newValue) {
         var index = GameComponentsLookup.JumpSpeed;
-        var component = (_Project.Code.Shared.EntitasCore.Common.JumpSpeedComponent)CreateComponent(index, typeof(_Project.Code.Shared.EntitasCore.Common.JumpSpeedComponent));
+        var component = (_Project.Code.Shared.Gameplay.Features.Movement.JumpSpeedComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Movement.JumpSpeedComponent));
         component.Value = newValue;
         ReplaceComponent(index, component);
     }

@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Characters.Poses;
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Editor.Poses;
+using _Project.Code.Client.Presentation.Combat.Stagger;
+using _Project.Code.Editor.Poses.Plays;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;

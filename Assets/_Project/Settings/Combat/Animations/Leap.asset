@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ea50229e1dce4fed82005aca4dc545eb, type: 3}
   m_Name: Leap
-  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.StrikeAnimation
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.Actions.StrikeAnimation
   _track: {fileID: 11400000, guid: 366f71314cd8f8f469918d568b178519, type: 2}
   _drawsFromSheath: 0
   _isTwoHandedGrip: 0

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Randomness;

@@ -1,0 +1,71 @@
+using _Project.Code.Shared.World.Generation;
+using FishNet.Serializing;
+
+namespace _Project.Code.Shared.Net.Messages
+{
+    /// <remarks>
+    /// Поля рельефа пишутся по одному, а не блоком памяти: порядок и состав обязаны быть видны глазами.
+    /// Новое поле <see cref="TerrainParams"/> без записи здесь даст клиенту ноль и молча другой мир.
+    /// </remarks>
+    public static class WorldSeedMessageSerializer
+    {
+        public static void WriteWorldSeedMessage(this Writer writer, WorldSeedMessage value)
+        {
+            writer.WriteInt32(value.Seed);
+            writer.WriteInt32(value.GeneratorVersion);
+            writer.WriteTerrainParams(value.Terrain);
+        }
+
+        public static WorldSeedMessage ReadWorldSeedMessage(this Reader reader)
+        {
+            int seed = reader.ReadInt32();
+            int generatorVersion = reader.ReadInt32();
+            TerrainParams terrain = reader.ReadTerrainParams();
+
+            return new WorldSeedMessage(seed, generatorVersion, terrain);
+        }
+
+        public static void WriteTerrainParams(this Writer writer, TerrainParams value)
+        {
+            writer.WriteInt32(value.SeaLevel);
+            writer.WriteInt32(value.BaseHeight);
+            writer.WriteInt32(value.Amplitude);
+            writer.WriteInt32(value.BedrockHeight);
+            writer.WriteInt32(value.SoilDepth);
+            writer.WriteInt32(value.Octaves);
+            writer.WriteSingle(value.Lacunarity);
+            writer.WriteSingle(value.Gain);
+            writer.WriteSingle(value.TerrainScale);
+            writer.WriteInt32(value.CaveOctaves);
+            writer.WriteSingle(value.CaveScale);
+            writer.WriteSingle(value.CaveVerticalSquash);
+            writer.WriteSingle(value.CaveThreshold);
+            writer.WriteInt32(value.CaveMinY);
+            writer.WriteInt32(value.CaveSurfaceMargin);
+            writer.WriteInt32(value.TestCourse);
+        }
+
+        public static TerrainParams ReadTerrainParams(this Reader reader)
+        {
+            return new TerrainParams
+            {
+                SeaLevel = reader.ReadInt32(),
+                BaseHeight = reader.ReadInt32(),
+                Amplitude = reader.ReadInt32(),
+                BedrockHeight = reader.ReadInt32(),
+                SoilDepth = reader.ReadInt32(),
+                Octaves = reader.ReadInt32(),
+                Lacunarity = reader.ReadSingle(),
+                Gain = reader.ReadSingle(),
+                TerrainScale = reader.ReadSingle(),
+                CaveOctaves = reader.ReadInt32(),
+                CaveScale = reader.ReadSingle(),
+                CaveVerticalSquash = reader.ReadSingle(),
+                CaveThreshold = reader.ReadSingle(),
+                CaveMinY = reader.ReadInt32(),
+                CaveSurfaceMargin = reader.ReadInt32(),
+                TestCourse = reader.ReadInt32()
+            };
+        }
+    }
+}

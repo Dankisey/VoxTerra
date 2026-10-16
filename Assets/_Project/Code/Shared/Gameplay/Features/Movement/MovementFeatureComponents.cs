@@ -5,6 +5,26 @@ using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement
 {
+    /// <summary>Метры в секунду.</summary>
+    [Game, Replicated]
+    public sealed class VelocityComponent : IComponent
+    {
+        public float3 Value;
+    }
+
+    /// <summary>Желаемое направление движения в плоскости XZ, длина не больше единицы.</summary>
+    [Game]
+    public sealed class DirectionComponent : IComponent
+    {
+        public float3 Value;
+    }
+
+    [Game]
+    public sealed class JumpSpeedComponent : IComponent
+    {
+        public float Value;
+    }
+
     /// <summary>Вертикальная капсула, стоящая основанием в <c>Position</c> — в ступнях.</summary>
     [Game, Replicated]
     public sealed class CapsuleShapeComponent : IComponent
@@ -48,6 +68,23 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float3 Direction;
     }
 
+    [Game, Replicated]
+    public sealed class ClimbComponent : IComponent
+    {
+        public ClimbState Value;
+    }
+
+    [Game, Replicated]
+    public sealed class GlideComponent : IComponent
+    {
+        public GlideState Value;
+    }
+
+    [Game, Replicated]
+    public sealed class GroundedComponent : IComponent
+    {
+    }
+
     /// <summary>Вид умеет плавать: в глубокой воде держится у поверхности, а не идёт по дну.</summary>
     /// <remarks>У мобов, из вида; игрок плавает всегда, его шаг флага не читает.</remarks>
     [Game]
@@ -61,15 +98,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
     {
     }
 
-    [Game, Replicated]
-    public sealed class ClimbComponent : IComponent
+    /// <summary>Снимается после попытки исполнения.</summary>
+    [Game]
+    public sealed class JumpSelfRequestComponent : IComponent
     {
-        public ClimbState Value;
-    }
-
-    [Game, Replicated]
-    public sealed class GlideComponent : IComponent
-    {
-        public GlideState Value;
     }
 }

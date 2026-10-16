@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
 using UnityEditor;
 
 namespace _Project.Code.Editor.Combat

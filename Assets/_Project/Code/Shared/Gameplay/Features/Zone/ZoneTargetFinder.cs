@@ -1,5 +1,6 @@
 using System.Collections.Generic;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.World;
 using Entitas;
 using Unity.Mathematics;

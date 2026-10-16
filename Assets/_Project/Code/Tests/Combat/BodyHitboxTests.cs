@@ -1,14 +1,15 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
+using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Infrastructure;
-using _Project.Code.Editor.Poses;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;

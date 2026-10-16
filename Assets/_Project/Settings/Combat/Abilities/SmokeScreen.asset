@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b6e39530ce9040d59aec0923d774c6c9, type: 3}
   m_Name: SmokeScreen
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.AbilityDefinition
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.AbilityDefinition
   _id: 7
   _windupTicks: 4
   _activeTicks: 1
@@ -41,27 +41,27 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 7081369620390609009
-      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat.InputRules, asm: _Project.Shared}
       data: 
     - rid: 7081369620390609010
-      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
       data:
         _phase: 2
         _delayTicks: 0
     - rid: 7081369620390609011
-      type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: SelfCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
       data: 
     - rid: 7081369620390609012
-      type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
       data:
         _status: {fileID: 11400000, guid: ae0dddb86f3474d439a364a2833b5ce4, type: 2}
         _potency: 1
     - rid: 7081369620390609013
-      type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: ApplyStatusCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
       data:
         _status: {fileID: 11400000, guid: b9abe4e970078b94fb309e3aab09e8f4, type: 2}
         _potency: 1
     - rid: 7081369620390609014
-      type: {class: SpawnZoneCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: SpawnZoneCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
       data:
         _zone: {fileID: 11400000, guid: 8c75bb7dfb5eb3e49b402a4cdd8aebd2, type: 2}

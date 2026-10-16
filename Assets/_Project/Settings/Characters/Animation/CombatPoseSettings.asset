@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 71b3bb2d163b41819c15e3d36a1cd498, type: 3}
   m_Name: CombatPoseSettings
-  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.CombatPoseSettings
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.Actions.CombatPoseSettings
   _dodgeLeanDegrees: 18
   _dodgeHandTrail: 0.1896
   _dodgeFootTrail: 0.237

@@ -1,4 +1,4 @@
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Projectiles;
 using NUnit.Framework;
 using UnityEngine;
 

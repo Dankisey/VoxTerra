@@ -1,5 +1,5 @@
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Client.Presentation.Combat.Combatants;
+using _Project.Code.Shared.Combat.Hitboxes;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;

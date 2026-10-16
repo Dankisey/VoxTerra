@@ -1,12 +1,13 @@
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Creatures;
+using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Infrastructure;
-using _Project.Code.Editor.Poses;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;

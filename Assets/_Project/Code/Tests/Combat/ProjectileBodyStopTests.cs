@@ -1,8 +1,8 @@
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Client.Presentation.Combat.Projectiles;
+using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.EntitasCore;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Messages;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;

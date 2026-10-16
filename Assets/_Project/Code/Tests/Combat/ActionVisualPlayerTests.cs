@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.Serialization;
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Editor.Poses;
+using _Project.Code.Client.Presentation.Combat.Actions;
+using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Infrastructure;
 using NUnit.Framework;
 using UnityEngine;

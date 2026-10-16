@@ -1,9 +1,10 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Dodge;
 using _Project.Code.Shared.Gameplay.Features.SimulationTick.Systems;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
 using Unity.Mathematics;
 

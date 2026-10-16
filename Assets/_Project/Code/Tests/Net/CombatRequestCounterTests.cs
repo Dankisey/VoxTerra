@@ -1,6 +1,6 @@
 using _Project.Code.Client.Features.Input;
-using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Net.Input;
 using NUnit.Framework;
 
 namespace _Project.Code.Tests.Net

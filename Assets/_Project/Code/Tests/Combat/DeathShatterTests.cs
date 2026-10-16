@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Death;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;

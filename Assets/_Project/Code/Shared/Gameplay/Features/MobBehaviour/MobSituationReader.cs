@@ -1,5 +1,5 @@
 using _Project.Code.Shared.AI;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Navigation;

@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 68d82ea378e3fa24ca7658626775be77, type: 3}
   m_Name: ActionPresentationCatalog
-  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.ActionPresentationCatalog
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Combat.Actions.ActionPresentationCatalog
   _actions:
   - _action: {fileID: 11400000, guid: b31d145d53f137142a0f5a10dfe19b61, type: 2}
     _pose: {fileID: 11400000, guid: 65e81f142dd845478ef35a03197d79ec, type: 2}

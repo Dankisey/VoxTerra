@@ -1,5 +1,5 @@
 using System;
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
 
 namespace _Project.Code.Tests.Characters

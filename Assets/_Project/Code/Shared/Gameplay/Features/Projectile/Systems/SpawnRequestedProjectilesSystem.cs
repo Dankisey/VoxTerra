@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Hitboxes;
 using Entitas;
-using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;

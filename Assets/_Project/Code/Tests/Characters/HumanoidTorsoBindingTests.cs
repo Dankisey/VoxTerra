@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Shared.Characters;
 using NUnit.Framework;
 using UnityEditor;

@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Editor.Content;
 using _Project.Code.Client.Presentation.Characters;
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
+using _Project.Code.Editor.Content;
 using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;

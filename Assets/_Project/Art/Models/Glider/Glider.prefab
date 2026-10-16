@@ -167,7 +167,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a8e6b3d0675132c4a863a4fd9f05bb37, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.GliderModel
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.Glide.GliderModel
   _leftGrip: {fileID: 4777299586889053677}
   _rightGrip: {fileID: 7153803253104373951}
 --- !u!1 &8457625763325084643

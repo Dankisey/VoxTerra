@@ -8,19 +8,19 @@
 //------------------------------------------------------------------------------
 public partial class GameEntity {
 
-    public _Project.Code.Shared.EntitasCore.Common.VelocityComponent velocity { get { return (_Project.Code.Shared.EntitasCore.Common.VelocityComponent)GetComponent(GameComponentsLookup.Velocity); } }
+    public _Project.Code.Shared.Gameplay.Features.Movement.VelocityComponent velocity { get { return (_Project.Code.Shared.Gameplay.Features.Movement.VelocityComponent)GetComponent(GameComponentsLookup.Velocity); } }
     public bool hasVelocity { get { return HasComponent(GameComponentsLookup.Velocity); } }
 
     public void AddVelocity(Unity.Mathematics.float3 newValue) {
         var index = GameComponentsLookup.Velocity;
-        var component = (_Project.Code.Shared.EntitasCore.Common.VelocityComponent)CreateComponent(index, typeof(_Project.Code.Shared.EntitasCore.Common.VelocityComponent));
+        var component = (_Project.Code.Shared.Gameplay.Features.Movement.VelocityComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Movement.VelocityComponent));
         component.Value = newValue;
         AddComponent(index, component);
     }
 
     public void ReplaceVelocity(Unity.Mathematics.float3 newValue) {
         var index = GameComponentsLookup.Velocity;
-        var component = (_Project.Code.Shared.EntitasCore.Common.VelocityComponent)CreateComponent(index, typeof(_Project.Code.Shared.EntitasCore.Common.VelocityComponent));
+        var component = (_Project.Code.Shared.Gameplay.Features.Movement.VelocityComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Movement.VelocityComponent));
         component.Value = newValue;
         ReplaceComponent(index, component);
     }

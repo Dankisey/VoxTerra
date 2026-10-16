@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Replication;
 using FishNet.Object;
 using UnityEditor;
 using UnityEngine;

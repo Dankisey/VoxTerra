@@ -1,4 +1,4 @@
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Climb;
 using NUnit.Framework;
 using Unity.Mathematics;
 

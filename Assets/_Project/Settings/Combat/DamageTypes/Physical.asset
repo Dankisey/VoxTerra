@@ -11,5 +11,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 380aa1468f6544c484be8a7ee3ee1bf6, type: 3}
   m_Name: Physical
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.DamageTypeDefinition
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.DamageTypeDefinition
   _id: 1

@@ -8,19 +8,19 @@
 //------------------------------------------------------------------------------
 public partial class GameEntity {
 
-    public _Project.Code.Shared.EntitasCore.Common.DirectionComponent direction { get { return (_Project.Code.Shared.EntitasCore.Common.DirectionComponent)GetComponent(GameComponentsLookup.Direction); } }
+    public _Project.Code.Shared.Gameplay.Features.Movement.DirectionComponent direction { get { return (_Project.Code.Shared.Gameplay.Features.Movement.DirectionComponent)GetComponent(GameComponentsLookup.Direction); } }
     public bool hasDirection { get { return HasComponent(GameComponentsLookup.Direction); } }
 
     public void AddDirection(Unity.Mathematics.float3 newValue) {
         var index = GameComponentsLookup.Direction;
-        var component = (_Project.Code.Shared.EntitasCore.Common.DirectionComponent)CreateComponent(index, typeof(_Project.Code.Shared.EntitasCore.Common.DirectionComponent));
+        var component = (_Project.Code.Shared.Gameplay.Features.Movement.DirectionComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Movement.DirectionComponent));
         component.Value = newValue;
         AddComponent(index, component);
     }
 
     public void ReplaceDirection(Unity.Mathematics.float3 newValue) {
         var index = GameComponentsLookup.Direction;
-        var component = (_Project.Code.Shared.EntitasCore.Common.DirectionComponent)CreateComponent(index, typeof(_Project.Code.Shared.EntitasCore.Common.DirectionComponent));
+        var component = (_Project.Code.Shared.Gameplay.Features.Movement.DirectionComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Movement.DirectionComponent));
         component.Value = newValue;
         ReplaceComponent(index, component);
     }

@@ -1,5 +1,5 @@
 using _Project.Code.Server.Net;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
 using FishNet.Managing;
 using FishNet.Object;
 

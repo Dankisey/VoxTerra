@@ -11,14 +11,14 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.CombatAction.BodyHitboxComponent bodyHitbox { get { return (_Project.Code.Shared.Gameplay.Features.CombatAction.BodyHitboxComponent)GetComponent(GameComponentsLookup.BodyHitbox); } }
     public bool hasBodyHitbox { get { return HasComponent(GameComponentsLookup.BodyHitbox); } }
 
-    public void AddBodyHitbox(_Project.Code.Shared.Combat.BodyHitbox newValue) {
+    public void AddBodyHitbox(_Project.Code.Shared.Combat.Hitboxes.BodyHitbox newValue) {
         var index = GameComponentsLookup.BodyHitbox;
         var component = (_Project.Code.Shared.Gameplay.Features.CombatAction.BodyHitboxComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.BodyHitboxComponent));
         component.Value = newValue;
         AddComponent(index, component);
     }
 
-    public void ReplaceBodyHitbox(_Project.Code.Shared.Combat.BodyHitbox newValue) {
+    public void ReplaceBodyHitbox(_Project.Code.Shared.Combat.Hitboxes.BodyHitbox newValue) {
         var index = GameComponentsLookup.BodyHitbox;
         var component = (_Project.Code.Shared.Gameplay.Features.CombatAction.BodyHitboxComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.BodyHitboxComponent));
         component.Value = newValue;

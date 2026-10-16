@@ -1,7 +1,7 @@
 using System;
 using _Project.Code.Client.Net;
 using _Project.Code.Shared.Gameplay.Features.Breath;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
 using FishNet.Managing;
 using Zenject;
 using Object = UnityEngine.Object;

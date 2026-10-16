@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.Health;

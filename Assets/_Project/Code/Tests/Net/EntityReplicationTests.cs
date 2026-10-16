@@ -1,11 +1,14 @@
 using System;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Status;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Prediction;
 using _Project.Code.Shared.Net.Replication;
-using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Combat.Defaults;
+using _Project.Code.Tests.Infrastructure;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;

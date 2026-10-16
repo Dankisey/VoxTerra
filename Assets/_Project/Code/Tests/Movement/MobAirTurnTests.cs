@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;

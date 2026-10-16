@@ -1,4 +1,8 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Shared.Combat.InputRules
 {

@@ -1,5 +1,5 @@
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Client.Presentation.Combat.Stagger;
+using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Net.Replication;
 using NUnit.Framework;

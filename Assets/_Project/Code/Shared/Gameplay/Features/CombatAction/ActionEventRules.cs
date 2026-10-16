@@ -1,4 +1,5 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Combat.Triggers;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 {

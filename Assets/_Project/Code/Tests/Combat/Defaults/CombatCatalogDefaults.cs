@@ -1,4 +1,6 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+
 namespace _Project.Code.Tests.Combat.Defaults
 {
     /// <summary>Собирает боевой каталог для тестов из тематических рецептов с едиными ID и ссылками.</summary>

@@ -11,14 +11,14 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.Stats.CombatStatsComponent combatStats { get { return (_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsComponent)GetComponent(GameComponentsLookup.CombatStats); } }
     public bool hasCombatStats { get { return HasComponent(GameComponentsLookup.CombatStats); } }
 
-    public void AddCombatStats(_Project.Code.Shared.Combat.CombatStatBuffer newValue) {
+    public void AddCombatStats(_Project.Code.Shared.Combat.Effects.CombatStatBuffer newValue) {
         var index = GameComponentsLookup.CombatStats;
         var component = (_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsComponent));
         component.Value = newValue;
         AddComponent(index, component);
     }
 
-    public void ReplaceCombatStats(_Project.Code.Shared.Combat.CombatStatBuffer newValue) {
+    public void ReplaceCombatStats(_Project.Code.Shared.Combat.Effects.CombatStatBuffer newValue) {
         var index = GameComponentsLookup.CombatStats;
         var component = (_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.Stats.CombatStatsComponent));
         component.Value = newValue;

@@ -1,4 +1,5 @@
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Shared.Net.Messages;
 using FishNet.Broadcast;
 using FishNet.Connection;
 using FishNet.Managing;

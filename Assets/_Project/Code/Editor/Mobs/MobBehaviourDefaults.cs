@@ -1,8 +1,9 @@
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.AI.Conditions;
-using _Project.Code.Shared.Combat;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Editor.Mobs
 {

@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Stagger;
 using NUnit.Framework;
 using UnityEngine;
 

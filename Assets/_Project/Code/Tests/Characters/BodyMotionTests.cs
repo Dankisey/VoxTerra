@@ -1,4 +1,7 @@
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Actions;
+using _Project.Code.Client.Presentation.Characters.Locomotion;
+using _Project.Code.Client.Presentation.Characters.Rig;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Client.Presentation.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using NUnit.Framework;
 using UnityEditor;
 

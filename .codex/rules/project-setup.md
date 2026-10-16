@@ -55,6 +55,16 @@ paths:
 
 Пользовательский код и ресурсы — Assets/_Project/. Namespace повторяет путь от Assets/, например _Project.Code.Shared.Gameplay.Features.Movement.Systems.
 
+Крупные общие папки делятся по ролям, файл кладётся в папку своей роли; код фичи остаётся в `Features/<Name>`, общей папки всех систем или компонентов нет.
+
+| Папка | Роли |
+|---|---|
+| `Shared/Combat` | `Definitions` — ассеты определений; `Content` — каталог, хэш, id, лимиты; `Validation`; `Actions` — фазы и состояние действия; `InputRules`, `Triggers`; `Effects`, `LastingEffects`; `Targeting` — выбор целей и запросы попаданий; `Aiming` — прицел и лучи; `Hitboxes` — формы тел и история |
+| `Shared/Net` | см. [net-layer.md](net-layer.md#граница-и-размещение) |
+| `Client/Presentation/Combat` | `Actions`, `Weapons`, `Feedback` (цифры, искры, предсказанный удар), `Projectiles` (с застрявшей стрелой), `Zones`, `Death`, `Stagger`, `Combatants` (тело, полоска здоровья, контур); общие каталог визуалов и меши — в корне |
+| `Client/Presentation/Characters` | `Locomotion` — шагатель и походка; `Climb`, `Glide`, `Actions`, `Humanoids`, `Rig` — сборка и кости; `Poses` — общий сборщик кадра; вью персонажа — в корне |
+| `Editor/Poses` | `Editing` — инспектор дорожки; `Preview` — окно и прогон; `Stands` — сцены стендов; `Plays` — сценарии предпросмотра |
+
 | Сборка | Ссылки |
 |---|---|
 | _Project.Shared | не видит Client и Server |

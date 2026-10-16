@@ -1,4 +1,9 @@
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Combat.Death;
+using _Project.Code.Client.Presentation.Combat.Feedback;
+using _Project.Code.Client.Presentation.Combat.Projectiles;
+using _Project.Code.Client.Presentation.Combat.Stagger;
+using _Project.Code.Client.Presentation.Combat.Zones;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat

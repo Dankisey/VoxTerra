@@ -4,7 +4,7 @@ using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Stats;
 using _Project.Code.Shared.Navigation;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Chunks;
 using _Project.Code.Shared.World.Generation;

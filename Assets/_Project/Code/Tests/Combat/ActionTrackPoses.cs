@@ -1,7 +1,8 @@
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Actions;
 using _Project.Code.Client.Presentation.Characters.Poses;
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Client.Presentation.Characters.Rig;
+using _Project.Code.Client.Presentation.Combat.Actions;
+using _Project.Code.Shared.Combat.Actions;
 using NUnit.Framework;
 using Unity.Mathematics;
 

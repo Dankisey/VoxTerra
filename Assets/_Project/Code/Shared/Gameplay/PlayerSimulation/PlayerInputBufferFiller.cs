@@ -1,6 +1,8 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.InputRules;
 using _Project.Code.Shared.Gameplay.Features.Movement;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Input;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.PlayerSimulation

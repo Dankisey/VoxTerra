@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dbd70e2d7c011264097c37e4dd67cdbb, type: 3}
   m_Name: GoblinBowShot
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.CombatActionDefinition
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.CombatActionDefinition
   _id: 302
   _windupTicks: 36
   _activeTicks: 3
@@ -33,15 +33,15 @@ MonoBehaviour:
     version: 2
     RefIds:
     - rid: 7081369620390609050
-      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat.InputRules, asm: _Project.Shared}
       data: 
     - rid: 7081369620390609051
-      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
       data:
         _phase: 2
         _delayTicks: 0
     - rid: 7081369620390609052
-      type: {class: TrackedProjectileCombatTargetingData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: TrackedProjectileCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
       data:
         _projectile: {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}
         _leadShare: 1
@@ -49,6 +49,6 @@ MonoBehaviour:
         _headAimChance: 0.5
         _aimOffsetShare: 0.7
     - rid: 7081369620390609053
-      type: {class: SpawnProjectileCombatEffectData, ns: _Project.Code.Shared.Combat, asm: _Project.Shared}
+      type: {class: SpawnProjectileCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
       data:
         _projectile: {fileID: 11400000, guid: 6d113f8ad2e06cd46abd5ced70ed958d, type: 2}

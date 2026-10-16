@@ -1,5 +1,4 @@
-using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Combat.Actions;
 using NUnit.Framework;
 using Unity.Mathematics;
 

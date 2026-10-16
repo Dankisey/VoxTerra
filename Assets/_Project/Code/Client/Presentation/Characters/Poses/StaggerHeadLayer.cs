@@ -1,4 +1,4 @@
-using _Project.Code.Client.Presentation.Combat;
+using _Project.Code.Client.Presentation.Combat.Stagger;
 using _Project.Code.Shared.Characters;
 using UnityEngine;
 

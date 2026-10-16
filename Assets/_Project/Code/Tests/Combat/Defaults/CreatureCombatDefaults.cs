@@ -1,4 +1,9 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
+using _Project.Code.Shared.Combat.Targeting;
+using _Project.Code.Shared.Combat.Triggers;
+
 namespace _Project.Code.Tests.Combat.Defaults
 {
     /// <summary>Рецепты боевых действий существ.</summary>

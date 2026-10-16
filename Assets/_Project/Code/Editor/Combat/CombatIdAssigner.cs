@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
 using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;

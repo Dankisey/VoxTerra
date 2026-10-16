@@ -1,9 +1,13 @@
 using System.Collections.Generic;
 using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Characters.Rig;
 using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
+using _Project.Code.Client.Presentation.Combat.Actions;
+using _Project.Code.Client.Presentation.Combat.Feedback;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Net.Bridges;
+using _Project.Code.Shared.Net.Messages;
 using FishNet.Connection;
 using FishNet.Managing;
 using FishNet.Managing.Client;

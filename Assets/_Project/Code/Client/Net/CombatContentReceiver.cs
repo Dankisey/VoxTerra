@@ -1,6 +1,6 @@
 using System;
-using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Net.Messages;
 using FishNet.Managing;
 using FishNet.Transporting;
 using UnityEngine;

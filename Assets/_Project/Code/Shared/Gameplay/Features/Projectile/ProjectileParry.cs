@@ -1,8 +1,11 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Aiming;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Effects;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Movement;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Input;
 using _Project.Code.Shared.World;
 using Unity.Mathematics;
 

@@ -1,5 +1,5 @@
 using System;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 
 namespace _Project.Code.Server.Features.Players

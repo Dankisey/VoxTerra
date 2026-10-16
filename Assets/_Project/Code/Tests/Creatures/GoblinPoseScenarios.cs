@@ -1,11 +1,12 @@
 using System;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Editor.Poses.Stands;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Characters;
 using Unity.Mathematics;
 using UnityEngine;
-using _Project.Code.Editor.Poses;
 
 namespace _Project.Code.Tests.Creatures
 {

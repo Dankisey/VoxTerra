@@ -1,7 +1,9 @@
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Combat;
-using _Project.Code.Shared.Combat;
-using _Project.Code.Shared.Net;
+using _Project.Code.Client.Presentation.Combat.Actions;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Net.Bridges;
 using NUnit.Framework;
 using UnityEngine;
 

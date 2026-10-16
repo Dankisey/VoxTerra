@@ -1,5 +1,5 @@
 using _Project.Code.Shared.Characters;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
 using FishNet.Serializing;
 using NUnit.Framework;
 using UnityEngine;

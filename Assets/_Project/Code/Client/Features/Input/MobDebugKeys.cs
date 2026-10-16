@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Messages;
 using FishNet.Managing;
 using UnityEngine.InputSystem;
 using Zenject;

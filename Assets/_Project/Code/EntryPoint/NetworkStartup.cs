@@ -1,5 +1,5 @@
 using System;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Launch;
 using Zenject;
 
 namespace _Project.Code.EntryPoint

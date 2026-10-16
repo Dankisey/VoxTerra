@@ -1,6 +1,6 @@
 using System;
 using _Project.Code.Editor.Content;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
 using UnityEditor;
 
 namespace _Project.Code.Editor.Combat

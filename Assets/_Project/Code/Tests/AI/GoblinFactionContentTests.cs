@@ -1,8 +1,8 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
-using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using NUnit.Framework;
 using UnityEditor;
 using Unity.Mathematics;

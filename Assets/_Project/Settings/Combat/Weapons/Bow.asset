@@ -11,6 +11,6 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 90b12d6676d8481a8be4333e3cf0fc1b, type: 3}
   m_Name: Bow
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.BowWeaponDefinition
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.BowWeaponDefinition
   _id: 2
   _shot: {fileID: 11400000, guid: 99894cd2feb9a0a4d9f02773a8c647fb, type: 2}

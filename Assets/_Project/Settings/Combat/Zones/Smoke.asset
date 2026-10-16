@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 528fb20a20ad98941bc8016e9228136e, type: 3}
   m_Name: Smoke
-  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.ZoneDefinition
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.ZoneDefinition
   _id: 2
   _radius: 2.5
   _height: 2.5

@@ -11,7 +11,7 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.CombatAction.CombatInputBufferComponent combatInputBuffer { get { return (_Project.Code.Shared.Gameplay.Features.CombatAction.CombatInputBufferComponent)GetComponent(GameComponentsLookup.CombatInputBuffer); } }
     public bool hasCombatInputBuffer { get { return HasComponent(GameComponentsLookup.CombatInputBuffer); } }
 
-    public void AddCombatInputBuffer(uint newExpiresAtTick, _Project.Code.Shared.Net.PlayerInputButtons newButtons, float newLockedYaw) {
+    public void AddCombatInputBuffer(uint newExpiresAtTick, _Project.Code.Shared.Net.Input.PlayerInputButtons newButtons, float newLockedYaw) {
         var index = GameComponentsLookup.CombatInputBuffer;
         var component = (_Project.Code.Shared.Gameplay.Features.CombatAction.CombatInputBufferComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.CombatInputBufferComponent));
         component.ExpiresAtTick = newExpiresAtTick;
@@ -20,7 +20,7 @@ public partial class GameEntity {
         AddComponent(index, component);
     }
 
-    public void ReplaceCombatInputBuffer(uint newExpiresAtTick, _Project.Code.Shared.Net.PlayerInputButtons newButtons, float newLockedYaw) {
+    public void ReplaceCombatInputBuffer(uint newExpiresAtTick, _Project.Code.Shared.Net.Input.PlayerInputButtons newButtons, float newLockedYaw) {
         var index = GameComponentsLookup.CombatInputBuffer;
         var component = (_Project.Code.Shared.Gameplay.Features.CombatAction.CombatInputBufferComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.CombatAction.CombatInputBufferComponent));
         component.ExpiresAtTick = newExpiresAtTick;

@@ -1,11 +1,12 @@
 using System;
 using _Project.Code.Client.Net;
 using _Project.Code.Client.UI.DebugOverlay;
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Hitboxes;
 using _Project.Code.Shared.Gameplay.Features.Breath;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Bridges;
 using FishNet.Managing;
 using UnityEngine;
 using UnityEngine.InputSystem;

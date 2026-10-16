@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Aiming;
 
 namespace _Project.Code.Client.Net
 {

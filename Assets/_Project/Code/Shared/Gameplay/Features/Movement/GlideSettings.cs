@@ -1,4 +1,4 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
 using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Movement

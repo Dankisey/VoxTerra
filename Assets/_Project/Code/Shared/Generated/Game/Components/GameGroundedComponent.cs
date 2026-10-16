@@ -8,7 +8,7 @@
 //------------------------------------------------------------------------------
 public partial class GameEntity {
 
-    static readonly _Project.Code.Shared.EntitasCore.Common.GroundedComponent groundedComponent = new _Project.Code.Shared.EntitasCore.Common.GroundedComponent();
+    static readonly _Project.Code.Shared.Gameplay.Features.Movement.GroundedComponent groundedComponent = new _Project.Code.Shared.Gameplay.Features.Movement.GroundedComponent();
 
     public bool isGrounded {
         get { return HasComponent(GameComponentsLookup.Grounded); }

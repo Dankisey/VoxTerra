@@ -1,7 +1,8 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Zone;
-using _Project.Code.Shared.Net;
+using _Project.Code.Shared.Net.Messages;
 
 namespace _Project.Code.Server.Net.Systems
 {

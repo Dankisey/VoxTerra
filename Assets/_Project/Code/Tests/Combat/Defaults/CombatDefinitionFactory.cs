@@ -1,4 +1,5 @@
-using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Targeting;
 using UnityEngine;
 
 namespace _Project.Code.Tests.Combat.Defaults

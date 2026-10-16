@@ -1,8 +1,8 @@
 using _Project.Code.Client.Presentation.Creatures;
+using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Infrastructure;
 using _Project.Code.Tests.Infrastructure;
-using _Project.Code.Editor.Poses;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;

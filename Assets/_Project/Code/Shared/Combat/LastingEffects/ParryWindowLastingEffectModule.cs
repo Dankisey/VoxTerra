@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Validation;
 
 namespace _Project.Code.Shared.Combat.LastingEffects
 {
