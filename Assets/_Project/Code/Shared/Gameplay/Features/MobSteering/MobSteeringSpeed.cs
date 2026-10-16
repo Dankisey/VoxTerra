@@ -8,11 +8,13 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
     {
         private const float FULL_SPEED_SHARE = 1f;
 
-        public void Apply(in MobSteeringInput input, float3 heading, float wantedShare, ref MobSteeringResult result)
+        /// <param name="maxShare">Предел доли сразу, без торможения разгоном: на крутом отрезке полёта вертикаль иначе не успеет.</param>
+        public void Apply(in MobSteeringInput input, float3 heading, float wantedShare, float maxShare, ref MobSteeringResult result)
         {
             float speedChange = input.Species.Acceleration / math.max(input.MoveSpeed, math.EPSILON) * SimulationTime.TICK_DELTA;
             bool hasHeading = math.lengthsq(heading) > math.EPSILON;
             result.SpeedShare = hasHeading ? MovedTowards(result.SpeedShare, wantedShare, speedChange) : 0f;
+            result.SpeedShare = math.min(result.SpeedShare, maxShare);
             bool hasSeparateLook = input.LooksWhileMoving && input.HasGoal;
 
             if (hasSeparateLook)

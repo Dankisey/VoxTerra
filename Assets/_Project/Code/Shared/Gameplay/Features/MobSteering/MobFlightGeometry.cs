@@ -6,7 +6,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
     /// <summary>Высота воздушной цели и свободный вертикальный ход.</summary>
     public sealed class MobFlightGeometry
     {
-        private const float FLYING_LEVEL_HEIGHT = float.PositiveInfinity;
+        private const float HEIGHT_LOOK_AHEAD = 1f;
+        private const float FULL_SPEED_SHARE = 1f;
 
         public bool IsBesideVerticalLeg(in MobSteeringInput input, PathWaypoint[] waypoints, int index, float flatDistance)
         {
@@ -53,13 +54,42 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 
         public float LevelHeightOf(in MobSteeringInput input)
         {
-            if (input.HasFlight == false)
-                return MobPathMath.GROUND_LEVEL_HEIGHT;
+            return input.HasFlight ? input.Species.FlightNavigation.LevelTolerance : MobPathMath.GROUND_LEVEL_HEIGHT;
+        }
 
-            bool usesFixedHeightPath = input.HasPath && input.Waypoints != null
-                && input.Waypoints.Length > 0 && input.Waypoints[0].Move != PathMove.Fly;
+        /// <summary>Высота наклонного отрезка пути немного впереди тела: по ней полёт меняет высоту на ходу.</summary>
+        /// <remarks>
+        /// Цель — точка впереди, а не конец отрезка: иначе вертикаль набиралась бы быстрее горизонтали, и на
+        /// пологом спуске тело ушло бы ниже проверенной прямой. Запас вперёд покрывает отставание разгона.
+        /// </remarks>
+        public float HeightAlongLeg(in MobSteeringInput input, PathWaypoint[] waypoints, int index)
+        {
+            float3 from = waypoints[index - 1].Feet;
+            float3 to = waypoints[index].Feet;
+            float3 leg = MobPathMath.Flat(to - from);
+            float length = math.length(leg);
 
-            return usesFixedHeightPath ? FLYING_LEVEL_HEIGHT : input.Species.FlightNavigation.LevelTolerance;
+            if (length <= HEIGHT_LOOK_AHEAD)
+                return to.y;
+
+            float travelled = math.dot(MobPathMath.Flat(input.Position - from), leg / length) + HEIGHT_LOOK_AHEAD;
+
+            return math.lerp(from.y, to.y, math.saturate(travelled / length));
+        }
+
+        /// <summary>Доля горизонтальной скорости, при которой вертикаль успевает за крутым отрезком; на пологом — вся.</summary>
+        public float SpeedShareAlongLeg(in MobSteeringInput input, PathWaypoint[] waypoints, int index)
+        {
+            float3 from = waypoints[index - 1].Feet;
+            float3 to = waypoints[index].Feet;
+            float length = math.length(MobPathMath.Flat(to - from));
+            float rise = math.abs(to.y - from.y);
+            float neededVerticalSpeed = rise / math.max(length, math.EPSILON) * input.MoveSpeed;
+
+            if (neededVerticalSpeed <= input.FlightVerticalSpeed)
+                return FULL_SPEED_SHARE;
+
+            return input.FlightVerticalSpeed / neededVerticalSpeed;
         }
 
         private bool HasVerticalRoom(in MobSteeringInput input, float toHeight)
@@ -71,10 +101,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             return FlightStepRules.HasVerticalRoom(input.World, input.Position, toHeight, radius, height, clearance);
         }
 
+        /// <remarks>
+        /// Почти отвесный наклонный ход — тоже вертикаль: сдвиг по горизонтали в пределах точки пути рулёжка не
+        /// ведёт, иначе нормированный остаток в сантиметры разворачивал бы корпус каждый тик.
+        /// </remarks>
         private bool IsVerticalLeg(PathWaypoint from, PathWaypoint to)
         {
             bool isFlight = from.Move == PathMove.Fly && to.Move == PathMove.Fly;
-            bool isOverOnePoint = math.lengthsq(MobPathMath.Flat(to.Feet - from.Feet)) <= math.EPSILON;
+            bool isOverOnePoint = math.length(MobPathMath.Flat(to.Feet - from.Feet)) <= MobPathMath.WAYPOINT_REACH;
             bool changesHeight = math.abs(to.Feet.y - from.Feet.y) > math.EPSILON;
 
             return isFlight && isOverOnePoint && changesHeight;

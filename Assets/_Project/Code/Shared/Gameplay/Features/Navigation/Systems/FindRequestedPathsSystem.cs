@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Navigation;
 using Entitas;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
 {
@@ -15,6 +16,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
         private const int INITIAL_BUFFER_CAPACITY = 16;
 
         private readonly List<GameEntity> _buffer = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
+        private readonly List<GameEntity> _searched = new List<GameEntity>(INITIAL_BUFFER_CAPACITY);
         private readonly List<PathQuery> _queries = new List<PathQuery>(INITIAL_BUFFER_CAPACITY);
         private readonly Comparison<GameEntity> _oldestFirst = CompareRequests;
         private readonly GameContext _game;
@@ -46,38 +48,61 @@ namespace _Project.Code.Shared.Gameplay.Features.Navigation.Systems
                 return;
 
             requesters.Sort(_oldestFirst);
-            int searches = Math.Min(requesters.Count, _settings.SearchesPerTick);
+            _searched.Clear();
             _queries.Clear();
 
-            for (int index = 0; index < searches; index++)
-                _queries.Add(QueryOf(requesters[index]));
+            for (int index = 0; index < requesters.Count && _queries.Count < _settings.SearchesPerTick; index++)
+            {
+                GameEntity requester = requesters[index];
+
+                if (TryCreateQuery(requester, out PathQuery query))
+                {
+                    _searched.Add(requester);
+                    _queries.Add(query);
+                }
+                else
+                {
+                    requester.RemoveFindPathSelfRequest();
+                }
+            }
+
+            if (_queries.Count == 0)
+                return;
 
             _pathfinder.FindAll(_queries);
             uint tick = (uint)_game.simulationTick.Value;
 
-            for (int index = 0; index < searches; index++)
-                WritePath(requesters[index], index, tick);
+            for (int index = 0; index < _searched.Count; index++)
+                WritePath(_searched[index], index, tick);
         }
 
-        private PathQuery QueryOf(GameEntity entity)
+        private bool TryCreateQuery(GameEntity entity, out PathQuery query)
         {
-            PathQuery query = PathQuery.Create(entity.pathAgent.Value, entity.position.Value, entity.findPathSelfRequest.Goal, _settings.MaxVisitedNodes);
+            query = PathQuery.Create(entity.pathAgent.Value, entity.position.Value, entity.findPathSelfRequest.Goal, _settings.MaxVisitedNodes);
 
             if (entity.hasFlight == false)
-                return query;
+                return true;
 
             MobSpeciesDefinition species = entity.hasMobSpeciesId ? _mobs.SpeciesById(entity.mobSpeciesId.Value) : null;
 
             if (species == null)
-                return query.WithFlight(entity.flight.TargetHeight);
+            {
+                uint networkId = entity.networkId.Value;
+                Debug.LogError($"Летун {networkId} без вида: не знаю высоты зависания и полёта, путь не ищется");
+
+                return false;
+            }
 
             GameEntity target = entity.hasMobTarget ? _game.GetEntityWithNetworkId(entity.mobTarget.NetworkId) : null;
             bool followsLivingTarget = target != null && target.isDead == false && target.hasPosition;
 
-            PathQuery flightQuery = query.WithFlightNavigation(species.HoverHeight, species.FlightNavigation, followsLivingTarget);
+            query = query.WithFlightNavigation(species.HoverHeight, species.FlightNavigation, followsLivingTarget);
             bool isGoalAtEnemy = followsLivingTarget && FlightGoalRules.IsGoalAtEnemy(entity, entity.findPathSelfRequest.Goal, _mobs.RepathDistance);
 
-            return isGoalAtEnemy ? flightQuery.WithGoalAtEnemy() : flightQuery;
+            if (isGoalAtEnemy)
+                query = query.WithGoalAtEnemy();
+
+            return true;
         }
 
         private void WritePath(GameEntity entity, int index, uint tick)

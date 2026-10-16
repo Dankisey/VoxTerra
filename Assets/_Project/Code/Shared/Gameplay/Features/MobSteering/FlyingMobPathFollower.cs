@@ -7,6 +7,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
     public sealed class FlyingMobPathFollower
     {
         private const float PARTIAL_FLIGHT_END_REACH = 0.01f;
+        private const float FULL_SPEED_SHARE = 1f;
         private readonly MobPathProgress _progress;
         private readonly MobFlightGeometry _flight;
 
@@ -20,11 +21,13 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             in MobSteeringInput input,
             ref MobSteeringResult result,
             out float3 heading,
-            out bool needsRunUp
+            out bool needsRunUp,
+            out float maxSpeedShare
         )
         {
             heading = float3.zero;
             needsRunUp = false;
+            maxSpeedShare = FULL_SPEED_SHARE;
 
             if (input.HasPath == false || input.Waypoints == null || input.Waypoints.Length == 0)
                 return false;
@@ -80,10 +83,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             int index = result.WaypointIndex;
             float3 aim = _progress.AimAlongPath(input, input.Waypoints, index);
 
+            // Уводящий от угла курс идёт к пройденной точке на её высоте; по отрезку высота меняется на ходу.
+            bool followsLeg = math.all(aim == input.Waypoints[index].Feet);
+
             if (input.Waypoints[index].Move == PathMove.Fly)
             {
                 result.ChangesFlightHeight = true;
-                result.FlightHeight = aim.y;
+                result.FlightHeight = followsLeg ? _flight.HeightAlongLeg(input, input.Waypoints, index) : aim.y;
+                maxSpeedShare = followsLeg ? _flight.SpeedShareAlongLeg(input, input.Waypoints, index) : FULL_SPEED_SHARE;
             }
 
             bool isOverVerticalLeg = _flight.IsOverVerticalLeg(input, input.Waypoints, index);

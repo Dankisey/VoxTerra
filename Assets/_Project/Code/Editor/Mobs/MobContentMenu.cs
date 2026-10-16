@@ -66,8 +66,8 @@ namespace _Project.Code.Editor.Mobs
         private const float BAT_HEIGHT = 0.75f;
         private const float BAT_PERSONAL_SPACE_RADIUS = 0.6f;
         private const float BAT_HOVER_HEIGHT = 1.5f;
-        private const float BAT_VERTICAL_SPEED = 3f;
-        private const float BAT_VERTICAL_ACCELERATION = 12f;
+        private const float BAT_VERTICAL_SPEED = 4.5f;
+        private const float BAT_VERTICAL_ACCELERATION = 18f;
         private const float NO_JUMP = 0f;
         private const int BAT_PACK_ATTACK_LIMIT = 5;
 

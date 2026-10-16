@@ -7,6 +7,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
     public sealed class MobSteeringCalculator
     {
         private const float ARRIVAL_MIN_SHARE = 0.15f;
+        private const float FULL_SPEED_SHARE = 1f;
         private readonly MobFlightGeometry _flightGeometry;
         private readonly MobPathProgress _progress;
         private readonly MobPathRequests _requests;
@@ -26,8 +27,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
 
         public MobSteeringResult Calculate(in MobSteeringInput input, MobSteeringResult result)
         {
-            Steer(input, ref result, out float3 heading, out float wantedShare);
-            _speed.Apply(input, heading, wantedShare, ref result);
+            Steer(input, ref result, out float3 heading, out float wantedShare, out float maxShare);
+            _speed.Apply(input, heading, wantedShare, maxShare, ref result);
 
             return result;
         }
@@ -36,11 +37,13 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             in MobSteeringInput input,
             ref MobSteeringResult result,
             out float3 heading,
-            out float wantedShare
+            out float wantedShare,
+            out float maxShare
         )
         {
             heading = float3.zero;
             wantedShare = 0f;
+            maxShare = FULL_SPEED_SHARE;
 
             if (input.HasGoal == false)
             {
@@ -76,8 +79,9 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             result.FollowsPath = true;
             _requests.RequestPathIfNeeded(input, ref result);
 
+            bool needsRunUp;
             bool followsPath = input.HasFlight
-                ? _flying.TryFollow(input, ref result, out heading, out bool needsRunUp)
+                ? _flying.TryFollow(input, ref result, out heading, out needsRunUp, out maxShare)
                 : _ground.TryFollow(input, ref result, out heading, out needsRunUp);
 
             if (followsPath == false)

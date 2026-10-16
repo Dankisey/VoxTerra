@@ -6,6 +6,7 @@ using _Project.Code.Tests.Movement;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace _Project.Code.Tests.Navigation
 {
@@ -123,6 +124,19 @@ namespace _Project.Code.Tests.Navigation
                 Assert.That(member.path.ReachesGoal, Is.True);
                 Assert.That(waypoints[waypoints.Length - 1].Feet, Is.EqualTo(sharedGoal));
             }
+        }
+
+        [Test]
+        public void FlyerWithoutSpecies_IsReportedAndNotSearched()
+        {
+            GameEntity flyer = CreateRequester(0, REQUEST_TICK);
+            flyer.AddFlight(GROUND + 1.5f, 3f, 12f);
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("без вида"));
+
+            _system.Execute();
+
+            Assert.That(flyer.hasPath, Is.False, "без высоты зависания путь летуна не ищется");
+            Assert.That(flyer.hasFindPathSelfRequest, Is.False);
         }
 
         private GameEntity CreateRequester(int lane, uint requestedAtTick)

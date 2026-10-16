@@ -22,8 +22,8 @@ MonoBehaviour:
   _moveSpeed: 5
   _locomotion: 1
   _hoverHeight: 1.5
-  _verticalSpeed: 3
-  _verticalAcceleration: 12
+  _verticalSpeed: 4.5
+  _verticalAcceleration: 18
   _flightNavigation:
     SurfaceRiseBlocks: 6
     SurfaceDropBlocks: 8
@@ -59,6 +59,7 @@ MonoBehaviour:
       x: 0.34375
       y: 0.3125
       z: 0.28125
+  _swimmingHitboxPivotHeight: 0
   _maxHealth: 60
   _attack: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
   _behaviour: {fileID: 11400000, guid: f39831193ad10de4d8324825908c7bec, type: 2}

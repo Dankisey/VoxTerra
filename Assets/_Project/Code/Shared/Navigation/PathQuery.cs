@@ -17,11 +17,7 @@ namespace _Project.Code.Shared.Navigation
         /// <summary>Только для отладки.</summary>
         public bool RecordsVisitedCells;
 
-        /// <summary>Летящее тело сначала ищет свободный ход к заданной высоте, без опоры.</summary>
-        public bool IsFlying;
-
-        public float FlightHeight;
-
+        /// <summary>Летун: путь над поверхностью или, у живого врага, в ближнем объёме.</summary>
         public bool FollowsFlightSurface;
         public bool FollowsLivingTarget;
 
@@ -50,19 +46,9 @@ namespace _Project.Code.Shared.Navigation
             return query;
         }
 
-        public PathQuery WithFlight(float height)
-        {
-            PathQuery query = this;
-            query.IsFlying = true;
-            query.FlightHeight = height;
-
-            return query;
-        }
-
         public PathQuery WithFlightNavigation(float hoverHeight, FlightNavigationSettings settings, bool followsLivingTarget)
         {
             PathQuery query = this;
-            query.IsFlying = true;
             query.FollowsFlightSurface = true;
             query.FollowsLivingTarget = followsLivingTarget;
             query.HoverHeight = hoverHeight;

@@ -16,6 +16,11 @@ namespace _Project.Code.Tests.AI
         private const int TRAVEL_TICKS = 600;
         private const float MAX_TICK_DISTANCE = 0.2f;
         private const float TARGET_BODY_MARGIN = 0.05f;
+        private const float HIGH_ABOVE_GROUND = 9f;
+        private const float FAR_GOAL_X = 24.5f;
+        private const float MOVING_SPEED = 2f;
+        private const float CHANGING_HEIGHT_SPEED = 0.5f;
+        private const int MIN_DESCENT_ON_THE_MOVE_TICKS = 30;
 
         [Test]
         public void GroundEnemy_BatAdjustsHeightAndStopsNearItsBody()
@@ -50,6 +55,32 @@ namespace _Project.Code.Tests.AI
             Assert.That(highest, Is.GreaterThan(MobTestScene.GROUND + 4f));
             Assert.That(math.distance(bat.position.Value.xz, goal.xz), Is.LessThanOrEqualTo(STOP_DISTANCE + 0.1f));
             Assert.That(bat.isMobArrived, Is.True);
+        }
+
+        /// <remarks>Раньше путь шёл ломаной: мышь летела на высоте старта и снижалась отвесно уже над целью.</remarks>
+        [Test]
+        public void OpenAir_BatDescendsWhileFlyingForward()
+        {
+            using MobTestScene scene = new MobTestScene(SEED);
+            scene.World.AddAirLayerAbove();
+            GameEntity bat = CreateDrivenBat(scene, new float3(0.5f, MobTestScene.GROUND + HIGH_ABOVE_GROUND, 0.5f));
+            float3 goal = new float3(FAR_GOAL_X, MobTestScene.GROUND, 0.5f);
+            bat.AddMobMoveGoal(goal, 1f, STOP_DISTANCE);
+            int descentOnTheMoveTicks = 0;
+
+            for (int tick = 0; tick < TRAVEL_TICKS && bat.isMobArrived == false; tick++)
+            {
+                RunSafe(scene, bat, 1, out _);
+                float3 velocity = bat.velocity.Value;
+                bool isMovingForward = math.length(velocity.xz) > MOVING_SPEED;
+                bool isDescending = velocity.y < -CHANGING_HEIGHT_SPEED;
+
+                if (isMovingForward && isDescending)
+                    descentOnTheMoveTicks++;
+            }
+
+            Assert.That(bat.isMobArrived, Is.True);
+            Assert.That(descentOnTheMoveTicks, Is.GreaterThanOrEqualTo(MIN_DESCENT_ON_THE_MOVE_TICKS), "Мышь меняет высоту на ходу, а не отвесно над целью");
         }
 
         [Test]
@@ -223,7 +254,7 @@ namespace _Project.Code.Tests.AI
                 if (canOverlapTarget)
                     tickDistanceLimit += bat.capsuleShape.Radius + target.capsuleShape.Radius;
 
-                Assert.That(math.distance(before, after), Is.LessThanOrEqualTo(tickDistanceLimit), "Сдвиг превышает физический шаг и допустимую коррекцию капсул");
+                Assert.That(math.distance(before.xz, after.xz), Is.LessThanOrEqualTo(tickDistanceLimit), "Сдвиг по горизонтали превышает физический шаг и допустимую коррекцию капсул");
                 bool blocked = VoxelBox.IsBlocked(scene.World, after, bat.capsuleShape.Radius, bat.capsuleShape.Height, out _, out _);
                 Assert.That(blocked, Is.False, "Полная коробка мыши задела блок");
                 Assert.That(bat.isGrounded, Is.False, "Добровольный полёт касается земли");

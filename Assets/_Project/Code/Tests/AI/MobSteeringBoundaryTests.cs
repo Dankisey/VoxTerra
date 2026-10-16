@@ -17,7 +17,6 @@ namespace _Project.Code.Tests.AI
         private const float GROUND = 11f;
         private const float GOAL_DISTANCE = 10f;
         private const float STOP_DISTANCE = 0.5f;
-        private const float FLIGHT_HEIGHT = 3f;
         private const float NEXT_WAYPOINT_DISTANCE = 4f;
         private const float DISTANCE_OVER_LIMIT = 0.01f;
 
@@ -177,31 +176,6 @@ namespace _Project.Code.Tests.AI
             Assert.That(_mob.mobSteering.WaypointIndex, Is.EqualTo(1));
             Assert.That(_mob.direction.Value.z, Is.GreaterThan(0f));
             Assert.That(_mob.isMobArrived, Is.False);
-        }
-
-        [TestCase(PathMove.Jump)]
-        [TestCase(PathMove.JumpUp)]
-        public void AFlightUsingLegacyGroundWaypointsKeepsItsHeightAndFollowsAJumpLeg(PathMove move)
-        {
-            float flightHeight = GROUND + FLIGHT_HEIGHT;
-            _mob.ReplacePosition(_origin + new float3(0f, FLIGHT_HEIGHT, 0f));
-            _mob.AddFlight(flightHeight, _species.VerticalSpeed, _species.VerticalAcceleration);
-            _mob.isGrounded = false;
-            PathWaypoint[] path =
-            {
-                Waypoint(_origin),
-                new PathWaypoint { Feet = _origin + new float3(0f, 0f, NEXT_WAYPOINT_DISTANCE), Move = move },
-                Waypoint(_goal)
-            };
-            _mob.ReplacePath(path, _goal, true, PathFailure.None, path.Length, FOUND_TICK);
-
-            ExecuteAt(START_TICK);
-
-            Assert.That(_mob.mobSteering.WaypointIndex, Is.EqualTo(1));
-            Assert.That(_mob.direction.Value.z, Is.GreaterThan(0f));
-            Assert.That(_mob.direction.Value.y, Is.Zero);
-            Assert.That(_mob.flight.TargetHeight, Is.EqualTo(flightHeight));
-            Assert.That(_mob.isJumpSelfRequest, Is.False, "a flying mob has no ground to jump from");
         }
 
         [Test]

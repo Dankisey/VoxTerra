@@ -160,7 +160,7 @@ namespace _Project.Code.Shared.Navigation
             return VoxelBox.IsBlocked(airBlocks, bottom, radius, highest - lowest, out _, out _) == false;
         }
 
-        /// <summary>Подъём выполняется до горизонтали, спуск после неё: движение повторяет эту ломаную.</summary>
+        /// <summary>Ломаная «подъём до горизонтали → горизонталь → спуск после неё»: ход между соседними клетками поиска.</summary>
         public static bool CanTravel<TBlocks>(
             in TBlocks blocks,
             PathAgent agent,
@@ -197,7 +197,7 @@ namespace _Project.Code.Shared.Navigation
 
                 if (reusesRise == false)
                 {
-                    isRiseClear = TryClearLine(blocks, agent, from, rise, groundClearance, ref budget, out end);
+                    isRiseClear = TryTravelStraight(blocks, agent, from, rise, groundClearance, ref budget, out end);
 
                     if (budget.IsLimited == false)
                         budget.RememberRise(from, rise.y, groundClearance, isRiseClear, end);
@@ -207,10 +207,10 @@ namespace _Project.Code.Shared.Navigation
                     return false;
             }
 
-            if (TryClearLine(blocks, agent, rise, across, groundClearance, ref budget, out end) == false)
+            if (TryTravelStraight(blocks, agent, rise, across, groundClearance, ref budget, out end) == false)
                 return false;
 
-            return TryClearLine(blocks, agent, across, to, groundClearance, ref budget, out end);
+            return TryTravelStraight(blocks, agent, across, to, groundClearance, ref budget, out end);
         }
 
         public static void FindSurfaceSteps<TBlocks>(
@@ -267,7 +267,7 @@ namespace _Project.Code.Shared.Navigation
             for (int rise = 1; rise <= settings.SurfaceRiseBlocks; rise++)
             {
                 float3 next = feet + new float3(0f, 1f, 0f);
-                bool isClear = TryClearLine(blocks, query.Agent, feet, next, settings.GroundClearance, ref budget, out _);
+                bool isClear = TryTravelStraight(blocks, query.Agent, feet, next, settings.GroundClearance, ref budget, out _);
 
                 if (isClear == false)
                     return budget.IsLimited == false;
@@ -335,7 +335,8 @@ namespace _Project.Code.Shared.Navigation
             }
         }
 
-        private static bool TryClearLine<TBlocks>(
+        /// <summary>Прямой, в том числе наклонный, ход всей коробкой с зазором снизу; конец — докуда ход проверен свободным.</summary>
+        public static bool TryTravelStraight<TBlocks>(
             in TBlocks blocks,
             PathAgent agent,
             float3 from,

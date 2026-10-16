@@ -31,6 +31,7 @@ namespace _Project.Code.Tests.AI
         private const float LOW_ABOVE_ENEMY = 1f;
         private const int DRIVEN_GOAL_TICKS = 300;
         private const float MAX_DESCENT_TURN_DEGREES = 30f;
+        private const float MAX_ALIGNMENT_TURN_DEGREES = 90f;
         private const float WAIT_DISTANCE_SLACK = 0.2f;
         private const float DESCENT_END_MARGIN = 0.5f;
         private const float WAITERS_APART = 1f;
@@ -247,8 +248,12 @@ namespace _Project.Code.Tests.AI
                 meter.Measure(lowHeight);
             }
 
+            // Спускаясь наискось, мышь один раз доворачивает к своей точке; крутиться — это поворачивать туда-обратно.
             foreach (GameEntity bat in bats)
-                Assert.That(meter.TurnedDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Мышь #" + bat.networkId.Value + " крутилась на спуске; " + meter.Report());
+            {
+                Assert.That(meter.SwungDegreesOf(bat), Is.LessThanOrEqualTo(MAX_DESCENT_TURN_DEGREES), "Мышь #" + bat.networkId.Value + " крутилась на спуске; " + meter.Report());
+                Assert.That(math.abs(meter.NetDegreesOf(bat)), Is.LessThanOrEqualTo(MAX_ALIGNMENT_TURN_DEGREES), "Мышь #" + bat.networkId.Value + " развернулась на спуске; " + meter.Report());
+            }
         }
 
         /// <remarks>Две ожидающие рядом: личная дистанция разводит их, пока вертикаль пути стоит над местом старта.</remarks>
@@ -382,6 +387,7 @@ namespace _Project.Code.Tests.AI
 
             private readonly List<GameEntity> _bats;
             private readonly Dictionary<GameEntity, float> _turnedDegrees = new Dictionary<GameEntity, float>();
+            private readonly Dictionary<GameEntity, float> _netDegrees = new Dictionary<GameEntity, float>();
             private readonly Dictionary<GameEntity, float> _previousYaws = new Dictionary<GameEntity, float>();
             private readonly Dictionary<GameEntity, float> _previousHeights = new Dictionary<GameEntity, float>();
             private readonly Dictionary<GameEntity, int> _descentTicks = new Dictionary<GameEntity, int>();
@@ -393,6 +399,7 @@ namespace _Project.Code.Tests.AI
                 foreach (GameEntity bat in bats)
                 {
                     _turnedDegrees[bat] = 0f;
+                    _netDegrees[bat] = 0f;
                     _descentTicks[bat] = 0;
                     Remember(bat);
                 }
@@ -410,6 +417,7 @@ namespace _Project.Code.Tests.AI
                     {
                         float turn = WrappedAngle(MovementStep.YawOf(bat.rotation.Value) - _previousYaws[bat]);
                         _turnedDegrees[bat] += math.degrees(math.abs(turn));
+                        _netDegrees[bat] += math.degrees(turn);
                         _descentTicks[bat]++;
                     }
 
@@ -422,12 +430,24 @@ namespace _Project.Code.Tests.AI
                 return _turnedDegrees[bat];
             }
 
+            /// <summary>Поворот на спуске с учётом знака: один доворот к точке даёт столько же, сколько весь поворот.</summary>
+            public float NetDegreesOf(GameEntity bat)
+            {
+                return _netDegrees[bat];
+            }
+
+            /// <summary>Сколько поворота ушло на повороты туда-обратно сверх итогового.</summary>
+            public float SwungDegreesOf(GameEntity bat)
+            {
+                return _turnedDegrees[bat] - math.abs(_netDegrees[bat]);
+            }
+
             public string Report()
             {
                 List<string> parts = new List<string>();
 
                 foreach (GameEntity bat in _bats)
-                    parts.Add("#" + bat.networkId.Value + ": " + _turnedDegrees[bat].ToString("F1") + "° за " + _descentTicks[bat] + " тиков спуска");
+                    parts.Add("#" + bat.networkId.Value + ": " + _turnedDegrees[bat].ToString("F1") + "° (итог " + _netDegrees[bat].ToString("F1") + "°) за " + _descentTicks[bat] + " тиков спуска");
 
                 return string.Join(", ", parts);
             }

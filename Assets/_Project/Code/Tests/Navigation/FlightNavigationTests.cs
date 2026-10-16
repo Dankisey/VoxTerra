@@ -37,6 +37,44 @@ namespace _Project.Code.Tests.Navigation
             _world.Dispose();
         }
 
+        /// <remarks>В открытом воздухе путь — одна наклонная прямая, а не лестница из колонок по метру.</remarks>
+        [TestCase(HOVER)]
+        [TestCase(9f)]
+        public void OpenAir_SurfacePathIsOneStraightLeg(float startAboveGround)
+        {
+            float3 start = new float3(0.5f, GROUND + startAboveGround, 0.5f);
+            float3 goal = new float3(30.5f, GROUND, 6.5f);
+
+            _pathfinder.Find(Query(start, goal, false), _result);
+
+            Assert.That(_result.ReachesGoal, Is.True);
+            Assert.That(_result.Waypoints.Count, Is.EqualTo(2), "Свободный воздух не требует промежуточных точек");
+            Assert.That(_result.Waypoints[1].Feet.y, Is.EqualTo(GROUND + HOVER));
+            AssertSafePath();
+        }
+
+        /// <remarks>Прямая над поверхностью проверяется по серединам колонок маршрута: там она не ниже опора + зависание.</remarks>
+        [Test]
+        public void SurfaceHill_StraightLegsStayAtHoverHeightOverEveryHillColumn()
+        {
+            const int HILL_FROM_X = 4;
+            const int HILL_TO_X = 8;
+            _world.PlaceBlocksInBox(new int3(HILL_FROM_X, GROUND, -4), new int3(HILL_TO_X, GROUND + 3, 4), BlockType.Stone);
+            float3 start = new float3(0.5f, GROUND + HOVER, 0.5f);
+            float3 goal = new float3(12.5f, GROUND, 0.5f);
+
+            _pathfinder.Find(Query(start, goal, false), _result);
+
+            Assert.That(_result.ReachesGoal, Is.True);
+            AssertSafePath();
+
+            for (int column = HILL_FROM_X; column <= HILL_TO_X; column++)
+            {
+                float middle = column + 0.5f;
+                Assert.That(PathHeightAt(middle), Is.GreaterThanOrEqualTo(GROUND + 4 + HOVER - TOLERANCE), "Над серединой колонки холма x = " + middle);
+            }
+        }
+
         [Test]
         public void SurfaceHill_RisesBeforeTheWallAndKeepsClearance()
         {
@@ -212,6 +250,19 @@ namespace _Project.Code.Tests.Navigation
         }
 
         [Test]
+        public void LivingGroundTarget_LocalFlightGoesStraightToItsBody()
+        {
+            float3 start = new float3(0.5f, GROUND + 4.5f, 0.5f);
+            float3 goal = new float3(4.5f, GROUND, 2.5f);
+
+            _pathfinder.Find(Query(start, goal, true), _result);
+
+            Assert.That(_result.ReachesGoal, Is.True);
+            Assert.That(_result.Waypoints.Count, Is.EqualTo(2), "Ближний полёт в свободном воздухе — одна наклонная прямая");
+            AssertSafePath();
+        }
+
+        [Test]
         public void HighTarget_ClippedAirVolumeContinuesWithTheNextQuery()
         {
             float3 start = new float3(0.5f, GROUND + HOVER, 0.5f);
@@ -362,6 +413,22 @@ namespace _Project.Code.Tests.Navigation
                     Assert.That(feet.y, Is.GreaterThan(GROUND - 4f), "Полёт не должен опускаться на дно");
                 }
             }
+        }
+
+        /// <summary>Высота пути над точкой x; путь в этих проверках идёт вдоль x без возвратов.</summary>
+        private float PathHeightAt(float x)
+        {
+            for (int index = 1; index < _result.Waypoints.Count; index++)
+            {
+                float3 from = _result.Waypoints[index - 1].Feet;
+                float3 to = _result.Waypoints[index].Feet;
+                bool spansX = math.min(from.x, to.x) <= x && x <= math.max(from.x, to.x) && from.x != to.x;
+
+                if (spansX)
+                    return math.lerp(from.y, to.y, (x - from.x) / (to.x - from.x));
+            }
+
+            return float.NegativeInfinity;
         }
 
         private float HighestPoint()

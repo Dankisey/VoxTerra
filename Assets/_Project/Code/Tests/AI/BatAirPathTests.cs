@@ -39,7 +39,7 @@ namespace _Project.Code.Tests.AI
             using MobTestScene scene = new MobTestScene(SEED);
             GameEntity bat = scene.SpawnBat(new float3(CENTER, MobTestScene.GROUND + SURFACE_ABOVE_GROUND, CENTER), 0f);
             float3 home = bat.position.Value;
-            GameEntity player = scene.SpawnPlayer(home + new float3(0f, 0f, TARGET_DISTANCE));
+            GameEntity player = scene.SpawnDurablePlayer(home + new float3(0f, 0f, TARGET_DISTANCE));
             scene.RunTicks(CHASE_TICKS);
             float3 beforeTurn = bat.position.Value;
 

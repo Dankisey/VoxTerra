@@ -22,6 +22,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
         public readonly float GoalStopDistance;
         public readonly bool HasFlight;
         public readonly float FlightTargetHeight;
+        public readonly float FlightVerticalSpeed;
         public readonly bool HasLivingTarget;
         public readonly bool IsGoalAtEnemy;
         public readonly bool HasPath;
@@ -54,6 +55,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobSteering
             GoalStopDistance = HasGoal ? mob.mobMoveGoal.StopDistance : 0f;
             HasFlight = mob.hasFlight;
             FlightTargetHeight = HasFlight ? mob.flight.TargetHeight : 0f;
+            FlightVerticalSpeed = HasFlight ? mob.flight.VerticalSpeed : 0f;
             HasPath = mob.hasPath;
             Waypoints = HasPath ? mob.path.Waypoints : null;
             PathGoal = HasPath ? mob.path.Goal : float3.zero;
