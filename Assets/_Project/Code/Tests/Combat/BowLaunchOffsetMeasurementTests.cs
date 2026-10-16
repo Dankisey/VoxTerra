@@ -4,6 +4,7 @@ using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -12,7 +13,7 @@ using UnityEngine;
 namespace _Project.Code.Tests.Combat
 {
     /// <remarks>
-    /// Сообщение теста показывает новые числа для <c>Arrow.asset</c> и <c>CombatCatalogDefaults</c>.
+    /// Сообщение теста показывает смещение для проверяемого определения стрелы.
     /// Поза авторится горизонтальной в осях персонажа штатного роста, поэтому её оси и есть оси прицела.
     /// </remarks>
     [TestFixture]
@@ -56,7 +57,7 @@ namespace _Project.Code.Tests.Combat
 
             try
             {
-                catalog.ApplyBaselineForAuthoring();
+                CombatCatalogTestFactory.ApplyBaseline(catalog);
                 AssertMatches(catalog.Definitions.ProjectileById(ARROW_ID).LaunchOffset, "CombatCatalogDefaults");
             }
             finally
@@ -75,7 +76,7 @@ namespace _Project.Code.Tests.Combat
             Assert.That(
                 difference,
                 Is.LessThan(MAX_DIFFERENCE),
-                owner + ": сторона лука " + offset + ", а поза даёт (" + measuredText + ") — перенеси числа в Arrow.asset и CombatCatalogDefaults"
+                owner + ": сторона лука " + offset + ", а поза даёт (" + measuredText + ") — обнови LaunchOffset проверяемого определения"
             );
         }
 

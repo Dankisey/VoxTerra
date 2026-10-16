@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
@@ -17,8 +19,14 @@ namespace _Project.Code.Shared.Net
     /// </remarks>
     internal sealed class PredictedProjectileBuilder
     {
+        private readonly CombatEffectModules _modules;
         private uint _lastBuiltActionInstance;
         private bool _hasBuiltAny;
+
+        public PredictedProjectileBuilder(CombatEffectModules modules)
+        {
+            _modules = modules ?? throw new ArgumentNullException(nameof(modules));
+        }
 
         /// <param name="messages">Сюда кладутся снаряды этого тика; список очищается.</param>
         public void Build(
@@ -55,7 +63,7 @@ namespace _Project.Code.Shared.Net
         /// Номер снаряда в действии — его место среди снарядов срабатывающих инструкций в порядке их эффектов,
         /// как у сервера: по нему серверный ключ совпадает с предсказанным.
         /// </remarks>
-        private static void AddFiringProjectiles(
+        private void AddFiringProjectiles(
             CombatActionDefinition action,
             PlayerSimulationState result,
             InputCommand input,
@@ -76,82 +84,39 @@ namespace _Project.Code.Shared.Net
                 if (firesNow == false)
                     continue;
 
+                ProjectilePredictionContext context = new ProjectilePredictionContext(
+                    world,
+                    content.Aim,
+                    action,
+                    result.Action,
+                    instruction.Targeting,
+                    result.Movement.Position,
+                    body.Height,
+                    input
+                );
+
                 foreach (CombatEffectData effect in instruction.Effects)
                 {
-                    if (ActionProjectiles.IsProjectileLaunch(effect) == false)
+                    if (effect == null)
                         continue;
 
-                    if (effect is ChargedShotCombatEffectData chargedShot)
+                    bool hasModule = _modules.TryGet(effect.GetType(), out CombatEffectModule module);
+                    ProjectileDefinition projectile = null;
+                    bool isLaunch = hasModule && module.TryGetProjectile(effect, out projectile);
+
+                    if (isLaunch == false)
+                        continue;
+
+                    if (module.TryPredictLaunch(effect, context, out ProjectileLaunch launch))
                     {
-                        messages.Add(ChargedShotOf(chargedShot, ordinal, action, result, input, world, content, body, sourceNetworkId));
-                    }
-                    else
-                    {
-                        ProjectileDefinition projectile = ((SpawnProjectileCombatEffectData)effect).Projectile;
-                        ProjectileShot shot = new ProjectileShot(instruction.Targeting, projectile, ordinal);
-                        AddActionProjectileIfAimed(shot, result, input, world, content, body, sourceNetworkId, messages);
+                        uint predictionKey = ProjectilePredictionKey.OfAction(result.Action.ActionInstanceId, ordinal);
+                        messages.Add(MessageOf(sourceNetworkId, predictionKey, projectile, launch));
                     }
 
+                    // Сервер нумерует и те выпуски, чью цель владелец предсказать не может.
                     ordinal++;
                 }
             }
-        }
-
-        private static ProjectileVisualMessage ChargedShotOf(
-            ChargedShotCombatEffectData shot,
-            int ordinal,
-            CombatActionDefinition action,
-            PlayerSimulationState result,
-            InputCommand input,
-            IWorld world,
-            BridgeCombatContent content,
-            MovementBody body,
-            uint sourceNetworkId
-        )
-        {
-            float charge = ChargedShots.ChargeAtRelease(action, result.Action);
-            ProjectileLaunch launch = ProjectileLaunch.OfChargedShot(
-                world,
-                content.Aim,
-                shot,
-                charge,
-                result.Movement.Position,
-                body.Height,
-                input
-            );
-            uint predictionKey = ProjectilePredictionKey.OfAction(result.Action.ActionInstanceId, ordinal);
-
-            return MessageOf(sourceNetworkId, predictionKey, shot.Projectile, launch);
-        }
-
-        private static void AddActionProjectileIfAimed(
-            ProjectileShot shot,
-            PlayerSimulationState result,
-            InputCommand input,
-            IWorld world,
-            BridgeCombatContent content,
-            MovementBody body,
-            uint sourceNetworkId,
-            List<ProjectileVisualMessage> messages
-        )
-        {
-            bool isLaunched = ProjectileLaunch.TryOfAction(
-                world,
-                content.Aim,
-                shot.Targeting,
-                shot.Projectile,
-                result.Movement.Position,
-                body.Height,
-                result.Action.LockedYaw,
-                input,
-                out ProjectileLaunch launch
-            );
-
-            if (isLaunched == false)
-                return;
-
-            uint predictionKey = ProjectilePredictionKey.OfAction(result.Action.ActionInstanceId, shot.Ordinal);
-            messages.Add(MessageOf(sourceNetworkId, predictionKey, shot.Projectile, launch));
         }
 
         private static ProjectileVisualMessage MessageOf(
@@ -174,20 +139,6 @@ namespace _Project.Code.Shared.Net
                 lifetimeSeconds,
                 straightTicks: straightTicks
             );
-        }
-
-        private readonly struct ProjectileShot
-        {
-            public readonly CombatTargetingData Targeting;
-            public readonly ProjectileDefinition Projectile;
-            public readonly int Ordinal;
-
-            public ProjectileShot(CombatTargetingData targeting, ProjectileDefinition projectile, int ordinal)
-            {
-                Targeting = targeting;
-                Projectile = projectile;
-                Ordinal = ordinal;
-            }
         }
     }
 }

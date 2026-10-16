@@ -33,6 +33,10 @@ namespace _Project.Code.Editor.Poses
 
         public bool HasWeaponPose { get; protected set; }
 
+        public virtual bool IsBow => false;
+
+        public abstract float PreviewFocusHeight { get; }
+
         public virtual PosePreviewMotionKind MotionKind => PosePreviewMotionKind.None;
 
         public virtual PoseMotionPreview PreviewMotion => null;
@@ -42,6 +46,8 @@ namespace _Project.Code.Editor.Poses
         public virtual IWorld PreviewWorld => null;
 
         public virtual PoseClimbRecording ClimbRecording => null;
+
+        public abstract IPosePreviewStand CreatePreviewStand(IWorld world);
 
         public virtual void Prepare()
         {

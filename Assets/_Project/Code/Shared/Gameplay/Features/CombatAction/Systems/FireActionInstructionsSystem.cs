@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
@@ -143,8 +144,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
             {
                 ActionInstructionData instruction = definition.Instructions[index];
                 bool isOnThisEvent = instruction != null
-                    && instruction.Trigger is EventActionTriggerData onEvent
-                    && onEvent.Event == actionEvent;
+                    && ActionTriggerClock.TryGetEventOf(instruction.Trigger, out ActionEvent triggerEvent)
+                    && triggerEvent == actionEvent;
 
                 if (isOnThisEvent)
                     FireUnlessFromFuture(ActionFiring.Of(source, definition, index, tick), targets);
@@ -174,9 +175,20 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Systems
 
         private void FireUnlessFromFuture(in ActionFiring firing, List<GameEntity> targets)
         {
-            if (firing.Instruction.Targeting is StrikeVolumeCombatTargetingData strike)
+            CombatTargetingData targeting = firing.Instruction.Targeting;
+            CombatTargetingModule module = null;
+            bool hasModule = targeting != null && CombatTargetingModules.Default.TryGet(targeting.GetType(), out module);
+
+            if (hasModule == false)
             {
-                AbilityTargetBuffer struck = _strikes.Strike(firing, strike.Volume, targets, _records);
+                Debug.LogError("Для боевой инструкции не задан известный targeting");
+
+                return;
+            }
+
+            if (module.TryGetStrikeVolume(targeting, out CombatHitShapeDefinition volume))
+            {
+                AbilityTargetBuffer struck = _strikes.Strike(firing, volume, targets, _records);
                 ActionEventRecorder.RememberHitTargetIfAny(firing.Source, struck);
 
                 return;

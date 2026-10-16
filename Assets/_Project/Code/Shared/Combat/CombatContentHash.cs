@@ -1,5 +1,9 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.LastingEffects;
+using _Project.Code.Shared.Combat.Triggers;
+using _Project.Code.Shared.Combat.InputRules;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 
 namespace _Project.Code.Shared.Combat
 {
@@ -14,36 +18,14 @@ namespace _Project.Code.Shared.Combat
         private const byte PRESENT = 1;
 
         private const byte UNKNOWN_TARGETING = 0;
-        private const byte SELF_TARGETING = 1;
-        private const byte AIM_POINT_TARGETING = 2;
-        private const byte DIRECTION_TARGETING = 3;
-        private const byte POINT_FROM_AIM_TARGETING = 4;
-        private const byte RADIAL_AROUND_SELF_TARGETING = 5;
-        private const byte TARGETS_IN_VOLUME_TARGETING = 6;
-        private const byte AIMED_TARGET_TARGETING = 7;
-        private const byte STRIKE_VOLUME_TARGETING = 8;
-        private const byte TRACKED_PROJECTILE_TARGETING = 9;
 
         private const byte UNKNOWN_TRIGGER = 0;
-        private const byte PHASE_DELAY_TRIGGER = 1;
-        private const byte WHOLE_PHASE_TRIGGER = 2;
-        private const byte EVENT_TRIGGER = 3;
 
         private const byte UNKNOWN_EFFECT = 0;
 
         private const byte UNKNOWN_INPUT_RULE = 0;
-        private const byte START_ACTION_PRESS_RULE = 1;
-        private const byte CHARGE_HOLD_RULE = 2;
-        private const byte CONTINUE_COMBO_HOLD_RULE = 3;
-        private const byte GO_TO_PHASE_RELEASE_RULE = 4;
-        private const byte CANCEL_BELOW_CHARGE_RELEASE_RULE = 5;
 
         private const byte UNKNOWN_LASTING_EFFECT = 0;
-        private const byte MODIFY_STAT_LASTING_EFFECT = 1;
-        private const byte INVULNERABILITY_LASTING_EFFECT = 2;
-        private const byte INVISIBILITY_LASTING_EFFECT = 3;
-        private const byte PARRY_WINDOW_LASTING_EFFECT = 4;
-        private const byte LIFESTEAL_LASTING_EFFECT = 5;
 
         public static ulong Compute(CombatCatalogData data, CombatAimParams aim)
         {
@@ -129,7 +111,20 @@ namespace _Project.Code.Shared.Combat
             writer.AddInt(rules.Count);
 
             foreach (ActionPressRuleData rule in rules)
-                writer.AddByte(rule is StartActionPressRuleData ? START_ACTION_PRESS_RULE : UNKNOWN_INPUT_RULE);
+            {
+                ActionPressRuleModule module = null;
+                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetPress(rule.GetType(), out module);
+
+                if (hasModule == false)
+                {
+                    writer.AddByte(UNKNOWN_INPUT_RULE);
+
+                    continue;
+                }
+
+                writer.AddByte(module.HashTag);
+                module.WriteFields(writer, rule);
+            }
         }
 
         private static void AddHoldRules(CombatContentHashWriter writer, IReadOnlyList<ActionHoldRuleData> rules)
@@ -138,23 +133,18 @@ namespace _Project.Code.Shared.Combat
 
             foreach (ActionHoldRuleData rule in rules)
             {
-                switch (rule)
+                ActionHoldRuleModule module = null;
+                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetHold(rule.GetType(), out module);
+
+                if (hasModule == false)
                 {
-                    case ChargeHoldRuleData charge:
-                        writer.AddByte(CHARGE_HOLD_RULE);
-                        writer.AddInt(charge.MinChargeTicks);
-                        writer.AddInt(charge.MaxChargeTicks);
-                        writer.AddFloat(charge.MovementMultiplier);
-                        break;
+                    writer.AddByte(UNKNOWN_INPUT_RULE);
 
-                    case ContinueComboHoldRuleData _:
-                        writer.AddByte(CONTINUE_COMBO_HOLD_RULE);
-                        break;
-
-                    default:
-                        writer.AddByte(UNKNOWN_INPUT_RULE);
-                        break;
+                    continue;
                 }
+
+                writer.AddByte(module.HashTag);
+                module.WriteFields(writer, rule);
             }
         }
 
@@ -164,22 +154,18 @@ namespace _Project.Code.Shared.Combat
 
             foreach (ActionReleaseRuleData rule in rules)
             {
-                switch (rule)
+                ActionReleaseRuleModule module = null;
+                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetRelease(rule.GetType(), out module);
+
+                if (hasModule == false)
                 {
-                    case GoToPhaseReleaseRuleData goToPhase:
-                        writer.AddByte(GO_TO_PHASE_RELEASE_RULE);
-                        writer.AddByte((byte)goToPhase.Phase);
-                        break;
+                    writer.AddByte(UNKNOWN_INPUT_RULE);
 
-                    case CancelBelowChargeReleaseRuleData cancel:
-                        writer.AddByte(CANCEL_BELOW_CHARGE_RELEASE_RULE);
-                        writer.AddInt(cancel.MinChargeTicks);
-                        break;
-
-                    default:
-                        writer.AddByte(UNKNOWN_INPUT_RULE);
-                        break;
+                    continue;
                 }
+
+                writer.AddByte(module.HashTag);
+                module.WriteFields(writer, rule);
             }
         }
 
@@ -200,28 +186,18 @@ namespace _Project.Code.Shared.Combat
 
         private static void AddTrigger(CombatContentHashWriter writer, ActionTriggerData trigger)
         {
-            switch (trigger)
+            ActionTriggerModule module = null;
+            bool hasModule = trigger != null && ActionTriggerModules.Default.TryGet(trigger.GetType(), out module);
+
+            if (hasModule == false)
             {
-                case PhaseDelayActionTriggerData atDelay:
-                    writer.AddByte(PHASE_DELAY_TRIGGER);
-                    writer.AddByte((byte)atDelay.Phase);
-                    writer.AddInt(atDelay.DelayTicks);
-                    break;
+                writer.AddByte(UNKNOWN_TRIGGER);
 
-                case WholePhaseActionTriggerData wholePhase:
-                    writer.AddByte(WHOLE_PHASE_TRIGGER);
-                    writer.AddByte((byte)wholePhase.Phase);
-                    break;
-
-                case EventActionTriggerData onEvent:
-                    writer.AddByte(EVENT_TRIGGER);
-                    writer.AddByte((byte)onEvent.Event);
-                    break;
-
-                default:
-                    writer.AddByte(UNKNOWN_TRIGGER);
-                    break;
+                return;
             }
+
+            writer.AddByte(module.HashTag);
+            module.WriteFields(writer, trigger);
         }
 
         private static void AddStatuses(CombatContentHashWriter writer, IReadOnlyList<StatusDefinition> definitions)
@@ -323,27 +299,6 @@ namespace _Project.Code.Shared.Combat
             }
         }
 
-        private static void AddHitShape(CombatContentHashWriter writer, CombatHitShapeDefinition shape)
-        {
-            if (shape == null)
-            {
-                writer.AddByte(ABSENT);
-
-                return;
-            }
-
-            writer.AddByte(PRESENT);
-            writer.AddByte((byte)shape.Type);
-            writer.AddFloat(shape.LocalPosition.x);
-            writer.AddFloat(shape.LocalPosition.y);
-            writer.AddFloat(shape.LocalPosition.z);
-            writer.AddFloat(shape.Radius);
-            writer.AddFloat(shape.Height);
-            writer.AddFloat(shape.HalfAngleDegrees);
-            writer.AddByte(shape.ZoneIndex);
-            writer.AddFloat(shape.DamageMultiplier);
-        }
-
         private static void AddProjectiles(CombatContentHashWriter writer, IReadOnlyList<ProjectileDefinition> definitions)
         {
             List<ProjectileDefinition> projectiles = SortedById(definitions);
@@ -428,67 +383,18 @@ namespace _Project.Code.Shared.Combat
 
         private static void AddTargeting(CombatContentHashWriter writer, CombatTargetingData targeting)
         {
-            switch (targeting)
+            CombatTargetingModule module = null;
+            bool hasModule = targeting != null && CombatTargetingModules.Default.TryGet(targeting.GetType(), out module);
+
+            if (hasModule == false)
             {
-                case SelfCombatTargetingData _:
-                    writer.AddByte(SELF_TARGETING);
-                    break;
+                writer.AddByte(UNKNOWN_TARGETING);
 
-                case TrackedProjectileCombatTargetingData tracked:
-                    writer.AddByte(TRACKED_PROJECTILE_TARGETING);
-                    writer.AddDefinition(tracked.Projectile);
-                    writer.AddFloat(tracked.LeadShare);
-                    writer.AddInt(tracked.MaxLeadTicks);
-                    writer.AddFloat(tracked.HeadAimChance);
-                    writer.AddFloat(tracked.AimOffsetShare);
-                    break;
-
-                case AimPointCombatTargetingData aimPoint:
-                    writer.AddByte(AIM_POINT_TARGETING);
-                    writer.AddFloat(aimPoint.MaxDistance);
-                    break;
-
-                case DirectionCombatTargetingData direction:
-                    writer.AddByte(DIRECTION_TARGETING);
-                    writer.AddFloat(direction.Distance);
-                    break;
-
-                case PointFromAimCombatTargetingData pointFromAim:
-                    writer.AddByte(POINT_FROM_AIM_TARGETING);
-                    writer.AddFloat(pointFromAim.MaxDistance);
-                    break;
-
-                case RadialAroundSelfCombatTargetingData radial:
-                    writer.AddByte(RADIAL_AROUND_SELF_TARGETING);
-                    writer.AddFloat(radial.Radius);
-                    writer.AddInt(radial.MaxTargets);
-                    writer.AddByte((byte)radial.Side);
-                    writer.AddBool(radial.IncludesSelf);
-                    break;
-
-                case TargetsInVolumeCombatTargetingData volume:
-                    writer.AddByte(TARGETS_IN_VOLUME_TARGETING);
-                    AddHitShape(writer, volume.Volume);
-                    writer.AddInt(volume.MaxTargets);
-                    writer.AddByte((byte)volume.Side);
-                    writer.AddBool(volume.IncludesSelf);
-                    break;
-
-                case StrikeVolumeCombatTargetingData strike:
-                    writer.AddByte(STRIKE_VOLUME_TARGETING);
-                    AddHitShape(writer, strike.Volume);
-                    break;
-
-                case AimedTargetCombatTargetingData aimedTarget:
-                    writer.AddByte(AIMED_TARGET_TARGETING);
-                    writer.AddFloat(aimedTarget.MaxDistance);
-                    writer.AddByte((byte)aimedTarget.Side);
-                    break;
-
-                default:
-                    writer.AddByte(UNKNOWN_TARGETING);
-                    break;
+                return;
             }
+
+            writer.AddByte(module.HashTag);
+            module.WriteFields(writer, targeting);
         }
 
         private static void AddEffects(CombatContentHashWriter writer, IReadOnlyList<CombatEffectData> effects)
@@ -531,39 +437,18 @@ namespace _Project.Code.Shared.Combat
         /// <remarks>Метки длящихся эффектов — своё пространство: список отделён от мгновенных счётчиком.</remarks>
         private static void AddLastingEffect(CombatContentHashWriter writer, LastingEffectData effect)
         {
-            switch (effect)
+            LastingEffectModule module = null;
+            bool hasModule = effect != null && LastingEffectModules.Default.TryGet(effect.GetType(), out module);
+
+            if (hasModule == false)
             {
-                case ModifyStatLastingEffectData modifier:
-                    writer.AddByte(MODIFY_STAT_LASTING_EFFECT);
-                    writer.AddDefinition(modifier.Stat);
-                    writer.AddFloat(modifier.Add);
-                    writer.AddFloat(modifier.Multiply);
-                    writer.AddByte((byte)modifier.StackPolicy);
-                    break;
+                writer.AddByte(UNKNOWN_LASTING_EFFECT);
 
-                case InvulnerabilityLastingEffectData invulnerability:
-                    writer.AddByte(INVULNERABILITY_LASTING_EFFECT);
-                    writer.AddBool(invulnerability.IsBrokenByAttacking);
-                    break;
-
-                case InvisibilityLastingEffectData _:
-                    writer.AddByte(INVISIBILITY_LASTING_EFFECT);
-                    break;
-
-                case ParryWindowLastingEffectData parryWindow:
-                    writer.AddByte(PARRY_WINDOW_LASTING_EFFECT);
-                    writer.AddDefinition(parryWindow.Reply);
-                    break;
-
-                case LifestealLastingEffectData lifesteal:
-                    writer.AddByte(LIFESTEAL_LASTING_EFFECT);
-                    writer.AddFloat(lifesteal.Fraction);
-                    break;
-
-                default:
-                    writer.AddByte(UNKNOWN_LASTING_EFFECT);
-                    break;
+                return;
             }
+
+            writer.AddByte(module.HashTag);
+            module.WriteFields(writer, effect);
         }
 
         /// <summary>Непустые определения по возрастанию номера: порядок в списке каталога на отпечаток не влияет.</summary>

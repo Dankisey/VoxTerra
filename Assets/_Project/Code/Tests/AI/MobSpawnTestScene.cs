@@ -7,6 +7,7 @@ using _Project.Code.Shared.Gameplay.Features.Spawn;
 using _Project.Code.Shared.Gameplay.Features.Spawn.Systems;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;

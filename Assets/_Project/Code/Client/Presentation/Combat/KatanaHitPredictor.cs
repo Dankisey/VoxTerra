@@ -4,6 +4,7 @@ using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -30,6 +31,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private readonly CombatantViews _combatants;
         private readonly CombatCatalog _combatCatalog;
         private readonly IWorld _world;
+        private readonly CombatTargetingModules _targetingModules;
         private readonly List<ICombatantView> _combatantBuffer = new List<ICombatantView>(INITIAL_TARGET_CAPACITY);
         private readonly List<ICombatantView> _targets = new List<ICombatantView>(INITIAL_TARGET_CAPACITY);
         private readonly List<CombatHitShape> _targetBody = new List<CombatHitShape>(1);
@@ -47,7 +49,8 @@ namespace _Project.Code.Client.Presentation.Combat
             CharacterViewRegistry characters,
             CombatantViews combatants,
             CombatCatalog combatCatalog,
-            IWorld world
+            IWorld world,
+            CombatTargetingModules targetingModules
         )
         {
             _network = network;
@@ -56,6 +59,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _combatants = combatants;
             _combatCatalog = combatCatalog;
             _world = world;
+            _targetingModules = targetingModules ?? throw new ArgumentNullException(nameof(targetingModules));
         }
 
         public void Predict(List<CombatFeedbackMessage> hits, List<CombatParryMessage> parries)
@@ -107,7 +111,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _alreadyHitTargets.Clear();
         }
 
-        private static bool TryGetCutAt(
+        private bool TryGetCutAt(
             CombatActionDefinition strike,
             ActionInstructionData instruction,
             uint actionStartedAtTick,
@@ -115,10 +119,18 @@ namespace _Project.Code.Client.Presentation.Combat
             out CombatHitShapeDefinition volume
         )
         {
-            StrikeVolumeCombatTargetingData cut = instruction == null ? null : instruction.Targeting as StrikeVolumeCombatTargetingData;
-            volume = cut == null ? null : cut.Volume;
+            volume = null;
+            CombatTargetingData targeting = instruction?.Targeting;
 
-            if (volume == null)
+            if (targeting == null)
+                return false;
+
+            if (_targetingModules.TryGet(targeting.GetType(), out CombatTargetingModule module) == false)
+                return false;
+
+            bool hasVolume = module.TryGetStrikeVolume(targeting, out volume) && volume != null;
+
+            if (hasVolume == false)
                 return false;
 
             bool firesNow = ActionTriggerClock.FiresAt(instruction.Trigger, strike, actionStartedAtTick, tick);

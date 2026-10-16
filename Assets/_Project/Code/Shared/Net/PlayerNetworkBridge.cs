@@ -3,6 +3,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.World;
@@ -40,7 +41,7 @@ namespace _Project.Code.Shared.Net
         private readonly SyncVar<ushort> _abilityTwoId = new SyncVar<ushort>();
         private readonly SyncVar<ushort> _abilityThreeId = new SyncVar<ushort>();
 
-        private readonly PredictedProjectileBuilder _predictedProjectile = new PredictedProjectileBuilder();
+        private readonly PredictedProjectileBuilder _predictedProjectile = new PredictedProjectileBuilder(CombatEffectModules.Default);
         private readonly System.Collections.Generic.List<ProjectileVisualMessage> _predictedProjectileMessages = new System.Collections.Generic.List<ProjectileVisualMessage>();
 
         private GameEntity _entity;

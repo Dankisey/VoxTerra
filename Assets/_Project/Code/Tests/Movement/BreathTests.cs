@@ -3,6 +3,7 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Breath.Systems;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -33,7 +34,7 @@ namespace _Project.Code.Tests.Movement
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _world.MovementSettings.ApplySwimForAuthoring(_swim);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyBaselineForAuthoring();
+            CombatCatalogTestFactory.ApplyBaseline(_catalog);
 
             _systems = new Systems();
             _systems.Add(new UpdateBreathSystem(_world.Contexts, _world, _world.MovementSettings, _catalog));

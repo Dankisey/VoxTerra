@@ -116,22 +116,12 @@ namespace _Project.Code.Shared.AI.Activities
         {
             float3 direction = distanceSquared > NEAR_ZERO_DISTANCE_SQUARED
                 ? away / math.sqrt(distanceSquared)
-                : FallbackDirection(situation.NetworkId);
+                : EnemySideFinder.FixedDirectionOf(situation.NetworkId);
             float3 point = situation.TargetPosition + direction * _preferredDistance;
             point.y = situation.Position.y;
 
             return point;
         }
 
-        private static float3 FallbackDirection(uint networkId)
-        {
-            switch (networkId % 4u)
-            {
-                case 0u: return new float3(1f, 0f, 0f);
-                case 1u: return new float3(0f, 0f, 1f);
-                case 2u: return new float3(-1f, 0f, 0f);
-                default: return new float3(0f, 0f, -1f);
-            }
-        }
     }
 }

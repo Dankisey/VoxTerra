@@ -44,6 +44,7 @@ namespace _Project.Code.Client.Presentation.Combat
         private IProjectileBodyFinder _bodies;
         private float _bodyWaitSeconds;
         private bool _isWaitingAtBody;
+        private bool _isWaitingAtBlock;
         private float _waitedSeconds;
         private uint _passedBodyNetworkId;
 
@@ -101,6 +102,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _remainingSeconds = message.LifetimeSeconds;
             _pendingSeconds = 0f;
             _isWaitingAtBody = false;
+            _isWaitingAtBlock = false;
             Show();
         }
 
@@ -152,6 +154,9 @@ namespace _Project.Code.Client.Presentation.Combat
             _elapsedSeconds += deltaTime;
             _remainingSeconds -= deltaTime;
 
+            if (_isWaitingAtBlock)
+                return;
+
             if (_isWaitingAtBody)
                 WaitAtBody(deltaTime);
             else
@@ -186,6 +191,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _rest = message;
             _isResting = true;
             _isWaitingAtBody = false;
+            _isWaitingAtBlock = false;
             _launchOffset = default;
             _restTip = tip;
             _restRotation = rotation;
@@ -202,12 +208,17 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             _pendingSeconds += deltaTime;
 
-            while (_pendingSeconds >= SimulationTime.TICK_DELTA && _isWaitingAtBody == false)
+            while (CanAdvanceFlightTick())
             {
                 _previousArcPosition = _arcPosition;
-                AdvanceFlightTick(world, tick);
                 _pendingSeconds -= SimulationTime.TICK_DELTA;
+                AdvanceFlightTick(world, tick);
             }
+        }
+
+        private bool CanAdvanceFlightTick()
+        {
+            return _pendingSeconds >= SimulationTime.TICK_DELTA && _isWaitingAtBody == false && _isWaitingAtBlock == false;
         }
 
         private void WaitAtBody(float deltaTime)
@@ -231,33 +242,54 @@ namespace _Project.Code.Client.Presentation.Combat
 
             if (_definition == null)
             {
-                Vector3 start = _arcPosition;
-
                 if (isStraight == false)
                     _velocity.y += _gravity * SimulationTime.TICK_DELTA;
 
-                _arcPosition += _velocity * SimulationTime.TICK_DELTA;
-                TryStopAtBody(start, _arcPosition, tick);
+                TryAdvanceSubstep(world, _velocity * SimulationTime.TICK_DELTA, tick);
 
                 return;
             }
 
-            float3 position = _arcPosition;
             float3 velocity = _velocity;
-            bool isInWater = ProjectileMotion.IsInWater(world, position);
+            bool isInWater = ProjectileMotion.IsInWater(world, _arcPosition);
             bool isFalling = isInWater || isStraight == false;
             int substeps = ProjectileMotion.BeginSubsteps(_definition, isInWater, isFalling, ref velocity, out float substepTicks);
 
             for (int index = 0; index < substeps; index++)
             {
-                float3 start = position;
-                position += ProjectileMotion.CalculateSubstep(world, position, _definition, ref velocity, substepTicks);
-                _arcPosition = position;
+                float3 substep = ProjectileMotion.CalculateSubstep(world, _arcPosition, _definition, ref velocity, substepTicks);
                 _velocity = velocity;
 
-                if (TryStopAtBody(start, position, tick))
+                if (TryAdvanceSubstep(world, substep, tick) == false)
                     return;
             }
+        }
+
+        private bool TryAdvanceSubstep(IWorld world, float3 substep, uint tick)
+        {
+            float3 start = _arcPosition;
+            float3 position = start;
+            bool hasMovedFreely = true;
+
+            if (world == null)
+                position += substep;
+            else
+                hasMovedFreely = ProjectileMotion.TryMoveFreely(world, ref position, substep, math.length(substep));
+
+            _arcPosition = position;
+
+            if (TryStopAtBody(start, position, tick))
+                return false;
+
+            if (hasMovedFreely)
+                return true;
+
+            _previousArcPosition = _arcPosition;
+            _pendingSeconds = 0f;
+            _launchOffset = default;
+            _isWaitingAtBlock = true;
+
+            return false;
         }
 
         private bool TryStopAtBody(float3 start, float3 end, uint tick)
@@ -333,6 +365,13 @@ namespace _Project.Code.Client.Presentation.Combat
         /// </remarks>
         private void Show()
         {
+            if (_isWaitingAtBlock)
+            {
+                PlaceTip(_arcPosition, RotationAlong(_velocity, 0f));
+
+                return;
+            }
+
             float alpha = _pendingSeconds * SimulationTime.TICK_RATE;
             Vector3 position = Vector3.Lerp(_previousArcPosition, _arcPosition, alpha);
             _object.transform.position = position + _launchOffset.At(_elapsedSeconds);

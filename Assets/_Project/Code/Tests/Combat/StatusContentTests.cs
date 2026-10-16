@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 
 namespace _Project.Code.Tests.Combat

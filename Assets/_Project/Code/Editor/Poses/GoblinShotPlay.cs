@@ -23,6 +23,8 @@ namespace _Project.Code.Editor.Poses
             AddPhase(CombatActionPhase.Recovery, shot.RecoveryTicks);
         }
 
+        public override bool IsBow => true;
+
         public override int TrackPhaseOf(CombatActionPhase phase)
         {
             CombatActionState action = new CombatActionState { PhaseIndex = (byte)phase };

@@ -51,7 +51,7 @@ namespace _Project.Code.Client.Presentation.Combat
             _game = contexts?.game;
             _network = network;
             _combatCatalog = combatCatalog;
-            _world = world;
+            _world = world != null ? new ProjectileVoxelWorld(world) : null;
             _combatants = combatants;
             _catalog = catalog;
             _material = material;

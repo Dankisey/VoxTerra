@@ -56,13 +56,7 @@ namespace _Project.Code.Editor.Mobs
         /// <summary>Статус-щит дороги домой из боевого каталога или <c>null</c>, если каталог собран без него.</summary>
         public static StatusDefinition FindReturnHomeShield(CombatCatalogData definitions)
         {
-            foreach (StatusDefinition status in definitions.Statuses)
-            {
-                if (status != null && status.name == CombatCatalogDefaults.RETURN_HOME_SHIELD_NAME)
-                    return status;
-            }
-
-            return null;
+            return definitions.StatusById(CombatContentIds.Statuses.RETURN_HOME_SHIELD);
         }
 
         /// <summary>

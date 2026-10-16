@@ -5,6 +5,7 @@ using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;

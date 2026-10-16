@@ -12,6 +12,7 @@ using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
 using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Gameplay.Features.Pack.Systems;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;

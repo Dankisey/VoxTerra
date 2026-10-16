@@ -30,6 +30,9 @@ namespace _Project.Code.Client.Presentation.Combat
         {
             switch (visual)
             {
+                case null:
+                    return;
+
                 case PrefabActionVisualData prefab:
                     ShowPrefab(prefab, character);
                     break;
@@ -37,6 +40,13 @@ namespace _Project.Code.Client.Presentation.Combat
                 case VoxelBurstActionVisualData burst:
                     ShowBurst(burst, character, seed);
                     break;
+
+                default:
+                    string typeName = visual.GetType().Name;
+                    string message = $"Unsupported action visual: {typeName}";
+                    Debug.LogError(message);
+
+                    return;
             }
         }
 

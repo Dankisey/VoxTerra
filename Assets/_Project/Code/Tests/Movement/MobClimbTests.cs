@@ -13,6 +13,7 @@ using _Project.Code.Shared.Gameplay.Features.Navigation.Systems;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;

@@ -4,6 +4,7 @@ using _Project.Code.Shared.Gameplay.Features.Dodge.Systems;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Status.Systems;
 using _Project.Code.Shared.Net;
+using _Project.Code.Tests.Combat.Defaults;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -28,7 +29,7 @@ namespace _Project.Code.Tests.Combat
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyBaselineForAuthoring();
+            CombatCatalogTestFactory.ApplyBaseline(_catalog);
             _systems = new Systems();
             _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
             _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog));

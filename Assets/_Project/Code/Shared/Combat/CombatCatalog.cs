@@ -11,18 +11,11 @@ namespace _Project.Code.Shared.Combat
         [SerializeField] private CombatAimParams _aim = CombatAimParams.Default;
 
         [Header("Combat definitions")]
-        [Tooltip("Everything the combat simulation reads. Rebuilt from code by CubePG > Combat > Rebuild Combat Content.")]
+        [Tooltip("Definitions included in this session. Add authored assets explicitly, then validate the catalog from CubePG > Combat.")]
         [SerializeField] private CombatCatalogData _definitions = new CombatCatalogData();
 
         public CombatAimParams Aim => _aim;
         public CombatCatalogData Definitions => _definitions;
-
-        [ContextMenu("Apply Baseline")]
-        public void ApplyBaselineForAuthoring()
-        {
-            _aim = CombatAimParams.Default;
-            _definitions = CombatCatalogDefaults.CreateBaseline();
-        }
 
         /// <summary>Подменяет весь блок definition. Только для авторинга и тестов.</summary>
         public void ApplyDefinitionsForAuthoring(CombatCatalogData definitions)

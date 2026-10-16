@@ -13,6 +13,8 @@ namespace _Project.Code.Shared.Combat
         private const ulong PRIME = 1099511628211UL;
         private const byte TRUE_BYTE = 1;
         private const byte FALSE_BYTE = 0;
+        private const byte ABSENT = 0;
+        private const byte PRESENT = 1;
         private const int BITS_IN_BYTE = 8;
         private const int BYTES_IN_INT = 4;
 
@@ -58,6 +60,27 @@ namespace _Project.Code.Shared.Combat
         public void AddDefinition(CombatDefinition definition)
         {
             AddUshort(CombatDefinition.IdOf(definition));
+        }
+
+        public void AddHitShape(CombatHitShapeDefinition shape)
+        {
+            if (shape == null)
+            {
+                AddByte(ABSENT);
+
+                return;
+            }
+
+            AddByte(PRESENT);
+            AddByte((byte)shape.Type);
+            AddFloat(shape.LocalPosition.x);
+            AddFloat(shape.LocalPosition.y);
+            AddFloat(shape.LocalPosition.z);
+            AddFloat(shape.Radius);
+            AddFloat(shape.Height);
+            AddFloat(shape.HalfAngleDegrees);
+            AddByte(shape.ZoneIndex);
+            AddFloat(shape.DamageMultiplier);
         }
     }
 }

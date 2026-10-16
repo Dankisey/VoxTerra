@@ -238,13 +238,13 @@ namespace _Project.Code.Tests.Combat
             );
             CombatActionDefinition action = CombatActionDefinition.Create(ACTION_ID, throwOnLanding);
             CombatCatalogKnownIds knownIds = new CombatCatalogKnownIds(
-                new HashSet<ushort>(),
-                new HashSet<ushort>(),
-                new HashSet<ushort>(),
-                new HashSet<ushort> { PROJECTILE_ID },
-                new HashSet<ushort>(),
-                new HashSet<ushort>(),
-                new HashSet<ushort> { ACTION_ID }
+                new Dictionary<ushort, CombatDefinition>(),
+                new Dictionary<ushort, CombatDefinition>(),
+                new Dictionary<ushort, CombatDefinition>(),
+                new Dictionary<ushort, CombatDefinition> { { PROJECTILE_ID, projectile } },
+                new Dictionary<ushort, CombatDefinition>(),
+                new Dictionary<ushort, CombatDefinition>(),
+                new Dictionary<ushort, CombatDefinition> { { ACTION_ID, action } }
             );
             List<string> errors = new List<string>();
 

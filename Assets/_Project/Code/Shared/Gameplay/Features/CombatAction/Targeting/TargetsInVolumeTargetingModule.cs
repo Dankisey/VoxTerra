@@ -1,0 +1,40 @@
+using System.Collections.Generic;
+using _Project.Code.Shared.Combat;
+
+namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
+{
+    public sealed class TargetsInVolumeTargetingModule : CombatTargetingModule<TargetsInVolumeCombatTargetingData>
+    {
+        private const byte HASH_TAG = 6;
+
+        public override byte HashTag => HASH_TAG;
+
+        protected override void Validate(TargetsInVolumeCombatTargetingData targeting, string owner, List<string> errors)
+        {
+            bool isVolumeMissingOrOverLimit = targeting.Volume == null || CombatTargetingValidator.IsTargetLimitOutOfRange(targeting.MaxTargets);
+
+            if (isVolumeMissingOrOverLimit)
+                errors.Add(owner + ": volume не задан или max targets вне предела");
+            else
+                CombatHitShapeValidator.ValidateSize(targeting.Volume, owner + " targeting", errors);
+        }
+
+        protected override void WriteFields(CombatContentHashWriter writer, TargetsInVolumeCombatTargetingData targeting)
+        {
+            writer.AddHitShape(targeting.Volume);
+            writer.AddInt(targeting.MaxTargets);
+            writer.AddByte((byte)targeting.Side);
+            writer.AddBool(targeting.IncludesSelf);
+        }
+
+        protected override void Resolve(TargetsInVolumeCombatTargetingData targeting, in ActionFiring firing, CombatTargetingContext context, List<GameEntity> candidates, ref AbilityTargetBuffer targets)
+        {
+            if (targeting.Volume == null)
+                return;
+
+            CombatHitShape shape = targeting.Volume.ToWorld(firing.SourceFeet, firing.Action.LockedYaw);
+            CombatTargetQuery query = new CombatTargetQuery(shape, firing.Source, firing.SourceNetworkId, targeting.Side, targeting.IncludesSelf, targeting.MaxTargets);
+            context.Pick(query, firing, candidates, ref targets);
+        }
+    }
+}

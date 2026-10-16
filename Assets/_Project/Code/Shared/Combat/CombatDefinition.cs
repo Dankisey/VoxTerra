@@ -14,7 +14,7 @@ namespace _Project.Code.Shared.Combat
         private const ushort NO_ID = 0;
 
         [Tooltip("Stable number this definition is known by on the wire. Set once when the asset is created and never changed.")]
-        [SerializeField] private ushort _id;
+        [SaintsField.ReadOnly] [SerializeField] private ushort _id;
 
         public ushort Id => _id;
 

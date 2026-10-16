@@ -8,6 +8,7 @@ using _Project.Code.Shared.Gameplay.Features.Status;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -47,7 +48,7 @@ namespace _Project.Code.Tests.Combat
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyBaselineForAuthoring();
+            CombatCatalogTestFactory.ApplyBaseline(_catalog);
             _catalog.ApplyDefinitionsForAuthoring(WithSmokeOfTestLengths(_catalog.Definitions));
             _firstActiveTick = ActiveStartOf(ATTACK_STARTED_AT_TICK);
             _systems = new Systems();

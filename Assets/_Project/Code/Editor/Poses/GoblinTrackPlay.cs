@@ -1,3 +1,4 @@
+using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -10,9 +11,17 @@ namespace _Project.Code.Editor.Poses
         private const float FAR_AIM = 16f;
 
         private const float AIM_HEIGHT = 1f;
+        private const float PREVIEW_FOCUS_HEIGHT = 0.7f;
 
         protected GoblinTrackPlay(string label) : base(label)
         {
+        }
+
+        public override float PreviewFocusHeight => PREVIEW_FOCUS_HEIGHT;
+
+        public override IPosePreviewStand CreatePreviewStand(IWorld world)
+        {
+            return new GoblinPosePreviewStand(this, world);
         }
 
         /// <param name="root">Корень тела гоблина: от него считается точка взгляда.</param>

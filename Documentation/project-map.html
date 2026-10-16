@@ -30,10 +30,11 @@
 │   ├── Server/       spawn, authority, sync, server residency
 │   ├── EntryPoint/   installers, bootstrap, launcher, simulation clock
 │   ├── Editor/       importers и editor tools; Poses/ — окно предпросмотра дорожек и стенды поз
-│   └── Tests/        edit-mode tests
+│   └── Tests/        edit-mode tests; Combat/Defaults/ — только тестовые рецепты
 ├── AddressablesResources/
 ├── Resources/       только обязательное синхронное startup-содержимое
 ├── Settings/        ScriptableObject-конфиги
+├── Editor/          служебные данные Editor: CombatIdRegistry.asset
 ├── Scenes/         Bootstrap.unity, Gameplay.unity
 ├── Prefabs/         Player.prefab, Mob.prefab
 └── Art/             materials, shaders, voxel parts, creature rigs</code></pre>
@@ -52,7 +53,7 @@
 
   <h2>Главные конфиги</h2>
   <p>Конфиги из <code>Settings/</code> адресуемы с лейблом <code>configs</code>; ссылки игровой сцены объединены в <code>GameplayAssets</code>. Локальные bundles используются по умолчанию, облачная доставка ещё требует CDN URL и настройки remote catalog.</p>
-  <p>В настроенном проекте команды <code>CubePG &gt; Camera &gt; Create or Link Settings</code>, <code>CubePG &gt; Combat &gt; Link Combat Catalog</code> и <code>CubePG &gt; Mobs &gt; Create Mob Content</code> подключают настройки к этому корню. Открывать или сохранять игровую сцену для них не нужно. Подключение боевого каталога сохраняет его числа; пересборка из дефолтов остаётся отдельной командой <code>Rebuild Combat Content</code>.</p>
+  <p>В настроенном проекте команды <code>CubePG &gt; Camera &gt; Create or Link Settings</code>, <code>CubePG &gt; Combat &gt; Link Combat Catalog</code> и <code>CubePG &gt; Mobs &gt; Create Mob Content</code> подключают настройки к этому корню. Открывать или сохранять игровую сцену для них не нужно. Рабочий боевой баланс редактируется в SO; <a href="combat.html#catalog-recipes">авторинг боевого каталога</a> включает выдачу ID, ручное добавление ссылок и проверку перед билдом.</p>
   <div class="table-wrap"><table><thead><tr><th>Asset</th><th>Содержимое</th></tr></thead><tbody>
     <tr><td><code>Settings/Content/GameplayAssets.asset</code></td><td>Корень конфигов, материалов и арматуры игрока; адрес <code>configs/gameplay</code>, загружается до игровой сцены.</td></tr>
     <tr><td><code>Settings/World/WorldSettings.asset</code></td><td>Радиусы, budgets, capacity, материалы чанков.</td></tr>
@@ -62,9 +63,10 @@
     <tr><td><code>Settings/Camera/CameraSettings.asset</code></td><td>Free/combat camera, collision и smoothing.</td></tr>
     <tr><td><code>Settings/Combat/CombatCatalog.asset</code></td><td>Определения оружия, действий, эффектов, статусов, статов и снарядов; параметры прицеливания и настройки общего боя.</td></tr>
     <tr><td><code>Settings/Characters/CharacterPartCatalog.asset</code></td><td>Части и presets внешности.</td></tr>
-    <tr><td><code>Settings/Combat/WeaponModels/WeaponVisualCatalog.asset</code></td><td>Клиентские модели оружия, их кости и смещения. Авторится руками и пересборкой контента не трогается.</td></tr>
+    <tr><td><code>Settings/Combat/WeaponModels/WeaponVisualCatalog.asset</code></td><td>Клиентские модели оружия, их кости и смещения; авторится в Inspector.</td></tr>
     <tr><td><code>Settings/Combat/Weapons/</code></td><td>По ассету на оружие: <code>Katana.asset</code> и <code>Bow.asset</code>.</td></tr>
-    <tr><td><code>Settings/Combat/{Abilities,Actions,DamageTypes,EffectSets,Projectiles,Stats,Statuses}/</code></td><td>По ассету на определение. Числа заданы в <code>CombatCatalogDefaults</code>; ассеты пересобирает меню <code>CubePG &gt; Combat &gt; Rebuild Combat Content</code>.</td></tr>
+    <tr><td><code>Settings/Combat/{Abilities,Actions,DamageTypes,EffectSets,Projectiles,Stats,Statuses,Zones}/</code></td><td>По авторскому SO на определение; единственный источник рабочих чисел и ссылок. Определения создаются через Create Asset и вручную включаются в каталог; <a href="combat.html#catalog-recipes">проверка каталога</a> не перезаписывает баланс.</td></tr>
+    <tr><td><code>Editor/CombatIdRegistry.asset</code></td><td>Editor-only реестр выданных боевых ID, включая удалённые определения. Не входит в Settings/Addressables и не загружается игрой.</td></tr>
     <tr><td><code>Settings/Combat/ActionPresentationCatalog.asset</code></td><td>Клиентская поза и визуальные инструкции каждого действия; в хэш боевого контента не входят.</td></tr>
     <tr><td><code>Settings/Combat/CombatVisualCatalog.asset</code></td><td>Внешний вид снарядов, зон, искр парирования и звёзд прерывания; <code>StaggerStars</code> задаёт вращение и след.</td></tr>
     <tr><td><code>Settings/Combat/Animations/</code></td><td>Позы ударов и выстрела, посчитанные кодом. Клиентские: симуляция про них не знает.</td></tr>

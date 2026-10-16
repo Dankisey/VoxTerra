@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
 using FishNet.Managing;
@@ -47,7 +48,15 @@ namespace _Project.Code.Client.Presentation.Combat
             _presentationCatalog = presentationCatalog;
             _camera = camera;
             _sparks = sparks;
-            _katanaHits = new KatanaHitPredictor(network, contexts.game, characters, combatants, combatCatalog, world);
+            _katanaHits = new KatanaHitPredictor(
+                network,
+                contexts.game,
+                characters,
+                combatants,
+                combatCatalog,
+                world,
+                CombatTargetingModules.Default
+            );
         }
 
         public void Initialize()

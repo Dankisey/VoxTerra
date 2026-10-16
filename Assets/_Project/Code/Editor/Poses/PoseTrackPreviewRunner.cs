@@ -17,8 +17,6 @@ namespace _Project.Code.Editor.Poses
     public sealed class PoseTrackPreviewRunner : IDisposable
     {
         private const int SETTLE_FRAMES = PoseTrackPlay.SETTLE_TICKS * HumanoidPoseStand.FRAMES_PER_TICK;
-        private const float PLAYER_FOCUS_HEIGHT = 1f;
-        private const float GOBLIN_FOCUS_HEIGHT = 0.7f;
 
         private readonly PoseTrackPlay _play;
         private readonly Action<GameObject> _place;
@@ -26,8 +24,7 @@ namespace _Project.Code.Editor.Poses
         private readonly List<GameObject> _courseObjects = new List<GameObject>();
         private readonly List<ClimbClockWindow> _climbWindows = new List<ClimbClockWindow>();
 
-        private HumanoidPoseStand _player;
-        private GoblinPoseStand _goblin;
+        private IPosePreviewStand _stand;
         private GameObject _root;
         private uint _startTick;
         private int _ranFrames;
@@ -56,9 +53,9 @@ namespace _Project.Code.Editor.Poses
 
         /// <summary>Куда смотрит камера: середина тела.</summary>
         public Vector3 FocusPoint => (_root == null ? Vector3.zero : _root.transform.position)
-            + new Vector3(0f, _play is GoblinTrackPlay ? GOBLIN_FOCUS_HEIGHT : PLAYER_FOCUS_HEIGHT, 0f);
+            + new Vector3(0f, _play.PreviewFocusHeight, 0f);
 
-        public bool IsBow => _play is PlayerBowPlay || _play is GoblinShotPlay;
+        public bool IsBow => _play.IsBow;
 
         public bool HasAnchoredMotion => _play.MotionKind == PosePreviewMotionKind.Climb;
 
@@ -66,7 +63,7 @@ namespace _Project.Code.Editor.Poses
         {
             get
             {
-                HumanoidPose pose = _player != null ? _player.Pose : _goblin?.Pose;
+                HumanoidPose pose = _stand?.Pose;
 
                 if (pose == null || HasAnchoredMotion == false)
                     return default;
@@ -84,7 +81,7 @@ namespace _Project.Code.Editor.Poses
         {
             get
             {
-                HumanoidPose pose = _player != null ? _player.Pose : _goblin?.Pose;
+                HumanoidPose pose = _stand?.Pose;
 
                 if (pose == null)
                     return default(PoseTrackPreviewCycle);
@@ -156,8 +153,8 @@ namespace _Project.Code.Editor.Poses
         /// <summary>Оси ключей снимаются с настоящего кадра и общей геометрии лука, а не с отдельной позы редактора.</summary>
         public PoseTrackPreviewSpace SpaceOf(PoseTrack track, PosePartMotion motion)
         {
-            HumanoidPose pose = _player != null ? _player.Pose : _goblin.Pose;
-            PoseFrame frame = _player != null ? _player.PreviewFrame : _goblin.PreviewFrame;
+            HumanoidPose pose = _stand.Pose;
+            PoseFrame frame = _stand.PreviewFrame;
             PoseTrackAim aim = default(PoseTrackAim);
 
             if (_play.MotionKind == PosePreviewMotionKind.Swim && pose.SwimPose.TryGetPointSpace(motion, out PoseAnchorSpace swimSpace))
@@ -186,7 +183,7 @@ namespace _Project.Code.Editor.Poses
                 return true;
             }
 
-            HumanoidPose pose = _player != null ? _player.Pose : _goblin.Pose;
+            HumanoidPose pose = _stand.Pose;
             CharacterClimbPose climb = pose.ClimbPose;
             PoseAnchorSpace from = default;
             PoseAnchorSpace to = default;
@@ -271,20 +268,9 @@ namespace _Project.Code.Editor.Poses
         {
             IWorld world = _play.PreviewWorld ?? _ground;
 
-            if (_play is GoblinTrackPlay)
-            {
-                _goblin = new GoblinPoseStand(world);
-                _root = _goblin.Root.gameObject;
-                _startTick = _goblin.Tick + PoseTrackPlay.SETTLE_TICKS + 1;
-            }
-            else
-            {
-                _player = new HumanoidPoseStand(world);
-                _player.AssembleBody();
-                _root = _player.Root;
-                _startTick = _player.Tick + PoseTrackPlay.SETTLE_TICKS + 1;
-            }
-
+            _stand = _play.CreatePreviewStand(world);
+            _root = _stand.Root;
+            _startTick = _stand.Tick + PoseTrackPlay.SETTLE_TICKS + 1;
             _place(_root);
         }
 
@@ -322,7 +308,7 @@ namespace _Project.Code.Editor.Poses
                 if (shown < 0)
                     continue;
 
-                HumanoidPose pose = _player != null ? _player.Pose : _goblin.Pose;
+                HumanoidPose pose = _stand.Pose;
                 CharacterClimbPose climb = pose.ClimbPose;
                 PoseTrackPhase phase = null;
                 bool hasPhase = climb.IsShown && climb.Track != null && climb.Track.TryGetPhase(climb.PhaseIndex, out phase);
@@ -350,11 +336,7 @@ namespace _Project.Code.Editor.Poses
 
         private void RunFrame()
         {
-            if (_play is PlayerTrackPlay player)
-                _player.RunFrame((uint tick, ref HumanoidPoseInput input) => player.Write(tick, _startTick, ref input), null);
-            else if (_play is GoblinTrackPlay goblin)
-                _goblin.RunFrame((uint tick, ref GoblinPoseFrame frame) => goblin.Write(tick, _startTick, _root.transform, ref frame), null);
-
+            _stand.RunFrame(_startTick);
             _ranFrames++;
         }
 
@@ -380,10 +362,8 @@ namespace _Project.Code.Editor.Poses
             if (_root != null)
                 Object.DestroyImmediate(_root);
 
-            _player?.Dispose();
-            _goblin?.Dispose();
-            _player = null;
-            _goblin = null;
+            _stand?.Dispose();
+            _stand = null;
             _root = null;
             _ranFrames = 0;
         }

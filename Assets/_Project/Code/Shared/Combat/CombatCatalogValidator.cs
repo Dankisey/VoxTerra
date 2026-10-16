@@ -58,25 +58,25 @@ namespace _Project.Code.Shared.Combat
         /// </remarks>
         private static CombatCatalogKnownIds CollectKnownIds(CombatCatalogData data, List<string> errors)
         {
-            HashSet<ushort> statusIds = ValidateIds(data.Statuses, "Статус", errors);
-            HashSet<ushort> statIds = ValidateIds(data.Stats, "Стат", errors);
-            HashSet<ushort> damageTypeIds = ValidateIds(data.DamageTypes, "Тип урона", errors);
-            HashSet<ushort> projectileIds = ValidateIds(data.Projectiles, "Снаряд", errors);
-            HashSet<ushort> zoneIds = ValidateIds(data.Zones, "Зона", errors);
-            HashSet<ushort> effectSetIds = ValidateIds(data.EffectSets, "Набор эффектов", errors);
-            HashSet<ushort> actionIds = ValidateIds(data.Actions, "Боевое действие", errors);
-            HashSet<ushort> abilityIds = ValidateIds(data.Abilities, "Способность", errors);
+            Dictionary<ushort, CombatDefinition> statusIds = ValidateIds(data.Statuses, "Статус", errors);
+            Dictionary<ushort, CombatDefinition> statIds = ValidateIds(data.Stats, "Стат", errors);
+            Dictionary<ushort, CombatDefinition> damageTypeIds = ValidateIds(data.DamageTypes, "Тип урона", errors);
+            Dictionary<ushort, CombatDefinition> projectileIds = ValidateIds(data.Projectiles, "Снаряд", errors);
+            Dictionary<ushort, CombatDefinition> zoneIds = ValidateIds(data.Zones, "Зона", errors);
+            Dictionary<ushort, CombatDefinition> effectSetIds = ValidateIds(data.EffectSets, "Набор эффектов", errors);
+            Dictionary<ushort, CombatDefinition> actionIds = ValidateIds(data.Actions, "Боевое действие", errors);
+            Dictionary<ushort, CombatDefinition> abilityIds = ValidateIds(data.Abilities, "Способность", errors);
             ValidateIds(data.Weapons, "Оружие", errors);
             ValidateSharedActionIds(actionIds, abilityIds, errors);
 
             return new CombatCatalogKnownIds(statusIds, statIds, damageTypeIds, projectileIds, zoneIds, effectSetIds, actionIds);
         }
 
-        private static void ValidateSharedActionIds(HashSet<ushort> actionIds, HashSet<ushort> abilityIds, List<string> errors)
+        private static void ValidateSharedActionIds(Dictionary<ushort, CombatDefinition> actionIds, Dictionary<ushort, CombatDefinition> abilityIds, List<string> errors)
         {
-            foreach (ushort id in actionIds)
+            foreach (ushort id in actionIds.Keys)
             {
-                if (abilityIds.Contains(id))
+                if (abilityIds.ContainsKey(id))
                     errors.Add("Боевое действие " + id + ": номер уже занят способностью");
             }
         }
@@ -161,10 +161,10 @@ namespace _Project.Code.Shared.Combat
                 CombatEffectsValidator.ValidateReference(health.SpawnProtectionStatus, "статус защиты появления", "Здоровье", knownIds.Statuses, errors);
         }
 
-        private static HashSet<ushort> ValidateIds<T>(IReadOnlyList<T> definitions, string kind, List<string> errors)
+        private static Dictionary<ushort, CombatDefinition> ValidateIds<T>(IReadOnlyList<T> definitions, string kind, List<string> errors)
             where T : CombatDefinition
         {
-            HashSet<ushort> ids = new HashSet<ushort>();
+            Dictionary<ushort, CombatDefinition> ids = new Dictionary<ushort, CombatDefinition>();
 
             for (int i = 0; i < definitions.Count; i++)
             {
@@ -180,7 +180,7 @@ namespace _Project.Code.Shared.Combat
 
                 if (id == RESERVED_ID)
                     errors.Add(kind + " " + i + ": ноль зарезервирован");
-                else if (ids.Add(id) == false)
+                else if (ids.TryAdd(id, definition) == false)
                     errors.Add(kind + " " + id + ": идентификатор уже занят");
             }
 

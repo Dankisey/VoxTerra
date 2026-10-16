@@ -1,0 +1,144 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0a6c40255ee2d541a0caddab82dabf2, type: 3}
+  m_Name: CombatIdRegistry
+  m_EditorClassIdentifier: _Project.Editor::_Project.Code.Editor.Combat.CombatIdRegistry
+  _reservations:
+  - _space: 3
+    _id: 1
+    _guid: 06e21a97f22a86e45ad758d4205d032d
+  - _space: 0
+    _id: 301
+    _guid: 07ed38b844c82594d8c523a62fade632
+  - _space: 1
+    _id: 2
+    _guid: 19737f40f5525eb40aa4ae3a779944c6
+  - _space: 0
+    _id: 9
+    _guid: 1c626e476635422d808d45e82da1214c
+  - _space: 2
+    _id: 1
+    _guid: 1c79f97f5d026d6428a766985a8be742
+  - _space: 1
+    _id: 10
+    _guid: 1f0186e73a3d3eb4cba390897098ca0d
+  - _space: 6
+    _id: 1
+    _guid: 23e96f896b69bc34c8df6e45738c9b36
+  - _space: 7
+    _id: 1
+    _guid: 27fb8a87945ae1c4ca9e24d478eb34e2
+  - _space: 0
+    _id: 5
+    _guid: 2f94751f85854c5580b088e1c9a6112c
+  - _space: 0
+    _id: 3
+    _guid: 3f66c9c0d7d7415e85bc9ede98cd05d1
+  - _space: 1
+    _id: 4
+    _guid: 52f0eb1dc4be051479d667a617fe84b5
+  - _space: 1
+    _id: 1
+    _guid: 5763dd205962f4045bcf3a327aa4cd90
+  - _space: 0
+    _id: 2
+    _guid: 5a6e982e80594aee96d06bd63d44da97
+  - _space: 2
+    _id: 3
+    _guid: 5e0da4567c08c8e408a5f2b3a90ada3b
+  - _space: 2
+    _id: 2
+    _guid: 6427ec4e8c09d0f429c46fe1d131d8b8
+  - _space: 5
+    _id: 1
+    _guid: 6d113f8ad2e06cd46abd5ced70ed958d
+  - _space: 5
+    _id: 3
+    _guid: 73a0ae4d4d910ec4bba4c09b0ad5ef24
+  - _space: 4
+    _id: 2
+    _guid: 76362bf529516fb4d8fc4cafaa635044
+  - _space: 0
+    _id: 4
+    _guid: 775f9d4a4af149a5b33e184d17ab37ef
+  - _space: 5
+    _id: 2
+    _guid: 865d15873d0949efa9a72c7bfe855d97
+  - _space: 2
+    _id: 6
+    _guid: 875d614d7f570a545a3a8fea181a596b
+  - _space: 1
+    _id: 3
+    _guid: 8928aec978e0912449859b47cf44db50
+  - _space: 6
+    _id: 2
+    _guid: 8c75bb7dfb5eb3e49b402a4cdd8aebd2
+  - _space: 1
+    _id: 8
+    _guid: 912af64d0c610704da8e2d4d703c91ec
+  - _space: 1
+    _id: 9
+    _guid: 985a87ed5c74cc847824774223056f13
+  - _space: 0
+    _id: 201
+    _guid: 99894cd2feb9a0a4d9f02773a8c647fb
+  - _space: 0
+    _id: 102
+    _guid: 9e915e178f182ad499888adecab59569
+  - _space: 0
+    _id: 1
+    _guid: 9f1705b8836045b6ba816d1b91f33279
+  - _space: 0
+    _id: 7
+    _guid: 9f6fce53dac6483aa5cd2c054a1f6bc0
+  - _space: 2
+    _id: 5
+    _guid: a1fdbcfd01934b93888b3ce13909ddcf
+  - _space: 1
+    _id: 11
+    _guid: ac884522ede858642a528556e2d383c5
+  - _space: 1
+    _id: 5
+    _guid: ae0dddb86f3474d439a364a2833b5ce4
+  - _space: 0
+    _id: 101
+    _guid: b31d145d53f137142a0f5a10dfe19b61
+  - _space: 2
+    _id: 4
+    _guid: b6682abad0bd4c419ca021e3b9c52e21
+  - _space: 1
+    _id: 6
+    _guid: b9abe4e970078b94fb309e3aab09e8f4
+  - _space: 0
+    _id: 103
+    _guid: c1142ceecd872c34baa0bf7c4a0348b4
+  - _space: 0
+    _id: 8
+    _guid: c1647d084f714fdfaade676b3a5e9352
+  - _space: 0
+    _id: 302
+    _guid: ca2e6e0d28a02094fa3f4358d75826a1
+  - _space: 2
+    _id: 7
+    _guid: cb503e4b42171f842809b4e27310a96f
+  - _space: 0
+    _id: 6
+    _guid: ce3e6a94131543d2b388e5524ab1da0c
+  - _space: 4
+    _id: 1
+    _guid: d164b6dbd7b8fff46b28d94530e53de1
+  - _space: 7
+    _id: 2
+    _guid: e85dc36bca0ed71458ae9030135fe7e8
+  - _space: 1
+    _id: 7
+    _guid: f65e7c3976d6e3741ab05e5af940dbea

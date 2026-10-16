@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 {
@@ -24,6 +25,33 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         {
             ushort projectileId = CombatDefinition.IdOf(effect.Projectile);
             game.CreateEntity().AddProjectileSpawnRequest(projectileId, context.SourceNetworkId, context.Origin, context.Direction, context.Potency, context.Tick);
+        }
+
+        protected override bool TryGetProjectile(SpawnProjectileCombatEffectData effect, out ProjectileDefinition projectile)
+        {
+            projectile = effect.Projectile;
+
+            return projectile != null;
+        }
+
+        protected override bool TryPredictLaunch(SpawnProjectileCombatEffectData effect, in ProjectilePredictionContext context, out ProjectileLaunch launch)
+        {
+            launch = default(ProjectileLaunch);
+
+            if (effect.Projectile == null)
+                return false;
+
+            return ProjectileLaunch.TryOfAction(
+                context.World,
+                context.Aim,
+                context.Targeting,
+                effect.Projectile,
+                context.Feet,
+                context.BodyHeight,
+                context.Action.LockedYaw,
+                context.Input,
+                out launch
+            );
         }
     }
 }

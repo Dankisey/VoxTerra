@@ -4,6 +4,7 @@ using _Project.Code.Shared.AI;
 using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.AI.Conditions;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;

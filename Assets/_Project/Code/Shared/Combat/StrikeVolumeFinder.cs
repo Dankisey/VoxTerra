@@ -1,3 +1,5 @@
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
+
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Находит у боевого действия объём удара — фигуру, которой бьёт его клинок.</summary>
@@ -15,8 +17,12 @@ namespace _Project.Code.Shared.Combat
 
             foreach (ActionInstructionData instruction in action.Instructions)
             {
-                if (instruction != null && instruction.Targeting is StrikeVolumeCombatTargetingData strike)
-                    return strike.Volume;
+                CombatTargetingData targeting = instruction?.Targeting;
+                CombatTargetingModule module = null;
+                bool hasModule = targeting != null && CombatTargetingModules.Default.TryGet(targeting.GetType(), out module);
+
+                if (hasModule && module.TryGetStrikeVolume(targeting, out CombatHitShapeDefinition volume))
+                    return volume;
             }
 
             return null;

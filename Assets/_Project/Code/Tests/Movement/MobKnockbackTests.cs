@@ -4,6 +4,7 @@ using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects.Systems;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
+using _Project.Code.Tests.Combat.Defaults;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;

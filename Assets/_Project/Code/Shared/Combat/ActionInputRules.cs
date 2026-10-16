@@ -1,3 +1,5 @@
+using _Project.Code.Shared.Combat.InputRules;
+
 namespace _Project.Code.Shared.Combat
 {
     /// <summary>Что значат нажатие, удержание и отпускание кнопки для этого боевого действия.</summary>
@@ -15,7 +17,10 @@ namespace _Project.Code.Shared.Combat
 
             foreach (ActionPressRuleData rule in definition.PressRules)
             {
-                if (rule is StartActionPressRuleData)
+                ActionPressRuleModule module = null;
+                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetPress(rule.GetType(), out module);
+
+                if (hasModule && module.StartsOnPress)
                     return true;
             }
 
@@ -30,7 +35,15 @@ namespace _Project.Code.Shared.Combat
 
             foreach (ActionHoldRuleData rule in definition.HoldRules)
             {
-                if (rule is ChargeHoldRuleData charge)
+                ActionHoldRuleModule module = null;
+                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetHold(rule.GetType(), out module);
+
+                if (hasModule == false)
+                    continue;
+
+                ChargeHoldRuleData charge = module.ChargeOf(rule);
+
+                if (charge != null)
                     return charge;
             }
 
@@ -49,7 +62,10 @@ namespace _Project.Code.Shared.Combat
 
             foreach (ActionHoldRuleData rule in definition.HoldRules)
             {
-                if (rule is ContinueComboHoldRuleData)
+                ActionHoldRuleModule module = null;
+                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetHold(rule.GetType(), out module);
+
+                if (hasModule && module.ContinuesComboOnHold)
                     return true;
             }
 
@@ -65,9 +81,10 @@ namespace _Project.Code.Shared.Combat
 
             foreach (ActionReleaseRuleData rule in definition.ReleaseRules)
             {
-                bool isTooWeak = rule is CancelBelowChargeReleaseRuleData cancel && chargeTicks < (uint)cancel.MinChargeTicks;
+                ActionReleaseRuleModule module = null;
+                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetRelease(rule.GetType(), out module);
 
-                if (isTooWeak)
+                if (hasModule && module.IsCancelledOnRelease(rule, chargeTicks))
                     return true;
             }
 
@@ -85,9 +102,12 @@ namespace _Project.Code.Shared.Combat
 
             foreach (ActionReleaseRuleData rule in definition.ReleaseRules)
             {
-                if (rule is GoToPhaseReleaseRuleData goToPhase)
+                ActionReleaseRuleModule module = null;
+                bool hasModule = rule != null && ActionInputRuleModules.Default.TryGetRelease(rule.GetType(), out module);
+
+                if (hasModule && module.TryGetReleasePhase(rule, out ActionTriggerPhase releasePhase))
                 {
-                    phase = goToPhase.Phase;
+                    phase = releasePhase;
 
                     return true;
                 }

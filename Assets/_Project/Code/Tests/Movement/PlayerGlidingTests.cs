@@ -6,6 +6,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -79,7 +80,7 @@ namespace _Project.Code.Tests.Movement
             _world = new MovementTestWorld();
             _world.AddAirLayerAbove();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyBaselineForAuthoring();
+            CombatCatalogTestFactory.ApplyBaseline(_catalog);
             _climb = ScriptableObject.CreateInstance<ClimbSettings>();
             _swim = ScriptableObject.CreateInstance<SwimSettings>();
             _glide = ScriptableObject.CreateInstance<GlideSettings>();

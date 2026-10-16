@@ -13,6 +13,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Navigation;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;

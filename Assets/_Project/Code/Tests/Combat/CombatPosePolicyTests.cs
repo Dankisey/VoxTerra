@@ -4,6 +4,7 @@ using _Project.Code.Shared.Gameplay.Features.Ability.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -42,7 +43,7 @@ namespace _Project.Code.Tests.Combat
             _contexts = new Contexts();
             _contexts.game.SetSimulationTick((int)SERVER_TICK);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyBaselineForAuthoring();
+            CombatCatalogTestFactory.ApplyBaseline(_catalog);
             _strike = _catalog.Definitions.MeleeWeaponById((ushort)CombatActionId.Katana).StrikeActionAt(0);
             _strikeInstructionIndex = FindStrikeInstruction();
             _source = CreateCombatant(SOURCE_ID, float3.zero);

@@ -5,6 +5,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects;
 using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 using _Project.Code.Shared.Gameplay.Features.Status;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;

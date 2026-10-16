@@ -41,7 +41,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
 
         public uint ClaimedTargetNetworkId => Source.hasCombatActionTarget ? Source.combatActionTarget.Value : NO_TARGET;
 
-        public bool IsRepeating => Instruction.Trigger is WholePhaseActionTriggerData;
+        public bool IsRepeating => ActionTriggerClock.IsRepeating(Instruction.Trigger);
 
         public static ActionFiring Of(GameEntity source, CombatActionDefinition definition, int instructionIndex, uint tick)
         {

@@ -3,6 +3,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -29,7 +30,7 @@ namespace _Project.Code.Tests.Combat
         public void SetUp()
         {
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyBaselineForAuthoring();
+            CombatCatalogTestFactory.ApplyBaseline(_catalog);
             _shotAction = _catalog.Definitions.BowWeaponById((ushort)CombatActionId.Bow).Shot;
             _shot = ShotOf(_shotAction);
             _draw = ActionInputRules.ChargeOf(_shotAction);

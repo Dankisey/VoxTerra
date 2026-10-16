@@ -6,6 +6,7 @@ using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.Features.Projectile.Systems;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -44,7 +45,7 @@ namespace _Project.Code.Tests.Combat
         {
             _contexts = new Contexts();
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
-            _catalog.ApplyBaselineForAuthoring();
+            CombatCatalogTestFactory.ApplyBaseline(_catalog);
             _knifeThrow = _catalog.Definitions.AbilityById(KNIFE_THROW_ID);
             _knife = FirstProjectileOf(_knifeThrow);
             _world = new TestWorld();

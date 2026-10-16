@@ -8,8 +8,11 @@ using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -29,6 +32,11 @@ namespace _Project.Code.Tests.Combat
         private const byte WHOLE_BODY = 0;
         private const float FULL_DAMAGE = 1f;
         private const BindingFlags PRIVATE_INSTANCE = BindingFlags.NonPublic | BindingFlags.Instance;
+        private const uint ACTION_START = 10u;
+        private const int WINDUP_TICKS = 3;
+        private const int ACTIVE_TICKS = 4;
+        private const int CUT_DELAY = 1;
+        private const ushort TEST_ACTION_ID = 501;
 
         private CombatCatalog _catalog;
         private GameContext _game;
@@ -40,13 +48,88 @@ namespace _Project.Code.Tests.Combat
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _game = new Contexts().game;
-            _predictor = new KatanaHitPredictor(null, _game, null, null, _catalog, new EmptyWorld());
+            _predictor = CreatePredictor(CombatTargetingModules.Default);
         }
 
         [TearDown]
         public void TearDown()
         {
             Object.DestroyImmediate(_catalog);
+        }
+
+        [TestCase(true, true, true)]
+        [TestCase(true, false, false)]
+        [TestCase(false, true, false)]
+        public void RegisteredStrikeTargeting_UsesTheModuleContract(bool hasStrikeVolume, bool hasVolume, bool expected)
+        {
+            CombatHitShapeDefinition volume = hasVolume ? CutVolume() : null;
+            TestStrikeTargeting targeting = new TestStrikeTargeting(volume);
+            CombatTargetingModules modules = new CombatTargetingModules(new TestStrikeTargetingModule(hasStrikeVolume));
+            KatanaHitPredictor predictor = CreatePredictor(modules);
+            ActionInstructionData instruction = CutInstruction(targeting);
+            uint cutTick = ACTION_START + WINDUP_TICKS + CUT_DELAY;
+
+            bool isCut = TryPredictCutAt(predictor, instruction, cutTick, out CombatHitShapeDefinition actual);
+
+            Assert.That(isCut, Is.EqualTo(expected));
+
+            if (expected)
+                Assert.That(actual, Is.SameAs(volume));
+        }
+
+        [TestCase(13u, false)]
+        [TestCase(14u, true)]
+        [TestCase(15u, false)]
+        public void KnownStrikeTargeting_PreservesTheDelayedCutTick(uint tick, bool expected)
+        {
+            CombatHitShapeDefinition volume = CutVolume();
+            ActionInstructionData instruction = CutInstruction(new StrikeVolumeCombatTargetingData(volume));
+
+            Assert.That(TryPredictCutAt(_predictor, instruction, tick, out CombatHitShapeDefinition actual), Is.EqualTo(expected));
+            Assert.That(actual, Is.SameAs(volume));
+        }
+
+        [TestCase(12u, false)]
+        [TestCase(13u, true)]
+        [TestCase(16u, true)]
+        [TestCase(17u, false)]
+        public void KnownStrikeTargeting_PreservesTheWholePhaseCutTicks(uint tick, bool expected)
+        {
+            CombatHitShapeDefinition volume = CutVolume();
+            ActionInstructionData instruction = new ActionInstructionData(
+                new WholePhaseActionTriggerData(ActionTriggerPhase.Active),
+                new StrikeVolumeCombatTargetingData(volume)
+            );
+
+            Assert.That(TryPredictCutAt(_predictor, instruction, tick, out CombatHitShapeDefinition actual), Is.EqualTo(expected));
+            Assert.That(actual, Is.SameAs(volume));
+        }
+
+        [Test]
+        public void MissingInstruction_DoesNotPredictACut()
+        {
+            Assert.That(TryPredictCutAt(_predictor, null, ACTION_START, out CombatHitShapeDefinition volume), Is.False);
+            Assert.That(volume, Is.Null);
+        }
+
+        [Test]
+        public void TargetingWithoutAStrikeVolume_DoesNotPredictACut()
+        {
+            CombatTargetingData[] targetings =
+            {
+                null,
+                new SelfCombatTargetingData(),
+                new TestStrikeTargeting(CutVolume()),
+                new StrikeVolumeCombatTargetingData(null)
+            };
+
+            foreach (CombatTargetingData targeting in targetings)
+            {
+                ActionInstructionData instruction = CutInstruction(targeting);
+
+                Assert.That(TryPredictCutAt(_predictor, instruction, ACTION_START + WINDUP_TICKS + CUT_DELAY, out CombatHitShapeDefinition volume), Is.False);
+                Assert.That(volume, Is.Null);
+            }
         }
 
         // Крыло мыши не попадается (коробки только торса и головы), и предсказание обязано промахнуться так же.
@@ -262,6 +345,47 @@ namespace _Project.Code.Tests.Combat
                 "цифра и вспышка не должны появляться от лишней высоты капсулы движения");
         }
 
+        private KatanaHitPredictor CreatePredictor(CombatTargetingModules modules)
+        {
+            return new KatanaHitPredictor(null, _game, null, null, _catalog, new EmptyWorld(), modules);
+        }
+
+        private bool TryPredictCutAt(
+            KatanaHitPredictor predictor,
+            ActionInstructionData instruction,
+            uint tick,
+            out CombatHitShapeDefinition volume
+        )
+        {
+            CombatActionDefinition action = CombatActionDefinition.Create(TEST_ACTION_ID, instruction)
+                .WithWindupTicks(WINDUP_TICKS)
+                .WithActiveTicks(ACTIVE_TICKS);
+
+            try
+            {
+                MethodInfo findCut = typeof(KatanaHitPredictor).GetMethod("TryGetCutAt", PRIVATE_INSTANCE);
+                object[] arguments = { action, instruction, ACTION_START, tick, null };
+                bool isCut = (bool)findCut.Invoke(predictor, arguments);
+                volume = (CombatHitShapeDefinition)arguments[4];
+
+                return isCut;
+            }
+            finally
+            {
+                Object.DestroyImmediate(action);
+            }
+        }
+
+        private static ActionInstructionData CutInstruction(CombatTargetingData targeting)
+        {
+            return new ActionInstructionData(new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, CUT_DELAY), targeting);
+        }
+
+        private static CombatHitShapeDefinition CutVolume()
+        {
+            return new CombatHitShapeDefinition(CombatHitShapeType.Sphere, Vector3.zero, 1f, 0f, 0f, WHOLE_BODY, FULL_DAMAGE);
+        }
+
         // Вход Predict зависит от сцены и владельца FishNet. Здесь вызывается его реальная проверка
         // геометрии: тесту не нужен сетевой сеанс, но отдельной копии формулы попадания у него нет.
         private bool PredictGeometry(CombatHitShape attack, ICombatantView target)
@@ -283,6 +407,43 @@ namespace _Project.Code.Tests.Combat
             const float RADIUS = 0.01f;
 
             return new CombatHitShape(CombatHitShapeType.Sphere, center, 0f, RADIUS, 0f, 0f, WHOLE_BODY, FULL_DAMAGE);
+        }
+
+        private sealed class TestStrikeTargeting : CombatTargetingData
+        {
+            public readonly CombatHitShapeDefinition Volume;
+
+            public TestStrikeTargeting(CombatHitShapeDefinition volume)
+            {
+                Volume = volume;
+            }
+        }
+
+        private sealed class TestStrikeTargetingModule : CombatTargetingModule<TestStrikeTargeting>
+        {
+            private readonly bool _hasStrikeVolume;
+
+            public TestStrikeTargetingModule(bool hasStrikeVolume)
+            {
+                _hasStrikeVolume = hasStrikeVolume;
+            }
+
+            public override byte HashTag => 1;
+
+            protected override void Validate(TestStrikeTargeting targeting, string owner, List<string> errors) { }
+            protected override void WriteFields(CombatContentHashWriter writer, TestStrikeTargeting targeting) { }
+
+            protected override void Resolve(TestStrikeTargeting targeting, in ActionFiring firing, CombatTargetingContext context, List<GameEntity> candidates, ref AbilityTargetBuffer targets)
+            {
+                throw new InvalidOperationException("A predicted cut only reads the module volume.");
+            }
+
+            protected override bool TryGetStrikeVolume(TestStrikeTargeting targeting, out CombatHitShapeDefinition volume)
+            {
+                volume = targeting.Volume;
+
+                return _hasStrikeVolume;
+            }
         }
 
         private sealed class TargetView : ICombatantView

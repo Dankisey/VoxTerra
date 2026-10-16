@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
 {
@@ -42,6 +43,34 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
         protected override void EmitRequest(GameContext game, ChargedShotCombatEffectData effect, in CombatEffectContext context, ushort effectId, uint targetNetworkId)
         {
             throw new System.InvalidOperationException("Charged shots are emitted by LaunchChargedShotsSystem.");
+        }
+
+        protected override bool TryGetProjectile(ChargedShotCombatEffectData effect, out ProjectileDefinition projectile)
+        {
+            projectile = effect.Projectile;
+
+            return projectile != null;
+        }
+
+        protected override bool TryPredictLaunch(ChargedShotCombatEffectData effect, in ProjectilePredictionContext context, out ProjectileLaunch launch)
+        {
+            launch = default(ProjectileLaunch);
+
+            if (effect.Projectile == null)
+                return false;
+
+            float charge = ChargedShots.ChargeAtRelease(context.Definition, context.Action);
+            launch = ProjectileLaunch.OfChargedShot(
+                context.World,
+                context.Aim,
+                effect,
+                charge,
+                context.Feet,
+                context.BodyHeight,
+                context.Input
+            );
+
+            return true;
         }
     }
 }

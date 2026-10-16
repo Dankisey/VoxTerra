@@ -251,7 +251,7 @@ namespace _Project.Code.Editor.Creatures
         /// <summary>Поза укуса создаётся с числами по умолчанию из кода; подобранные в инспекторе не перезаписываются.</summary>
         private static void BuildBitePose()
         {
-            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
+            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "восстанови боевой ассет укуса и добавь его в CombatCatalog");
             CreatureBiteAnimation pose = ContentAssetStore.LoadOrCreate<CreatureBiteAnimation>(BITE_POSE_PATH);
             ActionPresentationCatalog presentation = ContentAssetStore.LoadRequired<ActionPresentationCatalog>(PRESENTATION_CATALOG_PATH, "каталог отображения действий");
 

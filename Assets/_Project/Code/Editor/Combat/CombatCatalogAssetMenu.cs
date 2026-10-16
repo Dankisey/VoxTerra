@@ -18,7 +18,9 @@ namespace _Project.Code.Editor.Combat
             CombatCatalog catalog = AssetDatabase.LoadAssetAtPath<CombatCatalog>(CATALOG_PATH);
 
             if (catalog == null)
-                throw new InvalidOperationException("CombatCatalog is missing. Run CubePG > Combat > Rebuild Combat Content first.");
+                throw new InvalidOperationException("CombatCatalog is missing. Create a Combat Catalog asset and add its definitions in the Inspector.");
+
+            CombatAuthoringMenu.ValidateRequired(catalog);
 
             AddressablesContentMenu.RegisterConfigs();
             assigner.Assign((ROOT_FIELD, catalog));

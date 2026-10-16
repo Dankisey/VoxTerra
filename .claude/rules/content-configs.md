@@ -5,10 +5,13 @@ paths:
   - "**/Infrastructure/ConfigLoader.cs"
   - "**/EntryPoint/Content/GameplayAssets.cs"
   - "Assets/_Project/Code/Shared/Combat/**"
+  - "Assets/_Project/Code/Shared/Gameplay/Features/CombatAction/Targeting/**"
   - "**/*Settings.cs"
   - "**/*Definition.cs"
   - "**/*Catalog*.cs"
   - "Assets/_Project/Code/Editor/Combat/**"
+  - "Assets/_Project/Editor/CombatIdRegistry.asset"
+  - "Assets/_Project/Code/Tests/Combat/Defaults/**"
   - "Assets/_Project/Code/Editor/Characters/**"
   - "Assets/_Project/Code/Editor/Mobs/GoblinGameplayContentBuilder.cs"
 ---
@@ -29,8 +32,10 @@ paths:
 
 - Конфиги ссылаются на определения ассетами. В симуляции и сетевых сообщениях хранятся числовые ID, без ссылок на Unity-объекты.
 - Боевой объект с ID — ScriptableObject-наследник CombatDefinition. CombatDefinition.IdOf переводит ссылку в ID; пустая ссылка даёт 0.
-- ID уникален внутри своего вида. Вид источника обязателен там, где пересекаются пространства ID действий, способностей, снарядов, статусов и наборов эффектов (CombatSourceKind).
-- Боевой ассет должен входить в соответствующий список CombatCatalog: иначе его нет в поиске по ID и хэше. Валидатор проверяет ссылки и состав каталога; невалидный каталог не запускает сервер.
+- ID уникален внутри своего вида; AbilityDefinition и остальные CombatActionDefinition делят пространство Actions. Вид источника обязателен там, где пересекаются пространства ID действий, снарядов, статусов и наборов эффектов (CombatSourceKind).
+- Рабочий боевой ассет вручную добавляется в соответствующий список CombatCatalog; черновик вне каталога не участвует в поиске по ID и хэше. Общие `CombatCatalogValidator`/`CombatEffectsValidator` проверяют точный экземпляр ссылки по определениям в `CombatCatalogKnownIds`, а не только наличие номера; это действует и при старте Editor-host. Копия вне каталога с тем же ID отклоняется: совпавший хэш не подтверждает содержимое другого экземпляра. Невалидный каталог не запускает сервер.
+- Новому определению ID назначает `CubePG > Combat > Assign Free ID`: учитываются все определения под `Assets/_Project`, включая черновики, и ранее выданные номера. Для GUID с существующим резервом команда восстанавливает исходный ID после Undo или ручного повреждения, не выдавая новый. Постоянный реестр `Assets/_Project/Editor/CombatIdRegistry.asset` сохраняет резерв после удаления ассета; выданные ID не переиспользуются. Это Editor-only данные, вне Settings/Addressables и runtime-контента, Inspector только для чтения; не удалять реестр ради освобождения номеров.
+- `CubePG > Combat > Validate Combat Catalog` проверяет выбранный CombatCatalog, иначе фактический `GameplayAssets.CombatCatalog`. `CombatCatalogBuildCheck` перед билдом всегда проверяет каталог из GameplayAssets, без подмены фиксированным путём. Editor дополняет общую runtime-проверку сохранённостью ассетов и реестром ID; проверка не пересобирает определения и не исправляет баланс.
 - Позы — клиентские ActionAnimation, без боевого ID. ActionPresentationCatalog ссылается на действие и позу; боевые определения на позы не ссылаются. Косметика не входит в хэш боевого контента.
 
 ## Структура и значения
@@ -38,7 +43,13 @@ paths:
 - Виды с разными данными — отдельные классы. MeleeWeaponDefinition и BowWeaponDefinition наследуют WeaponDefinition и не содержат поля другого вида оружия.
 - Крупные настройки делятся по роли. CharacterAnimationSettings собирает настройки ног, рук, корпуса и боевых поз ссылками на четыре ассета.
 - [Header], [Tooltip], [InspectorName] — простой английский; XML-комментарии — русский. В именах — распространённые слова (Animation, без cue).
-- Числа боевого контента задаёт CombatCatalogDefaults; ассеты производны. Пересборка: CubePG > Combat > Rebuild Combat Content. Она удаляет только свои ассеты — с меткой `CubePGGenerated` (`GeneratedAssetLabel`); определение, созданное руками, остаётся на диске с предупреждением, но в каталог не входит, пока числа не перенесены в дефолты. Ручной ассет другого вида на пути нового определения останавливает пересборку до изменений. Каждая пересборка заново нумерует `rid` у SerializeReference — это шум, не изменение значений. Число, подобранное в инспекторе, переносится в дефолт той же задачей.
+- Единственный источник рабочего боевого баланса — существующие ScriptableObject-ассеты. Числа и ссылки редактируются в Inspector; новые определения создаются обычным Create Asset меню `CubePG/Combat`. Рабочий авторинг не переносит числа в C# и не пересоздаёт ассеты; GUID, выданные ID и ссылки сохраняются. `Link Combat Catalog` только подключает существующий каталог.
+- `CombatContentIds` сохраняет именованные ID стартового контента в Shared: Stats/DamageTypes/Statuses/Weapons/Projectiles/Zones/EffectSets/Actions; подгруппы Actions — Abilities/Katana/Bow/Creatures. Это контракт обращения к предопределённому контенту, не источник баланса и не распределитель новых ID.
+- Кодовые рецепты `CombatCatalogDefaults`, `CombatStatDefaults`, `CombatStatusDefaults`, `CombatWeaponDefaults`, `CombatAbilityDefaults`, `CreatureCombatDefaults` и `CombatDefinitionFactory` находятся только в `Assets/_Project/Code/Tests/Combat/Defaults/`. Они создают изолированные тестовые данные; рабочие инструменты и runtime их не вызывают. Команды `Rebuild Combat Content`/`Apply Baseline` и writer рабочего контента удалены; второго пути создания рабочего баланса нет.
+- Поддержка `CombatTargetingData` при проверке каталога и записи хэша принадлежит тому же модулю `CombatTargetingModules`, который выбирает цели ([combat.md](combat.md)). Новый тип явно регистрируется; неизвестный отклоняется. При переносе поддержки сохраняются прежние hash tag/payload и SerializeReference-типы/поля; содержимое существующих SO не переписывается.
+- Проверка и поля хэша `LastingEffectData` принадлежат `LastingEffectModules` в `Shared/Combat/LastingEffects/`; модули не исполняют механики. Общий `LastingEffectsValidator` сохраняет null/unknown rejection и не больше одного окна парирования; tags, порядок полей, числовая валидация и SerializeReference-ассеты при переносе неизменны ([combat.md](combat.md)).
+- Basic validation и прежние поля хэша `ActionTriggerData` принадлежат `ActionTriggerModules` в `Shared/Combat/Triggers/` вместе с metadata/расчётами типа. Проверки связи триггера с отпусканием заряда/снарядами остаются общими; tags 1/2/3, SerializeReference-типы/поля и ассеты не меняются ([combat.md](combat.md)).
+- Проверка и прежние поля хэша пяти Press/Hold/Release-типов принадлежат `ActionInputRuleModules` в `Shared/Combat/InputRules/` вместе с ответами на ввод. Три Data-базы, SerializeReference-типы/поля, общий набор hash tags 1–5 и порядок ошибок сохраняются; рабочий баланс задаётся SO, формулы заряда/изменение состояния в модули не переносятся ([combat.md](combat.md)).
 - Авторские смещения оружия в WeaponVisualCatalog код позы не переписывает. Тест проверяет смысловые границы размещения, а не фиксирует конкретные числа.
 - Форму и стартовые способности задаёт PlayerSettings; поиск места появления — SpawnSettings. Начальный набор содержит три ссылки; пустой слот допустим. Сейчас выбраны пинок, бросок ножа, второе дыхание. Планируемый старт по мере открытия способностей — пустой набор.
 - Набор способностей не выводится из порядка каталога. Сервер валидирует и назначает его; зритель читает реплицированный набор.

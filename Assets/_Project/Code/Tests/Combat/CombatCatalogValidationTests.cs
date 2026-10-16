@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -13,6 +14,13 @@ namespace _Project.Code.Tests.Combat
     [TestFixture]
     public sealed class CombatCatalogValidationTests
     {
+        private const ushort ALIAS_ACTION_ID = 501;
+        private const ushort ALIAS_WEAPON_ID = 1;
+        private const int ALIAS_ACTIVE_TICKS = 3;
+        private const int AT_ACTIVE_START = 0;
+        private const int NO_CONTINUE_WINDOW = 0;
+        private const float ALIAS_HEAL = 1f;
+
         private readonly List<string> _errors = new List<string>();
 
         [SetUp]
@@ -31,6 +39,47 @@ namespace _Project.Code.Tests.Combat
         public void Validate_Baseline_Passes()
         {
             Assert.That(CombatCatalogValidator.TryValidate(CombatCatalogDefaults.CreateBaseline(), CombatAimParams.Default, _errors), Is.True, JoinErrors());
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Validate_WeaponActionWithTheRightIdButDifferentPhasesOutsideCatalog_Fails(bool isBow)
+        {
+            ActionInstructionData heal = new ActionInstructionData(
+                new PhaseDelayActionTriggerData(ActionTriggerPhase.Active, AT_ACTIVE_START),
+                new SelfCombatTargetingData(),
+                new HealCombatEffectData(ALIAS_HEAL)
+            );
+            CombatActionDefinition listed = CombatActionDefinition.Create(ALIAS_ACTION_ID, heal);
+            CombatActionDefinition alias = Object.Instantiate(listed).WithActiveTicks(ALIAS_ACTIVE_TICKS);
+            WeaponDefinition correctWeapon = isBow
+                ? (WeaponDefinition)BowWeaponDefinition.Create(ALIAS_WEAPON_ID, listed)
+                : MeleeWeaponDefinition.Create(ALIAS_WEAPON_ID, new ComboStrike(listed, NO_CONTINUE_WINDOW));
+            WeaponDefinition aliasedWeapon = isBow
+                ? (WeaponDefinition)BowWeaponDefinition.Create(ALIAS_WEAPON_ID, alias)
+                : MeleeWeaponDefinition.Create(ALIAS_WEAPON_ID, new ComboStrike(alias, NO_CONTINUE_WINDOW));
+
+            try
+            {
+                CombatCatalogData correct = new CombatCatalogData(null, null, null, null, new[] { correctWeapon }, null)
+                    .WithActions(listed);
+                Assert.That(CombatCatalogValidator.TryValidate(correct, CombatAimParams.Default, _errors), Is.True, JoinErrors());
+
+                CombatCatalogData broken = new CombatCatalogData(null, null, null, null, new[] { aliasedWeapon }, null)
+                    .WithActions(listed);
+
+                Assert.That(alias.Id, Is.EqualTo(listed.Id));
+                Assert.That(alias.ActiveTicks, Is.Not.EqualTo(listed.ActiveTicks));
+                Assert.That(CombatCatalogValidator.TryValidate(broken, CombatAimParams.Default, _errors), Is.False);
+                Assert.That(JoinErrors(), Does.Contain("другой экземпляр вне каталога"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(correctWeapon);
+                Object.DestroyImmediate(aliasedWeapon);
+                Object.DestroyImmediate(alias);
+                Object.DestroyImmediate(listed);
+            }
         }
 
         [Test]

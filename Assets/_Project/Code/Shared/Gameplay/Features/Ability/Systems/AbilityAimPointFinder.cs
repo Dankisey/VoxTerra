@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.World;
@@ -73,14 +74,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
             out AbilityAim result
         )
         {
-            if (targeting is AimedTargetCombatTargetingData)
+            CombatTargetingModule module = null;
+            bool hasModule = targeting != null && CombatTargetingModules.Default.TryGet(targeting.GetType(), out module);
+
+            if (hasModule == false || module.CanPredictAim == false)
             {
                 result = default(AbilityAim);
 
                 return false;
             }
 
-            if (TryGetAimReach(targeting, out float reach))
+            if (module.TryGetAimReach(targeting, out float reach))
             {
                 result = AimOf(world, aim, casterFeet, command, reach);
 
@@ -94,24 +98,11 @@ namespace _Project.Code.Shared.Gameplay.Features.Ability.Systems
 
         public static bool TryGetAimReach(CombatTargetingData targeting, out float reach)
         {
-            switch (targeting)
-            {
-                case DirectionCombatTargetingData direction:
-                    reach = direction.Distance;
-                    return true;
+            reach = 0f;
+            CombatTargetingModule module = null;
+            bool hasModule = targeting != null && CombatTargetingModules.Default.TryGet(targeting.GetType(), out module);
 
-                case AimPointCombatTargetingData aimPoint:
-                    reach = aimPoint.MaxDistance;
-                    return true;
-
-                case PointFromAimCombatTargetingData pointFromAim:
-                    reach = pointFromAim.MaxDistance;
-                    return true;
-
-                default:
-                    reach = 0f;
-                    return false;
-            }
+            return hasModule && module.TryGetAimReach(targeting, out reach);
         }
 
         public void Find(InputCommand command, float3 origin, float maxDistance, ref AbilityTargetBuffer targets)

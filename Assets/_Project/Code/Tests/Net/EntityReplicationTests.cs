@@ -5,6 +5,7 @@ using _Project.Code.Shared.Gameplay.Features.Status;
 using _Project.Code.Shared.Net;
 using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Tests.Infrastructure;
+using _Project.Code.Tests.Combat.Defaults;
 using Entitas;
 using NUnit.Framework;
 using Unity.Mathematics;

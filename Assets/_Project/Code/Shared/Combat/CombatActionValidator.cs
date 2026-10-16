@@ -1,5 +1,5 @@
-using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Triggers;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 
 namespace _Project.Code.Shared.Combat
@@ -54,31 +54,12 @@ namespace _Project.Code.Shared.Combat
 
             CombatTargetingValidator.Validate(instruction.Targeting, owner, errors);
 
-            if (instruction.Targeting is TrackedProjectileCombatTargetingData tracked)
-                ValidateTrackedProjectile(instruction, tracked, owner, knownIds, errors);
-
             if (ChargedShots.AreIn(instruction))
                 ValidateChargedShotInstruction(action, instruction, owner, knownIds, errors);
             else
                 CombatEffectsValidator.ValidateRequired(instruction.Effects, owner, knownIds, errors);
 
-            if (instruction.Targeting is StrikeVolumeCombatTargetingData strike)
-                CombatHitShapeValidator.ValidateStrike(strike.Volume, instruction.Effects, owner, errors);
-        }
-
-        private static void ValidateTrackedProjectile(ActionInstructionData instruction, TrackedProjectileCombatTargetingData tracked, string owner, CombatCatalogKnownIds knownIds, List<string> errors)
-        {
-            ushort projectileId = CombatDefinition.IdOf(tracked.Projectile);
-            bool hasMatchingEffect = false;
-
-            foreach (CombatEffectData effect in instruction.Effects)
-            {
-                if (effect is SpawnProjectileCombatEffectData spawn && spawn.Projectile == tracked.Projectile)
-                    hasMatchingEffect = true;
-            }
-
-            if (knownIds.Projectiles.Contains(projectileId) == false || hasMatchingEffect == false)
-                errors.Add(owner + ": упреждение должно использовать тот же снаряд каталога, что выпускает инструкция");
+            CombatTargetingValidator.ValidateInstruction(instruction, owner, knownIds, errors);
         }
 
         /// <remarks>
@@ -111,36 +92,12 @@ namespace _Project.Code.Shared.Combat
         /// </remarks>
         private static void ValidateTrigger(CombatActionDefinition action, ActionTriggerData trigger, string owner, List<string> errors)
         {
-            switch (trigger)
-            {
-                case null:
-                    errors.Add(owner + ": триггер не задан или потерян");
-                    break;
-
-                case PhaseDelayActionTriggerData atDelay:
-                    if (CombatActionTimeline.HasPhase(action, atDelay.Phase) == false)
-                        errors.Add(owner + ": фазы " + atDelay.Phase + " у действия нет, срабатывать не в чем");
-                    else if (ActionTriggerClock.IsInsideItsPhase(atDelay, action) == false)
-                        errors.Add(owner + ": задержка выводит срабатывание за конец фазы " + atDelay.Phase);
-
-                    break;
-
-                case WholePhaseActionTriggerData wholePhase:
-                    if (CombatActionTimeline.HasPhase(action, wholePhase.Phase) == false)
-                        errors.Add(owner + ": фазы " + wholePhase.Phase + " у действия нет, срабатывать не в чем");
-
-                    break;
-
-                case EventActionTriggerData onEvent:
-                    if (Enum.IsDefined(typeof(ActionEvent), onEvent.Event) == false)
-                        errors.Add(owner + ": событие " + onEvent.Event + " неизвестного вида");
-
-                    break;
-
-                default:
-                    errors.Add(owner + ": триггер неизвестного вида");
-                    break;
-            }
+            if (trigger == null)
+                errors.Add(owner + ": триггер не задан или потерян");
+            else if (ActionTriggerModules.Default.TryGet(trigger.GetType(), out ActionTriggerModule module))
+                module.Validate(trigger, action, owner, errors);
+            else
+                errors.Add(owner + ": триггер неизвестного вида");
 
             ValidateTriggerAfterRelease(action, trigger, owner, errors);
         }
@@ -151,7 +108,7 @@ namespace _Project.Code.Shared.Combat
         /// </remarks>
         private static void ValidateEventInstruction(ActionInstructionData instruction, string owner, List<string> errors)
         {
-            bool isOnEvent = instruction.Trigger is EventActionTriggerData;
+            bool isOnEvent = ActionTriggerClock.TryGetEventOf(instruction.Trigger, out _);
             bool launchesProjectiles = ActionProjectiles.CountIn(instruction) > 0;
 
             if (isOnEvent && launchesProjectiles)

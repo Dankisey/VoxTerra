@@ -53,7 +53,7 @@ namespace _Project.Code.Shared.Combat
             CombatDefinition definition,
             string kind,
             string owner,
-            HashSet<ushort> knownIds,
+            Dictionary<ushort, CombatDefinition> knownIds,
             List<string> errors
         )
         {
@@ -64,8 +64,10 @@ namespace _Project.Code.Shared.Combat
                 return;
             }
 
-            if (knownIds.Contains(definition.Id) == false)
+            if (knownIds.TryGetValue(definition.Id, out CombatDefinition known) == false)
                 errors.Add(owner + ": ссылка на " + kind + " " + definition.Id + " не перечислена в каталоге");
+            else if (known != definition)
+                errors.Add(owner + ": ссылка на " + kind + " " + definition.Id + " ведёт на другой экземпляр вне каталога");
         }
 
         private static void ValidateEffect(

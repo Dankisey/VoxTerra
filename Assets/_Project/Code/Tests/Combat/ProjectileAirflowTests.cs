@@ -3,6 +3,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.World;
+using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -153,7 +154,7 @@ namespace _Project.Code.Tests.Combat
 
             try
             {
-                catalog.ApplyBaselineForAuthoring();
+                CombatCatalogTestFactory.ApplyBaseline(catalog);
                 ProjectileDefinition arrow = catalog.Definitions.ProjectileById(1);
                 FlowWorld world = new FlowWorld(FLOW_COLUMN);
                 Contexts contexts = new Contexts();

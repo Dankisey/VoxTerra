@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.LastingEffects;
 
 namespace _Project.Code.Shared.Combat
 {
@@ -9,7 +10,6 @@ namespace _Project.Code.Shared.Combat
     /// </remarks>
     public static class LastingEffectsValidator
     {
-        private const float MAX_LIFESTEAL_FRACTION = 1f;
         private const int MAX_PARRY_WINDOWS = 1;
 
         public static void Validate(
@@ -50,40 +50,10 @@ namespace _Project.Code.Shared.Combat
             List<string> errors
         )
         {
-            switch (effect)
-            {
-                case ModifyStatLastingEffectData modifier:
-                    CombatEffectsValidator.ValidateReference(modifier.Stat, "стат", owner, knownIds.Stats, errors);
-                    break;
-
-                case ParryWindowLastingEffectData parryWindow:
-                    if (parryWindow.Reply != null)
-                        CombatEffectsValidator.ValidateReference(parryWindow.Reply, "ответ парирования", owner, knownIds.EffectSets, errors);
-
-                    break;
-
-                case LifestealLastingEffectData lifesteal:
-                    ValidateLifesteal(lifesteal, index, owner, errors);
-                    break;
-
-                // Проверять нечего: чисел и ссылок нет. Ветки нужны, потому что
-                // «длящийся эффект неизвестного типа» — это ошибка, а не пропуск.
-                case InvulnerabilityLastingEffectData _:
-                case InvisibilityLastingEffectData _:
-                    break;
-
-                default:
-                    errors.Add(owner + ": длящийся эффект " + index + " неизвестного типа");
-                    break;
-            }
-        }
-
-        private static void ValidateLifesteal(LifestealLastingEffectData lifesteal, int index, string owner, List<string> errors)
-        {
-            bool isFractionOutOfRange = lifesteal.Fraction < 0f || lifesteal.Fraction > MAX_LIFESTEAL_FRACTION;
-
-            if (isFractionOutOfRange)
-                errors.Add(owner + ": доля lifesteal " + index + " должна быть от нуля до единицы");
+            if (LastingEffectModules.Default.TryGet(effect.GetType(), out LastingEffectModule module))
+                module.Validate(effect, index, owner, knownIds, errors);
+            else
+                errors.Add(owner + ": длящийся эффект " + index + " неизвестного типа");
         }
     }
 }

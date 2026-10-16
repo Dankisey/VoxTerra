@@ -1,12 +1,13 @@
 using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
+using _Project.Code.Shared.Gameplay.PlayerSimulation;
 using _Project.Code.Shared.Net;
 
 namespace _Project.Code.Client.Presentation.Combat
 {
     /// <summary>Находит боевое действие, которое сейчас видно на персонаже.</summary>
     /// <remarks>
-    /// Номер definition зрителю не едет — едут вид действия, номер в связке или слоте и оружие.
+    /// Видимый снимок хранит вид действия и номер в связке или слоте; оружие передаёт вызывающий код.
     /// Способность берётся из набора этого игрока: набор — его выбор, и выводить его из порядка
     /// каталога нельзя, иначе на чужом персонаже нарисовалась бы своя способность вместо применённой.
     /// </remarks>
@@ -20,34 +21,20 @@ namespace _Project.Code.Client.Presentation.Combat
             out CombatActionDefinition definition
         )
         {
-            CombatActionId kind = (CombatActionId)action.ActionId;
-
-            definition = kind switch
+            WeaponDefinition weapon = combat == null ? null : combat.Definitions.WeaponById(weaponId);
+            CombatActionState state = new CombatActionState
             {
-                CombatActionId.Ability => abilities.At(action.ComboIndex),
-
-                CombatActionId.Katana => StrikeOf(combat, weaponId, action.ComboIndex),
-
-                CombatActionId.Bow => ShotOf(combat, weaponId),
-
-                _ => null
+                ActionId = action.ActionId,
+                ComboIndex = action.ComboIndex
             };
+            definition = PlayerPlayingAction.Of(
+                state,
+                weapon as MeleeWeaponDefinition,
+                weapon as BowWeaponDefinition,
+                abilities
+            );
 
             return definition != null;
-        }
-
-        private static CombatActionDefinition StrikeOf(CombatCatalog combat, ushort weaponId, int comboIndex)
-        {
-            MeleeWeaponDefinition weapon = combat == null ? null : combat.Definitions.MeleeWeaponById(weaponId);
-
-            return weapon == null ? null : weapon.StrikeActionAt(comboIndex);
-        }
-
-        private static CombatActionDefinition ShotOf(CombatCatalog combat, ushort weaponId)
-        {
-            BowWeaponDefinition bow = combat == null ? null : combat.Definitions.BowWeaponById(weaponId);
-
-            return bow == null ? null : bow.Shot;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.InputRules;
 
 namespace _Project.Code.Shared.Combat
 {
@@ -8,32 +9,32 @@ namespace _Project.Code.Shared.Combat
     /// </remarks>
     public static class ActionInputRulesValidator
     {
-        private const float MAX_MOVEMENT_MULTIPLIER = 1f;
-
         public static void Validate(CombatActionDefinition action, string owner, List<string> errors)
         {
-            ValidatePressRules(action.PressRules, owner, errors);
-            ValidateHoldRules(action.HoldRules, owner, errors);
+            ValidatePressRules(action, owner, errors);
+            ValidateHoldRules(action, owner, errors);
             ValidateReleaseRules(action, owner, errors);
         }
 
-        private static void ValidatePressRules(IReadOnlyList<ActionPressRuleData> rules, string owner, List<string> errors)
+        private static void ValidatePressRules(CombatActionDefinition action, string owner, List<string> errors)
         {
+            IReadOnlyList<ActionPressRuleData> rules = action.PressRules;
+
             for (int index = 0; index < rules.Count; index++)
             {
-                switch (rules[index])
+                ActionPressRuleData rule = rules[index];
+
+                if (rule == null)
                 {
-                    case null:
-                        errors.Add(owner + ": правило нажатия " + index + " потеряно или не задано");
-                        break;
+                    errors.Add(owner + ": правило нажатия " + index + " потеряно или не задано");
 
-                    case StartActionPressRuleData _:
-                        break;
-
-                    default:
-                        errors.Add(owner + ": правило нажатия " + index + " неизвестного вида");
-                        break;
+                    continue;
                 }
+
+                if (ActionInputRuleModules.Default.TryGetPress(rule.GetType(), out ActionPressRuleModule module))
+                    module.Validate(rule, action, index, owner, errors);
+                else
+                    errors.Add(owner + ": правило нажатия " + index + " неизвестного вида");
             }
         }
 
@@ -41,32 +42,37 @@ namespace _Project.Code.Shared.Combat
         /// Заряд и продолжение связки вместе означали бы, что одно и то же удержание и натягивает,
         /// и бьёт следующим ударом.
         /// </remarks>
-        private static void ValidateHoldRules(IReadOnlyList<ActionHoldRuleData> rules, string owner, List<string> errors)
+        private static void ValidateHoldRules(CombatActionDefinition action, string owner, List<string> errors)
         {
+            IReadOnlyList<ActionHoldRuleData> rules = action.HoldRules;
             int charges = 0;
             int comboContinues = 0;
 
             for (int index = 0; index < rules.Count; index++)
             {
-                switch (rules[index])
+                ActionHoldRuleData rule = rules[index];
+
+                if (rule == null)
                 {
-                    case null:
-                        errors.Add(owner + ": правило удержания " + index + " потеряно или не задано");
-                        break;
+                    errors.Add(owner + ": правило удержания " + index + " потеряно или не задано");
 
-                    case ChargeHoldRuleData charge:
-                        charges++;
-                        ValidateCharge(charge, index, owner, errors);
-                        break;
-
-                    case ContinueComboHoldRuleData _:
-                        comboContinues++;
-                        break;
-
-                    default:
-                        errors.Add(owner + ": правило удержания " + index + " неизвестного вида");
-                        break;
+                    continue;
                 }
+
+                if (ActionInputRuleModules.Default.TryGetHold(rule.GetType(), out ActionHoldRuleModule module) == false)
+                {
+                    errors.Add(owner + ": правило удержания " + index + " неизвестного вида");
+
+                    continue;
+                }
+
+                if (module.ChargeOf(rule) != null)
+                    charges++;
+
+                if (module.ContinuesComboOnHold)
+                    comboContinues++;
+
+                module.Validate(rule, action, index, owner, errors);
             }
 
             if (charges > 1)
@@ -74,19 +80,6 @@ namespace _Project.Code.Shared.Combat
 
             if (charges > 0 && comboContinues > 0)
                 errors.Add(owner + ": удержание не может и копить заряд, и продолжать связку");
-        }
-
-        private static void ValidateCharge(ChargeHoldRuleData charge, int index, string owner, List<string> errors)
-        {
-            bool hasInvalidTicks = charge.MinChargeTicks < 0 || charge.MaxChargeTicks < charge.MinChargeTicks;
-
-            if (hasInvalidTicks)
-                errors.Add(owner + ": неверные тики заряда в правиле удержания " + index);
-
-            bool hasInvalidMovement = charge.MovementMultiplier < 0f || charge.MovementMultiplier > MAX_MOVEMENT_MULTIPLIER;
-
-            if (hasInvalidMovement)
-                errors.Add(owner + ": доля скорости при заряде вне 0..1 в правиле удержания " + index);
         }
 
         private static void ValidateReleaseRules(CombatActionDefinition action, string owner, List<string> errors)
@@ -99,41 +92,25 @@ namespace _Project.Code.Shared.Combat
 
             for (int index = 0; index < rules.Count; index++)
             {
-                switch (rules[index])
+                ActionReleaseRuleData rule = rules[index];
+
+                if (rule == null)
                 {
-                    case null:
-                        errors.Add(owner + ": правило отпускания " + index + " потеряно или не задано");
-                        break;
+                    errors.Add(owner + ": правило отпускания " + index + " потеряно или не задано");
 
-                    case GoToPhaseReleaseRuleData goToPhase:
-                        ValidateReleasePhase(action, goToPhase.Phase, owner, errors);
-                        break;
-
-                    case CancelBelowChargeReleaseRuleData cancel:
-                        if (cancel.MinChargeTicks < 0)
-                            errors.Add(owner + ": порог отмены по заряду не может быть отрицательным");
-
-                        break;
-
-                    default:
-                        errors.Add(owner + ": правило отпускания " + index + " неизвестного вида");
-                        break;
+                    continue;
                 }
+
+                if (ActionInputRuleModules.Default.TryGetRelease(rule.GetType(), out ActionReleaseRuleModule module))
+                    module.Validate(rule, action, index, owner, errors);
+                else
+                    errors.Add(owner + ": правило отпускания " + index + " неизвестного вида");
             }
 
             bool hasReleasePhase = ActionInputRules.TryGetReleasePhase(action, out _);
 
             if (isCharged && hasReleasePhase == false)
                 errors.Add(owner + ": действие с зарядом никуда не переходит по отпусканию и кончится ничем");
-        }
-
-        /// <remarks>Замах у действия с зарядом — само натяжение, вернуться в него отпусканием нельзя.</remarks>
-        private static void ValidateReleasePhase(CombatActionDefinition action, ActionTriggerPhase phase, string owner, List<string> errors)
-        {
-            if (phase == ActionTriggerPhase.Windup)
-                errors.Add(owner + ": отпускание не может вернуть действие в замах: его заменяет заряд");
-            else if (CombatActionTimeline.HasPhase(action, phase) == false)
-                errors.Add(owner + ": отпускание переводит в фазу " + phase + ", которой у действия нет");
         }
     }
 }

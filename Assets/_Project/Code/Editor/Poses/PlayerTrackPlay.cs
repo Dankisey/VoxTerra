@@ -4,6 +4,7 @@ using _Project.Code.Shared.Combat;
 using _Project.Code.Shared.Gameplay.Features.Ability;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Net;
+using _Project.Code.Shared.World;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -13,6 +14,7 @@ namespace _Project.Code.Editor.Poses
     public abstract class PlayerTrackPlay : PoseTrackPlay
     {
         private const float SHAPE_RADIUS = 0.4f;
+        private const float PREVIEW_FOCUS_HEIGHT = 1f;
 
         private readonly ushort _weaponId;
         private readonly AbilitySlots _abilities;
@@ -24,6 +26,13 @@ namespace _Project.Code.Editor.Poses
         }
 
         public ushort WeaponId => _weaponId;
+
+        public override float PreviewFocusHeight => PREVIEW_FOCUS_HEIGHT;
+
+        public override IPosePreviewStand CreatePreviewStand(IWorld world)
+        {
+            return new PlayerPosePreviewStand(this, world);
+        }
 
         /// <param name="startTick">Тик, с которого идёт действие.</param>
         public virtual void Write(uint tick, uint startTick, ref HumanoidPoseInput input)

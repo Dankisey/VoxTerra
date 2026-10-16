@@ -23,7 +23,7 @@ namespace _Project.Code.Editor.Mobs
     /// Одной командой, чтобы ассеты, префаб, коллекция сетевых префабов и ссылки GameplayAssets
     /// не разъехались. Повторный запуск безопасен: существующие ассеты не пересоздаются, числа,
     /// подобранные в инспекторе, остаются, переписываются только номер, имя и ссылки.
-    /// Укус берётся из боевого каталога, поэтому сначала нужна <c>CubePG > Combat > Rebuild Combat Content</c>,
+    /// Укус берётся из боевого каталога, поэтому его ассет должен быть создан и включён в каталог,
     /// а тело — волколак, его собирает <c>CubePG > Creatures > Build Werewolf Content</c>.
     ///
     /// Префаб, собранный скриптом, FishNet не ресериализует сам — служебные поля сетевого объекта
@@ -93,7 +93,7 @@ namespace _Project.Code.Editor.Mobs
                 PATH_SEARCH_ROOT_FIELD
             );
 
-            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
+            CombatActionDefinition bite = ContentAssetStore.LoadRequired<CombatActionDefinition>(WOLF_BITE_PATH, "восстанови боевой ассет укуса и добавь его в CombatCatalog");
             CreatureSpecies werewolf = ContentAssetStore.LoadRequired<CreatureSpecies>(WEREWOLF_BODY_PATH, "сначала CubePG > Creatures > Build Werewolf Content");
             CreatureSpecies batBody = ContentAssetStore.LoadRequired<CreatureSpecies>(BAT_BODY_PATH, "нужен собранный крылатый вид");
             DefaultPrefabObjects networkPrefabs = ContentAssetStore.LoadRequired<DefaultPrefabObjects>(NETWORK_PREFABS_PATH, "коллекция сетевых префабов FishNet");
@@ -244,11 +244,11 @@ namespace _Project.Code.Editor.Mobs
 
         private static StatusDefinition RequireReturnHomeShield()
         {
-            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_CATALOG_PATH, "сначала CubePG > Combat > Rebuild Combat Content");
+            CombatCatalog catalog = ContentAssetStore.LoadRequired<CombatCatalog>(COMBAT_CATALOG_PATH, "создай CombatCatalog и добавь определения в Inspector");
             StatusDefinition shield = MobBehaviourDefaults.FindReturnHomeShield(catalog.Definitions);
 
             if (shield == null)
-                throw new InvalidOperationException("В боевом каталоге нет щита дороги домой: пересобери CubePG > Combat > Rebuild Combat Content.");
+                throw new InvalidOperationException("В боевом каталоге нет щита дороги домой: восстанови его ассет и добавь в Statuses.");
 
             return shield;
         }

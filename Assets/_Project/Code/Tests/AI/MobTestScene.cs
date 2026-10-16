@@ -12,6 +12,7 @@ using _Project.Code.Shared.World;
 using _Project.Code.Shared.World.Generation;
 using _Project.Code.Tests.Infrastructure;
 using _Project.Code.Tests.Movement;
+using _Project.Code.Tests.Combat.Defaults;
 using Unity.Mathematics;
 using UnityEditor;
 using UnityEngine;

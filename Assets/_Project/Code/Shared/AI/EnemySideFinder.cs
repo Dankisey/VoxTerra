@@ -23,7 +23,8 @@ namespace _Project.Code.Shared.AI
                 : FixedDirectionOf(situation.NetworkId);
         }
 
-        private static float3 FixedDirectionOf(uint networkId)
+        /// <summary>Постоянная горизонтальная сторона существа по его сетевому номеру.</summary>
+        public static float3 FixedDirectionOf(uint networkId)
         {
             switch (networkId % DIRECTION_COUNT)
             {

@@ -2,25 +2,25 @@ using System.Collections.Generic;
 
 namespace _Project.Code.Shared.Combat
 {
-    /// <summary>Номера определений, перечисленных в каталоге: по ним проверяются ссылки между определениями.</summary>
+    /// <summary>Определения каталога по номерам: ссылка должна вести на тот же экземпляр, который входит в хэш.</summary>
     public sealed class CombatCatalogKnownIds
     {
-        private readonly HashSet<ushort> _statuses;
-        private readonly HashSet<ushort> _stats;
-        private readonly HashSet<ushort> _damageTypes;
-        private readonly HashSet<ushort> _projectiles;
-        private readonly HashSet<ushort> _zones;
-        private readonly HashSet<ushort> _effectSets;
-        private readonly HashSet<ushort> _actions;
+        private readonly Dictionary<ushort, CombatDefinition> _statuses;
+        private readonly Dictionary<ushort, CombatDefinition> _stats;
+        private readonly Dictionary<ushort, CombatDefinition> _damageTypes;
+        private readonly Dictionary<ushort, CombatDefinition> _projectiles;
+        private readonly Dictionary<ushort, CombatDefinition> _zones;
+        private readonly Dictionary<ushort, CombatDefinition> _effectSets;
+        private readonly Dictionary<ushort, CombatDefinition> _actions;
 
         public CombatCatalogKnownIds(
-            HashSet<ushort> statuses,
-            HashSet<ushort> stats,
-            HashSet<ushort> damageTypes,
-            HashSet<ushort> projectiles,
-            HashSet<ushort> zones,
-            HashSet<ushort> effectSets,
-            HashSet<ushort> actions
+            Dictionary<ushort, CombatDefinition> statuses,
+            Dictionary<ushort, CombatDefinition> stats,
+            Dictionary<ushort, CombatDefinition> damageTypes,
+            Dictionary<ushort, CombatDefinition> projectiles,
+            Dictionary<ushort, CombatDefinition> zones,
+            Dictionary<ushort, CombatDefinition> effectSets,
+            Dictionary<ushort, CombatDefinition> actions
         )
         {
             _statuses = statuses;
@@ -32,14 +32,14 @@ namespace _Project.Code.Shared.Combat
             _actions = actions;
         }
 
-        public HashSet<ushort> Statuses => _statuses;
-        public HashSet<ushort> Stats => _stats;
-        public HashSet<ushort> DamageTypes => _damageTypes;
-        public HashSet<ushort> Projectiles => _projectiles;
-        public HashSet<ushort> Zones => _zones;
-        public HashSet<ushort> EffectSets => _effectSets;
+        public Dictionary<ushort, CombatDefinition> Statuses => _statuses;
+        public Dictionary<ushort, CombatDefinition> Stats => _stats;
+        public Dictionary<ushort, CombatDefinition> DamageTypes => _damageTypes;
+        public Dictionary<ushort, CombatDefinition> Projectiles => _projectiles;
+        public Dictionary<ushort, CombatDefinition> Zones => _zones;
+        public Dictionary<ushort, CombatDefinition> EffectSets => _effectSets;
 
         /// <summary>Боевые действия, которые не способности: на них ссылаются удары связок.</summary>
-        public HashSet<ushort> Actions => _actions;
+        public Dictionary<ushort, CombatDefinition> Actions => _actions;
     }
 }

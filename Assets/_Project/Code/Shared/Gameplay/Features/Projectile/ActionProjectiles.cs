@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat;
+using _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules;
 
 namespace _Project.Code.Shared.Gameplay.Features.Projectile
 {
@@ -50,9 +51,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         /// </remarks>
         public static bool IsProjectileLaunch(CombatEffectData effect)
         {
-            bool isSpawn = effect is SpawnProjectileCombatEffectData spawn && spawn.Projectile != null;
+            if (effect == null)
+                return false;
 
-            return isSpawn || ChargedShots.IsLaunch(effect);
+            bool hasModule = CombatEffectModules.Default.TryGet(effect.GetType(), out CombatEffectModule module);
+
+            return hasModule && module.TryGetProjectile(effect, out _);
         }
     }
 }
