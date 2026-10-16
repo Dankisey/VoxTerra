@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.Combat;
@@ -36,6 +37,10 @@ namespace _Project.Code.Tests.AI
         private const float MAXIMUM_DISTANCE = 16f;
         private const float TARGET_DISTANCE = 12f;
         private const float CLOSE_TARGET_DISTANCE = 3f;
+        private const float CAUGHT_UP_DISTANCE = 1.5f;
+        private const float FLEE_SPEED_SHARE = 1f;
+        private const float BACK_OFF_SPEED_SHARE = 0.5f;
+        private const float STEP_ASIDE_SPEED_SHARE = 0.6f;
         private const float PROJECTILE_SPEED = 30f;
         private const float PROJECTILE_GRAVITY = 16f;
         private const float SHOOTER_HEIGHT = 2f;
@@ -107,18 +112,64 @@ namespace _Project.Code.Tests.AI
         }
 
         [Test]
-        public void TargetAtThreeMeters_RetreatsFacingTheTargetWithoutShooting()
+        public void TargetAtThreeMeters_RunsAwayAtFullSpeedWithoutShooting()
         {
             MobSituation situation = SituationAt(3f);
             MobDecision decision = Decide(situation);
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
-            Assert.That(decision.SpeedShare, Is.EqualTo(0.6f).Within(EPSILON));
+            Assert.That(decision.SpeedShare, Is.EqualTo(FLEE_SPEED_SHARE).Within(EPSILON));
             Assert.That(decision.StopDistance, Is.EqualTo(0.5f).Within(EPSILON));
-            Assert.That(decision.LooksWhileMoving, Is.True);
+            Assert.That(decision.LooksWhileMoving, Is.False, "убегая, корпус следует пути, спиной к врагу");
             Assert.That(decision.WantsAttack, Is.False);
             AssertPoint(decision.Goal, new float3(0f, 0f, -7f));
             AssertPoint(decision.LookGoal, situation.TargetPosition);
+        }
+
+        [Test]
+        public void CaughtUpTarget_BacksOffFacingItAndShoots()
+        {
+            MobSituation situation = SituationAt(CAUGHT_UP_DISTANCE);
+            MobDecision decision = Decide(situation);
+
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
+            Assert.That(decision.SpeedShare, Is.EqualTo(BACK_OFF_SPEED_SHARE).Within(EPSILON));
+            Assert.That(decision.LooksWhileMoving, Is.True, "догнанный стрелок поворачивается к врагу");
+            Assert.That(decision.WantsAttack, Is.True, "догнанный стрелок отбивается выстрелом");
+            Assert.That(decision.AttackYaw, Is.EqualTo(0f).Within(EPSILON));
+            AssertPoint(decision.Goal, new float3(0f, 0f, CAUGHT_UP_DISTANCE - PREFERRED_DISTANCE));
+            AssertPoint(decision.LookGoal, situation.TargetPosition);
+        }
+
+        [TestCase(false, true, false)]
+        [TestCase(true, false, false)]
+        [TestCase(true, true, true)]
+        public void CaughtUpTarget_BacksOffWithoutShootingWhenBusyUnpermittedOrBlocked(bool canStart, bool hasPermission, bool isShotBlocked)
+        {
+            MobSituation situation = SituationAt(CAUGHT_UP_DISTANCE);
+            situation.CanStartAttack = canStart;
+            situation.HasAttackPermission = hasPermission;
+            situation.IsShotBlocked = isShotBlocked;
+            MobDecision decision = Decide(situation);
+
+            Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
+            Assert.That(decision.SpeedShare, Is.EqualTo(BACK_OFF_SPEED_SHARE).Within(EPSILON));
+            Assert.That(decision.LooksWhileMoving, Is.True);
+            Assert.That(decision.WantsAttack, Is.False);
+        }
+
+        [Test]
+        public void CornerDistanceBeyondTheMinimumDistance_IsRejectedByTheValidator()
+        {
+            RangedAttackActivityData activity = RangedAttackActivityData.Create(MINIMUM_DISTANCE, PREFERRED_DISTANCE, MAXIMUM_DISTANCE)
+                .WithCornerDistance(MINIMUM_DISTANCE + 1f);
+            MobBehaviourDefinition behaviour = MobBehaviourDefinition.Create(MobStateData.Create("Attack", activity));
+            List<string> errors = new List<string>();
+
+            MobBehaviourValidator.Validate(behaviour, "test", errors);
+            Object.DestroyImmediate(behaviour);
+
+            Assert.That(errors, Has.Some.Contains("догнали"));
         }
 
         [Test]
@@ -186,7 +237,7 @@ namespace _Project.Code.Tests.AI
         }
 
         [Test]
-        public void DrawingShot_WhenTheEnemyApproaches_RetreatsFacingItWithoutStartingAnotherShot()
+        public void DrawingShot_WhenTheEnemyApproaches_BacksOffFacingItWithoutStartingAnotherShot()
         {
             MobSituation situation = SituationAt(3f);
             situation.CanStartAttack = false;
@@ -194,7 +245,7 @@ namespace _Project.Code.Tests.AI
             MobDecision decision = Decide(situation);
 
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
-            Assert.That(decision.SpeedShare, Is.EqualTo(0.6f).Within(EPSILON));
+            Assert.That(decision.SpeedShare, Is.EqualTo(BACK_OFF_SPEED_SHARE).Within(EPSILON), "натягивая, пятится долей отхода, а не убегает");
             Assert.That(decision.LooksWhileMoving, Is.True);
             Assert.That(decision.WantsAttack, Is.False);
             AssertPoint(decision.Goal, new float3(0f, 0f, -7f));
@@ -204,7 +255,7 @@ namespace _Project.Code.Tests.AI
         [TestCase(0f)]
         [TestCase(3f)]
         [TestCase(5.9f)]
-        public void RetreatAtAnUnreachablePathEnd_ShootsWithoutDroppingItsMoveGoal(float distance)
+        public void FleeOrBackOffAtAnUnreachablePathEnd_TurnsAndShootsWithoutDroppingItsMoveGoal(float distance)
         {
             MobSituation situation = SituationAt(distance);
             situation.IsMoveBlocked = true;
@@ -219,7 +270,7 @@ namespace _Project.Code.Tests.AI
         [TestCase(true, false, false, false)]
         [TestCase(true, true, true, false)]
         [TestCase(true, true, false, true)]
-        public void BlockedRetreat_StillRequiresAFreeActionPackPermissionAndClearShot(bool canStart, bool hasPermission, bool isDrawing, bool isShotBlocked)
+        public void BlockedFlee_StillRequiresAFreeActionPackPermissionAndClearShot(bool canStart, bool hasPermission, bool isDrawing, bool isShotBlocked)
         {
             MobSituation situation = SituationAt(CLOSE_TARGET_DISTANCE);
             situation.IsMoveBlocked = true;
@@ -577,7 +628,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(decision.Move, Is.EqualTo(MobMoveOrder.GoTo));
             Assert.That(decision.WantsAttack, Is.False);
             Assert.That(decision.LooksWhileMoving, Is.True);
-            Assert.That(decision.SpeedShare, Is.EqualTo(0.6f).Within(EPSILON));
+            Assert.That(decision.SpeedShare, Is.EqualTo(STEP_ASIDE_SPEED_SHARE).Within(EPSILON));
             AssertPoint(decision.Goal, new float3(-2f, 0f, 0f));
             AssertPoint(decision.LookGoal, situation.TargetPosition);
         }

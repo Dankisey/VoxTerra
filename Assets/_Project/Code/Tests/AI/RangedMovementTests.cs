@@ -29,7 +29,11 @@ namespace _Project.Code.Tests.AI
         private const float START_DISTANCE = 10f;
         private const float CLOSE_DISTANCE = 3f;
         private const float FAR_DISTANCE = 30f;
-        private const float RETREAT_SPEED_SHARE = 0.6f;
+        private const float CAUGHT_UP_DISTANCE = 1.5f;
+        private const float FLEE_SPEED_SHARE = 1f;
+        private const float BACK_OFF_SPEED_SHARE = 0.5f;
+        private const uint AFTER_RELEASE_WATCH_TICKS = 45u;
+        private const float TURNED_AWAY_MAXIMUM_DOT = -0.9f;
         private const float PLAYER_RADIUS = 0.4f;
         private const float PLAYER_HEIGHT = 1.9375f;
         private const float PLAYER_HEALTH = 100f;
@@ -87,7 +91,7 @@ namespace _Project.Code.Tests.AI
         }
 
         [Test]
-        public void DrawingGoblin_RetreatsFacingTheApproachingPlayerAndCompletesOneShot()
+        public void DrawingGoblin_BacksOffFacingTheApproachingPlayerAndCompletesOneShot()
         {
             float3 feet = MovementTestWorld.GroundPosition(0.5f, 0.5f);
             GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(feet, 0f));
@@ -98,8 +102,8 @@ namespace _Project.Code.Tests.AI
             Assert.That(goblin.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
             uint releaseTick = started.ActionStartedAtTick + (uint)_goblin.Attack.WindupTicks;
             uint lastActiveTick = releaseTick + (uint)_goblin.Attack.ActiveTicks - 1u;
-            float maximumRetreatSpeed = _goblin.MoveSpeed * RETREAT_SPEED_SHARE;
-            bool sawRetreat = false;
+            float maximumBackOffSpeed = _goblin.MoveSpeed * BACK_OFF_SPEED_SHARE;
+            bool sawBackOff = false;
             IGroup<GameEntity> projectiles = _world.Game.GetGroup(GameMatcher.Projectile);
             Assert.That(projectiles.count, Is.Zero, "натяжение ещё не выпустило стрелу");
 
@@ -119,24 +123,23 @@ namespace _Project.Code.Tests.AI
                     Assert.That(goblin.hasMobAimPoint, Is.True, "натягивая, стрелок держит точку прицела");
 
                 float3 forward = math.mul(goblin.rotation.Value, math.forward());
-                float3 toPlayer = player.position.Value - goblin.position.Value;
-                toPlayer.y = 0f;
-                toPlayer /= math.sqrt(math.lengthsq(toPlayer));
                 float speed = math.length(goblin.velocity.Value.xz);
+                bool isBackingOff = _tick < releaseTick && speed > TOLERANCE;
 
-                if (speed > TOLERANCE)
+                // После выпуска стрелок разворачивается и убегает: это проверяет отдельный тест.
+                if (isBackingOff)
                 {
-                    sawRetreat = true;
-                    Assert.That(math.dot(forward, toPlayer), Is.GreaterThanOrEqualTo(FACING_MINIMUM_DOT), "при натяжении корпус смотрит на врага, а не разворачивается в сторону отхода");
+                    sawBackOff = true;
+                    Assert.That(math.dot(forward, DirectionTo(goblin, player)), Is.GreaterThanOrEqualTo(FACING_MINIMUM_DOT), "при натяжении корпус смотрит на врага, а не разворачивается в сторону отхода");
                     Assert.That(math.dot(goblin.direction.Value, forward), Is.LessThan(0f), "намерение движения ведёт назад");
-                    Assert.That(math.dot(goblin.velocity.Value, forward), Is.LessThan(0f), "тело фактически отходит спиной");
-                    Assert.That(speed, Is.LessThanOrEqualTo(maximumRetreatSpeed + TOLERANCE), "натяжение сохраняет скорость отхода из настоящего поведения");
+                    Assert.That(math.dot(goblin.velocity.Value, forward), Is.LessThan(0f), "тело фактически пятится");
+                    Assert.That(speed, Is.LessThanOrEqualTo(maximumBackOffSpeed + TOLERANCE), "натягивая, пятится не быстрее доли отхода");
                 }
 
                 Assert.That(projectiles.count, Is.EqualTo(_tick < releaseTick ? 0 : 1), "один запуск выпускает ровно одну стрелу в назначенный тик");
             }
 
-            Assert.That(sawRetreat, Is.True, "моб должен фактически отойти во время натяжения");
+            Assert.That(sawBackOff, Is.True, "моб должен фактически пятиться во время натяжения");
             Assert.That(projectiles.count, Is.EqualTo(1));
             TrackedProjectileCombatTargetingData targeting = ClearShotFinder.TargetingOf(_goblin.Attack);
             GameEntity arrow = projectiles.GetEntities()[0];
@@ -144,6 +147,70 @@ namespace _Project.Code.Tests.AI
             Assert.That(arrow.projectile.DefinitionId, Is.EqualTo(targeting.Projectile.Id));
             Assert.That(arrow.projectile.SourceNetworkId, Is.EqualTo(goblin.networkId.Value));
             Assert.That(arrow.projectile.SpawnTick, Is.EqualTo(releaseTick));
+        }
+
+        [Test]
+        public void DrawingGoblin_BacksOffSlowlyThenTurnsItsBackAndRunsAwayAfterRelease()
+        {
+            float3 feet = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(feet, 0f));
+            GameEntity player = CreatePlayer(feet + math.forward() * START_DISTANCE);
+            WaitForWindup(goblin);
+            CombatActionState started = goblin.combatActionState.Value;
+            uint releaseTick = started.ActionStartedAtTick + (uint)_goblin.Attack.WindupTicks;
+            uint lastWatchedTick = releaseTick + AFTER_RELEASE_WATCH_TICKS;
+            float fastestWhileDrawing = 0f;
+            float fastestAfterRelease = 0f;
+            float3 chaseDirection = math.forward();
+
+            while (_tick < lastWatchedTick)
+            {
+                // Игрок гонится за стрелком, держась в ближней полосе, но не догоняя его вплотную.
+                player.ReplacePosition(goblin.position.Value + chaseDirection * CLOSE_DISTANCE);
+                RunTick();
+                float speed = math.length(goblin.velocity.Value.xz);
+
+                if (_tick < releaseTick)
+                    fastestWhileDrawing = math.max(fastestWhileDrawing, speed);
+                else
+                    fastestAfterRelease = math.max(fastestAfterRelease, speed);
+            }
+
+            float backOffSpeed = _goblin.MoveSpeed * BACK_OFF_SPEED_SHARE;
+            float fleeSpeed = _goblin.MoveSpeed * FLEE_SPEED_SHARE;
+            float3 forward = math.mul(goblin.rotation.Value, math.forward());
+
+            Assert.That(fastestWhileDrawing, Is.GreaterThan(TOLERANCE), "натягивая, стрелок всё же пятится");
+            Assert.That(fastestWhileDrawing, Is.LessThanOrEqualTo(backOffSpeed + TOLERANCE), "натягивая, пятится не быстрее доли отхода, как игрок с заряженным луком");
+            Assert.That(fastestAfterRelease, Is.EqualTo(fleeSpeed).Within(TOLERANCE), "после выпуска убегает долей бегства");
+            Assert.That(math.dot(forward, DirectionTo(goblin, player)), Is.LessThanOrEqualTo(TURNED_AWAY_MAXIMUM_DOT), "убегая, стоит к врагу спиной");
+            Assert.That(goblin.combatActionState.Value.ActionInstanceId, Is.EqualTo(started.ActionInstanceId), "между 2 и 6 м не начинает новый выстрел");
+        }
+
+        [Test]
+        public void CaughtUpGoblin_FacesThePlayerAndShootsWhileBackingOff()
+        {
+            float3 feet = MovementTestWorld.GroundPosition(0.5f, 0.5f);
+            GameEntity goblin = _mobs.Create(_goblin, MobSpawn.At(feet, 0f));
+            GameEntity player = CreatePlayer(feet + math.forward() * CAUGHT_UP_DISTANCE);
+            float maximumBackOffSpeed = _goblin.MoveSpeed * BACK_OFF_SPEED_SHARE;
+            bool hasStartedShot = false;
+
+            for (int index = 0; index < START_WAIT_TICKS && hasStartedShot == false; index++)
+            {
+                // Игрок не отстаёт: стрелок всё время пойман ближе дистанции, на которой бегство бросают.
+                player.ReplacePosition(goblin.position.Value + math.forward() * CAUGHT_UP_DISTANCE);
+                RunTick();
+                float speed = math.length(goblin.velocity.Value.xz);
+                hasStartedShot = goblin.combatActionState.Value.PhaseIndex == (byte)CombatActionPhase.Windup;
+
+                Assert.That(speed, Is.LessThanOrEqualTo(maximumBackOffSpeed + TOLERANCE), "догнанный стрелок не убегает, а пятится");
+            }
+
+            float3 forward = math.mul(goblin.rotation.Value, math.forward());
+
+            Assert.That(hasStartedShot, Is.True, "догнанный стрелок отбивается выстрелом");
+            Assert.That(math.dot(forward, DirectionTo(goblin, player)), Is.GreaterThanOrEqualTo(FACING_MINIMUM_DOT), "догнанный стрелок стоит лицом к врагу");
         }
 
         [TestCase(START_TICK)]
@@ -221,7 +288,7 @@ namespace _Project.Code.Tests.AI
             goblin.ReplaceMobBehaviourState(_goblin.Behaviour.IndexOfKey(ATTACK_STATE_KEY), _tick, _tick);
             goblin.AddMobTarget(player.networkId.Value, player.position.Value, _tick, false);
             goblin.AddMobSight(player.networkId.Value, player.position.Value);
-            goblin.AddMobMoveGoal(retreatGoal, RETREAT_SPEED_SHARE, 0.5f);
+            goblin.AddMobMoveGoal(retreatGoal, FLEE_SPEED_SHARE, 0.5f);
             goblin.AddPath(new[] { new PathWaypoint { Feet = feet, Move = PathMove.Walk } }, retreatGoal + new float3(oldGoalOffset, 0f, 0f), false, failure, 1, _tick);
             goblin.isMobArrived = true;
             _world.Game.ReplaceSimulationTick((int)_tick);
@@ -319,6 +386,14 @@ namespace _Project.Code.Tests.AI
             player.AddTeamId(PLAYER_TEAM);
 
             return player;
+        }
+
+        private static float3 DirectionTo(GameEntity goblin, GameEntity player)
+        {
+            float3 toPlayer = player.position.Value - goblin.position.Value;
+            toPlayer.y = 0f;
+
+            return toPlayer / math.sqrt(math.lengthsq(toPlayer));
         }
 
         private void WaitForWindup(GameEntity goblin)

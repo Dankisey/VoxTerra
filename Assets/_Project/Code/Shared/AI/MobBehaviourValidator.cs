@@ -101,6 +101,11 @@ namespace _Project.Code.Shared.AI
 
             if (hasValidBand == false)
                 errors.Add(owner + ": дистанции стрелка должны задавать конечную полосу min < preferred < max");
+
+            bool isCornerInsideMinimum = ranged.CornerDistance >= 0f && ranged.CornerDistance <= ranged.MinimumDistance;
+
+            if (isCornerInsideMinimum == false)
+                errors.Add(owner + ": дистанция, на которой стрелка догнали, не должна превышать минимальную");
         }
     }
 }

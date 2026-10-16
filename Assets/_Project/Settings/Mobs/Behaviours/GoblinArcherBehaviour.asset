@@ -181,9 +181,12 @@ MonoBehaviour:
       type: {class: RangedAttackActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
       data:
         _minimumDistance: 6
+        _cornerDistance: 2
         _preferredDistance: 10
         _maximumDistance: 16
-        _retreatSpeedShare: 0.6
+        _fleeSpeedShare: 1
+        _backOffSpeedShare: 0.5
+        _stepAsideSpeedShare: 0.6
         _stepAsideDistance: 2
     - rid: 7081369620390609064
       type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
@@ -211,9 +214,12 @@ MonoBehaviour:
       type: {class: RangedAttackActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
       data:
         _minimumDistance: 6
+        _cornerDistance: 2
         _preferredDistance: 10
         _maximumDistance: 16
-        _retreatSpeedShare: 0.6
+        _fleeSpeedShare: 1
+        _backOffSpeedShare: 0.5
+        _stepAsideSpeedShare: 0.6
         _stepAsideDistance: 2
     - rid: 7081369620390609070
       type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
