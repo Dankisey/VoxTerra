@@ -4,6 +4,7 @@ using System.Reflection;
 using _Project.Code.Client.Presentation.Characters;
 using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Combat.Feedback;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
@@ -16,6 +17,7 @@ using _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.PlayerSimulation;
+using _Project.Code.Shared.Net.Bridges;
 using _Project.Code.Shared.Net.Replication;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Combat.Defaults;
@@ -291,7 +293,7 @@ namespace _Project.Code.Tests.Combat
                 {
                     ActionId = hasAction ? (ushort)CombatActionId.CreatureAttack : (ushort)CombatActionId.None
                 });
-                new ResolveMobHitboxesSystem(serverContexts, settings).Execute();
+                new ResolveMobHitboxesSystem(serverContexts, settings, _catalog).Execute();
 
                 tracker.Track(server);
                 ReplicationWriter packet = new ReplicationWriter();
@@ -477,6 +479,22 @@ namespace _Project.Code.Tests.Combat
             public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes) { }
 
             public void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings) { }
+
+            public bool TryGetVisibleActionDefinition(out VisibleCombatAction action, out CombatActionDefinition definition)
+            {
+                action = default(VisibleCombatAction);
+                definition = null;
+
+                return false;
+            }
+
+            public bool TryGetPointNearBone(CreatureBone bone, Vector3 offset, out Vector3 position, out Quaternion rotation)
+            {
+                position = Vector3.zero;
+                rotation = Quaternion.identity;
+
+                return false;
+            }
         }
 
         private sealed class EmptyWorld : IWorld

@@ -157,7 +157,7 @@ namespace _Project.Code.Tests.Characters
                 ActionId = (ushort)CombatActionId.Bow,
                 PhaseIndex = (byte)CombatActionPhase.Draw
             };
-            HumanoidActionInput action = MobHumanoidPose.ActionInputOf(state, (ushort)CombatActionId.Bow);
+            HumanoidActionInput action = MobHumanoidPose.ActionInputOf(state, (ushort)CombatActionId.Bow, isBow: true);
             HumanoidPose pose = _view.Pose;
             pose.RefreshWeapon(action);
             int weaponParts = 0;
@@ -176,7 +176,7 @@ namespace _Project.Code.Tests.Characters
             uint revision = _view.RenderParts.Revision;
 
             state.PhaseIndex = (byte)CombatActionPhase.Release;
-            pose.RefreshWeapon(MobHumanoidPose.ActionInputOf(state, (ushort)CombatActionId.Bow));
+            pose.RefreshWeapon(MobHumanoidPose.ActionInputOf(state, (ushort)CombatActionId.Bow, isBow: true));
 
             Assert.That(_view.RenderParts.Revision, Is.EqualTo(revision));
             Assert.That(_view.RenderParts.BodyRenderers, Is.EqualTo(_appearance.Renderers));

@@ -16,6 +16,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         /// <remarks>Длина клинка катаны от точки хвата до кончика: по ней авторятся дуги кончика ударов.</remarks>
         public const float WEAPON_TIP_DISTANCE = 1.469f;
 
+        /// <summary>Самый короткий импульс волны: короче него рывок схлопнулся бы в скачок за кадр.</summary>
+        public const float MIN_PULSE_SHARE = 0.01f;
+
         private const float MIN_DIRECTION_LENGTH = 1e-4f;
 
         /// <param name="phaseShare">Доля фазы от нуля до единицы.</param>
@@ -93,11 +96,26 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
             }
         }
 
-        public static float WaveAt(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset, in PoseCycleTime clocks)
+        /// <param name="pulseShare">Доля периода под импульсом; другим волнам не нужна.</param>
+        public static float WaveAt(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset, float pulseShare, in PoseCycleTime clocks)
         {
-            float angle = 2f * math.PI * (clocks.Of(clock) * frequency + offset);
+            float turns = clocks.Of(clock) * frequency + offset;
 
-            return wave == PoseCycleWave.Cosine ? math.cos(angle) : math.sin(angle);
+            return wave switch
+            {
+                PoseCycleWave.Cosine => math.cos(2f * math.PI * turns),
+                PoseCycleWave.Pulse => PulseAt(turns, pulseShare),
+                _ => math.sin(2f * math.PI * turns)
+            };
+        }
+
+        /// <remarks>Синусоида сжата в начало периода: положительная полуволна — рывок, отрицательная — откат, дальше покой.</remarks>
+        private static float PulseAt(float turns, float pulseShare)
+        {
+            float share = math.max(pulseShare, MIN_PULSE_SHARE);
+            float periodShare = turns - math.floor(turns);
+
+            return periodShare < share ? math.sin(2f * math.PI * periodShare / share) : 0f;
         }
 
         public static float ProgressOf(PoseProgress progress, PoseTrackPhase phase, float phaseShare, in PoseCycleTime clocks)
@@ -139,7 +157,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 if (cycle == null)
                     continue;
 
-                float wave = WaveAt(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset, clocks);
+                float wave = WaveAt(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset, cycle.PulseShare, clocks);
                 float3 addition = (float3)(wave >= 0f ? cycle.PositiveAmplitude : cycle.NegativeAmplitude) * wave;
 
                 if (cycle.InWorldAxes == false)
@@ -155,7 +173,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 if (cycle == null)
                     continue;
 
-                float wave = WaveAt(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset, clocks);
+                float wave = WaveAt(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset, cycle.PulseShare, clocks);
                 float addition = (wave >= 0f ? cycle.PositiveAmplitude : cycle.NegativeAmplitude) * wave;
 
                 if (cycle.Channel == PoseAngleChannel.Twist)

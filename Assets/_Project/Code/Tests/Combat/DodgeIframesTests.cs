@@ -33,7 +33,7 @@ namespace _Project.Code.Tests.Combat
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
             CombatCatalogTestFactory.ApplyBaseline(_catalog);
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog));
             _systems.Add(new ExpireStatusesSystem(_contexts));
             _systems.Initialize();

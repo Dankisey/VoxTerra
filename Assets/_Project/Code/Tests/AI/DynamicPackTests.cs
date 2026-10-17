@@ -565,11 +565,7 @@ namespace _Project.Code.Tests.AI
                     break;
 
                 case Difference.AttackRange:
-                    MobBehaviourDefinition other = Keep(MobBehaviourDefinition.Create(MobStateData.Create(
-                        MobBehaviourDefaults.CHASE,
-                        AttackActivityData.Create(OTHER_REACH, 1.2f)
-                    )));
-                    _secondSpecies.ApplyBehaviourForAuthoring(other);
+                    _secondSpecies.WithAttacks(MobAttackOption.Create(null, OTHER_REACH));
                     break;
 
                 case Difference.Swimming:

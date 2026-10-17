@@ -1,0 +1,206 @@
+using _Project.Code.Shared.AI;
+using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Mob;
+using _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace _Project.Code.Tests.AI
+{
+    [TestFixture]
+    public sealed class MobAttackChooserTests
+    {
+        private const uint MOB_ID = 7u;
+        private const int WORLD_SEED = 1234;
+        private const uint TICK = 500u;
+        private const uint ALL_READY = 0b111u;
+        private const int ROLLS = 3000;
+        private const float SHARE_TOLERANCE = 0.04f;
+
+        [Test]
+        public void OnlyRowsWhoseBandHoldsTheDistance_ArePicked()
+        {
+            MobSituation situation = Situation(
+                MobAttackOption.Create(null, 2f),
+                MobAttackOption.Create(null, 5f).WithMinDistance(2f),
+                MobAttackOption.Create(null, 9f).WithMinDistance(5f)
+            );
+
+            for (uint tick = TICK; tick < TICK + 50u; tick++)
+            {
+                situation.Tick = tick;
+
+                Assert.That(MobAttackChooser.TryChoose(situation, 1f, out int near), Is.True);
+                Assert.That(near, Is.EqualTo(0));
+                Assert.That(MobAttackChooser.TryChoose(situation, 3f, out int middle), Is.True);
+                Assert.That(middle, Is.EqualTo(1));
+            }
+
+            Assert.That(MobAttackChooser.TryChoose(situation, 10f, out _), Is.False, "ни одна полоса не достаёт");
+        }
+
+        [Test]
+        public void RowOnCooldown_IsNotPickedWhileTheOtherFits()
+        {
+            MobSituation situation = Situation(MobAttackOption.Create(null, 5f), MobAttackOption.Create(null, 5f));
+            situation.ReadyAttacks = 0b10u;
+
+            for (uint tick = TICK; tick < TICK + 50u; tick++)
+            {
+                situation.Tick = tick;
+                Assert.That(MobAttackChooser.TryChoose(situation, 1f, out int index), Is.True);
+                Assert.That(index, Is.EqualTo(1));
+            }
+
+            situation.ReadyAttacks = 0u;
+            Assert.That(MobAttackChooser.TryChoose(situation, 1f, out _), Is.False, "все строки на откате");
+        }
+
+        [Test]
+        public void Weights_SetHowOftenARowIsPicked()
+        {
+            MobSituation situation = Situation(MobAttackOption.Create(null, 5f).WithWeight(3), MobAttackOption.Create(null, 5f));
+            int heavyPicks = 0;
+
+            for (uint tick = 0u; tick < ROLLS; tick++)
+            {
+                situation.Tick = tick;
+                MobAttackChooser.TryChoose(situation, 1f, out int index);
+
+                if (index == 0)
+                    heavyPicks++;
+            }
+
+            Assert.That(heavyPicks / (float)ROLLS, Is.EqualTo(0.75f).Within(SHARE_TOLERANCE));
+        }
+
+        [Test]
+        public void SameCreatureAndTick_PickTheSameRow_OtherSeedMayNot()
+        {
+            MobSituation situation = Situation(MobAttackOption.Create(null, 5f), MobAttackOption.Create(null, 5f), MobAttackOption.Create(null, 5f));
+            bool hasDifference = false;
+
+            for (uint tick = TICK; tick < TICK + 200u; tick++)
+            {
+                situation.Tick = tick;
+                situation.WorldSeed = WORLD_SEED;
+                MobAttackChooser.TryChoose(situation, 1f, out int first);
+                MobAttackChooser.TryChoose(situation, 1f, out int repeated);
+                situation.WorldSeed = WORLD_SEED + 1;
+                MobAttackChooser.TryChoose(situation, 1f, out int otherSeed);
+
+                Assert.That(repeated, Is.EqualTo(first));
+                hasDifference |= otherSeed != first;
+            }
+
+            Assert.That(hasDifference, Is.True);
+        }
+
+        private static MobSituation Situation(params MobAttackOption[] attacks)
+        {
+            return new MobSituation
+            {
+                Tick = TICK,
+                WorldSeed = WORLD_SEED,
+                NetworkId = MOB_ID,
+                Attacks = attacks,
+                ReadyAttacks = ALL_READY
+            };
+        }
+    }
+
+    [TestFixture]
+    public sealed class MobAttackCooldownTests
+    {
+        private const uint TICK = 1000u;
+        private const uint MOB_ID = 7u;
+        private const uint TARGET_ID = 42u;
+        private const ushort SPECIES_ID = 1;
+        private const ushort ATTACK_ID = 301;
+        private const int COOLDOWN_TICKS = 90;
+        private const float FULL_HEALTH = 60f;
+
+        private Contexts _contexts;
+        private GameContext _game;
+        private CombatActionDefinition _attack;
+        private MobSpeciesDefinition _species;
+        private MobSettings _settings;
+        private StartRequestedMobAttacksSystem _start;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _contexts = new Contexts();
+            _game = _contexts.game;
+            _game.SetSimulationTick((int)TICK);
+            _attack = CombatActionDefinition.Create(ATTACK_ID);
+            _species = MobSpeciesDefinition.Create(SPECIES_ID, null)
+                .WithAttacks(MobAttackOption.Create(_attack, 5f).WithCooldownTicks(COOLDOWN_TICKS));
+            _settings = ScriptableObject.CreateInstance<MobSettings>();
+            _settings.AddSpeciesForAuthoring(_species);
+            _start = new StartRequestedMobAttacksSystem(_contexts, _settings);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _game.DestroyAllEntities();
+            Object.DestroyImmediate(_settings);
+            Object.DestroyImmediate(_species);
+            Object.DestroyImmediate(_attack);
+        }
+
+        [Test]
+        public void StartedRow_IsOnCooldownUntilItsTick()
+        {
+            GameEntity mob = ReadyMob();
+
+            mob.AddMobAttackSelfRequest(0f, 0);
+            _start.Execute();
+
+            Assert.That(mob.combatActionState.Value.DefinitionId, Is.EqualTo(ATTACK_ID));
+            Assert.That(mob.mobAttackCooldowns.Value.ReadyAtTickOf(0), Is.EqualTo(TICK + COOLDOWN_TICKS));
+
+            mob.ReplaceCombatActionState(CombatActionStateMachine.Idle);
+            _game.ReplaceSimulationTick((int)(TICK + COOLDOWN_TICKS - 1u));
+            mob.AddMobAttackSelfRequest(0f, 0);
+            _start.Execute();
+
+            Assert.That(mob.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.None), "откат ещё идёт");
+            Assert.That(mob.hasMobAttackSelfRequest, Is.False, "запрос снимается и без старта");
+
+            _game.ReplaceSimulationTick((int)(TICK + COOLDOWN_TICKS));
+            mob.AddMobAttackSelfRequest(0f, 0);
+            _start.Execute();
+
+            Assert.That(mob.combatActionState.Value.ActionId, Is.EqualTo((ushort)CombatActionId.CreatureAttack));
+        }
+
+        private GameEntity ReadyMob()
+        {
+            GameEntity mob = _game.CreateEntity();
+            mob.isMob = true;
+            mob.AddNetworkId(MOB_ID);
+            mob.AddMobSpeciesId(SPECIES_ID);
+            mob.AddMobFaction(MobFaction.Creatures, 0UL, MobFactionRules.BitOf(MobFaction.Players));
+            mob.AddPosition(float3.zero);
+            mob.AddHealth(FULL_HEALTH, FULL_HEALTH);
+            mob.AddCombatActionState(CombatActionStateMachine.Idle);
+            mob.AddMobAttackCooldowns(default(MobAttackCooldownBuffer));
+            mob.isCanPerformCombatActions = true;
+            mob.isCanPerformLandOnlyActions = true;
+            GameEntity target = _game.CreateEntity();
+            target.isPlayer = true;
+            target.AddNetworkId(TARGET_ID);
+            target.AddPosition(new float3(0f, 0f, 2f));
+            target.AddHealth(FULL_HEALTH, FULL_HEALTH);
+            mob.AddMobTarget(TARGET_ID, target.position.Value, TICK, false);
+
+            return mob;
+        }
+    }
+}

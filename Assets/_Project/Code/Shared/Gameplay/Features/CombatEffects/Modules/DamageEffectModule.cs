@@ -47,6 +47,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects.Modules
                 effect.IsIndirect
             );
             request.isDamageHistoricalStateValidated = context.IsHistoricallyValidated;
+            request.isDamageAtWeakSpot = context.IsAtWeakSpot;
         }
     }
 }

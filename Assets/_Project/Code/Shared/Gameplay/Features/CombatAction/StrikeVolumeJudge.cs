@@ -125,7 +125,7 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
         private void EmitHitEffects(in ActionFiring firing, uint targetNetworkId, CombatHitResult hit)
         {
             float3 strikeDirection = math.mul(quaternion.RotateY(firing.Action.LockedYaw), new float3(0f, 0f, 1f));
-            CombatEffectContext context = new(
+            CombatEffectContext context = new CombatEffectContext(
                 firing.SourceNetworkId,
                 CombatActionSource.KindOf(firing.Definition),
                 CombatActionSource.IdOf(firing.Action, firing.Definition),
@@ -135,7 +135,8 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction
                 firing.SourceFeet,
                 strikeDirection,
                 IS_HISTORICALLY_VALIDATED
-            );
+            )
+                .WithWeakSpot(BodyHitbox.IsWeakSpot(hit.DamageMultiplier));
 
             CombatEffectEmitter.Emit(_game, _catalog.Definitions, firing.Instruction.Effects, context, targetNetworkId);
         }

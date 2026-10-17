@@ -139,6 +139,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
             return bodyYaw + math.clamp(difference, -limit, limit);
         }
 
+        /// <summary>Поворот от <paramref name="from"/> к <paramref name="to"/> вокруг вертикали не больше чем на <paramref name="maxRadians"/>.</summary>
+        public static quaternion TurnedAtMost(quaternion from, quaternion to, float maxRadians)
+        {
+            float fromYaw = YawOf(from);
+            float difference = YawOf(to) - fromYaw;
+            float shortestDifference = math.atan2(math.sin(difference), math.cos(difference));
+            float step = math.clamp(shortestDifference, -maxRadians, maxRadians);
+
+            return quaternion.RotateY(fromYaw + step);
+        }
+
         public static float YawOf(quaternion rotation)
         {
             float3 forward = math.mul(rotation, math.forward());

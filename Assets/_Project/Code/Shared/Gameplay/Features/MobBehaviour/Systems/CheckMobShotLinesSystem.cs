@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
@@ -44,10 +45,11 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
                 return;
 
             MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
-            TrackedProjectileCombatTargetingData targeting = ClearShotFinder.TargetingOf(species?.Attack);
+            CombatActionDefinition shotAction = FirstShotOf(species);
+            TrackedProjectileCombatTargetingData targeting = ClearShotFinder.TargetingOf(shotAction);
             GameEntity seen = mob.hasMobSight ? LivingEntityFinder.Find(_game, mob.mobSight.NetworkId) : null;
             bool hasShot = mob.isDead == false && targeting?.Projectile != null && seen != null && seen.hasPosition;
-            bool isReadyToShoot = hasShot && MobAttackStarter.CanStart(mob, species.Attack) && PackAttackPermissionRules.HasPermission(mob);
+            bool isReadyToShoot = hasShot && MobAttackStarter.CanStart(mob, shotAction) && PackAttackPermissionRules.HasPermission(mob);
 
             if (isReadyToShoot == false || IsWithinReach(mob, seen, species) == false)
             {
@@ -66,10 +68,25 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 
         private static bool IsWithinReach(GameEntity mob, GameEntity target, MobSpeciesDefinition species)
         {
-            float reach = species.Behaviour != null ? species.Behaviour.AttackReach : 0f;
+            float reach = species.AttackReach;
             float2 flatOffset = target.position.Value.xz - mob.position.Value.xz;
 
             return math.lengthsq(flatOffset) <= reach * reach;
+        }
+
+        /// <summary>Первый выстрел таблицы атак: по нему проверяется линия огня; без выстрела — <c>null</c>.</summary>
+        private static CombatActionDefinition FirstShotOf(MobSpeciesDefinition species)
+        {
+            if (species == null)
+                return null;
+
+            foreach (MobAttackOption option in species.Attacks)
+            {
+                if (option != null && ClearShotFinder.TargetingOf(option.Action) != null)
+                    return option.Action;
+            }
+
+            return null;
         }
 
         private static void Unblock(GameEntity mob)

@@ -15,7 +15,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Pack
 
             bool hasSameMovement = left.Locomotion == right.Locomotion;
             bool hasSameBox = left.TypicalBox == right.TypicalBox;
-            bool hasSameReach = left.Behaviour.AttackReach == right.Behaviour.AttackReach;
+            bool hasSameReach = left.AttackReach == right.AttackReach;
             bool needsSwimming = left.Locomotion == MobLocomotion.Ground;
             bool hasSameSwimming = needsSwimming == false || left.CanSwim == right.CanSwim;
 

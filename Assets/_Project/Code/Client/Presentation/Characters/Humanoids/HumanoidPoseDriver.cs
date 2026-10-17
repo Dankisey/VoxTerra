@@ -44,6 +44,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 pose.ClimbPose.Reset();
                 pose.SwimPose.Reset();
                 pose.GlidePose.Reset();
+                pose.Belly.Reset();
             }
 
             if (pose.HitReaction.IsHitStopped(clock.Now))
@@ -84,13 +85,15 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             float headBaseYaw = bow.HeadBaseYawOf(bodyYaw);
             pose.BodyMotionLayer.Advance(input, rigTransform, body, headBaseYaw - bodyYaw);
             strike.ChooseHand(input.Action);
-            pose.OffHandLayer.ChooseHold(input.Action);
+            pose.OffHandLayer.ChooseHold(input.Action, deltaTime);
             bow.ChooseHands(rigTransform);
             ShowStaggerSeat(pose);
             pose.DamageLeanLayer.Advance(clock.Now);
 
             if (input.IsDead == false)
                 pose.HeadStagger.Advance(input.IsStaggered, deltaTime, _settings.Body.HeadStagger);
+
+            AdvanceBelly(pose, body.Scale, deltaTime);
 
             float headPitchOffset = strike.HasStrike ? strike.HeadPitch : bow.HeadPitch;
             PoseFrame frame = new PoseFrame(input, rig, body, stanceYaw, headPitchOffset, headBaseYaw, _world, _settings, pose.Body.DodgePoseShare);
@@ -110,6 +113,16 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 pose.StaggerSeat.Weight,
                 PoseTrackHands.Empty
             );
+        }
+
+        /// <remarks>Таз ещё в позе прошлого кадра: сборщик ставит его ниже, а пружине хватает и этой высоты.</remarks>
+        private void AdvanceBelly(HumanoidPose pose, float scale, float deltaTime)
+        {
+            Transform hips = pose.Rig.BoneOf(CreatureBone.Hips);
+            bool hasBelly = hips != null && pose.Rig.BoneOf(CreatureBone.Belly) != null;
+
+            if (hasBelly)
+                pose.Belly.Advance(hips.position.y, scale, deltaTime, _settings.Body.Belly);
         }
 
         private bool IsHeadUnderWater(CreatureRigView rig)

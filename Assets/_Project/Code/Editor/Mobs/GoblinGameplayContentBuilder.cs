@@ -21,6 +21,9 @@ namespace _Project.Code.Editor.Mobs
     /// <summary>Связывает готовую модель гоблина с дальним поведением, общим луком и боевым каталогом.</summary>
     public static class GoblinGameplayContentBuilder
     {
+        /// <summary>Выстрел начинается в полосе стрельбы кирпича; дальше неё таблица не пускает.</summary>
+        private const float SHOT_REACH = 16f;
+
         private const ushort SPECIES_ID = 3;
         private const ushort SHOT_ID = 302;
         private const ushort BOW_ID = 2;
@@ -71,12 +74,13 @@ namespace _Project.Code.Editor.Mobs
                 AssetDatabase.CreateAsset(behaviour, BEHAVIOUR_PATH);
             }
 
-            species.ApplyForAuthoring(SPECIES_ID, "Goblin Archer", shot);
+            species.ApplyForAuthoring(SPECIES_ID, "Goblin Archer");
+            species.ApplyAttacksForAuthoring(MobAttackOption.Create(shot, SHOT_REACH));
             species.ApplySwimmingHitboxForAuthoring(SWIMMING_HITBOX_PIVOT_HEIGHT);
             species.ApplyBehaviourForAuthoring(behaviour);
             species.ApplyPathSettingsForAuthoring(LoadOrCreatePaths(paths));
             CreatureSpecies body = GoblinContentBuilder.Create();
-            MobBowVisual bowVisual = GoblinContentBuilder.CreateBowVisual(ContentAssetStore.LoadRequired<WeaponVisualCatalog>(WEAPONS_PATH, GOBLIN_DEPENDENCY), bow);
+            MobWeaponVisual bowVisual = GoblinContentBuilder.CreateBowVisual(ContentAssetStore.LoadRequired<WeaponVisualCatalog>(WEAPONS_PATH, GOBLIN_DEPENDENCY), bow);
             visuals.ApplyVisualForAuthoring(species, body, bowVisual);
             settings.AddSpeciesForAuthoring(species);
             AddPlayerRelationIfMissing(settings, species.Faction);

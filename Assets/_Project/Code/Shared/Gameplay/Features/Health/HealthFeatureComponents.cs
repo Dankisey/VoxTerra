@@ -112,6 +112,12 @@ namespace _Project.Code.Shared.Gameplay.Features.Health
         public bool IsIndirect;
     }
 
+    /// <summary>Урон пришёлся в слабое место цели: цифра над ней выделяется.</summary>
+    [Game]
+    public sealed class DamageAtWeakSpotComponent : IComponent
+    {
+    }
+
     [Game]
     public sealed class DamageValidatedComponent : IComponent
     {

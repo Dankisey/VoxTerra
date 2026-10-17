@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 114b16170a7ee3b4eadea4c8587bfa81, type: 3}
+  m_Name: Troll
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Gameplay.Features.Mob.MobSpeciesDefinition
+  _id: 4
+  _speciesName: Troll
+  _faction: 2
+  _typicalBox: {x: 3, y: 4}
+  _radius: 1.45
+  _height: 3.9375
+  _personalSpaceRadius: 1.8
+  _moveSpeed: 4
+  _locomotion: 0
+  _hoverHeight: 1.5
+  _verticalSpeed: 3
+  _verticalAcceleration: 12
+  _flightNavigation:
+    SurfaceRiseBlocks: 6
+    SurfaceDropBlocks: 8
+    SurfaceSearchDepth: 64
+    GroundClearance: 0.25
+    GoalHeightOffset: 0.5
+    LocalRadius: 6
+    LevelTolerance: 0.25
+  _stepHeight: 2
+  _stepSpeed: 6
+  _jumpSpeed: 0
+  _canSwim: 0
+  _acceleration: 8
+  _brakingDistance: 2
+  _restartMargin: 0.75
+  _turningSpeedShare: 0.1
+  _maxTurnDegreesPerSecond: 150
+  _pathSettings: {fileID: 11400000, guid: 5ee040c16edb5564ea3b86e3837a2fc2, type: 2}
+  _torsoBox:
+    Center:
+      x: 0
+      y: 1.95
+      z: 0.05
+    Size:
+      x: 2.5
+      y: 2.4
+      z: 2
+  _headBox:
+    Center:
+      x: 0
+      y: 3.5
+      z: 0.35
+    Size:
+      x: 0.8
+      y: 0.8
+      z: 0.8
+  _headDamageMultiplier: 1.5
+  _swimmingHitboxPivotHeight: 0
+  _maxHealth: 2000
+  _attacks:
+  - _action: {fileID: 11400000, guid: 82e07bdb91005e34d8197c6e67e05490, type: 2}
+    _minDistance: 0
+    _maxDistance: 4.5
+    _weight: 1
+    _cooldownTicks: 0
+    _isReachChecked: 1
+    _leadShare: 0.7
+    _maxLeadTicks: 15
+  _behaviour: {fileID: 11400000, guid: ecf88650238b5dd4cb936a14a33771e9, type: 2}
+  _packAttackLimit: 1
+  _attackWaitDistance: 4
+  _attackApproachDistance: 6
+  _attackTurnTicks: 90

@@ -25,6 +25,7 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 
         private PoseTrack _lastStrikeTrack;
         private CombatActionPhase _lastStrikeFinalPhase = CombatActionPhase.Finish;
+        private bool _wasLastStrikeCreatureAttack;
         private PoseTrack _lastBowTrack;
 
         public ActionPoseSampler(
@@ -58,7 +59,8 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             {
                 _strike.Update(tick, alpha, action.VisibleAction, phaseDurationTicks);
                 _lastStrikeTrack = track;
-                _lastStrikeFinalPhase = ActionMotionFinder.FinalPhaseOf(action.VisibleAction.ActionId);
+                _lastStrikeFinalPhase = FinalStrikePhaseOf(action);
+                _wasLastStrikeCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
                 moment = StrikeMomentOf(track);
                 weight = FULL_WEIGHT;
 
@@ -100,8 +102,9 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
         }
 
         /// <remarks>
-        /// Доигрывается удар, дошедший до своей последней фазы, и прерванный: прерывание гасит удар в начале активной
-        /// фазы, и без доигрывания отбитый удар выглядел не начавшимся.
+        /// Доигрывается удар, дошедший до своей последней фазы, прерванный — прерывание гасит удар в начале активной
+        /// фазы, и без доигрывания отбитый удар выглядел не начавшимся, — и отменённый замах существа. Удар игрока,
+        /// оборванный без прерывания, — отказ сервера в предсказанном ударе: его убирают сразу.
         /// </remarks>
         private bool TryReleaseStrike(in HumanoidActionInput action, uint tick, float alpha, out PoseTrackMoment moment, out float weight)
         {
@@ -113,10 +116,14 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
                 && visiblePhase == CombatActionPhase.Neutral
                 && _strike.Phase == _lastStrikeFinalPhase;
             bool wasInterrupted = visiblePhase == CombatActionPhase.Stagger;
-            int releaseTicks = wasInterrupted ? _settings.Pose.StrikeInterruptTicks : _settings.Pose.StrikeReleaseTicks;
+            bool wasCalledOff = _wasLastStrikeCreatureAttack
+                && action.HasVisibleAction == false
+                && visiblePhase == CombatActionPhase.Neutral
+                && wasFinished == false;
+            int releaseTicks = ReleaseTicksOf(wasInterrupted, wasCalledOff);
 
             bool isReleasing = _lastStrikeTrack != null
-                && _strike.TryContinueRelease(tick, alpha, releaseTicks, wasFinished || wasInterrupted);
+                && _strike.TryContinueRelease(tick, alpha, releaseTicks, wasFinished || wasInterrupted || wasCalledOff);
 
             if (isReleasing == false)
                 return false;
@@ -127,13 +134,46 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
             return true;
         }
 
+        private int ReleaseTicksOf(bool wasInterrupted, bool wasCalledOff)
+        {
+            if (wasInterrupted)
+                return _settings.Pose.StrikeInterruptTicks;
+
+            return wasCalledOff ? _settings.Pose.StrikeCancelTicks : _settings.Pose.StrikeReleaseTicks;
+        }
+
         private PoseTrackMoment StrikeMomentOf(PoseTrack track)
         {
             return new PoseTrackMoment(track, ActionMotionFinder.StrikeTrackPhaseOf(_strike.Phase), _strike.Progress);
         }
 
+        private CombatActionPhase FinalStrikePhaseOf(in HumanoidActionInput action)
+        {
+            bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
+
+            if (isCreatureAttack == false)
+                return ActionMotionFinder.FinalPhaseOf(action.VisibleAction.ActionId);
+
+            return ActionMotionFinder.CreatureFinalPhaseOf(_combatCatalog?.Definitions.ActionById(action.State.DefinitionId));
+        }
+
+        /// <remarks>У существа удар — поза его атаки, у игрока — оружия или способности.</remarks>
         private bool TryFindStrikeTrack(in HumanoidActionInput action, out PoseTrack track, out int phaseDurationTicks)
         {
+            bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
+
+            if (isCreatureAttack)
+            {
+                return ActionMotionFinder.TryFindCreatureStrikeTrack(
+                    _combatCatalog,
+                    _presentationCatalog,
+                    action.State.DefinitionId,
+                    action.VisibleAction,
+                    out track,
+                    out phaseDurationTicks
+                );
+            }
+
             return ActionMotionFinder.TryFindStrikeTrack(
                 _combatCatalog,
                 _presentationCatalog,

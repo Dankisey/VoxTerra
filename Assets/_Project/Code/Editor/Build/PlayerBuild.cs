@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
+using UnityEditor.Compilation;
 using UnityEngine;
 
 namespace _Project.Code.Editor.Build
@@ -25,6 +26,10 @@ namespace _Project.Code.Editor.Build
             Build(SERVER_OUTPUT_PATH, StandaloneBuildSubtarget.Server);
         }
 
+        /// <remarks>
+        /// Сборка сервера переключает редактор на подцель Server, и он остаётся с UNITY_SERVER: в Play mode
+        /// клиентский инсталлер не ставится и игра не стартует. Поэтому прежняя подцель возвращается всегда.
+        /// </remarks>
         private static void Build(string outputPath, StandaloneBuildSubtarget subtarget)
         {
             BuildPlayerOptions options = new BuildPlayerOptions
@@ -36,7 +41,17 @@ namespace _Project.Code.Editor.Build
                 options = BuildOptions.Development
             };
 
-            BuildSummary summary = BuildPipeline.BuildPlayer(options).summary;
+            StandaloneBuildSubtarget editorSubtarget = EditorUserBuildSettings.standaloneBuildSubtarget;
+            BuildSummary summary;
+
+            try
+            {
+                summary = BuildPipeline.BuildPlayer(options).summary;
+            }
+            finally
+            {
+                RestoreSubtarget(editorSubtarget);
+            }
 
             if (summary.result != BuildResult.Succeeded)
             {
@@ -46,6 +61,16 @@ namespace _Project.Code.Editor.Build
 
             string successMessage = $"[PlayerBuild] succeeded: {summary.totalSize} bytes at {outputPath}";
             Debug.Log(successMessage);
+        }
+
+        /// <remarks>Сама подцель скрипты не пересобирает: без запроса редактор оставался бы со старыми определениями.</remarks>
+        private static void RestoreSubtarget(StandaloneBuildSubtarget subtarget)
+        {
+            if (EditorUserBuildSettings.standaloneBuildSubtarget == subtarget)
+                return;
+
+            EditorUserBuildSettings.standaloneBuildSubtarget = subtarget;
+            CompilationPipeline.RequestScriptCompilation();
         }
 
         private static string[] ScenePaths()

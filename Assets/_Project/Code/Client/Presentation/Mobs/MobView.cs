@@ -11,6 +11,7 @@ using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
@@ -152,6 +153,48 @@ namespace _Project.Code.Client.Presentation.Mobs
             }
         }
 
+        /// <remarks>У существа действие — его атака: определение по номеру из реплицированного состояния.</remarks>
+        public bool TryGetVisibleActionDefinition(out VisibleCombatAction action, out CombatActionDefinition definition)
+        {
+            action = default(VisibleCombatAction);
+            definition = null;
+            GameEntity mob = ExistsInScene ? Entity : null;
+            bool hasAction = mob != null && mob.hasCombatActionState && mob.combatActionState.Value.ActionId != (ushort)CombatActionId.None;
+
+            if (hasAction == false || _combat == null)
+                return false;
+
+            CombatActionState state = mob.combatActionState.Value;
+            action = new VisibleCombatAction(
+                state.ActionId,
+                state.ComboIndex,
+                state.ActionInstanceId,
+                state.ActionStartedAtTick,
+                true,
+                state.PhaseIndex,
+                state.PhaseStartedAtTick,
+                state.PhaseEndsAtTick
+            );
+            definition = _combat.Definitions.ActionById(state.DefinitionId);
+
+            return definition != null;
+        }
+
+        public bool TryGetPointNearBone(CreatureBone bone, Vector3 offset, out Vector3 position, out Quaternion rotation)
+        {
+            position = Vector3.zero;
+            rotation = Quaternion.identity;
+            Transform boneTransform = _body?.Rig.BoneOf(bone);
+
+            if (boneTransform == null)
+                return false;
+
+            rotation = _body.Rig.transform.rotation;
+            position = boneTransform.position + rotation * offset;
+
+            return true;
+        }
+
         public void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes)
         {
             if (_body != null)
@@ -224,12 +267,12 @@ namespace _Project.Code.Client.Presentation.Mobs
             _body.Root.transform.localPosition = Vector3.zero;
             _body.Root.transform.localRotation = Quaternion.identity;
 
-            if (_catalog.TryGetBow(speciesId, out MobBowVisual bow))
+            if (_catalog.TryGetWeapon(speciesId, out MobWeaponVisual weapon))
             {
-                if (bow.IsValid == false)
-                    Debug.LogError("Существу вида " + speciesId + " не задан корректный лук отображения.");
+                if (weapon.IsValid == false)
+                    Debug.LogError("Существу вида " + speciesId + " не задано корректное оружие отображения.");
                 else
-                    _humanoid = new MobHumanoidPose(_body, bow, _combat, _presentation, _world);
+                    _humanoid = new MobHumanoidPose(_body, weapon, _combat, _presentation, _world);
             }
         }
 

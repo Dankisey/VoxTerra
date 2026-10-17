@@ -124,6 +124,14 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             return strike.IsTwoHandedGrip && IsCarryingToSheath(action, strike) == false;
         }
 
+        /// <summary>Поза удара видимого действия: из неё хват берёт, как вторая кисть идёт к рукояти.</summary>
+        public bool TryGetStrikePose(in HumanoidActionInput action, out StrikeAnimation strike)
+        {
+            strike = null;
+
+            return action.HasVisibleAction && TryFindStrike(action, out strike);
+        }
+
         public void ApplyBowPose(Vector3 stringHandPosition, Vector3 aimDirection)
         {
             _weapon?.ApplyBowPose(stringHandPosition, aimDirection);
@@ -247,6 +255,11 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
 
         private bool TryFindStrike(in HumanoidActionInput action, out StrikeAnimation strike)
         {
+            bool isCreatureAttack = action.VisibleAction.ActionId == (ushort)CombatActionId.CreatureAttack;
+
+            if (isCreatureAttack)
+                return ActionMotionFinder.TryFindCreatureStrike(_combatCatalog, _presentationCatalog, action.State.DefinitionId, out _, out strike);
+
             return ActionMotionFinder.TryFindStrike(
                 _combatCatalog,
                 _presentationCatalog,

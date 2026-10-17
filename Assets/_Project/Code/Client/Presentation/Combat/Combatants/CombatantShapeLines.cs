@@ -27,6 +27,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private const int LINE_CAPACITY = 128;
         private const int ZONE_CAPACITY = 2;
         private const int CIRCLE_SEGMENTS = 32;
+        private const int ARC_SEGMENTS = 12;
         private const int BOX_CORNERS = 8;
         private const int AXES = 3;
         private const int X_BIT = 1;
@@ -88,12 +89,45 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
 
             float radius = body.capsuleShape.Radius;
             Vector3 top = feet + Vector3.up * body.capsuleShape.Height;
-            AddCircle(feet, radius);
-            AddCircle(top, radius);
+            AddCircle(feet, radius, _separationColor);
+            AddCircle(top, radius, _separationColor);
             AddLine(feet + Vector3.right * radius, top + Vector3.right * radius, _separationColor);
             AddLine(feet - Vector3.right * radius, top - Vector3.right * radius, _separationColor);
             AddLine(feet + Vector3.forward * radius, top + Vector3.forward * radius, _separationColor);
             AddLine(feet - Vector3.forward * radius, top - Vector3.forward * radius, _separationColor);
+        }
+
+        /// <summary>Объём удара в мире — та же фигура, по которой судит сервер.</summary>
+        public void AddStrikeVolume(in CombatHitShape shape, Color color)
+        {
+            Vector3 position = shape.Position;
+            Quaternion rotation = Quaternion.Euler(0f, shape.Yaw * Mathf.Rad2Deg, 0f);
+            Vector3 up = Vector3.up * shape.Height;
+            Vector3 side = Vector3.right * shape.Radius;
+
+            switch (shape.Type)
+            {
+                case CombatHitShapeType.YawBox:
+                    AddBox(position, shape.HalfSize, rotation, color);
+                    break;
+
+                case CombatHitShapeType.YawSector:
+                    AddSector(position, rotation, shape.Radius, shape.Height, shape.HalfAngleRadians * Mathf.Rad2Deg, color);
+                    break;
+
+                case CombatHitShapeType.Capsule:
+                    AddCircle(position, shape.Radius, color);
+                    AddCircle(position + up, shape.Radius, color);
+                    AddLine(position + side, position + side + up, color);
+                    AddLine(position - side, position - side + up, color);
+                    break;
+
+                default:
+                    AddCircle(position, shape.Radius, color);
+                    AddCircle(position + Vector3.up * shape.Radius * HALF, shape.Radius, color);
+                    AddCircle(position - Vector3.up * shape.Radius * HALF, shape.Radius, color);
+                    break;
+            }
         }
 
         public void AddHitboxes(GameEntity body, Vector3 feet, Quaternion rotation)
@@ -133,7 +167,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             }
         }
 
-        private void AddCircle(Vector3 center, float radius)
+        private void AddCircle(Vector3 center, float radius, Color color)
         {
             Vector3 previous = center + Vector3.right * radius;
 
@@ -141,9 +175,33 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             {
                 float angle = FULL_TURN * segment / CIRCLE_SEGMENTS;
                 Vector3 current = center + Quaternion.Euler(0f, angle, 0f) * Vector3.right * radius;
-                AddLine(previous, current, _separationColor);
+                AddLine(previous, current, color);
                 previous = current;
             }
+        }
+
+        /// <remarks>Сектор — слой по высоте: дуги снизу и сверху, края и стойки на концах дуги.</remarks>
+        private void AddSector(Vector3 origin, Quaternion rotation, float radius, float height, float halfAngleDegrees, Color color)
+        {
+            Vector3 up = Vector3.up * height;
+            Vector3 previous = origin + rotation * (Quaternion.Euler(0f, -halfAngleDegrees, 0f) * Vector3.forward * radius);
+            AddLine(origin, previous, color);
+            AddLine(origin + up, previous + up, color);
+            AddLine(previous, previous + up, color);
+
+            for (int segment = 1; segment <= ARC_SEGMENTS; segment++)
+            {
+                float angle = Mathf.Lerp(-halfAngleDegrees, halfAngleDegrees, segment / (float)ARC_SEGMENTS);
+                Vector3 current = origin + rotation * (Quaternion.Euler(0f, angle, 0f) * Vector3.forward * radius);
+                AddLine(previous, current, color);
+                AddLine(previous + up, current + up, color);
+                previous = current;
+            }
+
+            AddLine(origin, previous, color);
+            AddLine(origin + up, previous + up, color);
+            AddLine(previous, previous + up, color);
+            AddLine(origin, origin + up, color);
         }
 
         private void AddLine(Vector3 start, Vector3 end, Color color)

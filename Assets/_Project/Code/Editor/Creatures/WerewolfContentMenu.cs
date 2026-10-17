@@ -14,7 +14,6 @@ using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using UnityEditor;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Creatures
 {
@@ -40,7 +39,6 @@ namespace _Project.Code.Editor.Creatures
         private const string SPECIES_FOLDER = SETTINGS_ROOT + "/Creatures/Werewolf";
         private const string SPECIES_PATH = SPECIES_FOLDER + "/Werewolf.asset";
         private const string ANIMATION_PATH = SPECIES_FOLDER + "/WerewolfAnimationSettings.asset";
-        private const string DEBUG_SETTINGS_PATH = SETTINGS_ROOT + "/Creatures/CreatureDebugSettings.asset";
         private const string WOLF_BITE_PATH = SETTINGS_ROOT + "/Combat/Actions/WolfBite.asset";
         private const string BITE_POSE_PATH = SETTINGS_ROOT + "/Combat/Animations/WolfBite.asset";
         private const string PRESENTATION_CATALOG_PATH = SETTINGS_ROOT + "/Combat/ActionPresentationCatalog.asset";
@@ -80,16 +78,13 @@ namespace _Project.Code.Editor.Creatures
             ContentAuthoringGuard.RequireCleanScene();
 
             ImportParts();
-            ImportRigModel();
+            CreatureArtAssets.ImportRigModel(RIG_MODEL_PATH, "Tools/Blender/build_werewolf_rig.py");
 
             CreatureRigDefinition rig = BuildRig();
             CreatureSpecies werewolf = BuildSpecies(rig);
-            CreatureDebugSettings debugSettings = ContentAssetStore.LoadRequired<CreatureDebugSettings>(DEBUG_SETTINGS_PATH, "настройки отладочного водителя существ");
 
             BuildBitePose();
             LinkToTheWolf(werewolf);
-            debugSettings.AddSpeciesForAuthoring(werewolf);
-            EditorUtility.SetDirty(debugSettings);
             AssetDatabase.SaveAssets();
 
             Selection.activeObject = werewolf;
@@ -117,25 +112,6 @@ namespace _Project.Code.Editor.Creatures
                 EditorUtility.SetDirty(importer);
                 importer.SaveAndReimport();
             }
-        }
-
-        /// <remarks>Без аватара и аниматора: с ними на объекте появится <c>Animator</c> и будет спорить с процедурным слоем за кости.</remarks>
-        private static void ImportRigModel()
-        {
-            AssetDatabase.ImportAsset(RIG_MODEL_PATH);
-
-            ModelImporter importer = AssetImporter.GetAtPath(RIG_MODEL_PATH) as ModelImporter;
-
-            if (importer == null)
-                throw new InvalidOperationException("Нет арматуры " + RIG_MODEL_PATH + ": сначала Tools/Blender/build_werewolf_rig.py.");
-
-            importer.animationType = ModelImporterAnimationType.None;
-            importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
-            importer.importAnimation = false;
-            importer.materialImportMode = ModelImporterMaterialImportMode.None;
-            importer.bakeAxisConversion = false;
-            importer.useFileScale = true;
-            importer.SaveAndReimport();
         }
 
         private static CreatureRigDefinition BuildRig()

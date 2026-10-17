@@ -25,7 +25,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private const float REFRESH_INTERVAL_SECONDS = 0.25f;
         private const float MILLISECONDS_PER_SECOND = 1000f;
         private const string OBJECT_NAME = "WorldDebugOverlay";
-        private const int LINE_COUNT = 13;
+        private const int LINE_COUNT = 11;
         private const int WIDTH = 400;
 
         private readonly WorstFrameTracker _worstFrame = new();
@@ -39,7 +39,6 @@ namespace _Project.Code.Client.UI.DebugOverlay
         private ProfilerRecorder _drawCallsRecorder;
         private ProfilerRecorder _systemMemoryRecorder;
         private ProfilerRecorder _allocationRecorder;
-        private ShadowSettingsTuner _shadows;
         private DebugOverlayView _view;
         private float _refreshCountdown;
         private bool _wasF3UsedForChord;
@@ -66,7 +65,6 @@ namespace _Project.Code.Client.UI.DebugOverlay
             _drawCallsRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count");
             _systemMemoryRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "System Used Memory");
             _allocationRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame");
-            _shadows = new ShadowSettingsTuner();
             _view = DebugOverlayView.Create(OBJECT_NAME, LINE_COUNT, WIDTH, DebugOverlayCorner.TopLeft);
         }
 
@@ -92,7 +90,6 @@ namespace _Project.Code.Client.UI.DebugOverlay
             _drawCallsRecorder.Dispose();
             _systemMemoryRecorder.Dispose();
             _allocationRecorder.Dispose();
-            _shadows?.RestoreOriginal();
 
             if (_view != null)
                 Object.Destroy(_view.gameObject);
@@ -119,29 +116,12 @@ namespace _Project.Code.Client.UI.DebugOverlay
 
             if (isWorldTogglePressed)
                 RefreshAfter(_view.Toggle);
-
-            if (keyboard.f4Key.wasPressedThisFrame)
-                RefreshAfter(ToggleChunkShadows);
-
-            if (keyboard.f5Key.wasPressedThisFrame)
-                RefreshAfter(_shadows.CycleCascades);
-
-            if (keyboard.f6Key.wasPressedThisFrame)
-                RefreshAfter(_shadows.CycleDistance);
-
-            if (keyboard.f7Key.wasPressedThisFrame)
-                RefreshAfter(_shadows.CycleShadowmapResolution);
         }
 
         private void RefreshAfter(Action change)
         {
             change();
             _refreshCountdown = 0f;
-        }
-
-        private void ToggleChunkShadows()
-        {
-            _views.SetShadowCasting(_views.IsShadowCastingEnabled == false);
         }
 
         private string BuildText()
@@ -153,9 +133,7 @@ namespace _Project.Code.Client.UI.DebugOverlay
                 + JobsLine() + "\n"
                 + MemoryLine() + "\n"
                 + RenderLine() + "\n"
-                + CombatLine() + "\n"
-                + ChunkShadowsLine() + "\n"
-                + ShadowMapLine();
+                + CombatLine();
         }
 
         private string FrameLine()
@@ -211,22 +189,6 @@ namespace _Project.Code.Client.UI.DebugOverlay
             string allocation = DebugNumberFormatter.CompactBytes(_allocationRecorder);
 
             return $"projectiles {projectileCount} · alloc/frame {allocation}";
-        }
-
-        private string ChunkShadowsLine()
-        {
-            string chunkShadows = _views.IsShadowCastingEnabled ? "on" : "off";
-            string cascades = _shadows.IsAvailable ? _shadows.CascadeCount.ToString() : DebugNumberFormatter.NO_VALUE;
-
-            return $"F4 shadows {chunkShadows} · F5 cascades {cascades}";
-        }
-
-        private string ShadowMapLine()
-        {
-            string distance = _shadows.IsAvailable ? DebugNumberFormatter.OneDecimal(_shadows.ShadowDistance) : DebugNumberFormatter.NO_VALUE;
-            string resolution = _shadows.IsAvailable ? _shadows.ShadowmapResolution.ToString() : DebugNumberFormatter.NO_VALUE;
-
-            return $"F6 shadows {distance} m · F7 map {resolution}";
         }
     }
 }

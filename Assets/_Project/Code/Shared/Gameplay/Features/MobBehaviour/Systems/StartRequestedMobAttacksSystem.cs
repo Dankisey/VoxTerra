@@ -2,9 +2,11 @@ using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Pack;
+using UnityEngine;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
 {
+    /// <summary>Начинает выбранную решением атаку из таблицы вида и ставит её строку на откат.</summary>
     /// <remarks>Если между решением и стартом существо прервали, атака не начнётся, а запрос всё равно снимается.</remarks>
     public sealed class StartRequestedMobAttacksSystem : IteratingSystem
     {
@@ -22,14 +24,35 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
         {
             uint tick = (uint)_game.simulationTick.Value;
             MobSpeciesDefinition species = _settings.SpeciesById(mob.mobSpeciesId.Value);
-
-            GameEntity target = mob.hasMobTarget ? LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
-            bool canAttack = species != null && target != null && PackAttackPermissionRules.HasPermission(mob) && TeamRelation.AreEnemies(mob, target);
-
-            if (canAttack && MobAttackStarter.TryStart(mob, species.Attack, tick, mob.mobAttackSelfRequest.Yaw))
-                mob.ReplaceCombatActionTarget(target.networkId.Value);
-
+            int index = mob.mobAttackSelfRequest.Index;
+            float yaw = mob.mobAttackSelfRequest.Yaw;
             mob.RemoveMobAttackSelfRequest();
+
+            if (species == null)
+                return;
+
+            bool isKnownRow = index < species.Attacks.Count && index < MobSpeciesDefinition.MAX_ATTACKS;
+
+            if (isKnownRow == false)
+            {
+                Debug.LogError($"Атаки {index} нет в таблице вида {species.SpeciesName}");
+
+                return;
+            }
+
+            MobAttackOption option = species.Attacks[index];
+            MobAttackCooldownBuffer cooldowns = mob.hasMobAttackCooldowns ? mob.mobAttackCooldowns.Value : default(MobAttackCooldownBuffer);
+            GameEntity target = mob.hasMobTarget ? LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
+            bool canAttack = target != null
+                && cooldowns.IsReadyAt(index, tick)
+                && PackAttackPermissionRules.HasPermission(mob)
+                && TeamRelation.AreEnemies(mob, target);
+
+            if (canAttack == false || MobAttackStarter.TryStart(mob, option.Action, tick, yaw) == false)
+                return;
+
+            mob.ReplaceCombatActionTarget(target.networkId.Value);
+            mob.ReplaceMobAttackCooldowns(cooldowns.WithReadyAtTick(index, tick + (uint)option.CooldownTicks));
         }
     }
 }

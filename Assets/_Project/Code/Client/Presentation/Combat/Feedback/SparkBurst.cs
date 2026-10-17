@@ -28,12 +28,15 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         private readonly MeshRenderer[] _renderers;
         private readonly MaterialPropertyBlock _properties = new MaterialPropertyBlock();
         private readonly SparkVisual _visual;
+        private readonly Color _color;
 
         private float _elapsedSeconds;
 
-        public SparkBurst(Vector3 position, uint seed, SparkVisual visual, Mesh mesh, Material material)
+        /// <param name="color">Цвет кубиков: обычно цвет вспышки, у вспышки из земли — цвет блока.</param>
+        public SparkBurst(Vector3 position, uint seed, SparkVisual visual, Color color, Mesh mesh, Material material)
         {
             _visual = visual;
+            _color = color;
             _root = new GameObject("ParrySparks");
             _root.transform.position = position;
             _sparks = new Transform[visual.Count];
@@ -61,8 +64,8 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
 
             float burnedShare = Mathf.Clamp01(_elapsedSeconds / Lifetime);
             float remainingShare = 1f - burnedShare;
-            Color color = _visual.Color;
-            color.a = _visual.Color.a * remainingShare;
+            Color color = _color;
+            color.a = _color.a * remainingShare;
             _properties.SetColor(TintId, color);
 
             for (int index = 0; index < _sparks.Length; index++)

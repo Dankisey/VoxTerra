@@ -22,12 +22,16 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         /// <remarks>К ней крепится застрявшая стрела: в догоне нынешняя поза уже уехала от точки попадания.</remarks>
         public readonly RigidTransform TargetPose;
 
-        public ProjectileHit(GameEntity target, float fraction, float3 contactPoint, RigidTransform targetPose)
+        /// <summary>Множитель урона задетой зоны: у слабого места больше единицы.</summary>
+        public readonly float ZoneDamageMultiplier;
+
+        public ProjectileHit(GameEntity target, float fraction, float3 contactPoint, RigidTransform targetPose, float zoneDamageMultiplier)
         {
             Target = target;
             Fraction = fraction;
             ContactPoint = contactPoint;
             TargetPose = targetPose;
+            ZoneDamageMultiplier = zoneDamageMultiplier;
         }
     }
 
@@ -112,7 +116,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 if (isEarlier == false)
                     continue;
 
-                hit = new ProjectileHit(target, sweep.Fraction, sweep.ContactPoint, CombatPoseGeometry.ToRigidTransform(pose));
+                hit = new ProjectileHit(target, sweep.Fraction, sweep.ContactPoint, CombatPoseGeometry.ToRigidTransform(pose), sweep.DamageMultiplier);
                 hasHit = true;
             }
 

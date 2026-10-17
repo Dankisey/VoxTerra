@@ -1,5 +1,6 @@
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Gameplay.Features.Health;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Pack;
 using _Project.Code.Shared.Navigation;
@@ -11,11 +12,15 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     /// <summary>Собирает из компонентов существа снимок <see cref="MobSituation"/>, который читает мозг.</summary>
     public sealed class MobSituationReader
     {
+        private readonly GameContext _game;
         private readonly MobSettings _settings;
         private readonly WorldSeed _seed;
+        private readonly MobStrikeReachJudge _reach = new MobStrikeReachJudge();
+        private readonly MobStrikeLeadFinder _strikeLead = new MobStrikeLeadFinder();
 
-        public MobSituationReader(MobSettings settings, WorldSeed seed)
+        public MobSituationReader(GameContext game, MobSettings settings, WorldSeed seed)
         {
+            _game = game;
             _settings = settings;
             _seed = seed;
         }
@@ -31,6 +36,8 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
             else if (hasTarget)
                 targetPosition = mob.mobTarget.LastSeenPosition;
 
+            uint readyAttacks = ReadyAttacksOf(mob, species, tick);
+
             return new MobSituation
             {
                 Tick = tick,
@@ -43,10 +50,14 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 HasTarget = hasTarget,
                 SeesTarget = seesTarget,
                 TargetPosition = targetPosition,
+                StrikeLead = seesTarget ? StrikeLeadOf(mob, species, tick) : float3.zero,
                 TargetNetworkId = hasTarget ? mob.mobTarget.NetworkId : 0u,
                 TargetReach = hasTarget ? ReachOf(mob, targetPosition) : MobTargetReach.Unknown,
                 StateEnteredAtTick = mob.mobBehaviourState.EnteredAtTick,
-                CanStartAttack = MobAttackStarter.CanStart(mob, species.Attack),
+                CanStartAttack = readyAttacks != 0u,
+                Attacks = species.Attacks,
+                ReadyAttacks = readyAttacks,
+                AttackReach = species.AttackReach,
                 IsDrawingShot = IsDrawingShot(mob, tick),
                 HasAttackPermission = PackAttackPermissionRules.HasPermission(mob),
                 AttackWaitDistance = species.AttackWaitDistance,
@@ -56,6 +67,48 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
                 IsShotBlocked = mob.hasMobShotBlocked,
                 ShotStepAside = mob.hasMobShotBlocked ? mob.mobShotBlocked.StepAside : float3.zero
             };
+        }
+
+        /// <summary>
+        /// Строки таблицы, которые можно начать сейчас: не на откате, действие стартует в нынешнем положении,
+        /// а строка с проверкой досягаемости ещё и видит врага в объёме удара.
+        /// </summary>
+        private uint ReadyAttacksOf(GameEntity mob, MobSpeciesDefinition species, uint tick)
+        {
+            uint ready = 0u;
+            MobAttackCooldownBuffer cooldowns = mob.hasMobAttackCooldowns ? mob.mobAttackCooldowns.Value : default(MobAttackCooldownBuffer);
+            int count = math.min(species.Attacks.Count, MobSpeciesDefinition.MAX_ATTACKS);
+
+            for (int index = 0; index < count; index++)
+            {
+                MobAttackOption option = species.Attacks[index];
+                bool isReady = option != null
+                    && cooldowns.IsReadyAt(index, tick)
+                    && MobAttackStarter.CanStart(mob, option.Action)
+                    && IsInReachIfChecked(mob, option);
+
+                if (isReady)
+                    ready |= 1u << index;
+            }
+
+            return ready;
+        }
+
+        private bool IsInReachIfChecked(GameEntity mob, MobAttackOption option)
+        {
+            if (option.IsReachChecked == false)
+                return true;
+
+            GameEntity target = mob.hasMobTarget ? LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
+
+            return target != null && _reach.IsInReach(mob, target, option.Action, _settings.AttackStartMargin);
+        }
+
+        private float3 StrikeLeadOf(GameEntity mob, MobSpeciesDefinition species, uint tick)
+        {
+            GameEntity target = LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId);
+
+            return _strikeLead.LeadOf(mob, species, target, tick);
         }
 
         private static bool IsDrawingShot(GameEntity mob, uint tick)

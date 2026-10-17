@@ -550,13 +550,42 @@ namespace _Project.Code.Tests.Combat
             return reach;
         }
 
+        /// <remarks>
+        /// Только удары игрока: числа тестов — тело человека. Удар существа играет его собственное тело,
+        /// его проверяют на настоящей модели (<c>TrollPresentationTests</c>).
+        /// </remarks>
         private static IEnumerable<StrikeAnimation> AllStrikes(ActionPresentationCatalog presentation)
         {
+            CombatCatalog combat = LoadCombat();
+
             for (int index = 0; index < presentation.Actions.Count; index++)
             {
-                if (presentation.Actions[index]?.Pose is StrikeAnimation strike)
-                    yield return strike;
+                ActionPresentation entry = presentation.Actions[index];
+                bool isPlayerStrike = entry?.Pose is StrikeAnimation && IsPlayerAction(combat, entry.Action);
+
+                if (isPlayerStrike)
+                    yield return (StrikeAnimation)entry.Pose;
             }
+        }
+
+        private static bool IsPlayerAction(CombatCatalog combat, CombatActionDefinition action)
+        {
+            if (action is AbilityDefinition)
+                return true;
+
+            foreach (WeaponDefinition weapon in combat.Definitions.Weapons)
+            {
+                if (weapon is MeleeWeaponDefinition melee == false)
+                    continue;
+
+                for (int index = 0; index < melee.Strikes.Count; index++)
+                {
+                    if (melee.StrikeActionAt(index) == action)
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         private static StrikeAnimation StrikeOf(ActionPresentationCatalog presentation, MeleeWeaponDefinition weapon, int comboIndex)

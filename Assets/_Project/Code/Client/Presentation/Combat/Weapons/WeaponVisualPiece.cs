@@ -91,6 +91,27 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
         public CombatActionPhaseMask VisibleInPhases =>
             _visibleInPhases == CombatActionPhaseMask.None ? CombatActionPhaseMask.Everything : _visibleInPhases;
 
+        public WeaponVisualPiece WithIsPosed(bool isPosed = true)
+        {
+            _isPosed = isPosed;
+
+            return this;
+        }
+
+        public WeaponVisualPiece WithOffHandGripDistance(float distance)
+        {
+            _offHandGripDistance = distance;
+
+            return this;
+        }
+
+        public WeaponVisualPiece WithGuardHandLocalPosition(Vector3 position)
+        {
+            _guardHandLocalPosition = position;
+
+            return this;
+        }
+
         public WeaponVisualPlacement PlacementOf(bool isDrawn)
         {
             return isDrawn ? _held : _holstered;

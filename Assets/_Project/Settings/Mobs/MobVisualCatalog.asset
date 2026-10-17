@@ -15,12 +15,27 @@ MonoBehaviour:
   _visuals:
   - _species: {fileID: 11400000, guid: be00056c6556fb047b74012b0aa68226, type: 2}
     _body: {fileID: 11400000, guid: e72b15d6870df3a4388d5cb361a22a2a, type: 2}
-    _bow: {fileID: 0}
+    _weapon: {fileID: 0}
+    _healthBar:
+      _scale: 1
+      _staysWhileWounded: 0
   - _species: {fileID: 11400000, guid: 42e4453a547a26540852ca148a36bb52, type: 2}
     _body: {fileID: 11400000, guid: 2e9437bf66efbd04e9fd9a50b636a4dd, type: 2}
-    _bow: {fileID: 0}
+    _weapon: {fileID: 0}
+    _healthBar:
+      _scale: 1
+      _staysWhileWounded: 0
   - _species: {fileID: 11400000, guid: 0dcb876c712f8954f916bb3a99762514, type: 2}
     _body: {fileID: 11400000, guid: 4f43bded89e9de647a07206ebdad2ff3, type: 2}
-    _bow: {fileID: 11400000, guid: b3877719402c3224289aab2015c1a40a, type: 2}
+    _weapon: {fileID: 11400000, guid: b3877719402c3224289aab2015c1a40a, type: 2}
+    _healthBar:
+      _scale: 1
+      _staysWhileWounded: 0
+  - _species: {fileID: 11400000, guid: 02df7044470874141860f2c4fa5417ee, type: 2}
+    _body: {fileID: 11400000, guid: a9c77f80140ad25478c8acaaad827b62, type: 2}
+    _weapon: {fileID: 11400000, guid: d09172bbf9061f7408b9224bd0c17170, type: 2}
+    _healthBar:
+      _scale: 1.6
+      _staysWhileWounded: 1
   _attackPose:
     _timeConstant: 0.025

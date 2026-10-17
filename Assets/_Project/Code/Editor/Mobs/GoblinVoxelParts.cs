@@ -1,7 +1,5 @@
-using System.Collections.Generic;
 using _Project.Code.Editor.Vox;
 using _Project.Code.Shared.Characters;
-using Unity.Mathematics;
 using UnityEngine;
 
 namespace _Project.Code.Editor.Mobs
@@ -31,7 +29,7 @@ namespace _Project.Code.Editor.Mobs
             const int HEAD_DEPTH = 10;
             const int SNOUT_LENGTH = 2;
             const int FACE = HEAD_DEPTH - 1;
-            Cells cells = new Cells(HEAD_LEFT * 2 + HEAD_WIDTH, SNOUT_DROP + HEAD_HEIGHT, HEAD_DEPTH + SNOUT_LENGTH);
+            VoxelCells cells = Cells(HEAD_LEFT * 2 + HEAD_WIDTH, SNOUT_DROP + HEAD_HEIGHT, HEAD_DEPTH + SNOUT_LENGTH);
             cells.ChamferedBox(HEAD_LEFT, SNOUT_DROP, 0, HEAD_WIDTH, HEAD_HEIGHT, HEAD_DEPTH, SKIN);
             AddSnout(cells, FACE);
             AddEars(cells);
@@ -51,7 +49,7 @@ namespace _Project.Code.Editor.Mobs
             const int FRONT = DEPTH - 1;
             // Спина отнесена за пивот: застрявшая со спины стрела прячет наконечник в настоящем меше.
             const float BACK_TO_PIVOT = 4f;
-            Cells cells = new Cells(WIDTH, HEIGHT, DEPTH + BELLY);
+            VoxelCells cells = Cells(WIDTH, HEIGHT, DEPTH + BELLY);
             cells.BoxWithCutVerticalEdges(0, 0, 0, WIDTH, HEIGHT, DEPTH, SKIN);
             // Пояс по самому низу торса, брюшко нависает над ним.
             cells.Box(2, 2, DEPTH, 4, 3, BELLY, SKIN);
@@ -72,7 +70,7 @@ namespace _Project.Code.Editor.Mobs
 
         public static Mesh Hand()
         {
-            Cells cells = new Cells(4, 4, 4);
+            VoxelCells cells = Cells(4, 4, 4);
             cells.Box(0, 0, 0, 4, 4, 4, SKIN);
             cells.Paint(0, 0, 0, 4, 1, 4, SKIN_SHADOW);
             cells.Paint(0, 3, 0, 4, 1, 4, SKIN_LIGHT);
@@ -82,7 +80,7 @@ namespace _Project.Code.Editor.Mobs
 
         public static Mesh Boot()
         {
-            Cells cells = new Cells(3, 3, 6);
+            VoxelCells cells = Cells(3, 3, 6);
             cells.Box(0, 0, 0, 3, 1, 6, DARK_LEATHER);
             cells.Box(0, 1, 0, 3, 1, 5, LEATHER);
             cells.Box(0, 2, 0, 3, 1, 3, LEATHER);
@@ -91,7 +89,7 @@ namespace _Project.Code.Editor.Mobs
             return cells.Build("Goblin Boot", new Vector3(1.5f, 2f, 2f));
         }
 
-        private static void AddSnout(Cells cells, int face)
+        private static void AddSnout(VoxelCells cells, int face)
         {
             const int SNOUT_LEFT = 7;
             const int SNOUT_WIDTH = 8;
@@ -115,7 +113,7 @@ namespace _Project.Code.Editor.Mobs
             cells.Paint(SNOUT_LEFT + 5, 3, noseFront, 1, 2, 1, BLACK);
         }
 
-        private static void AddEars(Cells cells)
+        private static void AddEars(VoxelCells cells)
         {
             const int EAR_BACK = 3;
             const int EAR_DEPTH = 2;
@@ -136,7 +134,7 @@ namespace _Project.Code.Editor.Mobs
             }
         }
 
-        private static void AddEyes(Cells cells, int face)
+        private static void AddEyes(VoxelCells cells, int face)
         {
             const int EYES = SNOUT_DROP + 5;
 
@@ -153,136 +151,25 @@ namespace _Project.Code.Editor.Mobs
             cells.Box(12, EYES + 2, face + 1, 2, 1, 1, SKIN_SHADOW);
         }
 
-        private sealed class Cells
+        private static VoxelCells Cells(int width, int height, int depth)
         {
-            private const int EDGE_SIDES = 2;
+            return new VoxelCells(width, height, depth, Palette(), CharacterCatalogLimits.ART_VOXEL_SIZE);
+        }
 
-            private readonly byte[,,] _colors;
-            private readonly int3 _size;
+        private static Color32[] Palette()
+        {
+            Color32[] palette = new Color32[PALETTE_SIZE];
+            palette[SKIN] = new Color32(108, 157, 78, 255);
+            palette[SKIN_SHADOW] = new Color32(69, 110, 51, 255);
+            palette[SKIN_LIGHT] = new Color32(143, 183, 103, 255);
+            palette[LEATHER] = new Color32(135, 94, 60, 255);
+            palette[DARK_LEATHER] = new Color32(73, 50, 36, 255);
+            palette[IVORY] = new Color32(240, 230, 188, 255);
+            palette[BLACK] = new Color32(28, 36, 21, 255);
+            palette[EAR] = new Color32(164, 133, 89, 255);
+            palette[BUCKLE] = new Color32(193, 157, 91, 255);
 
-            public Cells(int width, int height, int depth)
-            {
-                _size = new int3(width, height, depth);
-                _colors = new byte[width, height, depth];
-            }
-
-            public void Box(int x, int y, int z, int width, int height, int depth, byte color)
-            {
-                for (int vx = x; vx < x + width; vx++)
-                {
-                    for (int vy = y; vy < y + height; vy++)
-                    {
-                        for (int vz = z; vz < z + depth; vz++)
-                            _colors[vx, vy, vz] = color;
-                    }
-                }
-            }
-
-            /// <summary>Блок без вокселей на рёбрах и углах: срез в один воксель, как у головы игрока.</summary>
-            public void ChamferedBox(int x, int y, int z, int width, int height, int depth, byte color)
-            {
-                for (int vx = x; vx < x + width; vx++)
-                {
-                    for (int vy = y; vy < y + height; vy++)
-                    {
-                        for (int vz = z; vz < z + depth; vz++)
-                        {
-                            int outerSides = IsOuter(vx, x, width) + IsOuter(vy, y, height) + IsOuter(vz, z, depth);
-                            bool isOnEdge = outerSides >= EDGE_SIDES;
-
-                            if (isOnEdge == false)
-                                _colors[vx, vy, vz] = color;
-                        }
-                    }
-                }
-            }
-
-            /// <summary>Блок без вокселей только на вертикальных рёбрах: верх и низ плоские, как у торса игрока.</summary>
-            public void BoxWithCutVerticalEdges(int x, int y, int z, int width, int height, int depth, byte color)
-            {
-                for (int vx = x; vx < x + width; vx++)
-                {
-                    for (int vy = y; vy < y + height; vy++)
-                    {
-                        for (int vz = z; vz < z + depth; vz++)
-                        {
-                            int outerSides = IsOuter(vx, x, width) + IsOuter(vz, z, depth);
-                            bool isOnVerticalEdge = outerSides >= EDGE_SIDES;
-
-                            if (isOnVerticalEdge == false)
-                                _colors[vx, vy, vz] = color;
-                        }
-                    }
-                }
-            }
-
-            /// <summary>Перекрашивает только уже заполненные воксели: срезанные рёбра остаются пустыми.</summary>
-            public void Paint(int x, int y, int z, int width, int height, int depth, byte color)
-            {
-                for (int vx = x; vx < x + width; vx++)
-                {
-                    for (int vy = y; vy < y + height; vy++)
-                    {
-                        for (int vz = z; vz < z + depth; vz++)
-                        {
-                            if (_colors[vx, vy, vz] != 0)
-                                _colors[vx, vy, vz] = color;
-                        }
-                    }
-                }
-            }
-
-            public Mesh Build(string name, Vector3 pivot)
-            {
-                List<VoxVoxel> voxels = Voxels();
-                VoxModel model = new VoxModel(VoxMeshBuilder.ToFileAxes(_size), voxels.ToArray(), Palette(), true, 1);
-
-                return VoxMeshBuilder.Build(model, CharacterCatalogLimits.ART_VOXEL_SIZE, pivot, name);
-            }
-
-            private static int IsOuter(int value, int start, int length)
-            {
-                bool isOuter = value == start || value == start + length - 1;
-
-                return isOuter ? 1 : 0;
-            }
-
-            private List<VoxVoxel> Voxels()
-            {
-                List<VoxVoxel> voxels = new List<VoxVoxel>();
-
-                for (int x = 0; x < _size.x; x++)
-                {
-                    for (int y = 0; y < _size.y; y++)
-                    {
-                        for (int z = 0; z < _size.z; z++)
-                        {
-                            byte color = _colors[x, y, z];
-
-                            if (color != 0)
-                                voxels.Add(new VoxVoxel((byte)x, (byte)z, (byte)y, color));
-                        }
-                    }
-                }
-
-                return voxels;
-            }
-
-            private static Color32[] Palette()
-            {
-                Color32[] palette = new Color32[PALETTE_SIZE];
-                palette[SKIN] = new Color32(108, 157, 78, 255);
-                palette[SKIN_SHADOW] = new Color32(69, 110, 51, 255);
-                palette[SKIN_LIGHT] = new Color32(143, 183, 103, 255);
-                palette[LEATHER] = new Color32(135, 94, 60, 255);
-                palette[DARK_LEATHER] = new Color32(73, 50, 36, 255);
-                palette[IVORY] = new Color32(240, 230, 188, 255);
-                palette[BLACK] = new Color32(28, 36, 21, 255);
-                palette[EAR] = new Color32(164, 133, 89, 255);
-                palette[BUCKLE] = new Color32(193, 157, 91, 255);
-
-                return palette;
-            }
+            return palette;
         }
     }
 }

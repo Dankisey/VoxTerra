@@ -1,10 +1,12 @@
 using System.Collections.Generic;
+using _Project.Code.Client.Presentation.Combat.Scatter;
 using UnityEngine;
 
 namespace _Project.Code.Client.Presentation.Combat.Death
 {
     /// <summary>Превращает видимые части тела в кубики: точки на их поверхности, цвет частей и разлёт от середины тела.</summary>
     /// <remarks>
+    /// Каналы бросков точки не пересекаются с каналами запуска <see cref="ScatterLaunch"/>.
     /// Точки берутся по площади граней, а не по вершинам: у воксельного меша вершины стоят в углах граней,
     /// и кубики сбивались бы в рёбра. Участвуют видимые меши с материалом тела: в том числе оружие и планер;
     /// оболочки обводки и части с чужим материалом не рассыпаются.
@@ -14,16 +16,10 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         private const int TRIANGLE_CORNERS = 3;
         private const int MIN_CUBES = 1;
         private const float HALF = 0.5f;
-        private const float FULL_TURN = Mathf.PI * 2f;
-        private const float MIN_SIDEWAYS_SQR_LENGTH = 0.0001f;
 
         private const int TRIANGLE_CHANNEL = 1;
         private const int FIRST_SIDE_CHANNEL = 2;
         private const int SECOND_SIDE_CHANNEL = 3;
-        private const int OUTWARD_SPEED_CHANNEL = 4;
-        private const int UP_SPEED_CHANNEL = 5;
-        private const int LIFETIME_CHANNEL = 6;
-        private const int ANGLE_CHANNEL = 7;
 
         private static readonly int TintId = Shader.PropertyToID("_Tint");
 
@@ -36,7 +32,14 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         private float _totalArea;
         private Vector3 _weightedCenter;
 
-        public void Shatter(IReadOnlyList<MeshRenderer> parts, Material bodyMaterial, DeathShatterVisual visual, uint seed, List<ShatterCube> cubes)
+        public void Shatter(
+            IReadOnlyList<MeshRenderer> parts,
+            Material bodyMaterial,
+            DeathShatterVisual visual,
+            float bodyScale,
+            uint seed,
+            List<ScatterCube> cubes
+        )
         {
             cubes.Clear();
             _surface.Clear();
@@ -55,17 +58,20 @@ namespace _Project.Code.Client.Presentation.Combat.Death
                 return;
 
             Vector3 center = _weightedCenter / _totalArea;
-            int count = CubeCountFor(_totalArea, visual);
+            int count = CubeCountFor(_totalArea, visual, bodyScale);
+            float cubeSize = visual.CubeSize * bodyScale;
 
             for (int index = 0; index < count; index++)
-                cubes.Add(CubeAt(index, seed, center, visual));
+                cubes.Add(CubeAt(index, seed, center, cubeSize, visual));
         }
 
-        private static int CubeCountFor(float area, DeathShatterVisual visual)
+        /// <remarks>Предел растёт с телом вместе с кубиком: иначе большое тело рассыпалось бы не гуще мелкого.</remarks>
+        private static int CubeCountFor(float area, DeathShatterVisual visual, float bodyScale)
         {
             int wanted = Mathf.CeilToInt(area * visual.CubesPerSquareMeter);
+            int limit = Mathf.RoundToInt(visual.MaxCubes * bodyScale);
 
-            return Mathf.Clamp(wanted, MIN_CUBES, visual.MaxCubes);
+            return Mathf.Clamp(wanted, MIN_CUBES, limit);
         }
 
         private static bool IsShattered(MeshRenderer part, Material bodyMaterial)
@@ -129,39 +135,21 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             return hasMaterialTint ? material.GetColor(TintId) : Color.white;
         }
 
-        private ShatterCube CubeAt(int index, uint seed, Vector3 center, DeathShatterVisual visual)
+        private ScatterCube CubeAt(int index, uint seed, Vector3 center, float cubeSize, DeathShatterVisual visual)
         {
             SurfaceTriangle triangle = TriangleAt(SeededFraction.Of(seed, index, TRIANGLE_CHANNEL) * _totalArea);
             Vector3 surfacePoint = PointOn(triangle, SeededFraction.Of(seed, index, FIRST_SIDE_CHANNEL), SeededFraction.Of(seed, index, SECOND_SIDE_CHANNEL));
             // Центр на полкубика внутрь: кубик лежит в толще тела, а не торчит из грани.
-            Vector3 position = surfacePoint - triangle.Normal * (visual.CubeSize * HALF);
-            float lifetimeShare = SeededFraction.Of(seed, index, LIFETIME_CHANNEL);
+            Vector3 position = surfacePoint - triangle.Normal * (cubeSize * HALF);
 
-            return new ShatterCube
+            return new ScatterCube
             {
                 Position = position,
-                Velocity = LaunchVelocityOf(position, center, seed, index, visual),
+                Size = cubeSize,
+                Velocity = ScatterLaunch.VelocityOf(position, center, seed, index, visual.Motion),
                 Color = triangle.Color,
-                LifetimeSeconds = visual.LifetimeSeconds - visual.LifetimeSpreadSeconds * lifetimeShare
+                LifetimeSeconds = ScatterLaunch.LifetimeOf(seed, index, visual.Motion)
             };
-        }
-
-        /// <remarks>В стороны от середины тела и вверх, а не шаром: половина шара сразу ушла бы в землю.</remarks>
-        private static Vector3 LaunchVelocityOf(Vector3 position, Vector3 center, uint seed, int index, DeathShatterVisual visual)
-        {
-            Vector3 sideways = position - center;
-            sideways.y = 0f;
-
-            if (sideways.sqrMagnitude < MIN_SIDEWAYS_SQR_LENGTH)
-            {
-                float angle = SeededFraction.Of(seed, index, ANGLE_CHANNEL) * FULL_TURN;
-                sideways = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
-            }
-
-            float outwardSpeed = Mathf.Lerp(visual.MinOutwardSpeed, visual.MaxOutwardSpeed, SeededFraction.Of(seed, index, OUTWARD_SPEED_CHANNEL));
-            float upSpeed = Mathf.Lerp(visual.MinUpSpeed, visual.MaxUpSpeed, SeededFraction.Of(seed, index, UP_SPEED_CHANNEL));
-
-            return sideways.normalized * outwardSpeed + Vector3.up * upSpeed;
         }
 
         /// <remarks>Поиск по доле площади: большие грани получают больше кубиков.</remarks>

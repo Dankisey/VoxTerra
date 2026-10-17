@@ -10,8 +10,6 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         private const float FONT_SIZE = 5f;
         private const int SORTING_ORDER = 50;
 
-        private static readonly Color TextColor = new Color(1f, 0.72f, 0.08f, 1f);
-
         private readonly GameObject _object;
         private readonly TextMeshPro _text;
         private readonly float _lifetime;
@@ -20,7 +18,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
 
         private float _age;
 
-        public DamageNumber(CombatFeedbackKey key, float amount, Vector3 position, float lifetime, float rise)
+        public DamageNumber(CombatFeedbackKey key, float amount, Vector3 position, float lifetime, float rise, Color color)
         {
             Key = key;
             _lifetime = Mathf.Max(Mathf.Epsilon, lifetime);
@@ -35,7 +33,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             _text.fontSize = FONT_SIZE;
             _text.alignment = TextAlignmentOptions.Center;
             _text.fontStyle = FontStyles.Bold;
-            _text.color = TextColor;
+            _text.color = color;
             _text.sortingOrder = SORTING_ORDER;
 
             ShowAmount(amount);

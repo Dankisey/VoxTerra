@@ -25,7 +25,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             uint targetNetworkId,
             float3 position,
             float3 velocity,
-            bool isHistoricallyValidated
+            bool isHistoricallyValidated,
+            bool isAtWeakSpot
         )
         {
             float3 flightDirection = math.normalizesafe(velocity);
@@ -40,7 +41,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 position,
                 flightDirection,
                 isHistoricallyValidated
-            );
+            )
+                .WithWeakSpot(isAtWeakSpot);
 
             CombatEffectEmitter.Emit(game, definitions, definition.ImpactEffects, context, targetNetworkId);
 

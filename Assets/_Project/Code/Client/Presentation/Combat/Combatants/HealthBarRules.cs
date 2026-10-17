@@ -27,6 +27,14 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             return wasEverHit && tick < lastDamagedTick + (uint)shownTicks;
         }
 
+        /// <summary>Жив и потерял часть здоровья: так видно, что крупный монстр ещё не вылечился.</summary>
+        public static bool IsWounded(GameEntity combatant)
+        {
+            bool hasHealth = combatant != null && combatant.isEnabled && combatant.hasHealth && combatant.health.Max > NO_HEALTH;
+
+            return hasHealth && combatant.isDead == false && combatant.health.Current < combatant.health.Max;
+        }
+
         public static float ShareOf(GameEntity combatant)
         {
             return combatant.health.Current / combatant.health.Max;

@@ -17,6 +17,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
         private const bool IS_HISTORICALLY_VALIDATED = true;
         private const bool IS_PRESENT_HIT = false;
 
+        /// <summary>Блок не тело: у него нет зон, урон снаряда без надбавки.</summary>
+        private const float NO_ZONE_BONUS = 1f;
+
         private readonly GameContext _game;
         private readonly IWorld _world;
         private readonly CombatCatalogData _definitions;
@@ -100,14 +103,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                     if (_parry.TryReflect(projectile, hit.Target, definition, hit.ContactPoint, velocity))
                         return false;
 
-                    StopWithImpact(projectile, definition, hit.Target.networkId.Value, hit.ContactPoint, velocity, hit.TargetPose, isHistoricallyValidated);
+                    StopWithImpact(projectile, definition, hit.Target.networkId.Value, hit.ContactPoint, velocity, hit.TargetPose, hit.ZoneDamageMultiplier, isHistoricallyValidated);
 
                     return false;
                 }
 
                 if (hasMovedFreely == false)
                 {
-                    StopWithImpact(projectile, definition, ProjectileImpactEmitter.NO_TARGET, position, velocity, RigidTransform.identity, isHistoricallyValidated);
+                    StopWithImpact(projectile, definition, ProjectileImpactEmitter.NO_TARGET, position, velocity, RigidTransform.identity, NO_ZONE_BONUS, isHistoricallyValidated);
 
                     return false;
                 }
@@ -145,13 +148,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
             float3 position,
             float3 velocity,
             RigidTransform surfacePose,
+            float zoneDamageMultiplier,
             bool isHistoricallyValidated
         )
         {
             projectile.ReplacePosition(position);
             projectile.ReplaceVelocity(velocity);
             float speedShare = ProjectileDamage.SpeedShareOf(projectile.projectile.LaunchSpeed, velocity);
-            float damageMultiplier = projectile.projectile.DamageMultiplier * speedShare;
+            float damageMultiplier = projectile.projectile.DamageMultiplier * speedShare * zoneDamageMultiplier;
             uint batchId = ProjectileImpactEmitter.Emit(
                 _game,
                 _definitions,
@@ -161,7 +165,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Projectile
                 targetNetworkId,
                 position,
                 velocity,
-                isHistoricallyValidated
+                isHistoricallyValidated,
+                BodyHitbox.IsWeakSpot(zoneDamageMultiplier)
             );
 
             projectile.AddProjectileImpact(batchId);

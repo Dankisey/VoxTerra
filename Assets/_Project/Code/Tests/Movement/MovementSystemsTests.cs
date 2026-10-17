@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
@@ -6,6 +7,7 @@ using _Project.Code.Shared.Gameplay.Features.Movement.Systems;
 using _Project.Code.Shared.World;
 using NUnit.Framework;
 using Unity.Mathematics;
+using UnityEngine;
 
 namespace _Project.Code.Tests.Movement
 {
@@ -176,7 +178,7 @@ namespace _Project.Code.Tests.Movement
                 : CombatActionStateMachine.Idle;
             character.AddCombatActionState(action);
             character.isJumpSelfRequest = true;
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, ScriptableObject.CreateInstance<CombatCatalog>());
             ApplyJumpSystem jump = new ApplyJumpSystem(_world.Contexts);
 
             capabilities.Execute();

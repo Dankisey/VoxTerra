@@ -383,7 +383,7 @@ namespace _Project.Code.Tests.Movement
 
         private Systems CreateSystems(bool withBehaviour)
         {
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog);
             Systems systems = new Systems();
             systems.Add(capabilities);
             systems.Add(new ApplyMobClimbSystem(_world.Contexts, _world, _world.MovementSettings));

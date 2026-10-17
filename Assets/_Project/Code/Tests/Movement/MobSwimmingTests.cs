@@ -51,7 +51,7 @@ namespace _Project.Code.Tests.Movement
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog));
             _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
             _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));
             _systems.Add(new MoveWithVoxelCollisionSystem(_world.Contexts, _world, _world.MovementSettings));

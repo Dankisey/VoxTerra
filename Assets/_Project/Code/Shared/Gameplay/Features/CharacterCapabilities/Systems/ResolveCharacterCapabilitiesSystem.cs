@@ -1,16 +1,24 @@
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
 {
     public sealed class ResolveCharacterCapabilitiesSystem : IteratingSystem
     {
-        public ResolveCharacterCapabilitiesSystem(Contexts contexts)
+        private readonly GameContext _game;
+        private readonly CombatCatalog _catalog;
+
+        public ResolveCharacterCapabilitiesSystem(Contexts contexts, CombatCatalog catalog)
             : base(contexts.game, GameMatcher.AnyOf(GameMatcher.CapsuleShape, GameMatcher.CombatActionState)
                 .NoneOf(GameMatcher.ClientMirror)
             )
         {
+            _game = contexts.game;
+            _catalog = catalog;
         }
 
         protected override void Execute(GameEntity entity)
@@ -18,8 +26,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
             CombatActionState action = entity.hasCombatActionState ? entity.combatActionState.Value : default(CombatActionState);
             ClimbState climb = entity.hasClimb ? entity.climb.Value : default(ClimbState);
             bool isGliding = entity.hasGlide && entity.glide.Value.IsOpen;
+            bool hasTrackedAim = entity.hasMobAimPoint || IsTrackingInWindup(entity, action);
             CharacterCapabilityState capabilities = CharacterCapabilityRules.Resolve(
-                entity.isDead, action, climb, entity.isSwimming, isGliding, entity.hasMobAimPoint
+                entity.isDead, action, climb, entity.isSwimming, isGliding, hasTrackedAim, IsRooted(entity, action)
             );
 
             entity.isCanMove = capabilities.CanMove;
@@ -28,6 +37,35 @@ namespace _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems
             entity.isCanPerformLandOnlyActions = capabilities.CanPerformLandOnlyActions;
             entity.isCanJump = capabilities.CanJump;
             entity.isAlive = capabilities.IsAlive;
+        }
+
+        /// <remarks>Читает только существо: шаг владельца игрока каталога не знает, и предсказание разошлось бы с сервером.</remarks>
+        private bool IsRooted(GameEntity entity, CombatActionState action)
+        {
+            bool hasCreatureAction = entity.isMob && action.ActionId != (ushort)CombatActionId.None;
+
+            if (hasCreatureAction == false)
+                return false;
+
+            CombatActionDefinition definition = _catalog.Definitions.ActionById(action.DefinitionId);
+
+            return definition != null && definition.IsRootedIn((CombatActionPhase)action.PhaseIndex);
+        }
+
+        /// <remarks>Замах существа, который ещё следит за целью, разрешает доворот, как натянутый лук с прицелом.</remarks>
+        private bool IsTrackingInWindup(GameEntity entity, CombatActionState action)
+        {
+            bool isCreatureWindup = entity.isMob && action.PhaseIndex == (byte)CombatActionPhase.Windup;
+
+            if (isCreatureWindup == false)
+                return false;
+
+            CombatActionDefinition definition = _catalog.Definitions.ActionById(action.DefinitionId);
+
+            if (definition == null || definition.TracksTargetInWindup == false)
+                return false;
+
+            return WindupTracking.IsTracking(action, definition, (uint)_game.simulationTick.Value);
         }
     }
 }

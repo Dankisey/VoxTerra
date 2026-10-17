@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Feedback;
+using _Project.Code.Shared.Characters;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.Movement;
+using _Project.Code.Shared.Net.Bridges;
 using Unity.Mathematics;
 using UnityEngine;
 
@@ -40,6 +43,12 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
 
         /// <remarks>По ним застрявший снаряд садится наконечником в саму модель, а не в коробку зоны.</remarks>
         void AddZoneMeshesTo(byte zone, List<MeshFilter> meshes);
+
+        /// <summary>Боевое действие, которое сейчас видно на бойце, и его определение.</summary>
+        bool TryGetVisibleActionDefinition(out VisibleCombatAction action, out CombatActionDefinition definition);
+
+        /// <summary>Точка рядом с костью в позе этого кадра: смещение задано в осях бойца.</summary>
+        bool TryGetPointNearBone(CreatureBone bone, Vector3 offset, out Vector3 position, out Quaternion rotation);
 
         /// <summary>Вспышка и короткий наклон жертвы — без игрового прерывания.</summary>
         void ApplyDamageReaction(Vector3 direction, float now, CombatFeedbackSettings settings);

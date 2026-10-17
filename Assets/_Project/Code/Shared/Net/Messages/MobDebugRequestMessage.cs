@@ -9,7 +9,8 @@ namespace _Project.Code.Shared.Net.Messages
         SpawnPackInFront = 2,
         SpawnFlyingPackInFront = 3,
         SpawnRangedInFront = 4,
-        SpawnRangedPackInFront = 5
+        SpawnRangedPackInFront = 5,
+        SpawnLargeInFront = 6
     }
 
     /// <summary>Отладочный запрос «поставь существо или стаю передо мной».</summary>

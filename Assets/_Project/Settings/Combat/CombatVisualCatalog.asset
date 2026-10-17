@@ -98,17 +98,19 @@ MonoBehaviour:
     _trailOpacity: 0.7
   _deathShatter:
     _cubeSize: 0.1
+    _maxBodyScale: 2.5
     _cubesPerSquareMeter: 40
     _maxCubes: 180
-    _minOutwardSpeed: 0.6
-    _maxOutwardSpeed: 2.4
-    _minUpSpeed: 1.2
-    _maxUpSpeed: 4
-    _gravity: 16
-    _bounce: 0.35
-    _restSpeed: 1.2
-    _impactFriction: 0.6
-    _slideFriction: 5
-    _lifetimeSeconds: 2
-    _lifetimeSpreadSeconds: 0.5
-    _shrinkSeconds: 0.6
+    _motion:
+      _minOutwardSpeed: 0.6
+      _maxOutwardSpeed: 2.4
+      _minUpSpeed: 1.2
+      _maxUpSpeed: 4
+      _gravity: 16
+      _bounce: 0.35
+      _restSpeed: 1.2
+      _impactFriction: 0.6
+      _slideFriction: 5
+      _lifetimeSeconds: 2
+      _lifetimeSpreadSeconds: 0.5
+      _shrinkSeconds: 0.6

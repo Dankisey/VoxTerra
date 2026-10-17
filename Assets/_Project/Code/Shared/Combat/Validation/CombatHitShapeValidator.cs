@@ -32,7 +32,10 @@ namespace _Project.Code.Shared.Combat.Validation
         /// </remarks>
         public static void ValidateSize(CombatHitShapeDefinition hitShape, string owner, List<string> errors)
         {
-            bool hasInvalidSize = hitShape.Radius <= 0f || hitShape.Height < 0f || hitShape.DamageMultiplier < 0f;
+            bool isBox = hitShape.Type == CombatHitShapeType.YawBox;
+            bool hasInvalidBox = hitShape.BoxSize.x <= 0f || hitShape.BoxSize.y <= 0f || hitShape.BoxSize.z <= 0f;
+            bool hasInvalidVolume = isBox ? hasInvalidBox : hitShape.Radius <= 0f || hitShape.Height < 0f;
+            bool hasInvalidSize = hasInvalidVolume || hitShape.DamageMultiplier < 0f;
 
             if (hasInvalidSize)
                 errors.Add(owner + ": неверные размеры или множитель фигуры попадания");

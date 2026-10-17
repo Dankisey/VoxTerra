@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat.Combatants;
+using _Project.Code.Client.Presentation.Combat.Scatter;
+using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.World;
 using UnityEngine;
 using Zenject;
@@ -13,19 +15,20 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         private const int INITIAL_CAPACITY = 16;
         private const uint NO_NETWORK_ID = 0u;
         private const uint SEED_MULTIPLIER = 2654435761u;
+        private const float STANDARD_BODY_SCALE = 1f;
 
         private readonly GameContext _game;
         private readonly CombatantViews _views;
         private readonly CombatVisualCatalog _visuals;
         private readonly Material _bodyMaterial;
-        private readonly ShatterCubeMover _mover;
+        private readonly ScatterCubeMover _mover;
         private readonly BodyShatterer _shatterer = new BodyShatterer();
         private readonly Dictionary<ICombatantView, CombatantBodyHider> _hiders = new Dictionary<ICombatantView, CombatantBodyHider>();
         private readonly List<ICombatantView> _visible = new List<ICombatantView>(INITIAL_CAPACITY);
         private readonly Dictionary<ICombatantView, bool> _deadByView = new Dictionary<ICombatantView, bool>();
         private readonly List<MeshRenderer> _parts = new List<MeshRenderer>();
-        private readonly List<ShatterCube> _cubes = new List<ShatterCube>();
-        private readonly List<DeathShatter> _shatters = new List<DeathShatter>();
+        private readonly List<ScatterCube> _cubes = new List<ScatterCube>();
+        private readonly List<VoxelScatter> _shatters = new List<VoxelScatter>();
 
         private uint _shatterCount;
 
@@ -41,7 +44,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             _views = views;
             _visuals = visuals;
             _bodyMaterial = bodyMaterial;
-            _mover = new ShatterCubeMover(world, visuals.DeathShatter);
+            _mover = new ScatterCubeMover(world, visuals.DeathShatter.Motion);
         }
 
         public void Initialize()
@@ -53,7 +56,7 @@ namespace _Project.Code.Client.Presentation.Combat.Death
         {
             _views.Removed -= OnViewRemoved;
 
-            foreach (DeathShatter shatter in _shatters)
+            foreach (VoxelScatter shatter in _shatters)
                 shatter.Destroy();
 
             _shatters.Clear();
@@ -113,12 +116,23 @@ namespace _Project.Code.Client.Presentation.Combat.Death
             view.RenderParts.CollectMeshesInto(_parts);
             uint seed = view.NetworkId * SEED_MULTIPLIER + _shatterCount;
             _shatterCount++;
-            _shatterer.Shatter(_parts, _bodyMaterial, _visuals.DeathShatter, seed, _cubes);
+            _shatterer.Shatter(_parts, _bodyMaterial, _visuals.DeathShatter, BodyScaleOf(view), seed, _cubes);
 
             if (_cubes.Count == 0)
                 return;
 
-            _shatters.Add(new DeathShatter(_cubes, _mover, _visuals.DeathShatter, _bodyMaterial));
+            _shatters.Add(new VoxelScatter(_cubes, _mover, _visuals.DeathShatter.Motion, _bodyMaterial));
+        }
+
+        /// <remarks>
+        /// Большое тело рассыпается на кубики крупнее и на большее их число: обычными оно упиралось бы в предел
+        /// и рассыпалось не гуще мелкого. Мельче обычного кубик не становится — у мелкого тела он потерялся бы из виду.
+        /// </remarks>
+        private float BodyScaleOf(ICombatantView view)
+        {
+            float scale = CharacterRigConstants.ScaleFor(view.Shape.Height);
+
+            return Mathf.Clamp(scale, STANDARD_BODY_SCALE, _visuals.DeathShatter.MaxBodyScale);
         }
 
         private CombatantBodyHider HiderOf(ICombatantView view)

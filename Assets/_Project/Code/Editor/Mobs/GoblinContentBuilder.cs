@@ -6,13 +6,11 @@ using _Project.Code.Client.Presentation.Combat.Weapons;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Client.Presentation.Mobs;
 using _Project.Code.Editor.Content;
+using _Project.Code.Editor.Creatures;
 using _Project.Code.Shared.Characters;
 using _Project.Code.Shared.Combat.Definitions;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using Object = UnityEngine.Object;
 
 namespace _Project.Code.Editor.Mobs
 {
@@ -79,15 +77,15 @@ namespace _Project.Code.Editor.Mobs
             return species;
         }
 
-        public static MobBowVisual CreateBowVisual(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
+        public static MobWeaponVisual CreateBowVisual(WeaponVisualCatalog weapons, BowWeaponDefinition bow)
         {
             RequireBowModel(weapons, bow);
             ContentAssetStore.EnsureFolder("Assets/_Project/Settings/Creatures/Goblin");
-            MobBowVisual visual = AssetDatabase.LoadAssetAtPath<MobBowVisual>(BOW_VISUAL_PATH);
+            MobWeaponVisual visual = AssetDatabase.LoadAssetAtPath<MobWeaponVisual>(BOW_VISUAL_PATH);
 
             if (visual == null)
             {
-                visual = ScriptableObject.CreateInstance<MobBowVisual>();
+                visual = ScriptableObject.CreateInstance<MobWeaponVisual>();
                 AssetDatabase.CreateAsset(visual, BOW_VISUAL_PATH);
             }
 
@@ -117,46 +115,13 @@ namespace _Project.Code.Editor.Mobs
         private static GameObject CreateRig()
         {
             GameObject source = ContentAssetStore.LoadRequired<GameObject>(RIG_MODEL_PATH, GOBLIN_DEPENDENCY);
-            Scene previewScene = EditorSceneManager.NewPreviewScene();
-            GameObject instance = null;
 
-            try
-            {
-                instance = (GameObject)PrefabUtility.InstantiatePrefab(source, previewScene);
-                instance.name = "GoblinRig";
-                instance.transform.localScale = Vector3.one * MODEL_SCALE;
-
-                return PrefabUtility.SaveAsPrefabAsset(instance, RIG_PREFAB_PATH);
-            }
-            finally
-            {
-                if (instance != null)
-                    Object.DestroyImmediate(instance);
-
-                EditorSceneManager.ClosePreviewScene(previewScene);
-            }
+            return CreatureArtAssets.SaveScaledRig(source, RIG_PREFAB_PATH, "GoblinRig", MODEL_SCALE);
         }
 
         private static Mesh SaveMesh(Mesh built, string name)
         {
-            string path = PARTS_FOLDER + "/" + name + ".asset";
-            Mesh saved = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-
-            if (saved == null)
-            {
-                AssetDatabase.CreateAsset(built, path);
-
-                return built;
-            }
-
-            EditorUtility.CopySerialized(built, saved);
-            Object.DestroyImmediate(built);
-            EditorUtility.SetDirty(saved);
-            AssetDatabase.SaveAssetIfDirty(saved);
-            // CopySerialized не обновляет уже загруженную в видеокарту геометрию: без перезагрузки редактор рисует старый меш.
-            Resources.UnloadAsset(saved);
-
-            return AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            return CreatureArtAssets.SaveMesh(built, PARTS_FOLDER + "/" + name + ".asset");
         }
     }
 }

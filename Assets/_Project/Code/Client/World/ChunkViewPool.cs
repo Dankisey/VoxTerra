@@ -42,20 +42,6 @@ namespace _Project.Code.Client.World
         /// <summary>Вершины плюс индексы нарисованных чанков; скрытые в пуле не считаются.</summary>
         public long MeshMemoryBytes { get; private set; }
 
-        /// <summary>Отладка: разводит шов геометрии и артефакт карты теней.</summary>
-        public bool IsShadowCastingEnabled { get; private set; } = true;
-
-        public void SetShadowCasting(bool isEnabled)
-        {
-            IsShadowCastingEnabled = isEnabled;
-
-            foreach (MeshFilter view in _shownViews.Values)
-                ApplyShadowCasting(view);
-
-            foreach (MeshFilter view in _freeViews)
-                ApplyShadowCasting(view);
-        }
-
         public void Submit(
             int3 chunkCoordinate,
             NativeArray<ChunkVertex> vertices,
@@ -141,20 +127,9 @@ namespace _Project.Code.Client.World
 
             MeshRenderer renderer = instance.AddComponent<MeshRenderer>();
             renderer.sharedMaterials = _materials;
-            renderer.shadowCastingMode = CurrentShadowCastingMode();
+            renderer.shadowCastingMode = ShadowCastingMode.On;
 
             return filter;
-        }
-
-        private ShadowCastingMode CurrentShadowCastingMode()
-        {
-            return IsShadowCastingEnabled ? ShadowCastingMode.On : ShadowCastingMode.Off;
-        }
-
-        private void ApplyShadowCasting(MeshFilter view)
-        {
-            if (view != null)
-                view.GetComponent<MeshRenderer>().shadowCastingMode = CurrentShadowCastingMode();
         }
 
         private void TrackMeshBytes(int3 chunkCoordinate, int vertexCount, int indexCount)

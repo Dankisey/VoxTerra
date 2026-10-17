@@ -1,5 +1,5 @@
 # Генерирует модели оружия и метательных предметов в формате .vox — катану, ножны, лук,
-# колчан, стрелу, кинжал и корпус ловушки.
+# колчан, стрелу, кинжал, корпус ловушки и дубину тролля.
 #
 # Запуск из корня репозитория:  python Tools/Vox/build_weapon_models.py
 #
@@ -32,6 +32,9 @@ PALETTE = {
     3: (150, 105, 62, 255),   # дерево: плечи лука, древко стрелы
     4: (112, 78, 46, 255),    # кожа: рукоять лука, колчан
     5: (198, 160, 72, 255),   # латунь: цуба, кольца
+    6: (96, 68, 44, 255),     # кора дубины
+    7: (66, 46, 31, 255),     # тёмные борозды коры
+    8: (176, 136, 90, 255),   # светлый срез дерева: торец и обрубки сучьев
 }
 
 STEEL = 1
@@ -39,6 +42,9 @@ DARK = 2
 WOOD = 3
 LEATHER = 4
 BRASS = 5
+BARK = 6
+BARK_GROOVE = 7
+CUT_WOOD = 8
 
 
 def write_vox(path, size, voxels):
@@ -198,6 +204,45 @@ def trap():
     return (8, 8, 4), voxels
 
 
+def club():
+    # Дубина тролля из ствола дерева: 48 вокселей = 1.5 м в размере арматуры тролля, которая
+    # стоит в мире вдвое крупнее, — в руке тролля это 3 м. Рукоять тоньше, к концу ствол толще,
+    # кора в бороздах, обрубки сучьев светлым срезом наружу, торец — светлое кольцо.
+    #
+    # Сечение растёт ступенями от 4 у рукояти до 8 у конца. Начало модели — низ рукояти:
+    # пивот хвата задан в .vox.meta у середины кулака.
+    length = 48
+    width = 8
+    voxels = {}
+
+    for z in range(length):
+        side = 4 if z < 14 else min(width, 4 + (z - 14) // 7 + 1)
+        low = (width - side) // 2
+
+        for x in range(low, low + side):
+            for y in range(low, low + side):
+                corner = (x in (low, low + side - 1)) and (y in (low, low + side - 1))
+
+                if corner and side > 4:
+                    continue
+
+                groove = (x + y * 3 + z) % 5 == 0
+                voxels[(x, y, z)] = BARK_GROOVE if groove else BARK
+
+    # Торец ствола: светлое дерево по краю верхнего слоя.
+    for (x, y, z), color in list(voxels.items()):
+        if z == length - 1:
+            voxels[(x, y, z)] = CUT_WOOD
+
+    # Обрубки сучьев торчат из ствола в разные стороны.
+    for x, y, z in ((width, 3, 24), (-1, 4, 31), (3, width, 38), (4, -1, 43)):
+        voxels[(x, y, z)] = CUT_WOOD
+
+    shifted = {(x + 1, y + 1, z): color for (x, y, z), color in voxels.items()}
+
+    return (width + 2, width + 2, length), shifted
+
+
 # Размер вокселя каждой модели обязан совпадать с кратностью _detail в её .vox.meta.
 FINE_VOXEL = 0.015625
 
@@ -209,6 +254,7 @@ MODELS = {
     "Arrow": (arrow, FINE_VOXEL),
     "Dagger": (dagger, VOXEL),
     "Trap": (trap, VOXEL),
+    "Club": (club, VOXEL),
 }
 
 

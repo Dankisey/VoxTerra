@@ -50,23 +50,6 @@ namespace _Project.Code.Shared.AI
         public IReadOnlyList<MobStateData> States => _states;
         public int StateCount => _states.Count;
 
-        /// <summary>Самая дальняя настроенная атака графа; ноль, если граф не содержит атак.</summary>
-        public float AttackReach
-        {
-            get
-            {
-                float reach = 0f;
-
-                foreach (MobStateData state in _states)
-                {
-                    if (state?.Activity != null)
-                        reach = Mathf.Max(reach, state.Activity.AttackReach);
-                }
-
-                return reach;
-            }
-        }
-
         public MobStateData StateAt(int index)
         {
             return _states[index];

@@ -41,7 +41,6 @@ namespace _Project.Code.EntryPoint.Content
         [SerializeField] private Material _outlineMaterial;
         [SerializeField] private CharacterAnimationSettings _characterAnimation;
         [SerializeField] private CameraSettings _cameraSettings;
-        [SerializeField] private CreatureDebugSettings _creatureDebugSettings;
         [SerializeField] private MobSettings _mobSettings;
         [SerializeField] private MobVisualCatalog _mobVisualCatalog;
         [SerializeField] private PathSearchSettings _pathSearchSettings;
@@ -62,7 +61,6 @@ namespace _Project.Code.EntryPoint.Content
         public Material OutlineMaterial => _outlineMaterial;
         public CharacterAnimationSettings CharacterAnimation => _characterAnimation;
         public CameraSettings CameraSettings => _cameraSettings;
-        public CreatureDebugSettings CreatureDebugSettings => _creatureDebugSettings;
         public MobSettings MobSettings => _mobSettings;
         public MobVisualCatalog MobVisualCatalog => _mobVisualCatalog;
         public PathSearchSettings PathSearchSettings => _pathSearchSettings;

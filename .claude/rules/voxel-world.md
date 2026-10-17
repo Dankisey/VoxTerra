@@ -63,7 +63,7 @@ paths: ["**/World/**", "**/ChunkCache/**", "**/*Chunk*.cs", "**/*Voxel*.cs", "**
 - Два сабмеша и материала из `WorldSettings`: непрозрачный `Chunk.mat` / `ChunkVertexColor.shader` и прозрачный `Water.mat` / `ChunkWaterVertexColor.shader`. Оба читают цвет вершины.
 - Варианты мягких теней: `_SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH`; сверяться с `Lit.shader` установленной URP.
 - Шейдеры чанка и воды получают основной свет через `GetMainLight(shadowCoord, positionWS, half4(1, 1, 1, 1))`, чтобы URP применяла затухание теней по дальности. Однопараметрический вызов читает только сырую realtime-тень; дальний fallback описан в граблях мира.
-- Принятые настройки `PC_RPAsset.asset`: shadow depth/normal bias `1/1`, 2 каскада, карта 4096, дальность 100 м; диагностика F5–F7 описана в граблях мира.
+- Принятые настройки `PC_RPAsset.asset`: shadow depth/normal bias `1/1`, 2 каскада, карта 4096, дальность 100 м; диагностика теней — в граблях мира.
 
 ## Конвейер и память
 

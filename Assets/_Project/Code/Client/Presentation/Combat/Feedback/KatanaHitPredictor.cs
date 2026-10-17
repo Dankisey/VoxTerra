@@ -256,7 +256,8 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
                     hit.TargetPoint,
                     direction,
                     CAN_MATCH_PREDICTION
-                ));
+                )
+                    .WithWeakSpot(BodyHitbox.IsWeakSpot(hit.DamageMultiplier)));
             }
         }
 

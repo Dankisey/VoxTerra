@@ -53,7 +53,7 @@ namespace _Project.Code.Tests.Combat
             _settings.AddSpeciesForAuthoring(Load(WOLF_PATH));
             _settings.AddSpeciesForAuthoring(Load(BAT_PATH));
             _factory = new MobEntityFactory(_contexts, new NetworkIdAllocator(_contexts), _catalog, _settings);
-            _resolve = new ResolveMobHitboxesSystem(_contexts, _settings);
+            _resolve = new ResolveMobHitboxesSystem(_contexts, _settings, _catalog);
             _history = new CombatHistory();
             _record = new RecordCombatHistorySystem(_contexts, _history, _catalog);
         }

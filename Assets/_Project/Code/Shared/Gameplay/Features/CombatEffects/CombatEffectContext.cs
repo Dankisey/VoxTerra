@@ -24,6 +24,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
         /// <summary>Урон минует фильтр неуязвимости текущего тика: историческая проверка уже пройдена.</summary>
         public readonly bool IsHistoricallyValidated;
 
+        /// <summary>Попадание пришлось в слабое место цели: цифра урона выделяется.</summary>
+        public readonly bool IsAtWeakSpot;
+
         public CombatEffectContext(
             uint sourceNetworkId,
             CombatSourceKind sourceKind,
@@ -45,6 +48,18 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatEffects
             Origin = origin;
             Direction = direction;
             IsHistoricallyValidated = isHistoricallyValidated;
+            IsAtWeakSpot = false;
+        }
+
+        private CombatEffectContext(in CombatEffectContext source, bool isAtWeakSpot)
+        {
+            this = source;
+            IsAtWeakSpot = isAtWeakSpot;
+        }
+
+        public CombatEffectContext WithWeakSpot(bool isAtWeakSpot)
+        {
+            return new CombatEffectContext(this, isAtWeakSpot);
         }
     }
 }

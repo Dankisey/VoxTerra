@@ -5,7 +5,7 @@ using _Project.Code.Shared.Combat.Definitions;
 
 namespace _Project.Code.Shared.Combat.Validation
 {
-    /// <summary>Проверяет оружие по его виду: связку ударов у ближнего боя, выстрел у лука.</summary>
+    /// <summary>Проверяет оружие по его виду: связку ударов у ближнего боя, выстрел у лука; у оружия существа проверять нечего.</summary>
     public static class CombatWeaponValidator
     {
         public static void Validate(WeaponDefinition weapon, CombatCatalogKnownIds knownIds, List<string> errors)
@@ -21,6 +21,10 @@ namespace _Project.Code.Shared.Combat.Validation
 
                 case MeleeWeaponDefinition melee:
                     ValidateMelee(melee, knownIds, errors);
+                    break;
+
+                // Модель в руке существа: своих ударов и выстрела нет, проверять нечего.
+                case CreatureWeaponDefinition:
                     break;
 
                 default:

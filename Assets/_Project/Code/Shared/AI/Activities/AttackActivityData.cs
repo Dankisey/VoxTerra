@@ -7,32 +7,24 @@ namespace _Project.Code.Shared.AI.Activities
 {
     /// <remarks>
     /// Бьёт только того, кого видит сейчас: удар по памяти о месте — это удар по воздуху или сквозь стену.
-    /// Чем бить, задаёт вид (<c>MobSpeciesDefinition.Attack</c>), здесь — только когда.
+    /// Чем бить, задаёт таблица атак вида (<c>MobSpeciesDefinition.Attacks</c>), здесь — только когда.
+    /// Дистанция для таблицы — между ступнями в пространстве. Смотрит на врага, в замахе со строкой упреждения —
+    /// со сдвигом <c>StrikeLead</c>, туда, где враг будет к удару.
     /// </remarks>
     [Serializable]
-    [InspectorNameForType("Attack", "Uses the attack of its kind when the enemy is in reach; otherwise steps closer.")]
+    [InspectorNameForType("Attack", "Uses an attack of its kind that fits the distance to the enemy; otherwise steps closer.")]
     public sealed class AttackActivityData : MobActivityData
     {
-        private const float DEFAULT_REACH = 1.8f;
         private const float DEFAULT_STOP_DISTANCE = 1.2f;
         private const float CLOSE_IN_SPEED_SHARE = 1f;
 
-        [Tooltip("How close the enemy has to be for the attack to start, in meters between the feet.")]
-        [Min(0.1f)] [SerializeField] private float _reach = DEFAULT_REACH;
-
-        [Tooltip("How close it steps to an enemy that is out of reach, in meters. Keep it shorter than the reach.")]
+        [Tooltip("How close it steps to an enemy that is out of reach of every attack, in meters. Keep it shorter than the shortest reach.")]
         [Min(0f)] [SerializeField] private float _stopDistance = DEFAULT_STOP_DISTANCE;
 
-        /// <summary>Дистанция начала атаки между ступнями; тот же порог читает действие и совместимость стаи.</summary>
-        public float Reach => _reach;
-
-        public override float AttackReach => _reach;
-
-        public static AttackActivityData Create(float reach, float stopDistance)
+        public static AttackActivityData Create(float stopDistance)
         {
             return new AttackActivityData
             {
-                _reach = reach,
                 _stopDistance = stopDistance
             };
         }
@@ -46,15 +38,16 @@ namespace _Project.Code.Shared.AI.Activities
                 return;
             }
 
-            decision.LookAtWhenStopped(situation.TargetPosition);
+            decision.LookAtWhenStopped(situation.TargetPosition + situation.StrikeLead);
             float3 towardsTarget = situation.TargetPosition - situation.Position;
-            bool isInReach = math.lengthsq(towardsTarget) <= _reach * _reach;
+            float distance = math.length(towardsTarget);
+            bool isInReach = distance <= situation.AttackReach;
             bool canStrike = isInReach && situation.SeesTarget && situation.CanStartAttack && situation.HasAttackPermission;
 
-            if (canStrike)
+            if (canStrike && MobAttackChooser.TryChoose(situation, distance, out int index))
             {
                 decision.Stop();
-                decision.Attack(math.atan2(towardsTarget.x, towardsTarget.z));
+                decision.Attack(math.atan2(towardsTarget.x, towardsTarget.z), index);
 
                 return;
             }

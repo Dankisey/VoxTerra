@@ -8,7 +8,7 @@ CubePG — кооперативная action-RPG в бесконечном из�
 
 Общий мир позволяет только разрушение блоков; строительство — на личном острове, отдельном инстансе. Инстансы требуются до MVP; их положение в M17 после MVP расходится с этим требованием. Срок требует согласования, см. [debts.md](.claude/docs/debts.md). Геймплейный замысел — [concept.md](.claude/docs/concept.md), стек и версии — [project-setup.md](.claude/rules/project-setup.md).
 
-M1–M7 приняты. M7 закрыта пользователем 2026-10-08; результаты и проверенный бюджет — [milestones-done.md](.claude/docs/milestones-done.md#m7-мобы-и-ии). Следующая веха — M8, крупный монстр; не начата. Порядок — [roadmap-to-mvp.md](.claude/docs/roadmap-to-mvp.md), открытый остаток — [debts.md](.claude/docs/debts.md).
+M1–M7 приняты. M7 закрыта пользователем 2026-10-08; результаты и проверенный бюджет — [milestones-done.md](.claude/docs/milestones-done.md#m7-мобы-и-ии). Текущая веха — M8, крупный монстр: замысел согласован 2026-10-16, план — [plan-m8.md](.claude/docs/plan-m8.md). Порядок — [roadmap-to-mvp.md](.claude/docs/roadmap-to-mvp.md), открытый остаток — [debts.md](.claude/docs/debts.md).
 
 ## Обязательные ограничения
 

@@ -56,8 +56,8 @@ namespace _Project.Code.Tests.Combat
         public void SetUp()
         {
             _contexts = new Contexts();
-            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts);
             _catalog = ScriptableObject.CreateInstance<CombatCatalog>();
+            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog);
             _catalog.ApplyDefinitionsForAuthoring(CombatCatalogDefaults.CreateBaseline());
             _bite = FindBaselineAction(WOLF_BITE_NAME);
             _species = MobSpeciesDefinition.Create(SPECIES_ID, _bite);
@@ -67,7 +67,7 @@ namespace _Project.Code.Tests.Combat
 
             _systems = new Systems();
             _systems.Add(_capabilities);
-            _systems.Add(new AdvanceMobActionsSystem(_contexts, _catalog));
+            _systems.Add(new AdvanceMobActionsSystem(_contexts, _catalog, _mobSettings));
             _systems.Add(_capabilities);
             _systems.Add(new FireActionInstructionsSystem(_contexts, new EmptyWorld(), _catalog));
             _systems.Add(new ValidateDamageRequestsSystem(_contexts));
@@ -261,6 +261,45 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
+        public void MobSettingsValidator_RejectsAReachCheckOnAnActionWithoutAVolume()
+        {
+            CombatActionDefinition shapeless = CombatActionDefinition.Create(OTHER_ATTACK_ID);
+            MobSpeciesDefinition species = MobSpeciesDefinition.Create(SPECIES_ID, shapeless);
+            species.ApplyAttacksForAuthoring(MobAttackOption.Create(shapeless, MobAttackOption.DEFAULT_MAX_DISTANCE).WithIsReachChecked());
+            MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
+            settings.AddSpeciesForAuthoring(species);
+            List<string> errors = new List<string>();
+
+            MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+
+            Object.DestroyImmediate(settings);
+            Object.DestroyImmediate(species);
+            Object.DestroyImmediate(shapeless);
+
+            Assert.That(errors.Exists(error => error.Contains("досягаемость не проверить")), Is.True, string.Join("\n", errors));
+        }
+
+        [TestCase(1.5f, 10)]
+        [TestCase(0.5f, -1)]
+        public void MobSettingsValidator_RejectsALeadOutsideItsRange(float share, int maxTicks)
+        {
+            CombatActionDefinition attack = CombatActionDefinition.Create(OTHER_ATTACK_ID);
+            MobSpeciesDefinition species = MobSpeciesDefinition.Create(SPECIES_ID, attack);
+            species.ApplyAttacksForAuthoring(MobAttackOption.Create(attack, MobAttackOption.DEFAULT_MAX_DISTANCE).WithLead(share, maxTicks));
+            MobSettings settings = ScriptableObject.CreateInstance<MobSettings>();
+            settings.AddSpeciesForAuthoring(species);
+            List<string> errors = new List<string>();
+
+            MobSettingsValidator.TryValidate(settings, _catalog.Definitions, errors);
+
+            Object.DestroyImmediate(settings);
+            Object.DestroyImmediate(species);
+            Object.DestroyImmediate(attack);
+
+            Assert.That(errors.Exists(error => error.Contains("доля упреждения")), Is.True, string.Join("\n", errors));
+        }
+
+        [Test]
         public void MobSettingsValidator_AcceptsTheBaselineBite()
         {
             MobPathSettings paths = ScriptableObject.CreateInstance<MobPathSettings>();
@@ -369,7 +408,7 @@ namespace _Project.Code.Tests.Combat
             mob.isJumpSelfRequest = true;
             Systems movement = new Systems();
             movement.Add(_capabilities);
-            movement.Add(new AdvanceMobActionsSystem(_contexts, _catalog));
+            movement.Add(new AdvanceMobActionsSystem(_contexts, _catalog, _mobSettings));
             movement.Add(_capabilities);
             movement.Add(new ApplyMoveDirectionSystem(_contexts));
             movement.Add(new ApplyJumpSystem(_contexts));

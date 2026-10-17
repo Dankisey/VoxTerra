@@ -23,11 +23,14 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
         private readonly GameObject _root;
         private readonly Transform _fill;
         private readonly HealthBarSettings _settings;
+        private readonly float _scale;
 
-        public CombatantHealthBar(Mesh cube, Material material, HealthBarSettings settings)
+        public CombatantHealthBar(Mesh cube, Material material, HealthBarSettings settings, float scale)
         {
             _settings = settings;
+            _scale = scale;
             _root = new GameObject(ROOT_NAME);
+            _root.transform.localScale = Vector3.one * scale;
 
             float thickness = settings.Height * THICKNESS_SHARE;
             Transform background = CreatePiece("Background", cube, material, settings.BackgroundColor, BACKGROUND_SORTING_ORDER);
@@ -50,7 +53,7 @@ namespace _Project.Code.Client.Presentation.Combat.Combatants
             _fill.localPosition = new Vector3(fillCenter, 0f, -fillThickness);
             _fill.localScale = new Vector3(fillWidth, fillHeight, fillThickness);
 
-            _root.transform.position = topOfBody + Vector3.up * _settings.GapAboveBody;
+            _root.transform.position = topOfBody + Vector3.up * (_settings.GapAboveBody * _scale);
 
             if (camera != null)
                 _root.transform.rotation = camera.rotation;

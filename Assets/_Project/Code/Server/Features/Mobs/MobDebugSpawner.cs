@@ -73,6 +73,13 @@ namespace _Project.Code.Server.Features.Mobs
             if (canSpawn == false)
                 return;
 
+            if (message.Request == MobDebugRequest.SpawnLargeInFront)
+            {
+                SpawnFirstDebugOnlyInFrontOf(player);
+
+                return;
+            }
+
             bool needsPack = message.Request == MobDebugRequest.SpawnPackInFront
                 || message.Request == MobDebugRequest.SpawnFlyingPackInFront
                 || message.Request == MobDebugRequest.SpawnRangedPackInFront;
@@ -95,6 +102,19 @@ namespace _Project.Code.Server.Features.Mobs
                     SpawnPackInFrontOf(player, candidate);
                 else
                     SpawnInFrontOf(player, candidate);
+
+                return;
+            }
+        }
+
+        private void SpawnFirstDebugOnlyInFrontOf(GameEntity player)
+        {
+            foreach (MobSpeciesDefinition candidate in _settings.DebugOnlySpecies)
+            {
+                if (candidate == null)
+                    continue;
+
+                SpawnInFrontOf(player, candidate);
 
                 return;
             }

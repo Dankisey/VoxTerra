@@ -3,24 +3,30 @@ using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
+using _Project.Code.Shared.Gameplay.Features.Health;
+using _Project.Code.Shared.Gameplay.Features.Movement;
 
 namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
 {
     /// <remarks>
     /// У игрока это делает шаг владельца в конце своего тика, у существа — эта система: его никто
     /// не предсказывает, и состояние лежит в компоненте. Атака, которая копит заряд, у существа
-    /// кончается сразу: держать кнопку некому.
+    /// кончается сразу: держать кнопку некому. Замах, который следит за целью, система же и отменяет,
+    /// если строка таблицы атак проверяет досягаемость, а враг ушёл из объёма удара до фиксации курса.
     /// </remarks>
     public sealed class AdvanceMobActionsSystem : IteratingSystem
     {
         private readonly GameContext _game;
         private readonly CombatCatalogData _definitions;
+        private readonly MobSettings _settings;
+        private readonly MobStrikeReachJudge _reach = new MobStrikeReachJudge();
 
-        public AdvanceMobActionsSystem(Contexts contexts, CombatCatalog catalog)
+        public AdvanceMobActionsSystem(Contexts contexts, CombatCatalog catalog, MobSettings settings)
             : base(contexts.game, GameMatcher.AllOf(GameMatcher.Mob, GameMatcher.CombatActionState, GameMatcher.Alive))
         {
             _game = contexts.game;
             _definitions = catalog.Definitions;
+            _settings = settings;
         }
 
         protected override void Execute(GameEntity entity)
@@ -43,7 +49,39 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob.Systems
                 return;
 
             CombatActionDefinition definition = _definitions.ActionById(action.DefinitionId);
+
+            // Пока замах следит за целью, курс удара едет за доворотом корпуса; после фиксации замирает.
+            if (entity.hasRotation && WindupTracking.IsTracking(action, definition, tick))
+            {
+                if (IsOutOfReach(entity, definition))
+                {
+                    entity.ReplaceCombatActionState(CombatActionStateMachine.EndedEarly(action, tick));
+
+                    return;
+                }
+
+                action = action.WithLockedYaw(MovementStep.YawOf(entity.rotation.Value));
+            }
+
             entity.ReplaceCombatActionState(CombatActionStateMachine.AdvanceAction(action, tick, definition));
+        }
+
+        /// <remarks>Врага не стало — бить некого; отменяет только строка, которая проверяет досягаемость.</remarks>
+        private bool IsOutOfReach(GameEntity mob, CombatActionDefinition definition)
+        {
+            if (IsReachChecked(mob, definition) == false)
+                return false;
+
+            GameEntity target = mob.hasMobTarget ? LivingEntityFinder.Find(_game, mob.mobTarget.NetworkId) : null;
+
+            return target == null || _reach.IsInReach(mob, target, definition, _settings.AttackCancelMargin) == false;
+        }
+
+        private bool IsReachChecked(GameEntity mob, CombatActionDefinition definition)
+        {
+            MobSpeciesDefinition species = mob.hasMobSpeciesId ? _settings.SpeciesById(mob.mobSpeciesId.Value) : null;
+
+            return species != null && species.TryGetAttackOf(definition.Id, out MobAttackOption attack) && attack.IsReachChecked;
         }
     }
 }

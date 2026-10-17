@@ -47,10 +47,10 @@ namespace _Project.Code.Tests.Movement
             _mobSettings = ScriptableObject.CreateInstance<MobSettings>();
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _mobSettings);
 
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog);
             _systems = new Systems();
             _systems.Add(capabilities);
-            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog));
+            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _mobSettings));
             _systems.Add(capabilities);
             _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
             _systems.Add(new ApplyGravitySystem(_world.Contexts, _world, _world.MovementSettings));

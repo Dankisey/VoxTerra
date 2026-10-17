@@ -67,6 +67,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             if (species.PersonalSpaceRadius > 0f)
                 entity.AddPersonalSpace(species.PersonalSpaceRadius);
 
+            if (species.HasTurnSpeedLimit)
+                entity.AddTurnSpeedLimit(species.MaxTurnSpeed);
+
             entity.AddBodyHitbox(species.Hitbox);
             entity.AddStepUp(species.StepHeight, species.StepSpeed);
 
@@ -99,6 +102,7 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
                 return;
 
             entity.AddMobBehaviourState(MobBrain.NOT_STARTED, 0u, 0u);
+            entity.AddMobAttackCooldowns(default(MobAttackCooldownBuffer));
             entity.AddMobSteering(0f, 0, 0u, 0u, entity.position.Value, 0u);
         }
 

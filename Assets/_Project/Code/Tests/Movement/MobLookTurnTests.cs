@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.Movement;
@@ -30,7 +31,7 @@ namespace _Project.Code.Tests.Movement
             _contexts = new Contexts();
             _settings = ScriptableObject.CreateInstance<MovementSettings>();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, ScriptableObject.CreateInstance<CombatCatalog>()));
             _systems.Add(new RotateTowardsMoveDirectionSystem(_contexts, _settings));
             _systems.Initialize();
         }

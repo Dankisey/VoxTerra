@@ -63,10 +63,10 @@ namespace _Project.Code.Tests.AI
             _pathfinder = new ParallelPathfinder(_world.Store, _world.BlockTables, _world.PathGraph);
             _mobs = new MobEntityFactory(_world.Contexts, new NetworkIdAllocator(_world.Contexts), _catalog, _settings);
 
-            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts);
+            ResolveCharacterCapabilitiesSystem capabilities = new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog);
             _systems = new Systems();
             _systems.Add(capabilities);
-            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog));
+            _systems.Add(new AdvanceMobActionsSystem(_world.Contexts, _catalog, _settings));
             _systems.Add(capabilities);
             _systems.Add(new ApplyMoveDirectionSystem(_world.Contexts));
             _systems.Add(new ApplyJumpSystem(_world.Contexts));
@@ -370,6 +370,106 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(retreatTicks, Is.GreaterThan(0), "волк действительно отступал");
             Assert.That(math.length(wolf.direction.Value), Is.GreaterThan(RETREAT_SHARE - TOLERANCE), "отход не режется остатком скорости для разворота");
+        }
+
+        /// <remarks>Медленный поворот тролля показывает любое метание курса рулёжки: быстрый моб его прячет.</remarks>
+        [TestCase(6.5f, 6.5f)]
+        [TestCase(2.5f, 9.5f)]
+        [TestCase(9.5f, 2.5f)]
+        public void Troll_TurnsAroundAWallCorner_WithoutShakingItsCourse(float startZ, float targetZ)
+        {
+            const float TURN_NOISE = 0.002f;
+            MobSpeciesDefinition trollSpecies = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>("Assets/_Project/Settings/Mobs/Species/Troll.asset");
+            _settings.AddSpeciesForAuthoring(trollSpecies);
+            _world.PlaceBlocksInBox(new int3(6, GROUND, -4), new int3(8, GROUND + 4, 6), BlockType.Stone);
+            GameEntity troll = _mobs.Create(trollSpecies, MobSpawn.At(new float3(1.5f, GROUND, startZ), 0f));
+            RunTicks(2);
+            troll.AddMobMoveGoal(new float3(14.5f, GROUND, targetZ), FULL_SPEED, STOP_DISTANCE);
+            float previousYaw = MovementStepYaw(troll);
+            float previousTurn = 0f;
+            int reversals = 0;
+            System.Text.StringBuilder trace = new System.Text.StringBuilder();
+
+            for (int tick = 0; tick < WALK_TICKS * 2; tick++)
+            {
+                RunTicks(1);
+                float yaw = MovementStepYaw(troll);
+                float turn = Mathf.DeltaAngle(previousYaw * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                bool isTurning = Mathf.Abs(turn) > TURN_NOISE;
+                bool isReversal = isTurning && Mathf.Abs(previousTurn) > TURN_NOISE && Mathf.Sign(turn) != Mathf.Sign(previousTurn);
+
+                if (isReversal)
+                {
+                    reversals++;
+                    trace.Append(" t" + tick + " pos" + troll.position.Value.xz + " dir" + troll.direction.Value.xz);
+                }
+
+                if (isTurning)
+                    previousTurn = turn;
+
+                previousYaw = yaw;
+            }
+
+            Assert.That(troll.isMobArrived, Is.True, "не дошёл за угол");
+            Assert.That(reversals, Is.LessThanOrEqualTo(2), "курс метался:" + trace);
+        }
+
+        [TestCase(3f, 4f)]
+        [TestCase(5f, 6f)]
+        [TestCase(2.5f, 2f)]
+        public void Troll_ChasingATargetThatCirclesIt_DoesNotShakeItsCourse(float radius, float speed)
+        {
+            const float TURN_NOISE = 0.002f;
+            const float CHASE_STOP = 3f;
+            MobSpeciesDefinition trollSpecies = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>("Assets/_Project/Settings/Mobs/Species/Troll.asset");
+            _settings.AddSpeciesForAuthoring(trollSpecies);
+            GameEntity troll = _mobs.Create(trollSpecies, MobSpawn.At(new float3(0.5f, GROUND, 0.5f), 0f));
+            RunTicks(2);
+            float angle = 0f;
+            float previousYaw = MovementStepYaw(troll);
+            float previousTurn = 0f;
+            int reversals = 0;
+            System.Text.StringBuilder trace = new System.Text.StringBuilder();
+
+            for (int tick = 0; tick < WALK_TICKS * 2; tick++)
+            {
+                angle += speed / radius * SimulationTime.TICK_DELTA;
+                float3 center = troll.position.Value;
+                float3 target = center + new float3(math.sin(angle) * radius, 0f, math.cos(angle) * radius);
+                target.y = GROUND;
+                troll.ReplaceMobMoveGoal(target, FULL_SPEED, CHASE_STOP);
+
+                if (troll.hasMobLookGoal)
+                    troll.ReplaceMobLookGoal(target, false);
+                else
+                    troll.AddMobLookGoal(target, false);
+
+                RunTicks(1);
+                float yaw = MovementStepYaw(troll);
+                float turn = Mathf.DeltaAngle(previousYaw * Mathf.Rad2Deg, yaw * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                bool isTurning = Mathf.Abs(turn) > TURN_NOISE;
+                bool isReversal = isTurning && Mathf.Abs(previousTurn) > TURN_NOISE && Mathf.Sign(turn) != Mathf.Sign(previousTurn);
+
+                if (isReversal)
+                {
+                    reversals++;
+                    trace.Append(" t" + tick + " dir" + troll.direction.Value.xz + " turn" + turn.ToString("F3"));
+                }
+
+                if (isTurning)
+                    previousTurn = turn;
+
+                previousYaw = yaw;
+            }
+
+            Assert.That(reversals, Is.LessThanOrEqualTo(2), "курс метался:" + trace);
+        }
+
+        private static float MovementStepYaw(GameEntity mob)
+        {
+            float3 forward = math.mul(mob.rotation.Value, math.forward());
+
+            return math.atan2(forward.x, forward.z);
         }
 
         private GameEntity CreateWolf(float3 feet)

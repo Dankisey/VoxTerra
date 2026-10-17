@@ -11,17 +11,19 @@ public partial class GameEntity {
     public _Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackSelfRequestComponent mobAttackSelfRequest { get { return (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackSelfRequestComponent)GetComponent(GameComponentsLookup.MobAttackSelfRequest); } }
     public bool hasMobAttackSelfRequest { get { return HasComponent(GameComponentsLookup.MobAttackSelfRequest); } }
 
-    public void AddMobAttackSelfRequest(float newYaw) {
+    public void AddMobAttackSelfRequest(float newYaw, byte newIndex) {
         var index = GameComponentsLookup.MobAttackSelfRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackSelfRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackSelfRequestComponent));
         component.Yaw = newYaw;
+        component.Index = newIndex;
         AddComponent(index, component);
     }
 
-    public void ReplaceMobAttackSelfRequest(float newYaw) {
+    public void ReplaceMobAttackSelfRequest(float newYaw, byte newIndex) {
         var index = GameComponentsLookup.MobAttackSelfRequest;
         var component = (_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackSelfRequestComponent)CreateComponent(index, typeof(_Project.Code.Shared.Gameplay.Features.MobBehaviour.MobAttackSelfRequestComponent));
         component.Yaw = newYaw;
+        component.Index = newIndex;
         ReplaceComponent(index, component);
     }
 

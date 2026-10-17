@@ -385,6 +385,13 @@ namespace _Project.Code.Tests.Combat
                 return false;
             }
 
+            public override bool TryGetTargetVolume(CombatTargetingData targeting, out CombatHitShapeDefinition volume)
+            {
+                volume = null;
+
+                return false;
+            }
+
             public override bool TryGetAimReach(CombatTargetingData targeting, out float reach)
             {
                 reach = 0f;

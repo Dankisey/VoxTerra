@@ -41,7 +41,10 @@ namespace _Project.Code.Client.Presentation.Mobs
     }
 
     /// <summary>Гуманоидный моб на общем исполнителе позы: вход кадра собирается из данных существа.</summary>
-    /// <remarks>Только отображение. Стрела появляется по серверной инструкции, а не по положению тетивы.</remarks>
+    /// <remarks>
+    /// Только отображение. Стрела появляется по серверной инструкции, а не по положению тетивы. Атака с луком
+    /// показывает свои фазы натяжением и выпуском, атака с другим оружием — обычными фазами удара.
+    /// </remarks>
     public sealed class MobHumanoidPose
     {
         private const float HALF = 0.5f;
@@ -51,23 +54,25 @@ namespace _Project.Code.Client.Presentation.Mobs
         private readonly HumanoidPose _pose;
         private readonly HumanoidPoseDriver _driver;
         private readonly ushort _weaponId;
+        private readonly bool _isBow;
 
-        public MobHumanoidPose(CreatureBody body, MobBowVisual visual, CombatCatalog combat, ActionPresentationCatalog presentation, IWorld world)
+        public MobHumanoidPose(CreatureBody body, MobWeaponVisual visual, CombatCatalog combat, ActionPresentationCatalog presentation, IWorld world)
         {
             _body = body ?? throw new ArgumentNullException(nameof(body));
             _combat = combat;
 
             if (visual == null || visual.IsValid == false || body.Renderers.Count == 0)
-                throw new ArgumentException("The humanoid bow visual needs a weapon model and a body material.", nameof(visual));
+                throw new ArgumentException("The humanoid weapon visual needs a weapon model and a body material.", nameof(visual));
 
             CharacterAnimationSettings animation = body.Species.Animation;
             WeaponAssembler weapons = new WeaponAssembler(visual.Weapons, body.Renderers[0].sharedMaterial);
             _pose = new HumanoidPose(body.Rig, weapons, null, combat, presentation, animation, body.RenderParts);
             _driver = new HumanoidPoseDriver(world, animation);
-            _weaponId = visual.Bow.Id;
+            _weaponId = visual.Weapon.Id;
+            _isBow = visual.IsBow;
 
-            // Лук собирается сразу: иначе в кадр появления существо было бы без оружия.
-            _pose.RefreshWeapon(ActionInputOf(CombatActionStateMachine.Idle, _weaponId));
+            // Оружие собирается сразу: иначе в кадр появления существо было бы без него.
+            _pose.RefreshWeapon(ActionInputOf(CombatActionStateMachine.Idle, _weaponId, _isBow));
         }
 
         public HumanoidPose Pose => _pose;
@@ -99,9 +104,10 @@ namespace _Project.Code.Client.Presentation.Mobs
         /// У выстрела существа нет своих фаз лука: замах показывается натяжением, активная фаза — выпуском. Границы
         /// фаз известны из состояния, поэтому движение идёт от них, как у владельца.
         /// </remarks>
-        public static HumanoidActionInput ActionInputOf(in CombatActionState state, ushort weaponId)
+        public static HumanoidActionInput ActionInputOf(in CombatActionState state, ushort weaponId, bool isBow)
         {
-            CombatActionPhase shownPhase = ShownPhaseOf((CombatActionPhase)state.PhaseIndex);
+            CombatActionPhase phase = (CombatActionPhase)state.PhaseIndex;
+            CombatActionPhase shownPhase = isBow ? BowPhaseOf(phase) : phase;
             CombatActionState shown = state;
             shown.PhaseIndex = (byte)shownPhase;
 
@@ -146,7 +152,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             return null;
         }
 
-        private static CombatActionPhase ShownPhaseOf(CombatActionPhase phase)
+        private static CombatActionPhase BowPhaseOf(CombatActionPhase phase)
         {
             switch (phase)
             {
@@ -184,7 +190,7 @@ namespace _Project.Code.Client.Presentation.Mobs
             return new HumanoidPoseInput
             {
                 Clock = clock,
-                Action = ActionInputOf(frame.Action, _weaponId),
+                Action = ActionInputOf(frame.Action, _weaponId, _isBow),
                 RootPosition = rig.position,
                 RootRotation = rig.rotation,
                 NeedsOwnSmoothing = false,
@@ -196,7 +202,7 @@ namespace _Project.Code.Client.Presentation.Mobs
                 Shape = frame.Shape,
                 IsStaggered = frame.IsStaggered,
                 IsDead = frame.IsDead,
-                HasBowAim = true,
+                HasBowAim = _isBow,
                 BowAimPoint = frame.AimPoint,
                 BowProjectile = ProjectileOf(action)
             };

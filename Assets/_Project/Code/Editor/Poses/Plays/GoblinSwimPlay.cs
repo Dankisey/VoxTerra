@@ -9,21 +9,21 @@ using UnityEngine;
 namespace _Project.Code.Editor.Poses.Plays
 {
     /// <summary>Плавание гоблина тем же циклическим исполнителем, включая ноги во время выстрела.</summary>
-    public sealed class GoblinSwimPlay : GoblinTrackPlay
+    public sealed class GoblinSwimPlay : MobTrackPlay
     {
         private const int MOTION_TICKS = 120;
         private const int ATTACK_START_TICK = 30;
-        private const float TICK_SECONDS = GoblinPoseStand.FRAMES_PER_TICK * GoblinPoseStand.FRAME_SECONDS;
+        private const float TICK_SECONDS = MobPoseStand.FRAMES_PER_TICK * MobPoseStand.FRAME_SECONDS;
 
         private readonly PoseMotionPreview _preview;
         private readonly CharacterAnimationSettings _animation;
         private readonly GoblinShotPlay _shot;
 
-        public GoblinSwimPlay(string label, CombatCatalog combat, CharacterAnimationSettings animation, PoseMotionPreview preview) : base(label)
+        public GoblinSwimPlay(string label, CombatCatalog combat, CharacterAnimationSettings animation, PoseMotionPreview preview) : base(label, MobStandBody.Goblin)
         {
             _preview = preview;
             _animation = animation;
-            _shot = new GoblinShotPlay("Swimming shot", combat, GoblinPoseStand.SHOT_ID);
+            _shot = new GoblinShotPlay("Swimming shot", combat, GoblinShotPlay.SHOT_ID);
             AddPhase(CombatActionPhase.Neutral, MOTION_TICKS);
         }
 
@@ -43,7 +43,7 @@ namespace _Project.Code.Editor.Poses.Plays
             return "Swimming";
         }
 
-        public override void Write(uint tick, uint startTick, Transform root, ref GoblinPoseFrame frame)
+        public override void Write(uint tick, uint startTick, Transform root, ref MobStandFrame frame)
         {
             base.Write(tick, startTick, root, ref frame);
             bool isSwimming = frame.IsSwimming;
@@ -58,7 +58,7 @@ namespace _Project.Code.Editor.Poses.Plays
             frame.IsSwimming = isSwimming;
         }
 
-        protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref GoblinPoseFrame frame)
+        protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref MobStandFrame frame)
         {
             frame.IsSwimming = true;
         }

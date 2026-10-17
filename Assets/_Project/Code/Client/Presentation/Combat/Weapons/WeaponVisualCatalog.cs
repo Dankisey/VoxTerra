@@ -29,5 +29,12 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
             return false;
         }
+
+        /// <summary>Только для авторинга: заменяет модели того же оружия или добавляет новую запись.</summary>
+        public void ApplyWeaponForAuthoring(WeaponVisual visual)
+        {
+            _weapons.RemoveAll(candidate => candidate == null || candidate.WeaponId == visual.WeaponId);
+            _weapons.Add(visual);
+        }
     }
 }

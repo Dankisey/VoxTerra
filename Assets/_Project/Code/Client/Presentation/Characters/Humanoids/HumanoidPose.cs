@@ -60,6 +60,7 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
             GlideLayer = new OverlayPoseLayer(PoseLayerKind.Glide, GlidePose);
             StaggerSeatLayer = new PoseTrackLayer(PoseLayerKind.StaggerSeat, _feet);
             StaggerHeadLayer = new StaggerHeadLayer(HeadStagger);
+            BellyLayer = new BellyLayer(Belly);
         }
 
         public CreatureRigView Rig => _rig;
@@ -75,6 +76,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         public StaggerHeadMotion HeadStagger { get; } = new StaggerHeadMotion();
 
         public StaggerSeatFader StaggerSeat { get; } = new StaggerSeatFader();
+
+        public BellyMotion Belly { get; } = new BellyMotion();
 
         public CharacterClimbPose ClimbPose { get; } = new CharacterClimbPose();
 
@@ -105,6 +108,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
         public PoseTrackLayer StaggerSeatLayer { get; }
 
         public StaggerHeadLayer StaggerHeadLayer { get; }
+
+        public BellyLayer BellyLayer { get; }
 
         /// <summary>Слои снизу вверх в порядке из настроек.</summary>
         /// <remarks>Собираются при первом обращении: вью без настроек — обычное дело тестов, которым поза не нужна.</remarks>
@@ -205,6 +210,8 @@ namespace _Project.Code.Client.Presentation.Characters.Humanoids
                 PoseLayerKind.StaggerSeat => StaggerSeatLayer,
 
                 PoseLayerKind.StaggerHead => StaggerHeadLayer,
+
+                PoseLayerKind.Belly => BellyLayer,
 
                 _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "слой без объекта")
             };

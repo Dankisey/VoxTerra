@@ -59,7 +59,7 @@ namespace _Project.Code.Tests.Combat
             _catalog.ApplyDefinitionsForAuthoring(WithSmokeOfTestLengths(_catalog.Definitions));
             _firstActiveTick = ActiveStartOf(ATTACK_STARTED_AT_TICK);
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
@@ -98,7 +98,7 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
@@ -120,7 +120,7 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(new int3(0, 1, 1)), _catalog));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();
@@ -517,7 +517,7 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog, history));
             _systems.Initialize();
         }
@@ -527,7 +527,7 @@ namespace _Project.Code.Tests.Combat
         {
             _systems.TearDown();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             _systems.Add(new ApplyDodgeIframesSystem(_contexts, _catalog));
             _systems.Add(new RecordCombatHistorySystem(_contexts, history, _catalog));
             _systems.Add(new FireActionInstructionsSystem(_contexts, new TestWorld(), _catalog, history));

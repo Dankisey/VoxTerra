@@ -99,7 +99,7 @@ namespace _Project.Code.Server.Net.Systems
             Vector3 impactPosition = ImpactPositionOn(request.TargetNetworkId);
             Vector3 impactDirection = ImpactDirection(request.SourceNetworkId, request.TargetNetworkId);
             bool isPredictedByOwner = IsPredictedByOwner(request.SourceKind, request.DefinitionId);
-            CombatFeedbackMessage message = new(
+            CombatFeedbackMessage message = new CombatFeedbackMessage(
                 request.SourceNetworkId,
                 request.TargetNetworkId,
                 request.SourceKind,
@@ -110,7 +110,8 @@ namespace _Project.Code.Server.Net.Systems
                 impactPosition,
                 impactDirection,
                 isPredictedByOwner
-            );
+            )
+                .WithWeakSpot(entity.isDamageAtWeakSpot);
 
             _network.ServerManager.Broadcast(message);
         }

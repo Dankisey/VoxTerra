@@ -818,7 +818,7 @@ namespace _Project.Code.Tests.Combat
             _movementSettings = ScriptableObject.CreateInstance<MovementSettings>();
 
             Systems systems = new Systems();
-            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             systems.Add(new EmitParryRepliesSystem(_contexts, _catalog));
             systems.Add(new FireActionInstructionsSystem(_contexts, _world, _catalog, _history));
             systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));

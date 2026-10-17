@@ -64,7 +64,7 @@ namespace _Project.Code.Tests.AI
 
             MobBrain brain = new MobBrain();
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog));
             _systems.Add(new NoticeMobAttackersSystem(_world.Contexts));
             _systems.Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog));
             _systems.Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed()));

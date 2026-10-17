@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
-using _Project.Code.Client.Presentation.Characters;
+using _Project.Code.Client.Presentation.Combat.Combatants;
 using _Project.Code.Client.Presentation.Combat.Feedback;
+using _Project.Code.Client.Presentation.Combat.Scatter;
 using _Project.Code.Shared.Infrastructure;
+using _Project.Code.Shared.World;
+using Unity.Mathematics;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -16,18 +19,27 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
     public sealed class ActionVisualPlayer
     {
         private readonly Material _burstMaterial;
+        private readonly Material _scatterMaterial;
         private readonly GameObjectPool _prefabPool;
+        private readonly IBlockReader _blocks;
+        private readonly GroundScatterer _groundScatterer = new GroundScatterer();
         private readonly List<SparkBurst> _bursts = new List<SparkBurst>();
+        private readonly List<VoxelScatter> _scatters = new List<VoxelScatter>();
+        private readonly List<ScatterCube> _cubes = new List<ScatterCube>();
         private readonly List<ShownPrefab> _prefabs = new List<ShownPrefab>();
         private readonly Dictionary<float, Mesh> _burstCubes = new Dictionary<float, Mesh>();
 
-        public ActionVisualPlayer(Material burstMaterial, GameObjectPool prefabPool)
+        /// <param name="scatterMaterial">Материал с цветом вершин: им рисуется разлёт вокселей.</param>
+        /// <param name="blocks">По ним разлёт из земли находит блок под точкой и берёт его цвет, а кубики падают на блоки.</param>
+        public ActionVisualPlayer(Material burstMaterial, Material scatterMaterial, GameObjectPool prefabPool, IBlockReader blocks)
         {
             _burstMaterial = burstMaterial;
+            _scatterMaterial = scatterMaterial;
             _prefabPool = prefabPool ?? throw new ArgumentNullException(nameof(prefabPool));
+            _blocks = blocks;
         }
 
-        public void Show(ActionVisualData visual, CharacterView character, uint seed)
+        public void Show(ActionVisualData visual, ICombatantView character, uint seed)
         {
             switch (visual)
             {
@@ -42,6 +54,10 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
                     ShowBurst(burst, character, seed);
                     break;
 
+                case GroundScatterActionVisualData ground:
+                    ShowGroundScatter(ground, character, seed);
+                    break;
+
                 default:
                     string typeName = visual.GetType().Name;
                     string message = $"Unsupported action visual: {typeName}";
@@ -54,6 +70,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         public void Advance(float deltaTime)
         {
             AdvanceBursts(deltaTime);
+            AdvanceScatters(deltaTime);
             AdvancePrefabs(deltaTime);
         }
 
@@ -62,6 +79,9 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             foreach (SparkBurst burst in _bursts)
                 burst.Destroy();
 
+            foreach (VoxelScatter scatter in _scatters)
+                scatter.Destroy();
+
             foreach (ShownPrefab prefab in _prefabs)
                 _prefabPool.Return(prefab.Lease);
 
@@ -69,11 +89,12 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
                 Object.Destroy(cube);
 
             _bursts.Clear();
+            _scatters.Clear();
             _prefabs.Clear();
             _burstCubes.Clear();
         }
 
-        private void ShowPrefab(PrefabActionVisualData visual, CharacterView character)
+        private void ShowPrefab(PrefabActionVisualData visual, ICombatantView character)
         {
             bool hasPrefab = visual.Prefab != null && visual.Point != null;
 
@@ -88,7 +109,7 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             _prefabs.Add(new ShownPrefab(lease, visual.LifetimeSeconds));
         }
 
-        private void ShowBurst(VoxelBurstActionVisualData visual, CharacterView character, uint seed)
+        private void ShowBurst(VoxelBurstActionVisualData visual, ICombatantView character, uint seed)
         {
             SparkVisual burst = visual.Burst;
             bool hasCubes = burst != null && burst.Count > 0 && visual.Point != null;
@@ -99,7 +120,71 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             if (character.TryGetPointNearBone(visual.Point.Bone, visual.Point.Offset, out Vector3 position, out Quaternion _) == false)
                 return;
 
-            _bursts.Add(new SparkBurst(position, seed, burst, CubeOf(burst.CubeSize), _burstMaterial));
+            _bursts.Add(new SparkBurst(position, seed, burst, burst.Color, CubeOf(burst.CubeSize), _burstMaterial));
+        }
+
+        /// <remarks>
+        /// Разлёт встаёт на первый непустой блок под точкой: на твёрдом — кубики цвета блока, на воде — брызги
+        /// на её поверхности. Под точкой пусто в пределах поиска — удар пришёлся над обрывом, разлёта нет.
+        /// </remarks>
+        private void ShowGroundScatter(GroundScatterActionVisualData visual, ICombatantView character, uint seed)
+        {
+            bool canScatter = visual.Point != null && visual.Motion != null && _blocks != null;
+
+            if (canScatter == false)
+                return;
+
+            if (character.TryGetPointNearBone(visual.Point.Bone, visual.Point.Offset, out Vector3 point, out Quaternion _) == false)
+                return;
+
+            if (TryFindSurface(point, visual.SearchBlocks, out Vector3 surface, out BlockType block) == false)
+                return;
+
+            Color color = BlockProperties.Colors[(int)block];
+            bool isWater = block == BlockType.Water;
+            _groundScatterer.Scatter(visual, surface, color, isWater, seed, _cubes);
+            ScatterCubeMover mover = new ScatterCubeMover(_blocks, visual.Motion);
+            _scatters.Add(new VoxelScatter(_cubes, mover, visual.Motion, _scatterMaterial));
+        }
+
+        private bool TryFindSurface(Vector3 point, int searchBlocks, out Vector3 surface, out BlockType block)
+        {
+            int3 cell = (int3)math.floor((float3)point);
+
+            for (int step = 0; step <= searchBlocks; step++)
+            {
+                block = _blocks.GetBlock(cell);
+                bool isWater = block == BlockType.Water;
+
+                if (isWater || _blocks.IsSolid(cell))
+                {
+                    int top = isWater ? WaterTopOf(cell) : cell.y;
+                    surface = new Vector3(point.x, top + 1f, point.z);
+
+                    return true;
+                }
+
+                cell.y--;
+            }
+
+            surface = point;
+            block = BlockType.Air;
+
+            return false;
+        }
+
+        /// <remarks>Конец дубины может уйти под воду: брызги встают на верх водяного столба, а не на дно.</remarks>
+        private int WaterTopOf(int3 cell)
+        {
+            int3 above = cell + new int3(0, 1, 0);
+
+            while (_blocks.GetBlock(above) == BlockType.Water)
+            {
+                cell = above;
+                above.y++;
+            }
+
+            return cell.y;
         }
 
         /// <remarks>Меш один на размер кубика: возят его трансформы искр, а сам он не меняется.</remarks>
@@ -126,6 +211,20 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
 
                 _bursts[index].Destroy();
                 _bursts.RemoveAt(index);
+            }
+        }
+
+        private void AdvanceScatters(float deltaTime)
+        {
+            for (int index = _scatters.Count - 1; index >= 0; index--)
+            {
+                _scatters[index].Advance(deltaTime);
+
+                if (_scatters[index].IsFinished == false)
+                    continue;
+
+                _scatters[index].Destroy();
+                _scatters.RemoveAt(index);
             }
         }
 

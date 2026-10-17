@@ -128,7 +128,7 @@ namespace _Project.Code.Tests.Combat
             );
 
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             _systems.Add(new FireActionInstructionsSystem(_contexts, new EmptyWorld(), _catalog));
             _systems.Add(new DestroyExpiredActionHitRecordsSystem(_contexts));
             _systems.Initialize();

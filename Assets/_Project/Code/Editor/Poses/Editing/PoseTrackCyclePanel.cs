@@ -85,6 +85,9 @@ namespace _Project.Code.Editor.Poses.Editing
             Field(channel, "_frequency", "Cycles per loop");
             Field(channel, "_offset", "Phase, turns");
 
+            if (channel.FindPropertyRelative("_wave").enumValueIndex == (int)PoseCycleWave.Pulse)
+                Field(channel, "_pulseShare", "Pulse share of a cycle");
+
             if (isPoint)
                 Field(channel, "_inWorldAxes", "World axes");
 
@@ -159,6 +162,7 @@ namespace _Project.Code.Editor.Poses.Editing
             channel.FindPropertyRelative("_wave").enumValueIndex = 0;
             channel.FindPropertyRelative("_frequency").floatValue = DEFAULT_FREQUENCY;
             channel.FindPropertyRelative("_offset").floatValue = 0f;
+            channel.FindPropertyRelative("_pulseShare").floatValue = 1f;
             SerializedProperty positive = channel.FindPropertyRelative("_positiveAmplitude");
             SerializedProperty negative = channel.FindPropertyRelative("_negativeAmplitude");
 

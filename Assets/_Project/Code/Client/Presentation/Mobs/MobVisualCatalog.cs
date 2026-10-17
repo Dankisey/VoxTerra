@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Creatures;
 using _Project.Code.Shared.Gameplay.Features.Mob;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace _Project.Code.Client.Presentation.Mobs
 {
@@ -40,28 +41,45 @@ namespace _Project.Code.Client.Presentation.Mobs
             return false;
         }
 
-        public bool TryGetBow(ushort speciesId, out MobBowVisual bow)
+        /// <summary>Как над видом выглядит полоска здоровья; у видов без записи — обычная.</summary>
+        public MobHealthBarLook HealthBarOf(ushort speciesId)
+        {
+            foreach (MobVisual visual in _visuals)
+            {
+                bool isWanted = visual != null && MobSpeciesDefinition.IdOf(visual.Species) == speciesId;
+
+                if (isWanted)
+                    return visual.HealthBar;
+            }
+
+            return MobHealthBarLook.Ordinary;
+        }
+
+        public bool TryGetWeapon(ushort speciesId, out MobWeaponVisual weapon)
         {
             foreach (MobVisual visual in _visuals)
             {
                 if (visual == null || MobSpeciesDefinition.IdOf(visual.Species) != speciesId)
                     continue;
 
-                bow = visual.Bow;
+                weapon = visual.Weapon;
 
-                return bow != null;
+                return weapon != null;
             }
 
-            bow = null;
+            weapon = null;
 
             return false;
         }
 
         /// <summary>Только для авторинга: заменяет прежнее тело.</summary>
-        public void ApplyVisualForAuthoring(MobSpeciesDefinition species, CreatureSpecies body, MobBowVisual bow = null)
+        public MobVisual ApplyVisualForAuthoring(MobSpeciesDefinition species, CreatureSpecies body, MobWeaponVisual weapon = null)
         {
-            _visuals.RemoveAll(visual => visual == null || visual.Species == species);
-            _visuals.Add(new MobVisual(species, body, bow));
+            MobVisual visual = new MobVisual(species, body, weapon);
+            _visuals.RemoveAll(candidate => candidate == null || candidate.Species == species);
+            _visuals.Add(visual);
+
+            return visual;
         }
     }
 
@@ -74,23 +92,59 @@ namespace _Project.Code.Client.Presentation.Mobs
         [Tooltip("Body this kind wears: rig, parts and gaits.")]
         [SerializeField] private CreatureSpecies _body;
 
-        [Tooltip("Optional bow for a humanoid archer. Empty for creatures that attack with their body.")]
-        [SerializeField] private MobBowVisual _bow;
+        [Tooltip("Optional weapon in the hand of a humanoid: the bow of an archer, the club of a troll. Empty for creatures that attack with their body.")]
+        [FormerlySerializedAs("_bow")] [SerializeField] private MobWeaponVisual _weapon;
+
+        [Tooltip("How the health bar above this kind looks: a large creature gets a bigger one that stays while it is wounded.")]
+        [SerializeField] private MobHealthBarLook _healthBar = MobHealthBarLook.Ordinary;
 
         public MobVisual()
         {
         }
 
-        public MobVisual(MobSpeciesDefinition species, CreatureSpecies body, MobBowVisual bow = null)
+        public MobVisual(MobSpeciesDefinition species, CreatureSpecies body, MobWeaponVisual weapon = null)
         {
             _species = species;
             _body = body;
-            _bow = bow;
+            _weapon = weapon;
         }
 
         public MobSpeciesDefinition Species => _species;
         public CreatureSpecies Body => _body;
-        public MobBowVisual Bow => _bow;
+        public MobWeaponVisual Weapon => _weapon;
+        public MobHealthBarLook HealthBar => _healthBar ?? MobHealthBarLook.Ordinary;
+
+        public void ApplyHealthBarForAuthoring(MobHealthBarLook look)
+        {
+            _healthBar = look;
+        }
+    }
+
+    /// <remarks>Обычная полоска гаснет вскоре после удара; у крупного монстра она остаётся, пока он ранен.</remarks>
+    [Serializable]
+    public sealed class MobHealthBarLook
+    {
+        private const float ORDINARY_SCALE = 1f;
+
+        [Tooltip("Size of the bar relative to the ordinary one.")]
+        [Min(0.1f)] [SerializeField] private float _scale = ORDINARY_SCALE;
+
+        [Tooltip("Keeps the bar while the creature is wounded instead of hiding it soon after a hit. A full heal at home hides it.")]
+        [SerializeField] private bool _staysWhileWounded;
+
+        public static MobHealthBarLook Ordinary => new MobHealthBarLook();
+
+        public float Scale => _scale;
+        public bool StaysWhileWounded => _staysWhileWounded;
+
+        public static MobHealthBarLook Create(float scale, bool staysWhileWounded)
+        {
+            return new MobHealthBarLook
+            {
+                _scale = scale,
+                _staysWhileWounded = staysWhileWounded
+            };
+        }
     }
 
     /// <remarks>

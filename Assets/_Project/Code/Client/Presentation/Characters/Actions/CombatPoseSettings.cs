@@ -23,6 +23,9 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
         [Tooltip("Ticks an interrupted strike keeps moving while it fades out. A parried swing is cut at the start of its active phase and would vanish in one frame without this.")]
         [SerializeField, Min(1)] private int _strikeInterruptTicks = 4;
 
+        [Tooltip("Ticks a creature attack called off in its windup takes to lower back to the standing pose. A raised club would otherwise drop to the shoulder in one frame.")]
+        [SerializeField, Min(1)] private int _strikeCancelTicks = 9;
+
         [Tooltip("How far the hips, torso and feet turn sideways while the bow is drawn, in degrees. An archer stands in profile.")]
         [SerializeField, Range(0f, 90f)] private float _aimStanceDegrees = 90f;
 
@@ -42,6 +45,8 @@ namespace _Project.Code.Client.Presentation.Characters.Actions
 
         /// <remarks>Дольше обычного возврата: прерванный гасят в начале активной фазы, там, где рез только начинается.</remarks>
         public int StrikeInterruptTicks => _strikeInterruptTicks;
+
+        public int StrikeCancelTicks => _strikeCancelTicks;
 
         /// <remarks>
         /// Лучник стоит боком — со стороны камеры натяжение видно в профиль. Кисти остаются на линии

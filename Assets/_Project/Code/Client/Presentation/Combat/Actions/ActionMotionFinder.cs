@@ -124,6 +124,62 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             return true;
         }
 
+        /// <summary>Поза удара у атаки существа: определение по номеру, длина фазы — из определения.</summary>
+        public static bool TryFindCreatureStrike(
+            CombatCatalog combat,
+            ActionPresentationCatalog presentation,
+            ushort definitionId,
+            out CombatActionDefinition definition,
+            out StrikeAnimation strike
+        )
+        {
+            definition = null;
+            strike = null;
+
+            if (combat == null || presentation == null)
+                return false;
+
+            definition = combat.Definitions.ActionById(definitionId);
+
+            return definition != null && presentation.TryGetPose(definition, out strike);
+        }
+
+        public static bool TryFindCreatureStrikeTrack(
+            CombatCatalog combat,
+            ActionPresentationCatalog presentation,
+            ushort definitionId,
+            in VisibleCombatAction action,
+            out PoseTrack track,
+            out int phaseDurationTicks
+        )
+        {
+            track = null;
+            phaseDurationTicks = NO_TICKS;
+
+            bool hasStrike = TryFindCreatureStrike(combat, presentation, definitionId, out CombatActionDefinition definition, out StrikeAnimation strike);
+
+            if (hasStrike == false || strike.HasMotion == false)
+                return false;
+
+            int ticks = PhaseTicksOf(definition, (CombatActionPhase)action.PhaseIndex);
+
+            if (ticks <= NO_TICKS)
+                return false;
+
+            track = strike.Track;
+            phaseDurationTicks = ticks;
+
+            return true;
+        }
+
+        /// <summary>Последняя фаза удара существа: без фиксации удар кончается отходом.</summary>
+        public static CombatActionPhase CreatureFinalPhaseOf(CombatActionDefinition definition)
+        {
+            bool hasFinish = definition != null && definition.FinishTicks > NO_TICKS;
+
+            return hasFinish ? CombatActionPhase.Finish : CombatActionPhase.Recovery;
+        }
+
         /// <summary>Поза лука у атаки существа: определение по номеру, длина фазы — по её границам.</summary>
         /// <param name="action">Действие с фазами лука; другие фазы — не натяжение, позы нет.</param>
         public static bool TryFindCreatureBowTrack(

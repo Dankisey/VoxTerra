@@ -155,7 +155,7 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
             if (_mesh == null)
                 _mesh = SparkMesh.Cube(visual.CubeSize);
 
-            _bursts.Add(new SparkBurst(message.Position, SeedOf(message), visual, _mesh, _material));
+            _bursts.Add(new SparkBurst(message.Position, SeedOf(message), visual, visual.Color, _mesh, _material));
         }
 
         /// <remarks>Из обоих участников: разные пары выглядят по-разному, одна пара — одинаково у всех.</remarks>

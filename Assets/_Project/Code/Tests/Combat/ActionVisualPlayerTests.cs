@@ -22,7 +22,7 @@ namespace _Project.Code.Tests.Combat
         public void SetUp()
         {
             _pool = new GameObjectPool(new PreloadedAssetsLoader());
-            _player = new ActionVisualPlayer(null, _pool);
+            _player = new ActionVisualPlayer(null, null, _pool, null);
         }
 
         [TearDown]

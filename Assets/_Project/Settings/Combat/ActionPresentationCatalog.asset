@@ -58,12 +58,21 @@ MonoBehaviour:
   - _action: {fileID: 11400000, guid: ca2e6e0d28a02094fa3f4358d75826a1, type: 2}
     _pose: {fileID: 11400000, guid: c90194c129f8497b83d329a0783a4625, type: 2}
     _visuals: []
+  - _action: {fileID: 11400000, guid: 82e07bdb91005e34d8197c6e67e05490, type: 2}
+    _pose: {fileID: 11400000, guid: 7520fc31c087d614f9c35ed8dc6d64df, type: 2}
+    _visuals:
+    - _trigger:
+        rid: 7081369846399369348
+      _visual:
+        rid: 7081369846399369349
   _feedback:
     _hitStopSeconds: 0.05
     _cameraKickDegrees: 1.75
     _cameraKickSeconds: 0.14
     _damageNumberLifetimeSeconds: 0.9
     _damageNumberRise: 0.45
+    _damageNumberColor: {r: 1, g: 0.72, b: 0.08, a: 1}
+    _weakSpotNumberColor: {r: 0.95, g: 0.12, b: 0.08, a: 1}
     _reactionSeconds: 0.3
     _reactionLeanDegrees: 9
     _flashPeak: 1
@@ -82,4 +91,32 @@ MonoBehaviour:
       _fillColor: {r: 0.85, g: 0.12, b: 0.08, a: 1}
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 7081369846399369348
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 3
+        _delayTicks: 0
+    - rid: 7081369846399369349
+      type: {class: GroundScatterActionVisualData, ns: _Project.Code.Client.Presentation.Combat.Actions, asm: _Project.Client}
+      data:
+        _point:
+          _bone: 14
+          _offset: {x: 0, y: -0.6, z: 2.2}
+        _searchBlocks: 3
+        _count: 36
+        _cubeSize: 0.15
+        _spreadRadius: 0.4
+        _motion:
+          _minOutwardSpeed: 1.5
+          _maxOutwardSpeed: 4.5
+          _minUpSpeed: 2.5
+          _maxUpSpeed: 5.5
+          _gravity: 16
+          _bounce: 0.35
+          _restSpeed: 1.2
+          _impactFriction: 0.6
+          _slideFriction: 5
+          _lifetimeSeconds: 2
+          _lifetimeSpreadSeconds: 0.6
+          _shrinkSeconds: 0.6

@@ -42,7 +42,7 @@ namespace _Project.Code.Tests.Movement
 
             Contexts contexts = _world.Contexts;
             _systems = new Systems();
-            _systems.Add(new ResolveCharacterCapabilitiesSystem(contexts));
+            _systems.Add(new ResolveCharacterCapabilitiesSystem(contexts, _catalog));
             _systems.Add(new ApplyMoveDirectionSystem(contexts));
             _systems.Add(new ApplyGravitySystem(contexts, _world, _world.MovementSettings));
             _systems.Add(new MoveWithVoxelCollisionSystem(contexts, _world, _world.MovementSettings));

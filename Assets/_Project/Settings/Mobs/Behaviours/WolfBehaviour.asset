@@ -205,7 +205,6 @@ MonoBehaviour:
     - rid: 7081369576236908765
       type: {class: AttackActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
       data:
-        _reach: 1.8
         _stopDistance: 1.2
     - rid: 7081369576236908766
       type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}

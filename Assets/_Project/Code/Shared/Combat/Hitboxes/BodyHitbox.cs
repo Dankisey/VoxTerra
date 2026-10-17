@@ -31,6 +31,10 @@ namespace _Project.Code.Shared.Combat.Hitboxes
     }
 
     /// <summary>По каким коробкам в бойца попадают: торс и голова, повёрнутые по курсу тела.</summary>
+    /// <remarks>
+    /// Слабое место хранится добавкой, а не множителем: пустая форма и запись истории без данных
+    /// означают обычную голову, а не голову, которой нельзя нанести урон.
+    /// </remarks>
     [Serializable]
     public struct BodyHitbox : IEquatable<BodyHitbox>
     {
@@ -42,15 +46,45 @@ namespace _Project.Code.Shared.Combat.Hitboxes
         public BodyBox Torso;
         public BodyBox Head;
 
+        /// <summary>Сколько урона сверх обычного получает голова: 0.5 — в полтора раза больше, 0 — как торс.</summary>
+        public float HeadExtraDamageShare;
+
         public BodyHitbox(BodyBox torso, BodyBox head)
         {
             Torso = torso;
             Head = head;
+            HeadExtraDamageShare = 0f;
+        }
+
+        public float HeadDamageMultiplier => 1f + HeadExtraDamageShare;
+
+        /// <summary>Попадание в зону с таким множителем — слабое место: урон больше обычного.</summary>
+        public static bool IsWeakSpot(float zoneDamageMultiplier)
+        {
+            return zoneDamageMultiplier > 1f;
         }
 
         public bool Equals(BodyHitbox other)
         {
-            return Torso.Equals(other.Torso) && Head.Equals(other.Head);
+            return Torso.Equals(other.Torso) && Head.Equals(other.Head) && HeadExtraDamageShare.Equals(other.HeadExtraDamageShare);
+        }
+
+        public BodyHitbox WithHeadExtraDamageShare(float share)
+        {
+            BodyHitbox changed = this;
+            changed.HeadExtraDamageShare = share;
+
+            return changed;
+        }
+
+        /// <summary>Те же урон и слабое место, другие коробки — например, голова опущена в фазе действия.</summary>
+        public BodyHitbox WithBoxes(BodyBox torso, BodyBox head)
+        {
+            BodyHitbox changed = this;
+            changed.Torso = torso;
+            changed.Head = head;
+
+            return changed;
         }
 
         /// <summary>Запасная форма без данных вида: одна коробка во всю форму движения, без головы.</summary>
@@ -66,15 +100,15 @@ namespace _Project.Code.Shared.Combat.Hitboxes
         /// <remarks>Пловец и планерист лежат лицом вниз; верх тела уходит вперёд, ширина не меняется.</remarks>
         public BodyHitbox TippedForward(float pivotHeight)
         {
-            return new BodyHitbox(TipForward(Torso, pivotHeight), TipForward(Head, pivotHeight));
+            return WithBoxes(TipForward(Torso, pivotHeight), TipForward(Head, pivotHeight));
         }
 
-        /// <summary>Кладёт зоны торса и головы в список; пустая коробка зоны не даёт.</summary>
+        /// <summary>Кладёт зоны торса и головы в список; пустая коробка зоны не даёт. Голова получает свой множитель слабого места.</summary>
         public void AddZonesTo(List<CombatHitShape> zones, float3 feet, quaternion rotation, byte zoneIndex, float damageMultiplier)
         {
             float yaw = YawOf(rotation);
             AddZone(zones, Torso, feet, yaw, zoneIndex, damageMultiplier);
-            AddZone(zones, Head, feet, yaw, (byte)(zoneIndex + HEAD_ZONE), damageMultiplier);
+            AddZone(zones, Head, feet, yaw, (byte)(zoneIndex + HEAD_ZONE), damageMultiplier * HeadDamageMultiplier);
         }
 
         /// <summary>Середина торса в мире: куда целиться и откуда считать попадание.</summary>

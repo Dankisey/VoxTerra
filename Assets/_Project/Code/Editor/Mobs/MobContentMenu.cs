@@ -117,6 +117,7 @@ namespace _Project.Code.Editor.Mobs
             wolf.ApplyBehaviourForAuthoring(wolfBehaviour);
             bat.ApplyBehaviourForAuthoring(wolfBehaviour);
             GoblinGameplayContentBuilder.Create(settings, visuals, wolf.PathSettings);
+            TrollGameplayContentBuilder.Create(settings, visuals);
 
             // Создание ассета поведения сохраняет изменённые ассеты: виды надо пометить заново, иначе ссылка не запишется.
             EditorUtility.SetDirty(wolf);
@@ -159,7 +160,8 @@ namespace _Project.Code.Editor.Mobs
                 AssetDatabase.CreateAsset(wolf, WOLF_PATH);
             }
 
-            wolf.ApplyForAuthoring(WOLF_SPECIES_ID, WOLF_NAME, bite);
+            wolf.ApplyForAuthoring(WOLF_SPECIES_ID, WOLF_NAME);
+            wolf.ApplyAttacksForAuthoring(MobAttackOption.Create(bite, MobAttackOption.DEFAULT_MAX_DISTANCE));
             EditorUtility.SetDirty(wolf);
 
             return wolf;
@@ -186,7 +188,8 @@ namespace _Project.Code.Editor.Mobs
             }
 
             // До собственного боевого контента мышь использует существующее действие укуса.
-            bat.ApplyForAuthoring(BAT_SPECIES_ID, BAT_NAME, bite);
+            bat.ApplyForAuthoring(BAT_SPECIES_ID, BAT_NAME);
+            bat.ApplyAttacksForAuthoring(MobAttackOption.Create(bite, MobAttackOption.DEFAULT_MAX_DISTANCE));
             EditorUtility.SetDirty(bat);
 
             return bat;

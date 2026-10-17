@@ -1,4 +1,5 @@
 using _Project.Code.Shared.Combat.Actions;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities.Systems;
@@ -120,7 +121,7 @@ namespace _Project.Code.Tests.Combat
             character.AddCombatActionState(
                 CombatActionStateMachine.Staggered(CombatActionStateMachine.Idle, STAGGER_START_TICK, STAGGER_TICKS)
             );
-            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts);
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>());
 
             resolver.Execute();
 
@@ -136,7 +137,7 @@ namespace _Project.Code.Tests.Combat
             Contexts contexts = new Contexts();
             GameEntity character = contexts.game.CreateEntity();
             character.AddCombatActionState(new CombatActionState { PhaseIndex = (byte)CombatActionPhase.Dead });
-            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts);
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>());
 
             resolver.Execute();
 
@@ -153,7 +154,7 @@ namespace _Project.Code.Tests.Combat
             Contexts contexts = new Contexts();
             GameEntity character = contexts.game.CreateEntity();
             character.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
-            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts);
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>());
 
             resolver.Execute();
 
@@ -170,7 +171,7 @@ namespace _Project.Code.Tests.Combat
             GameEntity character = contexts.game.CreateEntity();
             character.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
             character.AddClimb(new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ });
-            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts);
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>());
 
             resolver.Execute();
 
@@ -187,7 +188,7 @@ namespace _Project.Code.Tests.Combat
             character.AddCapsuleShape(BODY_RADIUS, BODY_HEIGHT);
             character.AddCombatActionState(CombatActionStateMachine.Idle);
             character.isClientMirror = true;
-            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts);
+            ResolveCharacterCapabilitiesSystem resolver = new ResolveCharacterCapabilitiesSystem(contexts, ScriptableObject.CreateInstance<CombatCatalog>());
 
             resolver.Execute();
 

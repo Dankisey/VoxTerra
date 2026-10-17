@@ -1,4 +1,5 @@
 using System;
+using _Project.Code.Editor.Poses.Plays;
 using _Project.Code.Editor.Poses.Stands;
 using _Project.Code.Shared.Combat.Actions;
 using _Project.Code.Shared.Combat.Definitions;
@@ -57,7 +58,7 @@ namespace _Project.Code.Tests.Creatures
             Scenario scenario = ScenarioNamed(name);
             HumanoidPoseRecording recording = new HumanoidPoseRecording();
 
-            using (GoblinPoseStand stand = new GoblinPoseStand(scenario.World))
+            using (MobPoseStand stand = new MobPoseStand(scenario.World, MobStandBody.Goblin))
                 scenario.Play(stand, recording);
 
             return recording;
@@ -74,64 +75,64 @@ namespace _Project.Code.Tests.Creatures
             throw new ArgumentException($"нет сценария «{name}»");
         }
 
-        private static void PlayIdle(GoblinPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayIdle(MobPoseStand stand, HumanoidPoseRecording recording)
         {
-            stand.RunTicks(IDLE_TICKS, (uint tick, ref GoblinPoseFrame frame) => StandAiming(stand, ref frame), recording);
+            stand.RunTicks(IDLE_TICKS, (uint tick, ref MobStandFrame frame) => StandAiming(stand, ref frame), recording);
         }
 
-        private static void PlayShotAtSideTarget(GoblinPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayShotAtSideTarget(MobPoseStand stand, HumanoidPoseRecording recording)
         {
             Shoot(stand, recording, HighLead, SideTarget, Vector3.zero);
         }
 
         /// <remarks>Корень тела смотрит прочь от цели и отходит: грудь с луком довёрнута к цели, голова смотрит на неё.</remarks>
-        private static void PlayShotWhileBackingAway(GoblinPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayShotWhileBackingAway(MobPoseStand stand, HumanoidPoseRecording recording)
         {
             stand.Root.rotation = Quaternion.identity;
             Shoot(stand, recording, TargetBehind, TargetBehind, Vector3.forward * BACK_AWAY_SPEED);
         }
 
-        private static void PlayWalkAndStop(GoblinPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayWalkAndStop(MobPoseStand stand, HumanoidPoseRecording recording)
         {
             stand.RunTicks(
                 WALK_TICKS,
-                (uint tick, ref GoblinPoseFrame frame) =>
+                (uint tick, ref MobStandFrame frame) =>
                 {
                     MoveRoot(stand, Vector3.forward * WALK_SPEED);
                     StandAiming(stand, ref frame);
                 },
                 recording
             );
-            stand.RunTicks(STOP_TICKS, (uint tick, ref GoblinPoseFrame frame) => StandAiming(stand, ref frame), recording);
+            stand.RunTicks(STOP_TICKS, (uint tick, ref MobStandFrame frame) => StandAiming(stand, ref frame), recording);
         }
 
         /// <remarks>Выстрел выпрямляет пловца и освобождает руки, ноги продолжают плыть.</remarks>
-        private static void PlaySwimAndShoot(GoblinPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlaySwimAndShoot(MobPoseStand stand, HumanoidPoseRecording recording)
         {
             Vector3 swim = Vector3.forward * SWIM_SPEED;
 
-            stand.RunTicks(SWIM_TICKS, (uint tick, ref GoblinPoseFrame frame) => SwimAiming(stand, swim, ref frame), recording);
+            stand.RunTicks(SWIM_TICKS, (uint tick, ref MobStandFrame frame) => SwimAiming(stand, swim, ref frame), recording);
             ShotScript shot = ShotScript.Starting(stand, stand.Tick + 1);
             stand.RunTicks(
                 shot.Ticks,
-                (uint tick, ref GoblinPoseFrame frame) =>
+                (uint tick, ref MobStandFrame frame) =>
                 {
                     SwimAiming(stand, swim, ref frame);
                     frame.Action = shot.StateAt(tick);
                 },
                 recording
             );
-            stand.RunTicks(SWIM_TICKS, (uint tick, ref GoblinPoseFrame frame) => SwimAiming(stand, swim, ref frame), recording);
+            stand.RunTicks(SWIM_TICKS, (uint tick, ref MobStandFrame frame) => SwimAiming(stand, swim, ref frame), recording);
         }
 
-        private static void PlayClimb(GoblinPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayClimb(MobPoseStand stand, HumanoidPoseRecording recording)
         {
-            stand.Root.position = new Vector3(0.5f, 1f, 1f - GoblinPoseStand.Shape.Radius);
+            stand.Root.position = new Vector3(0.5f, 1f, 1f - MobStandBody.Goblin.Shape.Radius);
             ClimbState climb = new ClimbState { Mode = ClimbMode.Climbing, Wall = ClimbWallSide.PositiveZ };
 
             stand.RunTicks(
                 CLIMB_TICKS,
-                (uint tick, ref GoblinPoseFrame frame) =>
+                (uint tick, ref MobStandFrame frame) =>
                 {
                     MoveRoot(stand, Vector3.up * CLIMB_SPEED);
                     StandAiming(stand, ref frame);
@@ -142,11 +143,11 @@ namespace _Project.Code.Tests.Creatures
             );
         }
 
-        private static void PlayStagger(GoblinPoseStand stand, HumanoidPoseRecording recording)
+        private static void PlayStagger(MobPoseStand stand, HumanoidPoseRecording recording)
         {
             stand.RunTicks(
                 STAGGER_TICKS,
-                (uint tick, ref GoblinPoseFrame frame) =>
+                (uint tick, ref MobStandFrame frame) =>
                 {
                     StandAiming(stand, ref frame);
                     frame.IsStaggered = true;
@@ -154,45 +155,45 @@ namespace _Project.Code.Tests.Creatures
                 },
                 recording
             );
-            stand.RunTicks(RELEASE_TICKS, (uint tick, ref GoblinPoseFrame frame) => StandAiming(stand, ref frame), recording);
+            stand.RunTicks(RELEASE_TICKS, (uint tick, ref MobStandFrame frame) => StandAiming(stand, ref frame), recording);
         }
 
-        private static void Shoot(GoblinPoseStand stand, HumanoidPoseRecording recording, float3 aimPoint, float3 lookPoint, Vector3 velocity)
+        private static void Shoot(MobPoseStand stand, HumanoidPoseRecording recording, float3 aimPoint, float3 lookPoint, Vector3 velocity)
         {
-            stand.RunTicks(SETTLE_TICKS, (uint tick, ref GoblinPoseFrame frame) => AimAt(stand, velocity, aimPoint, lookPoint, ref frame), recording);
+            stand.RunTicks(SETTLE_TICKS, (uint tick, ref MobStandFrame frame) => AimAt(stand, velocity, aimPoint, lookPoint, ref frame), recording);
             ShotScript shot = ShotScript.Starting(stand, stand.Tick + 1);
             stand.RunTicks(
                 shot.Ticks,
-                (uint tick, ref GoblinPoseFrame frame) =>
+                (uint tick, ref MobStandFrame frame) =>
                 {
                     AimAt(stand, velocity, aimPoint, lookPoint, ref frame);
                     frame.Action = shot.StateAt(tick);
                 },
                 recording
             );
-            stand.RunTicks(RELEASE_TICKS, (uint tick, ref GoblinPoseFrame frame) => AimAt(stand, velocity, aimPoint, lookPoint, ref frame), recording);
+            stand.RunTicks(RELEASE_TICKS, (uint tick, ref MobStandFrame frame) => AimAt(stand, velocity, aimPoint, lookPoint, ref frame), recording);
         }
 
-        private static void AimAt(GoblinPoseStand stand, Vector3 velocity, float3 aimPoint, float3 lookPoint, ref GoblinPoseFrame frame)
+        private static void AimAt(MobPoseStand stand, Vector3 velocity, float3 aimPoint, float3 lookPoint, ref MobStandFrame frame)
         {
             MoveRoot(stand, velocity);
-            frame = default(GoblinPoseFrame);
+            frame = default(MobStandFrame);
             frame.IsGrounded = true;
             frame.AimPoint = aimPoint;
             frame.LookPoint = lookPoint;
         }
 
         /// <summary>Без цели прицел смотрит вперёд, как у <c>MobView</c>.</summary>
-        private static void StandAiming(GoblinPoseStand stand, ref GoblinPoseFrame frame)
+        private static void StandAiming(MobPoseStand stand, ref MobStandFrame frame)
         {
             float3 ahead = (float3)stand.Root.position + new float3(0f, 1f, 0f) + (float3)stand.Root.forward * FAR_AIM;
-            frame = default(GoblinPoseFrame);
+            frame = default(MobStandFrame);
             frame.IsGrounded = true;
             frame.AimPoint = ahead;
             frame.LookPoint = ahead;
         }
 
-        private static void SwimAiming(GoblinPoseStand stand, Vector3 velocity, ref GoblinPoseFrame frame)
+        private static void SwimAiming(MobPoseStand stand, Vector3 velocity, ref MobStandFrame frame)
         {
             MoveRoot(stand, velocity);
             StandAiming(stand, ref frame);
@@ -200,14 +201,14 @@ namespace _Project.Code.Tests.Creatures
             frame.IsSwimming = true;
         }
 
-        private static void MoveRoot(GoblinPoseStand stand, Vector3 velocity)
+        private static void MoveRoot(MobPoseStand stand, Vector3 velocity)
         {
             stand.Root.position += velocity / 30f;
         }
 
         private readonly struct Scenario
         {
-            public Scenario(string name, IWorld world, Action<GoblinPoseStand, HumanoidPoseRecording> play)
+            public Scenario(string name, IWorld world, Action<MobPoseStand, HumanoidPoseRecording> play)
             {
                 Name = name;
                 World = world;
@@ -218,7 +219,7 @@ namespace _Project.Code.Tests.Creatures
 
             public IWorld World { get; }
 
-            public Action<GoblinPoseStand, HumanoidPoseRecording> Play { get; }
+            public Action<MobPoseStand, HumanoidPoseRecording> Play { get; }
         }
 
         /// <summary>Выстрел гоблина: замах, выпуск и отход с границами фаз из определения.</summary>
@@ -239,9 +240,9 @@ namespace _Project.Code.Tests.Creatures
 
             public int Ticks => _windup + _active + _recovery;
 
-            public static ShotScript Starting(GoblinPoseStand stand, uint start)
+            public static ShotScript Starting(MobPoseStand stand, uint start)
             {
-                return new ShotScript(start, stand.Combat.Definitions.ActionById(GoblinPoseStand.SHOT_ID));
+                return new ShotScript(start, stand.Combat.Definitions.ActionById(GoblinShotPlay.SHOT_ID));
             }
 
             public CombatActionState StateAt(uint tick)
@@ -264,7 +265,7 @@ namespace _Project.Code.Tests.Creatures
                 return new CombatActionState
                 {
                     ActionId = (ushort)CombatActionId.CreatureAttack,
-                    DefinitionId = GoblinPoseStand.SHOT_ID,
+                    DefinitionId = GoblinShotPlay.SHOT_ID,
                     PhaseIndex = (byte)phase,
                     PhaseStartedAtTick = from,
                     PhaseEndsAtTick = to,

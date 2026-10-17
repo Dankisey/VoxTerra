@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fae6290a7e14fce41bf9bc6ddfd8b9f0, type: 3}
+  m_Name: TrollAnimationSettings
+  m_EditorClassIdentifier: _Project.Client::_Project.Code.Client.Presentation.Characters.CharacterAnimationSettings
+  _legs: {fileID: 11400000, guid: 25d2ea5f9a79ebc4d9d50bce752de014, type: 2}
+  _arms: {fileID: 11400000, guid: 026a77a8887595a40b48918c94ff1318, type: 2}
+  _body: {fileID: 11400000, guid: 823f5c6005096774a91998a493d0efbb, type: 2}
+  _pose: {fileID: 11400000, guid: 705f590d14e04850924674ef53cf0f77, type: 2}
+  _layerOrder: 000000000100000002000000030000000400000005000000060000000700000008000000090000000a00000013000000

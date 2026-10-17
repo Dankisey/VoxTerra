@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dbd70e2d7c011264097c37e4dd67cdbb, type: 3}
+  m_Name: TrollOverheadStrike
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.Combat.Definitions.CombatActionDefinition
+  _id: 10
+  _windupTicks: 60
+  _activeTicks: 3
+  _recoveryTicks: 65
+  _finishTicks: 10
+  _pressRules:
+  - rid: 7081369620390609045
+  _holdRules: []
+  _releaseRules: []
+  _isUsableInWater: 1
+  _tracksTargetInWindup: 1
+  _courseLockTicks: 12
+  _rootedPhases: 1032
+  _phaseHitboxes:
+  - _phase: 3
+    _torso:
+      Center:
+        x: 0
+        y: 1.5
+        z: 0.55
+      Size:
+        x: 2.5
+        y: 2
+        z: 2.8
+    _head:
+      Center:
+        x: 0
+        y: 2.05
+        z: 1.95
+      Size:
+        x: 0.8
+        y: 0.8
+        z: 0.8
+  _instructions:
+  - _trigger:
+      rid: 7081369620390609046
+    _targeting:
+      rid: 7081369620390609047
+    _effects:
+    - rid: 7081369620390609048
+    - rid: 7081369836866240598
+  references:
+    version: 2
+    RefIds:
+    - rid: 7081369620390609045
+      type: {class: StartActionPressRuleData, ns: _Project.Code.Shared.Combat.InputRules, asm: _Project.Shared}
+      data: 
+    - rid: 7081369620390609046
+      type: {class: PhaseDelayActionTriggerData, ns: _Project.Code.Shared.Combat.Triggers, asm: _Project.Shared}
+      data:
+        _phase: 2
+        _delayTicks: 0
+    - rid: 7081369620390609047
+      type: {class: TargetsInVolumeCombatTargetingData, ns: _Project.Code.Shared.Combat.Targeting, asm: _Project.Shared}
+      data:
+        _volume:
+          _type: 3
+          _localPosition: {x: 0, y: 1.25, z: 3}
+          _radius: 0
+          _height: 0
+          _boxSize: {x: 1.5, y: 2.5, z: 5}
+          _halfAngleDegrees: 0
+          _zoneIndex: 0
+          _damageMultiplier: 1
+        _maxTargets: 4
+        _side: 0
+        _includesSelf: 0
+    - rid: 7081369620390609048
+      type: {class: DamageCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _amount: 30
+        _damageType: {fileID: 11400000, guid: 06e21a97f22a86e45ad758d4205d032d, type: 2}
+        _isIndirect: 0
+    - rid: 7081369836866240598
+      type: {class: KnockbackCombatEffectData, ns: _Project.Code.Shared.Combat.Effects, asm: _Project.Shared}
+      data:
+        _force: 12
+        _direction: 0
+        _liftShare: 0.25

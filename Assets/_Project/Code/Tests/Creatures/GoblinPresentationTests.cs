@@ -192,7 +192,7 @@ namespace _Project.Code.Tests.Creatures
 
         private BowSample Sample(CombatActionPhase phase, uint tick, out CombatActionPhase bowPhase)
         {
-            bowPhase = MobHumanoidPose.ActionInputOf(State(phase), BOW_WEAPON_ID).VisiblePhase;
+            bowPhase = MobHumanoidPose.ActionInputOf(State(phase), BOW_WEAPON_ID, isBow: true).VisiblePhase;
             bool hasPose = TrySample(State(phase), tick, 0f, out BowSample sample);
             Assert.That(hasPose, Is.True);
 
@@ -203,7 +203,7 @@ namespace _Project.Code.Tests.Creatures
         private bool TrySample(in CombatActionState state, uint tick, float alpha, out BowSample sample)
         {
             ActionPoseSampler sampler = new ActionPoseSampler(_combat, _presentation, _animation);
-            bool hasMoment = sampler.TryGetBowMoment(MobHumanoidPose.ActionInputOf(state, BOW_WEAPON_ID), tick, alpha, out PoseTrackMoment moment, out float _);
+            bool hasMoment = sampler.TryGetBowMoment(MobHumanoidPose.ActionInputOf(state, BOW_WEAPON_ID, isBow: true), tick, alpha, out PoseTrackMoment moment, out float _);
             sample = default(BowSample);
 
             if (hasMoment == false)

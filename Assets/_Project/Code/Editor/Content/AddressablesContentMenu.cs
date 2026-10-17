@@ -44,7 +44,6 @@ namespace _Project.Code.Editor.Content
             { "_outlineMaterial", "Art/Materials/Outline.mat" },
             { "_characterAnimation", "Settings/Characters/CharacterAnimationSettings.asset" },
             { "_cameraSettings", "Settings/Camera/CameraSettings.asset" },
-            { "_creatureDebugSettings", "Settings/Creatures/CreatureDebugSettings.asset" },
             { "_mobSettings", "Settings/Mobs/MobSettings.asset" },
             { "_mobVisualCatalog", "Settings/Mobs/MobVisualCatalog.asset" },
             { "_pathSearchSettings", "Settings/Mobs/PathSearchSettings.asset" },

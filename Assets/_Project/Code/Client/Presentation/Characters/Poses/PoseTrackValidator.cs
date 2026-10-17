@@ -98,7 +98,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         {
             foreach (PosePointCycle cycle in motion.PointCycles)
             {
-                bool valid = cycle != null && IsClockValid(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset)
+                bool valid = cycle != null && IsClockValid(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset, cycle.PulseShare)
                     && Enum.IsDefined(typeof(PoseCycleWeight), cycle.Weight)
                     && math.all(math.isfinite((float3)cycle.PositiveAmplitude)) && math.all(math.isfinite((float3)cycle.NegativeAmplitude));
 
@@ -108,7 +108,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
 
             foreach (PoseAngleCycle cycle in motion.AngleCycles)
             {
-                bool valid = cycle != null && IsClockValid(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset)
+                bool valid = cycle != null && IsClockValid(cycle.Clock, cycle.Wave, cycle.Frequency, cycle.Offset, cycle.PulseShare)
                     && Enum.IsDefined(typeof(PoseAngleChannel), cycle.Channel)
                     && math.isfinite(cycle.PositiveAmplitude) && math.isfinite(cycle.NegativeAmplitude);
 
@@ -149,10 +149,13 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
                 problems.Add(where + " has an invalid progress source or range");
         }
 
-        private static bool IsClockValid(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset)
+        private static bool IsClockValid(PoseCycleClock clock, PoseCycleWave wave, float frequency, float offset, float pulseShare)
         {
+            bool isPulseValid = wave != PoseCycleWave.Pulse
+                || (math.isfinite(pulseShare) && pulseShare >= PoseTrackSampler.MIN_PULSE_SHARE && pulseShare <= 1f);
+
             return Enum.IsDefined(typeof(PoseCycleClock), clock) && Enum.IsDefined(typeof(PoseCycleWave), wave)
-                && math.isfinite(frequency) && frequency >= 0f && math.isfinite(offset);
+                && math.isfinite(frequency) && frequency >= 0f && math.isfinite(offset) && isPulseValid;
         }
 
         private static bool IsSpaceAllowed(PosePart part, PoseSpace space)

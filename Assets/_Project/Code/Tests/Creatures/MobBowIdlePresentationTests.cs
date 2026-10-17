@@ -37,7 +37,7 @@ namespace _Project.Code.Tests.Creatures
         private GameObjectFactory _objects;
         private CreatureBody _body;
         private MobHumanoidPose _pose;
-        private MobBowVisual _bow;
+        private MobWeaponVisual _bow;
         private CreatureSpecies _species;
         private CombatCatalog _combat;
         private ActionPresentationCatalog _presentation;
@@ -51,7 +51,7 @@ namespace _Project.Code.Tests.Creatures
         {
             CreatureSpecies species = AssetDatabase.LoadAssetAtPath<CreatureSpecies>(SPECIES_PATH);
             _species = species;
-            MobBowVisual bow = AssetDatabase.LoadAssetAtPath<MobBowVisual>(BOW_PATH);
+            MobWeaponVisual bow = AssetDatabase.LoadAssetAtPath<MobWeaponVisual>(BOW_PATH);
             CombatCatalog combat = AssetDatabase.LoadAssetAtPath<CombatCatalog>(COMBAT_PATH);
             ActionPresentationCatalog presentation = AssetDatabase.LoadAssetAtPath<ActionPresentationCatalog>(PRESENTATION_PATH);
             Material material = AssetDatabase.LoadAssetAtPath<Material>(MATERIAL_PATH);

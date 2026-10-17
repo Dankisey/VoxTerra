@@ -17,6 +17,7 @@ MonoBehaviour:
   _dodgeFootTrail: 0.237
   _dodgePoseTimeConstant: 0.04
   _strikeReleaseTicks: 1
+  _strikeCancelTicks: 9
   _aimStanceDegrees: 90
   _aimStanceTimeConstant: 0.12
   _bowPitchTimeConstant: 0.06

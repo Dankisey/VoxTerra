@@ -1,5 +1,6 @@
 using System;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Combat.Targeting;
 
 namespace _Project.Code.Shared.Combat.Content
 {
@@ -82,6 +83,14 @@ namespace _Project.Code.Shared.Combat.Content
             AddFloat(shape.HalfAngleDegrees);
             AddByte(shape.ZoneIndex);
             AddFloat(shape.DamageMultiplier);
+
+            // Размер пишется только у коробки: хэш прежних форм от него не меняется.
+            if (shape.Type == CombatHitShapeType.YawBox)
+            {
+                AddFloat(shape.BoxSize.x);
+                AddFloat(shape.BoxSize.y);
+                AddFloat(shape.BoxSize.z);
+            }
         }
     }
 }

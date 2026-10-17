@@ -20,6 +20,9 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
         public abstract void WriteFields(CombatContentHashWriter writer, CombatTargetingData targeting);
         public abstract void Resolve(CombatTargetingData targeting, in ActionFiring firing, CombatTargetingContext context, List<GameEntity> candidates, ref AbilityTargetBuffer targets);
         public abstract bool TryGetStrikeVolume(CombatTargetingData targeting, out CombatHitShapeDefinition volume);
+
+        /// <summary>Объём, в котором выбор ищет цели, — у удара и у «целей в объёме»; отладка рисует его как есть.</summary>
+        public abstract bool TryGetTargetVolume(CombatTargetingData targeting, out CombatHitShapeDefinition volume);
         public abstract bool TryGetAimReach(CombatTargetingData targeting, out float reach);
     }
 
@@ -57,6 +60,11 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
             return TryGetAimReach((T)targeting, out reach);
         }
 
+        public sealed override bool TryGetTargetVolume(CombatTargetingData targeting, out CombatHitShapeDefinition volume)
+        {
+            return TryGetTargetVolume((T)targeting, out volume);
+        }
+
         protected abstract void Validate(T targeting, string owner, List<string> errors);
         protected abstract void WriteFields(CombatContentHashWriter writer, T targeting);
         protected abstract void Resolve(T targeting, in ActionFiring firing, CombatTargetingContext context, List<GameEntity> candidates, ref AbilityTargetBuffer targets);
@@ -70,6 +78,12 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
             volume = null;
 
             return false;
+        }
+
+        /// <remarks>По умолчанию — объём удара: он и есть объём поиска целей.</remarks>
+        protected virtual bool TryGetTargetVolume(T targeting, out CombatHitShapeDefinition volume)
+        {
+            return TryGetStrikeVolume(targeting, out volume);
         }
 
         protected virtual bool TryGetAimReach(T targeting, out float reach)

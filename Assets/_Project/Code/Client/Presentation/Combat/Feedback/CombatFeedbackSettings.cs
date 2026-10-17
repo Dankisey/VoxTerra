@@ -23,6 +23,12 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         [Tooltip("How far a damage number floats up over its life, in meters.")]
         [Min(0f)] [SerializeField] private float _damageNumberRise = 0.45f;
 
+        [Tooltip("Colour of an ordinary damage number.")]
+        [SerializeField] private Color _damageNumberColor = new Color(1f, 0.72f, 0.08f, 1f);
+
+        [Tooltip("Colour of a damage number from a hit to a weak spot, like the head of a large creature.")]
+        [SerializeField] private Color _weakSpotNumberColor = new Color(0.95f, 0.12f, 0.08f, 1f);
+
         [Tooltip("How long the body of the victim reacts to a hit, in seconds.")]
         [Min(0.001f)] [SerializeField] private float _reactionSeconds = 0.3f;
 
@@ -60,6 +66,8 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         public float CameraKickSeconds => _cameraKickSeconds;
         public float DamageNumberLifetimeSeconds => _damageNumberLifetimeSeconds;
         public float DamageNumberRise => _damageNumberRise;
+        public Color DamageNumberColor => _damageNumberColor;
+        public Color WeakSpotNumberColor => _weakSpotNumberColor;
         public float ReactionSeconds => _reactionSeconds;
         public float ReactionLeanDegrees => _reactionLeanDegrees;
         public float FlashPeak => _flashPeak;

@@ -11,6 +11,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         [SerializeField] private PoseCycleWave _wave;
         [SerializeField, Min(0f)] private float _frequency = 1f;
         [SerializeField] private float _offset;
+        [SerializeField, Range(PoseTrackSampler.MIN_PULSE_SHARE, 1f)] private float _pulseShare = 1f;
         [SerializeField] private Vector3 _positiveAmplitude;
         [SerializeField] private Vector3 _negativeAmplitude;
         [SerializeField] private bool _inWorldAxes;
@@ -20,6 +21,7 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PoseCycleWave Wave => _wave;
         public float Frequency => _frequency;
         public float Offset => _offset;
+        public float PulseShare => _pulseShare;
         public Vector3 PositiveAmplitude => _positiveAmplitude;
         public Vector3 NegativeAmplitude => _negativeAmplitude;
         public bool InWorldAxes => _inWorldAxes;
@@ -61,6 +63,15 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         public PosePointCycle WithOffset(float offset)
         {
             _offset = offset;
+
+            return this;
+        }
+
+        /// <summary>Волна — импульс: синусоида на <paramref name="share"/> периода, дальше ноль до следующего.</summary>
+        public PosePointCycle WithPulse(float share)
+        {
+            _wave = PoseCycleWave.Pulse;
+            _pulseShare = share;
 
             return this;
         }

@@ -16,6 +16,12 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         [Tooltip("Whether the second hand joins the grip on this strike. The first two katana strikes are one handed; only the third is not.")]
         [SerializeField] private bool _isTwoHandedGrip;
 
+        [Tooltip("How long the second hand takes to reach the grip, in seconds. Zero puts it there at once. A long arm crossing a wide body needs the time, or the hand jumps.")]
+        [SerializeField, Min(0f)] private float _gripReachSeconds;
+
+        [Tooltip("How far the second hand swings out from the straight way to the grip at its middle, in meters at the natural character size, along the body: x to the right, y up, z forward. Keeps the hand out of a wide body.")]
+        [SerializeField] private Vector3 _gripReachArc;
+
         [Tooltip("Whether this strike puts the weapon back into its sheath while it holds the final pose. True for the last strike of a combo, so the combo ends where it began.")]
         [SerializeField] private bool _sheathesOnFinish;
 
@@ -24,6 +30,8 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
         public override bool HasMotion => _track != null;
         public bool DrawsFromSheath => _drawsFromSheath;
         public bool IsTwoHandedGrip => _isTwoHandedGrip;
+        public float GripReachSeconds => _gripReachSeconds;
+        public Vector3 GripReachArc => _gripReachArc;
         public bool SheathesOnFinish => _sheathesOnFinish;
 
         public static StrikeAnimation Create(PoseTrack track)
@@ -32,6 +40,21 @@ namespace _Project.Code.Client.Presentation.Combat.Actions
             animation._track = track;
 
             return animation;
+        }
+
+        public StrikeAnimation WithIsTwoHandedGrip(bool isTwoHanded = true)
+        {
+            _isTwoHandedGrip = isTwoHanded;
+
+            return this;
+        }
+
+        public StrikeAnimation WithGripReach(float seconds, Vector3 arc)
+        {
+            _gripReachSeconds = seconds;
+            _gripReachArc = arc;
+
+            return this;
         }
     }
 }

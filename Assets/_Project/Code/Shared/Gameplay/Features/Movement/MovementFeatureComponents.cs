@@ -41,6 +41,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement
         public float Value;
     }
 
+    /// <summary>Самая быстрая скорость поворота корпуса моба, радианы в секунду.</summary>
+    /// <remarks>Нет компонента — корпус доворачивается без предела; у тяжёлого вида задаётся видом при появлении.</remarks>
+    [Game]
+    public sealed class TurnSpeedLimitComponent : IComponent
+    {
+        public float Value;
+    }
+
     /// <remarks>При запрете движения подъём выключен; цель остаётся для возврата после прерывания.</remarks>
     [Game]
     public sealed class FlightComponent : IComponent

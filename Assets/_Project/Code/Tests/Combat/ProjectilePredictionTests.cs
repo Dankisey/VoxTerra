@@ -158,7 +158,7 @@ namespace _Project.Code.Tests.Combat
         private Systems AbilityProjectileSystems()
         {
             Systems systems = new Systems();
-            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             systems.Add(new FireActionInstructionsSystem(_contexts, _world, _catalog));
             systems.Add(new SpawnRequestedProjectilesSystem(_contexts, _world, _catalog, null));
             systems.Add(new CleanupProjectileSpawnRequestsSystem(_contexts));

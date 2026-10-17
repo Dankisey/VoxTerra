@@ -66,9 +66,12 @@ namespace _Project.Code.Shared.Navigation
             Route.Clear();
             Corridor.Clear();
             ChunkBlockReader blocks = cells.Blocks;
-            PathAgent agent = cells.Agent;
-            startFeet = PathStepRules.SurfacePointFor(blocks, agent, startFeet);
-            goalFeet = PathStepRules.SurfacePointFor(blocks, agent, goalFeet);
+
+            // Граф размечен для плавающего эталона: на дне под водой он стоит в отдельной области без переходов,
+            // а держится на поверхности той же колонки. Бредущее по дну тело сверяется с графом по ней же.
+            PathAgent regionBody = PathGraphLimits.RegionBody();
+            startFeet = PathStepRules.SurfacePointFor(blocks, regionBody, startFeet);
+            goalFeet = PathStepRules.SurfacePointFor(blocks, regionBody, goalFeet);
             end = goalFeet;
             corridorLength = 0f;
             visitedRegions = 0;

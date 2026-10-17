@@ -9,11 +9,13 @@ using _Project.Code.Shared.Combat.Definitions;
 namespace _Project.Code.Editor.Poses.Plays
 {
     /// <summary>Выстрел гоблина: его атака существа с замахом, активной фазой и отходом по тикам из каталога.</summary>
-    public sealed class GoblinShotPlay : GoblinTrackPlay
+    public sealed class GoblinShotPlay : MobTrackPlay
     {
+        public const ushort SHOT_ID = 302;
+
         private readonly ushort _definitionId;
 
-        public GoblinShotPlay(string label, CombatCatalog combat, ushort definitionId) : base(label)
+        public GoblinShotPlay(string label, CombatCatalog combat, ushort definitionId) : base(label, MobStandBody.Goblin)
         {
             HasWeaponPose = true;
             _definitionId = definitionId;
@@ -32,12 +34,12 @@ namespace _Project.Code.Editor.Poses.Plays
         public override int TrackPhaseOf(CombatActionPhase phase)
         {
             CombatActionState action = new CombatActionState { PhaseIndex = (byte)phase };
-            CombatActionPhase shown = MobHumanoidPose.ActionInputOf(action, 0).VisiblePhase;
+            CombatActionPhase shown = MobHumanoidPose.ActionInputOf(action, 0, isBow: true).VisiblePhase;
 
             return ActionMotionFinder.BowTrackPhaseOf(shown);
         }
 
-        protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref GoblinPoseFrame frame)
+        protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref MobStandFrame frame)
         {
             frame.Action = new CombatActionState
             {

@@ -63,7 +63,7 @@ namespace _Project.Code.Shared.Combat.Targeting
             HalfSize = halfSize;
         }
 
-        /// <remarks>Только форма цели: удары и объёмы остаются шаром, капсулой и сектором.</remarks>
+        /// <remarks>Форма зоны цели и коробка удара: полоса тяжёлого удара перед телом.</remarks>
         public static CombatHitShape YawBox(float3 center, float yaw, float3 halfSize, byte zoneIndex, float damageMultiplier)
         {
             return new CombatHitShape(center, yaw, halfSize, zoneIndex, damageMultiplier);
@@ -84,6 +84,19 @@ namespace _Project.Code.Shared.Combat.Targeting
                 zoneIndex,
                 damageMultiplier
             );
+        }
+
+        /// <summary>Та же фигура, шире на запас по горизонтали: дальше вперёд и в стороны.</summary>
+        /// <remarks>
+        /// Высота прежняя: цель под уступом, до которой удар не опустится, не должна казаться досягаемой.
+        /// Шар растёт во все стороны — разделить его по осям нельзя.
+        /// </remarks>
+        public CombatHitShape GrownSideways(float margin)
+        {
+            if (Type == CombatHitShapeType.YawBox)
+                return YawBox(Position, Yaw, HalfSize + new float3(margin, 0f, margin), ZoneIndex, DamageMultiplier);
+
+            return new CombatHitShape(Type, Position, Yaw, Radius + margin, Height, HalfAngleRadians, ZoneIndex, DamageMultiplier);
         }
     }
 
@@ -277,6 +290,9 @@ namespace _Project.Code.Shared.Combat.Targeting
                 case CombatHitShapeType.YawSector:
                     return SectorIntersects(attack, target);
 
+                case CombatHitShapeType.YawBox:
+                    return BoxIntersects(attack, target);
+
                 default:
                     return false;
             }
@@ -345,6 +361,55 @@ namespace _Project.Code.Shared.Combat.Targeting
             float angularPadding = math.asin(math.saturate(targetRadius / distance));
 
             return delta <= math.max(0f, sector.HalfAngleRadians) + angularPadding;
+        }
+
+        /// <remarks>Обе коробки повёрнуты только вокруг вертикали: перекрытие высоты и разделяющие оси прямоугольников.</remarks>
+        private static bool BoxIntersects(CombatHitShape box, CombatHitShape target)
+        {
+            bool overlapsHeight = BottomOf(target) <= TopOf(box) && BottomOf(box) <= TopOf(target);
+
+            if (overlapsHeight == false)
+                return false;
+
+            if (target.Type == CombatHitShapeType.YawBox)
+                return RectanglesOverlap(box, target);
+
+            float2 local = ToBoxAxes(CenterOf(target), box).xz;
+            float2 closest = math.clamp(local, -box.HalfSize.xz, box.HalfSize.xz);
+            float radius = HorizontalRadiusOf(target);
+
+            return math.lengthsq(local - closest) <= radius * radius;
+        }
+
+        private static bool RectanglesOverlap(CombatHitShape first, CombatHitShape second)
+        {
+            float2 offset = second.Position.xz - first.Position.xz;
+            float2 firstRight = new float2(math.cos(first.Yaw), -math.sin(first.Yaw));
+            float2 firstForward = new float2(math.sin(first.Yaw), math.cos(first.Yaw));
+            float2 secondRight = new float2(math.cos(second.Yaw), -math.sin(second.Yaw));
+            float2 secondForward = new float2(math.sin(second.Yaw), math.cos(second.Yaw));
+
+            return IsOverlapAlong(firstRight, offset, first, firstRight, firstForward, second, secondRight, secondForward)
+                && IsOverlapAlong(firstForward, offset, first, firstRight, firstForward, second, secondRight, secondForward)
+                && IsOverlapAlong(secondRight, offset, first, firstRight, firstForward, second, secondRight, secondForward)
+                && IsOverlapAlong(secondForward, offset, first, firstRight, firstForward, second, secondRight, secondForward);
+        }
+
+        private static bool IsOverlapAlong(
+            float2 axis,
+            float2 offset,
+            CombatHitShape first,
+            float2 firstRight,
+            float2 firstForward,
+            CombatHitShape second,
+            float2 secondRight,
+            float2 secondForward
+        )
+        {
+            float firstReach = first.HalfSize.x * math.abs(math.dot(firstRight, axis)) + first.HalfSize.z * math.abs(math.dot(firstForward, axis));
+            float secondReach = second.HalfSize.x * math.abs(math.dot(secondRight, axis)) + second.HalfSize.z * math.abs(math.dot(secondForward, axis));
+
+            return math.abs(math.dot(offset, axis)) <= firstReach + secondReach;
         }
 
         private static bool SphereTouchesBox(CombatHitShape sphere, CombatHitShape box)

@@ -216,3 +216,7 @@ Default сериализуемого mutable-класса всегда созд�
 Проверку bundles выполняй вне Play; в `finally` вызывай `Unload(true)` только для bundles, загруженных этой проверкой, включая зависимости. Для уже оставшихся копий после выхода из Play и сохранения изменений вызови `EditorUtility.UnloadUnusedAssetsImmediate()`, затем снимай новый baseline и повторяй Play. Массовое удаление ScriptableObject и `UnloadAllAssetBundles` для этой диагностики не нужны.
 
 Проверка: прежние старты дали 28 и 20 предупреждений. После очистки, повторного чтения bundles с `Unload(true)` и нового Play — errors 0 / warnings 0, compilationFailed false (Console seq 668→669).
+
+## После сборки сервера игра в редакторе не стартует
+
+2026-10-17: Play mode грузил сцену без ошибок, но H/J ничего не делали — в контейнере сцены не было клиентских привязок. `BuildPipeline.BuildPlayer` с подцелью Server оставляет редактор на `standaloneBuildSubtarget = Server`, а с ним действует `UNITY_SERVER`, и `GameplayInstaller` пропускает `ClientGameplayInstaller`. Исправление: `PlayerBuild` возвращает прежнюю подцель в `finally` и запрашивает пересборку скриптов. Проверка: `EditorUserBuildSettings.standaloneBuildSubtarget` == Player после сборки сервера.

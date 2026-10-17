@@ -1,5 +1,7 @@
 using _Project.Code.Client.Presentation.Combat.Combatants;
+using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Combat.Targeting;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEngine;
@@ -154,6 +156,40 @@ namespace _Project.Code.Tests.Combat
             body.AddBodyHitbox(BodyHitbox.Standing(RADIUS, HEIGHT));
 
             return body;
+        }
+
+        /// <remarks>Коробка удара повёрнута курсом действия: тролль, смотрящий на +X, бьёт полосой вдоль +X.</remarks>
+        [Test]
+        public void StrikeBox_IsDrawnWhereTheServerPlacesIt_TurnedByTheStrikeCourse()
+        {
+            CombatHitShapeDefinition volume = CombatHitShapeDefinition.Box(new Vector3(0f, 1.25f, 3f), new Vector3(1.5f, 2.5f, 5f), 1f);
+            CombatHitShape shape = volume.ToWorld(_feet, math.PI * 0.5f);
+            CombatantShapeLines lines = new CombatantShapeLines();
+
+            lines.AddStrikeVolume(shape, Color.red);
+            Bounds bounds = BoundsOf(lines);
+
+            Assert.That(bounds.center.x, Is.EqualTo(_feet.x + 3f).Within(TOLERANCE));
+            Assert.That(bounds.size.x, Is.EqualTo(5f).Within(TOLERANCE));
+            Assert.That(bounds.size.z, Is.EqualTo(1.5f).Within(TOLERANCE));
+            Assert.That(bounds.min.y, Is.EqualTo(_feet.y).Within(TOLERANCE));
+            Assert.That(lines.Lines[0].Color, Is.EqualTo(Color.red));
+        }
+
+        [Test]
+        public void StrikeSector_SpansItsReachAndHeight()
+        {
+            const float REACH = 2f;
+            const float SECTOR_HEIGHT = 1.5f;
+            CombatHitShape sector = new CombatHitShape(CombatHitShapeType.YawSector, _feet, 0f, REACH, SECTOR_HEIGHT, math.radians(60f), 0, 1f);
+            CombatantShapeLines lines = new CombatantShapeLines();
+
+            lines.AddStrikeVolume(sector, Color.white);
+            Bounds bounds = BoundsOf(lines);
+
+            Assert.That(bounds.max.z, Is.EqualTo(_feet.z + REACH).Within(TOLERANCE), "дуга на всей дальности впереди");
+            Assert.That(bounds.min.z, Is.EqualTo(_feet.z).Within(TOLERANCE), "сектор начинается у бойца");
+            Assert.That(bounds.size.y, Is.EqualTo(SECTOR_HEIGHT).Within(TOLERANCE));
         }
 
         private Bounds BoundsOf(CombatantShapeLines lines)

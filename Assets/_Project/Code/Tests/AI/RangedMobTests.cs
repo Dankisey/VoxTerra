@@ -12,6 +12,7 @@ using _Project.Code.Shared.Combat.Triggers;
 using _Project.Code.Shared.EntitasCore;
 using _Project.Code.Shared.Gameplay.Features.CombatAction;
 using _Project.Code.Shared.Gameplay.Features.CombatAction.Systems;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Shared.Gameplay.Features.Projectile;
 using _Project.Code.Shared.Gameplay.Features.Projectile.Systems;
 using _Project.Code.Shared.World;
@@ -753,7 +754,8 @@ namespace _Project.Code.Tests.AI
                 SeesTarget = true,
                 CanStartAttack = true,
                 HasAttackPermission = true
-            };
+            }
+                .WithReadyAttack(MAXIMUM_DISTANCE);
         }
 
         private static MobDecision Decide(in MobSituation situation)

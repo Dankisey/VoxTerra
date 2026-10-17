@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.AI
@@ -28,6 +30,9 @@ namespace _Project.Code.Shared.AI
         /// <summary>Где враг: сейчас, если виден или ещё чуется, иначе — где видели последний раз.</summary>
         public float3 TargetPosition;
 
+        /// <summary>Сдвиг взгляда от врага в замахе удара: упреждение строки атаки — туда, где враг будет к удару. Ноль — на врага.</summary>
+        public float3 StrikeLead;
+
         public uint TargetNetworkId;
 
         /// <summary>Доходит ли до врага последний путь, найденный к нему.</summary>
@@ -35,8 +40,17 @@ namespace _Project.Code.Shared.AI
 
         public uint StateEnteredAtTick;
 
-        /// <summary>Может ли начать атаку прямо сейчас: жив, не прерван, действие свободно.</summary>
+        /// <summary>Может ли начать атаку прямо сейчас: жив, не прерван, действие свободно и хоть одна строка таблицы готова (<see cref="ReadyAttacks"/>).</summary>
         public bool CanStartAttack;
+
+        /// <summary>Таблица атак вида; читать вместе с <see cref="ReadyAttacks"/>.</summary>
+        public IReadOnlyList<MobAttackOption> Attacks;
+
+        /// <summary>Строки таблицы, которые можно начать прямо сейчас — не на откате и, если строка проверяет досягаемость, с врагом в объёме удара: бит на строку.</summary>
+        public uint ReadyAttacks;
+
+        /// <summary>Самая дальняя дистанция начала атаки по таблице, метры.</summary>
+        public float AttackReach;
 
         /// <summary>Начатый выстрел ещё натягивается: до выпуска можно стоять или отходить спиной.</summary>
         public bool IsDrawingShot;

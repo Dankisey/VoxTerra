@@ -13,9 +13,6 @@ namespace _Project.Code.Shared.AI
         /// <summary>Статус, который кирпич накладывает: его обязан знать боевой каталог. Нет — <c>null</c>.</summary>
         public virtual StatusDefinition UsedStatus => null;
 
-        /// <summary>Дальность атаки кирпича для совместимости состава стаи; ноль у небоевых действий.</summary>
-        public virtual float AttackReach => 0f;
-
         /// <summary>Один раз при входе в состояние, до первого <see cref="Act"/>.</summary>
         public virtual void Enter(in MobSituation situation, ref MobDecision decision)
         {

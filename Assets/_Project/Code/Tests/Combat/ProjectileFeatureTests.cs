@@ -128,7 +128,7 @@ namespace _Project.Code.Tests.Combat
         public void SpawnRelease_FastForwardMatchesSteppingFromTheClaimedTick_WhenSimulationTickDiffers()
         {
             Systems systems = new Systems();
-            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             systems.Add(new LaunchChargedShotsSystem(_contexts, new TestWorld(), _catalog, null));
             systems.Initialize();
 
@@ -662,7 +662,7 @@ namespace _Project.Code.Tests.Combat
         private Systems BowReleaseSystems(CombatCatalog catalog, IWorld world, ICombatHistory history)
         {
             Systems systems = new Systems();
-            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts));
+            systems.Add(new ResolveCharacterCapabilitiesSystem(_contexts, _catalog));
             systems.Add(new LaunchChargedShotsSystem(_contexts, world, catalog, history));
             systems.Add(new ExpireRestingProjectilesSystem(_contexts, catalog));
             systems.Initialize();

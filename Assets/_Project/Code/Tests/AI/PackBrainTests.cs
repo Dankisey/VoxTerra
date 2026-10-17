@@ -241,7 +241,7 @@ namespace _Project.Code.Tests.AI
         public void AttackBrick_VisibleEnemyNeedsPermissionEvenWithoutQueueTransitions()
         {
             MobSituation situation = Hunting();
-            AttackActivityData activity = AttackActivityData.Create(1.8f, 1.2f);
+            AttackActivityData activity = AttackActivityData.Create(1.2f);
             MobDecision denied = new MobDecision();
             activity.Act(situation, ref denied);
             situation.HasAttackPermission = true;
@@ -273,7 +273,8 @@ namespace _Project.Code.Tests.AI
                 TargetPosition = new float3(0f, 0f, 1f),
                 CanStartAttack = true,
                 AttackWaitDistance = WAIT_DISTANCE
-            };
+            }
+                .WithReadyAttack(MobAttackOption.DEFAULT_MAX_DISTANCE);
         }
     }
 
@@ -489,7 +490,7 @@ namespace _Project.Code.Tests.AI
         {
             GameEntity mob = ReadyToAttack();
             mob.AddPackAttackPermission(OTHER_TARGET_ID, TICK, false);
-            mob.AddMobAttackSelfRequest(0f);
+            mob.AddMobAttackSelfRequest(0f, 0);
 
             _start.Execute();
 

@@ -1,0 +1,303 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac47a69e6e9b84e42b8cd38bb08d3859, type: 3}
+  m_Name: TrollBehaviour
+  m_EditorClassIdentifier: _Project.Shared::_Project.Code.Shared.AI.MobBehaviourDefinition
+  _sightDistance: 16
+  _sightAngleDegrees: 120
+  _chaseDistance: 96
+  _forgetTargetAfterTicks: 300
+  _trackLostTargetTicks: 90
+  _states:
+  - _name: Idle
+    _key: Idle
+    _decisionPeriodTicks: 10
+    _activity:
+      rid: 7081369836866240599
+    _transitions:
+    - _condition:
+        rid: 7081369836866240600
+      _targetStateKey: Chase
+    - _condition:
+        rid: 7081369836866240601
+      _targetStateKey: Wander
+  - _name: Wander
+    _key: Wander
+    _decisionPeriodTicks: 10
+    _activity:
+      rid: 7081369836866240602
+    _transitions:
+    - _condition:
+        rid: 7081369836866240603
+      _targetStateKey: Chase
+    - _condition:
+        rid: 7081369836866240604
+      _targetStateKey: Idle
+    - _condition:
+        rid: 7081369836866240605
+      _targetStateKey: Idle
+  - _name: Chase
+    _key: Chase
+    _decisionPeriodTicks: 3
+    _activity:
+      rid: 7081369836866240606
+    _transitions:
+    - _condition:
+        rid: 7081369836866240607
+      _targetStateKey: Return Home
+    - _condition:
+        rid: 7081369836866240608
+      _targetStateKey: Idle
+    - _condition:
+        rid: 7081369836866240609
+      _targetStateKey: Wait For Attack
+    - _condition:
+        rid: 7081369836866240610
+      _targetStateKey: Attack
+    - _condition:
+        rid: 7081369836866240611
+      _targetStateKey: Look For A Way
+  - _name: Attack
+    _key: Attack
+    _decisionPeriodTicks: 1
+    _activity:
+      rid: 7081369836866240612
+    _transitions:
+    - _condition:
+        rid: 7081369836866240613
+      _targetStateKey: Return Home
+    - _condition:
+        rid: 7081369836866240614
+      _targetStateKey: Idle
+    - _condition:
+        rid: 7081369836866240615
+      _targetStateKey: Wait For Attack
+    - _condition:
+        rid: 7081369836866240616
+      _targetStateKey: Chase
+  - _name: Look For A Way
+    _key: Look For A Way
+    _decisionPeriodTicks: 10
+    _activity:
+      rid: 7081369836866240617
+    _transitions:
+    - _condition:
+        rid: 7081369836866240618
+      _targetStateKey: Return Home
+    - _condition:
+        rid: 7081369836866240619
+      _targetStateKey: Idle
+    - _condition:
+        rid: 7081369836866240620
+      _targetStateKey: Wait For Attack
+    - _condition:
+        rid: 7081369836866240621
+      _targetStateKey: Attack
+    - _condition:
+        rid: 7081369836866240622
+      _targetStateKey: Chase
+    - _condition:
+        rid: 7081369836866240623
+      _targetStateKey: Give Up
+  - _name: Give Up
+    _key: Give Up
+    _decisionPeriodTicks: 10
+    _activity:
+      rid: 7081369836866240624
+    _transitions:
+    - _condition:
+        rid: 7081369836866240625
+      _targetStateKey: Idle
+  - _name: Return Home
+    _key: Return Home
+    _decisionPeriodTicks: 10
+    _activity:
+      rid: 7081369836866240626
+    _transitions:
+    - _condition:
+        rid: 7081369836866240627
+      _targetStateKey: Idle
+  - _name: Wait For Attack
+    _key: Wait For Attack
+    _decisionPeriodTicks: 3
+    _activity:
+      rid: 7081369836866240628
+    _transitions:
+    - _condition:
+        rid: 7081369836866240629
+      _targetStateKey: Return Home
+    - _condition:
+        rid: 7081369836866240630
+      _targetStateKey: Idle
+    - _condition:
+        rid: 7081369836866240631
+      _targetStateKey: Chase
+  references:
+    version: 2
+    RefIds:
+    - rid: 7081369836866240599
+      type: {class: IdleActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data: 
+    - rid: 7081369836866240600
+      type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+    - rid: 7081369836866240601
+      type: {class: TimeInStateConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _minTicks: 60
+        _maxTicks: 150
+    - rid: 7081369836866240602
+      type: {class: WanderActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _radius: 8
+        _speedShare: 0.4
+        _stopDistance: 0.5
+    - rid: 7081369836866240603
+      type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+    - rid: 7081369836866240604
+      type: {class: ArrivedConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+    - rid: 7081369836866240605
+      type: {class: TimeInStateConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _minTicks: 300
+        _maxTicks: 300
+    - rid: 7081369836866240606
+      type: {class: ChaseActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _speedShare: 1
+        _stopDistance: 3.5
+        _flyingStopDistance: 0.3
+    - rid: 7081369836866240607
+      type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _distance: 128
+    - rid: 7081369836866240608
+      type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+    - rid: 7081369836866240609
+      type: {class: HasAttackPermissionConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+    - rid: 7081369836866240610
+      type: {class: TargetWithinConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _distance: 4.5
+    - rid: 7081369836866240611
+      type: {class: TargetOutOfReachConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _onlyWhenUnseen: 0
+    - rid: 7081369836866240612
+      type: {class: AttackActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _stopDistance: 3.5
+    - rid: 7081369836866240613
+      type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _distance: 128
+    - rid: 7081369836866240614
+      type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+    - rid: 7081369836866240615
+      type: {class: HasAttackPermissionConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+    - rid: 7081369836866240616
+      type: {class: TargetWithinConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+        _distance: 6.5
+    - rid: 7081369836866240617
+      type: {class: FindWayActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _stepTicks: 75
+        _radius: 5
+        _speedShare: 0.6
+        _stopDistance: 1
+    - rid: 7081369836866240618
+      type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _distance: 128
+    - rid: 7081369836866240619
+      type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+    - rid: 7081369836866240620
+      type: {class: HasAttackPermissionConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+    - rid: 7081369836866240621
+      type: {class: TargetWithinConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _distance: 4.5
+    - rid: 7081369836866240622
+      type: {class: TargetInReachConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+    - rid: 7081369836866240623
+      type: {class: TimeInStateConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _minTicks: 600
+        _maxTicks: 600
+    - rid: 7081369836866240624
+      type: {class: GiveUpActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _ignoreTicks: 150
+    - rid: 7081369836866240625
+      type: {class: TimeInStateConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _minTicks: 30
+        _maxTicks: 30
+    - rid: 7081369836866240626
+      type: {class: ReturnHomeActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _speedShare: 1
+        _stopDistance: 0.5
+        _shield: {fileID: 11400000, guid: ac884522ede858642a528556e2d383c5, type: 2}
+    - rid: 7081369836866240627
+      type: {class: ArrivedConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+    - rid: 7081369836866240628
+      type: {class: WaitForAttackActivityData, ns: _Project.Code.Shared.AI.Activities, asm: _Project.Shared}
+      data:
+        _distanceMargin: 0.5
+        _flyingWaitHeight: 1.5
+    - rid: 7081369836866240629
+      type: {class: FarFromHomeConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0
+        _distance: 128
+    - rid: 7081369836866240630
+      type: {class: HasTargetConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 1
+    - rid: 7081369836866240631
+      type: {class: HasAttackPermissionConditionData, ns: _Project.Code.Shared.AI.Conditions, asm: _Project.Shared}
+      data:
+        _isInverted: 0

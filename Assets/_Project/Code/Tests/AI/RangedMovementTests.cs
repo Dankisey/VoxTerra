@@ -71,7 +71,7 @@ namespace _Project.Code.Tests.AI
             _goblin = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(GOBLIN_PATH);
             Assert.That(_catalog, Is.Not.Null, CATALOG_PATH);
             Assert.That(_goblin, Is.Not.Null, GOBLIN_PATH);
-            Assert.That(_catalog.Definitions.ActionById(_goblin.Attack.Id), Is.SameAs(_goblin.Attack));
+            Assert.That(_catalog.Definitions.ActionById(_goblin.Attacks[0].Action.Id), Is.SameAs(_goblin.Attacks[0].Action));
             _settings = ScriptableObject.CreateInstance<MobSettings>();
             _settings.AddSpeciesForAuthoring(_goblin);
             _searchSettings = ScriptableObject.CreateInstance<PathSearchSettings>();
@@ -103,8 +103,8 @@ namespace _Project.Code.Tests.AI
             CombatActionState started = goblin.combatActionState.Value;
             Assert.That(goblin.hasMobSight, Is.True);
             Assert.That(goblin.mobTarget.NetworkId, Is.EqualTo(player.networkId.Value));
-            uint releaseTick = started.ActionStartedAtTick + (uint)_goblin.Attack.WindupTicks;
-            uint lastActiveTick = releaseTick + (uint)_goblin.Attack.ActiveTicks - 1u;
+            uint releaseTick = started.ActionStartedAtTick + (uint)_goblin.Attacks[0].Action.WindupTicks;
+            uint lastActiveTick = releaseTick + (uint)_goblin.Attacks[0].Action.ActiveTicks - 1u;
             float maximumBackOffSpeed = _goblin.MoveSpeed * BACK_OFF_SPEED_SHARE;
             bool sawBackOff = false;
             IGroup<GameEntity> projectiles = _world.Game.GetGroup(GameMatcher.Projectile);
@@ -144,7 +144,7 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(sawBackOff, Is.True, "моб должен фактически пятиться во время натяжения");
             Assert.That(projectiles.count, Is.EqualTo(1));
-            TrackedProjectileCombatTargetingData targeting = ClearShotFinder.TargetingOf(_goblin.Attack);
+            TrackedProjectileCombatTargetingData targeting = ClearShotFinder.TargetingOf(_goblin.Attacks[0].Action);
             GameEntity arrow = projectiles.GetEntities()[0];
             Assert.That(targeting.Projectile.name, Is.EqualTo("Arrow"));
             Assert.That(arrow.projectile.DefinitionId, Is.EqualTo(targeting.Projectile.Id));
@@ -160,7 +160,7 @@ namespace _Project.Code.Tests.AI
             GameEntity player = CreatePlayer(feet + math.forward() * START_DISTANCE);
             WaitForWindup(goblin);
             CombatActionState started = goblin.combatActionState.Value;
-            uint releaseTick = started.ActionStartedAtTick + (uint)_goblin.Attack.WindupTicks;
+            uint releaseTick = started.ActionStartedAtTick + (uint)_goblin.Attacks[0].Action.WindupTicks;
             uint lastWatchedTick = releaseTick + AFTER_RELEASE_WATCH_TICKS;
             float fastestWhileDrawing = 0f;
             float fastestAfterRelease = 0f;
@@ -226,7 +226,7 @@ namespace _Project.Code.Tests.AI
             GameEntity player = CreatePlayer(feet + math.forward() * START_DISTANCE);
             WaitForWindup(goblin);
             CombatActionState started = goblin.combatActionState.Value;
-            uint releaseTick = started.ActionStartedAtTick + (uint)_goblin.Attack.WindupTicks;
+            uint releaseTick = started.ActionStartedAtTick + (uint)_goblin.Attacks[0].Action.WindupTicks;
             float3 drawingPosition = goblin.position.Value;
             player.ReplacePosition(drawingPosition + math.forward() * FAR_DISTANCE);
             IGroup<GameEntity> projectiles = _world.Game.GetGroup(GameMatcher.Projectile);
@@ -251,7 +251,7 @@ namespace _Project.Code.Tests.AI
 
             Assert.That(projectiles.count, Is.EqualTo(1));
             GameEntity arrow = projectiles.GetEntities()[0];
-            TrackedProjectileCombatTargetingData targeting = ClearShotFinder.TargetingOf(_goblin.Attack);
+            TrackedProjectileCombatTargetingData targeting = ClearShotFinder.TargetingOf(_goblin.Attacks[0].Action);
             Assert.That(arrow.projectile.DefinitionId, Is.EqualTo(targeting.Projectile.Id));
             Assert.That(arrow.projectile.SourceNetworkId, Is.EqualTo(goblin.networkId.Value));
             Assert.That(arrow.projectile.SpawnTick, Is.EqualTo(releaseTick));
@@ -295,7 +295,7 @@ namespace _Project.Code.Tests.AI
             goblin.AddPath(new[] { new PathWaypoint { Feet = feet, Move = PathMove.Walk } }, retreatGoal + new float3(oldGoalOffset, 0f, 0f), false, failure, 1, _tick);
             goblin.isMobArrived = true;
             _world.Game.ReplaceSimulationTick((int)_tick);
-            new ResolveCharacterCapabilitiesSystem(_world.Contexts).Execute();
+            new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog).Execute();
             MobBrain brain = new MobBrain();
             WorldSeed seed = new WorldSeed();
             seed.Assign(WORLD_SEED, default);

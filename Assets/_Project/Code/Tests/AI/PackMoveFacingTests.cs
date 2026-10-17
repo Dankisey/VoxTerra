@@ -81,7 +81,7 @@ namespace _Project.Code.Tests.AI
             _networkIds = new NetworkIdAllocator(_contexts);
             _mobs = new MobEntityFactory(_contexts, _networkIds, _catalog, _settings);
             _packs = new PackEntityFactory(_contexts, _networkIds);
-            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts);
+            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog);
             _move = new ApplyMoveDirectionSystem(_contexts);
             _collision = new MoveWithVoxelCollisionSystem(_contexts, _world, _movementSettings);
             _grounded = new MarkGroundedSystem(_contexts, _world);

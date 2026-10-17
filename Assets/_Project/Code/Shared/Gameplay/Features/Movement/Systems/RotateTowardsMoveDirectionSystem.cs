@@ -44,8 +44,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Movement.Systems
                 direction.y = 0f;
             }
 
-            if (MovementStep.HasMoveDirection(direction))
-                entity.ReplaceRotation(MovementStep.TurnedTowards(entity.rotation.Value, direction, _settings));
+            if (MovementStep.HasMoveDirection(direction) == false)
+                return;
+
+            quaternion turned = MovementStep.TurnedTowards(entity.rotation.Value, direction, _settings);
+
+            if (entity.hasTurnSpeedLimit)
+                turned = MovementStep.TurnedAtMost(entity.rotation.Value, turned, entity.turnSpeedLimit.Value * SimulationTime.TICK_DELTA);
+
+            entity.ReplaceRotation(turned);
         }
     }
 }

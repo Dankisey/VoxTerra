@@ -27,6 +27,9 @@ namespace _Project.Code.Shared.Net.Messages
         public readonly Vector3 Direction;
         public readonly bool CanMatchPrediction;
 
+        /// <summary>Попадание в слабое место: цифра выделяется цветом.</summary>
+        public readonly bool IsAtWeakSpot;
+
         public CombatFeedbackMessage(
             uint sourceNetworkId,
             uint targetNetworkId,
@@ -50,6 +53,18 @@ namespace _Project.Code.Shared.Net.Messages
             Position = position;
             Direction = direction;
             CanMatchPrediction = canMatchPrediction;
+            IsAtWeakSpot = false;
+        }
+
+        private CombatFeedbackMessage(in CombatFeedbackMessage source, bool isAtWeakSpot)
+        {
+            this = source;
+            IsAtWeakSpot = isAtWeakSpot;
+        }
+
+        public CombatFeedbackMessage WithWeakSpot(bool isAtWeakSpot)
+        {
+            return new CombatFeedbackMessage(this, isAtWeakSpot);
         }
     }
 }

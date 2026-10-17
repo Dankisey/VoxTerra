@@ -5,11 +5,11 @@ using _Project.Code.Shared.Combat.Actions;
 namespace _Project.Code.Editor.Poses.Plays
 {
     /// <summary>Гоблина оглушает на земле: он садится, сидит и встаёт.</summary>
-    public sealed class GoblinSeatPlay : GoblinTrackPlay
+    public sealed class GoblinSeatPlay : MobTrackPlay
     {
         private const int STAGGER_TICKS = 60;
 
-        public GoblinSeatPlay(string label) : base(label)
+        public GoblinSeatPlay(string label) : base(label, MobStandBody.Goblin)
         {
             AddPhase(CombatActionPhase.Stagger, STAGGER_TICKS);
         }
@@ -19,7 +19,7 @@ namespace _Project.Code.Editor.Poses.Plays
             return 0;
         }
 
-        protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref GoblinPoseFrame frame)
+        protected override void WritePhase(in PosePhaseMark phase, uint startTick, ref MobStandFrame frame)
         {
             frame.IsStaggered = true;
             frame.Action = new CombatActionState { PhaseIndex = (byte)CombatActionPhase.Stagger };

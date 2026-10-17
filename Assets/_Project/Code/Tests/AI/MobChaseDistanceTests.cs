@@ -81,7 +81,7 @@ namespace _Project.Code.Tests.AI
             _networkIds = new NetworkIdAllocator(_contexts);
             _mobs = new MobEntityFactory(_contexts, _networkIds, _catalog, _settings);
             _packs = new PackEntityFactory(_contexts, _networkIds);
-            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts);
+            _capabilities = new ResolveCharacterCapabilitiesSystem(_contexts, _catalog);
             _sense = new SenseMobTargetsSystem(_contexts, _world, _settings, _brain, _catalog);
             _decide = new DecideMobBehaviourSystem(_contexts, _settings, _brain, new WorldSeed());
             FactionPackGroupRelations relations = new FactionPackGroupRelations();

@@ -111,3 +111,25 @@ MonoBehaviour:
       _isOnBowString: 1
       _guardHandLocalPosition: {x: 0, y: 0, z: 0}
       _offHandRestLocalPosition: {x: 0, y: 0, z: 0}
+  - _weapon: {fileID: 11400000, guid: 4e4926bd7dd8b0947a6aa8d8592cb3eb, type: 2}
+    _name: Troll club
+    _isStowedInGuard: 0
+    _pieces:
+    - _name: Club
+      _mesh: {fileID: -8670151273213183110, guid: 4d4d3a0af7300004ab021c6f95369b15, type: 3}
+      _held:
+        _isVisible: 1
+        _bone: 14
+        _offset: {x: 0, y: 0, z: 0}
+        _rotation: {x: 296.19302, y: 11.537201, z: 341.56506}
+      _holstered:
+        _isVisible: 1
+        _bone: 14
+        _offset: {x: 0, y: 0, z: 0}
+        _rotation: {x: 296.19302, y: 11.537201, z: 341.56506}
+      _visibleInPhases: 2047
+      _offHandGripDistance: 0.3
+      _isPosed: 1
+      _isOnBowString: 0
+      _guardHandLocalPosition: {x: 0.55, y: 1.3, z: 0.55}
+      _offHandRestLocalPosition: {x: 0, y: 0, z: 0}

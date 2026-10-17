@@ -33,6 +33,9 @@ namespace _Project.Code.Shared.AI
         /// <summary>Курс атаки в радианах.</summary>
         public float AttackYaw;
 
+        /// <summary>Строка таблицы атак вида.</summary>
+        public int AttackIndex;
+
         public bool ForgetsTarget;
 
         /// <summary>Свой статус, который наложить на себя; ноль — никакой.</summary>
@@ -74,10 +77,11 @@ namespace _Project.Code.Shared.AI
             LooksWhileMoving = false;
         }
 
-        public void Attack(float yaw)
+        public void Attack(float yaw, int index)
         {
             WantsAttack = true;
             AttackYaw = yaw;
+            AttackIndex = index;
         }
 
         public void ForgetTarget()

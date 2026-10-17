@@ -3,6 +3,7 @@ using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Hitboxes;
+using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Gameplay.Features.Spawn;
 using _Project.Code.Shared.Navigation;
 using Unity.Mathematics;
@@ -32,11 +33,25 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             HashSet<ushort> ids = new HashSet<ushort>();
             ValidateFactions(settings, errors);
             ValidateSpawning(settings.Spawning, errors);
+            ValidateAttackMargins(settings, errors);
 
             foreach (MobSpeciesDefinition species in settings.Species)
                 Validate(species, settings, definitions, ids, errors);
 
+            foreach (MobSpeciesDefinition species in settings.DebugOnlySpecies)
+                Validate(species, settings, definitions, ids, errors);
+
             return errors.Count == errorCountBefore;
+        }
+
+        /// <remarks>Запас отмены не меньше запаса старта: иначе удар, начатый у края, отменялся бы на следующем тике.</remarks>
+        private static void ValidateAttackMargins(MobSettings settings, List<string> errors)
+        {
+            bool areFinite = math.isfinite(settings.AttackStartMargin) && math.isfinite(settings.AttackCancelMargin);
+            bool isOrdered = settings.AttackStartMargin >= 0f && settings.AttackCancelMargin >= settings.AttackStartMargin;
+
+            if (areFinite == false || isOrdered == false)
+                errors.Add("Атаки мобов: запасы досягаемости конечные, неотрицательные, запас отмены не меньше запаса старта");
         }
 
         private static void ValidateSpawning(MobSpawnSettings spawning, List<string> errors)
@@ -180,17 +195,57 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             MobBehaviourValidator.Validate(species.Behaviour, owner, errors);
             ValidateBehaviourStatuses(species.Behaviour, definitions, owner, errors);
 
-            if (species.Attack == null)
+            ValidateAttacks(species, definitions, owner, errors);
+        }
+
+        private static void ValidateAttacks(MobSpeciesDefinition species, CombatCatalogData definitions, string owner, List<string> errors)
+        {
+            if (species.Attacks.Count == 0)
             {
-                errors.Add(owner + ": атака не задана");
+                errors.Add(owner + ": таблица атак пуста");
 
                 return;
             }
 
-            bool isAttackKnown = definitions != null && definitions.ActionById(species.Attack.Id) == species.Attack;
+            if (species.Attacks.Count > MobSpeciesDefinition.MAX_ATTACKS)
+                errors.Add(owner + ": в таблице атак больше " + MobSpeciesDefinition.MAX_ATTACKS + " строк");
 
-            if (isAttackKnown == false)
-                errors.Add(owner + ": атаки " + species.Attack.Id + " нет в боевом каталоге");
+            for (int index = 0; index < species.Attacks.Count; index++)
+            {
+                MobAttackOption option = species.Attacks[index];
+                string row = owner + ": атака " + index;
+
+                if (option?.Action == null)
+                {
+                    errors.Add(row + " не задана");
+
+                    continue;
+                }
+
+                bool isAttackKnown = definitions != null && definitions.ActionById(option.Action.Id) == option.Action;
+
+                if (isAttackKnown == false)
+                    errors.Add(row + " (" + option.Action.Id + ") нет в боевом каталоге");
+
+                bool hasValidBand = IsPositiveFinite(option.MaxDistance) && option.MinDistance <= option.MaxDistance;
+
+                if (hasValidBand == false)
+                    errors.Add(row + ": дистанция должна быть конечной, с началом не дальше конца");
+
+                if (option.Weight < 1 || option.CooldownTicks < 0)
+                    errors.Add(row + ": вес не меньше 1, откат не меньше 0");
+
+                bool hasReachVolume = StrikeVolumeFinder.FindTargetVolume(option.Action) != null;
+
+                if (option.IsReachChecked && hasReachVolume == false)
+                    errors.Add(row + ": досягаемость не проверить — у действия нет объёма поиска целей");
+
+                bool hasValidLead = math.isfinite(option.LeadShare) && option.LeadShare >= 0f && option.LeadShare <= 1f
+                    && option.MaxLeadTicks >= 0;
+
+                if (hasValidLead == false)
+                    errors.Add(row + ": доля упреждения от 0 до 1, предел тиков не меньше 0");
+            }
         }
 
         /// <remarks>Статус, которого нет в каталоге, не найдётся по номеру, и защита молча не наложится.</remarks>

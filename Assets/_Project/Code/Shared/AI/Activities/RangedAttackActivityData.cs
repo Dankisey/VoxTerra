@@ -5,6 +5,7 @@ using UnityEngine;
 
 namespace _Project.Code.Shared.AI.Activities
 {
+    /// <remarks>Дистанция для таблицы атак вида — по земле, как и полоса стрельбы.</remarks>
     [Serializable]
     [InspectorNameForType("Ranged Attack", "Keep a distance band, run away when the enemy comes close, and shoot a visible enemy.")]
     public sealed class RangedAttackActivityData : MobActivityData
@@ -44,7 +45,6 @@ namespace _Project.Code.Shared.AI.Activities
         public float BackOffSpeedShare => _backOffSpeedShare;
         public float StepAsideSpeedShare => _stepAsideSpeedShare;
         public float StepAsideDistance => _stepAsideDistance;
-        public override float AttackReach => _maximumDistance;
 
         public static RangedAttackActivityData Create(float minimumDistance, float preferredDistance, float maximumDistance)
         {
@@ -151,9 +151,10 @@ namespace _Project.Code.Shared.AI.Activities
         private void AttackWhenReady(in MobSituation situation, float3 away, ref MobDecision decision)
         {
             bool canShoot = situation.CanStartAttack && situation.HasAttackPermission;
+            float distance = math.length(away);
 
-            if (canShoot)
-                decision.Attack(math.atan2(-away.x, -away.z));
+            if (canShoot && MobAttackChooser.TryChoose(situation, distance, out int index))
+                decision.Attack(math.atan2(-away.x, -away.z), index);
         }
 
         private float3 PointAtPreferredDistance(in MobSituation situation, float3 away, float distanceSquared)

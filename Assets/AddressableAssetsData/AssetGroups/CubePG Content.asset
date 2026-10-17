@@ -15,6 +15,18 @@ MonoBehaviour:
   m_GroupName: CubePG Content
   m_GUID: 0e03b5ecc5af41349a8edbfe2f0b208e
   m_SerializeEntries:
+  - m_GUID: 026a77a8887595a40b48918c94ff1318
+    m_Address: Assets/_Project/Settings/Creatures/Troll/TrollArmAnimationSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 02df7044470874141860f2c4fa5417ee
+    m_Address: Assets/_Project/Settings/Mobs/Species/Troll.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 06afa8a5aa52dca4ca4c34bc9a464fc9
     m_Address: Assets/_Project/Settings/Players/PlayerSettings.asset
     m_ReadOnly: 0
@@ -129,6 +141,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 25d2ea5f9a79ebc4d9d50bce752de014
+    m_Address: Assets/_Project/Settings/Creatures/Troll/TrollLegAnimationSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 263f49a9c11a9134cb2680067cd84492
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/KatanaFirstStrike.asset
     m_ReadOnly: 0
@@ -149,12 +167,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2cddd69b07a7fb84497ecf53572dc85b
     m_Address: Assets/_Project/Settings/Mobs/Behaviours/GoblinArcherBehaviour.asset
-    m_ReadOnly: 0
-    m_SerializedLabels:
-    - configs
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 2e4f46c586f959243861a55b212f2901
-    m_Address: Assets/_Project/Settings/Creatures/CreatureDebugSettings.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -267,6 +279,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4e4926bd7dd8b0947a6aa8d8592cb3eb
+    m_Address: Assets/_Project/Settings/Combat/Weapons/TrollClub.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 4f43bded89e9de647a07206ebdad2ff3
     m_Address: Assets/_Project/Settings/Creatures/Goblin/Goblin.asset
     m_ReadOnly: 0
@@ -327,6 +345,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5ee040c16edb5564ea3b86e3837a2fc2
+    m_Address: Assets/_Project/Settings/Mobs/Paths/TrollPaths.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 612896b4b13ba1247a5e72e59bca621c
     m_Address: Assets/_Project/Settings/Movement/SwimSettings.asset
     m_ReadOnly: 0
@@ -375,6 +399,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7520fc31c087d614f9c35ed8dc6d64df
+    m_Address: Assets/_Project/Settings/Combat/Animations/TrollOverheadStrike.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 76362bf529516fb4d8fc4cafaa635044
     m_Address: Assets/_Project/Settings/Combat/Weapons/Bow.asset
     m_ReadOnly: 0
@@ -395,6 +425,24 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7f2d476d3cb74544add1d2594594a1ea
     m_Address: Assets/_Project/Settings/Characters/Animation/LegAnimationSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 823f5c6005096774a91998a493d0efbb
+    m_Address: Assets/_Project/Settings/Creatures/Troll/TrollBodyAnimationSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 82e07bdb91005e34d8197c6e67e05490
+    m_Address: Assets/_Project/Settings/Combat/Actions/TrollOverheadStrike.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 832826a73602822478f3b961d9abf3f1
+    m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/TrollOverheadStrike.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -513,6 +561,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a9c77f80140ad25478c8acaaad827b62
+    m_Address: Assets/_Project/Settings/Creatures/Troll/Troll.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ab03732f8a986844da47b924c7532505
     m_Address: Assets/_Project/Settings/Creatures/Werewolf/WerewolfAnimationSettings.asset
     m_ReadOnly: 0
@@ -581,6 +635,12 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b9abe4e970078b94fb309e3aab09e8f4
     m_Address: Assets/_Project/Settings/Combat/Statuses/Invisibility.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bcbffd26ea4d5f44dbc2117700dca491
+    m_Address: Assets/_Project/Settings/Creatures/Troll/TrollAnimationSettings.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs
@@ -675,6 +735,12 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d09172bbf9061f7408b9224bd0c17170
+    m_Address: Assets/_Project/Settings/Creatures/Troll/TrollClubVisual.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: d164b6dbd7b8fff46b28d94530e53de1
     m_Address: Assets/_Project/Settings/Combat/Weapons/Katana.asset
     m_ReadOnly: 0
@@ -717,8 +783,20 @@ MonoBehaviour:
     m_SerializedLabels:
     - configs
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e91985c524d893b4bbe27419854e4e8d
+    m_Address: Assets/_Project/Settings/Characters/Rigs/TrollRig.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ebab2811cc3a0d04095ecd0c10519bba
     m_Address: Assets/_Project/Settings/Combat/Animations/Tracks/Mark.asset
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - configs
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ecf88650238b5dd4cb936a14a33771e9
+    m_Address: Assets/_Project/Settings/Mobs/Behaviours/TrollBehaviour.asset
     m_ReadOnly: 0
     m_SerializedLabels:
     - configs

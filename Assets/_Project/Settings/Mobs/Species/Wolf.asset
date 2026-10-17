@@ -60,7 +60,12 @@ MonoBehaviour:
       y: 0.75
       z: 0.6875
   _maxHealth: 60
-  _attack: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
+  _attacks:
+  - _action: {fileID: 11400000, guid: 07ed38b844c82594d8c523a62fade632, type: 2}
+    _minDistance: 0
+    _maxDistance: 1.8
+    _weight: 1
+    _cooldownTicks: 0
   _behaviour: {fileID: 11400000, guid: f39831193ad10de4d8324825908c7bec, type: 2}
   _packAttackLimit: 3
   _attackWaitDistance: 4

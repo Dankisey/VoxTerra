@@ -69,6 +69,9 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         [Tooltip("Player pose on the glider: hanging face down under the wing, hands on the bar, legs trailing; and the wing itself.")]
         [SerializeField] private CharacterGlidePoseSettings _glidePose = new CharacterGlidePoseSettings();
 
+        [Tooltip("Belly bounce of a creature with a belly bone. Bodies without one ignore it.")]
+        [SerializeField] private BellyAnimationSettings _belly = new BellyAnimationSettings();
+
         [Tooltip("How far the hips may drop below the rest pose, in meters.")]
         [SerializeField, Min(0f)] private float _maxCrouch = 0.1422f;
 
@@ -113,6 +116,7 @@ namespace _Project.Code.Client.Presentation.Characters.Locomotion
         public CharacterClimbPoseSettings ClimbPose => _climbPose;
         public CharacterSwimPoseSettings SwimPose => _swimPose;
         public CharacterGlidePoseSettings GlidePose => _glidePose;
+        public BellyAnimationSettings Belly => _belly;
 
         public float MaxCrouch => _maxCrouch;
 

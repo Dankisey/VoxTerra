@@ -69,6 +69,7 @@ namespace _Project.Code.Editor.Poses.Plays
             AddWeaponPlays(track, plays);
             AddAbilityPlays(track, plays);
             AddCreatureShotPlays(track, plays);
+            AddCreatureStrikePlays(track, plays);
             AddSeatPlays(track, plays);
             AddMotionPlays(track, plays);
 
@@ -219,6 +220,22 @@ namespace _Project.Code.Editor.Poses.Plays
             }
         }
 
+        /// <summary>Удар, который не принадлежит ни оружию игрока, ни способности, — атака существа: из бьющих гуманоидов есть тролль.</summary>
+        private void AddCreatureStrikePlays(PoseTrack track, List<PoseTrackPlay> plays)
+        {
+            foreach (ActionPresentation presentation in _presentation.Actions)
+            {
+                bool isCreatureStrike = presentation?.Pose is StrikeAnimation strike
+                    && strike.Track == track
+                    && presentation.Action != null
+                    && presentation.Action is AbilityDefinition == false
+                    && IsWeaponStrike(presentation.Action) == false;
+
+                if (isCreatureStrike)
+                    plays.Add(new TrollStrikePlay($"Troll: {presentation.Action.name}", _combat, presentation.Action.Id));
+            }
+        }
+
         private void AddSeatPlays(PoseTrack track, List<PoseTrackPlay> plays)
         {
             CharacterAnimationSettings player = AssetDatabase.LoadAssetAtPath<CharacterAnimationSettings>(PLAYER_ANIMATION_PATH);
@@ -242,6 +259,23 @@ namespace _Project.Code.Editor.Poses.Plays
         private static PoseTrack SeatOf(CharacterAnimationSettings animation)
         {
             return animation == null || animation.Body == null ? null : animation.Body.StaggerPose.Seat;
+        }
+
+        private bool IsWeaponStrike(CombatActionDefinition action)
+        {
+            foreach (WeaponDefinition weapon in _combat.Definitions.Weapons)
+            {
+                if (weapon is MeleeWeaponDefinition melee == false)
+                    continue;
+
+                for (int index = 0; index < melee.Strikes.Count; index++)
+                {
+                    if (melee.StrikeActionAt(index) == action)
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         private bool IsWeaponShot(CombatActionDefinition action)

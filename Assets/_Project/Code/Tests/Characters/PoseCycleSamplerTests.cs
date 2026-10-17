@@ -31,6 +31,30 @@ namespace _Project.Code.Tests.Characters
             Assert.AreEqual(expected, sample.Point.z, TOLERANCE);
         }
 
+        [TestCase(0.05f, 2f)]
+        [TestCase(0.15f, -0.6f)]
+        [TestCase(0.2f, 0f)]
+        [TestCase(0.6f, 0f)]
+        [TestCase(1.05f, 2f)]
+        public void Pulse_IsAWholeWaveInsideItsShare_AndRestsForTheRestOfTheCycle(float phase, float expected)
+        {
+            PosePartMotion motion = PosePartMotion.Still(PosePart.RightHand, PosePartKey.At(Vector3.zero))
+                .WithPointCycles(PosePointCycle.Create(Vector3.forward * 2f).WithNegativeAmplitude(Vector3.forward * 0.6f).WithPulse(0.2f));
+            PosePartSample sample = Sample(motion, new PoseCycleTime(phase, 0f));
+
+            Assert.AreEqual(expected, sample.Point.z, TOLERANCE);
+        }
+
+        [Test]
+        public void Pulse_IsShiftedAlongTheCycleByItsOffset()
+        {
+            PosePartMotion motion = PosePartMotion.Still(PosePart.Hips, PosePartKey.At(Vector3.zero))
+                .WithAngleCycles(PoseAngleCycle.Create(PoseAngleChannel.Lean, 10f).WithPulse(0.2f).WithOffset(-0.5f));
+
+            Assert.AreEqual(0f, Sample(motion, new PoseCycleTime(0.05f, 0f)).LeanDegrees, TOLERANCE, "до своего места импульс молчит");
+            Assert.AreEqual(10f, Sample(motion, new PoseCycleTime(0.55f, 0f)).LeanDegrees, TOLERANCE);
+        }
+
         [Test]
         public void Cycle_HasOneBaseKeyInsteadOfAnUnusedToKeyOrEase()
         {
@@ -117,6 +141,19 @@ namespace _Project.Code.Tests.Characters
             PosePartMotion motion = PosePartMotion.Still(PosePart.Head, PosePartKey.At(Vector3.zero))
                 .WithAngleCycles(PoseAngleCycle.Create(PoseAngleChannel.Lean, float.NaN));
             PoseTrack track = PoseTrack.Create(PoseTrackPhase.Create("Bad cycle", motion).WithCycle());
+            _tracks.Add(track);
+            List<string> problems = new List<string>();
+            PoseTrackValidator.AddProblemsOf(track, problems);
+
+            Assert.AreEqual(1, problems.Count);
+        }
+
+        [Test]
+        public void CycleValidator_RejectsAPulseWithoutAShareOfTheCycle()
+        {
+            PosePartMotion motion = PosePartMotion.Still(PosePart.Head, PosePartKey.At(Vector3.zero))
+                .WithPointCycles(PosePointCycle.Create(Vector3.up).WithPulse(0f));
+            PoseTrack track = PoseTrack.Create(PoseTrackPhase.Create("Bad pulse", motion).WithCycle());
             _tracks.Add(track);
             List<string> problems = new List<string>();
             PoseTrackValidator.AddProblemsOf(track, problems);

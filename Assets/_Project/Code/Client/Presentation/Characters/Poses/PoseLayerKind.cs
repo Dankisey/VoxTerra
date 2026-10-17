@@ -60,6 +60,9 @@ namespace _Project.Code.Client.Presentation.Characters.Poses
         GroundSupport = 17,
 
         /// <summary>Просвет всей смешанной позы на посадке и отрыве.</summary>
-        TransitionClearance = 18
+        TransitionClearance = 18,
+
+        /// <summary>Пузо, подпрыгивающее от хода таза.</summary>
+        Belly = 19
     }
 }

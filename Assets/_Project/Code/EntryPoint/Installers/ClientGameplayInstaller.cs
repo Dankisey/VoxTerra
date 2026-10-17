@@ -112,7 +112,6 @@ namespace _Project.Code.EntryPoint.Installers
         private void BindInputDebugKeys()
         {
             Container.BindInterfacesAndSelfTo<NetworkDebugKeys>().AsSingle();
-            Container.BindInterfacesAndSelfTo<AppearanceDebugKey>().AsSingle();
             Container.BindInterfacesAndSelfTo<CombatDebugKeys>().AsSingle();
             Container.BindInterfacesAndSelfTo<MobDebugKeys>().AsSingle();
         }
@@ -160,22 +159,18 @@ namespace _Project.Code.EntryPoint.Installers
                 .WithArguments(_assets.CombatVisualCatalog, _assets.ActionPresentationCatalog, _assets.AreaMaterial);
             Container.BindInterfacesAndSelfTo<ActionVisualPresentationService>()
                 .AsSingle()
-                .WithArguments(_assets.AreaMaterial);
+                .WithArguments(_assets.AreaMaterial, _assets.CharacterMaterial);
             Container.BindExecutionOrder<ActionVisualPresentationService>(ACTION_VISUALS_ORDER);
         }
 
-        /// <remarks>Отладочный водитель — клиентский инструмент проверки походок глазами; в симуляции и сети его существ нет.</remarks>
         private void BindCreatures()
         {
             Container.Bind<CreatureAssembler>()
                 .FromMethod(_ => new CreatureAssembler(_assets.CharacterMaterial, Container.Resolve<GameObjectFactory>()))
                 .AsSingle();
-            Container.Bind<CreatureDebugSettings>().FromInstance(_assets.CreatureDebugSettings).AsSingle();
-            Container.BindInterfacesAndSelfTo<CreatureDebugDriver>().AsSingle();
-            Container.BindExecutionOrder<CreatureDebugDriver>(CREATURES_ORDER);
         }
 
-        /// <remarks>Тела существ ставятся после персонажей и их отладочного водителя, на том же сборщике тел.</remarks>
+        /// <remarks>Тела существ ставятся после персонажей, на том же сборщике тел.</remarks>
         private void BindMobs()
         {
             Container.Bind<MobVisualCatalog>().FromInstance(_assets.MobVisualCatalog).AsSingle();

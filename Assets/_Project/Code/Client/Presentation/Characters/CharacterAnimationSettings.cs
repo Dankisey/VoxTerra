@@ -71,7 +71,8 @@ namespace _Project.Code.Client.Presentation.Characters
                 PoseLayerKind.Swim,
                 PoseLayerKind.Glide,
                 PoseLayerKind.StaggerSeat,
-                PoseLayerKind.StaggerHead
+                PoseLayerKind.StaggerHead,
+                PoseLayerKind.Belly
             };
         }
     }

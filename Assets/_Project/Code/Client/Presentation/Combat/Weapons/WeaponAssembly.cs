@@ -144,8 +144,9 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
         /// <param name="preferStowed">
         /// Считать стойкой хват убранного оружия, даже если клинок ещё в руке: кисть едет сразу
-        /// к ножнам, а не через центр тела.
+        /// к ножнам, а не через центр тела. Только у оружия, которое в стойке убрано: остальное в стойке в руке.
         /// </param>
+        /// <param name="localPosition">В осях персонажа от ступней, в обычном росте.</param>
         public bool TryGetGuard(bool preferStowed, out Vector3 localPosition, out CreatureBone holdingBone)
         {
             localPosition = Vector3.zero;
@@ -154,7 +155,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             if (_isDrawn == false)
                 return false;
 
-            bool wantsStowedGrip = _isStowed || preferStowed;
+            bool wantsStowedGrip = _isStowed || (preferStowed && _isStowedInGuard);
 
             if (wantsStowedGrip && TryGetStowedGrip(out localPosition, out holdingBone))
                 return true;
@@ -209,7 +210,8 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
 
         /// <remarks>
         /// По трансформу самого клинка, а не числом в каталоге: начало модели и есть точка хвата,
-        /// и в ножнах она уже стоит где надо.
+        /// и в ножнах она уже стоит где надо. Делится на масштаб арматуры: стойка задаётся в обычном росте,
+        /// и поза умножит её на него сама.
         /// </remarks>
         private bool TryGetStowedGrip(out Vector3 localPosition, out CreatureBone holdingBone)
         {
@@ -219,7 +221,7 @@ namespace _Project.Code.Client.Presentation.Combat.Weapons
             if (TryFindShownPiece(IsTwoHanded, out WeaponPieceObject piece) == false)
                 return false;
 
-            localPosition = _view.transform.InverseTransformPoint(piece.Instance.transform.position);
+            localPosition = _view.transform.InverseTransformPoint(piece.Instance.transform.position) / _view.ArmatureScale;
             holdingBone = piece.Piece.Held.Bone;
 
             return true;

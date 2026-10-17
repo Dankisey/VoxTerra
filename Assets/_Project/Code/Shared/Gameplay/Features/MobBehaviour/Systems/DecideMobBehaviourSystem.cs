@@ -33,7 +33,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             _settings = settings;
             _brain = brain;
             _targets = new MobTargetSelector(contexts.game);
-            _situations = new MobSituationReader(settings, seed);
+            _situations = new MobSituationReader(contexts.game, settings, seed);
         }
 
         protected override void Execute(GameEntity mob)
@@ -100,7 +100,7 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour.Systems
             ApplyLook(mob, decision);
 
             if (decision.WantsAttack)
-                mob.ReplaceMobAttackSelfRequest(decision.AttackYaw);
+                mob.ReplaceMobAttackSelfRequest(decision.AttackYaw, (byte)decision.AttackIndex);
 
             bool changesStatuses = decision.ApplyStatusId != 0 || decision.DispelStatusId != 0;
 

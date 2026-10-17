@@ -41,6 +41,20 @@ namespace _Project.Code.Shared.Combat.Definitions
         [Tooltip("Whether a swimmer can start this action. Strikes and shots can; a dash and most abilities cannot.")]
         [SerializeField] private bool _isUsableInWater;
 
+        [Header("Creature")]
+        [Tooltip("Whether a creature keeps turning after its target while winding up. Its turn speed is the one of its kind.")]
+        [SerializeField] private bool _tracksTargetInWindup;
+
+        [Tooltip("Ticks before the active phase when the course stops following the target and the blow is committed. A step to the side after it escapes the blow.")]
+        [Min(0)] [SerializeField] private int _courseLockTicks;
+
+        [Tooltip("Phases in which the performer stands still: no walking and no turning, as with a club stuck in the ground. A push still moves it. Only creatures read it.")]
+        [SerializeField] private CombatActionPhaseMask _rootedPhases;
+
+        [Header("Body")]
+        [Tooltip("Hit boxes the creature uses instead of its usual ones during a phase of this action, like a head lowered after a heavy blow. Only creatures read them.")]
+        [SerializeField] private List<ActionPhaseHitbox> _phaseHitboxes = new List<ActionPhaseHitbox>();
+
         [Header("Instructions")]
         [Tooltip("What the action does and when. Each instruction fires at its own moment, picks its own targets and applies its own effects.")]
         [SerializeField] private List<ActionInstructionData> _instructions = new List<ActionInstructionData>();
@@ -60,6 +74,38 @@ namespace _Project.Code.Shared.Combat.Definitions
 
         /// <summary>Может ли пловец начать это действие.</summary>
         public bool IsUsableInWater => _isUsableInWater;
+
+        public IReadOnlyList<ActionPhaseHitbox> PhaseHitboxes => _phaseHitboxes;
+
+        /// <summary>Доворачивается ли существо за целью в замахе до фиксации курса.</summary>
+        public bool TracksTargetInWindup => _tracksTargetInWindup;
+
+        /// <summary>За сколько тиков до активной фазы курс удара фиксируется.</summary>
+        public int CourseLockTicks => _courseLockTicks;
+        public CombatActionPhaseMask RootedPhases => _rootedPhases;
+
+        /// <summary>Держит ли действие исполнителя на месте в этой фазе.</summary>
+        public bool IsRootedIn(CombatActionPhase phase)
+        {
+            return CombatActionPhases.Contains(_rootedPhases, phase);
+        }
+
+        public bool TryGetPhaseHitbox(CombatActionPhase phase, out ActionPhaseHitbox hitbox)
+        {
+            foreach (ActionPhaseHitbox candidate in _phaseHitboxes)
+            {
+                if (candidate != null && candidate.Phase == phase)
+                {
+                    hitbox = candidate;
+
+                    return true;
+                }
+            }
+
+            hitbox = null;
+
+            return false;
+        }
 
         /// <summary>Собирает определение в памяти. Для авторинга ассетов и для тестов.</summary>
         /// <remarks>Без правил ввода нажатие начинает действие, а удержание и отпускание ничего не значат.</remarks>
@@ -110,6 +156,22 @@ namespace _Project.Code.Shared.Combat.Definitions
         internal void SetUsableInWater(bool isUsableInWater)
         {
             _isUsableInWater = isUsableInWater;
+        }
+
+        internal void SetWindupTracking(int courseLockTicks)
+        {
+            _tracksTargetInWindup = true;
+            _courseLockTicks = courseLockTicks;
+        }
+
+        internal void SetRootedPhases(CombatActionPhaseMask phases)
+        {
+            _rootedPhases = phases;
+        }
+
+        internal void SetPhaseHitboxes(IEnumerable<ActionPhaseHitbox> hitboxes)
+        {
+            _phaseHitboxes = ListOf(hitboxes);
         }
 
         internal void SetInstructions(IEnumerable<ActionInstructionData> instructions)

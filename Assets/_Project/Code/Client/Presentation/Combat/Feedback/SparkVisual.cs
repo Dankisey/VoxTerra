@@ -35,5 +35,32 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
         public float MaxSpeed => _maxSpeed;
         public float Gravity => _gravity;
         public float LifetimeSeconds => _lifetimeSeconds;
+
+        public static SparkVisual Create(int count, float cubeSize)
+        {
+            return new SparkVisual { _count = count, _cubeSize = cubeSize };
+        }
+
+        public SparkVisual WithSpeed(float min, float max)
+        {
+            _minSpeed = min;
+            _maxSpeed = max;
+
+            return this;
+        }
+
+        public SparkVisual WithGravity(float gravity)
+        {
+            _gravity = gravity;
+
+            return this;
+        }
+
+        public SparkVisual WithLifetimeSeconds(float seconds)
+        {
+            _lifetimeSeconds = seconds;
+
+            return this;
+        }
     }
 }

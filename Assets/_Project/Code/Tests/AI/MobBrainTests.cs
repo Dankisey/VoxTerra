@@ -5,6 +5,7 @@ using _Project.Code.Shared.AI.Activities;
 using _Project.Code.Shared.AI.Conditions;
 using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Definitions;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using _Project.Code.Tests.Combat.Defaults;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -378,7 +379,8 @@ namespace _Project.Code.Tests.AI
                 HealthShare = 1f,
                 CanStartAttack = true,
                 HasAttackPermission = true
-            };
+            }
+                .WithReadyAttack(MobAttackOption.DEFAULT_MAX_DISTANCE);
         }
 
         private static MobSituation Hunting(float3 enemy)

@@ -13,9 +13,14 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         private const int DEFAULT_REPATH_TICKS = 10;
         private const int DEFAULT_STUCK_TICKS = 30;
         private const float DEFAULT_STUCK_DISTANCE = 0.3f;
+        private const float DEFAULT_ATTACK_START_MARGIN = 0.5f;
+        private const float DEFAULT_ATTACK_CANCEL_MARGIN = 1.5f;
 
         [Tooltip("Every kind of creature that exists this session. A kind missing from the list does not exist for the game.")]
         [SerializeField] private List<MobSpeciesDefinition> _species = new List<MobSpeciesDefinition>();
+
+        [Tooltip("Kinds of creature the world never spawns on its own. They exist for the game, and the large creature debug key puts the first of them in front of the player.")]
+        [SerializeField] private List<MobSpeciesDefinition> _debugOnlySpecies = new List<MobSpeciesDefinition>();
 
         [Header("Mob factions")]
         [Tooltip("Faction membership is separate from player PvP teams. Players share the Players faction for all mob relations.")]
@@ -52,11 +57,22 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("How far a moving creature has to get within Stuck Ticks not to count as stuck, in meters.")]
         [Min(0f)] [SerializeField] private float _stuckDistance = DEFAULT_STUCK_DISTANCE;
 
+        [Header("Attacks")]
+        [Tooltip("An attack that checks reach starts only when the enemy's body is inside its strike volume grown forward and sideways by this much, in meters. The height of the volume stays as the strike judges it.")]
+        [Min(0f)] [SerializeField] private float _attackStartMargin = DEFAULT_ATTACK_START_MARGIN;
+
+        [Tooltip("A windup that follows the enemy and checks reach is called off, before its course locks, once the enemy's body is outside the strike volume grown by this much, in meters. Larger than the start margin: a small step back does not call it off.")]
+        [Min(0f)] [SerializeField] private float _attackCancelMargin = DEFAULT_ATTACK_CANCEL_MARGIN;
+
         [Header("Debug")]
         [Tooltip("How far in front of the player the debug key puts a new creature, in meters.")]
         [Min(1f)] [SerializeField] private float _debugSpawnDistance = DEFAULT_DEBUG_SPAWN_DISTANCE;
 
+        /// <summary>Виды, которые мир выбирает для лагерей и бродячих.</summary>
         public IReadOnlyList<MobSpeciesDefinition> Species => _species;
+
+        /// <summary>Виды, которые появляются только по отладочной клавише.</summary>
+        public IReadOnlyList<MobSpeciesDefinition> DebugOnlySpecies => _debugOnlySpecies;
         public IReadOnlyList<MobFactionSettings> Factions => _factions;
         public IReadOnlyList<MobFactionPair> FactionRelations => _factionRelations;
 
@@ -69,6 +85,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public int RepathTicks => _repathTicks;
         public int StuckTicks => _stuckTicks;
         public float StuckDistance => _stuckDistance;
+        public float AttackStartMargin => _attackStartMargin;
+        public float AttackCancelMargin => _attackCancelMargin;
 
         public MobFactionSettings FactionById(MobFaction faction)
         {
@@ -120,13 +138,15 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
 
         public MobSpeciesDefinition SpeciesById(ushort id)
         {
-            foreach (MobSpeciesDefinition species in _species)
-            {
-                if (species != null && species.Id == id)
-                    return species;
-            }
+            MobSpeciesDefinition species = FindById(_species, id);
 
-            return null;
+            return species != null ? species : FindById(_debugOnlySpecies, id);
+        }
+
+        public void AddDebugOnlySpeciesForAuthoring(MobSpeciesDefinition species)
+        {
+            if (species != null && _debugOnlySpecies.Contains(species) == false)
+                _debugOnlySpecies.Add(species);
         }
 
         public void AddSpeciesForAuthoring(MobSpeciesDefinition species)
@@ -143,6 +163,17 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public void SetSpawningForAuthoring(MobSpawnSettings spawning)
         {
             _spawning = spawning;
+        }
+
+        private static MobSpeciesDefinition FindById(List<MobSpeciesDefinition> list, ushort id)
+        {
+            foreach (MobSpeciesDefinition species in list)
+            {
+                if (species != null && species.Id == id)
+                    return species;
+            }
+
+            return null;
         }
 
         private ulong MaskOf(MobFaction faction, MobFactionRelation relation)

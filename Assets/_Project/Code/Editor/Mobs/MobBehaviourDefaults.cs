@@ -54,6 +54,11 @@ namespace _Project.Code.Editor.Mobs
         /// <summary>Дальше этого враг уходит из атаки обратно в погоню. Больше досягаемости — иначе существо дёргалось бы на границе.</summary>
         private const float LEAVE_ATTACK_DISTANCE = 3f;
 
+        /// <summary>Удар сверху крупного монстра достаёт перед телом шире блока: досягаемость совпадает со строкой таблицы атак.</summary>
+        private const float BRUTE_REACH = 4.5f;
+        private const float BRUTE_CLOSE_IN_DISTANCE = 3.5f;
+        private const float BRUTE_LEAVE_ATTACK_DISTANCE = 6.5f;
+
         /// <summary>Статус-щит дороги домой из боевого каталога или <c>null</c>, если каталог собран без него.</summary>
         public static StatusDefinition FindReturnHomeShield(CombatCatalogData definitions)
         {
@@ -65,6 +70,27 @@ namespace _Project.Code.Editor.Mobs
         /// и сдаётся; за пределом привязки уходит домой.
         /// </summary>
         public static MobBehaviourDefinition CreateWolf(StatusDefinition returnHomeShield)
+        {
+            return CreateMelee(returnHomeShield, BITE_REACH, CLOSE_IN_DISTANCE, LEAVE_ATTACK_DISTANCE);
+        }
+
+        /// <summary>
+        /// Крупный монстр: тот же патруль, погоня, поиск пути и возврат, что у волколака, с дистанциями тяжёлого удара.
+        /// </summary>
+        public static MobBehaviourDefinition CreateBrute(StatusDefinition returnHomeShield)
+        {
+            return CreateMelee(returnHomeShield, BRUTE_REACH, BRUTE_CLOSE_IN_DISTANCE, BRUTE_LEAVE_ATTACK_DISTANCE);
+        }
+
+        /// <param name="reach">С какой дистанции между ступнями погоня переходит в атаку.</param>
+        /// <param name="closeInDistance">До какой дистанции существо подходит к врагу вне досягаемости.</param>
+        /// <param name="leaveAttackDistance">Дальше этого атака снова становится погоней; больше досягаемости.</param>
+        private static MobBehaviourDefinition CreateMelee(
+            StatusDefinition returnHomeShield,
+            float reach,
+            float closeInDistance,
+            float leaveAttackDistance
+        )
         {
             return MobBehaviourDefinition.Create(
                 MobStateData.Create(
@@ -84,21 +110,21 @@ namespace _Project.Code.Editor.Mobs
                     .WithDecisionPeriodTicks(WANDER_PERIOD_TICKS),
                 MobStateData.Create(
                     CHASE,
-                    ChaseActivityData.Create(CLOSE_IN_DISTANCE),
+                    ChaseActivityData.Create(closeInDistance),
                     MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
                     MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
                     MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(BITE_REACH)),
+                    MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(reach)),
                     MobTransitionData.To(FIND_WAY, new TargetOutOfReachConditionData())
                 )
                     .WithDecisionPeriodTicks(CHASE_PERIOD_TICKS),
                 MobStateData.Create(
                     ATTACK,
-                    AttackActivityData.Create(BITE_REACH, CLOSE_IN_DISTANCE),
+                    AttackActivityData.Create(closeInDistance),
                     MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
                     MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
                     MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(CHASE, TargetWithinConditionData.Create(LEAVE_ATTACK_DISTANCE).WithInvertedAnswer())
+                    MobTransitionData.To(CHASE, TargetWithinConditionData.Create(leaveAttackDistance).WithInvertedAnswer())
                 )
                     .WithDecisionPeriodTicks(ATTACK_PERIOD_TICKS),
                 MobStateData.Create(
@@ -107,7 +133,7 @@ namespace _Project.Code.Editor.Mobs
                     MobTransitionData.To(RETURN_HOME, FarFromHomeConditionData.Create(LEASH_DISTANCE)),
                     MobTransitionData.To(IDLE, new HasTargetConditionData().WithInvertedAnswer()),
                     MobTransitionData.To(WAIT_ATTACK, new HasAttackPermissionConditionData().WithInvertedAnswer()),
-                    MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(BITE_REACH)),
+                    MobTransitionData.To(ATTACK, TargetWithinConditionData.Create(reach)),
                     MobTransitionData.To(CHASE, new TargetInReachConditionData()),
                     MobTransitionData.To(GIVE_UP, TimeInStateConditionData.Create(FIND_WAY_TICKS, FIND_WAY_TICKS))
                 )

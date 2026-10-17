@@ -399,15 +399,15 @@ namespace _Project.Code.Tests.Characters
         [TestCase(5f)]
         public void HindPaw_NeverOvertakesTheFrontPaw(float speed)
         {
-            CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
+            CreatureTestMotionSettings settings = new CreatureTestMotionSettings();
             CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
-            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
+            CreatureTestMotion motion = new CreatureTestMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
 
             motion.Restart(settings);
 
             for (int frame = 0; frame <= 900; frame++)
             {
-                motion.Step(CreatureDebugMode.Line, float3.zero, speed, FRAME, _world, settings);
+                motion.Step(CreatureTestRoute.Line, float3.zero, speed, FRAME, _world, settings);
                 body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
@@ -426,7 +426,6 @@ namespace _Project.Code.Tests.Characters
                 }
             }
 
-            Object.DestroyImmediate(settings);
         }
 
         /// <remarks>Без сборки пар на скорости быстрой походки внутри неё идёт рысь, и походку почти не видно.</remarks>
@@ -521,16 +520,16 @@ namespace _Project.Code.Tests.Characters
             const float WIDE = 0.4f;
             const int ALLOWED_WIDE_FRAMES = 20;
 
-            CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
+            CreatureTestMotionSettings settings = new CreatureTestMotionSettings();
             CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
-            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
+            CreatureTestMotion motion = new CreatureTestMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
             int wideFrames = 0;
 
             motion.Restart(settings);
 
             for (int frame = 0; frame <= 900; frame++)
             {
-                motion.Step(CreatureDebugMode.Line, float3.zero, speed, FRAME, _world, settings);
+                motion.Step(CreatureTestRoute.Line, float3.zero, speed, FRAME, _world, settings);
                 body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
@@ -538,7 +537,6 @@ namespace _Project.Code.Tests.Characters
                     wideFrames++;
             }
 
-            Object.DestroyImmediate(settings);
 
             Assert.LessOrEqual(wideFrames, ALLOWED_WIDE_FRAMES, "лапы шире " + WIDE + " м в " + wideFrames + " кадрах");
         }
@@ -555,9 +553,9 @@ namespace _Project.Code.Tests.Characters
             const int ALLOWED_GAIT_SWITCHES = 2;
             const float MOVING_SPEED = 0.05f;
 
-            CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
+            CreatureTestMotionSettings settings = new CreatureTestMotionSettings();
             CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
-            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
+            CreatureTestMotion motion = new CreatureTestMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
             float3 previous = motion.RenderedPosition;
             float playerWalked = 0f;
             bool wasMoving = false;
@@ -577,7 +575,7 @@ namespace _Project.Code.Tests.Characters
 
                 float3 player = new float3(0f, MovementTestWorld.GROUND_HEIGHT, 8f + playerWalked);
 
-                motion.Step(CreatureDebugMode.FollowPlayer, player, speed, FRAME, _world, settings);
+                motion.Step(CreatureTestRoute.FollowPlayer, player, speed, FRAME, _world, settings);
                 body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
@@ -595,7 +593,6 @@ namespace _Project.Code.Tests.Characters
                 lastGait = body.Feet.GaitIndex;
             }
 
-            Object.DestroyImmediate(settings);
 
             Assert.LessOrEqual(startsAndStops, ALLOWED_STARTS_AND_STOPS, "существо дёргается: стартов и остановок " + startsAndStops);
             Assert.LessOrEqual(gaitSwitches, ALLOWED_GAIT_SWITCHES, "походка переключается на каждом рывке: " + gaitSwitches);
@@ -619,9 +616,9 @@ namespace _Project.Code.Tests.Characters
             const int ALLOWED_RHYTHM_SPREAD_FRAMES = 4;
 
             MobSpeciesDefinition wolf = AssetDatabase.LoadAssetAtPath<MobSpeciesDefinition>(WOLF_PATH);
-            CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
+            CreatureTestMotionSettings settings = new CreatureTestMotionSettings();
             CreatureBody body = Assemble(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f));
-            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
+            CreatureTestMotion motion = new CreatureTestMotion(new float3(0f, MovementTestWorld.GROUND_HEIGHT, 0f), 0f);
             LiftRhythm rhythm = new LiftRhythm(body.FootBones.Length);
             int splayedFrames = 0;
 
@@ -634,7 +631,7 @@ namespace _Project.Code.Tests.Characters
                 float aim = math.radians(isAimedRight ? correctionDegrees : -correctionDegrees);
                 float3 target = motion.Position + new float3(math.sin(aim), 0f, math.cos(aim)) * AIM_DISTANCE;
 
-                motion.Step(CreatureDebugMode.ToCrosshair, target, wolf.MoveSpeed, FRAME, _world, settings);
+                motion.Step(CreatureTestRoute.ToCrosshair, target, wolf.MoveSpeed, FRAME, _world, settings);
                 body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
                 CreaturePoser.Pose(body, true, FRAME, _world);
 
@@ -646,7 +643,6 @@ namespace _Project.Code.Tests.Characters
                 rhythm.Record(body.Feet, frame, isSettled);
             }
 
-            Object.DestroyImmediate(settings);
 
             Assert.AreEqual(1, body.Feet.GaitIndex, "на скорости волка идёт не галоп");
             Assert.LessOrEqual(splayedFrames, ALLOWED_SPLAYED_FRAMES, "лапы враскоряку в " + splayedFrames + " кадрах");
@@ -656,24 +652,23 @@ namespace _Project.Code.Tests.Characters
         [Test]
         public void DebugMotion_ClimbsAStepButNotAWall()
         {
-            CreatureDebugSettings settings = ScriptableObject.CreateInstance<CreatureDebugSettings>();
+            CreatureTestMotionSettings settings = new CreatureTestMotionSettings();
 
             PlaceStep();
             _world.PlaceBlocksInBox(new int3(-3, 12, 12), new int3(3, 13, 12), BlockType.Stone);
 
-            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0.5f), 0f);
+            CreatureTestMotion motion = new CreatureTestMotion(new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 0.5f), 0f);
             float3 target = new float3(0.5f, MovementTestWorld.GROUND_HEIGHT, 30f);
             bool wasOnStep = false;
 
             for (int frame = 0; frame < 600; frame++)
             {
-                motion.Step(CreatureDebugMode.ToCrosshair, target, 3f, FRAME, _world, settings);
+                motion.Step(CreatureTestRoute.ToCrosshair, target, 3f, FRAME, _world, settings);
 
                 if (motion.Position.z > STEP_FROM_Z + 0.5f && motion.Position.z < STEP_TO_Z)
                     wasOnStep |= math.abs(motion.Position.y - STEP_TOP) < POSITION_TOLERANCE;
             }
 
-            Object.DestroyImmediate(settings);
 
             Assert.IsTrue(wasOnStep, "на ступеньку в один блок существо не поднялось");
             Assert.IsTrue(motion.IsBlocked, "стена в два блока существо не остановила");

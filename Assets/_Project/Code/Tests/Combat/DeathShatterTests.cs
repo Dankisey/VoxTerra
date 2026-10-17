@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using _Project.Code.Client.Presentation.Combat;
 using _Project.Code.Client.Presentation.Combat.Death;
+using _Project.Code.Client.Presentation.Combat.Scatter;
 using _Project.Code.Shared.World;
 using _Project.Code.Tests.Movement;
 using NUnit.Framework;
@@ -30,13 +31,15 @@ namespace _Project.Code.Tests.Combat
         private const int WALL_HEIGHT = 3;
         private const float FAST_SPEED = 20f;
         private const float MIN_SIDEWAYS_OFFSET = 0.01f;
+        private const float STANDARD_BODY = 1f;
+        private const float BIG_BODY = 2f;
 
         private static readonly Color HeadColor = new Color(1f, 0f, 0f, 1f);
         private static readonly Color HeadTint = new Color(0.5f, 1f, 1f, 1f);
         private static readonly Color TorsoColor = new Color(0f, 0f, 1f, 1f);
 
         private readonly List<Object> _owned = new List<Object>();
-        private readonly List<ShatterCube> _cubes = new List<ShatterCube>();
+        private readonly List<ScatterCube> _cubes = new List<ScatterCube>();
         private readonly HashSet<int> _existingShatters = new HashSet<int>();
 
         private Material _bodyMaterial;
@@ -55,7 +58,7 @@ namespace _Project.Code.Tests.Combat
 
             foreach (GameObject candidate in Resources.FindObjectsOfTypeAll<GameObject>())
             {
-                if (candidate.name == DeathShatter.ROOT_NAME)
+                if (candidate.name == VoxelScatter.ROOT_NAME)
                     _existingShatters.Add(candidate.GetInstanceID());
             }
         }
@@ -65,7 +68,7 @@ namespace _Project.Code.Tests.Combat
         {
             foreach (GameObject candidate in Resources.FindObjectsOfTypeAll<GameObject>())
             {
-                bool isCreatedShatter = candidate.name == DeathShatter.ROOT_NAME && _existingShatters.Contains(candidate.GetInstanceID()) == false;
+                bool isCreatedShatter = candidate.name == VoxelScatter.ROOT_NAME && _existingShatters.Contains(candidate.GetInstanceID()) == false;
 
                 if (isCreatedShatter == false)
                     continue;
@@ -91,12 +94,12 @@ namespace _Project.Code.Tests.Combat
             SetTint(head, HeadTint);
             MeshRenderer torso = CreatePart(torsoCenter, PART_SIZE, TorsoColor, _bodyMaterial);
 
-            _shatterer.Shatter(new[] { head, torso }, _bodyMaterial, _visual, SEED, _cubes);
+            _shatterer.Shatter(new[] { head, torso }, _bodyMaterial, _visual, STANDARD_BODY, SEED, _cubes);
 
             Color tintedHead = HeadColor * HeadTint;
             Assert.That(_cubes.Count, Is.GreaterThan(0));
 
-            foreach (ShatterCube cube in _cubes)
+            foreach (ScatterCube cube in _cubes)
             {
                 bool isInHead = IsInside(cube.Position, headCenter, PART_SIZE);
                 bool isInTorso = IsInside(cube.Position, torsoCenter, PART_SIZE);
@@ -114,13 +117,16 @@ namespace _Project.Code.Tests.Combat
             float smallArea = PART_SIZE * PART_SIZE * CUBE_FACES;
             int expectedSmallCount = Mathf.CeilToInt(smallArea * _visual.CubesPerSquareMeter);
 
-            _shatterer.Shatter(new[] { small }, _bodyMaterial, _visual, SEED, _cubes);
+            _shatterer.Shatter(new[] { small }, _bodyMaterial, _visual, STANDARD_BODY, SEED, _cubes);
             Assert.That(expectedSmallCount, Is.LessThan(_visual.MaxCubes));
             Assert.That(_cubes.Count, Is.EqualTo(expectedSmallCount));
 
             MeshRenderer huge = CreatePart(Vector3.zero, HUGE_PART_SIZE, TorsoColor, _bodyMaterial);
-            _shatterer.Shatter(new[] { huge }, _bodyMaterial, _visual, SEED, _cubes);
+            _shatterer.Shatter(new[] { huge }, _bodyMaterial, _visual, STANDARD_BODY, SEED, _cubes);
             Assert.That(_cubes.Count, Is.EqualTo(_visual.MaxCubes));
+
+            _shatterer.Shatter(new[] { huge }, _bodyMaterial, _visual, BIG_BODY, SEED, _cubes);
+            Assert.That(_cubes.Count, Is.EqualTo(Mathf.RoundToInt(_visual.MaxCubes * BIG_BODY)), "предел большого тела растёт с ним");
         }
 
         [Test]
@@ -132,7 +138,7 @@ namespace _Project.Code.Tests.Combat
             MeshRenderer hidden = CreatePart(Vector3.zero, PART_SIZE, TorsoColor, _bodyMaterial);
             hidden.forceRenderingOff = true;
 
-            _shatterer.Shatter(new[] { outline, hidden }, _bodyMaterial, _visual, SEED, _cubes);
+            _shatterer.Shatter(new[] { outline, hidden }, _bodyMaterial, _visual, STANDARD_BODY, SEED, _cubes);
 
             Assert.That(_cubes.Count, Is.EqualTo(0));
         }
@@ -141,10 +147,10 @@ namespace _Project.Code.Tests.Combat
         public void Shatterer_SameSeed_GivesSameCubes()
         {
             MeshRenderer part = CreatePart(Vector3.zero, PART_SIZE, TorsoColor, _bodyMaterial);
-            List<ShatterCube> first = new List<ShatterCube>();
+            List<ScatterCube> first = new List<ScatterCube>();
 
-            _shatterer.Shatter(new[] { part }, _bodyMaterial, _visual, SEED, first);
-            _shatterer.Shatter(new[] { part }, _bodyMaterial, _visual, SEED, _cubes);
+            _shatterer.Shatter(new[] { part }, _bodyMaterial, _visual, STANDARD_BODY, SEED, first);
+            _shatterer.Shatter(new[] { part }, _bodyMaterial, _visual, STANDARD_BODY, SEED, _cubes);
 
             Assert.That(_cubes.Count, Is.EqualTo(first.Count));
 
@@ -160,13 +166,13 @@ namespace _Project.Code.Tests.Combat
         {
             MeshRenderer part = CreatePart(Vector3.zero, PART_SIZE, TorsoColor, _bodyMaterial);
 
-            _shatterer.Shatter(new[] { part }, _bodyMaterial, _visual, SEED, _cubes);
+            _shatterer.Shatter(new[] { part }, _bodyMaterial, _visual, STANDARD_BODY, SEED, _cubes);
 
-            foreach (ShatterCube cube in _cubes)
+            foreach (ScatterCube cube in _cubes)
             {
                 Vector3 sideways = new Vector3(cube.Position.x, 0f, cube.Position.z);
                 Vector3 sidewaysVelocity = new Vector3(cube.Velocity.x, 0f, cube.Velocity.z);
-                Assert.That(cube.Velocity.y, Is.GreaterThanOrEqualTo(_visual.MinUpSpeed - POSITION_TOLERANCE));
+                Assert.That(cube.Velocity.y, Is.GreaterThanOrEqualTo(_visual.Motion.MinUpSpeed - POSITION_TOLERANCE));
 
                 // Над самой серединой тела направление в сторону случайное.
                 if (sideways.magnitude > MIN_SIDEWAYS_OFFSET)
@@ -175,10 +181,44 @@ namespace _Project.Code.Tests.Combat
         }
 
         [Test]
+        public void Shatterer_BigBodyCubes_GrowWithTheBodyAndSitHalfTheirSizeInsideIt()
+        {
+            Vector3 center = Vector3.up * PART_SIZE;
+            MeshRenderer torso = CreatePart(center, PART_SIZE, TorsoColor, _bodyMaterial);
+            float bigCube = _visual.CubeSize * BIG_BODY;
+
+            _shatterer.Shatter(new[] { torso }, _bodyMaterial, _visual, BIG_BODY, SEED, _cubes);
+
+            Assert.That(_cubes.Count, Is.GreaterThan(0));
+            float insideFace = PART_SIZE * HALF - bigCube * HALF;
+
+            foreach (ScatterCube cube in _cubes)
+            {
+                Vector3 offset = cube.Position - center;
+                bool isHalfInsideAFace = IsAt(offset.x, insideFace) || IsAt(offset.y, insideFace) || IsAt(offset.z, insideFace);
+                Assert.That(cube.Size, Is.EqualTo(bigCube).Within(POSITION_TOLERANCE));
+                Assert.That(isHalfInsideAFace, Is.True, "кубик на полразмера внутрь своей грани: " + offset);
+                Assert.That(IsInside(cube.Position, center, PART_SIZE), Is.True);
+            }
+        }
+
+        [Test]
+        public void Mover_BigCube_LiesOnTheBlockTopByItsOwnSize()
+        {
+            ScatterCubeMover mover = new ScatterCubeMover(_world, _visual.Motion);
+            ScatterCube cube = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + DROP_HEIGHT, BLOCK_CENTER), Vector3.zero);
+            cube.Size = _visual.CubeSize * BIG_BODY;
+
+            mover.Move(ref cube, SETTLE_SECONDS);
+
+            Assert.That(cube.Position.y, Is.EqualTo(MovementTestWorld.GROUND_HEIGHT + cube.Size * HALF).Within(POSITION_TOLERANCE));
+        }
+
+        [Test]
         public void Mover_LandsCubeOnTheBlockTopWithoutSinking()
         {
-            ShatterCubeMover mover = new ShatterCubeMover(_world, _visual);
-            ShatterCube cube = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + DROP_HEIGHT, BLOCK_CENTER), Vector3.zero);
+            ScatterCubeMover mover = new ScatterCubeMover(_world, _visual.Motion);
+            ScatterCube cube = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + DROP_HEIGHT, BLOCK_CENTER), Vector3.zero);
             float restingHeight = MovementTestWorld.GROUND_HEIGHT + _visual.CubeSize * HALF;
 
             for (float seconds = 0f; seconds < SETTLE_SECONDS; seconds += FRAME_SECONDS)
@@ -194,8 +234,8 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Mover_LongFrame_DoesNotPassThroughTheGround()
         {
-            ShatterCubeMover mover = new ShatterCubeMover(_world, _visual);
-            ShatterCube cube = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + DROP_HEIGHT, BLOCK_CENTER), Vector3.down * FAST_SPEED);
+            ScatterCubeMover mover = new ScatterCubeMover(_world, _visual.Motion);
+            ScatterCube cube = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + DROP_HEIGHT, BLOCK_CENTER), Vector3.down * FAST_SPEED);
 
             mover.Move(ref cube, SETTLE_SECONDS);
 
@@ -211,8 +251,8 @@ namespace _Project.Code.Tests.Combat
                 new int3(WALL_X, groundTop + WALL_HEIGHT, WALL_HALF_WIDTH),
                 BlockType.Stone
             );
-            ShatterCubeMover mover = new ShatterCubeMover(_world, _visual);
-            ShatterCube cube = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + HALF, BLOCK_CENTER), Vector3.right * FAST_SPEED);
+            ScatterCubeMover mover = new ScatterCubeMover(_world, _visual.Motion);
+            ScatterCube cube = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + HALF, BLOCK_CENTER), Vector3.right * FAST_SPEED);
 
             for (float seconds = 0f; seconds < SETTLE_SECONDS; seconds += FRAME_SECONDS)
             {
@@ -227,11 +267,11 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Shatter_DropsCubesInsideBlocks()
         {
-            ShatterCubeMover mover = new ShatterCubeMover(_world, _visual);
-            ShatterCube free = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + DROP_HEIGHT, BLOCK_CENTER), Vector3.zero);
-            ShatterCube buried = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT - HALF, BLOCK_CENTER), Vector3.zero);
+            ScatterCubeMover mover = new ScatterCubeMover(_world, _visual.Motion);
+            ScatterCube free = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + DROP_HEIGHT, BLOCK_CENTER), Vector3.zero);
+            ScatterCube buried = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT - HALF, BLOCK_CENTER), Vector3.zero);
 
-            DeathShatter shatter = new DeathShatter(new[] { free, buried }, mover, _visual, _bodyMaterial);
+            VoxelScatter shatter = new VoxelScatter(new[] { free, buried }, mover, _visual.Motion, _bodyMaterial);
 
             Assert.That(shatter.Cubes.Count, Is.EqualTo(1));
             Assert.That(shatter.Cubes[0].Position, Is.EqualTo(free.Position));
@@ -240,10 +280,10 @@ namespace _Project.Code.Tests.Combat
         [Test]
         public void Shatter_CubesShrinkAwayAndShatterEndsAfterLifetime()
         {
-            ShatterCubeMover mover = new ShatterCubeMover(_world, _visual);
-            ShatterCube cube = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + DROP_HEIGHT, BLOCK_CENTER), Vector3.up);
-            DeathShatter shatter = new DeathShatter(new[] { cube }, mover, _visual, _bodyMaterial);
-            float shrinkStartSeconds = _visual.LifetimeSeconds - _visual.ShrinkSeconds;
+            ScatterCubeMover mover = new ScatterCubeMover(_world, _visual.Motion);
+            ScatterCube cube = CubeAt(new Vector3(BLOCK_CENTER, MovementTestWorld.GROUND_HEIGHT + DROP_HEIGHT, BLOCK_CENTER), Vector3.up);
+            VoxelScatter shatter = new VoxelScatter(new[] { cube }, mover, _visual.Motion, _bodyMaterial);
+            float shrinkStartSeconds = _visual.Motion.LifetimeSeconds - _visual.Motion.ShrinkSeconds;
             bool isGone = false;
             float seconds = 0f;
 
@@ -259,18 +299,19 @@ namespace _Project.Code.Tests.Combat
                 seconds += FRAME_SECONDS;
             }
 
-            Assert.That(seconds, Is.EqualTo(_visual.LifetimeSeconds).Within(FRAME_SECONDS * 2f));
+            Assert.That(seconds, Is.EqualTo(_visual.Motion.LifetimeSeconds).Within(FRAME_SECONDS * 2f));
             Assert.That(shatter.ScaleOf(0), Is.EqualTo(0f));
         }
 
-        private ShatterCube CubeAt(Vector3 position, Vector3 velocity)
+        private ScatterCube CubeAt(Vector3 position, Vector3 velocity)
         {
-            return new ShatterCube
+            return new ScatterCube
             {
                 Position = position,
+                Size = _visual.CubeSize,
                 Velocity = velocity,
                 Color = TorsoColor,
-                LifetimeSeconds = _visual.LifetimeSeconds
+                LifetimeSeconds = _visual.Motion.LifetimeSeconds
             };
         }
 
@@ -297,6 +338,11 @@ namespace _Project.Code.Tests.Combat
             MaterialPropertyBlock properties = new MaterialPropertyBlock();
             properties.SetColor(Shader.PropertyToID("_Tint"), tint);
             part.SetPropertyBlock(properties);
+        }
+
+        private static bool IsAt(float offset, float distanceFromCenter)
+        {
+            return Mathf.Abs(Mathf.Abs(offset) - distanceFromCenter) <= POSITION_TOLERANCE;
         }
 
         private static bool IsInside(Vector3 position, Vector3 center, float size)

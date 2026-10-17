@@ -1,5 +1,6 @@
 using Entitas;
 using _Project.Code.Shared.EntitasCore;
+using _Project.Code.Shared.Gameplay.Features.Mob;
 using Unity.Mathematics;
 
 namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
@@ -11,6 +12,13 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
         public int StateIndex;
         public uint EnteredAtTick;
         public uint NextDecisionTick;
+    }
+
+    /// <summary>Когда строки таблицы атак вида снова доступны.</summary>
+    [Game]
+    public sealed class MobAttackCooldownsComponent : IComponent
+    {
+        public MobAttackCooldownBuffer Value;
     }
 
     /// <remarks>
@@ -125,10 +133,12 @@ namespace _Project.Code.Shared.Gameplay.Features.MobBehaviour
     {
     }
 
+    /// <summary>Начать атаку строкой <c>Index</c> таблицы вида с курсом <c>Yaw</c>.</summary>
     [Game]
     public sealed class MobAttackSelfRequestComponent : IComponent
     {
         public float Yaw;
+        public byte Index;
     }
 
     /// <summary>Точка выстрела с упреждением; зрители направляют в неё лук той же формулой, что сервер.</summary>

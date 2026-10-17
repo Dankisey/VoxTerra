@@ -78,7 +78,7 @@ namespace _Project.Code.Tests.AI
             _mobs = new MobEntityFactory(_world.Contexts, _networkIds, _catalog, _settings);
             MobBrain brain = new MobBrain();
             _systems = new Systems()
-                .Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts))
+                .Add(new ResolveCharacterCapabilitiesSystem(_world.Contexts, _catalog))
                 .Add(new SenseMobTargetsSystem(_world.Contexts, _world, _settings, brain, _catalog))
                 .Add(new DecideMobBehaviourSystem(_world.Contexts, _settings, brain, new WorldSeed()));
             _systems.Initialize();
@@ -260,7 +260,7 @@ namespace _Project.Code.Tests.AI
             Assert.That(wolf.hasMobSight, Is.False);
             Assert.That(wolf.hasMobTarget, Is.False);
             wolf.ReplaceMobTarget(player.networkId.Value, player.position.Value, START_TICK, false);
-            wolf.ReplaceMobAttackSelfRequest(0f);
+            wolf.ReplaceMobAttackSelfRequest(0f, 0);
             new StartRequestedMobAttacksSystem(_world.Contexts, _settings).Execute();
 
             Assert.That(wolf.hasMobAttackSelfRequest, Is.False);

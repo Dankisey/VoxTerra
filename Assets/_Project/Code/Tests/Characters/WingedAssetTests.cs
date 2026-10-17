@@ -190,20 +190,20 @@ namespace _Project.Code.Tests.Characters
         /// Коридор: ступни не ниже зазора над землёй под собой и не выше высоты полёта над самой высокой
         /// землёй вокруг.
         /// </remarks>
-        [TestCase(2f, CreatureDebugMode.Line)]
-        [TestCase(5f, CreatureDebugMode.Line)]
-        [TestCase(5f, CreatureDebugMode.Circle)]
-        public void Flight_StaysInTheHeightCorridor(float speed, CreatureDebugMode mode)
+        [TestCase(2f, CreatureTestRoute.Line)]
+        [TestCase(5f, CreatureTestRoute.Line)]
+        [TestCase(5f, CreatureTestRoute.Circle)]
+        public void Flight_StaysInTheHeightCorridor(float speed, CreatureTestRoute mode)
         {
             const float ABOVE_TOLERANCE = 0.25f;
 
             TerrainSurfaceWorld world = new TerrainSurfaceWorld(SEED, Terrain());
-            CreatureDebugSettings settings = Track(ScriptableObject.CreateInstance<CreatureDebugSettings>());
-            SetFloat(settings, "_lineLength", 60f);
-            SetFloat(settings, "_circleRadius", 12f);
+            CreatureTestMotionSettings settings = new CreatureTestMotionSettings()
+                .WithLineLength(60f)
+                .WithCircleRadius(12f);
 
             float ground = world.SurfaceHeightAt(0, 0) + 1f;
-            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0.5f, ground + settings.HoverHeight, 0.5f), 0f, true);
+            CreatureTestMotion motion = new CreatureTestMotion(new float3(0.5f, ground + settings.HoverHeight, 0.5f), 0f, true);
             float lowest = float.MaxValue;
             float highestOverSurroundings = float.MinValue;
 
@@ -228,16 +228,16 @@ namespace _Project.Code.Tests.Characters
         {
             List<float3> record = new List<float3>();
             TerrainSurfaceWorld world = new TerrainSurfaceWorld(SEED, Terrain());
-            CreatureDebugSettings settings = Track(ScriptableObject.CreateInstance<CreatureDebugSettings>());
+            CreatureTestMotionSettings settings = new CreatureTestMotionSettings();
             float ground = world.SurfaceHeightAt(0, 0) + 1f;
-            CreatureDebugMotion motion = new CreatureDebugMotion(new float3(0.5f, ground + settings.HoverHeight, 0.5f), 0f, true);
+            CreatureTestMotion motion = new CreatureTestMotion(new float3(0.5f, ground + settings.HoverHeight, 0.5f), 0f, true);
             CreatureBody body = Assemble(motion.RenderedPosition);
 
             motion.Restart(settings);
 
             for (int frame = 0; frame < 240; frame++)
             {
-                motion.Step(CreatureDebugMode.Circle, float3.zero, 3.5f, FRAME, world, settings);
+                motion.Step(CreatureTestRoute.Circle, float3.zero, 3.5f, FRAME, world, settings);
                 body.Root.transform.SetPositionAndRotation(motion.RenderedPosition, motion.Rotation);
                 CreaturePoser.Pose(body, false, FRAME, world);
 
@@ -316,13 +316,6 @@ namespace _Project.Code.Tests.Characters
         private static TerrainParams Terrain()
         {
             return AssetDatabase.LoadAssetAtPath<TerrainSettings>(TERRAIN_PATH).Terrain;
-        }
-
-        private static void SetFloat(Object target, string field, float value)
-        {
-            SerializedObject serialized = new SerializedObject(target);
-            serialized.FindProperty(field).floatValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

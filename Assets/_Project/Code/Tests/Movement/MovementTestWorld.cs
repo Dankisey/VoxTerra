@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Gameplay.Features.CharacterCapabilities;
 using _Project.Code.Shared.Gameplay.Features.Movement;
 using _Project.Code.Shared.Gameplay.Features.Stats;
@@ -45,6 +46,7 @@ namespace _Project.Code.Tests.Movement
         private readonly PathGraph _pathGraph = new PathGraph();
 
         private SimulationTestHost _simulation;
+        private CombatCatalog _combatCatalog;
         private uint _nextNetworkId = 1;
 
         public MovementTestWorld()
@@ -199,6 +201,9 @@ namespace _Project.Code.Tests.Movement
             _blockTables.Dispose();
             _pathGraph.Dispose();
             UnityEngine.Object.DestroyImmediate(MovementSettings);
+
+            if (_combatCatalog != null)
+                UnityEngine.Object.DestroyImmediate(_combatCatalog);
         }
 
         private SimulationTestHost StartedSimulation()
@@ -206,9 +211,11 @@ namespace _Project.Code.Tests.Movement
             if (_simulation != null)
                 return _simulation;
 
+            _combatCatalog = ScriptableObject.CreateInstance<CombatCatalog>();
             _simulation = new SimulationTestHost(Contexts)
                 .With<IWorld>(this)
-                .With(MovementSettings);
+                .With(MovementSettings)
+                .With(_combatCatalog);
 
             _simulation.StartOnly(typeof(CharacterCapabilitiesFeature), typeof(MovementFeature));
 

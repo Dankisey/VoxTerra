@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using _Project.Code.Shared.AI;
 using _Project.Code.Shared.Combat.Definitions;
 using _Project.Code.Shared.Combat.Hitboxes;
@@ -31,6 +32,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         private const float DEFAULT_TURNING_SPEED_SHARE = 0.1f;
         private const float DEFAULT_PERSONAL_SPACE_RADIUS = 0.8f;
         private const ushort NO_ID = 0;
+
+        /// <summary>Больше строк таблицы атак не помещает буфер откатов существа.</summary>
+        public const int MAX_ATTACKS = MobAttackCooldownBuffer.CAPACITY;
 
         [Tooltip("Stable number this kind of creature is known by on the wire. Set once when the asset is created and never changed.")]
         [SerializeField] private ushort _id;
@@ -98,6 +102,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Share of speed kept while facing away from where it wants to go, from 0 to 1. Low: it nearly stops and turns on the spot instead of running a loop.")]
         [Range(0f, 1f)] [SerializeField] private float _turningSpeedShare = DEFAULT_TURNING_SPEED_SHARE;
 
+        [Tooltip("Fastest the body turns, in degrees per second: while walking, standing and winding up a blow. A heavy creature turns slowly, so a quick step to the side escapes it. Zero: no limit.")]
+        [Min(0f)] [SerializeField] private float _maxTurnDegreesPerSecond;
+
         [Header("Paths")]
         [Tooltip("How the creature picks its way: drops, jumps, climbing and what it avoids. Several kinds of creatures may share one asset.")]
         [SerializeField] private MobPathSettings _pathSettings;
@@ -109,6 +116,9 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Box around the head in the rest pose, from the feet in body axes. A zero size leaves the creature with the torso only.")]
         [SerializeField] private BodyBox _headBox = new BodyBox(new float3(0f, 1f, 1.03125f), new float3(0.625f, 0.75f, 0.6875f));
 
+        [Tooltip("How much harder a hit to the head lands, as a multiplier. One: the head is like the torso; above one: a weak spot.")]
+        [Min(0f)] [SerializeField] private float _headDamageMultiplier = 1f;
+
         [Tooltip("Height of the pivot that tips the torso and head forward while swimming, in meters from the feet. Match the swimming body pose. Zero keeps the rest hitbox; an active combat action keeps it upright.")]
         [Min(0f)] [SerializeField] private float _swimmingHitboxPivotHeight;
 
@@ -116,8 +126,8 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         [Tooltip("Health of a freshly spawned creature.")]
         [Min(1f)] [SerializeField] private float _maxHealth = 60f;
 
-        [Tooltip("The combat action this creature attacks with. It must be listed in the combat catalog. When to attack is up to the behaviour.")]
-        [SerializeField] private CombatActionDefinition _attack;
+        [Tooltip("Attacks this creature picks from: action, distance band, weight and cooldown. When to attack is up to the behaviour; which row, up to the distance and a weighted roll.")]
+        [SerializeField] private List<MobAttackOption> _attacks = new List<MobAttackOption>();
 
         [Header("Behaviour")]
         [Tooltip("How the creature sees, chases and attacks. Whether it guards a camp or roams is up to where it spawns, not to this asset.")]
@@ -161,14 +171,35 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public float BrakingDistance => _brakingDistance;
         public float RestartMargin => _restartMargin;
         public float TurningSpeedShare => _turningSpeedShare;
+
+        /// <summary>Предел поворота корпуса, радианы в секунду; ноль — без предела.</summary>
+        public float MaxTurnSpeed => math.radians(_maxTurnDegreesPerSecond);
+        public bool HasTurnSpeedLimit => _maxTurnDegreesPerSecond > 0f;
         public MobPathSettings PathSettings => _pathSettings;
 
-        public BodyHitbox Hitbox => new BodyHitbox(_torsoBox, _headBox);
+        public BodyHitbox Hitbox => new BodyHitbox(_torsoBox, _headBox).WithHeadExtraDamageShare(_headDamageMultiplier - 1f);
 
         /// <summary>Высота опрокидывания формы в воде; ноль сохраняет форму покоя.</summary>
         public float SwimmingHitboxPivotHeight => _swimmingHitboxPivotHeight;
         public float MaxHealth => _maxHealth;
-        public CombatActionDefinition Attack => _attack;
+        public IReadOnlyList<MobAttackOption> Attacks => _attacks;
+
+        /// <summary>Самая дальняя дистанция начала атаки из таблицы; ноль без атак.</summary>
+        public float AttackReach
+        {
+            get
+            {
+                float reach = 0f;
+
+                foreach (MobAttackOption option in _attacks)
+                {
+                    if (option != null)
+                        reach = Mathf.Max(reach, option.MaxDistance);
+                }
+
+                return reach;
+            }
+        }
         public MobBehaviourDefinition Behaviour => _behaviour;
         public int PackAttackLimit => _packAttackLimit;
         public float AttackWaitDistance => _attackWaitDistance;
@@ -178,6 +209,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         public MobSpeciesDefinition WithTypicalBox(int width, int height)
         {
             _typicalBox = new Vector2Int(width, height);
+
+            return this;
+        }
+
+        public MobSpeciesDefinition WithMaxTurnDegreesPerSecond(float degrees)
+        {
+            _maxTurnDegreesPerSecond = degrees;
 
             return this;
         }
@@ -210,26 +248,73 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
             return agent;
         }
 
-        /// <summary>Собирает вид в памяти. Для тестов.</summary>
+        /// <summary>Строка таблицы атак, которой принадлежит действие; у действия не из таблицы её нет.</summary>
+        /// <param name="actionId">Номер определения действия (<c>CombatActionState.DefinitionId</c>).</param>
+        public bool TryGetAttackOf(ushort actionId, out MobAttackOption attack)
+        {
+            attack = null;
+
+            foreach (MobAttackOption option in _attacks)
+            {
+                bool isThisAction = option != null && option.Action != null && option.Action.Id == actionId;
+
+                if (isThisAction)
+                {
+                    attack = option;
+
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Собирает вид в памяти с одной атакой ближнего боя по умолчанию. Для тестов.</summary>
+        /// <remarks>Пустая атака оставляет таблицу пустой.</remarks>
         public static MobSpeciesDefinition Create(ushort id, CombatActionDefinition attack)
         {
             MobSpeciesDefinition species = CreateInstance<MobSpeciesDefinition>();
-            species.ApplyForAuthoring(id, string.Empty, attack);
+            species.ApplyForAuthoring(id, string.Empty);
+
+            if (attack != null)
+                species.ApplyAttacksForAuthoring(MobAttackOption.Create(attack, MobAttackOption.DEFAULT_MAX_DISTANCE));
 
             return species;
         }
 
-        public void ApplyForAuthoring(ushort id, string speciesName, CombatActionDefinition attack)
+        public MobSpeciesDefinition WithAttacks(params MobAttackOption[] attacks)
+        {
+            ApplyAttacksForAuthoring(attacks);
+
+            return this;
+        }
+
+        public void ApplyForAuthoring(ushort id, string speciesName)
         {
             _id = id;
             _speciesName = speciesName;
-            _attack = attack;
+        }
+
+        public void ApplyAttacksForAuthoring(params MobAttackOption[] attacks)
+        {
+            _attacks = new List<MobAttackOption>(attacks);
         }
 
         public void ApplyBodyForAuthoring(float radius, float height)
         {
             _radius = radius;
             _height = height;
+        }
+
+        public void ApplyMovementForAuthoring(float moveSpeed, float stepHeight)
+        {
+            _moveSpeed = moveSpeed;
+            _stepHeight = stepHeight;
+        }
+
+        public void ApplyMaxHealthForAuthoring(float maxHealth)
+        {
+            _maxHealth = maxHealth;
         }
 
         public void ApplyAttackDistancesForAuthoring(float waitDistance, float approachDistance)
@@ -259,6 +344,13 @@ namespace _Project.Code.Shared.Gameplay.Features.Mob
         {
             _torsoBox = torso;
             _headBox = head;
+        }
+
+        public MobSpeciesDefinition WithHeadDamageMultiplier(float multiplier)
+        {
+            _headDamageMultiplier = multiplier;
+
+            return this;
         }
 
         public void ApplySwimmingHitboxForAuthoring(float pivotHeight)

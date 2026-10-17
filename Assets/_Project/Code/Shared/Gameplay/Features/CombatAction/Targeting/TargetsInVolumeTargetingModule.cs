@@ -3,6 +3,8 @@ using _Project.Code.Shared.Combat.Content;
 using _Project.Code.Shared.Combat.Targeting;
 using _Project.Code.Shared.Combat.Validation;
 
+using _Project.Code.Shared.Combat.Definitions;
+
 namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
 {
     public sealed class TargetsInVolumeTargetingModule : CombatTargetingModule<TargetsInVolumeCombatTargetingData>
@@ -37,6 +39,13 @@ namespace _Project.Code.Shared.Gameplay.Features.CombatAction.Targeting
             CombatHitShape shape = targeting.Volume.ToWorld(firing.SourceFeet, firing.Action.LockedYaw);
             CombatTargetQuery query = new CombatTargetQuery(shape, firing.Source, firing.SourceNetworkId, targeting.Side, targeting.IncludesSelf, targeting.MaxTargets);
             context.Pick(query, firing, candidates, ref targets);
+        }
+
+        protected override bool TryGetTargetVolume(TargetsInVolumeCombatTargetingData targeting, out CombatHitShapeDefinition volume)
+        {
+            volume = targeting.Volume;
+
+            return volume != null;
         }
     }
 }

@@ -18,6 +18,7 @@ namespace _Project.Code.Shared.Net.Messages
             writer.WriteVector3(value.Position);
             writer.WriteVector3(value.Direction);
             writer.WriteBoolean(value.CanMatchPrediction);
+            writer.WriteBoolean(value.IsAtWeakSpot);
         }
 
         public static CombatFeedbackMessage ReadCombatFeedbackMessage(this Reader reader)
@@ -32,6 +33,7 @@ namespace _Project.Code.Shared.Net.Messages
             Vector3 position = reader.ReadVector3();
             Vector3 direction = reader.ReadVector3();
             bool canMatchPrediction = reader.ReadBoolean();
+            bool isAtWeakSpot = reader.ReadBoolean();
 
             return new CombatFeedbackMessage(
                 sourceNetworkId,
@@ -44,7 +46,8 @@ namespace _Project.Code.Shared.Net.Messages
                 position,
                 direction,
                 canMatchPrediction
-            );
+            )
+                .WithWeakSpot(isAtWeakSpot);
         }
     }
 }

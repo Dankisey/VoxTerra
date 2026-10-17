@@ -18,6 +18,7 @@
 | docs/milestones-done.md | Принятые результаты; закрытые планы доступны в git |
 | docs/locomotion-debug-log.md | Регрессии локомоции и количественные замеры |
 | docs/code-style-rewrite.md | Результаты и остаток стилевого переписывания |
+| [docs/plan-m8.md](docs/plan-m8.md) | План M8: тролль-вожак, шайка по спавну, шаги и приёмка |
 | [docs/plan-code-rework.md](docs/plan-code-rework.md) | Предложенный план реворка: находки аудита, варианты и критерии проверок |
 | [Система поз и анимаций](docs/milestones-done.md#система-поз-и-анимаций) | Принятые Э1–Э10; текущие контракты — [character-presentation.md](rules/character-presentation.md) |
 

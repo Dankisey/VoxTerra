@@ -5,7 +5,7 @@ using Zenject;
 
 namespace _Project.Code.Client.Features.Input
 {
-    /// <summary>Отладочный спавн мобов рядом с игроком: волколак, мышь, стая, стрелок и стая стрелков.</summary>
+    /// <summary>Отладочный спавн мобов рядом с игроком: волколак, мышь, стая, стрелок, стая стрелков и крупный монстр.</summary>
     public sealed class MobDebugKeys : ITickable
     {
         private readonly NetworkManager _network;
@@ -21,6 +21,13 @@ namespace _Project.Code.Client.Features.Input
 
             if (keyboard == null || _network.ClientManager.Started == false)
                 return;
+
+            if (keyboard.f4Key.wasPressedThisFrame)
+            {
+                _network.ClientManager.Broadcast(new MobDebugRequestMessage(MobDebugRequest.SpawnLargeInFront));
+
+                return;
+            }
 
             bool isCtrlHeld = keyboard.leftCtrlKey.isPressed || keyboard.rightCtrlKey.isPressed;
             bool isPackPressed = keyboard.f1Key.wasPressedThisFrame && isCtrlHeld == false;

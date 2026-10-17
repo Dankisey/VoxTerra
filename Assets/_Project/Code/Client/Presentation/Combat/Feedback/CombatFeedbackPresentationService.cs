@@ -143,7 +143,8 @@ namespace _Project.Code.Client.Presentation.Combat.Feedback
                 message.Amount,
                 numberPosition,
                 settings.DamageNumberLifetimeSeconds,
-                settings.DamageNumberRise
+                settings.DamageNumberRise,
+                message.IsAtWeakSpot ? settings.WeakSpotNumberColor : settings.DamageNumberColor
             ));
 
             bool isOwnHit = _characters.TryGetByNetworkId(message.SourceNetworkId, out CharacterView source) && source.IsOwner;
